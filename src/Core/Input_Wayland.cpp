@@ -226,6 +226,10 @@ static VirtualKeyCode EvdevToVirtualKey(xkb_keycode_t keycode)
     case XKB_KEY_bracketright:  return VirtualKeyCode::kVK_OEM_6;
     case XKB_KEY_backslash:     return VirtualKeyCode::kVK_OEM_5;
     case XKB_KEY_minus:         return VirtualKeyCode::kVK_OEM_MINUS;
+    // Shift+'=' produces the plus keysym.  A Chinese input method pages with
+    // it, and without this case the key arrived as kVK_None, so the IME
+    // committed the word instead of turning the page.
+    case XKB_KEY_plus:          return VirtualKeyCode::kVK_OEM_PLUS;
     case XKB_KEY_equal:         return VirtualKeyCode::kVK_OEM_PLUS;
     case XKB_KEY_grave:         return VirtualKeyCode::kVK_OEM_3;
     case XKB_KEY_KP_Enter:      return VirtualKeyCode::kVK_SEPARATOR;
