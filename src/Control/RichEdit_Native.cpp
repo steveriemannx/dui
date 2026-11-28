@@ -3206,6 +3206,17 @@ UiRect RichEdit::GetTextDrawRect(const UiRect& rc) const
     if (!GetScrollBarFloat() && (GetHScrollBar() != nullptr)) {
         rcAvailable.bottom -= GetHScrollBar()->GetFixedHeight().GetInt32();
     }
+    // A single-line control is usually taller than its text (a 32-40 px field
+    // holding one 14 px line). Text and caret are laid out from the top of the
+    // draw rect, which left both hugging the upper edge and looked off-centre
+    // next to the buttons and labels beside them. When there is room, centre
+    // the line in the field instead.
+    if (!IsMultiLine() && (m_nRowHeight > 0) &&
+        (rcAvailable.Height() > m_nRowHeight)) {
+        const int32_t nOffset = (rcAvailable.Height() - m_nRowHeight) / 2;
+        rcAvailable.top += nOffset;
+        rcAvailable.bottom = rcAvailable.top + m_nRowHeight;
+    }
     rcAvailable.Validate();
     return rcAvailable;
 }

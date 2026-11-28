@@ -219,7 +219,17 @@ void Progress::PaintStateImages(IRender* pRender)
             else {
                 rcProgressColor.top = rcProgressColor.top + rc.top;
             }
-            pRender->FillRect(UiRectF::MakeFromRect(rcProgressColor), dwProgressColor);
+            // A rounded control wants a rounded filled part as well, otherwise
+            // the colour squares off the rounded end of the track it sits on.
+            float fRoundWidth = 0;
+            float fRoundHeight = 0;
+            if (ShouldBeRoundRectFill() && GetBorderRound(fRoundWidth, fRoundHeight)) {
+                pRender->FillRoundRect(UiRectF::MakeFromRect(rcProgressColor),
+                                       fRoundWidth, fRoundHeight, dwProgressColor);
+            }
+            else {
+                pRender->FillRect(UiRectF::MakeFromRect(rcProgressColor), dwProgressColor);
+            }
         }
     }
     if (rc.IsEmpty() || (m_pProgressImage == nullptr) || (m_pProgressImage->GetImageString().empty())) {
