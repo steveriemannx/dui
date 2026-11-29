@@ -137,6 +137,12 @@ private:
     */
     bool OnTitleBarDoubleClick(const EventArgs& param);
 
+    /** Attach the title-bar double-click handler to a caption control and all
+     *  of its non-button descendants, so double-clicking a caption label also
+     *  maximizes/restores the window.
+     */
+    void BindCaptionDoubleClick(Control* pControl);
+
     /** Handle the state of the maximize/restore button
     */
     void ProcessMaxRestoreStatus();

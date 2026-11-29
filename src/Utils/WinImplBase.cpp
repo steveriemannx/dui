@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "dui/Core/WindowBuilder.h"
 #include "dui/Core/Box.h"
+#include "dui/Control/Button.h"
 #include "dui/Control/Label.h"
 #include "dui/Utils/FilePath.h"
 
@@ -101,11 +102,11 @@ void WindowImplBase::BindCaptionButtons_Default()
         bFoundAny = true;
     }
 
-#if defined (DUI_BUILD_FOR_WAYLAND) && !defined (DUI_BUILD_FOR_WIN)
+#if !defined (DUI_BUILD_FOR_WIN)
     //Title bar: since native backend does not support double-clicking the title bar to maximize/restore the window, implement this logic ourselves (non-Windows platforms)
     pControl = FindControl(DUI_CTR_CAPTION_BAR);
     if (pControl) {
-        pControl->AttachBubbledEvent(ui::kEventMouseDoubleClick, UiBind(&WindowImplBase::OnTitleBarDoubleClick, this, std::placeholders::_1), 0);
+        BindCaptionDoubleClick(pControl);
         bFoundAny = true;
     }
 #endif
@@ -115,6 +116,31 @@ void WindowImplBase::BindCaptionButtons_Default()
     // allowing the second call (from OnInitWindow) to retry after the controls exist.
     if (bFoundAny) {
         m_bCaptionButtonsBound = true;
+    }
+}
+
+void WindowImplBase::BindCaptionDoubleClick(Control* pControl)
+{
+    if (pControl == nullptr) {
+        return;
+    }
+    //Buttons keep their own click behavior; the macOS traffic lights are
+    //handled by OnMacTrafficLightsClick.
+    if ((pControl->GetType() == DUI_CTR_BUTTON) ||
+        (pControl->GetName() == "mac_traffic_lights")) {
+        return;
+    }
+    //A child control consumes kEventMouseDoubleClick inside ButtonDoubleClick
+    //before it reaches the caption bar, so bind every descendant directly.
+    pControl->AttachBubbledEvent(
+        ui::kEventMouseDoubleClick,
+        UiBind(&WindowImplBase::OnTitleBarDoubleClick, this, std::placeholders::_1), 0);
+
+    Box* pBox = dynamic_cast<Box*>(pControl);
+    if (pBox != nullptr) {
+        for (size_t nItem = 0; nItem < pBox->GetItemCount(); ++nItem) {
+            BindCaptionDoubleClick(pBox->GetItemAt(nItem));
+        }
     }
 }
 
@@ -369,6 +395,17 @@ bool WindowImplBase::OnButtonClick(const EventArgs& msg)
 
 bool WindowImplBase::OnTitleBarDoubleClick(const EventArgs& /*param*/)
 {
+#if defined(DUI_BUILD_FOR_MACOS)
+    //Native macOS behavior: double-clicking the title bar zooms (maximizes)
+    //the window, or restores it when it is already zoomed. The self-drawn
+    //max/restore buttons are hidden on macOS, so base it on the window state.
+    if (IsWindowMaximized()) {
+        ShowWindow(kSW_RESTORE);
+    }
+    else {
+        ShowWindow(kSW_SHOW_MAXIMIZED);
+    }
+#else
     Control* pControl = FindControl(DUI_CTR_BUTTON_MAX);
     if ((pControl != nullptr) && pControl->IsVisible()) {
         //Maximize button
@@ -385,6 +422,7 @@ bool WindowImplBase::OnTitleBarDoubleClick(const EventArgs& /*param*/)
             }            
         }
     }
+#endif
     return true;
 }
 
