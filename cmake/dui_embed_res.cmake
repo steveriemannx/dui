@@ -43,12 +43,12 @@ if(DEFINED EMBED_RES_PATHS)
 endif()
 
 set(TOOL_SRC "${DUI_SRC_ROOT_DIR}/tools/embed_resources.cpp")
-set(TOOL_BIN "${CMAKE_BINARY_DIR}/tools/embed_resources")
 set(GENERATED_INC "${CMAKE_CURRENT_BINARY_DIR}/embedded_resources.inc")
 
 if(DUI_OS_WINDOWS)
     # Windows: compiled at configure time when missing or the sources changed
     set(TOOL_EXE "${CMAKE_BINARY_DIR}/tools/embed_resources.exe")
+    set(EMBED_RES_TOOL_DEP "${TOOL_EXE}")
     file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/tools")
 
     if("${TOOL_SRC}" IS_NEWER_THAN "${TOOL_EXE}")
@@ -67,15 +67,27 @@ if(DUI_OS_WINDOWS)
                 "  cl /nologo /std:c++17 /O2 /EHsc tools/embed_resources.cpp /Fe:build/tools/embed_resources.exe")
     endif()
 else()
-    # macOS / Linux / FreeBSD: compile from source at build time
-    set(TOOL_EXE "${TOOL_BIN}")
-    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/tools")
-    add_custom_command(
-        OUTPUT "${TOOL_EXE}"
-        COMMAND ${CMAKE_CXX_COMPILER} -std=c++17 -O2 "${TOOL_SRC}" -o "${TOOL_EXE}"
-        DEPENDS "${TOOL_SRC}"
-        COMMENT "Building embed_resources tool"
-    )
+    # macOS / Linux / FreeBSD: build the tool as a normal executable target.
+    #
+    # It used to be an add_custom_command() OUTPUT declared from this file, and
+    # this file is included from every example directory: the output is one file
+    # in the build tree, so each example added a rule for it. The Makefile
+    # generators silently keep one of the duplicates, but Ninja rejects the whole
+    # graph with "multiple rules generate <build>/tools/embed_resources". One
+    # target is defined by the first directory that includes this file (targets
+    # are global, so the others see it) and every embed command depends on it.
+    if(NOT TARGET dui_embed_resources_tool)
+        add_executable(dui_embed_resources_tool "${TOOL_SRC}")
+        set_target_properties(dui_embed_resources_tool PROPERTIES
+            CXX_STANDARD 17
+            CXX_STANDARD_REQUIRED ON
+            EXCLUDE_FROM_ALL TRUE)
+    endif()
+    set(TOOL_EXE "$<TARGET_FILE:dui_embed_resources_tool>")
+    # A target name in DEPENDS adds the target-level dependency (the tool is
+    # built first) plus the file-level one (the embed step re-runs when the tool
+    # is rebuilt); the path may live in another directory's binary dir.
+    set(EMBED_RES_TOOL_DEP dui_embed_resources_tool)
 endif()
 
 # Collect the resource files as dependencies.
@@ -106,7 +118,7 @@ endif()
 add_custom_command(
     OUTPUT "${GENERATED_INC}"
     COMMAND "${TOOL_EXE}" "${EMBED_RES_DIR}" "${GENERATED_INC}" ${EMBED_RES_FILTERS}
-    DEPENDS "${TOOL_EXE}" ${RES_FILES}
+    DEPENDS ${EMBED_RES_TOOL_DEP} ${RES_FILES}
     COMMENT "Embedding resources from ${EMBED_RES_DIR}"
 )
 
