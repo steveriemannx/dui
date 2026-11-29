@@ -360,6 +360,8 @@ healthchecksdb
 
 # Build output
 /build
+# cmake --preset release/debug/... configures into here (CMakePresets.json)
+/build-presets
 
 # The generic [Aa][Rr][Mm]/ pattern above (VS build outputs) also matches
 # libpng's real arm/ NEON source directory - keep it tracked:
