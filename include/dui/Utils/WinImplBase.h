@@ -170,11 +170,23 @@ private:
     void BindCaptionButtons_FreeBSD();
 #endif
 
-#ifdef DUI_BUILD_FOR_MACOS
-    /** Handle a click on the self-drawn macOS traffic lights
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+    /** Apply the self-drawn traffic-light caption bar.
+     *
+     * macOS: 33pt white bar with the macOS traffic-light geometry/colors.
+     * PolluxOS: the 28pt bar the PolluxDesk compositor draws - same traffic-light
+     * positions, size and colors, centered window title - so a PolluxOS window
+     * that opts out of the system caption (use_system_caption="false") looks
+     * exactly like a compositor-decorated one.
+     *
+     * Idempotent: does nothing once the traffic lights are in place.
+     */
+    void BindSelfDrawnCaptionBar();
+
+    /** Handle a click on the self-drawn traffic lights
      *  (close/minimize/green-fullscreen).
      */
-    bool OnMacTrafficLightsClick(const EventArgs& args);
+    bool OnTrafficLightsClick(const EventArgs& args);
 #endif
 
 private:
@@ -197,30 +209,33 @@ private:
      */
     bool m_bCaptionButtonsBound = false;
 
-#ifdef DUI_BUILD_FOR_MACOS
-    /** The self-drawn macOS traffic lights (macOS only; nullptr elsewhere).
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+    /** The self-drawn traffic lights (macOS and PolluxOS builds; nullptr elsewhere
+     *  and on windows that use the system caption bar).
      */
-    class MacTrafficLights* m_pMacTrafficLights = nullptr;
+    class TrafficLights* m_pTrafficLights = nullptr;
 
-    /** The self-drawn caption bar window title (macOS only; nullptr when the
-     *  window has no title). Created by BindCaptionButtons_MacOS; always a
-     *  ui::Label (LabelTemplate<Control>), typed as Control* to stay light
-     *  in the header (Label is a typedef in dui/Control/Label.h).
+    /** The self-drawn caption bar window title (nullptr when the window has no
+     *  title). Created by BindSelfDrawnCaptionBar; always a ui::Label
+     *  (LabelTemplate<Control>), typed as Control* to stay light in the header
+     *  (Label is a typedef in dui/Control/Label.h).
      */
-    Control* m_pMacTitleLabel = nullptr;
+    Control* m_pCaptionTitleLabel = nullptr;
 
 protected:
     /** Track the window activation state so the self-drawn traffic lights
-     *  gray out like the native macOS buttons when the window is inactive.
+     *  gray out like the system buttons when the window is inactive.
      *  Protected: subclasses such as Menu call these through the base class.
      */
     LRESULT OnSetFocusMsg(WindowBase* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
     LRESULT OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** Native macOS dims the caption title when the window is inactive;
-     *  keep the self-drawn title in sync with the activation state.
+#if defined(DUI_BUILD_FOR_MACOS)
+    /** macOS dims the caption title when the window is inactive; keep the
+     *  self-drawn title in sync with the activation state.
      */
-    void SetMacTitleActive(bool bActive);
+    void SetCaptionTitleActive(bool bActive);
+#endif
 #endif
 };
 }

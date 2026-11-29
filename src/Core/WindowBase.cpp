@@ -18,7 +18,7 @@ namespace
  */
 void ApplyPlatformCaptionDefault(WindowCreateAttributes& createAttributes)
 {
-#if defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_POLLUXOS) && !defined(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
     if (!createAttributes.m_bUseSystemCaptionDefined) {
         createAttributes.m_bUseSystemCaption = true;
         createAttributes.m_bUseSystemCaptionDefined = true;

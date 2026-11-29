@@ -73,6 +73,9 @@ if(DUI_OS_POLLUXOS)
     # Applications include dui_config.h too, so they need the same platform macro the
     # library is built with or the two sides would disagree about the platform.
     target_compile_definitions(dui_app INTERFACE DUI_OS_POLLUXOS=1)
+    if(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
+        target_compile_definitions(dui_app INTERFACE DUI_POLLUXOS_SELF_DRAWN_CAPTION=1)
+    endif()
 endif()
 
 # ---- Per-target work --------------------------------------------------------------

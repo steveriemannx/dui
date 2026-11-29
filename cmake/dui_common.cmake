@@ -5,6 +5,12 @@
 # (compositor-drawn) caption bar, because the PolluxDesk compositor owns the titlebar
 # and the traffic lights. Everything else keeps the self-drawn caption bar.
 option(DUI_OS_POLLUXOS "Target the PolluxOS desktop (the compositor draws the window decorations)" OFF)
+# The PolluxDesk compositor draws every titlebar itself, so a PolluxOS build defaults
+# to the system caption bar (above). Turning this on flips that default: windows draw
+# the same titlebar inside the client area (TrafficLights with the PolluxOS geometry
+# and colors, centered title, 28px bar), which is what a compositor that hands out
+# client-side decorations expects.
+option(DUI_POLLUXOS_SELF_DRAWN_CAPTION "PolluxOS: draw the compositor-style title bar inside the window" OFF)
 
 # Operating system: Windows, Linux, macOS
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
@@ -32,7 +38,11 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
         set_property(GLOBAL PROPERTY DUI_OS_ANNOUNCED TRUE)
         message(STATUS "Building for FreeBSD")
         if(DUI_OS_POLLUXOS)
-            message(STATUS "Targeting the PolluxOS desktop: the system caption bar is the default")
+            if(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
+                message(STATUS "Targeting the PolluxOS desktop: windows draw their own title bar")
+            else()
+                message(STATUS "Targeting the PolluxOS desktop: the system caption bar is the default")
+            endif()
         endif()
     endif()
 else()
@@ -43,6 +53,9 @@ endif()
 # platforms, and silently ignoring it elsewhere would hide a mistyped build command.
 if(DUI_OS_POLLUXOS AND NOT DUI_OS_FREEBSD)
     message(FATAL_ERROR "DUI_OS_POLLUXOS=ON requires a FreeBSD build (this is ${CMAKE_SYSTEM_NAME})")
+endif()
+if(DUI_POLLUXOS_SELF_DRAWN_CAPTION AND NOT DUI_OS_POLLUXOS)
+    message(FATAL_ERROR "DUI_POLLUXOS_SELF_DRAWN_CAPTION=ON requires DUI_OS_POLLUXOS=ON")
 endif()
 
 # MinGW development environment

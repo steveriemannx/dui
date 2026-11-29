@@ -6,9 +6,8 @@
 #include "dui/Control/Label.h"
 #include "dui/Utils/FilePath.h"
 
-#ifdef DUI_BUILD_FOR_MACOS
-#include "dui/Control/MacTrafficLights.h"
-#include "dui/Control/Label.h"
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#include "dui/Control/TrafficLights.h"
 #endif
 
 namespace ui
@@ -124,10 +123,10 @@ void WindowImplBase::BindCaptionDoubleClick(Control* pControl)
     if (pControl == nullptr) {
         return;
     }
-    //Buttons keep their own click behavior; the macOS traffic lights are
-    //handled by OnMacTrafficLightsClick.
+    //Buttons keep their own click behavior; the self-drawn traffic lights are
+    //handled by OnTrafficLightsClick.
     if ((pControl->GetType() == DUI_CTR_BUTTON) ||
-        (pControl->GetName() == "mac_traffic_lights")) {
+        (pControl->GetName() == "traffic_lights")) {
         return;
     }
     //A child control consumes kEventMouseDoubleClick inside ButtonDoubleClick
@@ -160,16 +159,66 @@ void WindowImplBase::BindCaptionButtons_Windows()
 void WindowImplBase::BindCaptionButtons_MacOS()
 {
     BindCaptionButtons_Default();
+    BindSelfDrawnCaptionBar();
+}
+#elif defined(DUI_BUILD_FOR_LINUX)
+void WindowImplBase::BindCaptionButtons_Linux()
+{
+    BindCaptionButtons_Default();
+}
+#elif defined(DUI_BUILD_FOR_FREEBSD)
+void WindowImplBase::BindCaptionButtons_FreeBSD()
+{
+    BindCaptionButtons_Default();
+#if defined(DUI_BUILD_FOR_POLLUXOS)
+    BindSelfDrawnCaptionBar();
+#endif
+}
+#endif
+
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+void WindowImplBase::BindSelfDrawnCaptionBar()
+{
+    //Only a self-drawn caption can put the traffic lights inside the window; the
+    //system caption bar belongs to the OS (macOS) or the compositor (PolluxOS).
     if (IsUseSystemCaption() || (GetRoot() == nullptr)) {
         return;
     }
-    if (NativeWnd() != nullptr && NativeWnd()->IsPopupWindow()) {
+    if ((NativeWnd() != nullptr) && NativeWnd()->IsPopupWindow()) {
         return;
     }
-    if (m_pMacTrafficLights != nullptr) {
+    if (m_pTrafficLights != nullptr) {
         //Already applied (called from OnInitLayout and/or OnInitWindow).
         return;
     }
+    Control* pCaptionBar = FindControl(DUI_CTR_CAPTION_BAR);
+    if (pCaptionBar == nullptr) {
+        return;
+    }
+
+#if defined(DUI_BUILD_FOR_MACOS)
+    //macOS title bar: white background, 3pt thinner than the XML height (36pt)
+    //to match the compact macOS-style caption bar.
+    const int32_t nCaptionHeight = 33;
+    const char* pCaptionBkColor = "#FFFFFFFF";
+    const int32_t nTrafficLightsWidth = 76;
+    const char* pCaptionTitleAttributes = "width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_14' normal_text_color='#FF000000' mouse_enabled='false'";
+    const TrafficLights::Style trafficLightsStyle = TrafficLights::Style::kMacOS;
+    const bool bShowCaptionTitle = IsShowCaptionTitle() && !GetText().empty();
+#else
+    //PolluxOS title bar: what the PolluxDesk compositor draws - a 28px tall
+    //frosted light bar (RGB 0.93/0.94/0.96 at 94%; dui paints it opaque), a 1px
+    //#24000000 separator line underneath, 16px traffic lights at x = 14 + i*22,
+    //and the window title centered at 13px (#2B2F36 active, #7E838D inactive).
+    const int32_t nCaptionHeight = 28;
+    const char* pCaptionBkColor = "#FFEDF0F5";
+    const int32_t nTrafficLightsWidth = 80;
+    const char* pCaptionTitleAttributes = "width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_13' normal_text_color='#FF2B2F36' mouse_enabled='false'";
+    const TrafficLights::Style trafficLightsStyle = TrafficLights::Style::kPolluxOS;
+    //The compositor always shows the window title, so a PolluxOS caption does too.
+    const bool bShowCaptionTitle = !GetText().empty();
+#endif
+
     //The self-drawn traffic lights replace the custom window buttons, so hide
     //the XML/code-declared caption buttons.
     const std::string captionButtonNames[] = {
@@ -185,109 +234,94 @@ void WindowImplBase::BindCaptionButtons_MacOS()
             pButton->SetVisible(false);
         }
     }
-    Control* pCaptionBar = FindControl(DUI_CTR_CAPTION_BAR);
-    if (pCaptionBar == nullptr) {
+
+    pCaptionBar->SetBkColor(pCaptionBkColor);
+    pCaptionBar->SetFixedHeight(UiFixedInt(nCaptionHeight), true, true);
+    UiRect rcCaption = GetCaptionRect();
+    rcCaption.bottom = Dpi().GetScaleInt(nCaptionHeight);
+    SetCaptionRect(rcCaption, false);
+#if defined(DUI_BUILD_FOR_MACOS)
+    //No extra separator line: the examples use a clean caption bar without one.
+    pCaptionBar->SetBorderSize(UiRectF(0.0f, 0.0f, 0.0f, 0.0f), true);
+#else
+    //The compositor draws a 1px #24000000 line between titlebar and content.
+    pCaptionBar->SetBorderColor("#24000000");
+    pCaptionBar->SetBorderSize(UiRectF(0.0f, 0.0f, 0.0f, 1.0f), true);
+#endif
+
+    Box* pCaptionBox = dynamic_cast<Box*>(pCaptionBar);
+    if (pCaptionBox == nullptr) {
         return;
     }
-    //macOS title bar: white background, 3pt thinner than the XML height
-    //(36pt) to match the compact macOS-style caption bar.
-    pCaptionBar->SetBkColor("#FFFFFFFF");
-    pCaptionBar->SetFixedHeight(UiFixedInt(33), true, true);
-    //No extra macOS title-bar separator line: the examples use a clean
-    //caption bar without a visible border line.
-    pCaptionBar->SetBorderSize(UiRectF(0.0f, 0.0f, 0.0f, 0.0f), true);
-
-    //Match the window caption (drag) region to the thinner bar.
-    UiRect rcCaption = GetCaptionRect();
-    rcCaption.bottom = Dpi().GetScaleInt(33);
-    SetCaptionRect(rcCaption, false);
 
     //Insert the self-drawn traffic lights at the far left of the caption bar.
-    //The control's fixed 76pt width also acts as the left gutter, so the rest
-    //of the caption content (logo/title/buttons) shifts right like a native
-    //macOS title bar.
-    Box* pCaptionBox = dynamic_cast<Box*>(pCaptionBar);
-    if (pCaptionBox != nullptr) {
-        MacTrafficLights* pTrafficLights = new MacTrafficLights(this);
-        pTrafficLights->SetName("mac_traffic_lights");
-        pTrafficLights->SetFixedWidth(UiFixedInt(76), true, true);
-        pTrafficLights->SetFixedHeight(UiFixedInt(33), true, true);
-        if (pCaptionBox->AddItemAt(pTrafficLights, 0)) {
-            pTrafficLights->AttachClick(
-                UiBind(&WindowImplBase::OnMacTrafficLightsClick, this, std::placeholders::_1));
-            m_pMacTrafficLights = pTrafficLights;
+    //The control's fixed width also acts as the left gutter, so the rest of the
+    //caption content shifts right like a native title bar.
+    TrafficLights* pTrafficLights = new TrafficLights(this);
+    pTrafficLights->SetName("traffic_lights");
+    pTrafficLights->SetStyle(trafficLightsStyle);
+    pTrafficLights->SetFixedWidth(UiFixedInt(nTrafficLightsWidth), true, true);
+    pTrafficLights->SetFixedHeight(UiFixedInt(nCaptionHeight), true, true);
+    if (!pCaptionBox->AddItemAt(pTrafficLights, 0)) {
+        delete pTrafficLights;
+        return;
+    }
+    pTrafficLights->AttachClick(
+        UiBind(&WindowImplBase::OnTrafficLightsClick, this, std::placeholders::_1));
+    m_pTrafficLights = pTrafficLights;
+
+    //Centered window title. A theme class "caption_title" in global.xml can
+    //override the framework defaults (font/align/color), and a per-window
+    //caption_title_style="..." applies on top of the class.
+    if (bShowCaptionTitle && (m_pCaptionTitleLabel == nullptr)) {
+        Label* pTitle = new Label(this);
+        pTitle->SetName(DUI_CTR_CAPTION_TITLE);
+        pTitle->SetText(GetText());
+        pTitle->ApplyAttributeList(pCaptionTitleAttributes);
+        pTitle->SetClass("caption_title");
+        if (!GetCaptionTitleStyle().empty()) {
+            pTitle->ApplyAttributeList(GetCaptionTitleStyle());
+        }
+        if (pCaptionBox->AddItemAt(pTitle, 1)) {
+            m_pCaptionTitleLabel = pTitle;
+#if defined(DUI_BUILD_FOR_MACOS)
+            SetCaptionTitleActive(true);
+#endif
         }
         else {
-            delete pTrafficLights;
-        }
-
-        //Native macOS behavior (opt-in): the window title is centered in the
-        //caption bar and fades to gray when the window is inactive. Titles are
-        //off by default (show_caption_title="true" opts a window in); the
-        //native title bar is hidden (titleVisibility = NSWindowTitleHidden),
-        //so we render the title ourselves from the window title. Windows
-        //without a title keep a clean caption bar like native utility windows.
-        if (m_pMacTitleLabel == nullptr) {
-            const std::string strTitle = GetText();
-            if (!strTitle.empty() && IsShowCaptionTitle()) {
-                Label* pTitle = new Label(this);
-                pTitle->SetName(DUI_CTR_CAPTION_TITLE);
-                pTitle->SetText(strTitle);
-                //Framework defaults; a theme class "caption_title" in
-                //global.xml overrides them (font/align/width/color).
-                pTitle->ApplyAttributeList("width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_14' normal_text_color='#FF000000' mouse_enabled='false'");
-                pTitle->SetClass("caption_title");
-                //Per-window override: Window caption_title_style="..." on
-                //top of the theme class (framework defaults < class < window).
-                if (!GetCaptionTitleStyle().empty()) {
-                    pTitle->ApplyAttributeList(GetCaptionTitleStyle());
-                }
-                SetMacTitleActive(true);
-                if (pCaptionBox->AddItemAt(pTitle, 1)) {
-                    m_pMacTitleLabel = pTitle;
-                    //Mirror the traffic-light gutter on the right so the title's
-                    //stretch region is symmetric and its text truly centers on
-                    //the title bar (a 76pt gutter only on the left would shift
-                    //the text left by half the gutter, 38pt).
-                    Control* pTrailingGutter = new Control(this);
-                    pTrailingGutter->SetMouseEnabled(false);
-                    pTrailingGutter->SetFixedWidth(UiFixedInt(76), true, true);
-                    pCaptionBox->AddItemAt(pTrailingGutter, 2);
-                    //XML caption bars often end with an unnamed plain Control
-                    //spacer with a stretch width. It would split the stretch
-                    //region with the title and push the text off-center; the
-                    //traffic lights, title and gutter own the mac title bar,
-                    //so hide such plain spacers (named/fixed-width controls
-                    //like logos, labels and settings keep their role).
-                    for (size_t nItem = 0; nItem < pCaptionBox->GetItemCount(); ++nItem) {
-                        Control* pChild = pCaptionBox->GetItemAt(nItem);
-                        if ((pChild == nullptr) || (pChild == pTrafficLights) ||
-                            (pChild == pTitle) || (pChild == pTrailingGutter)) {
-                            continue;
-                        }
-                        if ((pChild->GetType() == DUI_CTR_CONTROL) &&
-                            pChild->GetName().empty() &&
-                            pChild->GetFixedWidth().IsStretch()) {
-                            pChild->SetVisible(false);
-                        }
-                    }
-                }
-                else {
-                    delete pTitle;
-                }
-            }
+            delete pTitle;
         }
     }
-}
-#elif defined(DUI_BUILD_FOR_LINUX)
-void WindowImplBase::BindCaptionButtons_Linux()
-{
-    BindCaptionButtons_Default();
-}
-#elif defined(DUI_BUILD_FOR_FREEBSD)
-void WindowImplBase::BindCaptionButtons_FreeBSD()
-{
-    BindCaptionButtons_Default();
+
+    //Mirror the traffic-light gutter on the right so the title's stretch region
+    //is symmetric and its text truly centers on the title bar.
+    Control* pTrailingGutter = new Control(this);
+    pTrailingGutter->SetMouseEnabled(false);
+    pTrailingGutter->SetFixedWidth(UiFixedInt(nTrafficLightsWidth), true, true);
+    if (!pCaptionBox->AddItemAt(pTrailingGutter, (m_pCaptionTitleLabel != nullptr) ? 2 : 1)) {
+        delete pTrailingGutter;
+    }
+
+    //The traffic lights, title and gutter own the caption bar now; hide what the
+    //theme put there. macOS keeps named/fixed-width controls (logo, settings) and
+    //only drops plain stretch spacers; the PolluxOS bar is a faithful copy of the
+    //compositor titlebar, which has nothing but the lights and the title.
+    for (size_t nItem = 0; nItem < pCaptionBox->GetItemCount(); ++nItem) {
+        Control* pChild = pCaptionBox->GetItemAt(nItem);
+        if ((pChild == nullptr) || (pChild == pTrafficLights) ||
+            (pChild == pTrailingGutter) || (pChild == m_pCaptionTitleLabel)) {
+            continue;
+        }
+#if defined(DUI_BUILD_FOR_MACOS)
+        if ((pChild->GetType() == DUI_CTR_CONTROL) &&
+            pChild->GetName().empty() &&
+            pChild->GetFixedWidth().IsStretch()) {
+            pChild->SetVisible(false);
+        }
+#else
+        pChild->SetVisible(false);
+#endif
+    }
 }
 #endif
 
@@ -326,10 +360,14 @@ void WindowImplBase::OnWindowTextChanged(const std::string& strText)
             pTitle->SetVisible(IsShowCaptionTitle() && !strText.empty());
         }
     }
-#elif defined(DUI_BUILD_FOR_MACOS)
-    if (m_pMacTitleLabel != nullptr) {
-        static_cast<Label*>(m_pMacTitleLabel)->SetText(strText);
-        m_pMacTitleLabel->SetVisible(IsShowCaptionTitle() && !strText.empty());
+#elif defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+    if (m_pCaptionTitleLabel != nullptr) {
+        static_cast<Label*>(m_pCaptionTitleLabel)->SetText(strText);
+#if defined(DUI_BUILD_FOR_MACOS)
+        m_pCaptionTitleLabel->SetVisible(IsShowCaptionTitle() && !strText.empty());
+#else
+        m_pCaptionTitleLabel->SetVisible(!strText.empty());
+#endif
     }
 #endif
 }
@@ -395,10 +433,10 @@ bool WindowImplBase::OnButtonClick(const EventArgs& msg)
 
 bool WindowImplBase::OnTitleBarDoubleClick(const EventArgs& /*param*/)
 {
-#if defined(DUI_BUILD_FOR_MACOS)
-    //Native macOS behavior: double-clicking the title bar zooms (maximizes)
-    //the window, or restores it when it is already zoomed. The self-drawn
-    //max/restore buttons are hidden on macOS, so base it on the window state.
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+    //Native behavior of the self-drawn title bar: double-clicking it maximizes
+    //(zooms) the window, or restores it when it is already maximized. The
+    //self-drawn max/restore buttons are hidden, so base it on the window state.
     if (IsWindowMaximized()) {
         ShowWindow(kSW_RESTORE);
     }
@@ -500,6 +538,11 @@ void WindowImplBase::OnUseSystemCaptionBarChanged()
         pCaptionBar->SetVisible(!IsUseSystemCaption());
         if (!IsUseSystemCaption()) {
             ProcessMaxRestoreStatus();
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+            //The window may have been created with the system caption bar and
+            //switched afterwards; apply the self-drawn caption now.
+            BindSelfDrawnCaptionBar();
+#endif
         }
     }
 }
@@ -550,24 +593,24 @@ bool WindowImplBase::IsPtInMaximizeRestoreButton(const UiPoint& pt) const
     return bInButton;
 }
 
-#ifdef DUI_BUILD_FOR_MACOS
-bool WindowImplBase::OnMacTrafficLightsClick(const EventArgs& args)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+bool WindowImplBase::OnTrafficLightsClick(const EventArgs& args)
 {
     Control* pSender = args.GetSender();
-    MacTrafficLights* pTrafficLights = dynamic_cast<MacTrafficLights*>(pSender);
+    TrafficLights* pTrafficLights = dynamic_cast<TrafficLights*>(pSender);
     if (pTrafficLights == nullptr) {
         return false;
     }
     switch (pTrafficLights->GetClickedZone()) {
-    case MacTrafficLights::ClickZone::kClose:
+    case TrafficLights::ClickZone::kClose:
         CloseWnd();
         break;
-    case MacTrafficLights::ClickZone::kMinimize:
+    case TrafficLights::ClickZone::kMinimize:
         ShowWindow(kSW_MINIMIZE);
         break;
-    case MacTrafficLights::ClickZone::kZoom:
-        //macOS behavior: the green traffic light toggles fullscreen
-        //(not maximize/restore)
+    case TrafficLights::ClickZone::kZoom:
+        //Both macOS and the PolluxDesk compositor toggle fullscreen with the
+        //green traffic light (not maximize/restore)
         if (IsWindowFullscreen()) {
             ExitFullscreen();
         }
@@ -584,36 +627,52 @@ bool WindowImplBase::OnMacTrafficLightsClick(const EventArgs& args)
 LRESULT WindowImplBase::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnSetFocusMsg(nullptr, nativeMsg, bHandled);
-    if (m_pMacTrafficLights != nullptr) {
-        m_pMacTrafficLights->SetWindowActive(true);
+    if (m_pTrafficLights != nullptr) {
+        m_pTrafficLights->SetWindowActive(true);
     }
-    SetMacTitleActive(true);
+#if defined(DUI_BUILD_FOR_MACOS)
+    SetCaptionTitleActive(true);
+#else
+    if (m_pCaptionTitleLabel != nullptr) {
+        static_cast<Label*>(m_pCaptionTitleLabel)->SetStateTextColor(kControlStateNormal, "#FF2B2F36");
+        m_pCaptionTitleLabel->Invalidate();
+    }
+#endif
     return lResult;
 }
 
 LRESULT WindowImplBase::OnKillFocusMsg(WindowBase* /*pSetFocusWindow*/, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnKillFocusMsg(nullptr, nativeMsg, bHandled);
-    if (m_pMacTrafficLights != nullptr) {
-        m_pMacTrafficLights->SetWindowActive(false);
+    if (m_pTrafficLights != nullptr) {
+        m_pTrafficLights->SetWindowActive(false);
     }
-    SetMacTitleActive(false);
+#if defined(DUI_BUILD_FOR_MACOS)
+    SetCaptionTitleActive(false);
+#else
+    if (m_pCaptionTitleLabel != nullptr) {
+        static_cast<Label*>(m_pCaptionTitleLabel)->SetStateTextColor(kControlStateNormal, "#FF7E838D");
+        m_pCaptionTitleLabel->Invalidate();
+    }
+#endif
     return lResult;
 }
 
-void WindowImplBase::SetMacTitleActive(bool bActive)
+#if defined(DUI_BUILD_FOR_MACOS)
+void WindowImplBase::SetCaptionTitleActive(bool bActive)
 {
-    if (m_pMacTitleLabel != nullptr) {
+    if (m_pCaptionTitleLabel != nullptr) {
         //Native macOS dims the caption title when the window is inactive; the
         //color names come from global.xml (caption_title_color /
         //caption_title_inactive_color) and may be restyled by a theme.
-        //m_pMacTitleLabel is a ui::Label (set in BindCaptionButtons_MacOS).
-        ui::Label* pTitle = static_cast<ui::Label*>(m_pMacTitleLabel);
+        //m_pCaptionTitleLabel is a ui::Label (set in BindSelfDrawnCaptionBar).
+        ui::Label* pTitle = static_cast<ui::Label*>(m_pCaptionTitleLabel);
         pTitle->SetStateTextColor(kControlStateNormal,
             bActive ? "caption_title_color" : "caption_title_inactive_color");
         pTitle->Invalidate();
     }
 }
-#endif
+#endif // DUI_BUILD_FOR_MACOS
+#endif // DUI_BUILD_FOR_MACOS || DUI_BUILD_FOR_POLLUXOS
 
 }

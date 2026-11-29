@@ -202,7 +202,7 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Control/ListCtrlReportView.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ListCtrlSubItem.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ListCtrlView.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Control/MacTrafficLights.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/TrafficLights.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/Menu.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/MenuBar.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/NavigationView.cpp"
@@ -779,6 +779,9 @@ if(DUI_OS_POLLUXOS)
     # FreeBSD distribution target (see the option in cmake/dui_common.cmake); dui_config.h
     # turns this into DUI_BUILD_FOR_POLLUXOS next to DUI_BUILD_FOR_FREEBSD.
     target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_OS_POLLUXOS=1)
+    if(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
+        target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_POLLUXOS_SELF_DRAWN_CAPTION=1)
+    endif()
 endif()
 
 # Optional Qt-like platform entry shim.

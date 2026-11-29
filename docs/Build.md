@@ -143,6 +143,12 @@ The X11 backend requires X11, Freetype, Fontconfig, pthread, and libdl developme
 
 That makes new windows default to the **system (compositor-drawn) caption bar**: the PolluxDesk compositor owns the titlebar and the traffic lights, so a dui-drawn caption bar would sit under a second titlebar. The window XML `use_system_caption` attribute still wins in both directions, and `DUI_OS_POLLUXOS=ON` is rejected on any platform other than FreeBSD.
 
+A build that wants dui to draw the title bar itself instead (for a compositor that hands window decoration to the client) flips the default with a second option:
+
+    cmake -S . -B build -DDUI_OS_POLLUXOS=ON -DDUI_POLLUXOS_SELF_DRAWN_CAPTION=ON
+
+The self-drawn bar copies what the PolluxDesk compositor paints — 28px light bar, 16px traffic lights at x = 14 + i*22 (same colors and inactive grey), centered window title, 1px separator — using `ui::TrafficLights` with the PolluxOS style. Individual windows can still choose with `use_system_caption`.
+
 **CMake 4.0 or newer is required** (`cmake_minimum_required(VERSION 4.0)` in `CMakeLists.txt`), and the `cmake` packages in the lists above are usually older than that — Ubuntu 24.04 ships 3.28, for example. Install a current one from Kitware (`https://apt.kitware.com`, the `cmake` tarballs on the Kitware GitHub releases page, or `pip install cmake`), then check with `cmake --version` before configuring.
 
 Skia is fetched automatically as upstream `google/skia` at a pinned commit plus the patch set in `third_party/skia-patches/`, so applying it needs **`patch` or `git`** on PATH. `patch` ships with most distributions but is not in every list above; if configure stops with "needs either 'patch' or 'git' on PATH", install `patch` and re-run it.
