@@ -753,6 +753,21 @@ void Progress::DrawSolidProgressRect(IRender* pRender, const UiRect& rcProgressC
             return;
         }
     }
+    else {
+        //progress_radius is not set: follow the control's border_round instead,
+        //otherwise a rounded track squares off the rounded end of its fill.
+        float fRoundWidth = 0.0f;
+        float fRoundHeight = 0.0f;
+        if (ShouldBeRoundRectFill() && GetBorderRound(fRoundWidth, fRoundHeight)) {
+            const float fMaxRadius = static_cast<float>(std::min(rcProgressColor.Width(), rcProgressColor.Height())) / 2.0f;
+            fRoundWidth = std::min(fRoundWidth, fMaxRadius);
+            fRoundHeight = std::min(fRoundHeight, fMaxRadius);
+            if ((fRoundWidth > 0.0f) && (fRoundHeight > 0.0f)) {
+                pRender->FillRoundRect(UiRectF::MakeFromRect(rcProgressColor), fRoundWidth, fRoundHeight, color, alpha);
+                return;
+            }
+        }
+    }
     pRender->FillRect(UiRectF::MakeFromRect(rcProgressColor), color, alpha);
 }
 
