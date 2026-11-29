@@ -184,9 +184,12 @@ void WindowImplBase::BindSelfDrawnCaptionBar()
     if (IsUseSystemCaption() || (GetRoot() == nullptr)) {
         return;
     }
+#if defined(DUI_BUILD_FOR_MACOS)
+    //Popup windows (menus, tooltips) have no title bar on macOS.
     if ((NativeWnd() != nullptr) && NativeWnd()->IsPopupWindow()) {
         return;
     }
+#endif
     if (m_pTrafficLights != nullptr) {
         //Already applied (called from OnInitLayout and/or OnInitWindow).
         return;
