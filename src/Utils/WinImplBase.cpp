@@ -199,25 +199,22 @@ void WindowImplBase::BindSelfDrawnCaptionBar()
         return;
     }
 
-#if defined(DUI_BUILD_FOR_MACOS)
-    //macOS title bar: white background, 3pt thinner than the XML height (36pt)
-    //to match the compact macOS-style caption bar.
-    const int32_t nCaptionHeight = 33;
-    const char* pCaptionBkColor = "#FFFFFFFF";
+    //The self-drawn title bar follows the native macOS one (measured on an
+    //NSWindow: 32pt tall, 14pt traffic lights with centers at 16/39/62), on
+    //macOS and on PolluxOS alike - the PolluxDesk compositor uses the same
+    //height/geometry, so self-drawn and compositor-drawn windows line up.
+    const int32_t nCaptionHeight = 32;
     const int32_t nTrafficLightsWidth = 76;
+#if defined(DUI_BUILD_FOR_MACOS)
+    const char* pCaptionBkColor = "#FFFFFFFF";
     const char* pCaptionTitleAttributes = "width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_14' normal_text_color='#FF000000' mouse_enabled='false'";
-    const TrafficLights::Style trafficLightsStyle = TrafficLights::Style::kMacOS;
     const bool bShowCaptionTitle = IsShowCaptionTitle() && !GetText().empty();
 #else
-    //PolluxOS title bar: what the PolluxDesk compositor draws - a 28px tall
-    //frosted light bar (RGB 0.93/0.94/0.96 at 94%; dui paints it opaque), a 1px
-    //#24000000 separator line underneath, 16px traffic lights at x = 14 + i*22,
-    //and the window title centered at 13px (#2B2F36 active, #7E838D inactive).
-    const int32_t nCaptionHeight = 28;
+    //PolluxOS title bar background/styling: the frosted light bar the
+    //PolluxDesk compositor paints (RGB 0.93/0.94/0.96 at 94%, dui fills it
+    //opaque), a 1px #24000000 separator and a centered 13px window title.
     const char* pCaptionBkColor = "#FFEDF0F5";
-    const int32_t nTrafficLightsWidth = 80;
     const char* pCaptionTitleAttributes = "width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_13' normal_text_color='#FF2B2F36' mouse_enabled='false'";
-    const TrafficLights::Style trafficLightsStyle = TrafficLights::Style::kPolluxOS;
     //The compositor always shows the window title, so a PolluxOS caption does too.
     const bool bShowCaptionTitle = !GetText().empty();
 #endif
@@ -262,7 +259,6 @@ void WindowImplBase::BindSelfDrawnCaptionBar()
     //caption content shifts right like a native title bar.
     TrafficLights* pTrafficLights = new TrafficLights(this);
     pTrafficLights->SetName("traffic_lights");
-    pTrafficLights->SetStyle(trafficLightsStyle);
     pTrafficLights->SetFixedWidth(UiFixedInt(nTrafficLightsWidth), true, true);
     pTrafficLights->SetFixedHeight(UiFixedInt(nCaptionHeight), true, true);
     if (!pCaptionBox->AddItemAt(pTrafficLights, 0)) {

@@ -9,14 +9,10 @@ namespace ui
 /** Self-drawn red/yellow/green window buttons ("traffic lights").
  *
  * Painted by dui itself, so the window can draw a native-looking title bar
- * without a system decoration. Two styles:
- *
- *  - kMacOS (default): the macOS title bar - 14pt circles at the macOS
- *    positions, the macOS colors, and the "x" / "-" / expand glyphs revealed
- *    while the pointer is on the group.
- *  - kPolluxOS: what the PolluxDesk compositor paints - 16px circles at
- *    x = 14 + i*22 in a 28px bar, the compositor's colors and its inactive
- *    grey, so a window drawn by dui looks like a compositor-decorated one.
+ * without a system decoration. The geometry and colors are the native macOS
+ * ones (14pt circles at the macOS positions, the macOS colors, and the "x" /
+ * "-" / expand glyphs revealed while the pointer is on the group), so the
+ * PolluxOS self-drawn title bar uses the same control and matches macOS too.
  *
  * The control reports a click through the standard kEventClick; the window
  * reads GetClickedZone() to dispatch it (green = toggle fullscreen, which is
@@ -33,36 +29,7 @@ public:
         kNone = 3,
     };
 
-    enum class Style
-    {
-        kMacOS = 0,
-        kPolluxOS = 1,
-    };
-
-    /** Geometry, colors and glyph metrics of one style. Public so the .cpp can
-     *  build one per style; not part of the control API otherwise. The centers
-     *  are in points, scaled by the DPI factor at paint/hit-test time; the glyph
-     *  sizes are tied to the macOS circle radius and scale with the radius.
-     */
-    struct Metrics
-    {
-        float centerX[3];  // close, minimize, zoom (button centers)
-        float radius;      // visual circle radius
-        float hitRadius;   // hit-test radius (slightly larger)
-        UiColor close;
-        UiColor closePressed;
-        UiColor minimize;
-        UiColor minimizePressed;
-        UiColor zoom;
-        UiColor zoomPressed;
-        UiColor inactive;
-    };
-
     TrafficLights(Window* pWindow);
-
-    /** Pick the geometry and colors; kMacOS when not called. */
-    void SetStyle(Style style);
-    Style GetStyle() const { return m_style; }
 
     /** Set the window activation state: true keeps the buttons colored,
      *  false switches them to the style's inactive grey.
@@ -88,8 +55,6 @@ private:
      */
     void PaintGlyphs(IRender* pRender, float fScale, const float (&cx)[3], float cy) const;
 
-    Style m_style = Style::kMacOS;
-    Metrics m_metrics;
     bool m_bWindowActive = true;
     ClickZone m_hoverZone = ClickZone::kNone;
     ClickZone m_pressedZone = ClickZone::kNone;
