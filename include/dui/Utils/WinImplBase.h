@@ -170,7 +170,7 @@ private:
     void BindCaptionButtons_FreeBSD();
 #endif
 
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     /** Apply the self-drawn traffic-light caption bar.
      *
      * macOS: 33pt white bar with the macOS traffic-light geometry/colors.
@@ -209,9 +209,14 @@ private:
      */
     bool m_bCaptionButtonsBound = false;
 
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
-    /** The self-drawn traffic lights (macOS and PolluxOS builds; nullptr elsewhere
-     *  and on windows that use the system caption bar).
+    //The two members below belong to the self-drawn caption bar (macOS and the
+    //PolluxOS desktop). They are unconditional on purpose: a build option must
+    //never change the class layout, or a program compiled with different options
+    //than the library (polluxdesk is compiled without DUI_OS_POLLUXOS) would
+    //crash on the first virtual call - the objects would disagree about where
+    //these members live.
+    /** The self-drawn traffic lights (nullptr when the window does not draw its
+     *  own caption bar).
      */
     class TrafficLights* m_pTrafficLights = nullptr;
 
@@ -235,7 +240,6 @@ protected:
      *  self-drawn title in sync with the activation state.
      */
     void SetCaptionTitleActive(bool bActive);
-#endif
 #endif
 };
 }

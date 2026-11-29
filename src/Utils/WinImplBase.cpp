@@ -6,7 +6,7 @@
 #include "dui/Control/Label.h"
 #include "dui/Utils/FilePath.h"
 
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
 #include "dui/Control/TrafficLights.h"
 #endif
 
@@ -176,7 +176,7 @@ void WindowImplBase::BindCaptionButtons_FreeBSD()
 }
 #endif
 
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
 void WindowImplBase::BindSelfDrawnCaptionBar()
 {
     //Only a self-drawn caption can put the traffic lights inside the window; the
@@ -366,7 +366,7 @@ void WindowImplBase::OnWindowTextChanged(const std::string& strText)
             pTitle->SetVisible(IsShowCaptionTitle() && !strText.empty());
         }
     }
-#elif defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#elif defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     if (m_pCaptionTitleLabel != nullptr) {
         static_cast<Label*>(m_pCaptionTitleLabel)->SetText(strText);
 #if defined(DUI_BUILD_FOR_MACOS)
@@ -439,7 +439,7 @@ bool WindowImplBase::OnButtonClick(const EventArgs& msg)
 
 bool WindowImplBase::OnTitleBarDoubleClick(const EventArgs& /*param*/)
 {
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     //Native behavior of the self-drawn title bar: double-clicking it maximizes
     //(zooms) the window, or restores it when it is already maximized. The
     //self-drawn max/restore buttons are hidden, so base it on the window state.
@@ -544,7 +544,7 @@ void WindowImplBase::OnUseSystemCaptionBarChanged()
         pCaptionBar->SetVisible(!IsUseSystemCaption());
         if (!IsUseSystemCaption()) {
             ProcessMaxRestoreStatus();
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
             //The window may have been created with the system caption bar and
             //switched afterwards; apply the self-drawn caption now.
             BindSelfDrawnCaptionBar();
@@ -599,7 +599,7 @@ bool WindowImplBase::IsPtInMaximizeRestoreButton(const UiPoint& pt) const
     return bInButton;
 }
 
-#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_POLLUXOS)
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
 bool WindowImplBase::OnTrafficLightsClick(const EventArgs& args)
 {
     Control* pSender = args.GetSender();
