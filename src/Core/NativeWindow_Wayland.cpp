@@ -706,7 +706,18 @@ bool NativeWindow_Wayland::NeedCenterWindowAfterCreated() const { return false; 
 void NativeWindow_Wayland::SetImeOpenStatus(bool bOpen) { (void)bOpen; }
 void NativeWindow_Wayland::SetTextInputArea(const UiRect* rect, int32_t nCursor) { (void)rect; (void)nCursor; }
 void NativeWindow_Wayland::ClearNativeWindow() { Close(); }
-void NativeWindow_Wayland::OnFinalMessage() { }
+void NativeWindow_Wayland::OnFinalMessage()
+{
+    //The last step of the close sequence posted by CloseWnd: tell the window object
+    //the native side is gone. Window::FinalMessage then tears the control tree down
+    //and deletes the window. Leaving this empty -- as it was -- meant the window was
+    //closed on screen but never destroyed: every control stayed alive and any
+    //liveness token (SupportWeakCallback) never expired, because the owner only ends
+    //the window from here. Same contract as the macOS and Windows backends.
+    if (m_pOwner != nullptr) {
+        m_pOwner->OnNativeFinalMessage();
+    }
+}
 void NativeWindow_Wayland::InitNativeWindow() { }
 bool NativeWindow_Wayland::CreateWindowAndRender(NativeWindow_Wayland* p, const WindowCreateAttributes& a) { (void)p;(void)a; return true; }
 void NativeWindow_Wayland::SyncCreateWindowAttributes(const WindowCreateAttributes& a, bool b) { (void)a;(void)b; }
