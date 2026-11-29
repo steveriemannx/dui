@@ -740,6 +740,15 @@ void NativeWindow_Wayland::SetPopupPlacement(int32_t nX, int32_t nY, int32_t nWi
     if ((m_pXdgPopup == nullptr) || (m_pWaylandSurface == nullptr)) {
         return;
     }
+    //A reposition that only moves the popup (SetWindowPos with kSWP_NOSIZE, or a
+    //MoveWindow whose rect is still empty) reports a zero size. xdg_positioner
+    //refuses it: set_size(0, 0) is a protocol error that tears the whole
+    //connection down, so the menu opening from code killed the message loop.
+    //Keep the size the popup already has.
+    if ((nWidth <= 0) || (nHeight <= 0)) {
+        nWidth = m_nWaylandPendingWidth;
+        nHeight = m_nWaylandPendingHeight;
+    }
     xdg_positioner* positioner = CreatePopupPositioner(MessageLoop_Wayland::GetXdgWmBase(),
         m_pPopupParent, nX, nY, nWidth, nHeight);
     if (positioner == nullptr) {
