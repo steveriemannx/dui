@@ -147,7 +147,9 @@ A build that wants dui to draw the title bar itself instead (for a compositor th
 
     cmake -S . -B build -DDUI_OS_POLLUXOS=ON -DDUI_POLLUXOS_SELF_DRAWN_CAPTION=ON
 
-The self-drawn bar copies what the PolluxDesk compositor paints — 28px light bar, 16px traffic lights at x = 14 + i*22 (same colors and inactive grey), centered window title, 1px separator — using `ui::TrafficLights` with the PolluxOS style. Individual windows can still choose with `use_system_caption`.
+The self-drawn bar copies what the PolluxDesk compositor paints — 28px light bar, 16px traffic lights at x = 14 + i*22 (same colors and inactive grey), centered window title, 1px separator — using `ui::TrafficLights` with the PolluxOS style; the window shadow is left to the compositor, as it is for client-decorated windows. Individual windows can still choose with `use_system_caption`.
+
+This only works when the compositor actually hands the decoration to the client (the `zxdg_decoration_manager_v1` client-side mode). PolluxDesk's current hook does that for one window title at a time, so until it negotiates the mode a self-drawn window also gets the compositor titlebar — two visible bars.
 
 **CMake 4.0 or newer is required** (`cmake_minimum_required(VERSION 4.0)` in `CMakeLists.txt`), and the `cmake` packages in the lists above are usually older than that — Ubuntu 24.04 ships 3.28, for example. Install a current one from Kitware (`https://apt.kitware.com`, the `cmake` tarballs on the Kitware GitHub releases page, or `pip install cmake`), then check with `cmake --version` before configuring.
 
