@@ -147,7 +147,7 @@ A build that wants dui to draw the title bar itself instead (for a compositor th
 
     cmake -S . -B build -DDUI_OS_POLLUXOS=ON -DDUI_POLLUXOS_SELF_DRAWN_CAPTION=ON
 
-The self-drawn bar uses the native macOS measurements — 32px tall, 14px traffic lights at x = 16 / 39 / 62 (macOS colors and inactive grey), centered window title — and the PolluxDesk compositor draws its own title bar with the same metrics, so self-drawn and compositor-drawn windows line up. The bar background stays the PolluxOS frosted light color with its 1px separator; the window shadow is left to the compositor, as it is for client-decorated windows. Individual windows can still choose with `use_system_caption`.
+The self-drawn bar uses the native macOS design — macOS traffic-light colors and inactive grey, a centered window title, the frosted light background and the 1px separator; the shadow is left to the compositor, as for any client-decorated window. The PolluxDesk compositor draws its own title bar with the same design and metrics, so self-drawn and compositor-drawn windows line up. Sizes: macOS uses the native measurements (32pt bar, 14pt lights at 16 / 39 / 62); the PolluxOS desktop is a 1x (non-HiDPI) screen, where those numbers look noticeably smaller than macOS, so the same design is drawn 1.2x larger there (38px bar, 16px lights at 11 + i*28) — the compositor's title bar, its 36px menu bar and its 76px dock all use that scale. Individual windows can still choose with `use_system_caption`.
 
 The window asks the compositor through `zxdg_decoration_manager_v1`: `use_system_caption="true"` (the
 PolluxOS default) requests the compositor titlebar, `false` requests client-side decoration, and the window

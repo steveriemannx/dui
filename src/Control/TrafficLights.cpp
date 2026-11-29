@@ -16,11 +16,22 @@ namespace
 // ("14px"), with a slightly larger 16pt hit area; the centers keep a ~23pt
 // spacing so the circles do not overlap and sit at the natural macOS positions
 // (measured on a native NSWindow: 14x14 buttons, centers 16 / 39 / 62).
-const float kCloseX = 15.75f;
-const float kMinimizeX = 38.5f;
-const float kZoomX = 61.5f;
-const float kRadius = 7.0f;    // visual radius: 14pt diameter = 28px @2x
-const float kHitRadius = 8.0f; // hit radius: 16pt diameter = 32px @2x
+// macOS metrics: 14pt circles, centers 15.75 / 38.5 / 61.5 (16 / 39 / 62 with
+// a 14px button, which is what an NSWindow reports).
+const float kMacCloseX = 15.75f;
+const float kMacMinimizeX = 38.5f;
+const float kMacZoomX = 61.5f;
+const float kMacRadius = 7.0f;
+const float kMacHitRadius = 8.0f;
+// PolluxOS runs on a 1x display, so the same design is drawn 1.2x larger: the
+// 1x screen is 1080px tall where the macOS reference window is 900pt, and a
+// 38px title bar with 16px circles then matches the macOS title bar's share of
+// the screen. Keeps the two desktops looking alike without HiDPI support.
+const float kPolluxCloseX = 18.9f;
+const float kPolluxMinimizeX = 46.2f;
+const float kPolluxZoomX = 73.8f;
+const float kPolluxRadius = 8.4f;
+const float kPolluxHitRadius = 9.6f;
 
 // Glyphs drawn inside the circles while the pointer is on the traffic lights
 // (macOS reveals all three at once, painted in a darker tone of the circle color).
@@ -44,13 +55,43 @@ const UiColor kMinimizePressed = UiColor(0xFFCF9A16);
 const UiColor kZoomColor = UiColor(0xFF28C840);
 const UiColor kZoomPressed = UiColor(0xFF18A02C);
 const UiColor kInactiveColor = UiColor(0xFFC9C9C9);
+
+TrafficLights::Metrics MakeMetrics(TrafficLights::Style style)
+{
+    TrafficLights::Metrics metrics{};
+    if (style == TrafficLights::Style::kPolluxOS) {
+        metrics.centerX[0] = kPolluxCloseX;
+        metrics.centerX[1] = kPolluxMinimizeX;
+        metrics.centerX[2] = kPolluxZoomX;
+        metrics.radius = kPolluxRadius;
+        metrics.hitRadius = kPolluxHitRadius;
+    }
+    else {
+        metrics.centerX[0] = kMacCloseX;
+        metrics.centerX[1] = kMacMinimizeX;
+        metrics.centerX[2] = kMacZoomX;
+        metrics.radius = kMacRadius;
+        metrics.hitRadius = kMacHitRadius;
+    }
+    return metrics;
+}
 } // namespace
 
 TrafficLights::TrafficLights(Window* pWindow)
-    : Control(pWindow)
+    : Control(pWindow),
+      m_metrics(MakeMetrics(Style::kMacOS))
 {
     // Receive mouse events so the hover/pressed states and clicks work.
     SetMouseEnabled(true);
+}
+
+void TrafficLights::SetStyle(Style style)
+{
+    if (m_style != style) {
+        m_style = style;
+        m_metrics = MakeMetrics(style);
+        Invalidate();
+    }
 }
 
 void TrafficLights::SetWindowActive(bool bActive)
@@ -67,11 +108,10 @@ TrafficLights::ClickZone TrafficLights::HitTestZone(const UiPoint& pt) const
     // points; scale them by the DPI factor so the hit zones match the circles
     // painted by Paint().
     const float fScale = Dpi().GetDisplayScale();
-    const float cx[3] = { kCloseX * fScale, kMinimizeX * fScale, kZoomX * fScale };
     const float cy = GetRect().Height() / 2.0f;
-    const float radius = kHitRadius * fScale;
+    const float radius = m_metrics.hitRadius * fScale;
     for (int i = 0; i < 3; ++i) {
-        const float dx = pt.x - cx[i];
+        const float dx = pt.x - m_metrics.centerX[i] * fScale;
         const float dy = pt.y - cy;
         if ((dx * dx + dy * dy) <= (radius * radius)) {
             return static_cast<ClickZone>(i);
@@ -155,13 +195,17 @@ void TrafficLights::PaintGlyphs(IRender* pRender, float fScale, const float (&cx
         return glyphColor(GetZoneColor(zone, m_pressedZone == zone));
     };
 
-    const float fStroke = kGlyphPenWidth * fScale;
+    // The glyph sizes are authored for the macOS 7pt circle; scale them with
+    // the style radius so the larger PolluxOS circles get larger glyphs.
+    const float fRatio = m_metrics.radius / 7.0f;
+    const float fGlyphScale = fScale * fRatio;
+    const float fStroke = kGlyphPenWidth * fGlyphScale;
     const float fCap = fStroke / 2.0f;
     // The render backend ignores the pen caps, so a disc is drawn at both ends of
     // every stroke; each stroke is shortened by the cap radius, so the total
     // extent still matches the sizes macOS uses.
-    const float fHalf = (kGlyphHalfSize - kGlyphPenWidth * 0.5f) * fScale;
-    const float fMinusHalf = (kMinusHalfSize - kGlyphPenWidth * 0.5f) * fScale;
+    const float fHalf = (kGlyphHalfSize - kGlyphPenWidth * 0.5f) * fGlyphScale;
+    const float fMinusHalf = (kMinusHalfSize - kGlyphPenWidth * 0.5f) * fGlyphScale;
     const auto stroke = [&](const UiColor& color, const UiPointF& pt1, const UiPointF& pt2) {
         pRender->DrawLine(pt1, pt2, color, fStroke);
         pRender->FillCircle(pt1, fCap, color);
@@ -184,9 +228,9 @@ void TrafficLights::PaintGlyphs(IRender* pRender, float fScale, const float (&cx
         return;
     }
     const float fDiagonal = 0.7071068f; // 1 / sqrt(2)
-    const float fApex = kTriangleApex * fScale * fDiagonal;
-    const float fBase = kTriangleBase * fScale * fDiagonal;
-    const float fBaseHalf = kTriangleHalf * fScale * fDiagonal;
+    const float fApex = kTriangleApex * fGlyphScale * fDiagonal;
+    const float fBase = kTriangleBase * fGlyphScale * fDiagonal;
+    const float fBaseHalf = kTriangleHalf * fGlyphScale * fDiagonal;
     const UiColor zoomColor = zoneColor(ClickZone::kZoom);
     for (int i = 0; i < 2; ++i) {
         // Towards the top-left for the first triangle, towards the bottom-right for
@@ -218,11 +262,11 @@ void TrafficLights::Paint(IRender* pRender, const UiRect& rcPaint)
     // DPI factor and offset by the control rect, or the circles would land
     // outside the control and be clipped away by its rect clip.
     const float fScale = Dpi().GetDisplayScale();
-    const float fCenters[3] = { GetRect().left + kCloseX * fScale,
-                                GetRect().left + kMinimizeX * fScale,
-                                GetRect().left + kZoomX * fScale };
+    const float fCenters[3] = { GetRect().left + m_metrics.centerX[0] * fScale,
+                                GetRect().left + m_metrics.centerX[1] * fScale,
+                                GetRect().left + m_metrics.centerX[2] * fScale };
     const float cy = GetRect().top + GetRect().Height() / 2.0f;
-    const float radius = kRadius * fScale;
+    const float radius = m_metrics.radius * fScale;
     for (int i = 0; i < 3; ++i) {
         const ClickZone zone = static_cast<ClickZone>(i);
         const bool bPressed = (m_pressedZone == zone);
