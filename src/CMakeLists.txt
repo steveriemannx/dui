@@ -654,9 +654,11 @@ if(DUI_ENABLE_WAYLAND)
     list(APPEND LIBRARY_SOURCES "${WAYLAND_GEN_DIR}/xdg-shell-client-protocol.c")
     if(DUI_WAYLAND_XDG_DECORATION)
         list(APPEND LIBRARY_SOURCES "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-protocol.c")
-        target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_WAYLAND_XDG_DECORATION=1)
     endif()
     add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})
+    if(DUI_WAYLAND_XDG_DECORATION)
+        target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_WAYLAND_XDG_DECORATION=1)
+    endif()
     add_dependencies(${PROJECT_NAME} generate_wayland_protocols)
     # System libraries are PRIVATE rather than unqualified (which is PUBLIC):
     # PUBLIC also hands every consumer their usage requirements -- include
