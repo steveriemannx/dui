@@ -324,6 +324,15 @@ void Window::PreInitWindow()
     //Only now is the shadow reachable through GetShadow(), which the callbacks it
     //triggers on the window (OnLayeredWindowChanged, OnWindowPosSnapped) rely on.
     m_shadow->InitDefaultShadowType();
+#if defined(DUI_BUILD_FOR_POLLUXOS)
+    //The PolluxDesk compositor draws the drop shadow around client-decorated
+    //windows, so dui must not draw a second one: the two shadows leave a white
+    //shadow margin between them. XML windows get this rule from
+    //WindowBuilder::ParseWindowCreateAttributes and ParseWindowAttributes; a
+    //code-built window has no attributes to carry it, and this is where its
+    //shadow is turned on by InitDefaultShadowType().
+    m_shadow->SetShadowAttached(false);
+#endif
     if (m_shadow->IsUseDefaultShadowAttached()) {
 #if defined(DUI_BUILD_FOR_MACOS)
         // macOS provides the shadow through NSWindow even for non-layered
