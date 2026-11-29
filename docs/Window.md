@@ -63,3 +63,18 @@ Title-by-example: Windows draws the title as a `Label` inside the caption bar
 (free layout/theme); macOS uses the same window-level request and injects a
 centered title into the caption bar: `text="..."` + `show_caption_title="true"`
 (+ optional `caption_title_style`).
+
+## Fullscreen
+
+`EnterFullscreen()` / `ExitFullscreen()` (bound to the green traffic light)
+toggle the window fullscreen state; pressing ESC exits while the window is
+fullscreen.
+
+**macOS uses AppKit's native fullscreen transition by default**: the window gets
+a dedicated Space, square display corners, the auto-hiding native title bar with
+the real traffic lights, and the menu-bar reveal when the pointer reaches the top
+edge. The self-drawn caption bar is hidden for the duration of the transition.
+Native fullscreen needs a titled window (dui's normal chrome); a borderless
+window such as `shadow_type="none"` falls back to covering the screen with its
+own frame. Call `SetNativeFullscreenEnabled(false)` on the window to force that
+legacy fallback (for example for kiosk-style apps that must not switch Spaces).

@@ -170,6 +170,12 @@ public:
     * @param serial Button press serial from wl_pointer.button event
     */
     void ProcessWaylandMoveResize(const UiPoint& pt, uint32_t serial);
+
+    /** Record the decoration mode the compositor granted through xdg-decoration
+     *  (WLR/ZXDG mode value) and tell the owner, which shows or hides its own
+     *  caption bar accordingly. Called from the protocol configure callback.
+     */
+    void OnWaylandDecorationMode(uint32_t mode);
 #endif
 
 #if defined(DUI_BUILD_FOR_WAYLAND)

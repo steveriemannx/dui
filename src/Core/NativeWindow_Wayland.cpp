@@ -133,18 +133,23 @@ static void zxdg_toplevel_decoration_configure_handler(void* data,
     if (pWindow == nullptr) {
         return;
     }
+    pWindow->OnWaylandDecorationMode(mode);
+}
+static const struct zxdg_toplevel_decoration_v1_listener zxdg_toplevel_decoration_listener_impl = {
+    .configure = zxdg_toplevel_decoration_configure_handler,
+};
+
+void NativeWindow_Wayland::OnWaylandDecorationMode(uint32_t mode)
+{
     const bool bServerSide = (mode == ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
-    if (pWindow->m_bUseSystemCaption != bServerSide) {
-        pWindow->m_bUseSystemCaption = bServerSide;
-        INativeWindow* pOwner = pWindow->GetOwner();
+    if (m_bUseSystemCaption != bServerSide) {
+        m_bUseSystemCaption = bServerSide;
+        INativeWindow* pOwner = GetOwner();
         if (pOwner != nullptr) {
             pOwner->OnNativeUseSystemCaptionBarChanged();
         }
     }
 }
-static const struct zxdg_toplevel_decoration_v1_listener zxdg_toplevel_decoration_listener_impl = {
-    .configure = zxdg_toplevel_decoration_configure_handler,
-};
 #endif
 
 // wl_buffer release listener

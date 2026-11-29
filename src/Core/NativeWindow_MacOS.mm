@@ -1244,7 +1244,8 @@ bool NativeWindow_MacOS::EnterFullscreen()
     //cover-the-screen path below.
     const bool bCanUseNativeFullscreen = m_bNativeFullscreenEnabled &&
                                          (([window styleMask] & NSWindowStyleMaskTitled) != 0);
-    if (bCanUseNativeFullscreen) {        if (m_bNativeFullscreenPending) {
+    if (bCanUseNativeFullscreen) {
+        if (m_bNativeFullscreenPending) {
             return true;
         }
         GetWindowRect(m_rcBeforeFullscreen);
