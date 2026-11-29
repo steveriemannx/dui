@@ -20,6 +20,7 @@ struct Wayland_Point;
 struct wl_surface;
 struct xdg_surface;
 struct xdg_toplevel;
+struct xdg_popup;
 struct wl_egl_window;
 struct wl_callback;
 struct zxdg_toplevel_decoration_v1;
@@ -96,6 +97,18 @@ public:
     * @param [in] nHeight The height of the child window
     */
     bool CreateChildWnd(NativeWindow_Wayland* pParentWindow, int32_t nX, int32_t nY, int32_t nWidth, int32_t nHeight);
+
+    /** Moves and resizes a popup window.
+     *  A toplevel cannot be positioned on Wayland (the compositor places it), so
+     *  this only has an effect on an xdg_popup created from a kWS_POPUP window.
+     *  The coordinates are in the parent's client space, the same space
+     *  WindowCreateParam uses when the window is created.
+     * @param [in] nX The X coordinate of the popup in the parent's client space
+     * @param [in] nY The Y coordinate of the popup in the parent's client space
+     * @param [in] nWidth The requested popup width
+     * @param [in] nHeight The requested popup height
+     */
+    void SetPopupPlacement(int32_t nX, int32_t nY, int32_t nWidth, int32_t nHeight);
 
     /** Gets the native window handle
     */
@@ -188,6 +201,18 @@ public:
      *  zxdg_decoration_manager_v1. It tells the compositor whether it draws the
      *  titlebar (SERVER_SIDE) or the window draws it (CLIENT_SIDE). */
     zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;
+    /** xdg_popup object for a kWS_POPUP window that has an owner: nullptr for a
+     *  regular toplevel. A toplevel cannot be positioned by the client at all,
+     *  and the compositor decorates it; an xdg_popup is placed by the compositor
+     *  relative to its parent surface and carries no server-side decoration,
+     *  which is what a menu, a tooltip and a combo drop-down need. */
+    xdg_popup* m_pXdgPopup = nullptr;
+    /** The native parent of an xdg_popup: supplies the parent surface and the
+     *  client-area origin that turns a client coordinate into a surface one. */
+    NativeWindow_Wayland* m_pPopupParent = nullptr;
+    /** Top-left of the popup window in the parent's client coordinates. */
+    int32_t m_nPopupX = 0;
+    int32_t m_nPopupY = 0;
     bool m_bWaylandConfigured;
     int32_t m_nWaylandPendingWidth;
     int32_t m_nWaylandPendingHeight;

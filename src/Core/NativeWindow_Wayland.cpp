@@ -55,7 +55,15 @@ public:
 // xdg_surface configure
 static void xdg_surface_configure_handler(void* data, struct xdg_surface* s, uint32_t serial) {
     xdg_surface_ack_configure(s, serial);
-    (void)data;
+    // A commit with a buffer attached before this first configure is a protocol
+    // error (xdg_surface error 3) that takes the whole connection down, so every
+    // paint performed while m_bWaylandConfigured is false is dropped and this is
+    // where the first real frame is requested.
+    NativeWindow_Wayland* pWindow = (NativeWindow_Wayland*)data;
+    if ((pWindow != nullptr) && !pWindow->m_bWaylandConfigured) {
+        pWindow->m_bWaylandConfigured = true;
+        pWindow->Invalidate(UiRect());
+    }
 }
 static const struct xdg_surface_listener xdg_surface_listener_impl = {
     .configure = xdg_surface_configure_handler,
@@ -120,6 +128,87 @@ static const struct xdg_toplevel_listener xdg_toplevel_listener_impl = {
     .configure = xdg_toplevel_configure_handler,
     .close = xdg_toplevel_close_handler,
 };
+
+// xdg_popup configure: the compositor reports where it placed the popup and the
+// size it granted (a hint; the popup keeps the size it asked for). A zero size
+// means "keep what you asked for", which is what a positioner-sized popup gets.
+static void xdg_popup_configure_handler(void* data, struct xdg_popup* popup,
+    int32_t x, int32_t y, int32_t width, int32_t height) {
+    NativeWindow_Wayland* pWindow = (NativeWindow_Wayland*)data;
+    (void)popup;
+    if (pWindow == nullptr) {
+        return;
+    }
+    pWindow->m_nPopupX = x;
+    pWindow->m_nPopupY = y;
+    if ((width > 0) && (height > 0)) {
+        pWindow->m_nWaylandPendingWidth = width;
+        pWindow->m_nWaylandPendingHeight = height;
+    }
+}
+
+// xdg_popup done: the compositor dismissed the popup (a click outside the grab,
+// the parent moving or losing focus, ...). Close the window like a click on the
+// owner would, so the control that opened it (menu, combo drop-down) resets.
+static void xdg_popup_done_handler(void* data, struct xdg_popup* popup) {
+    NativeWindow_Wayland* pWindow = (NativeWindow_Wayland*)data;
+    (void)popup;
+    if ((pWindow != nullptr) && !pWindow->IsClosingWnd()) {
+        pWindow->m_bWaylandVisible = false;
+        pWindow->CloseWnd(0);
+    }
+}
+
+// xdg_popup repositioned: the compositor finished a reposition request; the
+// position itself arrives in the following configure.
+static void xdg_popup_repositioned_handler(void* data, struct xdg_popup* popup, uint32_t token) {
+    (void)data;
+    (void)popup;
+    (void)token;
+}
+
+static const struct xdg_popup_listener xdg_popup_listener_impl = {
+    .configure = xdg_popup_configure_handler,
+    .popup_done = xdg_popup_done_handler,
+    .repositioned = xdg_popup_repositioned_handler,
+};
+
+// Builds a positioner that puts the popup's top-left exactly at (nX, nY) in the
+// parent's client space. xdg_positioner works in parent surface coordinates, and
+// the client area of a dui window starts at its shadow corner inside the surface.
+static xdg_positioner* CreatePopupPositioner(xdg_wm_base* wmBase,
+    NativeWindow_Wayland* pParent, int32_t nX, int32_t nY, int32_t nWidth, int32_t nHeight) {
+    if ((wmBase == nullptr) || (pParent == nullptr)) {
+        return nullptr;
+    }
+    xdg_positioner* positioner = xdg_wm_base_create_positioner(wmBase);
+    if (positioner == nullptr) {
+        return nullptr;
+    }
+
+    int32_t nOffsetX = 0;
+    int32_t nOffsetY = 0;
+    if (INativeWindow* pParentOwner = pParent->GetOwner()) {
+        UiPadding rcShadow;
+        pParentOwner->OnNativeGetShadowCorner(rcShadow);
+        nOffsetX = rcShadow.left;
+        nOffsetY = rcShadow.top;
+    }
+
+    xdg_positioner_set_size(positioner, nWidth, nHeight);
+    xdg_positioner_set_anchor_rect(positioner, nX + nOffsetX, nY + nOffsetY, nWidth, nHeight);
+    // Anchor the top-left of the anchor rect to the top-left of the popup: the
+    // popup is then placed at exactly the rect the control computed.
+    xdg_positioner_set_anchor(positioner, XDG_POSITIONER_ANCHOR_TOP_LEFT);
+    xdg_positioner_set_gravity(positioner, XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+    // Let the compositor slide the popup back onto the output, but do not flip
+    // it: the control already decided whether it opens above or below.
+    xdg_positioner_set_constraint_adjustment(positioner,
+        XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X |
+        XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y);
+    xdg_positioner_set_offset(positioner, 0, 0);
+    return positioner;
+}
 
 #if defined(DUI_WAYLAND_XDG_DECORATION)
 // xdg-decoration configure: the compositor answers who draws the titlebar. It may
@@ -198,6 +287,7 @@ NativeWindow_Wayland::NativeWindow_Wayland(INativeWindow* pOwner) {
 // Destructor
 NativeWindow_Wayland::~NativeWindow_Wayland() {
     if (m_pEglWindow) { wl_egl_window_destroy(m_pEglWindow); m_pEglWindow = nullptr; }
+    if (m_pXdgPopup) { xdg_popup_destroy(m_pXdgPopup); m_pXdgPopup = nullptr; }
 #if defined(DUI_WAYLAND_XDG_DECORATION)
     if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
 #endif
@@ -244,7 +334,6 @@ static wl_buffer* wayland_create_and_attach(wl_surface* surface, wl_shm* shm,
 bool NativeWindow_Wayland::CreateWnd(NativeWindow_Wayland* pParentWindow,
               const WindowCreateParam& createParam,
               const WindowCreateAttributes& createAttributes) {
-    (void)pParentWindow;
     if (!MessageLoop_Wayland::CheckInitWayland()) return false;
     m_createParam = createParam;
 
@@ -253,10 +342,40 @@ bool NativeWindow_Wayland::CreateWnd(NativeWindow_Wayland* pParentWindow,
     //(the compositor decides on top of that, since xdg-decoration is not negotiated yet).
     m_bUseSystemCaption = createAttributes.m_bUseSystemCaption;
 
+    //A popup window (menu, tooltip, combo drop-down, ...) becomes an xdg_popup of
+    //its owner. A toplevel cannot be positioned by the client at all and the
+    //compositor decorates it: as a toplevel the drop-down ended up wherever the
+    //compositor put it, with a compositor frame around the framework-drawn shadow.
+    //A dialog is a kWS_POPUP window too on this framework, but it is a window of
+    //its own: it carries a caption, asks to be centered, and must not be
+    //dismissed when the user clicks outside it. Only a real popup (menu, tooltip,
+    //drop-down, color picker) becomes an xdg_popup.
+    const bool bPopupWindow = ((createParam.m_dwStyle & kWS_POPUP) != 0) &&
+                              ((createParam.m_dwStyle & kWS_CAPTION) == 0) &&
+                              !createParam.m_bCenterWindow &&
+                              (pParentWindow != nullptr) &&
+                              (pParentWindow->m_pXdgSurface != nullptr);
+
     wl_display* display = MessageLoop_Wayland::GetDisplay();
     wl_compositor* compositor = MessageLoop_Wayland::GetCompositor();
     xdg_wm_base* wmBase = MessageLoop_Wayland::GetXdgWmBase();
     if (!display || !compositor || !wmBase) return false;
+
+    //The size the window is created with: the XML size wins, then the size the
+    //caller asked for, then the historical 800x600. A code-built window (every
+    //popup) has no XML size, and ignoring its WindowCreateParam left it at the
+    //800x600 default no matter what the control computed.
+    if (createAttributes.m_bInitSizeDefined &&
+        createAttributes.m_szInitSize.cx > 0 && createAttributes.m_szInitSize.cy > 0) {
+        m_nWaylandPendingWidth = createAttributes.m_szInitSize.cx;
+        m_nWaylandPendingHeight = createAttributes.m_szInitSize.cy;
+    } else if (createParam.m_nWidth > 0 && createParam.m_nHeight > 0) {
+        m_nWaylandPendingWidth = createParam.m_nWidth;
+        m_nWaylandPendingHeight = createParam.m_nHeight;
+    } else {
+        m_nWaylandPendingWidth = 800;
+        m_nWaylandPendingHeight = 600;
+    }
 
     m_pWaylandSurface = wl_compositor_create_surface(compositor);
     if (!m_pWaylandSurface) return false;
@@ -265,44 +384,60 @@ bool NativeWindow_Wayland::CreateWnd(NativeWindow_Wayland* pParentWindow,
     if (!m_pXdgSurface) return false;
     xdg_surface_add_listener(m_pXdgSurface, &xdg_surface_listener_impl, this);
 
-    m_pXdgToplevel = xdg_surface_get_toplevel(m_pXdgSurface);
-    if (!m_pXdgToplevel) return false;
-    xdg_toplevel_add_listener(m_pXdgToplevel, &xdg_toplevel_listener_impl, this);
+    if (bPopupWindow) {
+        m_nPopupX = createParam.m_nX;
+        m_nPopupY = createParam.m_nY;
+        xdg_positioner* positioner = CreatePopupPositioner(wmBase, pParentWindow,
+            m_nPopupX, m_nPopupY, m_nWaylandPendingWidth, m_nWaylandPendingHeight);
+        if (positioner == nullptr) return false;
+        m_pXdgPopup = xdg_surface_get_popup(m_pXdgSurface, pParentWindow->m_pXdgSurface, positioner);
+        xdg_positioner_destroy(positioner);
+        if (m_pXdgPopup == nullptr) return false;
+        m_pPopupParent = pParentWindow;
+        xdg_popup_add_listener(m_pXdgPopup, &xdg_popup_listener_impl, this);
 
-#if defined(DUI_WAYLAND_XDG_DECORATION)
-    // Ask for the decoration mode the window wants: the compositor draws the
-    // titlebar when use_system_caption is set, otherwise dui draws it (and the
-    // compositor supplies the shadow). Compositors that do not advertise the
-    // protocol keep deciding on their own and send no configure.
-    zxdg_decoration_manager_v1* decorationManager = MessageLoop_Wayland::GetXdgDecorationManager();
-    if (decorationManager != nullptr) {
-        m_pDecoration = zxdg_decoration_manager_v1_get_toplevel_decoration(
-            decorationManager, m_pXdgToplevel);
-        if (m_pDecoration != nullptr) {
-            zxdg_toplevel_decoration_v1_add_listener(m_pDecoration,
-                &zxdg_toplevel_decoration_listener_impl, this);
-            zxdg_toplevel_decoration_v1_set_mode(m_pDecoration,
-                m_bUseSystemCaption ? ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
-                                    : ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+        //Grab the seat with the click that opened the popup: it routes keyboard
+        //input to the popup (Escape closes the drop-down) and dismisses it when
+        //the user clicks outside. GetPointerButtonSerial() returns 0 when there
+        //was no recent click (a popup opened from code or from a shortcut keeps
+        //working, it just does not take the grab).
+        const uint32_t nSerial = MessageLoop_Wayland::GetPointerButtonSerial();
+        wl_seat* pSeat = MessageLoop_Wayland::GetSeat();
+        if ((nSerial != 0) && (pSeat != nullptr)) {
+            xdg_popup_grab(m_pXdgPopup, pSeat, nSerial);
         }
     }
+    else {
+        m_pXdgToplevel = xdg_surface_get_toplevel(m_pXdgSurface);
+        if (!m_pXdgToplevel) return false;
+        xdg_toplevel_add_listener(m_pXdgToplevel, &xdg_toplevel_listener_impl, this);
+
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+        // Ask for the decoration mode the window wants: the compositor draws the
+        // titlebar when use_system_caption is set, otherwise dui draws it (and the
+        // compositor supplies the shadow). Compositors that do not advertise the
+        // protocol keep deciding on their own and send no configure.
+        zxdg_decoration_manager_v1* decorationManager = MessageLoop_Wayland::GetXdgDecorationManager();
+        if (decorationManager != nullptr) {
+            m_pDecoration = zxdg_decoration_manager_v1_get_toplevel_decoration(
+                decorationManager, m_pXdgToplevel);
+            if (m_pDecoration != nullptr) {
+                zxdg_toplevel_decoration_v1_add_listener(m_pDecoration,
+                    &zxdg_toplevel_decoration_listener_impl, this);
+                zxdg_toplevel_decoration_v1_set_mode(m_pDecoration,
+                    m_bUseSystemCaption ? ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
+                                        : ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+            }
+        }
 #endif
 
-    xdg_toplevel_set_app_id(m_pXdgToplevel, "dui.basic");
+        xdg_toplevel_set_app_id(m_pXdgToplevel, "dui.basic");
 
-    std::string title = "dui Demo";
-    if (!createParam.m_windowTitle.empty()) {
-        title = StringConvert::TToUTF8(createParam.m_windowTitle);
-    }
-    xdg_toplevel_set_title(m_pXdgToplevel, title.c_str());
-
-    if (createAttributes.m_bInitSizeDefined &&
-        createAttributes.m_szInitSize.cx > 0 && createAttributes.m_szInitSize.cy > 0) {
-        m_nWaylandPendingWidth = createAttributes.m_szInitSize.cx;
-        m_nWaylandPendingHeight = createAttributes.m_szInitSize.cy;
-    } else {
-        m_nWaylandPendingWidth = 800;
-        m_nWaylandPendingHeight = 600;
+        std::string title = "dui Demo";
+        if (!createParam.m_windowTitle.empty()) {
+            title = StringConvert::TToUTF8(createParam.m_windowTitle);
+        }
+        xdg_toplevel_set_title(m_pXdgToplevel, title.c_str());
     }
 
     // Commit to confirm role and trigger configure. A blocking roundtrip is
@@ -349,18 +484,6 @@ bool NativeWindow_Wayland::ShowWindow(ShowWindowCommands nCmdShow) {
 
     m_bWaylandVisible = true;
 
-    // Attach the initial buffer to map the window (will be replaced by first paint)
-    wl_shm* shm = MessageLoop_Wayland::GetShm();
-    if (shm && m_nWaylandPendingWidth > 0 && m_nWaylandPendingHeight > 0) {
-        wl_buffer* buffer = wayland_create_and_attach(m_pWaylandSurface, shm,
-            m_nWaylandPendingWidth, m_nWaylandPendingHeight, this);
-        if (buffer) {
-            m_bWaylandBufferBusy = true;
-            wl_surface_commit(m_pWaylandSurface);
-            wl_display_flush(MessageLoop_Wayland::GetDisplay());
-        }
-    }
-
     // Dispatch to get configure events, then do initial paint. Same rule as
     // CreateWnd: never nested-roundtrip from inside an event handler. The
     // configure event arrives through the running dispatch and repaints via
@@ -369,7 +492,25 @@ bool NativeWindow_Wayland::ShowWindow(ShowWindowCommands nCmdShow) {
     if (display && !MessageLoop_Wayland::IsDispatching()) {
         wl_display_roundtrip(display);
     }
-    PaintWindow(true);
+
+    // Attach the initial buffer to map the window (will be replaced by the first
+    // paint). It must not be committed before the first configure: that is a
+    // protocol error (xdg_surface error 3) and kills the connection. The window
+    // created from inside an event handler is configured later, by the dispatch
+    // loop, and the configure handler paints it then.
+    if (m_bWaylandConfigured) {
+        wl_shm* shm = MessageLoop_Wayland::GetShm();
+        if (shm && m_nWaylandPendingWidth > 0 && m_nWaylandPendingHeight > 0) {
+            wl_buffer* buffer = wayland_create_and_attach(m_pWaylandSurface, shm,
+                m_nWaylandPendingWidth, m_nWaylandPendingHeight, this);
+            if (buffer) {
+                m_bWaylandBufferBusy = true;
+                wl_surface_commit(m_pWaylandSurface);
+                wl_display_flush(MessageLoop_Wayland::GetDisplay());
+            }
+        }
+        PaintWindow(true);
+    }
 
     return true;
 }
@@ -440,6 +581,7 @@ void NativeWindow_Wayland::Close() {
     MessageLoop_Wayland::UnregisterPaintWindow(this);
     if (m_pWaylandSurface) UnregisterWaylandSurface(m_pWaylandSurface);
     if (m_pEglWindow) { wl_egl_window_destroy(m_pEglWindow); m_pEglWindow = nullptr; }
+    if (m_pXdgPopup) { xdg_popup_destroy(m_pXdgPopup); m_pXdgPopup = nullptr; }
 #if defined(DUI_WAYLAND_XDG_DECORATION)
     if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
 #endif
@@ -577,8 +719,51 @@ void NativeWindow_Wayland::ShowModalFake(NativeWindow_Wayland* p) { (void)p; }
 void NativeWindow_Wayland::OnCloseModalFake(NativeWindow_Wayland* p) { (void)p; }
 bool NativeWindow_Wayland::IsFakeModal() const { return false; }
 bool NativeWindow_Wayland::IsDoModal() const { return false; }
-bool NativeWindow_Wayland::SetWindowPos(const NativeWindow_Wayland* p, InsertAfterFlag f, int32_t X, int32_t Y, int32_t cx, int32_t cy, uint32_t u) { (void)p;(void)f;(void)X;(void)Y;(void)cx;(void)cy;(void)u; return true; }
-bool NativeWindow_Wayland::MoveWindow(int32_t X, int32_t Y, int32_t nW, int32_t nH, bool bR) { (void)X;(void)Y;(void)nW;(void)nH;(void)bR; return true; }
+bool NativeWindow_Wayland::SetWindowPos(const NativeWindow_Wayland* p, InsertAfterFlag f, int32_t X, int32_t Y, int32_t cx, int32_t cy, uint32_t u) {
+    (void)p; (void)f; (void)u;
+    //A toplevel cannot be positioned on Wayland; only a popup has a client-chosen
+    //place. The coordinates are in the parent's client space, like WindowCreateParam.
+    if (m_pXdgPopup != nullptr) {
+        SetPopupPlacement(X, Y, cx, cy);
+    }
+    return true;
+}
+bool NativeWindow_Wayland::MoveWindow(int32_t X, int32_t Y, int32_t nW, int32_t nH, bool bR) {
+    (void)bR;
+    if (m_pXdgPopup != nullptr) {
+        SetPopupPlacement(X, Y, nW, nH);
+    }
+    return true;
+}
+
+void NativeWindow_Wayland::SetPopupPlacement(int32_t nX, int32_t nY, int32_t nWidth, int32_t nHeight) {
+    if ((m_pXdgPopup == nullptr) || (m_pWaylandSurface == nullptr)) {
+        return;
+    }
+    xdg_positioner* positioner = CreatePopupPositioner(MessageLoop_Wayland::GetXdgWmBase(),
+        m_pPopupParent, nX, nY, nWidth, nHeight);
+    if (positioner == nullptr) {
+        return;
+    }
+    m_nPopupX = nX;
+    m_nPopupY = nY;
+    if ((nWidth > 0) && (nHeight > 0)) {
+        m_nWaylandPendingWidth = nWidth;
+        m_nWaylandPendingHeight = nHeight;
+    }
+    //xdg_popup.reposition is version 3 of the interface; a version 1 or 2
+    //compositor keeps the position the popup was created with.
+    static uint32_t s_nRepositionToken = 0;
+    if (xdg_popup_get_version(m_pXdgPopup) >= 3) {
+        xdg_popup_reposition(m_pXdgPopup, positioner, ++s_nRepositionToken);
+    }
+    xdg_positioner_destroy(positioner);
+    //The reposition request takes effect on the next commit.
+    wl_surface_commit(m_pWaylandSurface);
+    if (wl_display* display = MessageLoop_Wayland::GetDisplay()) {
+        wl_display_flush(display);
+    }
+}
 bool NativeWindow_Wayland::SetWindowIcon(const FilePath& f) { (void)f; return false; }
 bool NativeWindow_Wayland::SetWindowIcon(const std::vector<uint8_t>& d, const std::string& n) { (void)d;(void)n; return false; }
 void NativeWindow_Wayland::SetText(const std::string& s) {
@@ -623,6 +808,13 @@ INativeWindow* NativeWindow_Wayland::WindowBaseFromPoint(const UiPoint& p, bool 
 void NativeWindow_Wayland::PaintWindow(bool bPaintAll) {
     INativeWindow* pOwner = m_pOwner;
     if (pOwner == nullptr) return;
+    //Attaching a buffer before the compositor's first configure is a protocol
+    //error (xdg_surface error 3) that tears the connection down. The configure
+    //handler requests the first frame once the surface is ready, so dropping this
+    //paint loses nothing.
+    if (!m_bWaylandConfigured || (m_pWaylandSurface == nullptr)) {
+        return;
+    }
     std::weak_ptr<WeakFlag> ownerFlag = pOwner->GetWeakFlag();
 
     UiRect paintedRect = m_rcUpdateRect;

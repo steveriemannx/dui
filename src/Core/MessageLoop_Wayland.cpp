@@ -44,6 +44,8 @@ wl_seat* MessageLoop_Wayland::s_pSeat = nullptr;
 wl_output* MessageLoop_Wayland::s_pOutput = nullptr;
 xdg_wm_base* MessageLoop_Wayland::s_pXdgWmBase = nullptr;
 zxdg_decoration_manager_v1* MessageLoop_Wayland::s_pXdgDecorationManager = nullptr;
+uint32_t MessageLoop_Wayland::s_nPointerButtonSerial = 0;
+std::chrono::steady_clock::time_point MessageLoop_Wayland::s_lastPointerButtonTime;
 int MessageLoop_Wayland::s_eventFd = -1;
 std::atomic<bool> MessageLoop_Wayland::s_bInitialized(false);
 std::vector<MessageLoop_Wayland::UserEvent> MessageLoop_Wayland::s_userEvents;
@@ -154,8 +156,14 @@ void MessageLoop_Wayland::OnRegistryGlobal(void* data, wl_registry* registry, ui
     }
 #endif
     else if (strcmp(interface, xdg_wm_base_interface.name) == 0) {
+        // Version 3 adds xdg_popup.reposition (and the repositioned event), which
+        // is what lets a popup follow its control after the framework has learned
+        // the final window padding. Bind the highest version we need, but never
+        // more than the compositor advertises.
+        uint32_t nWmBaseVersion = version < 3u ? version : 3u;
+        if (nWmBaseVersion < 1u) nWmBaseVersion = 1u;
         s_pXdgWmBase = (xdg_wm_base*)wl_registry_bind(registry, name,
-            &xdg_wm_base_interface, 1);
+            &xdg_wm_base_interface, nWmBaseVersion);
         if (s_pXdgWmBase) {
             xdg_wm_base_add_listener(s_pXdgWmBase, &xdg_wm_base_listener_impl, nullptr);
         }
@@ -558,6 +566,27 @@ wl_shm* MessageLoop_Wayland::GetShm()
 wl_seat* MessageLoop_Wayland::GetSeat()
 {
     return s_pSeat;
+}
+
+uint32_t MessageLoop_Wayland::GetPointerButtonSerial()
+{
+    if (s_nPointerButtonSerial == 0) {
+        return 0;
+    }
+    //The serial is only offered to the popup that the click itself opens. A
+    //serial older than this window has most likely fallen out of the ring the
+    //compositor validates against, and grabbing with it is a protocol error.
+    const auto elapsed = std::chrono::steady_clock::now() - s_lastPointerButtonTime;
+    if (elapsed > std::chrono::milliseconds(2000)) {
+        return 0;
+    }
+    return s_nPointerButtonSerial;
+}
+
+void MessageLoop_Wayland::SetPointerButtonSerial(uint32_t serial)
+{
+    s_nPointerButtonSerial = serial;
+    s_lastPointerButtonTime = std::chrono::steady_clock::now();
 }
 
 xdg_wm_base* MessageLoop_Wayland::GetXdgWmBase()

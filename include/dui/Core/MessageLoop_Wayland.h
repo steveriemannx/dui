@@ -3,6 +3,7 @@
 
 #include "dui/dui_defs.h"
 #include <functional>
+#include <chrono>
 #include <unordered_map>
 #include <atomic>
 
@@ -137,6 +138,23 @@ public:
     */
     static wl_seat* GetSeat();
 
+    /** The serial of the pointer click that opened the popup being created, or 0
+     *  when there is no such click.
+     *  xdg_popup.grab has to be called with the serial of the input event that
+     *  triggered the popup; the compositor validates it against the serials it
+     *  sent to this client, and an unknown one is a protocol error that kills the
+     *  connection. The last press serial is therefore only offered for a short
+     *  window after the click (a control opens its popup from the click event,
+     *  which arrives right after the press), and a popup opened without a click
+     *  (from a keyboard shortcut, a timer, code at startup) simply skips the grab.
+     */
+    static uint32_t GetPointerButtonSerial();
+
+    /** Records the serial of a pointer button press; the input layer calls this
+     *  for every press.
+     */
+    static void SetPointerButtonSerial(uint32_t serial);
+
     /** Get the xdg_wm_base (for use by other components)
     */
     static xdg_wm_base* GetXdgWmBase();
@@ -208,6 +226,16 @@ private:
     static wl_output* s_pOutput;
     static xdg_wm_base* s_pXdgWmBase;
     static zxdg_decoration_manager_v1* s_pXdgDecorationManager;
+
+    /** Serial of the last pointer button press; 0 before the first one.
+     *  An xdg_popup grab needs it, see GetPointerButtonSerial().
+     */
+    static uint32_t s_nPointerButtonSerial;
+
+    /** When s_nPointerButtonSerial was recorded: a grab only uses a serial the
+     *  click that opens the popup can still own.
+     */
+    static std::chrono::steady_clock::time_point s_lastPointerButtonTime;
     
     /** Event fd for waking up the event loop with custom messages
     */

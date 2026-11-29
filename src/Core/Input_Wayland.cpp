@@ -361,7 +361,14 @@ static void pointer_motion_handler(void* data, wl_pointer* pointer, uint32_t tim
 static void pointer_button_handler(void* data, wl_pointer* pointer, uint32_t serial,
     uint32_t time, uint32_t button, uint32_t state)
 {
-    (void)data; (void)pointer; (void)serial; (void)time;
+    (void)data; (void)pointer; (void)time;
+    // Remember the press serial: an xdg_popup opened by this click grabs the seat
+    // with it (see MessageLoop_Wayland::GetPointerButtonSerial). The serial is kept
+    // across the release because a control opens its popup on the click event,
+    // which the framework emits when the button comes back up.
+    if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
+        MessageLoop_Wayland::SetPointerButtonSerial(serial);
+    }
     if (!s_pPointerFocusWindow || s_pPointerFocusWindow->IsClosingWnd()) return;
 
     INativeWindow* pOwner = s_pPointerFocusWindow->GetOwner();
