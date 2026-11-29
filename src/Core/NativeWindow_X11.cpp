@@ -98,6 +98,9 @@ bool NativeWindow_X11::CreateWnd(NativeWindow_X11* pParent, const WindowCreatePa
 {
     if (!MessageLoop_X11::CheckInitX11()) return false;
     m_createParam = param;
+    //The caption mode comes from the XML attribute or the platform default applied in
+    //WindowBase::CreateWnd; it decides whether the framework draws its own caption bar.
+    m_bUseSystemCaption = attrs.m_bUseSystemCaption;
     m_x11Display = MessageLoop_X11::GetDisplay();
     // CreateWnd(pParent) is also used for top-level popup windows such as
     // Combo's drop-down. Only CreateChildWnd marks a true X11 child.

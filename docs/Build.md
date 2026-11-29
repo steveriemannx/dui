@@ -137,6 +137,12 @@ dui uses native Linux window backends. The desktop session decides which: a Wayl
 
 The X11 backend requires X11, Freetype, Fontconfig, pthread, and libdl development packages. The Wayland backend additionally requires wayland-client, wayland-egl, wayland-cursor, wayland-protocols, and xkbcommon development packages. FreeBSD uses the same native X11/Wayland backends and the resources/themes/freebsd theme tree is kept in sync with the GNOME theme resources.
 
+**PolluxOS** is a FreeBSD distribution, so `CMAKE_SYSTEM_NAME` and `/etc/os-release` report FreeBSD there too and nothing in the toolchain can tell the two apart. A build that targets the PolluxOS desktop opts in explicitly:
+
+    cmake -S . -B build -DDUI_OS_POLLUXOS=ON
+
+That makes new windows default to the **system (compositor-drawn) caption bar**: the PolluxDesk compositor owns the titlebar and the traffic lights, so a dui-drawn caption bar would sit under a second titlebar. The window XML `use_system_caption` attribute still wins in both directions, and `DUI_OS_POLLUXOS=ON` is rejected on any platform other than FreeBSD.
+
 **CMake 4.0 or newer is required** (`cmake_minimum_required(VERSION 4.0)` in `CMakeLists.txt`), and the `cmake` packages in the lists above are usually older than that — Ubuntu 24.04 ships 3.28, for example. Install a current one from Kitware (`https://apt.kitware.com`, the `cmake` tarballs on the Kitware GitHub releases page, or `pip install cmake`), then check with `cmake --version` before configuring.
 
 Skia is fetched automatically as upstream `google/skia` at a pinned commit plus the patch set in `third_party/skia-patches/`, so applying it needs **`patch` or `git`** on PATH. `patch` ships with most distributions but is not in every list above; if configure stops with "needs either 'patch' or 'git' on PATH", install `patch` and re-run it.

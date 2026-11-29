@@ -775,6 +775,11 @@ if(DUI_ENABLE_WAYLAND)
 elseif(DUI_OS_LINUX OR DUI_OS_FREEBSD)
     target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_X11=1)
 endif()
+if(DUI_OS_POLLUXOS)
+    # FreeBSD distribution target (see the option in cmake/dui_common.cmake); dui_config.h
+    # turns this into DUI_BUILD_FOR_POLLUXOS next to DUI_BUILD_FOR_FREEBSD.
+    target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_OS_POLLUXOS=1)
+endif()
 
 # Optional Qt-like platform entry shim.
 # Applications that write a normal C++ main() on Windows can link dui_entry;

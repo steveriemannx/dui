@@ -210,6 +210,11 @@ bool NativeWindow_Wayland::CreateWnd(NativeWindow_Wayland* pParentWindow,
     (void)pParentWindow;
     if (!MessageLoop_Wayland::CheckInitWayland()) return false;
 
+    //The caption mode comes from the XML attribute or the platform default applied in
+    //WindowBase::CreateWnd; it decides whether the framework draws its own caption bar
+    //(the compositor decides on top of that, since xdg-decoration is not negotiated yet).
+    m_bUseSystemCaption = createAttributes.m_bUseSystemCaption;
+
     wl_display* display = MessageLoop_Wayland::GetDisplay();
     wl_compositor* compositor = MessageLoop_Wayland::GetCompositor();
     xdg_wm_base* wmBase = MessageLoop_Wayland::GetXdgWmBase();

@@ -1,3 +1,11 @@
+# PolluxOS is a FreeBSD distribution, not a CMake platform: CMAKE_SYSTEM_NAME and
+# /etc/os-release both report FreeBSD there, so nothing in the toolchain can tell the
+# two apart. A build that targets the PolluxOS desktop opts in with this option and
+# gets its conventions; today the only one is that new windows default to the system
+# (compositor-drawn) caption bar, because the PolluxDesk compositor owns the titlebar
+# and the traffic lights. Everything else keeps the self-drawn caption bar.
+option(DUI_OS_POLLUXOS "Target the PolluxOS desktop (the compositor draws the window decorations)" OFF)
+
 # Operating system: Windows, Linux, macOS
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     set(DUI_OS_WINDOWS 1)
@@ -23,9 +31,18 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     if(NOT _dui_os_announced)
         set_property(GLOBAL PROPERTY DUI_OS_ANNOUNCED TRUE)
         message(STATUS "Building for FreeBSD")
+        if(DUI_OS_POLLUXOS)
+            message(STATUS "Targeting the PolluxOS desktop: the system caption bar is the default")
+        endif()
     endif()
 else()
     message(WARNING "Unknown OS: ${CMAKE_SYSTEM_NAME}")
+endif()
+
+# DUI_OS_POLLUXOS only refines a FreeBSD build; there is no PolluxOS port for the other
+# platforms, and silently ignoring it elsewhere would hide a mistyped build command.
+if(DUI_OS_POLLUXOS AND NOT DUI_OS_FREEBSD)
+    message(FATAL_ERROR "DUI_OS_POLLUXOS=ON requires a FreeBSD build (this is ${CMAKE_SYSTEM_NAME})")
 endif()
 
 # MinGW development environment

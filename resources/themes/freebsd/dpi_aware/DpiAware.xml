@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="900,640" min_size="80,50" use_system_caption="false" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,32,32" caption="0,0,0,32" shadow_type="draw_default" shadow_attached="true" size_box="4,4,4,4">
+<Window size="900,640" min_size="80,50" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,32,32" caption="0,0,0,32" shadow_type="draw_default" shadow_attached="true" size_box="4,4,4,4">
     <VBox bkcolor="bk_wnd_darkcolor" visible="true">    
         <!-- Title bar area -->
         <HBox name="window_caption_bar" width="stretch" height="32" bkcolor="bk_wnd_lightcolor">
@@ -42,23 +42,23 @@
                     </HBox>
                 </VBox>
                 <VBox name="native backend" height="auto" visible="true" width="100%" valign="center" padding="20,0,0,0" margin="0,4,0,0">
-                    <HBox height="auto" >
+                    <HBox height="auto">
                         <Label text="Native_GetWindowSize:" width="300" text_align="right,vcenter"/>
                         <Label name="Native_GetWindowSize" text="W:0,H:0" width="auto" text_align="left,vcenter"/>
                     </HBox>
-                    <HBox height="auto" >
+                    <HBox height="auto">
                         <Label text="Native_GetWindowSizeInPixels:" width="300" text_align="right,vcenter"/>
                         <Label name="Native_GetWindowSizeInPixels" text="W:0,H:0" width="auto" text_align="left,vcenter"/>
                     </HBox>
-                    <HBox height="auto" >
+                    <HBox height="auto">
                         <Label text="Native_GetDisplayContentScale:" width="300" text_align="right,vcenter"/>
                         <Label name="Native_GetDisplayContentScale" text="0" width="auto" text_align="left,vcenter"/>
                     </HBox>
-                    <HBox height="auto" >
+                    <HBox height="auto">
                         <Label text="Native_GetWindowDisplayScale:" width="300" text_align="right,vcenter"/>
                         <Label name="Native_GetWindowDisplayScale" text="0" width="auto" text_align="left,vcenter"/>
                     </HBox>
-                    <HBox height="auto" >
+                    <HBox height="auto">
                         <Label text="Native_GetWindowPixelDensity:" width="300" text_align="right,vcenter"/>
                         <Label name="Native_GetWindowPixelDensity" text="0" width="auto" text_align="left,vcenter"/>
                     </HBox>

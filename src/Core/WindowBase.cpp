@@ -7,6 +7,28 @@
 
 namespace ui
 {
+namespace
+{
+/** Apply the platform default for the window caption mode.
+ *
+ * PolluxOS builds default new windows to the system (compositor-drawn) caption bar: the
+ * PolluxDesk compositor owns the titlebar and the traffic lights, so a window that draws
+ * its own caption bar would show two of them. The XML attribute still wins in both
+ * directions -- only windows that do not name use_system_caption get the default.
+ */
+void ApplyPlatformCaptionDefault(WindowCreateAttributes& createAttributes)
+{
+#if defined(DUI_BUILD_FOR_POLLUXOS)
+    if (!createAttributes.m_bUseSystemCaptionDefined) {
+        createAttributes.m_bUseSystemCaption = true;
+        createAttributes.m_bUseSystemCaptionDefined = true;
+    }
+#else
+    UNUSED_VARIABLE(createAttributes);
+#endif
+}
+}
+
 WindowBase::WindowBase():
     m_pParentWindow(nullptr), 
     m_pNativeWindow(nullptr),
@@ -32,6 +54,7 @@ bool WindowBase::CreateWnd(WindowBase* pParentWindow, const WindowCreateParam& c
     //Parse the XML and read the window attribute parameters
     WindowCreateAttributes createAttributes;
     GetCreateWindowAttributes(createAttributes);
+    ApplyPlatformCaptionDefault(createAttributes);
     SetWindowId(createParam.m_windowId);
     m_windowClassName = createParam.m_className;
     m_pParentWindow = pParentWindow;
@@ -46,6 +69,7 @@ int32_t WindowBase::DoModal(WindowBase* pParentWindow, const WindowCreateParam& 
     //Parse the XML and read the window attribute parameters
     WindowCreateAttributes createAttributes;
     GetCreateWindowAttributes(createAttributes);
+    ApplyPlatformCaptionDefault(createAttributes);
     SetWindowId(createParam.m_windowId);
     m_windowClassName = createParam.m_className;
     m_pParentWindow = pParentWindow;
@@ -103,7 +127,16 @@ void WindowBase::ClearWindowBase()
 
 void WindowBase::SetUseSystemCaption(bool bUseSystemCaption)
 {
+    const bool bChanged = (m_pNativeWindow != nullptr) && (IsUseSystemCaption() != bUseSystemCaption);
     m_pNativeWindow->SetUseSystemCaption(bUseSystemCaption);
+    if (bChanged) {
+        //Only some native backends notify their owner when the caption mode changes
+        //(Windows does, the Wayland/X11 backends used to be silent). code that flips
+        //use_system_caption after creation -- the *_code examples do -- has to see the
+        //self-drawn caption bar appear or disappear, so notify from here as well; the
+        //notification is idempotent.
+        OnNativeUseSystemCaptionBarChanged();
+    }
 }
 
 bool WindowBase::IsUseSystemCaption() const

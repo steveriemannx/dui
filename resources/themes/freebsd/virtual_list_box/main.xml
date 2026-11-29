@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="75%,75%" caption="0,0,0,32" use_system_caption="false" shadow_attached="true" shadow_snap="true" min_size="750,500" size_box="4,4,4,4" shadow_type="draw_default" shadow_border_size="0">
+<Window size="75%,75%" caption="0,0,0,32" shadow_attached="true" shadow_snap="true" min_size="750,500" size_box="4,4,4,4" shadow_type="draw_default" shadow_border_size="0">
     <VBox bkcolor="bk_wnd_darkcolor">
         <!-- Title bar area -->
         <HBox name="window_caption_bar" width="stretch" height="32" bkcolor="bk_wnd_lightcolor">
@@ -23,7 +23,7 @@
                 <VBox height="80">
                     <Label name="label_column_row" font="system_bold_14" text="Rows/Columns:"  width="auto" height="auto" valign="center" />
                     <Option class="option_1" name="option_column_auto" group="option_group" text="Auto Calculate" height="28" margin="80,0,0,0" selected="true"/>
-                    <HBox height="30" >
+                    <HBox height="30">
                         <Option class="option_1" name="option_column_fix" group="option_group" text="Fixed Columns" margin="80,0,0,0">
                             <Event type="select" receiver="edit_column" apply_attribute="visible='true'" />
                             <Event type="unselect" receiver="edit_column" apply_attribute="visible='false'" />

@@ -149,7 +149,8 @@ The build is CMake-only. The old `scripts/examples.sln` and
 - Useful options: `-DDUI_ENABLE_CEF=OFF` (default) skips the ~200 MB CEF download,
   `-DDUI_BUILD_CEF_EXAMPLES=OFF` skips the CEF examples (note it is **ON by default**, so a
   default configure pulls the CEF examples in), `-DDUI_ENABLE_MVVM=ON` adds the binding
-  module
+  module, `-DDUI_OS_POLLUXOS=ON` targets the PolluxOS desktop on FreeBSD (windows default to
+  the compositor-drawn caption bar; see `docs/Build.md`)
 - **Native backend (Linux/FreeBSD)**: the desktop session decides — a Wayland session selects
   Wayland, an X11 session selects X11. With no session to ask (ssh, CI, a bare tty), each
   platform falls back to the desktop stack it actually ships: **Wayland on FreeBSD, X11 on

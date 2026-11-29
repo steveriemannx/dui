@@ -69,6 +69,12 @@ else()
     target_link_libraries(dui_app INTERFACE ${DUI_LIBS} ${DUI_SKIA_LIBS} ${DUI_FREEBSD_LIBS} ${X11_LIBRARIES} Freetype::Freetype Fontconfig::Fontconfig)
 endif()
 
+if(DUI_OS_POLLUXOS)
+    # Applications include dui_config.h too, so they need the same platform macro the
+    # library is built with or the two sides would disagree about the platform.
+    target_compile_definitions(dui_app INTERFACE DUI_OS_POLLUXOS=1)
+endif()
+
 # ---- Per-target work --------------------------------------------------------------
 
 function(dui_finalize_app_platform _target)

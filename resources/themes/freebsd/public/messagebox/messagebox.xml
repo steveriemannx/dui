@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Message box layout: a fixed width of 420; the root container uses height="auto", so the window height follows the message text -->
-<Window size="420,200" caption="0,0,0,36" use_system_caption="false"
+<Window size="420,200" caption="0,0,0,36"
         sys_menu="true" sys_menu_rect="0,0,36,36"
         shadow_type="default" shadow_attached="true"
         layered_window="true" size_box="0,0,0,0"

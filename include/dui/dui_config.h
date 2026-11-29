@@ -20,6 +20,13 @@
 #elif defined(__FreeBSD__)
     //FreeBSD platform
     #define DUI_BUILD_FOR_FREEBSD    1
+    //PolluxOS is a FreeBSD distribution, so the base OS stays FreeBSD above and this
+    //only says the build targets the PolluxOS desktop (the DUI_OS_POLLUXOS CMake
+    //option). Its compositor owns the window decorations, so windows default to the
+    //system caption bar.
+    #if defined(DUI_OS_POLLUXOS)
+        #define DUI_BUILD_FOR_POLLUXOS   1
+    #endif
 #else
     //Unsupported system
     #error "Unknown Platform!"

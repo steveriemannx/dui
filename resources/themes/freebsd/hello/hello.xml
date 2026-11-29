@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window text="Hello" show_caption_title="true" size="800,600" min_size="240,100"
-        caption="0,0,0,36" use_system_caption="false" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
+        caption="0,0,0,36" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
         shadow_type="draw_default" shadow_attached="true" shadow_snap="true"
         alpha="255" size_box="4,4,4,4" size_contain_shadow="true" shadow_border_size="0" icon="public/caption/logo.ico">
     <VBox bkcolor="bk_wnd_darkcolor" visible="true">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Toast notification layout: a fixed width of 360; the height follows the text. The root container is the inner edge of the
      window shadow, and the padding is injected automatically by the framework shadow -->
-<Window size="360,80" caption="0,0,0,0" use_system_caption="false"
+<Window size="360,80" caption="0,0,0,0"
         shadow_type="default" shadow_attached="true"
         layered_window="true" size_box="0,0,0,0"
         icon="public/caption/logo.ico">
