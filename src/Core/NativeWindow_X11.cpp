@@ -257,6 +257,8 @@ bool NativeWindow_X11::IsWindowVisible() const { if (!m_x11Display || !m_x11Wind
 bool NativeWindow_X11::IsWindowMaximized() const { return m_bWindowMaximized; }
 bool NativeWindow_X11::IsWindowMinimized() const { return m_bWindowMinimized; }
 bool NativeWindow_X11::IsWindowFullscreen() const { return m_bFullscreen; }
+void NativeWindow_X11::SetNativeFullscreenEnabled(bool bEnabled) { m_bNativeFullscreenEnabled = bEnabled; }
+bool NativeWindow_X11::IsNativeFullscreenEnabled() const { return m_bNativeFullscreenEnabled; }
 bool NativeWindow_X11::EnableWindow(bool) { return true; }
 bool NativeWindow_X11::IsWindowEnabled() const { return true; }
 bool NativeWindow_X11::SetWindowForeground() { return SetWindowFocus(); }

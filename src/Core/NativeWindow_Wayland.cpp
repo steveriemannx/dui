@@ -492,6 +492,8 @@ bool NativeWindow_Wayland::ExitFullscreen() {
 bool NativeWindow_Wayland::IsWindowMaximized() const { return m_bWaylandMaximized; }
 bool NativeWindow_Wayland::IsWindowMinimized() const { return !m_bWaylandVisible; }
 bool NativeWindow_Wayland::IsWindowFullscreen() const { return m_bWaylandFullscreen; }
+void NativeWindow_Wayland::SetNativeFullscreenEnabled(bool bEnabled) { m_bNativeFullscreenEnabled = bEnabled; }
+bool NativeWindow_Wayland::IsNativeFullscreenEnabled() const { return m_bNativeFullscreenEnabled; }
 bool NativeWindow_Wayland::EnableWindow(bool b) { (void)b; return true; }
 bool NativeWindow_Wayland::IsWindowEnabled() const { return true; }
 void NativeWindow_Wayland::ShowModalFake(NativeWindow_Wayland* p) { (void)p; }

@@ -1429,6 +1429,16 @@ bool NativeWindow_Windows::IsWindowFullscreen() const
     return m_bFullscreen;
 }
 
+void NativeWindow_Windows::SetNativeFullscreenEnabled(bool bEnabled)
+{
+    m_bNativeFullscreenEnabled = bEnabled;
+}
+
+bool NativeWindow_Windows::IsNativeFullscreenEnabled() const
+{
+    return m_bNativeFullscreenEnabled;
+}
+
 bool NativeWindow_Windows::EnableWindow(bool bEnable)
 {
     return ::EnableWindow(m_hWnd, bEnable ? TRUE : false) != FALSE;

@@ -453,6 +453,16 @@ bool WindowBase::IsWindowFullscreen() const
     return m_pNativeWindow->IsWindowFullscreen();
 }
 
+void WindowBase::SetNativeFullscreenEnabled(bool bEnabled)
+{
+    m_pNativeWindow->SetNativeFullscreenEnabled(bEnabled);
+}
+
+bool WindowBase::IsNativeFullscreenEnabled() const
+{
+    return m_pNativeWindow->IsNativeFullscreenEnabled();
+}
+
 bool WindowBase::EnableWindow(bool bEnable)
 {
     return m_pNativeWindow->EnableWindow(bEnable);

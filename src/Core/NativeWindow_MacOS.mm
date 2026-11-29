@@ -461,6 +461,20 @@ void RestoreWindowShadowAfterFullscreen(void* pNSWindow, NativeWindowShadowType 
     }
 }
 
+- (void)windowWillEnterFullScreen:(NSNotification*)notification
+{
+    if (m_pNativeWindow != nullptr) {
+        m_pNativeWindow->OnNativeWindowWillEnterFullscreen();
+    }
+}
+
+- (void)windowWillExitFullScreen:(NSNotification*)notification
+{
+    if (m_pNativeWindow != nullptr) {
+        m_pNativeWindow->OnNativeWindowWillExitFullscreen();
+    }
+}
+
 - (void)windowDidExitFullScreen:(NSNotification*)notification
 {
     if (m_pNativeWindow != nullptr) {
@@ -1220,6 +1234,37 @@ bool NativeWindow_MacOS::EnterFullscreen()
     }
     NSWindow* window = (__bridge NSWindow*)m_nsWindow;
 
+    if (m_bNativeFullscreenEnabled) {
+        //Native macOS fullscreen: hand the transition to AppKit so it gets the
+        //dedicated Space, the menu-bar reveal, and the auto-hiding title bar
+        //with the real traffic lights. The delegate callbacks flip m_bFullscreen
+        //and notify dui once the transition has actually finished.
+        if (m_bNativeFullscreenPending) {
+            return true;
+        }
+        GetWindowRect(m_rcBeforeFullscreen);
+        m_levelBeforeFullscreen = (int32_t)[window level];
+        m_preFullscreenShadowType = m_systemShadowType;
+
+        //-toggleFullScreen requires a titled, resizable window.
+        NSWindowStyleMask requiredMask = NSWindowStyleMaskTitled |
+                                         NSWindowStyleMaskFullSizeContentView |
+                                         NSWindowStyleMaskClosable |
+                                         NSWindowStyleMaskMiniaturizable |
+                                         NSWindowStyleMaskResizable;
+        if (([window styleMask] & requiredMask) != requiredMask) {
+            [window setStyleMask:([window styleMask] | requiredMask)];
+        }
+        window.collectionBehavior = window.collectionBehavior |
+                                    NSWindowCollectionBehaviorFullScreenPrimary;
+        window.titlebarAppearsTransparent = YES;
+        window.titleVisibility = NSWindowTitleHidden;
+
+        m_bNativeFullscreenPending = true;
+        [window toggleFullScreen:nil];
+        return true;
+    }
+
     //Borderless windows cannot reliably use -toggleFullScreen (it requires
     //NSWindowStyleMaskFullScreen, and the Spaces transition does not track the
     //attached child windows dui uses). Cover the screen with this same window
@@ -1258,10 +1303,26 @@ bool NativeWindow_MacOS::EnterFullscreen()
 
 bool NativeWindow_MacOS::ExitFullscreen()
 {
-    if ((m_nsWindow == nullptr) || !m_bFullscreen) {
+    if (m_nsWindow == nullptr) {
         return false;
     }
     NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+
+    if (m_bNativeFullscreenEnabled) {
+        if (!m_bFullscreen && !m_bNativeFullscreenPending) {
+            return false;
+        }
+        if (m_bNativeFullscreenPending) {
+            return true;
+        }
+        m_bNativeFullscreenPending = true;
+        [window toggleFullScreen:nil];
+        return true;
+    }
+
+    if (!m_bFullscreen) {
+        return false;
+    }
     m_bFullscreen = false;
 
     NSScreen* screen = [window screen] != nil ? [window screen] : [NSScreen mainScreen];
@@ -1294,6 +1355,16 @@ bool NativeWindow_MacOS::ExitFullscreen()
         m_pOwner->OnNativeWindowPosChangedMsg(NativeMsg(0, 0, 0), bPosHandled);
     }
     return true;
+}
+
+void NativeWindow_MacOS::SetNativeFullscreenEnabled(bool bEnabled)
+{
+    m_bNativeFullscreenEnabled = bEnabled;
+}
+
+bool NativeWindow_MacOS::IsNativeFullscreenEnabled() const
+{
+    return m_bNativeFullscreenEnabled;
 }
 
 // ---------------------------------------------------------------------------
@@ -1465,18 +1536,90 @@ void NativeWindow_MacOS::OnNativeFinalizeFromMessage()
     OnFinalMessage();
 }
 
+void NativeWindow_MacOS::OnNativeWindowWillEnterFullscreen()
+{
+    //The system title bar (with the real traffic lights) starts appearing as
+    //soon as the transition begins. Hide the self-drawn caption now, not when
+    //the transition finishes, so the two title bars do not overlap the content
+    //during the animation.
+    m_bFullscreen = true;
+    if ((m_nsWindow != nullptr) && !m_bUseSystemCaption) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+        [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
+        [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
+        [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
+    }
+    if ((m_pOwner != nullptr) && !m_bNativeFullscreenNotified) {
+        m_bNativeFullscreenNotified = true;
+        m_pOwner->OnNativeWindowEnterFullscreen();
+    }
+}
+
 void NativeWindow_MacOS::OnNativeWindowDidEnterFullscreen()
 {
     m_bFullscreen = true;
+    m_bNativeFullscreenPending = false;
+
+    if (!m_bUseSystemCaption && (m_nsWindow != nullptr)) {
+        //Native fullscreen reveals the title bar when the pointer reaches the
+        //top edge. dui normally hides the real traffic lights because it draws
+        //its own caption; during native fullscreen the custom caption bar is
+        //hidden, so expose AppKit's own traffic lights for the auto-hiding bar.
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+        [[window standardWindowButton:NSWindowCloseButton] setHidden:NO];
+        [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:NO];
+        [[window standardWindowButton:NSWindowZoomButton] setHidden:NO];
+    }
+
+    if ((m_pOwner != nullptr) && !m_bNativeFullscreenNotified) {
+        m_bNativeFullscreenNotified = true;
+        m_pOwner->OnNativeWindowEnterFullscreen();
+    }
+}
+
+void NativeWindow_MacOS::OnNativeWindowWillExitFullscreen()
+{
+    //Restore the self-drawn caption before the window shrinks over the desktop.
+    //Showing it only after the transition leaves the content under the real
+    //traffic lights for the whole exit animation.
+    m_bFullscreen = false;
+    if ((m_nsWindow != nullptr) && !m_bUseSystemCaption) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+        [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
+        [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
+        [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
+    }
+    if ((m_pOwner != nullptr) && m_bNativeFullscreenNotified) {
+        m_bNativeFullscreenNotified = false;
+        m_pOwner->OnNativeWindowExitFullscreen();
+    }
 }
 
 void NativeWindow_MacOS::OnNativeWindowDidExitFullscreen()
 {
     m_bFullscreen = false;
+    m_bNativeFullscreenPending = false;
+
+    if ((m_nsWindow != nullptr) && !m_bUseSystemCaption) {
+        //Back in the normal window: hide AppKit's buttons again and let the
+        //self-drawn caption (with dui's traffic lights) take over.
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+        [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
+        [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
+        [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
+    }
+
     //After exiting fullscreen the WindowServer re-composites the window; toggle
     //the style mask to force the rounded corners/shadow back (macOS quirk).
     if (m_systemShadowType != NativeWindowShadowType::kShadowSystemDisabled) {
         RestoreWindowShadowAfterFullscreen(m_nsWindow, m_systemShadowType);
+    }
+
+    //Safety net for a native fullscreen transition that never delivered the
+    //will-exit callback.
+    if ((m_pOwner != nullptr) && m_bNativeFullscreenNotified) {
+        m_bNativeFullscreenNotified = false;
+        m_pOwner->OnNativeWindowExitFullscreen();
     }
 }
 

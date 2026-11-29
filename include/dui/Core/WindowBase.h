@@ -250,6 +250,16 @@ public:
     */
     bool IsWindowFullscreen() const;
 
+    /** Opt in to the platform-native fullscreen transition (macOS: the native
+    * Spaces fullscreen with the auto-hiding title bar and traffic lights).
+    * When disabled, fullscreen covers the screen with a plain borderless frame.
+    */
+    void SetNativeFullscreenEnabled(bool bEnabled);
+
+    /** Whether the platform-native fullscreen transition is enabled
+    */
+    bool IsNativeFullscreenEnabled() const;
+
      /** Set the Enable state of the window
     * @param [in] bEnable true means set to the Enable state, false means set to the disable state
     */

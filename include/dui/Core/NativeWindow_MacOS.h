@@ -276,6 +276,15 @@ public:
     */
     bool IsWindowFullscreen() const;
 
+    /** Opt in to the platform-native fullscreen transition (macOS Spaces
+    * fullscreen with the auto-hiding title bar and traffic lights).
+    */
+    void SetNativeFullscreenEnabled(bool bEnabled);
+
+    /** Whether the platform-native fullscreen transition is enabled
+    */
+    bool IsNativeFullscreenEnabled() const;
+
     /** Sets the Enable state of the window
     * @param [in] bEnable true to set the Enable state, false to set the disable state
     */
@@ -623,6 +632,16 @@ public:
     */
     void OnNativeWindowDidEnterFullscreen();
 
+    /** The NSWindow is about to enter fullscreen; gives dui a chance to hide the
+    * self-drawn caption before the system title bar appears.
+    */
+    void OnNativeWindowWillEnterFullscreen();
+
+    /** The NSWindow is about to exit fullscreen; gives dui a chance to restore
+    * the self-drawn caption before the window shrinks over the desktop.
+    */
+    void OnNativeWindowWillExitFullscreen();
+
     /** The NSWindow exited fullscreen (also restores the system shadow, macOS quirk)
     */
     void OnNativeWindowDidExitFullscreen();
@@ -723,6 +742,21 @@ private:
     /** Whether the window is in fullscreen state
     */
     bool m_bFullscreen;
+
+    /** Opt in to the platform-native fullscreen transition (macOS Spaces
+    * fullscreen with the auto-hiding title bar and traffic lights).
+    */
+    bool m_bNativeFullscreenEnabled = false;
+
+    /** A native fullscreen transition (enter or exit) is in flight; the state
+    * comes from the NSWindow delegate notifications.
+    */
+    bool m_bNativeFullscreenPending = false;
+
+    /** The dui owner has been told about the current fullscreen state (the
+    * will/did delegate callbacks must not notify twice).
+    */
+    bool m_bNativeFullscreenNotified = false;
 
     /** The minimum window size (width and height)
     */
