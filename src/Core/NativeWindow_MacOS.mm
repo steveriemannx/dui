@@ -1234,12 +1234,17 @@ bool NativeWindow_MacOS::EnterFullscreen()
     }
     NSWindow* window = (__bridge NSWindow*)m_nsWindow;
 
-    if (m_bNativeFullscreenEnabled) {
-        //Native macOS fullscreen: hand the transition to AppKit so it gets the
-        //dedicated Space, the menu-bar reveal, and the auto-hiding title bar
-        //with the real traffic lights. The delegate callbacks flip m_bFullscreen
-        //and notify dui once the transition has actually finished.
-        if (m_bNativeFullscreenPending) {
+    //Native macOS fullscreen: hand the transition to AppKit so the window gets
+    //the dedicated Space, the menu-bar reveal, square screen corners, and the
+    //auto-hiding title bar with the real traffic lights. The delegate callbacks
+    //flip m_bFullscreen and notify dui once the transition has actually finished.
+    //A titled window is required (dui's normal chrome is titled + hidden title
+    //bar); a borderless window (for example shadow_type="none") has no title bar
+    //to auto-hide and does not join a fullscreen Space, so it keeps the
+    //cover-the-screen path below.
+    const bool bCanUseNativeFullscreen = m_bNativeFullscreenEnabled &&
+                                         (([window styleMask] & NSWindowStyleMaskTitled) != 0);
+    if (bCanUseNativeFullscreen) {        if (m_bNativeFullscreenPending) {
             return true;
         }
         GetWindowRect(m_rcBeforeFullscreen);
@@ -1265,10 +1270,9 @@ bool NativeWindow_MacOS::EnterFullscreen()
         return true;
     }
 
-    //Borderless windows cannot reliably use -toggleFullScreen (it requires
-    //NSWindowStyleMaskFullScreen, and the Spaces transition does not track the
-    //attached child windows dui uses). Cover the screen with this same window
-    //instead (native backend parity); the frame change produces a resize notification,
+    //Legacy fallback (borderless windows, or native fullscreen disabled with
+    //SetNativeFullscreenEnabled(false)): cover the screen with this same window
+    //(native backend parity). The frame change produces a resize notification,
     //which triggers a complete re-layout of the controls.
     GetWindowRect(m_rcBeforeFullscreen);
     m_levelBeforeFullscreen = (int32_t)[window level];

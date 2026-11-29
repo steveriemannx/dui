@@ -8,6 +8,9 @@
 #include <wayland-client.h>
 #include <wayland-egl.h>
 #include <xdg-shell-client-protocol.h>
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+#include <xdg-decoration-unstable-v1-client-protocol.h>
+#endif
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
 #include <unistd.h>
@@ -40,6 +43,7 @@ wl_shm* MessageLoop_Wayland::s_pShm = nullptr;
 wl_seat* MessageLoop_Wayland::s_pSeat = nullptr;
 wl_output* MessageLoop_Wayland::s_pOutput = nullptr;
 xdg_wm_base* MessageLoop_Wayland::s_pXdgWmBase = nullptr;
+zxdg_decoration_manager_v1* MessageLoop_Wayland::s_pXdgDecorationManager = nullptr;
 int MessageLoop_Wayland::s_eventFd = -1;
 std::atomic<bool> MessageLoop_Wayland::s_bInitialized(false);
 std::vector<MessageLoop_Wayland::UserEvent> MessageLoop_Wayland::s_userEvents;
@@ -140,6 +144,15 @@ void MessageLoop_Wayland::OnRegistryGlobal(void* data, wl_registry* registry, ui
             &wl_output_interface, 3);
         wl_output_add_listener(s_pOutput, &output_listener, nullptr);
     }
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    else if (strcmp(interface, zxdg_decoration_manager_v1_interface.name) == 0) {
+        //Optional: the compositor tells the window who draws the decoration. A
+        //compositor without this protocol decides on its own; dui then cannot ask
+        //for client-side decorations and keeps the requested caption mode.
+        s_pXdgDecorationManager = (zxdg_decoration_manager_v1*)wl_registry_bind(
+            registry, name, &zxdg_decoration_manager_v1_interface, 1);
+    }
+#endif
     else if (strcmp(interface, xdg_wm_base_interface.name) == 0) {
         s_pXdgWmBase = (xdg_wm_base*)wl_registry_bind(registry, name,
             &xdg_wm_base_interface, 1);
@@ -185,6 +198,12 @@ bool MessageLoop_Wayland::CheckInitWayland()
         if (s_pShm) wl_shm_destroy(s_pShm);
         if (s_pSeat) wl_seat_destroy(s_pSeat);
         if (s_pOutput) wl_output_destroy(s_pOutput);
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+        if (s_pXdgDecorationManager) {
+            zxdg_decoration_manager_v1_destroy(s_pXdgDecorationManager);
+            s_pXdgDecorationManager = nullptr;
+        }
+#endif
         if (s_pXdgWmBase) xdg_wm_base_destroy(s_pXdgWmBase);
         wl_registry_destroy(s_pRegistry);
         wl_display_disconnect(s_pDisplay);
@@ -381,6 +400,12 @@ int32_t MessageLoop_Wayland::Run(MessageLoopIdleCallback idleCallback)
     // Cursor buffers and pointer objects must be released while the display
     // and seat are still valid.
     ShutdownWaylandInput();
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    if (s_pXdgDecorationManager) {
+        zxdg_decoration_manager_v1_destroy(s_pXdgDecorationManager);
+        s_pXdgDecorationManager = nullptr;
+    }
+#endif
     if (s_pXdgWmBase) { xdg_wm_base_destroy(s_pXdgWmBase); s_pXdgWmBase = nullptr; }
     if (s_pOutput) { wl_output_destroy(s_pOutput); s_pOutput = nullptr; }
     if (s_pSeat) { wl_seat_destroy(s_pSeat); s_pSeat = nullptr; }
@@ -538,6 +563,11 @@ wl_seat* MessageLoop_Wayland::GetSeat()
 xdg_wm_base* MessageLoop_Wayland::GetXdgWmBase()
 {
     return s_pXdgWmBase;
+}
+
+zxdg_decoration_manager_v1* MessageLoop_Wayland::GetXdgDecorationManager()
+{
+    return s_pXdgDecorationManager;
 }
 
 wl_output* MessageLoop_Wayland::GetOutput()

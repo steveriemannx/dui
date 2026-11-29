@@ -16,6 +16,7 @@ struct wl_shm;
 struct wl_seat;
 struct wl_output;
 struct xdg_wm_base;
+struct zxdg_decoration_manager_v1;
 
 namespace ui {
 
@@ -140,6 +141,12 @@ public:
     */
     static xdg_wm_base* GetXdgWmBase();
 
+    /** Get the xdg-decoration manager (nullptr when the compositor does not
+     *  advertise zxdg_decoration_manager_v1). Lets a window ask for server-side
+     *  (compositor-drawn) or client-side (dui-drawn) decorations.
+     */
+    static zxdg_decoration_manager_v1* GetXdgDecorationManager();
+
     /** Get the wl_output (for use by other components)
     */
     static wl_output* GetOutput();
@@ -200,6 +207,7 @@ private:
     static wl_seat* s_pSeat;
     static wl_output* s_pOutput;
     static xdg_wm_base* s_pXdgWmBase;
+    static zxdg_decoration_manager_v1* s_pXdgDecorationManager;
     
     /** Event fd for waking up the event loop with custom messages
     */

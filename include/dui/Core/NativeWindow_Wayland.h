@@ -22,6 +22,7 @@ struct xdg_surface;
 struct xdg_toplevel;
 struct wl_egl_window;
 struct wl_callback;
+struct zxdg_toplevel_decoration_v1;
 #endif
 typedef uint32_t Wayland_WindowID;
 typedef uint64_t Wayland_WindowFlags;
@@ -177,6 +178,10 @@ public:
     xdg_surface* m_pXdgSurface;
     xdg_toplevel* m_pXdgToplevel;
     wl_egl_window* m_pEglWindow;
+    /** xdg-decoration object: nullptr when the compositor has no
+     *  zxdg_decoration_manager_v1. It tells the compositor whether it draws the
+     *  titlebar (SERVER_SIDE) or the window draws it (CLIENT_SIDE). */
+    zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;
     bool m_bWaylandConfigured;
     int32_t m_nWaylandPendingWidth;
     int32_t m_nWaylandPendingHeight;

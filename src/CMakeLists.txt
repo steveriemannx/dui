@@ -98,6 +98,39 @@ if(DUI_ENABLE_WAYLAND)
         "${WAYLAND_GEN_DIR}/xdg-shell-client-protocol.c"
     )
 
+    # xdg-decoration protocol: lets the window ask the compositor for server-side
+    # decoration (the compositor draws the titlebar) or client-side decoration (dui
+    # draws it, with the compositor supplying the shadow). The compositor may grant a
+    # different mode than requested, and the window follows what it granted.
+    set(XDG_DECORATION_XML
+        "${WAYLAND_PROTOCOLS_DIR}/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml")
+    if(EXISTS "${XDG_DECORATION_XML}")
+        add_custom_command(
+            OUTPUT "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-client-protocol.h"
+            COMMAND ${WAYLAND_SCANNER} client-header ${XDG_DECORATION_XML}
+                    "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-client-protocol.h"
+            DEPENDS ${XDG_DECORATION_XML}
+            COMMENT "Generating xdg-decoration-unstable-v1-client-protocol.h"
+        )
+        add_custom_command(
+            OUTPUT "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-protocol.c"
+            COMMAND ${WAYLAND_SCANNER} private-code ${XDG_DECORATION_XML}
+                    "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-protocol.c"
+            DEPENDS ${XDG_DECORATION_XML}
+            COMMENT "Generating xdg-decoration-unstable-v1-protocol.c"
+        )
+        add_custom_target(generate_wayland_decoration_protocols DEPENDS
+            "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-client-protocol.h"
+            "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-protocol.c"
+        )
+        add_dependencies(generate_wayland_protocols generate_wayland_decoration_protocols)
+        set(DUI_WAYLAND_XDG_DECORATION 1)
+        message(STATUS "xdg-decoration protocol available: client-side decorations are negotiable")
+    else()
+        set(DUI_WAYLAND_XDG_DECORATION 0)
+        message(STATUS "wayland-protocols has no xdg-decoration; the compositor keeps owning the decorations")
+    endif()
+
     
     list(APPEND DUI_WAYLAND_INCLUDE_DIRS ${WAYLAND_GEN_DIR})
 endif()
@@ -619,6 +652,10 @@ endif()
 
 if(DUI_ENABLE_WAYLAND)
     list(APPEND LIBRARY_SOURCES "${WAYLAND_GEN_DIR}/xdg-shell-client-protocol.c")
+    if(DUI_WAYLAND_XDG_DECORATION)
+        list(APPEND LIBRARY_SOURCES "${WAYLAND_GEN_DIR}/xdg-decoration-unstable-v1-protocol.c")
+        target_compile_definitions(${PROJECT_NAME} PRIVATE DUI_WAYLAND_XDG_DECORATION=1)
+    endif()
     add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})
     add_dependencies(${PROJECT_NAME} generate_wayland_protocols)
     # System libraries are PRIVATE rather than unqualified (which is PUBLIC):

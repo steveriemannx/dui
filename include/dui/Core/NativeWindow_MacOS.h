@@ -276,8 +276,11 @@ public:
     */
     bool IsWindowFullscreen() const;
 
-    /** Opt in to the platform-native fullscreen transition (macOS Spaces
-    * fullscreen with the auto-hiding title bar and traffic lights).
+    /** Opt in to (or out of) the platform-native fullscreen transition (macOS
+    * Spaces fullscreen with the auto-hiding title bar and traffic lights).
+    * Enabled by default: the green traffic light behaves like a native macOS
+    * window (own Space, square screen corners, menu-bar reveal). Pass false to
+    * fall back to the legacy "cover the screen with this window" fullscreen.
     */
     void SetNativeFullscreenEnabled(bool bEnabled);
 
@@ -743,10 +746,12 @@ private:
     */
     bool m_bFullscreen;
 
-    /** Opt in to the platform-native fullscreen transition (macOS Spaces
-    * fullscreen with the auto-hiding title bar and traffic lights).
+    /** Whether to use the platform-native fullscreen transition (macOS Spaces
+    * fullscreen with the auto-hiding title bar and traffic lights). On by
+    * default: the cover-the-screen fallback keeps the window's rounded corners
+    * and cannot reveal the menu bar, which does not look native.
     */
-    bool m_bNativeFullscreenEnabled = false;
+    bool m_bNativeFullscreenEnabled = true;
 
     /** A native fullscreen transition (enter or exit) is in flight; the state
     * comes from the NSWindow delegate notifications.

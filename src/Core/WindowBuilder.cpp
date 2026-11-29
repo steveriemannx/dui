@@ -607,7 +607,7 @@ bool WindowBuilder::ParseWindowCreateAttributes(WindowCreateAttributes& createAt
         }
     }
 
-#if defined(DUI_BUILD_FOR_POLLUXOS) && defined(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
+#if defined(DUI_BUILD_FOR_POLLUXOS)
     //The PolluxDesk compositor draws the drop shadow around client-decorated
     //windows, so the window must not reserve dui's own shadow margins: otherwise
     //the self-drawn title bar would be inset by the shadow corner instead of
@@ -907,7 +907,7 @@ void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node&
         }
     }
 
-#if defined(DUI_BUILD_FOR_POLLUXOS) && defined(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
+#if defined(DUI_BUILD_FOR_POLLUXOS)
     //Client-decorated PolluxOS window: the compositor owns the shadow (see the
     //matching override in ParseWindowCreateAttributes).
     bShadowAttached = false;

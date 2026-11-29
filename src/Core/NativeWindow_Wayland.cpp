@@ -10,6 +10,9 @@
 #include <wayland-client.h>
 #include <wayland-egl.h>
 #include <xdg-shell-client-protocol.h>
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+#include <xdg-decoration-unstable-v1-client-protocol.h>
+#endif
 #include <sys/mman.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -118,6 +121,32 @@ static const struct xdg_toplevel_listener xdg_toplevel_listener_impl = {
     .close = xdg_toplevel_close_handler,
 };
 
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+// xdg-decoration configure: the compositor answers who draws the titlebar. It may
+// grant a different mode than requested (a tiling compositor may insist on
+// server-side), so the window follows the granted mode: SERVER_SIDE hides dui's
+// self-drawn caption bar, CLIENT_SIDE lets the window draw it.
+static void zxdg_toplevel_decoration_configure_handler(void* data,
+    struct zxdg_toplevel_decoration_v1* decoration, uint32_t mode) {
+    NativeWindow_Wayland* pWindow = (NativeWindow_Wayland*)data;
+    (void)decoration;
+    if (pWindow == nullptr) {
+        return;
+    }
+    const bool bServerSide = (mode == ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
+    if (pWindow->m_bUseSystemCaption != bServerSide) {
+        pWindow->m_bUseSystemCaption = bServerSide;
+        INativeWindow* pOwner = pWindow->GetOwner();
+        if (pOwner != nullptr) {
+            pOwner->OnNativeUseSystemCaptionBarChanged();
+        }
+    }
+}
+static const struct zxdg_toplevel_decoration_v1_listener zxdg_toplevel_decoration_listener_impl = {
+    .configure = zxdg_toplevel_decoration_configure_handler,
+};
+#endif
+
 // wl_buffer release listener
 static void buffer_release_handler(void* data, struct wl_buffer* buffer) {
     NativeWindow_Wayland* pWindow = (NativeWindow_Wayland*)data;
@@ -164,6 +193,9 @@ NativeWindow_Wayland::NativeWindow_Wayland(INativeWindow* pOwner) {
 // Destructor
 NativeWindow_Wayland::~NativeWindow_Wayland() {
     if (m_pEglWindow) { wl_egl_window_destroy(m_pEglWindow); m_pEglWindow = nullptr; }
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
+#endif
     if (m_pXdgToplevel) { xdg_toplevel_destroy(m_pXdgToplevel); m_pXdgToplevel = nullptr; }
     if (m_pXdgSurface) { xdg_surface_destroy(m_pXdgSurface); m_pXdgSurface = nullptr; }
     if (m_pWaylandSurface) { wl_surface_destroy(m_pWaylandSurface); m_pWaylandSurface = nullptr; }
@@ -231,6 +263,25 @@ bool NativeWindow_Wayland::CreateWnd(NativeWindow_Wayland* pParentWindow,
     m_pXdgToplevel = xdg_surface_get_toplevel(m_pXdgSurface);
     if (!m_pXdgToplevel) return false;
     xdg_toplevel_add_listener(m_pXdgToplevel, &xdg_toplevel_listener_impl, this);
+
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    // Ask for the decoration mode the window wants: the compositor draws the
+    // titlebar when use_system_caption is set, otherwise dui draws it (and the
+    // compositor supplies the shadow). Compositors that do not advertise the
+    // protocol keep deciding on their own and send no configure.
+    zxdg_decoration_manager_v1* decorationManager = MessageLoop_Wayland::GetXdgDecorationManager();
+    if (decorationManager != nullptr) {
+        m_pDecoration = zxdg_decoration_manager_v1_get_toplevel_decoration(
+            decorationManager, m_pXdgToplevel);
+        if (m_pDecoration != nullptr) {
+            zxdg_toplevel_decoration_v1_add_listener(m_pDecoration,
+                &zxdg_toplevel_decoration_listener_impl, this);
+            zxdg_toplevel_decoration_v1_set_mode(m_pDecoration,
+                m_bUseSystemCaption ? ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
+                                    : ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+        }
+    }
+#endif
 
     xdg_toplevel_set_app_id(m_pXdgToplevel, "dui.basic");
 
@@ -384,6 +435,9 @@ void NativeWindow_Wayland::Close() {
     MessageLoop_Wayland::UnregisterPaintWindow(this);
     if (m_pWaylandSurface) UnregisterWaylandSurface(m_pWaylandSurface);
     if (m_pEglWindow) { wl_egl_window_destroy(m_pEglWindow); m_pEglWindow = nullptr; }
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
+#endif
     if (m_pXdgToplevel) { xdg_toplevel_destroy(m_pXdgToplevel); m_pXdgToplevel = nullptr; }
     if (m_pXdgSurface) { xdg_surface_destroy(m_pXdgSurface); m_pXdgSurface = nullptr; }
     if (m_pWaylandSurface) { wl_surface_destroy(m_pWaylandSurface); m_pWaylandSurface = nullptr; }
@@ -455,7 +509,19 @@ bool NativeWindow_Wayland::CreateChildWnd(NativeWindow_Wayland* p, int32_t x, in
 bool NativeWindow_Wayland::SetParentWindow(NativeWindow_Wayland* p) { (void)p; return true; }
 bool NativeWindow_Wayland::IsChildWindow() const { return false; }
 bool NativeWindow_Wayland::IsUseSystemCaption() const { return m_bUseSystemCaption; }
-void NativeWindow_Wayland::SetUseSystemCaption(bool b) { m_bUseSystemCaption = b; }
+void NativeWindow_Wayland::SetUseSystemCaption(bool b)
+{
+    m_bUseSystemCaption = b;
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    //Ask the compositor again; it answers with its own configure event, which is
+    //what ultimately decides the mode (see the configure handler above).
+    if (m_pDecoration != nullptr) {
+        zxdg_toplevel_decoration_v1_set_mode(m_pDecoration,
+            b ? ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
+              : ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+    }
+#endif
+}
 bool NativeWindow_Wayland::IsLayeredWindow() const { return false; }
 bool NativeWindow_Wayland::SetLayeredWindow(bool b, bool r) { (void)b; (void)r; return true; }
 void NativeWindow_Wayland::SetLayeredWindowAlpha(int32_t n) { (void)n; }
