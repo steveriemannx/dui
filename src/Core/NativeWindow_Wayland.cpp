@@ -209,6 +209,7 @@ bool NativeWindow_Wayland::CreateWnd(NativeWindow_Wayland* pParentWindow,
               const WindowCreateAttributes& createAttributes) {
     (void)pParentWindow;
     if (!MessageLoop_Wayland::CheckInitWayland()) return false;
+    m_createParam = createParam;
 
     //The caption mode comes from the XML attribute or the platform default applied in
     //WindowBase::CreateWnd; it decides whether the framework draws its own caption bar
@@ -510,12 +511,13 @@ bool NativeWindow_Wayland::MoveWindow(int32_t X, int32_t Y, int32_t nW, int32_t 
 bool NativeWindow_Wayland::SetWindowIcon(const FilePath& f) { (void)f; return false; }
 bool NativeWindow_Wayland::SetWindowIcon(const std::vector<uint8_t>& d, const std::string& n) { (void)d;(void)n; return false; }
 void NativeWindow_Wayland::SetText(const std::string& s) {
+    m_createParam.m_windowTitle = s;
     if (m_pXdgToplevel && !s.empty()) {
         std::string title = StringConvert::TToUTF8(s);
         xdg_toplevel_set_title(m_pXdgToplevel, title.c_str());
     }
 }
-std::string NativeWindow_Wayland::GetText() const { return ""; }
+std::string NativeWindow_Wayland::GetText() const { return m_createParam.m_windowTitle; }
 void NativeWindow_Wayland::SetWindowMaximumSize(const UiSize& s) { (void)s; }
 const UiSize& NativeWindow_Wayland::GetWindowMaximumSize() const { static UiSize s; return s; }
 void NativeWindow_Wayland::SetWindowMinimumSize(const UiSize& s) { (void)s; }
