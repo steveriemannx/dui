@@ -230,6 +230,21 @@ function(dui_install_package)
     # consumer writes what an in-tree example writes. It is a separate, deliberately
     # thinner file than the build tree's cmake/dui_app.cmake -- see its header for why it
     # must not include dui_common.cmake.
+    # The platform target travels with the package: an application that links an
+    # installed PolluxOS build of dui must see the same DUI_OS_POLLUXOS the library
+    # was compiled with, or its headers would disagree with the library about the
+    # platform (default theme and caption-bar mode). Imported targets take the
+    # interface property form, so this is a set_property() line, not
+    # target_compile_definitions.
+    set(_dui_app_install_platform_defs "")
+    if(DUI_OS_POLLUXOS)
+        string(APPEND _dui_app_install_platform_defs
+            "set_property(TARGET dui::app APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS DUI_OS_POLLUXOS=1)\n")
+        if(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
+            string(APPEND _dui_app_install_platform_defs
+                "set_property(TARGET dui::app APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS DUI_POLLUXOS_SELF_DRAWN_CAPTION=1)\n")
+        endif()
+    endif()
     configure_file(
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/dui_app_install.cmake.in"
         "${_dui_package_dir}/dui_app.cmake"

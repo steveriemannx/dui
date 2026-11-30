@@ -29,6 +29,11 @@ if(NOT TARGET dui::app)
     target_link_libraries(dui::app INTERFACE dui::dui)
 endif()
 
+# The platform target the installed library was built for. A PolluxOS build of dui
+# gives every application that links it the PolluxOS platform macro, which selects
+# the PolluxOS theme and the caption-bar default the library itself was built with.
+@_dui_app_install_platform_defs@
+
 # Finishes an application target: the work that cannot travel through an INTERFACE
 # target, because RUNTIME_OUTPUT_DIRECTORY is not an interface property, a POST_BUILD
 # step has no interface form at all, and add_dependencies has to name a concrete target.
