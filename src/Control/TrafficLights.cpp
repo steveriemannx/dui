@@ -23,15 +23,17 @@ const float kMacMinimizeX = 38.5f;
 const float kMacZoomX = 61.5f;
 const float kMacRadius = 7.0f;
 const float kMacHitRadius = 8.0f;
-// PolluxOS runs on a 1x display, so the same design is drawn 1.2x larger: the
-// 1x screen is 1080px tall where the macOS reference window is 900pt, and a
-// 38px title bar with 16px circles then matches the macOS title bar's share of
-// the screen. Keeps the two desktops looking alike without HiDPI support.
-const float kPolluxCloseX = 18.9f;
-const float kPolluxMinimizeX = 46.2f;
-const float kPolluxZoomX = 73.8f;
-const float kPolluxRadius = 8.4f;
-const float kPolluxHitRadius = 9.6f;
+// PolluxOS runs on a 1x display, so the macOS design is scaled by 38/32 = the
+// title bar height here over the native 32pt one: 38px bar, 17px circles
+// (14 x 38/32 = 16.6), centers 10 + 8.5 + i*27 (the native 8.75pt inset and
+// 22.75pt spacing scaled the same way). The compositor draws its server-side
+// title bars with exactly these numbers, so self-drawn and compositor-drawn
+// windows line up when they sit next to each other.
+const float kPolluxCloseX = 18.5f;
+const float kPolluxMinimizeX = 45.5f;
+const float kPolluxZoomX = 72.5f;
+const float kPolluxRadius = 8.5f;
+const float kPolluxHitRadius = 9.5f;
 
 // Glyphs drawn inside the circles while the pointer is on the traffic lights
 // (macOS reveals all three at once, painted in a darker tone of the circle color).

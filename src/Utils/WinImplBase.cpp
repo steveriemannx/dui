@@ -209,10 +209,10 @@ void WindowImplBase::BindSelfDrawnCaptionBar()
     const char* pCaptionTitleAttributes = "width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_14' normal_text_color='#FF000000' mouse_enabled='false'";
     const bool bShowCaptionTitle = IsShowCaptionTitle() && !GetText().empty();
 #else
-    //PolluxOS runs on a 1x display (no HiDPI), so the same title bar design is
-    //drawn 1.2x larger - 38px tall with 16px traffic lights - which is what
-    //makes it match the macOS title bar's share of the screen. The PolluxDesk
-    //compositor now draws its own title bar with the same metrics, so
+    //PolluxOS runs on a 1x display (no HiDPI), so the macOS title bar design is
+    //scaled by the bar height ratio (38px here vs 32pt native): 38px tall with
+    //17px traffic lights, 10px inset and 27px spacing. The PolluxDesk
+    //compositor draws its own title bar with exactly the same metrics, so
     //self-drawn and compositor-drawn windows line up. Background/styling: the
     //frosted light bar (RGB 0.93/0.94/0.96 at 94%, dui fills it opaque), a 1px
     //#24000000 separator and a centered 16px window title.
