@@ -41,7 +41,14 @@ inline FilePath GetDefaultThemePath()
 #elif defined (DUI_BUILD_FOR_LINUX)
     return FilePath("themes/gnome");
 #elif defined (DUI_BUILD_FOR_FREEBSD)
+    #if defined (DUI_BUILD_FOR_POLLUXOS)
+    //PolluxOS is a FreeBSD distribution with its own dui theme: the desktop
+    //components and every other dui window on it use themes/polluxos. A plain
+    //FreeBSD build keeps the framework's freebsd example theme.
+    return FilePath("themes/polluxos");
+    #else
     return FilePath("themes/freebsd");
+    #endif
 #else
     return FilePath("themes/default");
 #endif

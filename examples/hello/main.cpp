@@ -4,8 +4,8 @@
 
 int main()
 {
-    //Hello is the example that shows the PolluxOS look, so it loads the theme
-    //the desktop components use (themes/polluxos) instead of the platform's
-    //example theme (themes/freebsd on FreeBSD).
-    return ui::RunWithTheme<MainForm>("Hello", ui::FilePath("themes/polluxos"));
+    //The theme comes from the build target: a PolluxOS build (DUI_OS_POLLUXOS)
+    //runs every dui window on themes/polluxos, a plain FreeBSD build on the
+    //framework's themes/freebsd.
+    return ui::Run<MainForm>("Hello");
 }

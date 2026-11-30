@@ -123,7 +123,12 @@ if(DUI_OS_LINUX OR DUI_OS_FREEBSD)
     endif()
 endif()
 
-if(DUI_OS_LINUX)
+if(DUI_OS_POLLUXOS)
+    # PolluxOS is a FreeBSD distribution: same OS, different desktop, so the
+    # examples (and their embedded resources) use the PolluxOS theme. This also
+    # has to match GetDefaultThemePath() in include/dui/Core/ResourceParam.h.
+    set(DUI_EXAMPLE_THEME polluxos CACHE STRING "Theme used by PolluxOS examples" FORCE)
+elseif(DUI_OS_LINUX)
     set(DUI_EXAMPLE_THEME gnome CACHE STRING "Theme used by Linux examples" FORCE)
 elseif(DUI_OS_FREEBSD)
     set(DUI_EXAMPLE_THEME freebsd CACHE STRING "Theme used by FreeBSD examples" FORCE)
