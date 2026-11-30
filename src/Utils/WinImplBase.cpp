@@ -219,7 +219,11 @@ void WindowImplBase::BindSelfDrawnCaptionBar()
     const int32_t nCaptionHeight = 38;
     const int32_t nTrafficLightsWidth = 90;
     const TrafficLights::Style trafficLightsStyle = TrafficLights::Style::kPolluxOS;
-    const char* pCaptionBkColor = "#FFEDF0F5";
+    //Matches what the compositor's title bar renders on this 1x desktop: the
+    //frosted 0.93/0.94/0.96 at 94% over the white window body composites to
+    //#FCFFFF, so self-drawn and compositor-drawn title bars look the same. The
+    //1px separator uses the same #24000000 black the compositor draws.
+    const char* pCaptionBkColor = "#FFFCFFFF";
     const char* pCaptionTitleAttributes = "width='stretch' height='stretch' text_align='hcenter,vcenter' font='system_16' normal_text_color='#FF2B2F36' mouse_enabled='false'";
     //The compositor always shows the window title, so a PolluxOS caption does too.
     const bool bShowCaptionTitle = !GetText().empty();
