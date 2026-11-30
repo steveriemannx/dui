@@ -3,7 +3,10 @@
         caption="0,0,0,36" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
         shadow_type="draw_default" shadow_attached="true" shadow_snap="true"
         alpha="255" size_box="4,4,4,4" size_contain_shadow="true" shadow_border_size="0" icon="public/caption/logo.ico">
-    <VBox bkcolor="bk_wnd_darkcolor" visible="true">
+    <!-- PolluxOS: the work area is plain white, the same as the terminal's
+         (wayst) page background; the theme's bk_wnd_darkcolor (#F3F3F3) left the
+         example visibly greyer than the apps it is compared with. -->
+    <VBox bkcolor="#FFFFFFFF" visible="true">
         <!-- Title bar area -->
         <HBox name="window_caption_bar" width="stretch" height="36" bkcolor="bk_wnd_lightcolor">
             <!-- Title bar: display area at the top-left of the window -->
