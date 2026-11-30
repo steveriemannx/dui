@@ -485,14 +485,25 @@ int RunXml(const std::string& title)
  *      #include "dui/Utils/UiBuilder.h"
  *      DUI_SIMPLE_APP(MainForm, "Hello")
  */
+/** Startup a simple WindowImplBase window with an explicit dui theme.
+ *
+ *  The platform default theme (themes/freebsd here) is meant for the framework's
+ *  examples; an application that ships its own theme can name it instead, e.g.
+ *  "themes/polluxos" on PolluxOS.
+ *
+ *      return ui::Run<MainForm>("Hello", nullptr, ui::FilePath("themes/polluxos"));
+ */
 template <class WindowT>
-int Run(const std::string& title, const std::function<void(WindowT*)>& idleCallback = nullptr)
+int Run(const std::string& title, const std::function<void(WindowT*)>& idleCallback = nullptr,
+        const FilePath& themePath = FilePath())
 {
     class SimpleApp : public FrameworkThread
     {
     public:
-        SimpleApp(const std::string& t, const std::function<void(WindowT*)>& callback)
-            : FrameworkThread("App", kThreadUI), m_title(t), m_idleCallback(callback) {}
+        SimpleApp(const std::string& t, const FilePath& theme,
+                  const std::function<void(WindowT*)>& callback)
+            : FrameworkThread("App", kThreadUI), m_title(t), m_themePath(theme),
+              m_idleCallback(callback) {}
         void Run() { RunMessageLoop(m_idleCallback != nullptr); }
     protected:
         void OnInit() override
@@ -501,6 +512,9 @@ int Run(const std::string& title, const std::function<void(WindowT*)>& idleCallb
             resourcePath += "resources\\";
 
             LocalFilesResParam resParam(resourcePath);
+            if (!m_themePath.IsEmpty()) {
+                resParam.themePath = m_themePath;
+            }
 
             if (!GlobalManager::Instance().Startup(resParam)) {
                 SystemUtil::ShowMessageBox(nullptr, "Failed to load resources from the repository.", "dui");
@@ -538,13 +552,24 @@ int Run(const std::string& title, const std::function<void(WindowT*)>& idleCallb
         }
     private:
         std::string m_title;
+        FilePath m_themePath;
         WindowT* m_window = nullptr;
         std::function<void(WindowT*)> m_idleCallback;
     };
 
-    SimpleApp app(title, idleCallback);
+    SimpleApp app(title, themePath, idleCallback);
     app.Run();
     return 0;
+}
+
+/** Startup a simple WindowImplBase window with a named dui theme.
+ *  Same as Run() with the theme path argument spelled out.
+ */
+template <class WindowT>
+int RunWithTheme(const std::string& title, const FilePath& themePath,
+                 const std::function<void(WindowT*)>& idleCallback = nullptr)
+{
+    return Run<WindowT>(title, idleCallback, themePath);
 }
 
 /** Startup a WindowImplBase window with embedded resources, accessed directly from memory.
