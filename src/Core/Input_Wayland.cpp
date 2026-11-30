@@ -493,20 +493,43 @@ static void keyboard_keymap_handler(void* data, wl_keyboard* keyboard, uint32_t 
     close(fd);
 }
 
+// Window focus is delivered through the keyboard: wl_keyboard.enter/leave tell the
+// client which surface has focus, and the window implementations (caption bar
+// traffic lights, title color) listen for the resulting native focus messages.
+// Popup surfaces (dui opens menus and drop-downs as xdg_popup) can also receive
+// keyboard focus while their parent window keeps its active look, so a surface
+// that maps to no toplevel window is ignored instead of clearing the focus.
 static void keyboard_enter_handler(void* data, wl_keyboard* keyboard, uint32_t serial,
     wl_surface* surface, wl_array* keys)
 {
     (void)data; (void)keyboard; (void)serial; (void)keys;
     NativeWindow_Wayland* window = FindWindow(surface);
+    if (window == nullptr || window == s_pKeyboardFocusWindow) {
+        return;
+    }
     s_pKeyboardFocusWindow = window;
+    INativeWindow* pOwner = window->GetOwner();
+    if (pOwner != nullptr) {
+        bool bHandled = false;
+        pOwner->OnNativeSetFocusMsg(nullptr, NativeMsg(0, 0, 0), bHandled);
+    }
 }
 
 static void keyboard_leave_handler(void* data, wl_keyboard* keyboard, uint32_t serial,
     wl_surface* surface)
 {
-    (void)data; (void)keyboard; (void)serial; (void)surface;
+    (void)data; (void)keyboard; (void)serial;
+    NativeWindow_Wayland* window = FindWindow(surface);
+    if (window == nullptr || window != s_pKeyboardFocusWindow) {
+        return;
+    }
     s_pKeyboardFocusWindow = nullptr;
     s_keyRepeatKey = 0;
+    INativeWindow* pOwner = window->GetOwner();
+    if (pOwner != nullptr) {
+        bool bHandled = false;
+        pOwner->OnNativeKillFocusMsg(nullptr, NativeMsg(0, 0, 0), bHandled);
+    }
 }
 
 static void keyboard_key_handler(void* data, wl_keyboard* keyboard, uint32_t serial,
