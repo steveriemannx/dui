@@ -2,7 +2,7 @@
 <Global>
     <!--Default font names, in list form, matched in order until the first valid font is found as the default font name; multiple font names are separated by commas-->
     <!-- PolluxOS ships Source Han Sans SC and Droid Sans Fallback; naming only what is really installed keeps the startup font warning away. -->
-    <DefaultFontFamilyNames value="Source Han Sans SC,Droid Sans Fallback"/>
+    <DefaultFontFamilyNames value="Noto Sans CJK SC,Noto Sans SC,Source Han Sans SC,Droid Sans Fallback"/>
     
     <!--All fonts: default font size is No. 5-->
     <Font id="system_12" name="system" size="12"/>
