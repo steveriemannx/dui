@@ -257,6 +257,18 @@ set(DUI_LIB_PATH "${CMAKE_BINARY_DIR}/lib")
 set(DUI_BIN_PATH "${CMAKE_BINARY_DIR}/bin")
 set(DUI_LIBS dui dui-cximage dui-webp dui-png dui-zlib)
 
+# FreeBSD has no official CEF binary distribution. The www/cef port installs a
+# minimal distribution under /usr/local/lib/cef (headers, Release/Resources and the
+# prebuilt libcef_dll_wrapper archive). CEF_ROOT overrides the location, as it does
+# on the other platforms.
+if(DUI_OS_FREEBSD AND NOT CEF_ROOT)
+    if(DEFINED ENV{CEF_ROOT} AND IS_DIRECTORY "$ENV{CEF_ROOT}")
+        set(CEF_ROOT "$ENV{CEF_ROOT}" CACHE PATH "CEF binary distribution root")
+    elseif(EXISTS "/usr/local/lib/cef/include/cef_app.h")
+        set(CEF_ROOT "/usr/local/lib/cef" CACHE PATH "CEF binary distribution root")
+    endif()
+endif()
+
 # CEF module source root (the CEF module is optional)
 if(DUI_ENABLE_CEF)
     if(DUI_OS_WINDOWS)
@@ -277,6 +289,19 @@ if(DUI_ENABLE_CEF)
         set(DUI_CEF_SRC_ROOT_DIR "${DUI_ROOT}/third_party/libcef/cef_binary")
         set(DUI_CEF_LIB_PATH "${DUI_ROOT}/third_party/libcef/cef_binary/Release")
         set(DUI_CEF_WRAPPER_LIB_NAME libcef_dll_wrapper)
+    elseif(DUI_OS_FREEBSD)
+        # FreeBSD platform: the system www/cef port (or CEF_ROOT) provides the headers
+        # and the prebuilt libcef_dll_wrapper archive, so nothing is downloaded or built.
+        if(NOT CEF_ROOT)
+            message(FATAL_ERROR
+                "CEF is enabled on FreeBSD but no CEF distribution was found.\n"
+                "Install the www/cef port (pkg install cef) or point -DCEF_ROOT=<path> at\n"
+                "an installed CEF distribution, then re-run cmake configure.")
+        endif()
+        set(DUI_CEF_SRC_ROOT_DIR "${CEF_ROOT}")
+        set(DUI_CEF_LIB_PATH "${CEF_ROOT}/Release")
+        set(DUI_CEF_WRAPPER_LIB_PATH "${CEF_ROOT}/libcef_dll_wrapper")
+        set(DUI_CEF_WRAPPER_LIB_NAME libcef_dll_wrapper)
     elseif(DUI_OS_MACOS)
         # macOS platform
         set(DUI_CEF_SRC_ROOT_DIR "${DUI_ROOT}/third_party/libcef/cef_binary")
@@ -288,6 +313,10 @@ if(DUI_ENABLE_CEF)
         set(DUI_CEF_LIBS libcef ${DUI_CEF_WRAPPER_LIB_NAME})
     elseif(DUI_OS_MACOS)
         set(DUI_CEF_LIBS ${DUI_CEF_WRAPPER_LIB_NAME})
+    elseif(DUI_OS_FREEBSD)
+        # The port's wrapper is a prebuilt static archive under libcef_dll_wrapper/,
+        # not in Release/, so name it by full path; X11 is already linked by dui::app.
+        set(DUI_CEF_LIBS libcef.so "${DUI_CEF_WRAPPER_LIB_PATH}/${DUI_CEF_WRAPPER_LIB_NAME}.a")
     else()
         set(DUI_CEF_LIBS libcef.so ${DUI_CEF_WRAPPER_LIB_NAME} X11)
     endif()

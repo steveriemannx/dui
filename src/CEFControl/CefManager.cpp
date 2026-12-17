@@ -12,7 +12,7 @@
 
 #if defined (DUI_BUILD_FOR_WIN)
     #include "dui/CEFControl/CefManager_Windows.h"
-#elif defined (DUI_BUILD_FOR_LINUX)
+#elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
     #include "dui/CEFControl/CefManager_Linux.h"
 #elif defined (DUI_BUILD_FOR_MACOS)
     #include "dui/CEFControl/CefManager_MacOS.h"
@@ -72,7 +72,7 @@ CefManager* CefManager::GetInstance()
 #if defined (DUI_BUILD_FOR_WIN)
     static CefManager_Windows self;
     return &self;
-#elif defined (DUI_BUILD_FOR_LINUX)
+#elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
     static CefManager_Linux self;
     return &self;
 #elif defined (DUI_BUILD_FOR_MACOS)
@@ -329,8 +329,8 @@ void CefManager::GetCefSetting(CefSettings& settings)
     }
     settings.no_sandbox = true;
 
-#if defined(DUI_BUILD_FOR_LINUX)
-    // The Linux CEF library is linked from its Release directory, while the
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
+    // The Linux/FreeBSD CEF library is linked from its Release directory, while the
     // application stages runtime resources beside the executable.
     FilePath resourcePath = FilePathUtil::GetCurrentModuleDirectory();
     resourcePath += "cef_binary";
@@ -415,7 +415,7 @@ namespace {
     // These flags must match the Chromium values.
     const char kProcessType[] = "type";
     const char kRendererProcess[] = "renderer";
-#if defined(DUI_BUILD_FOR_LINUX)
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
     const char kZygoteProcess[] = "zygote";
 #endif
 
@@ -432,7 +432,7 @@ CefManager::ProcessType CefManager::GetProcessType(CefRefPtr<CefCommandLine> com
     if (processType == kRendererProcess) {
         return RendererProcess;
     }
-#if defined(DUI_BUILD_FOR_LINUX)
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
     else if (processType == kZygoteProcess) {
         return ZygoteProcess;
     }

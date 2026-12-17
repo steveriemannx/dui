@@ -4,6 +4,42 @@
 #if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_CEF)
 //Linux/FreeBSD OS
 
+#if defined (DUI_BUILD_FOR_WAYLAND)
+
+namespace ui
+{
+// Wayland has no native child windows: CEF cannot embed a browser into a Wayland
+// surface (its OSR mode never reaches these helpers). Keep the translation unit
+// linkable without X11 in a Wayland build; the X11 implementation follows below.
+void SetCefWindowPos(CefWindowHandle, CefControl*)
+{
+}
+
+void SetCefWindowVisible(CefWindowHandle, CefControl*)
+{
+}
+
+void SetCefWindowParent(CefWindowHandle, CefControl*)
+{
+}
+
+bool CaptureCefWindowBitmap(CefWindowHandle, std::vector<uint8_t>&, int32_t&, int32_t&)
+{
+    return false;
+}
+
+void SetCefWindowCursor(CefWindowHandle, CefCursorHandle)
+{
+}
+
+void RemoveCefWindowFromParent(CefWindowHandle)
+{
+}
+
+} //namespace ui
+
+#else
+
 #include "include/cef_task.h"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -294,5 +330,7 @@ void RemoveCefWindowFromParent(CefWindowHandle cefWindow)
 }
 
 } //namespace ui
+
+#endif //DUI_BUILD_FOR_WAYLAND
 
 #endif // (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_CEF)

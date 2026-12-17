@@ -1,6 +1,6 @@
 #include "dui/CEFControl/CefManager_Linux.h"
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_CEF)
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_CEF)
 
 #include "dui/CEFControl/internal/CefClientApp.h"
 #include "dui/CEFControl/internal/CefBrowserHandler.h"
@@ -49,4 +49,4 @@ bool CefManager_Linux::Initialize(bool bEnableOffScreenRendering,
 
 } //namespace ui
 
-#endif //defined (DUI_BUILD_FOR_LINUX/DUI_BUILD_FOR_CEF)
+#endif //defined (DUI_BUILD_FOR_LINUX || DUI_BUILD_FOR_FREEBSD)/DUI_BUILD_FOR_CEF

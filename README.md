@@ -35,7 +35,7 @@ See [docs/ThreeModes.md](docs/ThreeModes.md) for details.
  - **Multi-language & dynamic skinning**: runtime language switching; XML-defined skins.
  - **Window shadows**: selectable self-drawn shadows, or the **OS-provided shadow** (Windows DWM / macOS NSWindow) with Win11-style rounded corners (Windows).
  - **DPI awareness**: four modes (Unaware / SystemAware / PerMonitorAware / PerMonitorAware_V2), independent DPI settings (Windows only).
- - **CEF control**: libcef 109 (Windows 7) and libcef 142 (Windows 10+/Linux/macOS).
+ - **CEF control**: libcef 109 (Windows 7), libcef 142 (Windows 10+/Linux/macOS), and the system `www/cef` port on FreeBSD.
  - **WebView2 control** (Windows only); native X11/Wayland window and input backends on Linux/FreeBSD.
 
 ## Directory Structure
@@ -66,7 +66,7 @@ cmake --build build
 
 (The `GEN`/`CODE` example modes, `-DDUI_EXAMPLES_MODE=GEN|CODE`, never include the CEF/WebView2 examples.)
 
-On macOS and FreeBSD the make generators run on **bmake**. The one thing bmake cannot build is the CEF examples — a CEF helper app bundle on macOS is named `<name> Helper`, and bmake has no syntax for the space in that path — so configure those with `-G Ninja` (recommended) or `-DCMAKE_MAKE_PROGRAM=/usr/bin/make` instead. The library, the tests and every other example build with bmake. Details: [docs/Build.md](docs/Build.md#install-bmake).
+On macOS and FreeBSD the make generators run on **bmake**. On macOS the one thing bmake cannot build is the CEF examples — a CEF helper app bundle is named `<name> Helper`, and bmake has no syntax for the space in that path — so configure those with `-G Ninja` (recommended) or `-DCMAKE_MAKE_PROGRAM=/usr/bin/make` instead. On FreeBSD the CEF examples build with bmake as well; CEF comes from the `www/cef` package there. The library, the tests and every other example build with bmake. Details: [docs/Build.md](docs/Build.md#install-bmake).
 
 ```
 # Release build (single-config generators: Makefiles/Ninja on Linux/macOS/FreeBSD)
