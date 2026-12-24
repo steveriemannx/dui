@@ -232,4 +232,7 @@ hook was added; CEF popup scaling and offscreen render creation follow the new R
 Additional increments: Utils TrayIcon::IsMessageSupported (`d86f1e77`), XmlBox preview error
 support + GlobalManager hook (`c7295765`), and the overflow-safe IconManager size computation
 (`71155758`). TabBox remains blocked on the larger TabCtrl rewrite.
+New Control ports completed: Flyout/Popover/Popconfirm (8a5c8f12), UrlBar with focus-cue
+compatibility (6f4e934c), and the full TabCtrl rewrite + TabBox (00a4a127). New controls are
+registered in WindowBuilder.
 
