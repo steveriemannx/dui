@@ -193,25 +193,20 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         //Start and end angles
         AccPoint(fStartAngle);
         AccPoint(fStartAngle + m_fSpanAngle);
-        //Quadrant extremes passed through (0/90/180/270); otherwise the bounding box of a half circle
-        //or a gapped arc would be computed too small
-        const float fStep = m_bClockwise ? 1.0f : -1.0f;
-        for (int i = 0; i <= 4; ++i) {
-            const float fQ = std::fmod(fStartAngle + fStep * 90.0f * i, 360.0f);
-            if (fQ < 0.0f) {
-                AccPoint(fQ + 360.0f);
-            }
-            else {
-                AccPoint(fQ);
-            }
+        //仅采样落在弧扫过区间内的象限极值点（0/90/180/270），
+        //否则会把弧未经过的方向也算进包围盒，导致绘制半径失真
+        const int32_t nFirstQuadrant = (int32_t)std::ceil(fStartAngle / 90.0f);
+        const int32_t nLastQuadrant = (int32_t)std::floor((fStartAngle + m_fSpanAngle) / 90.0f);
+        for (int32_t i = nFirstQuadrant; i <= nLastQuadrant; ++i) {
+            AccPoint(static_cast<float>(i) * 90.0f);
         }
 
         const float fArcW = fMaxX - fMinX;
         const float fArcH = fMaxY - fMinY;
         const float fAvailW = (rect.right - rect.left) / 2.0f;
         const float fAvailH = (rect.bottom - rect.top) / 2.0f;
-        //Take the largest radius required by any direction so that the arc fits completely inside the control
-        float fRadius = 0.0f;
+        //半径需同时满足宽、高两个方向的约束，取两者中的较小值，避免弧从控件溢出
+        float fRadius = -1.0f;
         if (fArcW > 0.001f) {
             fRadius = fAvailW / fArcW;
         }
@@ -256,10 +251,9 @@ void CircleProgress::PaintStateImages(IRender* pRender)
     int inflateValue = Dpi().GetScaleInt(-1);
     outer.Inflate(inflateValue, inflateValue);
     const UiRectF outerF = UiRectF::MakeFromRect(outer);
-    const UiRectF borderF = UiRectF::MakeFromRect(rcBorder);
+    const UiRectF rcBorderF = UiRectF::MakeFromRect(rcBorder);
 
-    //Background arc: both the start angle and the span are configurable (span < 360 means a gapped
-    //ring or a dashboard)
+    //背景弧：起点与跨度均可配置（span<360 即为缺口环/仪表盘）
     pRender->DrawArc(outerF, fStartAngle, m_fSpanAngle, false, bgPen);
 
     //Foreground arc: a rotating arc of fixed length in indeterminate mode, otherwise it sweeps the
@@ -271,16 +265,16 @@ void CircleProgress::PaintStateImages(IRender* pRender)
             pRender->DrawArc(outerF, fRotateStart, m_fIndeterminateArc, false, fgPen);
         }
         else {
-            pRender->DrawArc(outerF, fRotateStart, m_fIndeterminateArc, false, fgPen, &m_dwGradientColor, &borderF);
+            pRender->DrawArc(outerF, fRotateStart, m_fIndeterminateArc, false, fgPen, &m_dwGradientColor, &rcBorderF);
         }
     }
     else if (m_dwGradientColor.GetARGB() == 0) {
-        //No gradient color: fill directly with the foreground color
+        //不使用渐变色，直接用前景色铺满
         pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen);
     }
     else {
-        //Use the gradient color
-        pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen, &m_dwGradientColor, &borderF);
+        //使用渐变色
+        pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen, &m_dwGradientColor, &rcBorderF);
     }
 
     if (pIndicatorImageInfo != nullptr) {
@@ -290,7 +284,9 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         const float fAngle = m_bIndeterminate ? (m_fStartAngle + m_fIndeterminateAngle + m_fIndeterminateArc)
             : (fStartAngle + fSweepAngle);
         if (spMatrix != nullptr) {
-            spMatrix->RotateAt(fAngle, (float)center.x, (float)center.y);
+            const UiPoint ptScrollOffset = GetScrollOffsetInScrollBox();
+            //图形初始位于 12 点方向（对应角度 270°），旋转到弧的末端角度需减去该初始角
+            spMatrix->RotateAt(fAngle - 270.0f, (float)center.x - ptScrollOffset.x, (float)center.y - ptScrollOffset.y);
         }
 
         //Position it at 12 o'clock first (the start direction of the arc) and then let the matrix above
