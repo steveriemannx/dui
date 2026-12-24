@@ -20,21 +20,22 @@ namespace ui
  *  6. Today highlight: the current date is marked with a theme-colored dot
  *  7. Hover effect: the date cell under the mouse shows a hover background
  *
- *  XML attributes:
- *    calendar_mode       single / range (default single)
- *    first_day_of_week   monday / sunday (default monday)
- *    show_today_button   true / false (default true, reserved)
- *    min_date / max_date limits of the selectable date range (format: yyyy-mm-dd)
+ *  XML 属性：
+ *    calendar_mode       single / range（默认 single）
+ *    first_day_of_week   monday / sunday（默认 monday）
+ *    show_today_button   true / false（默认 true，预留）
+ *    min_date / max_date 可选日期范围限制（格式：yyyy-mm-dd）
+ *    disabled_dates     业务禁用日期（yyyy-mm-dd 或 yyyy-mm-dd~yyyy-mm-dd，多个用 , 或 ; 分隔）
  *
- *  Skin classes (global.xml):
- *    calendar              the overall container
- *    calendar_weekday      weekday header
- *    calendar_day          current month day (normal)
- *    calendar_day_muted    previous/next month day (gray)
- *    calendar_day_today    today (theme-colored border/dot)
- *    calendar_day_selected selected date (theme-colored background)
- *    calendar_day_range    day inside the range (light background)
- *    calendar_day_hovered  hovered date (hover background)
+ *  皮肤类（global.xml）：
+ *    calendar              整体容器
+ *    calendar_weekday      星期标题
+ *    calendar_day          当月日期（正常）
+ *    calendar_day_muted    上月/下月日期（灰色）
+ *    calendar_day_today    今天（主题色边框/圆点）
+ *    calendar_day_selected 选中日期（主题色背景）
+ *    calendar_day_range_middle 范围中间日期（浅色背景）
+ *    calendar_day_hovered  悬停日期（hover 背景）
  */
 class DUI_API Calendar : public Control
 {
@@ -131,7 +132,42 @@ public:
     */
     void SetDateLimit(const std::string& minDate, const std::string& maxDate);
 
-    /** Jump to today
+    /** 添加一个禁用日期
+    * @param [in] date 日期字符串（yyyy-mm-dd 或 yyyy/mm/dd）
+    */
+    void AddDisabledDate(const std::string& date);
+
+    /** 添加一个禁用日期区间（闭区间，起止顺序可颠倒）
+    * @param [in] start 开始日期（yyyy-mm-dd）
+    * @param [in] end 结束日期（yyyy-mm-dd）
+    */
+    void AddDisabledDateRange(const std::string& start, const std::string& end);
+
+    /** 添加一组禁用日期
+    * @param [in] disabledDates 列表文本，多个项用 ',' 或 ';' 分隔；
+    *            每项为 yyyy-mm-dd 或 yyyy-mm-dd~yyyy-mm-dd；非法项忽略
+    */
+    void AddDisabledDates(const std::string& disabledDates);
+
+    /** 清空禁用日期
+    */
+    void ClearDisabledDates();
+
+    /** 设置每周禁用的星期（业务规则）
+    * @param [in] disabledWeekdays 列表文本，多个项用 ',' 或 ';' 分隔；
+    *            每项为 sunday/sun/0 ... saturday/sat/6（0=周日，6=周六）；非法项忽略
+    */
+    void SetDisabledWeekdays(const std::string& disabledWeekdays);
+
+    /** 清空每周禁用的星期
+    */
+    void ClearDisabledWeekdays();
+
+    /** 判断日期是否被业务规则禁用（不包含 min_date/max_date 判断）
+    */
+    bool IsDateDisabled(const struct tm& date) const;
+
+    /** 跳转到今天
     */
     void GoToToday();
 
@@ -142,7 +178,10 @@ public:
 
     /** Switch to the year view/ten-year view
     */
-    void SetViewMode(int32_t viewMode); // 0 = month, 1 = year, 2 = ten-year
+    void SetViewMode(int32_t viewMode); // 0=月, 1=年, 2=十年
+
+    /** 获取当前视图模式（0=月, 1=年, 2=十年）
+    */
     int32_t GetViewMode() const { return m_viewMode; }
 
     /** Date range (used by the kEventValueChanged event, carrying the complete start and end dates without being limited by the width of time_t)
@@ -260,10 +299,15 @@ protected:
     */
     void GetMonthCells(int32_t year, int32_t month, std::vector<DayCell>& cells) const;
 
-    /** Hit test a date cell by coordinates
-    * @param [in] pt The mouse position (client coordinates of the control)
-    * @param [out] cell The information of the hit cell
-    * @return Whether a cell was hit
+    /** 获取月视图日期网格的矩形（已扣除内边距与星期标题行）
+    * @return 网格矩形，控件尺寸过小时返回空矩形
+    */
+    UiRect GetMonthGridRect() const;
+
+    /** 根据坐标命中日期格子
+    * @param [in] pt 鼠标坐标（控件客户区坐标）
+    * @param [out] cell 命中格子的信息
+    * @return 是否命中
     */
     bool HitTestDay(const UiPoint& pt, DayCell& cell) const;
 
@@ -355,7 +399,15 @@ private:
     bool m_bHasMinDate;
     bool m_bHasMaxDate;
 
-    /** Cache of the cells of the current month (used for hit testing)
+    /** 业务禁用的日期区间集合（闭区间；单日禁用时 start == end）
+    */
+    std::vector<std::pair<struct tm, struct tm>> m_disabledDateRanges;
+
+    /** 业务禁用的星期掩码（bit0=周日 ... bit6=周六）
+    */
+    uint32_t m_disabledWeekdaysMask;
+
+    /** 当前月份格子缓存（用于命中测试）
     */
     mutable std::vector<DayCell> m_cells;
     mutable bool m_bCellsDirty;
