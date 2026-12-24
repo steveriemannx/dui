@@ -3,7 +3,7 @@
 
 #include "dui/Core/UiTypes.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
 #include <Richedit.h>
 #include <TextServ.h>
@@ -14,23 +14,24 @@
 namespace ui
 {
 
-//Only the Unicode version is supported
+//只支持Unicode版本
 #if !defined(_UNICODE) && (_RICHEDIT_VER >= 0x0500)
   #undef MSFTEDIT_CLASS
   #define MSFTEDIT_CLASS    "RICHEDIT50W"
 #endif
 
-/** Main function wrapper of the RichEdit control (from WTL source code)
+/** RichEdit 控件的主要功能封装（来自 WTL 源码），功能要点如下：
+*  1. 封装 Windows RichEdit 控件的常用操作（文本、格式、剪贴板、OLE 等）
 */
 class DUI_API RichEditCtrl
 {
 public:
-// Constructors
+//构造函数
     RichEditCtrl(): m_pTextServices(nullptr)
     { }
 
 
-// Attributes
+//属性
     static LPCTSTR GetWndClassName()
     {
 #if (_RICHEDIT_VER >= 0x0500)
@@ -42,13 +43,10 @@ public:
 
     static LPCTSTR GetLibraryName()
     {
-        // LPCTSTR is LPCWSTR under UNICODE, so these have to be wide. They were DUI_T()
-        // literals before the string model was unified; the migration made them narrow
-        // and this is a Windows-only header, so nothing on macOS or Linux noticed.
 #if (_RICHEDIT_VER >= 0x0500)
-        return L"MSFTEDIT.DLL";
+        return "MSFTEDIT.DLL";
 #else
-        return L"RICHED20.DLL";
+        return "RICHED20.DLL";
 #endif
     }
 
@@ -103,7 +101,7 @@ public:
         return (DWORD)TxSendMessage(EM_SETOPTIONS, wOperation, dwOptions);
     }
 
-    // NOTE: first word in lpszBuffer must contain the size of the buffer!
+    //注意：lpszBuffer 的第一个字必须包含缓冲区的大小！
     int GetLine(int nIndex, LPWSTR lpszBuffer) const
     {
         ASSERT(m_pTextServices != nullptr);
@@ -113,6 +111,7 @@ public:
     int GetLine(int nIndex, LPWSTR lpszBuffer, int nMaxLength) const
     {
         ASSERT(m_pTextServices != nullptr);
+        ASSERT(lpszBuffer != nullptr);
         if (lpszBuffer == nullptr) {
             return 0;
         }
@@ -215,7 +214,7 @@ public:
         return (LONG)TxSendMessage(EM_GETSELTEXT, 0, (LPARAM)lpstrBuff);
     }
 
-    /** Whether there is selected text
+    /** 是否有选择文本
     */
     BOOL HasSelText() const
     {
@@ -594,7 +593,7 @@ public:
         return (BOOL)TxSendMessage(EM_SETTYPOGRAPHYOPTIONS, wOptions, wMask);
     }
 
-    // Operations(set the maximum character format, same as SetLimitText)
+    //操作（设置最大字符格式，与 SetLimitText 相同）
     void LimitText(LONG nChars = 0)
     {
         ASSERT(m_pTextServices != nullptr);
@@ -733,7 +732,7 @@ public:
         return (DWORD)TxSendMessage(EM_FINDWORDBREAK, nCode, nStartChar);
     }
 
-    // Additional operations
+    //其他操作
     void ScrollCaret()
     {
         ASSERT(m_pTextServices != nullptr);
@@ -755,7 +754,7 @@ public:
         //return InsertText(this->GetWindowTextLength(), lpstrText, bCanUndo);
     }
 
-    // Clipboard operations
+    //剪贴板操作
     BOOL Undo()
     {
         ASSERT(m_pTextServices != nullptr);
@@ -786,7 +785,7 @@ public:
         TxSendMessage(WM_PASTE, 0, 0L);
     }
 
-    // OLE support
+    //OLE 支持
     IRichEditOle* GetOleInterface() const
     {
         ASSERT(m_pTextServices != nullptr);
@@ -948,7 +947,7 @@ public:
 #endif // (_RICHEDIT_VER >= 0x0800)
 
 private:
-    /** TextServices interface
+    /** TextServices 接口
     */
     ITextServices* m_pTextServices;
 };

@@ -3,9 +3,9 @@
 
 #include "dui/Core/UiTypes.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
-//Implemented using Windows' ITextHost
+//使用Windows的ITextHost实现
 #include <Richedit.h>
 #include <TextServ.h>
 #include <RichOle.h>
@@ -24,7 +24,7 @@ class DpiManager;
 class DUI_API RichEditHost : public ITextHost
 {
 public:
-    /** Constructor, after construction the reference count is 1, and the outside can control the object's lifecycle through AddRef and Release
+    /** 构造函数，构造后引用计数为1，外部可以通过AddRef和Release控制对象的生命周期
     */
     explicit RichEditHost(RichEdit* pRichEdit);
     RichEditHost(const RichEditHost& r) = delete;
@@ -34,11 +34,11 @@ private:
     virtual ~RichEditHost();
 
 public:
-    /** Get the ITextServices interface
+    /** 获取ITextServices接口
     */
     ITextServices* GetTextServices(void) const;
 
-    /** Release resources
+    /** 释放资源
     */
     void ShutdownTextServices();
 
@@ -57,7 +57,9 @@ public:
     */
     UiRect GetControlRect();
 
-    //Whether to wrap automatically (only valid in single-line text mode, invalid in multi-line text mode)
+    /** 设置是否自动换行（仅在单行文本模式下有效，多行文本模式时无效）
+    * @param [in] bWordWrap true 表示自动换行
+    */
     void SetWordWrap(bool bWordWrap);
 
     /** 是否自动换行
@@ -65,10 +67,14 @@ public:
     */
     bool IsWordWrap() const;
 
-    //Whether to auto-select words
+    /** 设置是否自动选择单词（Word 风格的按词选择）
+    * @param [in] bEnableAutoWordSel true 表示启用
+    */
     void SetEnableAutoWordSel(bool bEnableAutoWordSel);
 
-    //Whether read-only
+    /** 设置是否只读
+    * @param [in] fReadOnly true 表示只读
+    */
     void SetReadOnly(bool fReadOnly);
 
     /** 是否只读
@@ -76,7 +82,9 @@ public:
     */
     bool IsReadOnly() const;
 
-    //Set the password character, must be a valid character, cannot be '\0'
+    /** 设置密码字符，必须为有效的字符，不可以是'\0'
+    * @param [in] chPasswordChar 密码字符
+    */
     void SetPasswordChar(WCHAR chPasswordChar);
 
     /** 设置是否为密码模式
@@ -88,8 +96,20 @@ public:
     * @return true 表示密码模式
     */
     bool IsPassword() const;
-    void SetShowPassword(bool bShow); //Set whether to show the password
-    bool IsShowPassword() const;//Whether to show the password
+
+    /** 设置是否以明文显示密码
+    * @param [in] bShow true 表示显示密码明文，false 表示隐藏
+    */
+    void SetShowPassword(bool bShow);
+
+    /** 是否以明文显示密码
+    * @return true 表示显示密码明文，false 表示隐藏
+    */
+    bool IsShowPassword() const;
+
+    /** 设置是否短暂显示密码字符后再隐藏
+    * @param [in] bFlash true 表示短暂显示
+    */
     void SetFlashPasswordChar(bool bFlash);
 
     /** 是否短暂显示密码字符
@@ -102,7 +122,9 @@ public:
     */
     std::string GetPasswordText() const;
 
-    //Whether only numeric characters are allowed
+    /** 是否只允许输入数字字符
+    * @return true 表示只允许输入数字
+    */
     bool IsNumberOnly() const;
 
     /** 设置是否只允许输入数字字符
@@ -110,7 +132,9 @@ public:
     */
     void SetNumberOnly(bool bNumberOnly);
 
-    //Whether multi-line is supported
+    /** 是否支持多行文本
+    * @return true 表示支持多行
+    */
     bool IsMultiLine() const;
 
     /** 设置是否支持多行文本
@@ -118,7 +142,9 @@ public:
     */
     void SetMultiLine(bool bMultiLine);
 
-    //Horizontal and vertical text alignment
+    /** 设置文本的横向对齐方式
+    * @param [in] alignType 横向对齐方式
+    */
     void SetTextHAlignType(HorAlignType alignType);
 
     /** 设置文本的纵向对齐方式
@@ -141,11 +167,15 @@ public:
     */
     void SetHScrollBar(bool bEnable);    
 
-    //When the user presses ENTER on the last line, automatically scroll the text up one page.
+    /** 当用户在最后一行按 ENTER 时，自动将文本向上滚动一页
+    * @param [in] bEnable true 表示启用
+    */
     void SetAutoVScroll(bool bEnable);
 
-    //When the user types a character at the end of a line, automatically scroll the text 10 characters to the right.
-    //When the user presses Enter, the control scrolls all text back to the zero position.
+    /** 当用户在行尾键入一个字符时，自动将文本向右滚动 10 个字符；
+    *   当用户按 Enter 时，控件会将所有文本滚动回零位置
+    * @param [in] bEnable true 表示启用
+    */
     void SetAutoHScroll(bool bEnable);
 
     /** 设置文本服务使用的尺寸（HIMETRIC 单位），由 SetClientRect 内部调用
@@ -347,14 +377,17 @@ public:
     virtual HRESULT TxGetSelectionBarWidth(LONG* lSelBarWidth) override;
 
 private:
-    /** Notify the OnTxPropertyBitsChange interface
+    /** 通知OnTxPropertyBitsChange接口
     */
     void OnTxPropertyBitsChange(DWORD dwMask, DWORD dwBits);
 
-    //Initialization after construction
+    //构造后的初始化
     void Init();
 
-    //Convert rectangle format
+    /** 转换矩形格式（RECT 转 UiRect）
+    * @param [in] rc 待转换的 RECT
+    * @return 返回转换后的 UiRect
+    */
     UiRect MakeUiRect(const RECT& rc);
 
     /** 将 X 轴的像素值转换为 HIMETRIC 单位
@@ -372,10 +405,10 @@ private:
     LONG DYtoHimetricY(LONG dy, LONG yPerInch);
 
 private:
-    //Reference count
+    //引用计数
     ULONG m_cRefs;
 
-    //UI layer interface of the RichEdit control
+    //RichEdit控件的UI层接口
     RichEdit* m_pRichEdit;
 
     //文本服务对象指针
@@ -394,8 +427,8 @@ private:
     SIZEL m_sizelExtent;        // Extent array
     
     WCHAR m_chPasswordChar;     // Password character
-    bool m_bShowPassword;       //Whether to show the password
-    bool m_bFlashPasswordChar;  //Briefly show the password character, then hide it
+    bool m_bShowPassword;       //是否显示密码
+    bool m_bFlashPasswordChar;  //短暂的显示密码字符，然后再隐藏
 };
 
 

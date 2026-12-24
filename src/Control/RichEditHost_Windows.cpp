@@ -4,8 +4,9 @@
 #include "dui/Core/Window.h"
 #include "dui/Utils/StringConvert.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
+#include "dui/Utils/DllManager_Windows.h"
 #include <TextServ.h>
 
 #define UI_ES_LEFT              0x0001L
@@ -55,67 +56,6 @@ EXTERN_C const IID IID_ITextHost = { /* c5bdd8d0-d26e-11ce-a89e-00aa006cadc5 */
     {0xa8, 0x9e, 0x00, 0xaa, 0x00, 0x6c, 0xad, 0xc5}
 };
 
-/** DLL module management for the RichEdit control
-*/
-class RichEditModule
-{
-private:
-    RichEditModule():
-        m_hRichEditModule(nullptr)
-    {
-    }
-
-    ~RichEditModule()
-    {
-        ASSERT(m_hRichEditModule == nullptr);
-    }
-
-    RichEditModule(const RichEditModule&) = delete;
-    RichEditModule& operator = (const RichEditModule&) = delete;
-
-public:
-    /** Get the singleton object
-    */
-    static RichEditModule& Instance()
-    {
-        static RichEditModule self;
-        return self;
-    }
-
-    /** The DLL that RichEdit depends on, loaded and returns the handle
-    */
-    HMODULE GetRichEditModule()
-    {
-        if (m_hRichEditModule == nullptr) {         
-            m_hRichEditModule = ::LoadLibrary(RichEditCtrl::GetLibraryName());
-            ASSERT(m_hRichEditModule != nullptr);
-
-            //Clean up resources when exiting
-            auto atExitCallback = []() {
-                RichEditModule::Instance().Clear();
-                return true;
-                };
-            GlobalManager::Instance().AddAtExitFunction(atExitCallback);
-        }
-        return m_hRichEditModule;
-    }
-
-    /** Clean up resources
-    */
-    void Clear()
-    {
-        if (m_hRichEditModule != nullptr) {
-            ::FreeLibrary(m_hRichEditModule);
-            m_hRichEditModule = nullptr;
-        }
-    }
-
-private:
-    /** The DLL that RichEdit depends on, loaded and returns the handle
-    */
-    HMODULE m_hRichEditModule;
-};
-
 RichEditHost::RichEditHost(RichEdit* pRichEdit) :
     m_pRichEdit(pRichEdit),
     m_cRefs(1),
@@ -146,24 +86,24 @@ void RichEditHost::Init()
 {
     IUnknown* pUnk = nullptr;
 
-    //Default to single-line text
+    //默认为单行文本
     m_dwStyle = 0;
 
-    //Enabled by default: when the user presses ENTER on the last line, automatically scroll the text up one page.
+    //默认开启：当用户在最后一行按 ENTER 时，自动将文本向上滚动一页。
     m_dwStyle |= UI_ES_AUTOVSCROLL;
 
-    //Enabled by default: when the user types a character at the end of a line, automatically scroll the text 10 characters to the right.
+    //默认开启：当用户在行尾键入一个字符时，自动将文本向右滚动 10 个字符。
     m_dwStyle |= UI_ES_AUTOHSCROLL;
 
-    //Auto-select words
+    //自动选择单词
     m_fEnableAutoWordSel = true;
-    //Word wrap
+    //自动换行
     m_fWordWrap = false;
 
     m_fInplaceActive = true;
 
     PCreateTextServices pfnTextServicesProc = nullptr;
-    HMODULE hRichEditModule = RichEditModule::Instance().GetRichEditModule();
+    HMODULE hRichEditModule = DllManager::Instance().LoadDll(RichEditCtrl::GetLibraryName());
     if (hRichEditModule != nullptr) {
         pfnTextServicesProc = (PCreateTextServices)::GetProcAddress(hRichEditModule, "CreateTextServices");
     }
@@ -180,7 +120,7 @@ void RichEditHost::Init()
 
     ASSERT(m_pTextServices != nullptr);
     if (m_pTextServices != nullptr) {
-        //Set default properties
+        //设置默认属性
         SetTransparent(TRUE);
         LRESULT lResult = 0;
         m_pTextServices->TxSendMessage(EM_SETLANGOPTIONS, 0, 0, &lResult);
@@ -198,7 +138,7 @@ void RichEditHost::ShutdownTextServices()
 {
     if (m_pTextServices != nullptr) {
         PShutdownTextServices pfnShutdownTextServicesProc = nullptr;
-        HMODULE hRichEditModule = RichEditModule::Instance().GetRichEditModule();
+        HMODULE hRichEditModule = DllManager::Instance().LoadDll(RichEditCtrl::GetLibraryName());
         if (hRichEditModule != nullptr) {
             pfnShutdownTextServicesProc = (PShutdownTextServices)::GetProcAddress(hRichEditModule, "ShutdownTextServices");
         }
@@ -382,7 +322,7 @@ void RichEditHost::TxInvalidateRect(LPCRECT prc, BOOL /*fMode*/)
     UiRect rc = (prc == nullptr) ? m_rcClient : MakeUiRect(*prc);
     rc.Offset(-scrollOffset.x, -scrollOffset.y);
 
-    //Mark the specified area of the window as a dirty area and redraw (use the control position part, to avoid triggering redraws of other controls)
+    //标记窗口指定区域为脏区域，进行重绘(取控件位置部分，避免引发其他控件的重绘)
     UiRect rcRichEdit = m_pRichEdit->GetRect();
     rcRichEdit.Offset(-scrollOffset.x, -scrollOffset.y);
     rc.Intersect(rcRichEdit);
@@ -569,17 +509,20 @@ HRESULT RichEditHost::TxGetScrollBars(DWORD* pdwScrollBar)
 
 HRESULT RichEditHost::TxGetPasswordChar(_Out_ TCHAR* pch)
 {
+    ASSERT(pch != nullptr);
     if (pch == nullptr) {
         return NOERROR;
     }
+#ifndef DUI_UNICODE
     ASSERT(m_chPasswordChar <= CHAR_MAX);
+#endif // !DUI_UNICODE
     *pch = (TCHAR)m_chPasswordChar;
     if (!IsPassword()) {
-        //Password not enabled
+        //未启用密码
         return S_FALSE;
     }
     else {
-        //Password enabled
+        //启用密码
         return S_OK;
     }
 }
@@ -588,7 +531,7 @@ HRESULT RichEditHost::TxGetAcceleratorPos(LONG* pcp)
 {
     ASSERT(pcp != nullptr);
     if (pcp != nullptr) {
-        //This feature is not supported
+        //不支持这个功能
         *pcp = -1;
     }
     return S_OK;
@@ -615,58 +558,59 @@ HRESULT RichEditHost::OnTxParaFormatChange(const PARAFORMAT*/*ppf*/)
 
 HRESULT RichEditHost::TxGetPropertyBits(DWORD dwMask, DWORD* pdwBits)
 {
+    ASSERT(pdwBits != nullptr);
     if (pdwBits == nullptr) {
         return S_OK;
     }
     DWORD dwProperties = 0;
 
     if (m_dwStyle & UI_ES_MULTILINE) {
-        //Multi-line text
+        //多行文本
         dwProperties |= TXTBIT_MULTILINE;
     }
 
     if (m_dwStyle & UI_ES_READONLY) {
-        //Read-only mode
+        //只读模式
         dwProperties |= TXTBIT_READONLY;
     }
 
     if (m_dwStyle & UI_ES_PASSWORD) {
-        //Password mode
+        //密码模式
         dwProperties |= TXTBIT_USEPASSWORD;
     }
 
     if (m_bShowPassword) {
-        //Show password
+        //显示密码
         dwProperties |= TXTBIT_SHOWPASSWORD;
     }
 
     if (m_bFlashPasswordChar) {
-        //First show the character, then show the password character
+        //先显示字符，然后再显示密码字符
         dwProperties |= TXTBIT_FLASHLASTPASSWORDCHAR;
     }
 
     if (!(m_dwStyle & UI_ES_NOHIDESEL)) {
-        //Hide selection
+        //隐藏选择
         dwProperties |= TXTBIT_HIDESELECTION;
     }
 
     if (m_fEnableAutoWordSel) {
-        //Auto-select words
+        //自动选择单词
         dwProperties |= TXTBIT_AUTOWORDSEL;
     }
 
     if (m_fWordWrap) {
-        //Word wrap
+        //自动换行
         dwProperties |= TXTBIT_WORDWRAP;
     }
 
     if (m_fAllowBeep) {
-        //Whether to allow beep sounds
+        //是否允许发出Beep声音
         dwProperties |= TXTBIT_ALLOWBEEP;
     }
 
     if (m_fSaveSelection) {
-        //Save selection: if TRUE, the boundaries of the selection should be saved when the control is inactive.
+        //保存选择：如果 为 TRUE，则当控件处于非活动状态时，应保存所选内容的边界。
         dwProperties |= TXTBIT_SAVESELECTION;
     }
     *pdwBits = dwProperties & dwMask;
@@ -752,10 +696,11 @@ bool RichEditHost::IsReadOnly() const
 
 void RichEditHost::SetPasswordChar(WCHAR chPasswordChar)
 {
+    ASSERT(chPasswordChar != '\0');
     if (chPasswordChar == '\0') {
         return;
     }
-    //Enable password
+    //启用密码
     m_dwStyle |= UI_ES_PASSWORD;
     m_chPasswordChar = chPasswordChar;
     OnTxPropertyBitsChange(TXTBIT_USEPASSWORD, (m_chPasswordChar != 0) ? TXTBIT_USEPASSWORD : 0);
@@ -856,17 +801,17 @@ void RichEditHost::SetMultiLine(bool bMultiLine)
 void RichEditHost::SetTextHAlignType(HorAlignType alignType)
 {
     if (alignType == HorAlignType::kAlignCenter) {
-        //Horizontal center alignment
+        //水平居中对齐
         m_dwStyle &= ~(UI_ES_LEFT | UI_ES_RIGHT);
         m_dwStyle |= UI_ES_CENTER;
     }
     else if (alignType == HorAlignType::kAlignRight) {
-        //Right alignment
+        //靠右对齐
         m_dwStyle &= ~(UI_ES_LEFT | UI_ES_CENTER);
         m_dwStyle |= UI_ES_RIGHT;
     }
     else {
-        //Left alignment
+        //靠左对齐
         m_dwStyle &= ~(UI_ES_CENTER | UI_ES_RIGHT);
         m_dwStyle |= UI_ES_LEFT;
     }
@@ -886,17 +831,17 @@ HorAlignType RichEditHost::GetTextHAlignType() const
 void RichEditHost::SetTextVAlignType(VerAlignType alignType)
 {
     if (alignType == VerAlignType::kAlignCenter) {
-        //Vertical center alignment
+        //垂直居中对齐
         m_dwStyle &= ~(UI_ES_TOP | UI_ES_BOTTOM);
         m_dwStyle |= UI_ES_VCENTER;
     }
     else if (alignType == VerAlignType::kAlignBottom) {
-        //Bottom alignment
+        //靠下对齐
         m_dwStyle &= ~(UI_ES_TOP | UI_ES_VCENTER);
         m_dwStyle |= UI_ES_BOTTOM;
     }
     else {
-        //Top alignment
+        //靠上对齐
         m_dwStyle &= ~(UI_ES_VCENTER | UI_ES_BOTTOM);
         m_dwStyle |= UI_ES_TOP;
     }
@@ -918,7 +863,7 @@ void RichEditHost::SetVScrollBar(bool bEnable)
 
 void RichEditHost::SetAutoVScroll(bool bEnable)
 {
-    //When the user presses ENTER on the last line, automatically scroll the text up one page.
+    //当用户在最后一行按 ENTER 时，自动将文本向上滚动一页。
     if (bEnable) {
         m_dwStyle |= UI_ES_AUTOVSCROLL;
     }
@@ -942,7 +887,7 @@ void RichEditHost::SetHScrollBar(bool bEnable)
 
 void RichEditHost::SetAutoHScroll(bool bEnable)
 {
-    //When the user types a character at the end of a line, automatically scroll the text 10 characters to the right. When the user presses Enter, the control scrolls all text back to the zero position.
+    //当用户在行尾键入一个字符时，自动将文本向右滚动 10 个字符。 当用户按 Enter 时，控件会将所有文本滚动回零位置。
     if (bEnable) {
         m_dwStyle |= UI_ES_AUTOHSCROLL;
     }
@@ -978,6 +923,7 @@ void RichEditHost::SetClientRect(const UiRect& rc)
         return;
     }
     m_rcClient = rc;
+    ASSERT(m_pRichEdit != nullptr);
     if (m_pRichEdit == nullptr) {
         return;
     }
@@ -1006,14 +952,14 @@ void RichEditHost::GetControlRect(UiRect* prc)
     if ((m_dwStyle & UI_ES_VCENTER) || (m_dwStyle & UI_ES_BOTTOM)) {        
         UiSize szNaturalSize = m_pRichEdit->GetNaturalSize(rc.Width(), 0);
         if (m_dwStyle & UI_ES_VCENTER) {
-            //Vertical center alignment (only applied when the text height is less than the target area height)
+            //纵向居中对齐(仅当文本高度小于目标区域高度时运用)
             int32_t yOffset = (rc.Height() - szNaturalSize.cy) / 2;
             if (yOffset > 0) {
                 rc.Offset(0, yOffset);
             }            
         }
         else if (m_dwStyle & UI_ES_BOTTOM) {
-            //Vertical bottom alignment (only applied when the text height is less than the target area height)
+            //纵向底端对齐(仅当文本高度小于目标区域高度时运用)
             int32_t yOffset = rc.Height() - szNaturalSize.cy;
             if (yOffset > 0) {
                 rc.Offset(0, yOffset);

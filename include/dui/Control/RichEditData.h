@@ -10,54 +10,89 @@
 
 namespace ui
 {
-/** Interface for generating formatted text, used for drawing text
+/** 文本可视区域对应的物理行范围（用于按可视区域懒构建绘制缓存）
+*/
+struct RichTextVisibleRange
+{
+    /** 起始物理行号（含） */
+    size_t m_nFirstLine = 0;
+
+    /** 结束物理行号（含） */
+    size_t m_nLastLine = 0;
+
+    /** 起始物理行对应的逻辑行号 */
+    uint32_t m_nFirstRowIndex = 0;
+
+    /** 起始物理行的顶部Y坐标（内容坐标，不含垂直对齐偏移） */
+    int32_t m_nFirstLineTop = 0;
+
+    /** 绘制缓存构建的内容底部Y坐标（到达该位置后停止构建） */
+    int32_t m_nBottom = 0;
+
+    /** 全文的逻辑行总数 */
+    uint32_t m_nTotalRowCount = 0;
+};
+
+/** 生成格式化文本的接口，用于绘制文本
 */
 class DUI_API IRichTextData
 {
 public:
-    /** Generate a drawable format from the text
-    * @param [in] textView The text view split and organized by lines, one entry per line (lines split by '\n')
-    * @param [out] richTextDataList Returns the formatted text; the number of returned containers should be the same as the passed-in textView; if a line is not updated, it can be filled with empty data: RichTextData()
-    * @param [in] nStartLine The starting line number for recalculation (used for incremental calculation)
-    * @param [in] modifiedLines The line numbers that have been modified (used for incremental calculation)
+    /** 将文本生成可绘制的格式
+    * @param [in] textView 按行组织切分后的文本视图，每行一条数据（以'\n'切分的行）
+    * @param [out] richTextDataList 返回格式化的文本，返回的容器个数应与传入的textView相同，如果此行不更新，可用填充空数据: RichTextData()
+    * @param [in] nStartLine 重新计算的起始行号（增量计算时使用）
+    * @param [in] modifiedLines 有修改的行号（增量计算时使用）
     */
     virtual bool GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
-                                    std::vector<RichTextData>& richTextDataList,
+                                    RichTextDataList& richTextDataList,
                                     size_t nStartLine = (size_t)-1,
                                     const std::vector<size_t>& modifiedLines = std::vector<size_t>()) const = 0;
 
-    /** Get the rectangle range of the drawn text (call this interface anytime to get the rectangle range of the drawn text)
-    * @return Returns the rectangle range of the currently drawn text; this range excludes the padding and the space occupied by scrollbars
+    /** 获取文本绘制矩形范围（需要时，随时调用该接口获取绘制文本的矩形范围）
+    * @return 返回当前文本绘制的矩形范围，该范围需要去除内边距，滚动条所占空间
     */
     virtual UiRect GetRichTextDrawRect() const = 0;
 
-    /** Get the drawing alpha
+    /** 获取绘制的透明度
     */
     virtual uint8_t GetDrawAlpha() const = 0;
 
-    /** Event that the text region has been recalculated
+    /** 文字区域已经重新计算过的事件
     */
     virtual void OnTextRectsChanged() = 0;
 
-    /** Get the row height value
+    /** 获取行高值
     */
     virtual int32_t GetTextRowHeight() const = 0;
 
-    /** Get the caret width
+    /** 获取光标的宽度
     */
     virtual int32_t GetTextCaretWidth() const = 0;
 
-    /** Whether it is currently in password mode
+    /** 当前是否为密码模式
     */
     virtual bool IsTextPasswordMode() const = 0;
 
-    /** Process the displayed characters in password mode
+    /** 处理密码模式下的显示字符
     */
     virtual void ReplacePasswordChar(std::wstring& text) const = 0;
 
-    /** Get the text limit length
+    /** 获取文本限制长度
     */
     virtual int32_t GetTextLimitLength() const = 0;
+
+    /** 文本长度超过限制，本次修改被丢弃时调用
+    */
+    virtual void OnTextLimitExceeded() = 0;
+
+    /** 文本是否为只读模式
+    */
+    virtual bool IsTextReadOnlyMode() const = 0;
+
+    /** 文本是否为禁用模式
+    */
+    virtual bool IsTextDisabledMode() const = 0;
 };
 
 class DUI_API RichEditData
@@ -69,140 +104,156 @@ public:
     virtual ~RichEditData();
 
 public:
-    /** Set the associated rendering interface
+    /** 设置关联的渲染接口
     */
     void SetRender(IRender* pRender);
 
-    /** Set the associated rendering interface factory
+    /** 设置关联的渲染接口工厂
     */
     void SetRenderFactory(IRenderFactory* pRenderFactory);
 
-    /** Set single-line text mode; when drawing, do not break lines and ignore newline characters ('\n')
+    /** 设置单行文本模式，绘制的时候不分行，忽略换行符('\n')
     */
     void SetSingleLineMode(bool bSingleLineMode);
 
-    /** Whether it is single-line text mode
+    /** 是否为单行文本模式
     */
     bool IsSingleLineMode() const;
 
-    /** Set the text horizontal alignment (applied to the whole text)
+    /** 设置文本水平对齐方式(应用于整体文本)
     */
     void SetTextHAlignType(HorAlignType hAlignType);
 
-    /** Get the text horizontal alignment
+    /** 获取文本水平对齐方式
     */
     HorAlignType GetHAlignType() const;
 
-    /** Set the text vertical alignment (applied to the whole text)
+    /** 设置文本垂直对齐方式(应用于整体文本)
     */
     void SetTextVAlignType(VerAlignType vAlignType);
 
-    /** Get the text vertical alignment
+    /** 获取文本垂直对齐方式
     */
     VerAlignType GetVAlignType() const;
 
-    /** The scrollbar position of the text
+    /** 文本的滚动条位置
     */
     void SetScrollOffset(const UiSize& szScrollOffset);
 
-    /** Calculate the rectangle range needed to display the text (used to estimate the control size)
-    * @param [int] rcAvailable The available rectangle range
+    /** 计算显示文本所需要的矩形范围(用于估算控件大小)
+    * @param [int] rcAvailable 可用的矩形范围
     */
     UiRect EstimateTextDisplayBounds(const UiRect& rcAvailable);
 
 public:
-    /** Set the text and clear the Undo/Redo history
-     * @param [in] text The text content
-     * @return Returns true if the text has changed, returns false if the text has not changed
+    /** 设置文本，并清空Undo/Redo历史
+     * @param [in] text 文本内容
+     * @return 返回true表示文本有变化，返回false表示文本无变化
      */
     bool SetText(const std::wstring& text);
 
-    /** Replace the text in the specified range (adding, modifying, and deleting text are all done through this function)
-     *  (1) If nStartChar == nEndChar, it means inserting text at this position
-     *  (2) If nEndChar > nStartChar, it means replacing text
-     *  (3) If nStartChar < nEndChar, the parameters are wrong
-     * @param [in] text The text content
-     * @param [in] nStartChar The starting index value
-     * @param [in] nEndChar The ending index value
-     * @param [in] bCanUndo Whether it can be undone; true means yes, otherwise false
-     * @param [in] bClearRedo Whether to clear the Redo list; only takes effect when bCanUndo is false
-     * @return Returns true if the text has changed, returns false if the text has not changed
+    /** 替换指定范围的文本(文本的添加，修改，删除功能，均通过这个函数完成)
+     *  (1) 如果 nStartChar == nEndChar，表示在此位置插入文本
+     *  (2) 如果 nEndChar > nStartChar，表示替换文本
+     *  (3) 如果 nStartChar < nEndChar，参数错误
+     * @param [in] text 文本内容
+     * @param [in] nStartChar 起始下标值
+     * @param [in] nEndChar 结束下标值
+     * @param [in] bCanUndo 是否可以撤销，true 为可以，否则为 false
+     * @param [in] bClearRedo 是否清空Redo列表, 仅当bCanUndo为false时生效
+     * @param [in] bMergeUndo 是否尝试与上一条撤销记录合并（连续输入/连续删除合并为一条）
+     * @return 返回true表示文本有变化，返回false表示文本无变化
      */
-    bool ReplaceText(int32_t nStartChar, int32_t nEndChar, const std::wstring& text, bool bCanUndo = true, bool bClearRedo = true);
+    bool ReplaceText(int32_t nStartChar, int32_t nEndChar, const std::wstring& text, bool bCanUndo = true, bool bClearRedo = true, bool bMergeUndo = false);
 
-    /** Get the text
+    /** 获取文本
     */
     std::wstring GetText() const;
 
-    /** Get the text view; the text view is organized by lines, one entry per line (lines split by '\n')
+    /** 获取文本视图，文本视图是按行组织，每行一条数据（以'\n'切分的行）
     */
     void GetTextView(std::vector<std::wstring_view>& textView) const;
 
-    /** Get the length of the content (the number of characters in UTF16 encoding)
-     * @return Returns the text content length
+    /** 获取指定物理行范围的文本视图（用于按可视区域懒构建绘制缓存）
+    * @param [out] textView 返回的文本视图，每行一条数据
+    * @param [in] nFirstLine 起始物理行号
+    * @param [in] nLineCount 行数
+    */
+    void GetTextView(std::vector<std::wstring_view>& textView, size_t nFirstLine, size_t nLineCount) const;
+
+    /** 获取可视区域对应的物理行范围（上下各预取一屏，用于按可视区域懒构建绘制缓存）
+    * @param [in] rcDrawText 文本绘制区域（不含滚动偏移）
+    * @param [in] szScrollOffset 滚动条位置
+    * @param [out] range 返回的行范围信息
+    * @return 返回true表示成功，返回false表示行数据还未准备好（调用方应回退到全量构建）
+    */
+    bool GetVisibleLineRange(const UiRect& rcDrawText, const UiSize& szScrollOffset, RichTextVisibleRange& range) const;
+
+    /** 获取内容的长度(按UTF16编码的字符个数)
+     * @return 返回文本内容长度
      */
     size_t GetTextLength() const;
 
-    /** Whether it is empty
+    /** 是否为空
     */
     bool IsEmpty() const;
 
-    /** Get the text in the specified range [nStartChar, nEndChar)
-     * @param[in] nStartChar The starting index value
-     * @param[in] nEndChar The ending index value
+    /** 获取指定范围[nStartChar, nEndChar)的文本
+     * @param[in] nStartChar 起始下标值
+     * @param[in] nEndChar 结束下标值
      */
     std::wstring GetTextRange(int32_t nStartChar, int32_t nEndChar) const;
 
-    /** Determine whether the specified range contains text content
-     * @param[in] nStartChar The starting index value
-     * @param[in] nEndChar The ending index value
+    /** 判断指定范围是否含有文本内容
+     * @param[in] nStartChar 起始下标值
+     * @param[in] nEndChar 结束下标值
      */
     bool HasTextRange(int32_t nStartChar, int32_t nEndChar) const;
 
-    /** Set the undo limit count
+    /** 设置可撤销的限制次数
     */
     void SetUndoLimit(uint32_t nUndoLimit);
 
-    /** Get the undo limit count
+    /** 获取可撤销的限制次数
     */
     uint32_t GetUndoLimit() const;
 
-    /** Whether undo is possible
+    /** 是否可撤销
     */
     bool CanUndo() const;
 
-    /** Undo operation
-     * @param [out] nEndCharIndex Returns the ending character index
-     * @return Returns true on success, false on failure
+    /** 撤销操作
+     * @param [out] nEndCharIndex 返回结束的字符下标
+     * @return 成功返回 true，失败返回 false
      */
     bool Undo(int32_t& nEndCharIndex);
 
-    /** Whether redo is possible
+    /** 是否可以重做
     */
     bool CanRedo() const;
 
-    /** Redo operation
-     * @param [out] nEndCharIndex Returns the ending character index
-     * @return Returns true on success, false on failure
+    /** 重做操作
+     * @param [out] nEndCharIndex 返回结束的字符下标
+     * @return 成功返回 true，失败返回 false
      */
     bool Redo(int32_t& nEndCharIndex);
 
-    /** Clear the undo list
+    /** 清空撤销列表
     */
     void EmptyUndoBuffer();
 
-    /** Clear
+    /** 清空
      */
     void Clear();
 
-    /** Find text
-    * @param [in] bMatchCase Whether to distinguish case when searching
-    * @param [in] bMatchWholeWord Whether to match by word when searching
-    * @param [in] bFindDown Whether to search forward; true means searching forward, false means searching backward
-    * @param [in] nFindStartChar The starting value of the character search range
-    * @param [in] nFindEndChar The ending value of the character search range
-    * @param [in] findText The text content to search for
-    * @param [out] chrgText The matched text, the index range of the characters
+    /** 查找文本
+    * @param [in] bMatchCase 查找时，是否区分大小写
+    * @param [in] bMatchWholeWord 查找时，是否按词匹配
+    * @param [in] bFindDown 是否向后查找，为true表示向后查找，false表示反向查找
+    * @param [in] nFindStartChar 字符的查找范围的起始值
+    * @param [in] nFindEndChar 字符的查找范围的结束值
+    * @param [in] findText 待查找的文本内容
+    * @param [out] chrgText 匹配的文本，字符的索引号范围
     */
     bool FindRichText(bool bMatchCase, bool bMatchWholeWord, bool bFindDown,
                       int32_t nFindStartChar, int32_t nFindEndChar,
@@ -210,334 +261,407 @@ public:
                       int32_t& nFoundStartChar, int32_t& nFoundEndChar) const;
 
 public:
-    /** Get the total number of rows
-     * @return Returns the total number of rows
+    /** 获取总行数
+     * @return 返回总行数
      */
     int32_t GetRowCount();
 
-    /** Get one row of data
-     * @param[in] nRowIndex The row number
-     * @return Returns the fetched row of data
+    /** 获取一行数据
+     * @param[in] nRowIndex 行号
+     * @return 返回获取的一行数据
      */
     std::wstring GetRowText(int32_t nRowIndex);
 
-    /** Get the first character index of the specified row
-     * @param[in] nRowIndex The row number
-     * @return Returns the first character index of the specified row; returns -1 on failure
+    /** 获取指定行的第一个字符索引
+     * @param[in] nRowIndex 行号
+     * @return 返回指定行的第一个字符索引, 失败时返回-1
      */
     int32_t RowIndex(int32_t nRowIndex);
 
-    /** Get the data length of the specified row
-     * @param[in] nRowIndex The row number
-     * @return Returns the data length of the specified row
+    /** 获取指定行的数据长度
+     * @param[in] nRowIndex 行号
+     * @return 返回指定行的数据长度
      */
     int32_t RowLength(int32_t nRowIndex);
 
-    /** Get the row number of the specified character
-     * @param[in] nCharIndex The index of the character
-     * @return Returns the row number of the current character
+    /** 获取指定字符所在行号
+     * @param[in] nCharIndex 字符的索引下标
+     * @return 返回当前字符所在的行号
      */
     int32_t RowFromChar(int32_t nCharIndex);
 
 public:
-    /** Get the caret position of the specified character
-    * @param[in] nCharIndex The character index position
+    /** 获取指定字符的光标位置
+    * @param[in] nCharIndex 字符索引位置
     */
     UiPoint CaretPosFromChar(int32_t nCharIndex);
 
-    /** Retrieve the client-area coordinates of the specified character in the edit control.
-     * @param[in] nCharIndex The character index position
-     * @return The return value contains the client-area coordinates of the character.
+    /** 检索编辑控件中指定字符的工作区坐标。
+     * @param[in] nCharIndex 字符索引位置
+     * @return 返回值包含字符的客户端区域坐标。
      */
     UiPoint PosFromChar(int32_t nCharIndex);
 
-    /** Get information about the character nearest to the specified point in the client area of the edit control
-     * @param[in] pt The coordinate information (the caller is responsible for handling the scrollbar offset)
-     * @return The return value specifies the zero-based character index of the character nearest to the specified point. If the specified point is beyond the last character in the control, the return value indicates the last character in the edit control.
+    /** 获取有关距离编辑控件客户区中指定点最近的字符的信息
+     * @param[in] pt 坐标信息（调用方负责处理滚动条的偏移）
+     * @return 返回值指定了距指定点最近字符的从零开始的字符索引。 如果指定点超出控件中的最后一个字符，则返回值会指示编辑控件中的最后一个字符。
      */
     int32_t CharFromPos(UiPoint pt);
 
-    /** Get the region of the row containing the specified character (including the region without text)
-    * @param[in] nCharIndex The index of the character
+    /** 获取有关距离编辑控件客户区中指定点最近的字符的信息
+     * @param[in] pt 坐标信息（调用方负责处理滚动条的偏移）
+     * @param[out] bAtRowEnd 返回true表示该点位于所在可视行内容的右侧（软换行时，光标需要显示在上一可视行的行尾）
+     * @return 返回值指定了距指定点最近字符的从零开始的字符索引。 如果指定点超出控件中的最后一个字符，则返回值会指示编辑控件中的最后一个字符。
+     */
+    int32_t CharFromPos(UiPoint pt, bool& bAtRowEnd);
+
+    /** 获取指定字符所在行的区域（包含无文字的区域）
+    * @param[in] nCharIndex 字符的索引下标
     */
     UiRect GetCharRowRect(int32_t nCharIndex);
 
-    /** Get the region of the rows containing the selected text
-     * @param [in] nStartChar The starting index value
-     * @param [in] nEndChar The ending index value
-     * @param [out] rowTextRectFs The rectangle range of each row (logical rows)
+    /** 获取选择文本的所在行的区域
+     * @param [in] nStartChar 起始下标值
+     * @param [in] nEndChar 结束下标值
+     * @param [out] rowTextRectFs 每行的矩形范围（逻辑行）
      */
     void GetCharRangeRects(int32_t nStartChar, int32_t nEndChar, std::map<int32_t, UiRectF>& rowTextRectFs);
 
 public:
-    /** Get the index of the next valid character (newline characters are skipped)
-    * @param [in] nCharIndex The index of the character
-    * @return Returns the index of the next valid character
+    /** 获取下一个有效字符的索引号(换行符会被跳过)
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回后一个有效字符的索引号
     */
     int32_t GetNextValidCharIndex(int32_t nCharIndex);
 
-    /** Get the index of the previous valid character (newline characters are skipped)
-    * @param [in] nCharIndex The index of the character
-    * @return Returns the index of the previous valid character
+    /** 获取前一个有效字符的索引号(换行符会被跳过)
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回前一个有效字符的索引号
     */
     int32_t GetPrevValidCharIndex(int32_t nCharIndex);
 
-    /** Get the index of the next valid word (split by spaces or punctuation marks)
-    * @param [in] nCharIndex The index of the character
-    * @return Returns the index of the next valid character
+    /** 获取下一个有效单词的索引号(按空格或者标点符号分割)
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回后一个有效字符的索引号
     */
     int32_t GetNextValidWordIndex(int32_t nCharIndex);
 
-    /** Get the index of the previous valid word (split by spaces or punctuation marks)
-    * @param [in] nCharIndex The index of the character
-    * @return Returns the index of the previous valid character
+    /** 获取前一个有效单词的索引号(按空格或者标点符号分割)
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回前一个有效字符的索引号
     */
     int32_t GetPrevValidWordIndex(int32_t nCharIndex);
 
-    /** Get the starting and ending indexes of the word near the current position
-    * @param [in] nCharIndex The index of the character
-    * @param [out] nWordStartIndex The starting index of the word
-    * @param [out] nWordEndIndex The ending index of the word
+    /** 获取当前位置附近单词的起始索引号和结束索引号
+    * @param [in] nCharIndex 字符的索引下标
+    * @param [out] nWordStartIndex 单词的索引开始索引号
+    * @param [out] nWordEndIndex 单词的索引结束索引号
     */
     bool GetCurrentWordIndex(int32_t nCharIndex, int32_t& nWordStartIndex, int32_t& nWordEndIndex);
 
-    /** Get the character index of the beginning of the current row
-    * @param [in] nCharIndex The index of the character
-    * @return Returns the character index of the beginning of the current row
+    /** 获取本行的行首的字符索引下标值
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回本行的行首的字符索引下标值
     */
     int32_t GetRowStartCharIndex(int32_t nCharIndex);
 
-    /** Get the character index of the end of the current row
-    * @param [in] nCharIndex The index of the character
-    * @return Returns the character index of the end of the current row
+    /** 获取本行的行尾的字符索引下标值
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回本行的行尾的字符索引下标值
     */
     int32_t GetRowEndCharIndex(int32_t nCharIndex);
 
-    /** Get the character width corresponding to the index
-    * @param [in] nCharIndex The index of the character
+    /** 获取本可视行（自动换行后的逻辑行）的行首的字符索引下标值
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回本可视行的行首的字符索引下标值
+    */
+    int32_t GetVisualRowStartCharIndex(int32_t nCharIndex);
+
+    /** 获取本可视行（自动换行后的逻辑行）的行尾的光标索引下标值
+    * 软换行时，返回下一可视行的行首索引（光标需要显示在本可视行的行尾）；
+    * 硬换行时，返回换行符之前的位置（与GetRowEndCharIndex的返回值一致）
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回本可视行的行尾的光标索引下标值
+    */
+    int32_t GetVisualRowEndCharIndex(int32_t nCharIndex);
+
+    /** 判断指定的索引下标是否为软换行（自动换行）产生的续行行首
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回true表示该索引是软换行产生的行首（此时光标显示在上一可视行的行尾）
+    */
+    bool IsSoftWrapRowStartCharIndex(int32_t nCharIndex);
+
+    /** 获取指定索引下标显示在上一可视行行尾时的光标坐标
+    * @param [in] nCharIndex 字符的索引下标（必须是软换行产生的行首索引）
+    * @return 返回光标坐标（客户区坐标）
+    */
+    UiPoint CaretPosFromVisualRowEnd(int32_t nCharIndex);
+
+    /** 获取索引下标对应的字符宽度
+    * @param [in] nCharIndex 字符的索引下标
     */
     int32_t GetCharWidthValue(int32_t nCharIndex);
 
 public:
-    /** Set the text drawing cache
+    /** 设置文本绘制缓存
     */
     void SetDrawRichTextCache(const std::shared_ptr<DrawRichTextCache>& spDrawRichTextCache);
 
-    /** Get the text drawing cache
+    /** 获取文本绘制缓存
     */
     const std::shared_ptr<DrawRichTextCache>& GetDrawRichTextCache() const;
 
-    /** Clear the drawing cache
+    /** 清除绘制缓存
     */
     void ClearDrawRichTextCache();
 
-    /** Mark for recalculation
+    /** 设置绘制缓存覆盖的物理行范围
+    */
+    void SetDrawRichTextCacheRange(size_t nFirstLine, size_t nLineCount);
+
+    /** 绘制缓存覆盖的物理行范围是否与指定范围一致
+    */
+    bool IsDrawRichTextCacheRangeMatched(size_t nFirstLine, size_t nLineCount) const;
+
+    /** 对重新计算做标记
     */
     void SetCacheDirty(bool bDirty);
 
-    /** Get the rectangle range occupied by the text
+    /** 获取文本所占的矩形范围
     */
     const UiRect& GetTextRect() const;
 
-    /** Get the vertical alignment offset
+    /** 获取纵向对齐的偏移量
     */
     int32_t GetTextRectOfssetY() const;
 
-    /** Get the horizontal alignment offset (by logical row)
+    /** 获取横向对齐的偏移量（按逻辑行）
     */
     const std::vector<int32_t>& GetTextRowXOffset() const;
 
-    /** Check and recalculate the text region as needed
+    /** 检查并按需重新计算文本区域
     */
     void CheckCalcTextRects();
 
-    /** Truncate the text according to the character limit
+    /** 按字符数限制，截断文本
     */
     void TruncateLimitText(std::wstring& text, int32_t nLimitLen) const;
 
 private:
-    /** Convert internal coordinates to external coordinates
+    /** 将内部坐标转换为外部坐标
     */
     const UiPoint& ConvertToExternal(UiPoint& pt) const;
     const UiRect& ConvertToExternal(UiRect& rect) const;
     const UiRectF& ConvertToExternal(UiRectF& rect) const;
 
-    /** Convert external coordinates to internal coordinates
+    /** 将外部坐标转换为内部坐标
     */
     const UiPoint& ConvertToInternal(UiPoint& pt) const;
     const UiRect& ConvertToInternal(UiRect& rect) const;
 
 private:
-    /** Set the text drawing region
+    /** 设置文本绘制区域
     */
     void SetTextDrawRect(const UiRect& rcTextDrawRect, bool bCheckDirty);
 
-    /** Split the text into multiple lines according to newline characters ('\n')
+    /** 将文本按照换行符（'\n'）切分为多行
     */
-    void SplitLines(const std::wstring_view& textView, std::vector<std::wstring_view>& lineTextViewList);
+    void SplitLines(const std::wstring_view& textView, std::vector<std::wstring_view>& lineTextViewList) const;
 
-    /** Clear the undo list
+    /** 清空撤销列表
     */
     void ClearUndoList();
 
-    /** Record the operation to the undo list
+    /** 记录操作到撤销列表
     */
-    void AddToUndoList(int32_t nStartChar, const std::wstring& newText, const std::wstring& oldText);
+    void AddToUndoList(int32_t nStartChar, const std::wstring& newText, const std::wstring& oldText, bool bMergeUndo = false);
 
-    /** Calculate the rectangle region occupied by the text from the cache
+    /** 从缓存中计算文本所占的矩形区域
     */
-    void CalcCacheTextRects(UiRect& rcTextRect);
+    void CalcCacheTextRects(UiRect& rcTextRect) const;
 
-    /** Update the Y coordinate of each row of text according to the alignment
+    /** 按对齐方式，更新每行文本的纵坐标
     */
     void UpdateRowTextOffsetY(RichTextLineInfoList& lineTextInfo, int32_t nOffsetY) const;
 
-    /** Update the X coordinate of each row of text according to the alignment
+    /** 按对齐方式，更新每行文本的横坐标
     */
     void UpdateRowTextOffsetX(RichTextLineInfoList& lineTextInfo, HorAlignType hAlignType, std::vector<int32_t>& rowXOffset, bool& bTextRectXOffsetUpdated) const;
 
-    /** Calculate the region information of the text (recalculate everything)
+    /** 更新物理行的索引数据：行号范围（m_lineRowBeginIndex）与行顶部坐标（m_lineTop）
+    * @param [in] nStartLine 从哪个物理行开始更新（之前的行数据保持不变）
     */
-    void CalcTextRects();
+    void UpdateLineIndexData(size_t nStartLine);
 
-    /** Calculate the region information of the text (only recalculate the modified part of the text)
-    * @param [in] nStartLine The starting line number for recalculation
-    * @param [in] modifiedLines The line numbers that have been modified
-    * @param [in] deletedLines The deleted lines
-    * @param [in] nDeletedRows How many rows were deleted
+    /** 计算文本的区域信息（全部重新计算）
     */
-    void CalcTextRects(size_t nStartLine,
-                       const std::vector<size_t>& modifiedLines,
-                       const std::vector<size_t>& deletedLines,
-                       size_t nDeletedRows);
+    void CalcTextRectsFull();
 
-    /** Locate the rows and row text offsets that a character range belongs to
-    * @param [in] nStartChar The starting index value
-    * @param [in] nEndChar The ending index value, nEndChar >= nStartChar
-    * @param [out] nStartLine The starting line number, physical row
-    * @param [out] nEndLine  The ending line number, physical row, nEndLine >= nStartLine
-    * @param [out] nStartCharLineOffset The offset of the starting character in the starting row, valid range [0, row text length)
-    * @param [out] nEndCharLineOffset The offset of the ending character in the ending row, valid range [0, row text length)
+    /** 计算文本的区域信息（只重新计算修改的部分文本）
+    * @param [in] nStartLine 重新计算的起始行号
+    * @param [in] modifiedLines 有修改的行号
+    * @param [in] deletedLines 删除的行
+    */
+    void CalcTextRectsPart(size_t nStartLine,
+                           const std::vector<size_t>& modifiedLines,
+                           const std::vector<size_t>& deletedLines);
+
+    /** 在编辑状态下，如果最后的字符是换行符，追加一个空行，从而使得光标可以定位到最后的空行
+    */
+    void AppendEmptyLine(RichTextLineInfoList& lineTextInfo) const;
+
+    /** 删除最后的空行
+    */
+    void RemoveEmptyLine(RichTextLineInfoList& lineTextInfo) const;
+
+    /** 检查行数据是否合法
+    */
+    void CheckLineTextData(const RichTextLineInfoList& lineTextInfo, size_t nIndex) const;
+
+    /** 定位字符范围所属的行和行文本偏移量
+    * @param [in] nStartChar 起始下标值
+    * @param [in] nEndChar 结束下标值， nEndChar >= nStartChar
+    * @param [out] nStartLine 起始行号，物理行
+    * @param [out] nEndLine  结束行号，物理行，nEndLine >= nStartLine
+    * @param [out] nStartCharLineOffset 在起始行中，开始字符的偏移量，有效范围[0, 行文本长度)
+    * @param [out] nEndCharLineOffset 在结束行中，结束字符的偏移量，有效范围[0, 行文本长度)
     */
     bool FindLineTextPos(int32_t nStartChar, int32_t nEndChar,
                          size_t& nStartLine, size_t& nEndLine,
                          size_t& nStartCharLineOffset, size_t& nEndCharLineOffset) const;
 
-    /** Determine whether a character is a separator (space, punctuation mark, etc.)
+    /** 判断一个字符是否为分隔符（空格，标点符号等）
     */
     bool IsSeperatorChar(std::wstring::value_type ch) const;
 
-    /** Get the physical row number and the logical row number within the row of the specified character
-    * @param [in] nCharIndex The character index position
-    * @param [out] nLineNumber The physical row number
-    * @param [out] nLineRowIndex The logical row number in the physical row (numbered from 0 in each row)
-    * @param [out] nStartCharRowOffset The character offset in the logical row
+    /** 获取指定字符的所在的物理行号和行内逻辑行号
+    * @param [in] nCharIndex 字符索引位置
+    * @param [out] nLineNumber 物理行号
+    * @param [out] nLineRowIndex 在物理行中的逻辑行号（每行中从0开始编号）
+    * @param [out] nStartCharRowOffset 在逻辑行中的字符偏移量
     */
     bool GetCharLineRowIndex(int32_t nCharIndex,
                              size_t& nLineNumber,
                              size_t& nLineRowIndex,
                              size_t& nStartCharRowOffset) const;
 
-    /** Get the data of the row containing the specified character
-    * @param [in] nCharIndex The character index position
-    * @param [out] nStartCharRowOffset The character offset in the logical row
+    /** 获取指定字符的所在行的数据
+    * @param [in] nCharIndex 字符索引位置
+    * @param [out] nStartCharRowOffset 在逻辑行中的字符偏移量
     */
-    RichTextRowInfoPtr GetCharRowInfo(int32_t nCharIndex, size_t& nStartCharRowOffset) const;
+    const RichTextRowInfo* GetCharRowInfo(int32_t nCharIndex, size_t& nStartCharRowOffset) const;
 
-    /** Get the row where a point is located
+    /** 获取一个点所在的行
     */
-    RichTextRowInfoPtr GetRowInfoFromPoint(const UiPoint& pt) const;
+    const RichTextRowInfo* GetRowInfoFromPoint(const UiPoint& pt) const;
 
-    /** Get the data of the first row
+    /** 获取首行的数据
     */
-    RichTextRowInfoPtr GetFirstRowInfo() const;
+    const RichTextRowInfo* GetFirstRowInfo() const;
 
-    /** Get the data of the last row
+    /** 获取尾行的数据
     */
-    RichTextRowInfoPtr GetLastRowInfo() const;
+    const RichTextRowInfo* GetLastRowInfo() const;
 
-    /** Get the starting character index of a row of data; returns (size_t)-1 if not found
+    /** 获取一行数据的起始字符下标值，如果找不到返回(size_t)-1
     */
-    size_t GetRowInfoStartIndex(const RichTextRowInfoPtr& spRowInfo) const;
+    size_t GetRowInfoStartIndex(const RichTextRowInfo* pRowInfo) const;
 
-    /** Update the row height data (update after incremental drawing)
-    * @param [in] nDrawStartLineIndex The row from which to start processing
+    /** 更新行高数据（增量绘制后的更新）
+    * @param [in] nDrawStartLineIndex 从哪一行数据开始处理
     */
     void UpdateRowInfo(size_t nDrawStartLineIndex);
 
-    /** Get the caret position for empty text
+    /** 获取空文本的光标位置
     */
     UiPoint PosForEmptyText() const;
 
-    /** Union function suitable for business logic
+    /** 适合业务逻辑的Union函数
     */
     void UnionRect(UiRect& rect, const UiRect& r) const;
     void UnionRectF(UiRectF& rect, const UiRectF& r) const;
 
 private:
-    /** Interface for generating a drawable format from the text
+    /** 将文本生成可绘制的格式的接口
     */
     IRichTextData* m_pRichText;
 
-    /** Whether it is single-line text mode
+    /** 是否为单行文本模式
     */
     bool m_bSingleLineMode;
 
-    /** The text horizontal alignment
+    /** 文本水平对齐方式
     */
     HorAlignType m_hAlignType;
 
-    /** The text vertical alignment
+    /** 文本垂直对齐方式
     */
     VerAlignType m_vAlignType;
 
-    /** The associated rendering interface
+    /** 关联的渲染接口
     */
     IRender* m_pRender;
 
-    /** The associated rendering interface factory
+    /** 关联的渲染接口工厂
     */
     IRenderFactory* m_pRenderFactory;
 
-    /** The text drawing region
+    /** 文本绘制区域
     */
     UiRect m_rcTextDrawRect;
 
-    /** The region occupied by the text
+    /** 文本所占的区域
     */
     UiRect m_rcTextRect;
 
-    /** Whether the vertical offset of the text has been updated (Y coordinate)
+    /** 文本的纵向偏移是否有更新过（Y坐标）
     */
     bool m_bTextRectYOffsetUpdated;
 
-    /** Whether the horizontal offset of the text has been updated (X coordinate)
+    /** 文本的横向偏移是否有更新过（X坐标）
     */
     bool m_bTextRectXOffsetUpdated;
 
-    /** The horizontal offset list of each row (logical rows)
+    /** 每行的横向偏移列表（逻辑行）
     */
     std::vector<int32_t> m_rowXOffset;
 
-    /** The scrollbar position of the text
+    /** 文本的滚动条位置
     */
     UiSize m_szScrollOffset;
 
 private:
-    /** The text data, split by physical rows
+    /** 文本数据，按物理分行切分
     */
     RichTextLineInfoList m_lineTextInfo;
 
-    /** The text drawing cache
+    /** 文本绘制缓存
     */
     std::shared_ptr<DrawRichTextCache> m_spDrawRichTextCache;
 
-    /** The cache data validity flag
+    /** 绘制缓存覆盖的起始物理行号（绘制缓存按可视区域懒构建，只覆盖部分行）
+    */
+    size_t m_nDrawCacheFirstLine = 0;
+
+    /** 绘制缓存覆盖的物理行数（0表示绘制缓存为空）
+    */
+    size_t m_nDrawCacheLineCount = 0;
+
+    /** 每个物理行的第一个逻辑行号（m_lineRowBeginIndex[i] 表示第 i 行之前的逻辑行数，
+        末尾多一个元素，表示全文的逻辑行总数）
+    */
+    std::vector<uint32_t> m_lineRowBeginIndex;
+
+    /** 每个物理行的顶部Y坐标（内容坐标，不包含垂直对齐的偏移）
+    */
+    std::vector<int32_t> m_lineTop;
+
+    /** 缓存数据有效性标志
     */
     bool m_bCacheDirty;
 
 private:
-    /** Undo data
+    /** Undo的数据
     */
     struct TUndoData
     {
@@ -546,15 +670,19 @@ private:
         std::wstring m_oldText;
     };
 
-    /** Undo data list
+    /** Undo的数据列表
     */
     std::list<TUndoData> m_undoList;
 
-    /** Redo data list
+    /** Redo的数据列表
     */
     std::list<TUndoData> m_redoList;
 
-    /** The maximum number of redo operations
+    /** 上一条撤销记录是否还允许继续合并（连续输入/连续删除时合并为一条记录）
+    */
+    bool m_bLastUndoCanMerge;
+
+    /** 重做的最大次数限制
     */
     uint32_t m_nUndoLimit;
 };

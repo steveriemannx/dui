@@ -18,14 +18,14 @@
 #include "dui/Box/VBox.h"
 #include "dui/Control/Button.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
 #include "dui/Core/ControlDropTargetImpl_Windows.h"
 #include "dui/Core/ControlDropTargetUtils.h"
 
 namespace ui {
 
-/** Implementation of the drag-and-drop operation interface (drop-only operation)
+/** 拖放操作接口的实现（仅是拖入操作）
 */
 class RichEditDropTarget : public ControlDropTarget_Windows
 {
@@ -48,7 +48,7 @@ public:
         m_dropTextList.clear();
         m_dropFileList.clear();
 
-        //Record the selection and scrollbar position (restore the original state when the operation is cancelled)
+        //记录选择项和滚动条位置（在取消操作时恢复原状态）
         if (m_pRichEdit != nullptr) {
             m_pRichEdit->GetSel(m_nStartChar, m_nEndChar);
             m_scrollPos = m_pRichEdit->GetScrollPos();
@@ -57,10 +57,10 @@ public:
         ControlDropTargetImpl_Windows::ParseWindowsDataObject(pDataObj, m_dropTextList, m_dropFileList);
         if ((m_pRichEdit != nullptr) && !m_dropFileList.empty()){
             if (!m_pRichEdit->IsEnableDropFile()) {
-                //File drag-and-drop is not supported
+                //不支持文件拖放操作
                 return hr;
             }
-            //File drag-and-drop is supported, return directly
+            //支持文件拖放操作，直接返回
             return S_OK;
         }
 
@@ -90,30 +90,30 @@ public:
 
         if ((m_pRichEdit != nullptr) && !m_dropFileList.empty()) {
             if (!m_pRichEdit->IsEnableDropFile()) {
-                //File drag-and-drop is not supported
+                //不支持文件拖放操作
                 return hr;
             }
-            //File drag-and-drop is supported, check whether the filter conditions are met
+            //支持文件拖放操作，判断是否满足过滤条件
             std::string fileTypes = m_pRichEdit->GetDropFileTypes();
             if (!ControlDropTargetUtils::IsFilteredFileTypes(fileTypes, m_dropFileList)) {
-                //The file type does not meet the filter conditions
+                //文件类型不满足过滤条件
                 return hr;
             }
-            //File drag-and-drop is supported, return directly
+            //支持文件拖放操作，直接返回
             return S_OK;
         }
         if ((m_pRichEdit != nullptr) && !m_dropTextList.empty()) {
-            //Drop text operation: validate the text
+            //拖入文本操作：进行有效性判断
             if (!m_pRichEdit->IsMultiLine()) {
                 if (m_dropTextList.size() > 1) {
-                    //Dropped multi-line text is invalid
+                    //拖入为多行文本，无效
                     return hr;
                 }
             }
             if (m_pRichEdit->IsNumberOnly()) {
-                //Number-only mode
+                //数字模式
                 if (m_dropTextList.size() > 1) {
-                    //Dropped multi-line text is invalid
+                    //拖入为多行文本，无效
                     return hr;
                 }
 
@@ -125,7 +125,7 @@ public:
                             break;
                         }
                         if ((dropText[index] > L'9') || (dropText[index] < L'0')) {
-                            //There are non-digit characters; dropping is forbidden
+                            //有不是数字的字符，禁止拖入
                             return hr;
                         }
                     }
@@ -133,7 +133,7 @@ public:
             }
             std::string limitChars = m_pRichEdit->GetLimitChars();
             if (!limitChars.empty()) {
-                //Limit characters are set
+                //有设置限制字符
                 for (const std::string& dropText: m_dropTextList) {
                     size_t count = dropText.size();
                     for (size_t index = 0; index < count; ++index) {
@@ -148,7 +148,7 @@ public:
                             }
                         }
                         if (!bMatch) {
-                            //There are invalid characters; dropping is forbidden
+                            //有不是有效的字符，禁止拖入
                             return hr;
                         }
                     }
@@ -159,7 +159,7 @@ public:
         IDropTarget* pDropTarget = nullptr;
         HRESULT txResult = m_pTextServices->TxGetDropTarget(&pDropTarget);
         if (SUCCEEDED(txResult) && (pDropTarget != nullptr)) {
-            //Forward to the text services
+            //转接给文字服务
             DWORD dwEffect = DROPEFFECT_NONE;
             if (pdwEffect != nullptr) {
                 dwEffect = *pdwEffect;
@@ -172,12 +172,12 @@ public:
             pDropTarget = nullptr;
 
             if ((hr == S_OK) && (dwEffect != DROPEFFECT_NONE)) {
-                //On success, set the caret of the current RichEdit control to the mouse position so the drop target position can be seen
+                //在成功时，设置当前RichEdit控件的光标到鼠标所在位置，方便查看拖放目标位置
                 if (m_pRichEdit != nullptr) {
                     UiPoint clientPt = pt;
                     m_pRichEdit->ScreenToClient(clientPt);
                     if (!m_pRichEdit->IsFocused()) {
-                        //Must be set as the focused control, otherwise CharFromPos will fail
+                        //必须设置为焦点控件，否则CharFromPos会失败
                         m_pRichEdit->SetFocus();
                     }                    
                     int32_t pos = m_pRichEdit->CharFromPos(clientPt);
@@ -209,7 +209,7 @@ public:
             pDropTarget->Release();
         }
 
-        //Restore the original state when dragging leaves
+        //拖动离开时，恢复原来的状态
         if (m_pRichEdit != nullptr) {
             m_pRichEdit->SetSel(m_nStartChar, m_nEndChar);
             m_pRichEdit->SetScrollPos(m_scrollPos);
@@ -230,19 +230,19 @@ public:
         ControlDropTargetImpl_Windows::ParseWindowsDataObject(pDataObj, dropTextList, dropFileList);
         if (m_pRichEdit != nullptr) {
             if (!dropFileList.empty()) {
-                //Drop file operation
+                //拖入文件操作
                 if (!m_pRichEdit->IsEnableDropFile()) {
-                    //File drag-and-drop is not supported
+                    //不支持文件拖放操作
                     return hr;
                 }
-                //File drag-and-drop is supported, check whether the filter conditions are met
+                //支持文件拖放操作，判断是否满足过滤条件
                 std::string fileTypes = m_pRichEdit->GetDropFileTypes();
                 if (!ControlDropTargetUtils::IsFilteredFileTypes(fileTypes, dropFileList)) {
-                    //The file type does not meet the filter conditions
+                    //文件类型不满足过滤条件
                     return hr;
                 }
 
-                //Remove unsupported files
+                //移除不支持的文件
                 ControlDropTargetUtils::RemoveUnsupportedFiles(dropFileList, fileTypes);
                 if (dropFileList.empty()) {
                     return hr;
@@ -300,23 +300,23 @@ public:
     }
 
 private:
-    /** RichEdit interface
+    /** RichEdit接口
     */
     RichEdit* m_pRichEdit;
 
-    /** Text services interface
+    /** 文字服务接口
     */
     ITextServices* m_pTextServices;
 
-    /** Text data
+    /** 文本数据
     */
     std::vector<std::string> m_dropTextList;
 
-    /** File path data
+    /** 文件路径数据
     */
     std::vector<std::string> m_dropFileList;
 
-    /** The original selection state
+    /** 原来的选择状态
     */
     int32_t m_nStartChar;
     int32_t m_nEndChar;
@@ -326,7 +326,6 @@ private:
 RichEdit::RichEdit(Window* pWindow) :
     ScrollBox(pWindow, new Layout),
     m_pRichHost(nullptr), 
-    m_bVScrollBarFixing(false), 
     m_bWantTab(false),
     m_bWantReturn(false),
     m_bWantCtrlReturn(false),
@@ -337,8 +336,9 @@ RichEdit::RichEdit(Window* pWindow) :
     m_bHideSelection(false),
     m_bContextMenuShown(false),
     m_bNoCaretReadonly(false),
-    m_bIsCaretVisiable(false),
+    m_bIsCaretVisible(false),
     m_bIsComposition(false),
+    m_bFocusFromTab(false),
     m_iCaretPosX(0),
     m_iCaretPosY(0),
     m_iCaretWidth(0),
@@ -349,44 +349,67 @@ RichEdit::RichEdit(Window* pWindow) :
     m_sPromptColor(),
     m_sPromptText(),
     m_drawCaretFlag(),
+    m_pFocusedImage(nullptr),
     m_bUseControlCursor(false),
     m_bEnableWheelZoom(false),
     m_bEnableDefaultContextMenu(false),
+#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+    m_pControlDropTarget(nullptr),
+#endif
     m_bDisableTextChangeEvent(false),
     m_maxNumber(INT64_MAX),
     m_minNumber(INT64_MIN),
     m_pSpinBox(nullptr),
     m_nSpinStep(1),
     m_pClearButton(nullptr),
+    m_bClearButtonEnabled(true),
     m_pShowPasswordButton(nullptr),
     m_nFocusBottomBorderSize(0),
-    m_fRowSpacingMul(1.0f)
+    m_fRowSpacingMul(1.0f),
+    m_bReplaceNewline(false)
 {
-    //Create the RichEditHost interface
+    //创建RichEditHost接口
     m_pRichHost = new RichEditHost(this);
     ASSERT(m_pRichHost->GetTextServices() != nullptr);
     m_richCtrl.SetTextServices(m_pRichHost->GetTextServices());
 
-    //Initialize whether the selection is hidden
+    //初始化是否隐藏选择文本
     m_bHideSelection = m_pRichHost->IsHideSelection();
+
+    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    SetShowFocusedRect(true);
+
+    //交互控件默认纳入TAB键焦点循环
+    SetTabStop(true);
 }
 
 RichEdit::~RichEdit()
 {
+#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+    if (m_pControlDropTarget != nullptr) {
+        delete m_pControlDropTarget;
+        m_pControlDropTarget = nullptr;
+    }
+#endif
     if( m_pRichHost != nullptr) {
         m_richCtrl.SetTextServices(nullptr);
         m_pRichHost->ShutdownTextServices();
         m_pRichHost->Release();
         m_pRichHost = nullptr;
     }
+    if (m_pFocusedImage != nullptr) {
+        delete m_pFocusedImage;
+        m_pFocusedImage = nullptr;
+    }
     m_pLimitChars.reset();
 }
 
-void RichEdit::SetAttribute(const std::string& strName, const std::string& strValue)
+void RichEdit::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "vscrollbar") {
-        //Vertical scrollbar
-        if (strValue == "true") {
+        //纵向滚动条
+        if (StringUtil::IsValueTrue(strValue)) {
             EnableScrollBar(true, GetHScrollBar() != nullptr);
             if (m_pRichHost != nullptr) {
                 m_pRichHost->SetVScrollBar(true);
@@ -400,8 +423,8 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         }
     }
     else if (strName == "hscrollbar") {
-        //Horizontal scrollbar
-        if (strValue == "true") {
+        //横向滚动条
+        if (StringUtil::IsValueTrue(strValue)) {
             EnableScrollBar(GetVScrollBar() != nullptr, true);
             if (m_pRichHost != nullptr) {
                 m_pRichHost->SetHScrollBar(true);
@@ -415,19 +438,19 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         }
     }
     else if ((strName == "single_line") || (strName == "singleline")) {
-        SetMultiLine(strValue != "true");
+        SetMultiLine(!StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "multi_line") || (strName == "multiline")) {
-        SetMultiLine(strValue == "true");
+        SetMultiLine(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "readonly") {
-        SetReadOnly(strValue == "true");
+        SetReadOnly(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "password") {
-        SetPasswordMode(strValue == "true");
+        SetPasswordMode(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "show_password") {
-        SetShowPassword(strValue == "true");
+        SetShowPassword(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "password_char") {
         if (!strValue.empty()) {
@@ -435,10 +458,10 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         }
     }
     else if (strName == "flash_password_char") {
-        SetFlashPasswordChar(strValue == "true");
+        SetFlashPasswordChar(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "number_only") || (strName == "number")) {
-        SetNumberOnly(strValue == "true");
+        SetNumberOnly(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "max_number") {
         SetMaxNumber(StringUtil::StringToInt64(strValue));
@@ -450,7 +473,7 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         SetNumberFormat64(strValue);
     }
     else if (strName == "text_align") {
-        //Horizontal alignment
+        //水平方向对齐方式
         if (strValue.find("left") != std::string::npos) {
             SetTextHAlignType(HorAlignType::kAlignLeft);
         }        
@@ -461,7 +484,7 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
             SetTextHAlignType(HorAlignType::kAlignRight);
         }
 
-        //Vertical alignment
+        //垂直方向对齐方式
         if (strValue.find("top") != std::string::npos) {
             SetTextVAlignType(VerAlignType::kAlignTop);
         }        
@@ -484,23 +507,23 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         SetDisabledTextColor(strValue);
     }
     else if ((strName == "caret_color") || (strName == "caretcolor")) {
-        //Set the caret color
+        //设置光标的颜色
         SetCaretColor(strValue);
     }
     else if ((strName == "prompt_mode") || (strName == "promptmode")) {
-        //Prompt mode
-        m_bAllowPrompt = (strValue == "true") ? true : false;
+        //提示模式
+        m_bAllowPrompt = (StringUtil::IsValueTrue(strValue)) ? true : false;
     }
     else if ((strName == "prompt_color") || (strName == "promptcolor")) {
-        //Prompt text color
+        //提示文字的颜色
         m_sPromptColor = strValue;
     }
     else if ((strName == "prompt_text") || (strName == "prompttext")) {
-        //Prompt text
+        //提示文字
         SetPromptText(strValue);
     }
     else if ((strName == "prompt_text_id") || (strName == "prompt_textid") || (strName == "prompttextid")) {
-        //Prompt text ID
+        //提示文字ID
         SetPromptTextId(strValue);
     }
     else if ((strName == "focused_image") || (strName == "focusedimage")) {
@@ -510,39 +533,48 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         SetFontId(strValue);
     }
     else if (strName == "text") {
+        if (IsReplaceNewline()) {
+            //将反斜杠+n这两个字符替换成换行符
+            StringUtil::ReplaceAll("\\n", "\n", strValue);
+        }
         SetText(strValue);
     }
     else if ((strName == "text_id") || (strName == "textid")) {
-        SetTextId(strValue);
+        std::string strText = GlobalManager::Instance().Lang().GetStringByID(strValue);
+        if (IsReplaceNewline()) {
+            //将反斜杠+n这两个字符替换成换行符
+            StringUtil::ReplaceAll("\\n", "\n", strText);
+        }
+        SetText(strText);
     }
     else if ((strName == "want_tab") || (strName == "wanttab")) {
-        SetWantTab(strValue == "true");
+        SetWantTab(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "want_return") || (strName == "want_return_msg") || (strName == "wantreturnmsg")) {
-        SetWantReturn(strValue == "true");
+        SetWantReturn(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "want_ctrl_return") || (strName == "return_msg_want_ctrl") || (strName == "returnmsgwantctrl")) {
-        SetWantCtrlReturn(strValue == "true");
+        SetWantCtrlReturn(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "limit_text") || (strName == "max_char") || (strName == "maxchar")) {
-        //Limit the maximum number of characters
+        //限制最多字符数
         SetLimitText(StringUtil::StringToInt32(strValue));
     }
     else if (strName == "limit_chars") {
-        //Restrict which characters can be entered
+        //限制允许输入哪些字符
         SetLimitChars(strValue);
     }
     else if (strName == "word_wrap") {
-        //Whether to wrap automatically
-        SetWordWrap(strValue == "true");
+        //是否自动换行
+        SetWordWrap(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "no_caret_readonly") {
-        //Read-only mode, do not show the caret
+        //只读模式，不显示光标
         SetNoCaretReadonly();
     }
     else if (strName == "default_context_menu") {
-        //Whether to use the default right-click menu
-        SetEnableDefaultContextMenu(strValue == "true");
+        //是否使用默认的右键菜单
+        SetEnableDefaultContextMenu(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "spin_class") {
         SetSpinClass(strValue);
@@ -550,42 +582,49 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
     else if (strName == "clear_btn_class") {
         SetClearBtnClass(strValue);
     }
-    else if (strName == "show_passowrd_btn_class") {
+    else if (strName == "show_password_btn_class") {
         SetShowPasswordBtnClass(strValue);
     }
     else if (strName == "wheel_zoom") {
-        //Set whether Ctrl + mouse wheel is allowed to adjust the zoom ratio
-        SetEnableWheelZoom(strValue == "true");
+        //设置是否允许Ctrl + 滚轮来调整缩放比例
+        SetEnableWheelZoom(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "hide_selection") {
-        //Whether to hide the selection
-        SetHideSelection(strValue == "true");
+        //是否隐藏选择内容
+        SetHideSelection(StringUtil::IsValueTrue(strValue));
     }
-    else if (strName == "focus_bottom_border_size") {
-        //Size of the bottom border when focused
-        SetFocusBottomBorderSize(StringUtil::StringToInt32(strValue));
+    else if ((strName == "focused_bottom_border_size") || (strName == "focus_bottom_border_size")) {
+        //焦点状态时，底部边框的大小
+        SetFocusedBottomBorderSize(StringUtil::StringToInt32(strValue));
     }
-    else if (strName == "focus_bottom_border_color") {
-        //Color of the bottom border when focused
-        SetFocusBottomBorderColor(strValue);
+    else if ((strName == "focused_bottom_border_color") || (strName == "focus_bottom_border_color")) {
+        //焦点状态时，底部边框的颜色
+        SetFocusedBottomBorderColor(strValue);
     }
-    else if (strName == "select_all_on_focus") {
-        //Whether to select all when gaining focus
-        SetSelAllOnFocus(strValue == "true");
+    else if ((strName == "select_all_on_focused") || (strName == "select_all_on_focus")) {
+        //获取焦点的时候，是否全选
+        SetSelAllOnFocus(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "row_spacing_mul") {
         SetRowSpacingMul(StringUtil::StringToFloat(strValue.c_str(), nullptr));
     }
     else if (strName == "row_spacing_add") {
-        //This property is not supported, ignore it
+        //不支持该属性，忽略
+    }
+    else if (strName == "enable_drag_out") {
+        //不支持该属性，忽略
+    }
+    else if (strName == "replace_newline") {
+        // 设置是否替换换行符(将字符串"\\n"替换为换行符"\n"
+        SetReplaceNewline(StringUtil::IsValueTrue(strValue));
     }
 
 #ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
     else if (strName == "zoom") {
-        //Zoom ratio:
-        //Set the zoom ratio: wParam is the numerator of the zoom ratio, lParam is the denominator of the zoom ratio,
-        // "wParam,lParam" means display scaled by the numerator/denominator of the zoom ratio, valid range: 1/64 < (wParam / lParam) < 64.
-        // Example: "0,0" disables zoom, "2,1" zooms to 200%, "1,2" zooms to 50% 
+        //缩放比例：
+        //设置缩放比例：设 wParam：缩放比例的分子，lParam：缩放比例的分母，
+        // "wParam,lParam" 表示按缩放比例分子/分母显示的缩放，取值范围：1/64 < (wParam / lParam) < 64。
+        // 举例：则："0,0"表示关闭缩放功能，"2,1"表示放大到200%，"1,2"表示缩小到50% 
         UiSize zoomValue;
         AttributeUtil::ParseSizeValue(strValue.c_str(), zoomValue);
         if ((zoomValue.cx >= 0) && (zoomValue.cx <= 64) &&
@@ -594,41 +633,41 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         }
     }    
     else if ((strName == "auto_vscroll") || (strName == "autovscroll")) {
-        //When the user presses ENTER on the last line, automatically scroll the text up by one page.
+        //当用户在最后一行按 ENTER 时，自动将文本向上滚动一页。
         if (m_pRichHost != nullptr) {
-            m_pRichHost->SetAutoVScroll(strValue == "true");
+            m_pRichHost->SetAutoVScroll(StringUtil::IsValueTrue(strValue));
         }
     }
     else if ((strName == "auto_hscroll") || (strName == "autohscroll")) {
-        //When the user types a character at the end of a line, automatically scroll the text to the right by 10 characters.
-        //When the user presses Enter, the control scrolls all text back to the zero position.
+        //当用户在行尾键入一个字符时，自动将文本向右滚动 10 个字符。
+        //当用户按 Enter 时，控件会将所有文本滚动回零位置。
         if (m_pRichHost != nullptr) {
-            m_pRichHost->SetAutoHScroll(strValue == "true");
+            m_pRichHost->SetAutoHScroll(StringUtil::IsValueTrue(strValue));
         }
     }
     else if ((strName == "rich_text") || (strName == "rich")) {
-        //Whether the rich text property is enabled
-        SetRichText(strValue == "true");
+        //是否为富文本属性
+        SetRichText(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "auto_detect_url") {
-        //Whether to auto-detect URLs; if it is a URL, display it as a hyperlink
-        SetAutoURLDetect(strValue == "true");
+        //是否自动检测URL，如果是URL则显示为超链接
+        SetAutoURLDetect(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "allow_beep") {
-        //Whether to allow beep sounds
-        SetAllowBeep(strValue == "true");
+        //是否允许发出Beep声音
+        SetAllowBeep(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "save_selection") {
-        //If TRUE, the boundaries of the selection should be saved when the control is inactive.
-        //If FALSE, when the control becomes active again, the selection boundaries can be reset to start = 0, length = 0.
-        SetSaveSelection(strValue == "true");
+        //如果 为 TRUE，则当控件处于非活动状态时，应保存所选内容的边界。
+        //如果 为 FALSE，则当控件再次处于活动状态时，可以选择边界重置为 start = 0，length = 0。
+        SetSaveSelection(StringUtil::IsValueTrue(strValue));
     }    
 #else
     else if (strName == "zoom") {
-        //Zoom ratio:
-        //Set the zoom ratio: wParam is the numerator of the zoom ratio, lParam is the denominator of the zoom ratio,
-        // "wParam,lParam" means display scaled by the numerator/denominator of the zoom ratio, valid range: 1/64 < (wParam / lParam) < 64.
-        // Example: "0,0" disables zoom, "2,1" zooms to 200%, "1,2" zooms to 50% 
+        //缩放比例：
+        //设置缩放比例：设 wParam：缩放比例的分子，lParam：缩放比例的分母，
+        // "wParam,lParam" 表示按缩放比例分子/分母显示的缩放，取值范围：1/64 < (wParam / lParam) < 64。
+        // 举例：则："0,0"表示关闭缩放功能，"2,1"表示放大到200%，"1,2"表示缩小到50% 
         //UiSize zoomValue;
         //AttributeUtil::ParseSizeValue(strValue.c_str(), zoomValue);
         //if ((zoomValue.cx >= 0) && (zoomValue.cx <= 64) &&
@@ -637,38 +676,38 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         //}
     }    
     else if ((strName == "auto_vscroll") || (strName == "autovscroll")) {
-        //When the user presses ENTER on the last line, automatically scroll the text up by one page.
+        //当用户在最后一行按 ENTER 时，自动将文本向上滚动一页。
         //if (m_pRichHost != nullptr) {
-        //    m_pRichHost->SetAutoVScroll(strValue == "true");
+        //    m_pRichHost->SetAutoVScroll(StringUtil::IsValueTrue(strValue));
         //}
     }
     else if ((strName == "auto_hscroll") || (strName == "autohscroll")) {
-        //When the user types a character at the end of a line, automatically scroll the text to the right by 10 characters.
-        //When the user presses Enter, the control scrolls all text back to the zero position.
+        //当用户在行尾键入一个字符时，自动将文本向右滚动 10 个字符。
+        //当用户按 Enter 时，控件会将所有文本滚动回零位置。
         //if (m_pRichHost != nullptr) {
-        //    m_pRichHost->SetAutoHScroll(strValue == "true");
+        //    m_pRichHost->SetAutoHScroll(StringUtil::IsValueTrue(strValue));
         //}
     }
     else if ((strName == "rich_text") || (strName == "rich")) {
-        //Whether the rich text property is enabled
-        //SetRichText(strValue == "true");
+        //是否为富文本属性
+        //SetRichText(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "auto_detect_url") {
-        //Whether to auto-detect URLs; if it is a URL, display it as a hyperlink
-        //SetAutoURLDetect(strValue == "true");
+        //是否自动检测URL，如果是URL则显示为超链接
+        //SetAutoURLDetect(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "allow_beep") {
-        //Whether to allow beep sounds
-        //SetAllowBeep(strValue == "true");
+        //是否允许发出Beep声音
+        //SetAllowBeep(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "save_selection") {
-        //If TRUE, the boundaries of the selection should be saved when the control is inactive.
-        //If FALSE, when the control becomes active again, the selection boundaries can be reset to start = 0, length = 0.
-        //SetSaveSelection(strValue == "true");
+        //如果 为 TRUE，则当控件处于非活动状态时，应保存所选内容的边界。
+        //如果 为 FALSE，则当控件再次处于活动状态时，可以选择边界重置为 start = 0，length = 0。
+        //SetSaveSelection(StringUtil::IsValueTrue(strValue));
     }
 #endif
 
-    //Some properties supported by native backend versions but not by this version; these need to be skipped
+    //几个SDL版本支持但该版本不支持的属性，需要跳过
     else if (strName == "selection_bkcolor") {
     }
     else if (strName == "inactive_selection_bkcolor") {
@@ -691,7 +730,7 @@ void RichEdit::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
     rcTextPadding = Dpi().GetScalePadding(rcTextPadding, nOldDpiScale);
     SetTextPadding(rcTextPadding, false);
 
-    //Update the font size
+    //更新字体大小
     CHARFORMAT2W cf;
     memset(&cf, 0, sizeof(CHARFORMAT2W));
     cf.cbSize = sizeof(CHARFORMAT2W);
@@ -916,7 +955,7 @@ UiFont RichEdit::GetFontInfo() const
         ::ReleaseDC(hWnd, hDC);
     }
     else {
-        //In rich text mode, if the selection is mixed, the font size information may be missing
+        //富文本模式下，如果混合选择，那么可能不含字体大小信息
         uiFont.m_fontSize = 0;
     }
     if (cf.dwMask & CFM_BOLD) {
@@ -935,7 +974,7 @@ UiFont RichEdit::GetFontInfo() const
         uiFont.m_fontName = StringConvert::WStringToT(cf.szFaceName);
     }
     else {
-        //In rich text mode, if the selection is mixed, the font name information may be missing
+        //富文本模式下，如果混合选择，那么可能不含字体名称信息
         uiFont.m_fontName.clear();
     }
     return uiFont;
@@ -1006,7 +1045,10 @@ bool RichEdit::SetFontInfo(const UiFont& fontInfo)
         SetSelectionCharFormat(charFormat);
     }
     else {
+        //纯文本模式下，SCF_DEFAULT只设置默认格式（影响后续输入的文本），
+        //需要同时使用SCF_ALL，使控件内已有的文本也应用新的格式
         SetDefaultCharFormat(charFormat);
+        m_richCtrl.SetCharFormat(charFormat, SCF_ALL);
     }
     ASSERT(GetFontInfo() == fontInfo);
     return true;
@@ -1032,7 +1074,12 @@ std::string RichEdit::GetTextColor() const
         return m_sTextColor.c_str();
     }
     else {
-        return GlobalManager::Instance().Color().GetDefaultTextColor();
+        if (GetWindow() != nullptr) {
+            return GetWindow()->GetDefaultTextColor();
+        }
+        else {
+            return GlobalManager::Instance().Color().GetDefaultTextColor();
+        }
     }
 }
 
@@ -1056,7 +1103,7 @@ void RichEdit::SetSelectionTextColor(const std::string& textColor)
         cf.cbSize = sizeof(CHARFORMAT2W);
         m_richCtrl.GetSelectionCharFormat(cf);
         cf.dwMask = CFM_COLOR;
-        cf.crTextColor = dwTextColor.ToCOLORREF();
+        cf.crTextColor = dwTextColor.ToCOLORREF((GetWindow() != nullptr) && GetWindow()->IsColorThemeDarkMode());
         cf.dwEffects &= ~CFE_AUTOCOLOR;
         BOOL bRet = m_richCtrl.SetSelectionCharFormat(cf);
         ASSERT_UNUSED_VARIABLE(bRet);
@@ -1078,7 +1125,12 @@ std::string RichEdit::GetDisabledTextColor() const
         return m_sDisabledTextColor.c_str();
     }
     else {
-        return GlobalManager::Instance().Color().GetDefaultDisabledTextColor();
+        if (GetWindow() != nullptr) {
+            return GetWindow()->GetDefaultDisabledTextColor();
+        }
+        else {
+            return GlobalManager::Instance().Color().GetDefaultDisabledTextColor();
+        }        
     }
 }
 
@@ -1125,7 +1177,7 @@ int32_t RichEdit::GetTextLength() const
 std::string RichEdit::GetText() const
 {
     if ((m_pRichHost != nullptr) && m_pRichHost->IsPassword()) {
-        //Password mode: use the underlying interface to get the text directly
+        //密码模式: 使用底层接口直接获取文本
         return m_pRichHost->GetPasswordText();
     }
 
@@ -1141,7 +1193,11 @@ std::string RichEdit::GetText() const
     std::wstring sText(pText);
     delete[] pText;
     pText = nullptr;
+#ifdef DUI_UNICODE
+    return sText;
+#else
     return StringConvert::WStringToT(sText);
+#endif
 }
 
 void RichEdit::SetText(const std::wstring& strText)
@@ -1149,15 +1205,24 @@ void RichEdit::SetText(const std::wstring& strText)
     m_bDisableTextChangeEvent = false;
     SetSel(0, -1);
 
+#ifdef DUI_UNICODE
+    ReplaceSel(strText, FALSE);
+#else
     std::string text = StringConvert::WStringToT(strText);
     ReplaceSel(text, FALSE);
+#endif
 }
 
 void RichEdit::SetText(const std::string& strText)
 {
     m_bDisableTextChangeEvent = false;
     SetSel(0, -1);
+#ifdef DUI_UNICODE
+    std::string text = StringConvert::UTF8ToT(strText);
+    ReplaceSel(text, FALSE);
+#else
     ReplaceSel(strText, FALSE);
+#endif
 }
 
 void RichEdit::SetTextNoEvent(const std::string& strText)
@@ -1170,7 +1235,7 @@ void RichEdit::SetTextNoEvent(const std::string& strText)
 
 void RichEdit::SetTextId(const std::string& strTextId)
 {
-    std::string strText = GlobalManager::Instance().Lang().GetStringViaID(strTextId);
+    std::string strText = GlobalManager::Instance().Lang().GetStringByID(strTextId);
     SetText(strText);
 }
 
@@ -1200,16 +1265,24 @@ int32_t RichEdit::SetSel(int32_t nStartChar, int32_t nEndChar)
 
 void RichEdit::ReplaceSel(const std::string& lpszNewText, bool bCanUndo)
 {
+#ifdef DUI_UNICODE
+    m_richCtrl.ReplaceSel(lpszNewText.c_str(), bCanUndo);
+#else
     std::wstring newText = StringConvert::TToWString(lpszNewText);
     m_richCtrl.ReplaceSel(newText.c_str(), bCanUndo);
+#endif
 }
 
 std::string RichEdit::GetSelText() const
 {
     std::string text;
+#ifdef DUI_UNICODE    
+    m_richCtrl.GetSelText(text);
+#else
     std::wstring textW;
     m_richCtrl.GetSelText(textW);
     text = StringConvert::WStringToUTF8(textW);
+#endif
     return text;
 }
 
@@ -1242,7 +1315,11 @@ std::string RichEdit::GetTextRange(int32_t nStartChar, int32_t nEndChar) const
     m_richCtrl.GetTextRange(&tr);
     std::wstring sText = (LPCWSTR)lpText;
     delete[] lpText;
+#ifdef DUI_UNICODE
+    return sText;
+#else
     return StringConvert::WStringToT(sText);
+#endif
 }
 
 void RichEdit::HideSelection(bool bHide, bool bChangeStyle)
@@ -1321,7 +1398,11 @@ std::string RichEdit::GetLine(int32_t nIndex, int32_t nMaxLength) const
     m_richCtrl.GetLine(nIndex, lpText);
     std::wstring sText = lpText;
     delete[] lpText;
+#ifdef DUI_UNICODE
+    return sText;
+#else
     return StringConvert::WStringToUTF8(sText);
+#endif
 }
 
 int32_t RichEdit::LineIndex(int32_t nLine) const
@@ -1402,11 +1483,11 @@ void RichEdit::OnTxNotify(DWORD iNotify, void *pv)
         }
         break;
     case EN_CHANGE:
-        //The text content has changed, send the event
+        //文本内容变化，发送事件
         OnTextChanged();            
         break;
     case EN_SELCHANGE:
-        //Selection changed
+        //选择变化
         SendEvent(kEventSelChanged);
         break;
     case EN_DROPFILES:   
@@ -1530,8 +1611,8 @@ bool RichEdit::ClientToScreen(UiPoint& pt)
     return bRet;
 }
 
-// A multiline non-rich-format richedit has a scrollbar bug: when the last line is empty, LineDown and SetScrollPos cannot scroll to the end
-// iPos was introduced to fix this bug
+// 多行非rich格式的richedit有一个滚动条bug，在最后一行是空行时，LineDown和SetScrollPos无法滚动到最后
+// 引入iPos就是为了修正这个bug
 void RichEdit::SetScrollPos(UiSize64 szPos)
 {
 #ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
@@ -1657,7 +1738,7 @@ void RichEdit::OnInit()
     }
     BaseClass::OnInit();
 
-    //Set the font and font color
+    //设置字体和字体颜色
     std::string fontId = GetFontId();
     if (fontId.empty()) {
         fontId = GlobalManager::Instance().Font().GetDefaultFontId();
@@ -1684,6 +1765,20 @@ void RichEdit::OnInit()
     }
 }
 
+void RichEdit::OnThemeChanged(bool bRedraw)
+{
+    BaseClass::OnThemeChanged(bRedraw);
+    //更新文本颜色
+    if (IsEnabled()) {
+        UiColor dwTextColor = GetUiColor(GetTextColor());
+        SetTextColorInternal(dwTextColor);
+    }
+    else {
+        UiColor dwTextColor = GetUiColor(GetDisabledTextColor());
+        SetTextColorInternal(dwTextColor);
+    }
+}
+
 void RichEdit::OnSetEnabled(bool bChanged)
 {
     BaseClass::OnSetEnabled(bChanged);
@@ -1705,7 +1800,7 @@ UiEstSize RichEdit::EstimateSize(UiSize /*szAvailable*/)
     UiSize size(fixexSize.cx.GetInt32(), fixexSize.cy.GetInt32());
     if (fixexSize.cx.IsAuto() || fixexSize.cy.IsAuto()) {
         UiSize szNaturalSize = GetNaturalSize(size.cx, size.cy);
-        //The returned size must include the padding
+        //返回大小需要包含内边距
         UiPadding rcPadding = GetControlPadding();
         UiPadding rcTextPadding = GetTextPadding();
         if (fixexSize.cy.IsAuto()) {
@@ -1761,65 +1856,57 @@ void RichEdit::SetPos(UiRect rc)
 {
     Control::SetPos(rc);
     rc = GetRectWithoutPadding();
-    bool bVScrollBarVisible = false;
     ScrollBar* pVScrollBar = GetVScrollBar();
     if ((pVScrollBar != nullptr) && pVScrollBar->IsValid()) {
-        bVScrollBarVisible = true;
-        rc.right -= pVScrollBar->GetFixedWidth().GetInt32();
+        if (!GetScrollBarFloat()) {
+            rc.right -= pVScrollBar->GetFixedWidth().GetInt32();
+        }
     }
     ScrollBar* pHScrollBar = GetHScrollBar();
     if ((pHScrollBar != nullptr) && pHScrollBar->IsValid()) {
-        rc.bottom -= pHScrollBar->GetFixedHeight().GetInt32();
+        if (!GetScrollBarFloat()) {
+            rc.bottom -= pHScrollBar->GetFixedHeight().GetInt32();
+        }
+    }
+    if ((pVScrollBar != nullptr) && pVScrollBar->IsValid()) {
+        int32_t nHScrollbarHeight = 0; //横向滚动条的高度
+        UiRect rcVScrollBarPos(rc.right, rc.top, rc.right + pVScrollBar->GetFixedWidth().GetInt32(), rc.bottom);
+        if ((pHScrollBar != nullptr) && pHScrollBar->IsValid()) {
+            //纵向滚动条的底部，需要到容器的底部
+            nHScrollbarHeight = pHScrollBar->GetFixedHeight().GetInt32();
+            rcVScrollBarPos.bottom += nHScrollbarHeight;
+        }
+        pVScrollBar->SetHScrollbarHeight(nHScrollbarHeight);
+        if (GetScrollBarFloat()) {
+            rcVScrollBarPos.left = rc.right - pVScrollBar->GetFixedWidth().GetInt32();
+            rcVScrollBarPos.right = rc.right;
+        }
+        pVScrollBar->SetPos(rcVScrollBarPos);
+    }
+    if (pHScrollBar != nullptr && pHScrollBar->IsValid()) {
+        UiRect rcHScrollBarPos(rc.left, rc.bottom, rc.right, rc.bottom + pHScrollBar->GetFixedHeight().GetInt32());
+        if (GetScrollBarFloat()) {
+            rcHScrollBarPos.top = rc.bottom - pHScrollBar->GetFixedHeight().GetInt32();
+            rcHScrollBarPos.bottom = rc.bottom;
+        }
+        pHScrollBar->SetPos(rcHScrollBarPos);
     }
 
+    //排列子控件
+    ArrangeChildren(m_items);
+
     if (m_pRichHost != nullptr) {
-        //Adjust the position of the edit box, subtract the text padding
+        //调整编辑框的位置, 剪去文本内边距
         UiRect textRect = rc;
         UiPadding rcTextPadding = GetTextPadding();
         textRect.Deflate(rcTextPadding);
         m_pRichHost->SetClientRect(textRect);
-        if (bVScrollBarVisible && (pVScrollBar != nullptr) && (!pVScrollBar->IsValid() || m_bVScrollBarFixing)) {
-            LONG lWidth = rc.Width() + pVScrollBar->GetFixedWidth().GetInt32();
-            LONG lHeight = 0;
-            UiSize szNaturalSize = GetNaturalSize(lWidth, lHeight);
-            lWidth = szNaturalSize.cx;
-            lHeight = szNaturalSize.cy;
-            if (lHeight > rc.Height()) {
-                pVScrollBar->SetScrollPos(0);
-                m_bVScrollBarFixing = true;
-            }
-            else {
-                if (m_bVScrollBarFixing) {
-                    pVScrollBar->SetScrollRange(0);
-                    m_bVScrollBarFixing = false;
-                }
-            }
-        }
     }
-
-    if ((pVScrollBar != nullptr) && pVScrollBar->IsValid()) {        
-        int32_t nHScrollbarHeight = 0; //Height of the horizontal scrollbar
-        UiRect rcScrollBarPos(rc.right, rc.top, rc.right + pVScrollBar->GetFixedWidth().GetInt32(), rc.bottom);
-        if ((pHScrollBar != nullptr) && pHScrollBar->IsValid()) {
-            //The bottom of the vertical scrollbar needs to reach the bottom of the container
-            nHScrollbarHeight = pHScrollBar->GetFixedHeight().GetInt32();
-            rcScrollBarPos.bottom += nHScrollbarHeight;
-        }
-        pVScrollBar->SetHScrollbarHeight(nHScrollbarHeight);
-        pVScrollBar->SetPos(rcScrollBarPos);
-    }
-    if (pHScrollBar != nullptr && pHScrollBar->IsValid()) {
-        UiRect rcScrollBarPos(rc.left, rc.bottom, rc.right, rc.bottom + pHScrollBar->GetFixedHeight().GetInt32());
-        pHScrollBar->SetPos(rcScrollBarPos);
-    }
-
-    //Arrange child controls
-    ArrangeChildren(m_items);
 }
 
 void RichEdit::ArrangeChildren(const std::vector<Control*>& items) const
 {
-    //Use the arrangement method of the default layout
+    //使用默认布局的排布方式
     GetLayout()->ArrangeChildren(items, GetPos());
 }
 
@@ -1830,8 +1917,9 @@ uint32_t RichEdit::GetControlFlags() const
 
 void RichEdit::HandleEvent(const EventArgs& msg)
 {
+    std::weak_ptr<WeakFlag> richEditFlag = GetWeakFlag();
     if (IsDisabledEvents(msg)) {
-        //If it is a mouse or keyboard message and the control is disabled, forward it to the parent control
+        //如果是鼠标键盘消息，并且控件是Disabled的，转发给上层控件
         Box* pParent = GetParent();
         if (pParent != nullptr) {
             pParent->SendEventMsg(msg);
@@ -1847,7 +1935,7 @@ void RichEdit::HandleEvent(const EventArgs& msg)
     }
     if (msg.eventType == kEventMouseWheel) {
         if (IsKeyDown(msg, ModifierKey::kControl) && IsEnableWheelZoom()) {
-            //Ctrl + mouse wheel: zoom function
+            //Ctrl + 滚轮：缩放功能
             OnMouseMessage(WM_MOUSEWHEEL, msg);
             int32_t nNum = 0;
             int32_t nDen = 0;
@@ -1895,18 +1983,20 @@ void RichEdit::HandleEvent(const EventArgs& msg)
         OnKeyDown(msg);
         return;
     }
-    ScrollBox::HandleEvent(msg);
+    if (!richEditFlag.expired()) {
+        ScrollBox::HandleEvent(msg);
+    }
 }
 
 bool RichEdit::OnSetCursor(const EventArgs& msg)
 {
     if (m_bUseControlCursor) {
-        //Use the cursor set by the Control
+        //使用Control设置的光标
         return BaseClass::OnSetCursor(msg);
     }
 
     if (!IsEnabled()) {
-        //When not enabled, use the default cursor
+        //未启用状态下，使用默认光标
         return BaseClass::OnSetCursor(msg);
     }
 
@@ -1919,6 +2009,23 @@ bool RichEdit::OnSetCursor(const EventArgs& msg)
     }
 }
 
+bool RichEdit::ShouldPaintFocusRect() const
+{
+    //编辑框的焦点框仅用于提示由TAB键切换获得的焦点，开始编辑文本后不再显示
+    if (!m_bFocusFromTab) {
+        return false;
+    }
+    return BaseClass::ShouldPaintFocusRect();
+}
+
+void RichEdit::ClearFocusFromTab()
+{
+    if (m_bFocusFromTab) {
+        m_bFocusFromTab = false;
+        Invalidate();
+    }
+}
+
 bool RichEdit::OnSetFocus(const EventArgs& /*msg*/)
 {
     if (m_pRichHost != nullptr) {
@@ -1927,26 +2034,27 @@ bool RichEdit::OnSetFocus(const EventArgs& /*msg*/)
         ShowCaret(true);
     }
 
-    //Open the input method editor when gaining focus
+    //获得焦点时，打开输入法
     Window* pWindow = GetWindow();
     if (pWindow != nullptr) {
         bool bEnableIME = IsVisible() && !IsReadOnly() && IsEnabled();
         pWindow->NativeWnd()->SetImeOpenStatus(bEnableIME);
     }
 
-    if ((m_pClearButton != nullptr) && !IsReadOnly()){
+    //记录焦点来源：仅由TAB键切换获得的焦点才显示焦点框
+    m_bFocusFromTab = (pWindow != nullptr) && pWindow->IsTabFocusChange();
+
+    if (m_bClearButtonEnabled && (m_pClearButton != nullptr) && !IsReadOnly()) {
         m_pClearButton->SetFadeVisible(true);
     }
     if ((m_pShowPasswordButton != nullptr) && IsPasswordMode() && !IsShowPassword()) {
         m_pShowPasswordButton->SetFadeVisible(true);
     }
 
-    //Do not call the base class method
-    if (GetState() == kControlStateNormal) {
-        SetState(kControlStateHot);
-    }
+    //不调用基类的方法
+    //焦点视觉由焦点框表达，不再借用Hovered状态
 
-    //Ensure the selection state is shown when gaining focus, otherwise the selected text state cannot be seen properly
+    //确保获取焦点时，需要显示选择状态，否则选择的文本状态无法正常看到
     if (!IsReadOnly() && IsEnabled()) {
         if (IsHideSelection()) {
             if (m_pRichHost != nullptr) {
@@ -1960,6 +2068,8 @@ bool RichEdit::OnSetFocus(const EventArgs& /*msg*/)
 
 bool RichEdit::OnKillFocus(const EventArgs& msg)
 {
+    m_bFocusFromTab = false;
+
     if (m_pRichHost) {
         m_pRichHost->OnTxInPlaceDeactivate();
         m_richCtrl.TxSendMessage(WM_KILLFOCUS, 0, 0);
@@ -1979,7 +2089,7 @@ bool RichEdit::OnKillFocus(const EventArgs& msg)
     }
 
     if (!m_bContextMenuShown) {
-        //When losing focus, synchronize the selection text state
+        //失去焦点时，同步选择文本状态
         if ((m_pRichHost != nullptr) && (m_bHideSelection != m_pRichHost->IsHideSelection())) {
             m_pRichHost->SetHideSelection(m_bHideSelection);
         }
@@ -2003,23 +2113,18 @@ void RichEdit::CheckSelAllOnFocus()
     }
 }
 
-bool RichEdit::OnChar(const EventArgs& msg)
+bool RichEdit::IsInvalidInputChar(std::wstring::value_type charValue) const
 {
-    //TAB
-    if (::GetKeyState(VK_TAB) < 0 && !m_bWantTab) {
-        SendEvent(kEventTab);
-        return true;
-    }
     //Number
     if (IsNumberOnly()) {
-        if (msg.vkCode < '0' || msg.vkCode > '9') {
-            if (msg.vkCode == '-') {
+        if (charValue < L'0' || charValue > L'9') {
+            if (charValue == L'-') {
                 if (GetTextLength() > 0) {
-                    //Not the first character, negative sign input is forbidden
+                    //不是第一个字符，禁止输入负号
                     return true;
                 }
                 else if (GetMinNumber() >= 0) {
-                    //The minimum number is 0 or positive, sign input is forbidden
+                    //最小数字是0或者正数，禁止输入符号
                     return true;
                 }
             }
@@ -2029,14 +2134,53 @@ bool RichEdit::OnChar(const EventArgs& msg)
         }
     }
 
-    //Restrict the characters allowed for input
+    //限制允许输入的字符
     if (m_pLimitChars != nullptr) {
-        if (!IsInLimitChars((std::wstring::value_type)msg.vkCode)) {
-            //The character is not in the list, input is forbidden
+        if (!IsInLimitChars(charValue)) {
+            //字符不在列表里面，禁止输入
             return true;
         }
     }
-    //Only 1-byte and 2-byte character input is supported; 4-byte character input is not supported
+    return false;
+}
+
+bool RichEdit::OnChar(const EventArgs& msg)
+{
+    ASSERT((msg.eventData == WM_CHAR) || (msg.eventData == WM_SYSCHAR) || (msg.eventData == WM_UNICHAR));
+    if ((msg.eventData != WM_CHAR) && (msg.eventData != WM_SYSCHAR) && (msg.eventData != WM_UNICHAR)) {
+        return true;
+    }
+    //开始输入文本后，不再显示焦点框
+    ClearFocusFromTab();
+    if (msg.eventData == WM_SYSCHAR) {
+        m_richCtrl.TxSendMessage(WM_SYSCHAR, msg.wParam, msg.lParam);
+        return true;
+    }
+    //TAB
+    if (::GetKeyState(VK_TAB) < 0 && !m_bWantTab) {
+        SendEvent(kEventTab);
+        return true;
+    }
+
+    // 过滤：所有其他 0~31 控制符 + DEL
+    if (msg.wParam <= 0x1F || msg.wParam == 0x7F) {
+        return true;
+    }
+    
+#ifdef DUI_UNICODE
+    if (IsInvalidInputChar((std::wstring::value_type)msg.wParam)) {
+        return true;
+    }
+    WPARAM wParam = msg.wParam;
+    WPARAM lParam = msg.lParam;
+    if (msg.eventData == WM_UNICHAR) {
+        m_richCtrl.TxSendMessage(WM_UNICHAR, wParam, lParam);
+    }
+    else {
+        m_richCtrl.TxSendMessage(WM_CHAR, wParam, lParam);
+    }    
+#else
+    //MBCS模式: 只支持1字节和2字节的文字输入，不支持4字节的文字输入
     if ((::GetTickCount() - m_dwLastCharTime) > 5000) {
         m_pendingChars.clear();
     }
@@ -2054,7 +2198,9 @@ bool RichEdit::OnChar(const EventArgs& msg)
             ::MultiByteToWideChar(CP_ACP, 0, (const char*)chMBCS, 2, chWideChar, 4);
             if (chWideChar[0] != 0) {
                 WPARAM wParam = chWideChar[0];
-                m_richCtrl.TxSendMessage(WM_CHAR, wParam, msg.lParam);                
+                if (!IsInvalidInputChar((std::wstring::value_type)wParam)) {
+                    m_richCtrl.TxSendMessage(WM_CHAR, wParam, msg.lParam);
+                }
                 bHandled = true;
             }
             m_pendingChars.clear();
@@ -2065,15 +2211,16 @@ bool RichEdit::OnChar(const EventArgs& msg)
         }
     }
     m_dwLastCharTime = ::GetTickCount();
-    if (!bHandled) {
+    if (!bHandled && !IsInvalidInputChar((std::wstring::value_type)msg.wParam)) {
         m_richCtrl.TxSendMessage(WM_CHAR, msg.wParam, msg.lParam);
     }    
+#endif    
     return true;
 }
 
 bool RichEdit::IsInLimitChars(std::wstring::value_type charValue) const
 {
-    //When false is returned: input is forbidden
+    //返回false时：禁止输入
     if (m_pLimitChars == nullptr) {
         return true;
     }
@@ -2095,7 +2242,7 @@ bool RichEdit::IsInLimitChars(std::wstring::value_type charValue) const
 bool RichEdit::IsPasteLimited() const
 {
     if (m_pLimitChars != nullptr) {
-        //Limit characters are set
+        //有设置限制字符
         std::wstring strClipText;
         GetClipboardText(strClipText);
         if (!strClipText.empty()) {
@@ -2105,14 +2252,14 @@ bool RichEdit::IsPasteLimited() const
                     break;
                 }
                 if (!IsInLimitChars(strClipText[index])) {
-                    //There are characters not in the list, pasting is forbidden
+                    //有字符不在列表里面，禁止粘贴
                     return true;
                 }
             }
         }
     }
     else if (IsNumberOnly()) {
-        //Number-only mode
+        //数字模式
         std::wstring strClipText;
         GetClipboardText(strClipText);
         if (!strClipText.empty()) {
@@ -2123,12 +2270,12 @@ bool RichEdit::IsPasteLimited() const
                 }
                 if (strClipText[index] == L'-') {
                     if ((index == 0) && (strClipText.size() > 1)) {
-                        //Allow the first character to be a negative sign
+                        //允许第一个字符是负号
                         continue;
                     }
                 }
                 if ((strClipText[index] > L'9') || (strClipText[index] < L'0')) {
-                    //There are non-digit characters, pasting is forbidden
+                    //有不是数字的字符，禁止粘贴
                     return true;
                 }
             }
@@ -2139,15 +2286,18 @@ bool RichEdit::IsPasteLimited() const
 
 bool RichEdit::OnKeyDown(const EventArgs& msg)
 {
+    //开始编辑文本后，不再显示焦点框
+    ClearFocusFromTab();
+
     if (msg.vkCode == kVK_RETURN && ::GetKeyState(VK_SHIFT) >= 0) {
         bool bCtrlDown = (::GetKeyState(VK_CONTROL) < 0);
         if (bCtrlDown && !m_bWantCtrlReturn) {
-            //Ctrl + Enter key pressed
+            //按了Ctrl + 回车键
             SendEvent(kEventReturn);
             return true;
         }
         else if (!m_bWantReturn) {
-            //Enter key pressed
+            //按了回车键
             SendEvent(kEventReturn);
             return true;
         }
@@ -2162,7 +2312,7 @@ bool RichEdit::OnKeyDown(const EventArgs& msg)
     LPARAM lParam = msg.lParam;
     m_richCtrl.TxSendMessage(WM_KEYDOWN, wParam, lParam);
     if (msg.vkCode == kVK_ESCAPE) {
-        //ESC key pressed
+        //按了ESC键
         SendEvent(kEventEsc);
     }
     return true;
@@ -2170,6 +2320,9 @@ bool RichEdit::OnKeyDown(const EventArgs& msg)
 
 bool RichEdit::OnImeStartComposition(const EventArgs& /*msg*/)
 {
+    //输入法开始输入文本后，不再显示焦点框
+    ClearFocusFromTab();
+
     HWND hWnd = GetWindowHWND();
     if (hWnd == nullptr) {
         return true;
@@ -2217,7 +2370,17 @@ void RichEdit::OnMouseMessage(uint32_t uMsg, const EventArgs& msg)
 
 void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
 {
-    PerformanceStat statPerformance("PaintWindow, RichEdit::Paint");
+#if DUI_PERFORMANCE_STAT_ENABLED
+    //性能统计
+    static size_t statNameHash = 0;
+    if (statNameHash == 0) {
+        std::string statName = "PaintWindow, RichEdit::Paint";
+        statNameHash = std::hash<std::string>{}(statName);
+        PerformanceUtilHelper::Instance().AddStat(statName);
+    }
+    PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
     if (pRender == nullptr) {
         return;
     }
@@ -2226,8 +2389,8 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
     if (pRender->IsClipEmpty()) {
         bNeedPaint = false;
     }
-    UiRect rcTemp; //Dirty region within this control, the region that needs to be drawn this time
-    if (!UiRect::Intersect(rcTemp, rcPaint, GetBoxShadowExpandedRect(GetRect()))) {//If the region including box-shadow is dirty, it needs to be drawn
+    UiRect rcTemp; //本控件范围内的脏区域，本次需要绘制的区域
+    if (!UiRect::Intersect(rcTemp, rcPaint, GetBoxShadowExpandedRect(GetRect()))) {//如果包含box-shadow的区域内为脏区域，就需要进行绘制
         bNeedPaint = false;
     }
 
@@ -2248,8 +2411,14 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
 
     if (bNeedPaint) {
 #if !defined (DUI_RICH_EDIT_DRAW_OPT) 
-        HDC hdc = pRender->GetRenderDC(GetWindow()->NativeWnd()->GetHWND());
+        //获取当前渲染对象对应的窗口渲染接口（离屏渲染对象没有该接口，此时采用位图绘制方式）
+        IRenderWindow* pRenderWindow = dynamic_cast<IRenderWindow*>(pRender);
+        HDC hdc = nullptr;
+        if (pRenderWindow != nullptr) {
+            hdc = pRenderWindow->GetRenderDC(GetWindow()->NativeWnd()->GetHWND());
+        }
 #else
+        IRenderWindow* pRenderWindow = nullptr;
         HDC hdc = nullptr;
 #endif
         if(hdc != nullptr){
@@ -2267,22 +2436,15 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
                                   0,                    // Call back parameter
                                   0);                   // What view of the object
 
-            pRender->ReleaseRenderDC(hdc);
-            //After drawing is complete, set a flag to avoid repeated drawing
+            if (pRenderWindow != nullptr) {
+                pRenderWindow->ReleaseRenderDC(hdc);
+            }
+            //绘制完成后，做标记，避免重复绘制
             bNeedPaint = false;
         }
     }
     if (bNeedPaint) {
         PaintRichEdit(pRender, rcPaint);
-    }
-
-    ScrollBar* pVScrollBar = GetVScrollBar();
-    if (m_bVScrollBarFixing && (pVScrollBar != nullptr)) {
-        LONG lWidth = rc.Width() + pVScrollBar->GetFixedWidth().GetInt32();
-        UiSize szNaturalSize = GetNaturalSize(lWidth, 0);
-        if(szNaturalSize.cy <= rc.Height() ) {
-            Arrange();
-        }
     }
 }
 
@@ -2360,43 +2522,43 @@ bool RichEdit::TxDrawData::CheckCreateBitmap(HDC hWindowDC, int32_t nWidth, int3
     return (m_hBitmap != nullptr) && (m_pBitmapBits != nullptr) && (m_hDrawDC != nullptr);
 }
 
-// An ultra-high-performance container dedicated to uint8_t, replacing std::vector<uint8_t>
-// Reason: under C++17/VS2017, the std::vector<uint8_t> container has very poor performance
+// 极致性能的 uint8_t 专用容器，替代 std::vector<uint8_t>
+// 原因：在C++17/VS2017下，std::vector<uint8_t>容器的性能非常差
 class RichEdit::FastBytes
 {
 public:
-    // Default constructor: empty container, no memory allocation
+    // 默认构造函数：空容器，无内存分配
     FastBytes() noexcept
         : m_data(nullptr), m_size(0), m_capacity(0)
     {}
 
-    // Destructor: release memory
+    // 析构函数：释放内存
     ~FastBytes() noexcept
     {
-        // Using free is faster than delete[], with no destructor overhead
+        // 使用 free 比 delete[] 更快，无析构函数开销
         if (m_data != nullptr) {
             std::free(m_data);
         }
     }
 
-    // Copy is disabled (can be disabled for ultimate speed; implement it yourself if copying is needed)
+    // 禁用拷贝（追求极致速度可禁用；需要拷贝可自行实现）
     FastBytes(const FastBytes&) = delete;
     FastBytes& operator=(const FastBytes&) = delete;
 
-    // reserve: pre-allocate memory without changing the size and without initialization (fastest)
+    // reserve：预分配内存，不改变大小，无初始化（最快）
     void reserve(size_t new_capacity) noexcept
     {
         if (new_capacity <= m_capacity) {
             return;
         }
 
-        // Allocate with raw malloc, much faster than vector's allocator
+        // 原生 malloc 分配，比 vector 的分配器快得多
         uint8_t* new_data = static_cast<uint8_t*>(std::malloc(new_capacity));
         if (!new_data) {
-            return; // Memory allocation failure is not handled (ultimate performance)
+            return; // 内存分配失败不处理（极致性能）
         }
 
-        // Copy the existing data (only the valid data, no redundancy)
+        // 拷贝已有数据（仅拷贝有效数据，无冗余）
         if (m_data != nullptr) {
             if (m_size > 0) {
                 std::memcpy(new_data, m_data, m_size);
@@ -2407,10 +2569,10 @@ public:
         m_capacity = new_capacity;
     }
 
-    // push_back: append an element at the end, no exceptions, no redundant checks
+    // push_back：尾部添加元素，无异常，无冗余检查
     inline void push_back(uint8_t value) noexcept
     {
-        // Auto-expand when capacity is insufficient (1.5x expansion, uses less memory than 2x, similar speed)
+        // 容量不足时自动扩容（1.5倍扩容，比2倍更省内存，速度接近）
         if (m_size >= m_capacity) {
             const size_t new_cap = (m_capacity == 0) ? 16 : m_capacity * 3 / 2;
             reserve(new_cap);
@@ -2418,33 +2580,33 @@ public:
         m_data[m_size++] = value;
     }
 
-    // size: return the current number of elements (inline, direct read)
+    // size：返回当前元素数量（内联，直接读取）
     inline size_t size() const noexcept
     {
         return m_size;
     }
 
-    // size: return the current capacity (inline, direct read)
+    // size：返回当前容量（内联，直接读取）
     inline size_t capacity() const noexcept
     {
         return m_capacity;
     }
 
-    // Fast direct access (faster than at, no checks, for internal use)
+    // 快速直接访问（比 at 更快，无检查，内部使用）
     inline uint8_t operator[](size_t index) const noexcept
     {
         return m_data[index];
     }
 
-    //Clear the count to zero
+    //数量清零
     inline void clear() noexcept
     {
-        // Only set the size to 0, keep the memory, no release, no copy, no initialization
-        // Speed = 1 instruction, much faster than vector
+        // 只把大小置 0，内存保留，不释放、不拷贝、不初始化
+        // 速度 = 1 个指令，比 vector 快得多
         m_size = 0;
     }
 
-    //Clear the count to zero and release resources at the same time
+    //数量清零，同时释放资源
     inline void clear_release() noexcept
     {
         m_size = 0;
@@ -2455,15 +2617,33 @@ public:
         }
     }
 
+    //直接返回内部缓冲区指针（最快访问方式，无任何检查）
+    inline uint8_t* data() noexcept
+    {
+        return m_data;
+    }
+
+    //直接返回内部缓冲区指针（const 版本）
+    inline const uint8_t* data() const noexcept
+    {
+        return m_data;
+    }
+
+    //直接设置元素数量（用于批量写入后的快速更新，无任何检查）
+    //调用方需保证 new_size <= m_capacity
+    inline void set_size(size_t new_size) noexcept
+    {
+        m_size = new_size;
+    }
+
 private:
-    uint8_t* m_data;    // Raw data pointer (no wrapper, fastest access)
-    size_t   m_size;    // Current number of elements
-    size_t   m_capacity;// Allocated memory capacity
+    uint8_t* m_data;    // 原生数据指针（无封装，最快访问）
+    size_t   m_size;    // 当前元素个数
+    size_t   m_capacity;// 已分配的内存容量
 };
 
 void RichEdit::PaintRichEdit(IRender* pRender, const UiRect& rcPaint)
 {
-    PerformanceStat statPerformance("PaintWindow, RichEdit::PaintRichEdit");
     if (pRender == nullptr) {
         return;
     }
@@ -2489,12 +2669,13 @@ void RichEdit::PaintRichEdit(IRender* pRender, const UiRect& rcPaint)
     std::vector<UiRect> clipRects;
     RenderClipType clipType = pRender->GetClipInfo(clipRects);
     if (clipType == RenderClipType::kEmpty) {
-        //If the clip region is empty, no drawing is needed
+        //如果裁剪区域为空，不需要绘制
         return;
     }
 
-    //Get the intersection with this control's drawing region
+    //获取与本控件的绘制区域交集
     const UiRect& rcDirty = GetPaintRect();
+    ASSERT(!rcDirty.IsEmpty());
     if (rcDirty.IsEmpty()) {
         return;
     }
@@ -2506,88 +2687,141 @@ void RichEdit::PaintRichEdit(IRender* pRender, const UiRect& rcPaint)
     }
 
     if (!clipRects.empty()) {
-        bool bHasIntersect = false;
-        std::vector<UiRect> intersectClipRects;
+        //clipRects 是裁剪区域拆分的多个矩形（如圆角矩形会拆分为多行矩形），
+        //这里只需与本控件的更新区域求交集，必须按所有矩形的包围盒计算，
+        //不能逐一求交集，否则更新区域会被裁剪为空，导致文字无法绘制
+        UiRect rcClipBound;
         for (const UiRect& clipRect : clipRects) {
-            UiRect rcCheck = rcUpdate;
-            if (rcCheck.Intersect(clipRect)) {
-                bHasIntersect = true;
-                intersectClipRects.push_back(clipRect);
+            if (clipRect.IsEmpty()) {
+                continue;
             }
+            rcClipBound.Union(clipRect);
         }
-        if (!bHasIntersect) {
-            //The dirty region rectangle does not intersect the clip region rectangle, no drawing is needed
-            return;
-        }
-
-        //Intersect with the clip region to avoid drawing overflow
-        for (const UiRect& clipRect : intersectClipRects) {
-            rcUpdate.Intersect(clipRect);
-        }
-        if (rcUpdate.IsEmpty()) {
+        if (!rcUpdate.Intersect(rcClipBound)) {
+            //脏区域矩形与裁剪区域无交集，无需绘制
             return;
         }
     }
 
-    //Create the DC and bitmap needed for drawing
+    //创建绘制所需DC和位图
     bool bRet = m_txDrawData.CheckCreateBitmap(GetDrawDC(), rc.Width(), rc.Height());
+    ASSERT(bRet);
     if (!bRet) {
         return;
     }
 
     HDC hDrawDC = m_txDrawData.m_hDrawDC;
     LPVOID pBitmapBits = m_txDrawData.m_pBitmapBits;
+    ASSERT((pBitmapBits != nullptr) && (hDrawDC != nullptr));
     if ((pBitmapBits == nullptr) || (hDrawDC == nullptr)) {
         return;
     }
 
-    //Copy the render engine source bitmap data
-    bRet = pRender->ReadPixels(rc, pBitmapBits, rc.Width() * rc.Height() * sizeof(uint32_t));
-    if (!bRet) {
-        return;
-    }
-
-    //Update region (relative to the top-left corner of the bitmap)
+    //更新区域（相对于位图左上角坐标）
     rcUpdate.Offset(-rc.left, -rc.top);
 
-    //Clear the Alpha channel (mark it as fully transparent)
     const int32_t nTop = std::max(rcUpdate.top, 0);
     const int32_t nBottom = std::min(rcUpdate.bottom, rc.Height());
     const int32_t nLeft = std::max(rcUpdate.left, 0);
     const int32_t nRight = std::min(rcUpdate.right, rc.Width());
     const int32_t nWidth = rc.Width();
 
-    constexpr const int32_t nColorBits = sizeof(uint32_t); //Number of bytes occupied by each color pixel
-    uint8_t* pRowStart = nullptr; //Starting position of the Alpha channel value of each row
-    uint8_t* pRowEnd = nullptr;   //Ending position of the Alpha channel value of each row
+    //复制渲染引擎源位图数据
+    //优化：只回读更新区域，避免光标闪烁等小脏区触发整块 GPU->CPU 回读（大文本下开销明显）
+    bRet = true;
+    if ((nLeft == 0) && (nTop == 0) && (nRight == nWidth) && (nBottom == rc.Height())) {
+        //更新区域覆盖整个控件，直接整块回读
+        bRet = pRender->ReadPixels(rc, pBitmapBits, (size_t)nWidth * (size_t)rc.Height() * sizeof(uint32_t));
+    }
+    else {
+        const int32_t nUpdateWidth = nRight - nLeft;
+        const int32_t nUpdateHeight = nBottom - nTop;
+        if ((nUpdateWidth > 0) && (nUpdateHeight > 0)) {
+            const size_t nUpdateBytes = (size_t)nUpdateWidth * (size_t)nUpdateHeight * sizeof(uint32_t);
+            if (m_pReadBackPixels == nullptr) {
+                m_pReadBackPixels = std::make_unique<FastBytes>();
+            }
+            FastBytes& readBackPixels = *m_pReadBackPixels;
+            if ((size_t)readBackPixels.capacity() > 2 * nUpdateBytes) {
+                //当缓存过大时，释放内存，重新分配合适的内存，避免占用过多内存
+                readBackPixels.clear_release();
+            }
+            readBackPixels.reserve(nUpdateBytes);
+            if ((size_t)readBackPixels.capacity() < nUpdateBytes) {
+                return; //内存分配失败
+            }
+            UiRect rcRead = rc;
+            rcRead.left = rc.left + nLeft;
+            rcRead.top = rc.top + nTop;
+            rcRead.right = rc.left + nRight;
+            rcRead.bottom = rc.top + nBottom;
+            bRet = pRender->ReadPixels(rcRead, readBackPixels.data(), nUpdateBytes);
+            if (bRet) {
+                //把回读的局部数据按行拷贝到位图的对应位置（位图其余区域不会被绘制，也不会被写回）
+                const uint8_t* pSrc = readBackPixels.data();
+                uint8_t* pDst = (uint8_t*)pBitmapBits + ((size_t)nTop * (size_t)nWidth + (size_t)nLeft) * sizeof(uint32_t);
+                const size_t nRowBytes = (size_t)nUpdateWidth * sizeof(uint32_t);
+                const size_t nDstRowBytes = (size_t)nWidth * sizeof(uint32_t);
+                for (int32_t nRow = 0; nRow < nUpdateHeight; ++nRow) {
+                    std::memcpy(pDst, pSrc, nRowBytes);
+                    pSrc += nRowBytes;
+                    pDst += nDstRowBytes;
+                }
+            }
+        }
+    }
+    ASSERT(bRet);
+    if (!bRet) {
+        return;
+    }
+
+    //清除Alpha通道（标记为全部透明）
+    const uint32_t alphaMask = 0xFF000000u; //Alpha通道掩码
+    const uint32_t alphaClear = ~alphaMask; //清除Alpha后的像素掩码
 
     if (m_pAlphaValues == nullptr) {
         m_pAlphaValues = std::make_unique<FastBytes>();
     }
-    FastBytes& alphaValues = *m_pAlphaValues; //Remember the original Alpha values in this region
+    FastBytes& alphaValues = *m_pAlphaValues; //记住该区域内原来的Alpha值
     int32_t nEstSize = (nBottom - nTop) * (nRight - nLeft);
     if (nEstSize > 0) {
         if ((int32_t)alphaValues.capacity() > 2 * nEstSize) {
-            //When the cache is too large, release the memory and reallocate appropriate memory to avoid excessive memory usage
+            //当缓存过大时，释放内存，重新分配合适的内存，避免占用过多内存
             alphaValues.clear_release();
         }
         alphaValues.reserve(nEstSize);
     }
-    bool bHasBkClolor = false; //Mark whether the background color has been set
-    for (int32_t i = nTop; i < nBottom; ++i) {
-        pRowStart = (uint8_t*)pBitmapBits + (i * nWidth + nLeft) * nColorBits + 3;
-        pRowEnd = (uint8_t*)pBitmapBits + (i * nWidth + nRight) * nColorBits;
-        while (pRowStart < pRowEnd) {            
-            alphaValues.push_back(*pRowStart);
-            if (!bHasBkClolor && (*pRowStart != 0)) {
-                bHasBkClolor = true;
+    //重置大小，保留已分配的容量（避免残留旧数据影响后续恢复）
+    alphaValues.clear();
+
+    bool bHasBkClolor = false; //标记是否设置了背景色
+    bool bUseBkColorAlpha = false; //标记第二阶段恢复Alpha时是否使用bkColor的Alpha常量
+    uint8_t bkColorAlphaValue = 0; //bkColor的Alpha值（仅在 bUseBkColorAlpha=true 时使用）
+
+    //第一遍：保存原始Alpha值并清零Alpha通道
+    //优化：使用 uint32_t 像素操作 + __restrict，让编译器自动向量化（SSE2 一次处理 4 像素，AVX2 处理 8 像素）
+    if (nEstSize > 0) {
+        uint8_t* __restrict pDst = alphaValues.data();
+        uint32_t* __restrict pBits32 = (uint32_t*)pBitmapBits;
+        uint32_t alphaOr = 0; //用位或累积任一像素的 Alpha 通道，避免逐像素分支破坏向量化
+        for (int32_t i = nTop; i < nBottom; ++i) {
+            uint32_t* pRow = pBits32 + (size_t)i * nWidth + nLeft;
+            uint32_t* pEnd = pBits32 + (size_t)i * nWidth + nRight;
+            while (pRow < pEnd) {
+                const uint32_t pixel = *pRow;
+                *pDst++ = (uint8_t)(pixel >> 24); //保存原始Alpha字节
+                alphaOr |= pixel; //累积（任何像素Alpha非0都会反映到 alphaOr 的高字节）
+                *pRow = pixel & alphaClear; //清零Alpha通道
+                ++pRow;
             }
-            *pRowStart = 0;
-            pRowStart += 4;
         }
+        //循环结束后统一判断是否有非零Alpha（避免循环内分支破坏自动向量化）
+        bHasBkClolor = ((alphaOr & alphaMask) != 0);
+        //同步 size 维护不变量（实际第二阶段使用 data() + 已知 nEstSize，不依赖 size()）
+        alphaValues.set_size((size_t)nEstSize);
     }
     if (!bHasBkClolor && IsAlpha()) {
-        //If the control has transparency set and no background is set, drawing text directly would not display properly; handle the background color problem automatically
+        //如果控件设置了透明度，并且未设置背景，直接绘制文字会无法正常显示，自动处理背景色问题
         std::string bkColor = GetBkColor();
         if (bkColor.empty()) {
             Control* pParent = GetParent();
@@ -2601,30 +2835,34 @@ void RichEdit::PaintRichEdit(IRender* pRender, const UiRect& rcPaint)
             bkColorValue = GetUiColor(bkColor);
         }
         if (!bkColorValue.IsEmpty()) {
-            alphaValues.clear();
+            //使用bkColor的Alpha常量作为恢复值，避免对 alphaValues 做无效的逐像素填充
+            bUseBkColorAlpha = true;
+            bkColorAlphaValue = bkColorValue.GetA();
+            //优化：把 BGR 预拼成单个 uint32_t 字面量（alpha=0），整像素一次写
+            //     内层循环只剩 1 次 store + 1 次指针递增，热循环可被完全向量化
+            const uint32_t bkColorPixel = ((uint32_t)bkColorValue.GetR() << 16) |
+                                          ((uint32_t)bkColorValue.GetG() << 8) |
+                                          (uint32_t)bkColorValue.GetB();
+            uint32_t* __restrict pBits32 = (uint32_t*)pBitmapBits;
             for (int32_t i = nTop; i < nBottom; ++i) {
-                pRowStart = (uint8_t*)pBitmapBits + (i * nWidth + nLeft) * nColorBits + 3;
-                pRowEnd = (uint8_t*)pBitmapBits + (i * nWidth + nRight) * nColorBits;
-                while (pRowStart < pRowEnd) {
-                    alphaValues.push_back(bkColorValue.GetA());
-                    *pRowStart = 0;
-                    *(pRowStart + 1) = bkColorValue.GetB();
-                    *(pRowStart + 2) = bkColorValue.GetG();
-                    *(pRowStart + 3) = bkColorValue.GetR();
-                    pRowStart += 4;
+                uint32_t* pRow = pBits32 + (size_t)i * nWidth + nLeft;
+                uint32_t* pEnd = pBits32 + (size_t)i * nWidth + nRight;
+                while (pRow < pEnd) {
+                    *pRow = bkColorPixel;
+                    ++pRow;
                 }
             }
         }
     }
 
-    //The rectangular region of the bitmap
+    //位图的矩形区域
     RECTL rcBitmap = { 0, };
     rcBitmap.left = 0;
     rcBitmap.top = 0;
     rcBitmap.right = rcBitmap.left + rc.Width();
     rcBitmap.bottom = rcBitmap.top + rc.Height();
 
-    //Set the clip information to avoid drawing non-updated regions
+    //设置裁剪信息，避免绘制非更新区域
     bool bSetClipRect = false;
     if (!clipRects.empty()) {
         size_t nCount = clipRects.size() + 1;
@@ -2679,28 +2917,52 @@ void RichEdit::PaintRichEdit(IRender* pRender, const UiRect& rcPaint)
                             0,                  // Call back parameter
                             0);                 // What view of the object
 
-    //Restore Alpha (during drawing, the Alpha channel of the drawn region may become abnormal)
-    size_t nAlpaIndex = 0;
-    for (int32_t i = nTop; i < nBottom; ++i) {
-        pRowStart = (uint8_t*)pBitmapBits + (i * nWidth + nLeft) * nColorBits + 3;
-        pRowEnd = (uint8_t*)pBitmapBits + (i * nWidth + nRight) * nColorBits;
-        while (pRowStart < pRowEnd) {
-            if (*pRowStart == 0) {
-                //The Alpha value is 0, meaning the drawing pierced through the background; the original Alpha value needs to be restored
-                ASSERT(nAlpaIndex < alphaValues.size());
-                if (nAlpaIndex < alphaValues.size()) {
-                    *pRowStart = alphaValues[nAlpaIndex]; //Prefer the original Alpha value
-                }
-                else {
-                    *pRowStart = 255; //Fault tolerance
+    //恢复Alpha(绘制过程中，会导致绘制区域部分的Alpha通道出现异常)
+    //优化：使用 uint32_t 像素操作 + 位运算无分支混合，编译器自动向量化
+    //      关键技巧：mask = (pixel & alphaMask) == 0 ? alphaMask : 0 用 CMOV 实现，无分支
+    //      仅在 bHasBkClolor 或 bUseBkColorAlpha 为真时才执行（避免无意义的全位图扫描）：
+    //        - bHasBkClolor==true：第一遍保存了原始Alpha，需要用 alphaValues 恢复
+    //        - bUseBkColorAlpha==true：bkColor路径填充了位图，需要用 bkColorAlpha 恢复
+    //        - 两者都==false：位图本来就是全透明的（从渲染器读出来就是 alpha=0），
+    //                        TxDraw 后文字部分 alpha>0，背景部分 alpha=0，正好就是想要的最终状态，
+    //                        完全跳过第二阶段（省掉一次完整的位图扫描）
+    if (bHasBkClolor || bUseBkColorAlpha) {
+        uint32_t* __restrict pBits32 = (uint32_t*)pBitmapBits;
+        if (bUseBkColorAlpha) {
+            //使用bkColor的Alpha常量恢复，无需逐像素读取 alphaValues
+            const uint32_t bkAlphaShifted = (uint32_t)bkColorAlphaValue << 24;
+            for (int32_t i = nTop; i < nBottom; ++i) {
+                uint32_t* pRow = pBits32 + (size_t)i * nWidth + nLeft;
+                uint32_t* pEnd = pBits32 + (size_t)i * nWidth + nRight;
+                while (pRow < pEnd) {
+                    const uint32_t pixel = *pRow;
+                    //无分支：若当前Alpha为0则使用 bkAlphaShifted，否则保持原值
+                    const uint32_t mask = ((pixel & alphaMask) == 0) ? alphaMask : 0;
+                    *pRow = (pixel & alphaClear) | (bkAlphaShifted & mask);
+                    ++pRow;
                 }
             }
-            pRowStart += 4;
-            ++nAlpaIndex;
+        }
+        else {
+            //使用第一遍保存的原始Alpha值恢复
+            const uint8_t* __restrict pSrc = alphaValues.data();
+            for (int32_t i = nTop; i < nBottom; ++i) {
+                uint32_t* pRow = pBits32 + (size_t)i * nWidth + nLeft;
+                uint32_t* pEnd = pBits32 + (size_t)i * nWidth + nRight;
+                while (pRow < pEnd) {
+                    const uint32_t pixel = *pRow;
+                    const uint32_t savedShifted = (uint32_t)(*pSrc) << 24;
+                    //无分支：若当前Alpha为0则使用 savedShifted，否则保持原值
+                    const uint32_t mask = ((pixel & alphaMask) == 0) ? alphaMask : 0;
+                    *pRow = (pixel & alphaClear) | (savedShifted & mask);
+                    ++pSrc;
+                    ++pRow;
+                }
+            }
         }
     }
 
-    //Write the drawn data back to the render engine bitmap
+    //将绘制完成的数据，回写到渲染引擎位图
     rcUpdate.Offset(rc.left, rc.top);
     bRet = pRender->WritePixels(pBitmapBits, rc.Width() * rc.Height() * sizeof(uint32_t), rc, rcUpdate);
     ASSERT(bRet);
@@ -2719,13 +2981,14 @@ void RichEdit::PaintChild(IRender* pRender, const UiRect& rcPaint)
     ScrollBar* pHScrollBar = GetHScrollBar();
     if (m_items.size() > 0) {
         UiRect rc = GetRectWithoutPadding();
-        if ((pVScrollBar != nullptr) && pVScrollBar->IsValid()) {
-            rc.right -= pVScrollBar->GetFixedWidth().GetInt32();
+        if (!!GetScrollBarFloat()) {
+            if ((pVScrollBar != nullptr) && pVScrollBar->IsValid()) {
+                rc.right -= pVScrollBar->GetFixedWidth().GetInt32();
+            }
+            if ((pHScrollBar != nullptr) && pHScrollBar->IsValid()) {
+                rc.bottom -= pHScrollBar->GetFixedHeight().GetInt32();
+            }
         }
-        if ((pHScrollBar != nullptr) && pHScrollBar->IsValid()) {
-            rc.bottom -= pHScrollBar->GetFixedHeight().GetInt32();
-        }
-
         if (!UiRect::Intersect(rcTemp, rcPaint, rc)) {
             for (auto it = m_items.begin(); it != m_items.end(); ++it) {
                 auto pControl = *it;
@@ -2792,9 +3055,9 @@ void RichEdit::PaintBorder(IRender* pRender)
     if (!IsFocused() || IsReadOnly() || !IsEnabled()) {
         return;
     }
-    //Draw the bottom border line
-    std::string borderColor = GetFocusBottomBorderColor();
-    int32_t borderSize = GetFocusBottomBorderSize();
+    //绘制下边线
+    std::string borderColor = GetFocusedBottomBorderColor();
+    int32_t borderSize = GetFocusedBottomBorderSize();
     if ((borderSize > 0) && !borderColor.empty()) {
         UiColor dwBorderColor = GetUiColor(borderColor);
         UiRect rcBorder = GetRect();
@@ -2832,13 +3095,13 @@ void RichEdit::GetCaretSize(int32_t& xWidth, int32_t& yHeight) const
 void RichEdit::ShowCaret(bool fShow)
 {
     if (fShow) {
-        m_bIsCaretVisiable = true;
+        m_bIsCaretVisible = true;
         m_drawCaretFlag.Cancel();
-        std::function<void()> closure = UiBind(&RichEdit::ChangeCaretVisiable, this);
+        std::function<void()> closure = UiBind(&RichEdit::ChangeCaretVisible, this);
         GlobalManager::Instance().Timer().AddTimer(m_drawCaretFlag.GetWeakFlag(), closure, 500);
     }
     else {
-        m_bIsCaretVisiable = false;
+        m_bIsCaretVisible = false;
         m_drawCaretFlag.Cancel();
     }
 
@@ -2874,14 +3137,15 @@ void RichEdit::GetCaretPos(int32_t& xPos, int32_t& yPos) const
     yPos = m_iCaretPosY;
 }
 
-void RichEdit::ChangeCaretVisiable()
+void RichEdit::ChangeCaretVisible()
 {
-    m_bIsCaretVisiable = !m_bIsCaretVisiable;
+    m_bIsCaretVisible = !m_bIsCaretVisible;
     Invalidate();
 }
 
 void RichEdit::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
 {
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return;
     }
@@ -2889,13 +3153,26 @@ void RichEdit::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
         return;
     }
 
-    if (m_bIsCaretVisiable && !m_bIsComposition) {
-        UiRect rect(m_iCaretPosX, m_iCaretPosY, m_iCaretPosX, m_iCaretPosY + m_iCaretHeight);
-        UiColor dwClrColor(0xff000000);
+    if (m_bIsCaretVisible && !m_bIsComposition) {
+        UiColor dwClrColor;
         if (!m_sCaretColor.empty()) {
             dwClrColor = this->GetUiColor(m_sCaretColor.c_str());
         }
-        pRender->DrawLine(UiPointF(rect.left, rect.top), UiPointF(rect.right, rect.bottom), dwClrColor, (float)m_iCaretWidth);
+        if (dwClrColor.IsEmpty()) {
+            //默认光标颜色
+            if ((GetWindow() != nullptr) && GetWindow()->IsColorThemeDarkMode()) {
+                //深色主题
+                dwClrColor = UiColor(UiColors::White);
+            }
+            else {
+                //浅色主题
+                dwClrColor = UiColor(UiColors::Black);
+            }
+        }
+        //插入点坐标为光标矩形的左边界；画笔以线宽中心对齐，因此绘制点取插入点加半个线宽，
+        //使光标占据[m_iCaretPosX, m_iCaretPosX + m_iCaretWidth)区间（与RichEdit2实现一致）
+        const float fCaretCenterX = (float)m_iCaretPosX + (float)m_iCaretWidth / 2.0f;
+        pRender->DrawLine(UiPointF(fCaretCenterX, (float)m_iCaretPosY), UiPointF(fCaretCenterX, (float)(m_iCaretPosY + m_iCaretHeight)), dwClrColor, (float)m_iCaretWidth);
     }
 }
 
@@ -2911,7 +3188,7 @@ std::string RichEdit::GetPromptText() const
 {
     std::string strText = m_sPromptText.c_str();
     if (strText.empty() && !m_sPromptTextId.empty()) {
-        strText = GlobalManager::Instance().Lang().GetStringViaID(m_sPromptTextId.c_str());
+        strText = GlobalManager::Instance().Lang().GetStringByID(m_sPromptTextId.c_str());
     }
 
     return strText;
@@ -2953,7 +3230,11 @@ void RichEdit::SetUTF8PromptTextId(const std::string& strTextId)
 
 void RichEdit::PaintPromptText(IRender* pRender)
 {
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
+        return;
+    }
+    if (!m_bAllowPrompt) {
         return;
     }
     if (GetTextLength() != 0) {
@@ -2972,9 +3253,22 @@ void RichEdit::PaintPromptText(IRender* pRender)
     UiRect rc;
     m_pRichHost->GetControlRect(&rc);
 
+    //提示文字与正常文本使用相同的对齐方式（GetControlRect已去除文本内边距）
+    uint32_t uTextStyle = TEXT_NOCLIP;
+    HorAlignType hAlignType = m_pRichHost->GetTextHAlignType();
+    if (hAlignType == HorAlignType::kAlignCenter) {
+        uTextStyle |= TEXT_HCENTER;
+    }
+    else if (hAlignType == HorAlignType::kAlignRight) {
+        uTextStyle |= TEXT_RIGHT;
+    }
+    else {
+        uTextStyle |= TEXT_LEFT;
+    }
+
     DrawStringParam drawParam;
     drawParam.pFont = GetIFontById(m_sFontId.c_str());
-    drawParam.uFormat = TEXT_NOCLIP;
+    drawParam.uFormat = uTextStyle;
     drawParam.textRect = rc;
     drawParam.dwTextColor = GetUiColor(m_sPromptColor.c_str());
 
@@ -2992,7 +3286,7 @@ std::string RichEdit::GetFocusedImage()
 void RichEdit::SetFocusedImage( const std::string& strImage )
 {
     if (m_pFocusedImage == nullptr) {
-        m_pFocusedImage = std::make_unique<Image>();
+        m_pFocusedImage = new Image;
     }
     m_pFocusedImage->SetImageString(strImage, Dpi());
     Invalidate();
@@ -3006,8 +3300,8 @@ void RichEdit::PaintStateImages(IRender* pRender)
 
     if (IsFocused()) {
         if (m_pFocusedImage != nullptr) {
-            PaintImage(pRender, m_pFocusedImage.get());
-        }
+            PaintImage(pRender, m_pFocusedImage);
+        }        
         PaintPromptText(pRender);
     }
     else {
@@ -3052,9 +3346,9 @@ void RichEdit::DoSetRowSpacingMul(float fRowSpacingMul)
     PARAFORMAT2 pf2;
     GetParaFormat(pf2);
     pf2.cbSize = sizeof(PARAFORMAT2);
-    pf2.dwMask = PFM_LINESPACING;            // This mask must be set to enable line spacing
-    pf2.bLineSpacingRule = 5;                // Multiple line spacing mode
-    pf2.dyLineSpacing = (LONG)(fRowSpacingMul * 20); // fRowSpacingMul times line spacing (fRowSpacingMul * 20)
+    pf2.dwMask = PFM_LINESPACING;            // 必须设置此掩码以启用行间距
+    pf2.bLineSpacingRule = 5;                // 多倍行距模式
+    pf2.dyLineSpacing = (LONG)(fRowSpacingMul * 20); // fRowSpacingMul 倍行距（fRowSpacingMul * 20）
     SetParaFormat(pf2);
 }
 
@@ -3157,13 +3451,21 @@ void RichEdit::SetEnableDefaultContextMenu(bool bEnable)
                 if (args.eventType == ui::kEventContextMenu) {
                     ui::UiPoint pt = args.ptMouse;
                     if ((pt.x != -1) && (pt.y != -1)) {
-                        //Context menu generated by a right mouse button click                        
-                        ShowPopupMenu(pt);
+                        //鼠标右键点击产生的上下文菜单：光标移动到点击位置
+                        ShowPopupMenu(pt, true);
                     }
                     else {
-                        //Press Shift + F10, the context menu is generated by the system
-                        pt = { 100, 100 };
-                        ShowPopupMenu(pt);
+                        //按Shift + F10，由系统产生上下文菜单：保持光标位置不变，菜单在光标位置弹出
+                        int32_t nSelStart = 0;
+                        int32_t nSelEnd = 0;
+                        GetSel(nSelStart, nSelEnd);
+                        //光标不在可视范围内时，先滚动到可视区域内，保证菜单弹出位置正确
+                        ScrollCaret();
+                        //系统控件的字符坐标是布局坐标，需要扣减外层滚动容器的偏移，转换为窗口客户区坐标
+                        UiPoint caretPt = PosFromChar(nSelEnd);
+                        const UiPoint scrollOffset = GetScrollOffsetInScrollBox();
+                        caretPt.Offset(-scrollOffset.x, -scrollOffset.y);
+                        ShowPopupMenu(caretPt, false);
                     }
                 }
                 return true;
@@ -3180,41 +3482,45 @@ bool RichEdit::IsEnableDefaultContextMenu() const
     return m_bEnableDefaultContextMenu;
 }
 
-void RichEdit::ShowPopupMenu(const ui::UiPoint& point)
+void RichEdit::ShowPopupMenu(const ui::UiPoint& point, bool bUpdateCaretPos)
 {
     RichEdit* pRichEdit = this;
     if ((pRichEdit == nullptr) || !pRichEdit->IsEnabled() || pRichEdit->IsPasswordMode()) {
         return;
     }
 
-    //If no text is selected, move the caret to the current click position
+    //如果没有选中文本，则将光标切换到当前点击的位置（键盘快捷键产生的菜单不改变光标位置）
     int32_t nStartChar = 0; 
     int32_t nEndChar = 0;
     pRichEdit->GetSel(nStartChar, nEndChar);
-    if (nStartChar == nEndChar) {
-        int32_t pos = pRichEdit->m_richCtrl.CharFromPos(POINT{ point.x, point.y });
-        if (pos > 0) {
+    if (bUpdateCaretPos && (nStartChar == nEndChar)) {
+        //point是窗口客户区坐标，需要加上外层滚动容器的偏移，转换为系统控件的布局坐标
+        UiPoint ptLayout = point;
+        const UiPoint scrollOffset = GetScrollOffsetInScrollBox();
+        ptLayout.Offset(scrollOffset.x, scrollOffset.y);
+        int32_t pos = pRichEdit->m_richCtrl.CharFromPos(POINT{ ptLayout.x, ptLayout.y });
+        if (pos >= 0) {
             pRichEdit->SetSel(pos, pos);
             pRichEdit->GetSel(nStartChar, nEndChar);
         }
     }
     
-    std::string skinFolder = "public/menu/";
-    Menu* menu = new Menu(GetWindow());//The parent window must be set, otherwise the program status bar becomes inactive when the menu pops up
+    std::string skinFolder = std::string(DUI_PUBLIC_RES_DIR) + "/menu/";
+    Menu* menu = new Menu(GetWindow());//需要设置父窗口，否在菜单弹出的时候，程序状态栏编程非激活状态
     menu->SetSkinFolder(skinFolder);
     std::string xml("rich_edit_menu.xml");
 
-    //While the menu is displayed, do not hide the currently selected text
+    //菜单显示过程中，不隐藏当前选择的文本
     m_bContextMenuShown = true;
     if ((m_pRichHost != nullptr) && m_pRichHost->IsHideSelection()) {
         m_pRichHost->SetHideSelection(false);
     }
-    //Menu close event
+    //菜单关闭事件
     std::weak_ptr<WeakFlag> richEditFlag = GetWeakFlag();
     menu->AttachWindowCloseMsg([this, richEditFlag](const ui::EventArgs&) {
         if (!richEditFlag.expired()) {
             m_bContextMenuShown = false;
-            //Restore the HideSelection property
+            //恢复HideSelection属性
             if((m_pRichHost != nullptr) && (m_pRichHost->IsHideSelection() != m_bHideSelection) && !IsFocused()) {
                 m_pRichHost->SetHideSelection(m_bHideSelection);
             }
@@ -3222,13 +3528,13 @@ void RichEdit::ShowPopupMenu(const ui::UiPoint& point)
         return true;
         });
 
-    //The coordinates of the menu popup position should be screen coordinates
+    //菜单弹出位置的坐标应为屏幕坐标
     UiPoint pt = point;
     ClientToScreen(pt);
     menu->ShowMenu(xml, pt);
 
     ui::MenuItem* menu_item = nullptr;
-    //Update the command state and add menu command responses
+    //更新命令状态，并添加菜单命令响应
     bool hasSelText = nEndChar > nStartChar ? true : false;
     menu_item = dynamic_cast<ui::MenuItem*>(menu->FindControl("edit_menu_copy"));
     if (menu_item != nullptr) {
@@ -3320,12 +3626,12 @@ void RichEdit::ShowPopupMenu(const ui::UiPoint& point)
 void RichEdit::OnTextChanged()
 {
     if (IsNumberOnly() && ((GetMinNumber() != INT64_MIN) || (GetMaxNumber() != INT64_MAX))) {
-        //Number-only mode, check whether the number corresponding to the text is within range
+        //数字模式，检查文本对应的数字是否在范围内
         std::string text = GetText();
         if (!text.empty()) {
             int64_t n = StringUtil::StringToInt64(text);
             if (n < GetMinNumber()) {
-                //Exceeds the minimum number, correct it
+                //超过最小数字，进行修正
                 int64_t newValue = GetMinNumber();
                 SetTextNoEvent(StringUtil::Int64ToString(newValue));
                 if (!m_bDisableTextChangeEvent) {
@@ -3334,7 +3640,7 @@ void RichEdit::OnTextChanged()
                 return;
             }
             else if (n > GetMaxNumber()) {
-                //Exceeds the maximum number, correct it
+                //超过最大数字，进行修正
                 int64_t newValue = GetMaxNumber();
                 SetTextNoEvent(StringUtil::Int64ToString(newValue));
                 if (!m_bDisableTextChangeEvent) {
@@ -3372,9 +3678,14 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
             AddItem(m_pSpinBox);
 
             pUpButton = new Button(GetWindow());
+            //Spin按钮不参与TAB键切换焦点，也不获取焦点（点击时不打断编辑框输入）
+            pUpButton->SetTabStop(false);
+            pUpButton->SetNoFocus();
             m_pSpinBox->AddItem(pUpButton);
 
             pDownButton = new Button(GetWindow());
+            pDownButton->SetTabStop(false);
+            pDownButton->SetNoFocus();
             m_pSpinBox->AddItem(pDownButton);
         }
         else {
@@ -3382,6 +3693,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
             pDownButton = dynamic_cast<Button*>(m_pSpinBox->GetItemAt(1));            
         }
 
+        ASSERT((pUpButton != nullptr) && (pDownButton != nullptr));
         if ((pUpButton == nullptr) || (pDownButton == nullptr)) {
             RemoveItem(m_pSpinBox);
             m_pSpinBox = nullptr;
@@ -3391,7 +3703,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
         pUpButton->SetClass(spinBtnUpClass);
         pDownButton->SetClass(spinBtnDownClass);
         
-        //Attach event handlers
+        //挂载事件处理
         pUpButton->DetachEvent(kEventClick);
         pUpButton->AttachClick([this](const EventArgs& /*args*/){
             AdjustTextNumber(GetSpinStep());
@@ -3455,6 +3767,7 @@ bool RichEdit::SetEnableSpin(bool bEnable, const std::string& spinClass, int64_t
 {
     bool bRet = false;
     if (bEnable) {
+        ASSERT(!spinClass.empty());
         if (spinClass.empty()) {
             return false;
         }
@@ -3514,11 +3827,11 @@ void RichEdit::AdjustTextNumber(int32_t nDelta)
         int64_t nNewValue = nOldValue + nDelta;
         if (((GetMinNumber() != INT64_MIN) || (GetMaxNumber() != INT64_MAX))) {
             if (nNewValue > GetMaxNumber()) {
-                //Exceeds the maximum number, correct it
+                //超过最大数字，进行修正
                 nNewValue = GetMaxNumber();
             }
             else if (nNewValue < GetMinNumber()) {
-                //Less than the minimum number, correct it
+                //小于最小数字，进行修正
                 nNewValue = GetMinNumber();
             }
         }
@@ -3531,7 +3844,7 @@ void RichEdit::AdjustTextNumber(int32_t nDelta)
 void RichEdit::StartAutoAdjustTextNumberTimer(int32_t nDelta)
 {
     if (nDelta != 0) {
-        //Start the timer
+        //启动定时器
         m_flagAdjustTextNumber.Cancel();
         std::function<void()> closure = UiBind(&RichEdit::StartAutoAdjustTextNumber, this, nDelta);
         GlobalManager::Instance().Timer().AddTimer(m_flagAdjustTextNumber.GetWeakFlag(), closure, 1000, 1);
@@ -3541,7 +3854,7 @@ void RichEdit::StartAutoAdjustTextNumberTimer(int32_t nDelta)
 void RichEdit::StartAutoAdjustTextNumber(int32_t nDelta)
 {
     if (nDelta != 0) {
-        //Start the timer
+        //启动定时器
         m_flagAdjustTextNumber.Cancel();
         std::function<void()> closure = UiBind(&RichEdit::AdjustTextNumber, this, nDelta);
         GlobalManager::Instance().Timer().AddTimer(m_flagAdjustTextNumber.GetWeakFlag(), closure, 120);
@@ -3566,9 +3879,20 @@ int32_t RichEdit::GetSpinStep() const
     return m_nSpinStep;
 }
 
+void RichEdit::SetReplaceNewline(bool bReplaceNewline)
+{
+    m_bReplaceNewline = bReplaceNewline;
+}
+
+bool RichEdit::IsReplaceNewline() const
+{
+    return m_bReplaceNewline;
+}
+
 void RichEdit::SetClearBtnClass(const std::string& btnClass)
 {
     if (!btnClass.empty()) {
+        ASSERT(m_pClearButton == nullptr);
         if (m_pClearButton != nullptr) {
             return;
         }
@@ -3579,7 +3903,7 @@ void RichEdit::SetClearBtnClass(const std::string& btnClass)
         AddItem(pClearButton);
         m_pClearButton = pClearButton;
 
-        //Handle the button click event
+        //响应按钮点击事件
         pClearButton->AttachClick([this](const EventArgs& /*args*/) {
             SetText("");
             return true;
@@ -3587,9 +3911,23 @@ void RichEdit::SetClearBtnClass(const std::string& btnClass)
     }
 }
 
+void RichEdit::SetClearButtonEnabled(bool bEnabled)
+{
+    m_bClearButtonEnabled = bEnabled;
+    if (m_pClearButton != nullptr) {
+        if (!bEnabled) {
+            m_pClearButton->SetFadeVisible(false);
+        }
+        else if (IsFocused() && !IsReadOnly()) {
+            m_pClearButton->SetFadeVisible(true);
+        }
+    }
+}
+
 void RichEdit::SetShowPasswordBtnClass(const std::string& btnClass)
 {
     if (!btnClass.empty()) {
+        ASSERT(m_pShowPasswordButton == nullptr);
         if (m_pShowPasswordButton != nullptr) {
             return;
         }
@@ -3600,7 +3938,7 @@ void RichEdit::SetShowPasswordBtnClass(const std::string& btnClass)
         AddItem(pButton);
         m_pShowPasswordButton = pButton;
 
-        //Handle the button click event
+        //响应按钮点击事件
         pButton->AttachClick([this](const EventArgs& /*args*/) {
             SetShowPassword(false);
             return true;
@@ -3697,7 +4035,7 @@ void RichEdit::SetTextColorInternal(const UiColor& textColor)
         cf.cbSize = sizeof(CHARFORMAT2W);
         m_richCtrl.GetDefaultCharFormat(cf);
         cf.dwMask = CFM_COLOR;
-        cf.crTextColor = textColor.ToCOLORREF();
+        cf.crTextColor = textColor.ToCOLORREF((GetWindow() != nullptr) && GetWindow()->IsColorThemeDarkMode());
         cf.dwEffects &= ~CFE_AUTOCOLOR;
         BOOL bRet = m_richCtrl.SetDefaultCharFormat(cf);
         ASSERT_UNUSED_VARIABLE(bRet);
@@ -3768,7 +4106,7 @@ bool RichEdit::FindRichText(const FindTextParam& findParam, TextCharRange& chrgT
     ft.lpstrText = findText.c_str();
     LONG nIndex = FindRichText(dwFlags, ft);
     if (nIndex != -1) {
-        //Content was found, select the found content
+        //查找到了内容，选择所查到的内容
         chrgText.cpMin = ft.chrgText.cpMin;
         chrgText.cpMax = ft.chrgText.cpMax;
         return true;
@@ -3778,7 +4116,7 @@ bool RichEdit::FindRichText(const FindTextParam& findParam, TextCharRange& chrgT
 
 void RichEdit::SetHideSelection(bool fHideSelection)
 {
-    m_bHideSelection = fHideSelection;//Record the state
+    m_bHideSelection = fHideSelection;//记录状态
     if (m_pRichHost != nullptr) {
         m_pRichHost->SetHideSelection(fHideSelection);
     }
@@ -3793,7 +4131,7 @@ bool RichEdit::IsHideSelection() const
     return bRet;
 }
 
-void RichEdit::SetFocusBottomBorderSize(int32_t nBottomBorderSize)
+void RichEdit::SetFocusedBottomBorderSize(int32_t nBottomBorderSize)
 {
     ASSERT(nBottomBorderSize > 0);
     if (nBottomBorderSize < 0) {
@@ -3802,17 +4140,17 @@ void RichEdit::SetFocusBottomBorderSize(int32_t nBottomBorderSize)
     m_nFocusBottomBorderSize = ui::TruncateToUInt8(nBottomBorderSize);
 }
 
-int32_t RichEdit::GetFocusBottomBorderSize() const
+int32_t RichEdit::GetFocusedBottomBorderSize() const
 {
     return (int32_t)(uint32_t)m_nFocusBottomBorderSize;
 }
 
-void RichEdit::SetFocusBottomBorderColor(const std::string& bottomBorderColor)
+void RichEdit::SetFocusedBottomBorderColor(const std::string& bottomBorderColor)
 {
     m_sFocusBottomBorderColor = bottomBorderColor;
 }
 
-std::string RichEdit::GetFocusBottomBorderColor() const
+std::string RichEdit::GetFocusedBottomBorderColor() const
 {
     return m_sFocusBottomBorderColor.c_str();
 }
@@ -3820,14 +4158,18 @@ std::string RichEdit::GetFocusBottomBorderColor() const
 void RichEdit::SetEnableDragDrop(bool bEnable)
 {
     BaseClass::SetEnableDragDrop(bEnable);
+    ASSERT(m_pRichHost != nullptr);
     if (m_pRichHost == nullptr) {
         return;
     }
     if (bEnable) {
-        m_pControlDropTarget = std::make_unique<RichEditDropTarget>(this, m_pRichHost->GetTextServices());
+        m_pControlDropTarget = new RichEditDropTarget(this, m_pRichHost->GetTextServices());
     }
     else {
-        m_pControlDropTarget.reset();
+        if (m_pControlDropTarget != nullptr) {
+            delete m_pControlDropTarget;
+            m_pControlDropTarget = nullptr;
+        }
     }
 }
 
@@ -3839,13 +4181,13 @@ bool RichEdit::IsEnableDragDrop() const
 ControlDropTarget_Windows* RichEdit::GetControlDropTarget()
 {
     if (IsReadOnly() || IsPasswordMode() || !IsEnabled()) {
-        //Read-only mode, password mode, and disabled mode: disable the drag-and-drop feature
+        //只读模式、密码模式、不可用模式，关闭拖放功能
         return nullptr;
     }
-    return m_pControlDropTarget.get();
+    return m_pControlDropTarget;
 }
 
-ControlDropTarget_Wayland* RichEdit::GetControlDropTarget_Wayland()
+ControlDropTarget_SDL* RichEdit::GetControlDropTarget_SDL()
 {
     return nullptr;
 }
@@ -3873,7 +4215,7 @@ void RichEdit::AddColorText(const std::string& str, const std::string& color)
     cf.cbSize = sizeof(CHARFORMAT2W);
     cf.dwMask = CFM_COLOR;
     cf.dwEffects = 0;
-    cf.crTextColor = dwColor.ToCOLORREF();
+    cf.crTextColor = dwColor.ToCOLORREF((GetWindow() != nullptr) && GetWindow()->IsColorThemeDarkMode());
 
     ReplaceSel(str, FALSE);
     int len = GetTextLength();
@@ -3892,28 +4234,30 @@ void RichEdit::AddLinkColorTextEx(const std::string& str, const std::string& col
         return;
     }
 
-    std::string link = StringConvert::TToMBCS(linkInfo);
-    std::string text = StringConvert::TToMBCS(str);
-    std::string font_face;
+    //注意：EM_SETTEXTEX的文本缓冲区固定按UTF16解析，且其中可能包含非ASCII字符（链接文本），
+    //因此RTF文本必须用宽字符构建后传递；不能构建Ansi字符串再强制转换为LPCTSTR，
+    //否则非Unicode编译时会出现乱码（Unicode编译时更是把char缓冲区当作UTF16使用，属于未定义行为）
+    std::wstring link = StringConvert::TToWString(linkInfo);
+    std::wstring text = StringConvert::TToWString(str);
 
     CHARFORMAT2W cf;
     GetCharFormat(strFontId, cf);
-    font_face = StringConvert::UnicodeToMBCS(cf.szFaceName);
-    UiColor dwTextColor = GlobalManager::Instance().Color().GetColor(color);
-    static std::string font_format = "{\\fonttbl{\\f0\\fnil\\fcharset%d %s;}}";
-    static std::string color_format = "{\\colortbl ;\\red%d\\green%d\\blue%d;}";
-    static std::string link_format = "{\\rtf1%s%s\\f0\\fs%d{\\field{\\*\\fldinst{HYPERLINK \"%s\"}}{\\fldrslt{\\cf1 %s}}}}";
-    char sfont[255] = { 0 };
-    sprintf_s(sfont, font_format.c_str(), cf.bCharSet, font_face.c_str());
-    char scolor[255] = { 0 };
-    sprintf_s(scolor, color_format.c_str(), dwTextColor.GetR(), dwTextColor.GetG(), dwTextColor.GetB());
-    char slinke[1024] = { 0 };
-    sprintf_s(slinke, link_format.c_str(), sfont, scolor, ((int)(cf.yHeight * 1.5)) / 2 * 2, link.c_str(), text.c_str());
+    std::wstring font_face = cf.szFaceName;
+    UiColor dwTextColor = GetUiColor(color);
+    static const wchar_t* font_format = L"{\\fonttbl{\\f0\\fnil\\fcharset%d %s;}}";
+    static const wchar_t* color_format = L"{\\colortbl ;\\red%d\\green%d\\blue%d;}";
+    static const wchar_t* link_format = L"{\\rtf1%s%s\\f0\\fs%d{\\field{\\*\\fldinst{HYPERLINK \"%s\"}}{\\fldrslt{\\cf1 %s}}}}";
+    wchar_t sfont[255] = { 0 };
+    _snwprintf_s(sfont, _countof(sfont), _TRUNCATE, font_format, cf.bCharSet, font_face.c_str());
+    wchar_t scolor[255] = { 0 };
+    _snwprintf_s(scolor, _countof(scolor), _TRUNCATE, color_format, dwTextColor.GetR(), dwTextColor.GetG(), dwTextColor.GetB());
+    wchar_t slinke[1024] = { 0 };
+    _snwprintf_s(slinke, _countof(slinke), _TRUNCATE, link_format, sfont, scolor, ((int)(cf.yHeight * 1.5)) / 2 * 2, link.c_str(), text.c_str());
 
-    SETTEXTEX st;
-    st.codepage = ((UINT32)~((UINT32)0));
+    SETTEXTEX st = { 0 };
+    st.codepage = 1200; //CP_UNICODE：文本缓冲区是UTF16编码的Unicode字符串
     st.flags = ST_SELECTION | ST_KEEPUNDO;
-    m_richCtrl.TxSendMessage(EM_SETTEXTEX, (WPARAM)&st, (LPARAM)(LPCTSTR)slinke);
+    m_richCtrl.TxSendMessage(EM_SETTEXTEX, (WPARAM)&st, (LPARAM)slinke);
     return;
 }
 
@@ -3938,7 +4282,7 @@ void RichEdit::SetRichText(bool bRichText)
         textMode |= TM_PLAINTEXT;
     }
 
-    //When switching text modes, the RichEdit text content must be empty
+    //切换文本模式的时候，RichEdit的文本内容必须为空
     std::string text = GetText();
     if (!text.empty()) {
         SetTextNoEvent("");
@@ -3956,7 +4300,7 @@ void RichEdit::SetRichText(bool bRichText)
 #endif
 
     if (IsRichText() && std::fabs(GetRowSpacingMul() - 1.0f) > 0.0001f) {
-        //Initialize the line spacing
+        //初始化行间距
         DoSetRowSpacingMul(GetRowSpacingMul());
     }
 }
@@ -4003,7 +4347,7 @@ bool RichEdit::SetZoomOff()
 void RichEdit::SetZoomPercent(uint32_t nZoomPercent)
 {
     bool bZoomIn = nZoomPercent > GetZoomPercent();
-    //The maximum value of the zoom percentage
+    //缩放百分比的最大值
     const uint32_t MAX_ZOOM_PERCENT = 800;
     if (nZoomPercent > MAX_ZOOM_PERCENT) {
         nZoomPercent = MAX_ZOOM_PERCENT;
@@ -4020,7 +4364,7 @@ void RichEdit::SetZoomPercent(uint32_t nZoomPercent)
                 }
             }
         }
-        //When an exact match is not possible, estimate a value
+        //无法精准匹配的时候，估算一个值
         int32_t nDen = 63;
         int32_t nNum = (int32_t)(bZoomIn ? ui::CEILF(nZoomPercent * nDen / 100.0f) : (nZoomPercent * nDen / 100.0f));
         while (nNum > 63) {
@@ -4095,13 +4439,21 @@ void RichEdit::ScrollCaret()
 
 int32_t RichEdit::InsertText(int32_t nInsertAfterChar, const std::string& text, bool bCanUndo)
 {
+#ifdef DUI_UNICODE
+    return m_richCtrl.InsertText(nInsertAfterChar, text.c_str(), bCanUndo);
+#else
     return m_richCtrl.InsertText(nInsertAfterChar, StringConvert::TToWString(text).c_str(), bCanUndo);
+#endif
 }
 
 int32_t RichEdit::AppendText(const std::string& text, bool bCanUndo, bool bScrollBottom)
 {
     int32_t nRet = -1;
+#ifdef DUI_UNICODE
+    nRet = m_richCtrl.AppendText(text.c_str(), bCanUndo);
+#else
     nRet = m_richCtrl.AppendText(StringConvert::TToWString(text).c_str(), bCanUndo);
+#endif
     if (bScrollBottom) {
         int64_t nScrollRangeY = GetScrollRange().cy;
         if (nScrollRangeY > 0) {
@@ -4120,7 +4472,7 @@ bool RichEdit::SetDefaultCharFormat(CHARFORMAT2W& cf)
 {
     if (m_richCtrl.SetDefaultCharFormat(cf)) {
         if (cf.dwMask & CFM_COLOR) {
-            //Synchronize the text color
+            //同步文本颜色
             UiColor textColor;
             textColor.SetFromCOLORREF(cf.crTextColor);
             m_sTextColor = ui::StringUtil::Printf("#%02X%02X%02X%02X", textColor.GetA(), textColor.GetR(), textColor.GetG(), textColor.GetB());

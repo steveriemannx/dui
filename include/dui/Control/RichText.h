@@ -5,9 +5,11 @@
 #include "dui/Box/HBox.h"
 #include "dui/Box/VBox.h"
 
+#include <utility>
+
 namespace ui 
 {
-/** Formatted text (HTML-like format)
+/** 格式化文本（类HTML格式）
 */
 template<typename T = Control>
 class RichTextT: public T
@@ -19,176 +21,297 @@ public:
     RichTextT& operator=(const RichTextT& r) = delete;
     virtual ~RichTextT() override;
 
-    /// Override parent class methods to provide personalized features, please refer to the parent class declaration
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void PaintText(IRender* pRender) override;
 
-    /** Set the window to which the container belongs
-     * @param [in] pWindow Window pointer
+    /** 设置容器所属窗口
+     * @param [in] pWindow 窗口指针
      */
     virtual void SetWindow(Window* pWindow) override;
 
-    /** DPI changed, update control size and layout
-    * @param [in] nOldDpiScale Old DPI scaling percentage
-    * @param [in] nNewDpiScale New DPI scaling percentage, consistent with the value of Dpi().GetScale()
+    /** DPI发生变化，更新控件大小和布局
+    * @param [in] nOldDpiScale 旧的DPI缩放百分比
+    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** Language changed, refresh the content related to UI text display
+    /** 语言发生变化，刷新界面文字显示相关的内容
+    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
     */
-    virtual void OnLanguageChanged() override;
+    virtual void OnLanguageChanged(bool bRedraw) override;
 
-    /** Calculate the size of the text area (width and height)
-     *  @param [in] szAvailable Available size, not including inner padding, not including outer margin
-     *  @return Estimated text size of the control, including inner padding (Box), not including outer margin
+    /** 主题发生变化，刷新界面颜色相关的内容
+    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    */
+    virtual void OnThemeChanged(bool bRedraw) override;
+
+    /** 计算文本区域大小（宽和高）
+     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
+     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
      */
     virtual UiSize EstimateText(UiSize szAvailable) override;
 
 public:
-    /** Get text inner padding
+    /** 获取文字内边距
      */
     UiPadding GetTextPadding() const;
 
-    /** Set text inner padding information, DPI adaptive operation will be performed inside the function
-     * @param [in] padding The four edge values of the rectangle represent the four corresponding inner padding values
-     * @param [in] bNeedDpiScale Compatible with DPI scaling, defaults to true
+    /** 设置文字内边距信息, 函数内部会进行DPI自适应操作
+     * @param [in] padding 矩形的四个边值分别代表对应的四个内边距值
+     * @param [in] bNeedDpiScale 兼容 DPI 缩放，默认为 true
      */
     void SetTextPadding(const UiPadding& padding, bool bNeedDpiScale = true);
 
-    /** Get the current font ID
-     * @return Returns the font ID, this ID is identified in global.xml
+    /** 获取当前字体ID
+     * @return 返回字体ID，该编号在 global.xml 中标识
      */
     std::string GetFontId() const;
 
-    /** Set the current font ID
-     * @param [in] strFontId The font ID to set, this ID can exist in global.xml
+    /** 设置当前字体ID
+     * @param [in] strFontId 要设置的字体ID，该ID可在 global.xml 中存在
      */
     void SetFontId(const std::string& strFontId);
 
-    /** Get the default text color
+    /** 获取默认文本颜色
      */
     std::string GetTextColor() const;
 
-    /** Set the default text color
+    /** 设置默认文本颜色
      */
     void SetTextColor(const std::string& sTextColor);
 
-    /** Get the row spacing multiplier
+    /** 获取行间距倍数
     */
     float GetRowSpacingMul() const;
 
-    /** Row spacing multiplier: multiple ratio of the font size (default is usually 1.0, i.e. 100% of the font size), used to adjust row spacing proportionally
+    /** 行间距倍数: 字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距
     */
     void SetRowSpacingMul(float fRowSpacingMul);
 
-    /** Get the row spacing addition
+    /** 获取行间距附加量
     */
     float GetRowSpacingAdd() const;
 
-    /** Row spacing addition: a fixed additional pixel value (default is usually 0), used to add a fixed offset (pixels) on top of the proportional adjustment
+    /** 行间距附加量: 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移（像素）
     */
     void SetRowSpacingAdd(float fRowSpacingAdd);
 
-    /** Get how text overflowing the rectangle area is displayed
-     * @return When it returns true and in multi-line mode the content is displayed wrapped, false means truncated display
+    /** 获取超出矩形区域的文本显示方式
+     * @return 返回 true 时并且在多行模式下内容被换行显示，false 则表示截断显示
      */
     bool IsWordWrap() const;
 
-    /** Set how text overflowing the rectangle area is displayed
-     * @param[in] bWordWrap When it is true and in multi-line mode the content is displayed wrapped, false means truncated display
+    /** 设置超出矩形区域的文本显示方式
+     * @param[in] bWordWrap 为 true 时并且在多行模式下内容被换行显示，false 则表示截断显示
      */
     void SetWordWrap(bool bWordWrap);
 
-    /** Set text horizontal alignment
+    /** 设置文本水平对齐方式
     */
     void SetTextHAlignType(HorAlignType alignType);
 
-    /** Get text horizontal alignment
+    /** 获取文本水平对齐方式
     */
     HorAlignType GetHAlignType() const;
 
-    /** Set text vertical alignment
+    /** 设置文本垂直对齐方式
     */
     void SetTextVAlignType(VerAlignType alignType);
 
-    /** Get text vertical alignment
+    /** 设置水平方向是否两端对齐（justify）
+    */
+    void SetTextHAlignJustify(bool bJustify);
+
+    /** 设置两个相邻字符之间的间隔（像素，已经完成DPI缩放）
+    */
+    void SetLetterSpacing(float fLetterSpacing);
+
+    /** 设置文本超出可视区域时，是否在结尾显示省略号
+    */
+    void SetTextOverflowEllipsis(bool bEllipsis);
+
+    /** 获取文本垂直对齐方式
     */
     VerAlignType GetVAlignType() const;
 
 public:
-    /** Set formatted text
-    * @param [in] richText Text content with formatting
-    * @param [in] bRedraw true triggers a redraw, false does not trigger a redraw
+    /** 设置格式的文本
+    * @param [in] richText 带有格式的文本内容
+    * @param [in] bRedraw true表示触发重绘，false表示不触发重绘
     */
     bool SetText(const std::string& richText, bool bRedraw = true);
 
-    /** Set the formatted text ID
-    * @param [in] richTextId The ID of the formatted text content
-    * @param [in] bRedraw true triggers a redraw, false does not trigger a redraw
+    /** 设置格式的文本ID
+    * @param [in] richTextId 带有格式的文本内容ID
+    * @param [in] bRedraw true表示触发重绘，false表示不触发重绘
     */
     bool SetTextId(const std::string& richTextId, bool bRedraw = true);
 
-    /** Clear the original formatted text
+    /** 清空原来的格式文本
     */
     void Clear();
 
-    /** Append a text slice
+    /** 追加一个文本片段
+    * @param [in] textSlice 文本片段
+    * @param [in] bRedraw true表示立即触发重绘，false表示不触发重绘
+    *                    （批量追加时设为false，完成后调用Redraw统一重绘）
     */
-    void AppendTextSlice(const RichTextSlice&& textSlice);
+    void AppendTextSlice(RichTextSlice&& textSlice, bool bRedraw = true);
 
-    /** Append a text slice
+    /** 追加一个文本片段
+    * @param [in] textSlice 文本片段
+    * @param [in] bRedraw true表示立即触发重绘，false表示不触发重绘
+    *                    （批量追加时设为false，完成后调用Redraw统一重绘）
     */
-    void AppendTextSlice(const RichTextSlice& textSlice);
+    void AppendTextSlice(const RichTextSlice& textSlice, bool bRedraw = true);
 
-    /** Perform Trim processing on the text according to the Trim scheme, removing extra spaces
-    * @param [in,out] text The text to be processed is passed in, and the processed text is passed out
-    * @return Returns the reference to text
+    /** 追加格式化文本（在已有内容之后追加，不清空原有内容）
+    * @param [in] richText 带有格式的文本内容（可以是纯文本，也可以是类HTML标签）
+    * @param [in] bRedraw true表示追加后触发重绘，false表示不触发重绘
+    * @return 返回true表示成功，false表示解析失败（失败时按纯文本追加）
+    */
+    bool AppendText(const std::string& richText, bool bRedraw = true);
+
+    /** 设置超级链接的文本颜色
+    * @param [in] normalColor 常规状态的颜色，为空表示不修改
+    * @param [in] hoveredColor 鼠标悬停状态的颜色，为空表示不修改
+    * @param [in] pressedColor 鼠标按下状态的颜色，为空表示不修改
+    * @param [in] visitedColor 访问过（点击过）状态的颜色，为空表示不修改
+    */
+    void SetLinkColor(const std::string& normalColor, const std::string& hoveredColor,
+                      const std::string& pressedColor, const std::string& visitedColor = "");
+
+    /** 获取超级链接的数量
+    */
+    size_t GetLinkCount() const;
+
+    /** 获取指定链接的URL
+    */
+    std::string GetLinkUrl(size_t nLinkIndex) const;
+
+    /** 获取指定链接的绘制区域
+    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
+    * @param [out] rcLink 返回链接的绘制区域
+    * @return 返回true表示成功，false表示索引无效
+    */
+    bool GetLinkRect(size_t nLinkIndex, UiRect& rcLink) const;
+
+    /** 获取指定链接的提示文本（title属性；未设置title时返回URL）
+    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
+    * @return 返回链接的提示文本，索引无效时返回空字符串
+    */
+    std::string GetLinkTitle(size_t nLinkIndex) const;
+
+    /** 获取鼠标当前悬停的链接索引（-1表示无）
+    */
+    int32_t GetHoveredLinkIndex() const;
+
+    /** 获取键盘当前聚焦的链接索引（-1表示无）
+    */
+    int32_t GetFocusedLinkIndex() const;
+
+    /** 设置是否允许鼠标选择文本（默认为true）
+    */
+    void SetEnableTextSelect(bool bEnable);
+
+    /** 获取是否允许鼠标选择文本
+    */
+    bool IsEnableTextSelect() const;
+
+    /** 是否已选中部分文本
+    */
+    bool HasSelection() const;
+
+    /** 获取选中的文本（换行符统一转换为"\r\n"）
+    */
+    std::string GetSelectedText() const;
+
+    /** 复制选中的文本到剪贴板
+    * @return 返回true表示已复制，false表示没有选中的文本
+    */
+    bool CopySelectedText();
+
+    /** 全选文本
+    */
+    void SelectAll();
+
+    /** 清除选择
+    */
+    void ClearSelection();
+
+    /** 重新布局与绘制（配合AppendTextSlice的bRedraw=false，在批量追加完成后调用一次）
+    */
+    void Redraw();
+
+    /** 根据Trim方案，对文本进行Trim处理，去掉多余的空格
+    * @param [in,out] text 传入需要处理的文本，传出处理完成后的文本
+    * @return 返回text的引用
     */
     const std::string& TrimText(std::string& text);
 
-    /** Perform Trim processing on the text according to the Trim scheme, removing extra spaces
-    * @param [in] text The text to be processed
-    * @return Returns the processed string
+    /** 根据Trim方案，对文本进行Trim处理，去掉多余的空格
+    * @param [in] text 传入需要处理的文本
+    * @return 返回处理好的字符串
     */
     std::string TrimText(const std::string::value_type* text);
 
-    /** Set whether redrawing is allowed
-    * @param [in] bEnable true means redrawing is allowed, false means redrawing is prohibited
+    /** 设置是否允许重绘
+    * @param [in] bEnable true表示允许重绘，false表示禁止重绘
     */
     void SetEnableRedraw(bool bEnable);
 
-    /** Get whether redrawing is allowed
+    /** 获取是否允许重绘
     */
     bool IsEnableRedraw() const;
 
+    /** 设置绘制时使用的透明度（不触发重绘，供外部在绘制过程中设置）
+    * @param [in] nAlpha 透明度，取值范围：[0, 255]
+    */
+    void SetPaintAlpha(uint8_t nAlpha);
+
+    /** 获取绘制时使用的透明度
+    */
+    uint8_t GetPaintAlpha() const;
+
 public:
-    /** Output formatted text
+    /** 输出带格式化文本
     */
     std::string ToString() const;
 
-    /** Listen for the hyperlink click event
-     * @param [in] callback The callback function after the hyperlink is clicked
-     * @param [in] callbackID The ID corresponding to this callback function (used to remove the callback function)
+    /** 监听超级链接被点击事件
+     * @param [in] callback 超级链接被点击后的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
      */
     void AttachLinkClick(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventLinkClick, callback, callbackID); }
 
-    /** Get the implementation interface
+    /** 监听鼠标进入超级链接事件（WPARAM为链接的URL）
+    */
+    void AttachLinkHover(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventLinkHover, callback, callbackID); }
+
+    /** 监听鼠标离开超级链接事件（WPARAM为链接的URL）
+    */
+    void AttachLinkLeave(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventLinkLeave, callback, callbackID); }
+
+    /** 获取实现接口
     */
     RichTextImpl* GetRichTextImpl() const { return m_impl.get(); }
 
 private:
-    //Mouse message (return true: the message has been handled; return false: the message has not been handled and needs to be forwarded to the parent control)
+    //鼠标消息（返回true：表示消息已处理；返回false：则表示消息未处理，需转发给父控件）
     virtual bool ButtonDown(const EventArgs& msg) override;
     virtual bool ButtonUp(const EventArgs& msg) override;
     virtual bool MouseMove(const EventArgs& msg) override;
     virtual bool MouseHover(const EventArgs& msg) override;
     virtual bool MouseLeave(const EventArgs& msg) override;
     virtual bool OnSetCursor(const EventArgs& msg) override;
+    virtual bool OnKeyDown(const EventArgs& msg) override;
+    virtual bool RButtonUp(const EventArgs& msg) override;
 
 private:
 
-    //Internal implementation of the functionality
+    //功能内部实现
     std::unique_ptr<RichTextImpl> m_impl;
 };
 
@@ -218,8 +341,9 @@ template<>
 inline std::string RichTextT<VBox>::GetType() const { return DUI_CTR_RICHTEXT_VBOX; }
 
 template<typename T>
-void RichTextT<T>::SetAttribute(const std::string& strName, const std::string& strValue)
+void RichTextT<T>::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = this->GetExpandVarStrings(strValue2);
     if (!m_impl->SetAttribute(strName, strValue)) {
         BaseClass::SetAttribute(strName, strValue);
     }
@@ -240,9 +364,16 @@ void RichTextT<T>::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
 }
 
 template<typename T>
-void RichTextT<T>::OnLanguageChanged()
+void RichTextT<T>::OnLanguageChanged(bool bRedraw)
 {
-    BaseClass::OnLanguageChanged();
+    BaseClass::OnLanguageChanged(bRedraw);
+    m_impl->Redraw();
+}
+
+template<typename T>
+void RichTextT<T>::OnThemeChanged(bool bRedraw)
+{
+    BaseClass::OnThemeChanged(bRedraw);
     m_impl->Redraw();
 }
 
@@ -292,6 +423,18 @@ template<typename T>
 bool RichTextT<T>::IsEnableRedraw() const
 {
     return m_impl->IsEnableRedraw();
+}
+
+template<typename T>
+void RichTextT<T>::SetPaintAlpha(uint8_t nAlpha)
+{
+    m_impl->SetPaintAlpha(nAlpha);
+}
+
+template<typename T>
+uint8_t RichTextT<T>::GetPaintAlpha() const
+{
+    return m_impl->GetPaintAlpha();
 }
 
 template<typename T>
@@ -391,21 +534,138 @@ void RichTextT<T>::SetTextVAlignType(VerAlignType alignType)
 }
 
 template<typename T>
+void RichTextT<T>::SetTextHAlignJustify(bool bJustify)
+{
+    m_impl->SetTextHAlignJustify(bJustify);
+}
+
+template<typename T>
+void RichTextT<T>::SetLetterSpacing(float fLetterSpacing)
+{
+    m_impl->SetLetterSpacing(fLetterSpacing);
+}
+
+template<typename T>
+void RichTextT<T>::SetTextOverflowEllipsis(bool bEllipsis)
+{
+    m_impl->SetTextOverflowEllipsis(bEllipsis);
+}
+
+template<typename T>
 VerAlignType RichTextT<T>::GetVAlignType() const
 {
     return m_impl->GetVAlignType();
 }
 
 template<typename T>
-void RichTextT<T>::AppendTextSlice(const RichTextSlice&& textSlice)
+void RichTextT<T>::AppendTextSlice(RichTextSlice&& textSlice, bool bRedraw)
 {
-    m_impl->AppendTextSlice(textSlice);
+    //是否重绘由RichTextImpl内部按参数处理
+    m_impl->AppendTextSlice(std::move(textSlice), bRedraw);
 }
 
 template<typename T>
-void RichTextT<T>::AppendTextSlice(const RichTextSlice& textSlice)
+void RichTextT<T>::AppendTextSlice(const RichTextSlice& textSlice, bool bRedraw)
 {
-    m_impl->AppendTextSlice(textSlice);
+    //是否重绘由RichTextImpl内部按参数处理
+    m_impl->AppendTextSlice(textSlice, bRedraw);
+}
+
+template<typename T>
+void RichTextT<T>::Redraw()
+{
+    m_impl->Redraw();
+}
+
+template<typename T>
+bool RichTextT<T>::AppendText(const std::string& richText, bool bRedraw)
+{
+    return m_impl->AppendText(richText, bRedraw);
+}
+
+template<typename T>
+void RichTextT<T>::SetLinkColor(const std::string& normalColor, const std::string& hoveredColor,
+                                const std::string& pressedColor, const std::string& visitedColor)
+{
+    m_impl->SetLinkColor(normalColor, hoveredColor, pressedColor, visitedColor);
+}
+
+template<typename T>
+size_t RichTextT<T>::GetLinkCount() const
+{
+    return m_impl->GetLinkCount();
+}
+
+template<typename T>
+std::string RichTextT<T>::GetLinkUrl(size_t nLinkIndex) const
+{
+    return m_impl->GetLinkUrl(nLinkIndex);
+}
+
+template<typename T>
+bool RichTextT<T>::GetLinkRect(size_t nLinkIndex, UiRect& rcLink) const
+{
+    return m_impl->GetLinkRect(nLinkIndex, rcLink);
+}
+
+template<typename T>
+std::string RichTextT<T>::GetLinkTitle(size_t nLinkIndex) const
+{
+    return m_impl->GetLinkTitle(nLinkIndex);
+}
+
+template<typename T>
+int32_t RichTextT<T>::GetHoveredLinkIndex() const
+{
+    return m_impl->GetHoveredLinkIndex();
+}
+
+template<typename T>
+int32_t RichTextT<T>::GetFocusedLinkIndex() const
+{
+    return m_impl->GetFocusedLinkIndex();
+}
+
+template<typename T>
+void RichTextT<T>::SetEnableTextSelect(bool bEnable)
+{
+    m_impl->SetEnableTextSelect(bEnable);
+}
+
+template<typename T>
+bool RichTextT<T>::IsEnableTextSelect() const
+{
+    return m_impl->IsEnableTextSelect();
+}
+
+template<typename T>
+bool RichTextT<T>::HasSelection() const
+{
+    return m_impl->HasSelection();
+}
+
+template<typename T>
+std::string RichTextT<T>::GetSelectedText() const
+{
+    return m_impl->GetSelectedText();
+}
+
+template<typename T>
+bool RichTextT<T>::CopySelectedText()
+{
+    return m_impl->CopySelectedText();
+}
+
+template<typename T>
+void RichTextT<T>::SelectAll()
+{
+    m_impl->SelectAll();
+}
+
+template<typename T>
+void RichTextT<T>::ClearSelection()
+{
+    m_impl->ClearSelection();
 }
 
 template<typename T>
@@ -460,6 +720,22 @@ bool RichTextT<T>::OnSetCursor(const EventArgs& msg)
         return BaseClass::OnSetCursor(msg);
     }
     return true;
+}
+
+template<typename T>
+bool RichTextT<T>::OnKeyDown(const EventArgs& msg)
+{
+    if (m_impl->OnKeyDown(msg)) {
+        return true;
+    }
+    return BaseClass::OnKeyDown(msg);
+}
+
+template<typename T>
+bool RichTextT<T>::RButtonUp(const EventArgs& msg)
+{
+    m_impl->RButtonUp(msg);
+    return BaseClass::RButtonUp(msg);
 }
 
 typedef RichTextT<Control> RichText;
