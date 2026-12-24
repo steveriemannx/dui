@@ -41,6 +41,11 @@ public:
     */
     virtual UiSize GetSize() const override;
 
+    virtual bool IsValid() const override;
+    virtual uint32_t GetRowBytes() const override;
+    virtual const void* GetPixelBits() const override;
+    virtual BitmapAlphaType GetAlphaType() const override;
+
     /** Lock the bitmap data; the data length is GetWidth() * GetHeight() * 4
     */
     virtual void* LockPixelBits() override;

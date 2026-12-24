@@ -48,9 +48,9 @@ static bool DecodeImage_LOTTIE(sk_sp<skottie::Animation>& pSkAnimation,
 
     SkBitmap skBitmap;
 #ifdef DUI_BUILD_FOR_WIN
-    SkImageInfo info = SkImageInfo::Make((int32_t)nImageWidth, (int32_t)nImageHeight, SkColorType::kN32_SkColorType, SkBitmapAlphaType::kPremul_SkAlphaType_SkAlphaType);
+    SkImageInfo info = SkImageInfo::Make((int32_t)nImageWidth, (int32_t)nImageHeight, SkColorType::kN32_SkColorType, SkAlphaType::kPremul_SkAlphaType);
 #else
-    SkImageInfo info = SkImageInfo::Make((int32_t)nImageWidth, (int32_t)nImageHeight, SkColorType::kRGBA_8888_SkColorType, SkBitmapAlphaType::kPremul_SkAlphaType_SkAlphaType);
+    SkImageInfo info = SkImageInfo::Make((int32_t)nImageWidth, (int32_t)nImageHeight, SkColorType::kRGBA_8888_SkColorType, SkAlphaType::kPremul_SkAlphaType);
 #endif
     skBitmap.allocPixels(info);
     SkCanvas canvas(skBitmap);

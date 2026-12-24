@@ -4612,6 +4612,54 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
     pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(nTaskId);
 }
 
+
+void Control::StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<ImageInfo>& imageInfo,
+                                   const std::string& imagePath) const
+{
+    GlobalManager::Instance().AssertUIThread();
+    if (imageInfo == nullptr) {
+        return;
+    }
+    std::shared_ptr<IImage> pImageData = imageInfo->GetImageData();
+    if (pImageData == nullptr) {
+        return;
+    }
+    if (pImageData->GetAsyncDecodeTaskId() != 0) {
+        return;
+    }
+    std::shared_ptr<TAsyncImageDecode> pAsyncDecoder = std::make_shared<TAsyncImageDecode>();
+    pAsyncDecoder->m_nTaskId = 0;
+    pAsyncDecoder->m_pImageData = std::move(pImageData);
+    pAsyncDecoder->m_imageKey = imageInfo->GetImageKey();
+    pAsyncDecoder->m_pControl = const_cast<Control*>(this);
+    pAsyncDecoder->m_pImage = &duiImage;
+    pAsyncDecoder->m_imagePath = imagePath;
+    AsyncDecodeImageData(pAsyncDecoder);
+}
+
+void Control::RequestAsyncDecodeImage(Image* pImage)
+{
+    GlobalManager::Instance().AssertUIThread();
+    if (pImage == nullptr) {
+        return;
+    }
+    const std::shared_ptr<ImageInfo>& imageInfo = pImage->GetImageInfo();
+    if (imageInfo == nullptr) {
+        return;
+    }
+    std::shared_ptr<IImage> pImageData = imageInfo->GetImageData();
+    if (pImageData == nullptr) {
+        return;
+    }
+    if (!pImageData->IsAsyncDecodeEnabled() || pImageData->IsAsyncDecodeFinished()) {
+        return;
+    }
+    if (pImageData->GetAsyncDecodeTaskId() != 0) {
+        return;
+    }
+    StartAsyncDecodeImage(*pImage, imageInfo, pImage->GetImagePath());
+}
+
 bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
 {
     GlobalManager::Instance().AssertUIThread();
@@ -4691,7 +4739,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
                 }
             }
             else {
-                imageLoadPath.m_pathType = ImageLoadPathType::kMemoryResPath;
+                imageLoadPath.m_pathType = ImageLoadPathType::kZipResPath;
             }
         }
     }

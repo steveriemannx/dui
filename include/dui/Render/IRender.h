@@ -131,6 +131,18 @@ public:
     */
     virtual UiSize GetSize() const = 0;
 
+    /** Whether the bitmap contains valid pixel data. */
+    virtual bool IsValid() const = 0;
+
+    /** Number of bytes between two consecutive rows. */
+    virtual uint32_t GetRowBytes() const = 0;
+
+    /** Read-only access to the pixel data. */
+    virtual const void* GetPixelBits() const = 0;
+
+    /** Alpha type of the bitmap. */
+    virtual BitmapAlphaType GetAlphaType() const = 0;
+
     /** Lock the bitmap data; the data length is GetWidth() * GetHeight() * 4
     */
     virtual void* LockPixelBits() = 0;

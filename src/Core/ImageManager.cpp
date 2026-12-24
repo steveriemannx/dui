@@ -51,7 +51,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
     const bool bImageDpiScaleEnabled = loadParam.IsImageDpiScaleEnabled();//Image attribute: load_scale="false", use only the original image, no scaling needed
     if (bImageDpiScaleEnabled && 
         ((imageLoadPath.m_pathType == ImageLoadPathType::kLocalResPath) ||
-         (imageLoadPath.m_pathType == ImageLoadPathType::kMemoryResPath))) {
+         (imageLoadPath.m_pathType == ImageLoadPathType::kZipResPath))) {
         //Only files in the resource directory get the DPI-adaptive image lookup
         std::string dpiImageFullPath;
         uint32_t dpiImageDpiScale = nImageFileDpiScale;

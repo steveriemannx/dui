@@ -11,7 +11,8 @@ namespace ui
 {
     class Control;
     class ControlLoading;
-    class Image;
+    class ImageInfo;
+class Image;
     class IMatrix;
     class StateColorMap;
     class StateColorMap2;
@@ -1111,6 +1112,13 @@ public:
     * @param [in] callback The event handling callback function, please refer to the EventCallback declaration
     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
     */
+    /** Requests that asynchronous decoding of an image continues (for multi-frame playback). */
+    void RequestAsyncDecodeImage(Image* pImage);
+
+    /** Starts or resumes an asynchronous decode task for an image. */
+    void StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<ImageInfo>& imageInfo,
+                               const std::string& imagePath) const;
+
     void AttachImageDecode(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventImageDecode, callback, callbackID); }
 
     /** Listen for the control destroy event

@@ -110,16 +110,16 @@ Image* StateImage::GetStateImage(ControlStateType stateType) const
     return pImage;
 }
 
-bool StateImage::HasHoveredImage() const
+bool StateImage::HasHotImage() const
 {
-    return !GetImageString(kControlStateHovered).empty();
+    return !GetImageString(kControlStateHot).empty();
 }
 
 bool StateImage::HasImage() const
 {
     return !GetImageString(kControlStateNormal).empty() ||
-           !GetImageString(kControlStateHovered).empty()    ||
-           !GetImageString(kControlStatePressed).empty() ||
+           !GetImageString(kControlStateHot).empty()    ||
+           !GetImageString(kControlStatePushed).empty() ||
            !GetImageString(kControlStateDisabled).empty();
 }
 
@@ -127,12 +127,12 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
                                  const std::string& sImageModify, UiRect* pDestRect)
 {
     if (m_pControl != nullptr) {        
-        if (((stateType == kControlStateNormal) || (stateType == kControlStateHovered)) &&
-            m_pControl->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
+        if (((stateType == kControlStateNormal) || (stateType == kControlStateHot)) &&
+            m_pControl->IsAnimationPlayerPlaying(AnimationType::kAnimationHot)) {
             //正在播放Hovered状态动画
-            uint8_t nHoveredAlpha = m_pControl->GetHoveredAlpha();
+            uint8_t nHoveredAlpha = m_pControl->GetHotAlpha();
             Image* pNormalImage = GetStateImage(kControlStateNormal);
-            Image* pHoveredImage = GetStateImage(kControlStateHovered);
+            Image* pHoveredImage = GetStateImage(kControlStateHot);
             for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
                 ASSERT(iter->second != nullptr);
                 bool bNeedPause = true;
@@ -162,7 +162,7 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
 
             //绘制Hovered图片
             if (pHoveredImage != nullptr) {
-                int32_t nHoveredFade = GetImageFade(kControlStateHovered);
+                int32_t nHoveredFade = GetImageFade(kControlStateHot);
                 nHoveredFade = int32_t(nHoveredFade * (double)nHoveredAlpha / 255);
                 bHoveredPaintd = m_pControl->PaintImage(pRender, pHoveredImage, sImageModify, nHoveredFade);                
             }
@@ -173,14 +173,14 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
         }
     }
 
-    if (stateType == kControlStatePressed && GetImageString(kControlStatePressed).empty()) {
-        stateType = kControlStateHovered;
-        auto iter = m_stateImageMap.find(kControlStateHovered);
+    if (stateType == kControlStatePushed && GetImageString(kControlStatePushed).empty()) {
+        stateType = kControlStateHot;
+        auto iter = m_stateImageMap.find(kControlStateHot);
         if (iter != m_stateImageMap.end()) {
             iter->second->SetImageFade(255);
         }
     }
-    if (stateType == kControlStateHovered && GetImageString(kControlStateHovered).empty()) {
+    if (stateType == kControlStateHot && GetImageString(kControlStateHot).empty()) {
         stateType = kControlStateNormal;
     }
     if (stateType == kControlStateDisabled && GetImageString(kControlStateDisabled).empty()) {
@@ -218,7 +218,7 @@ Image* StateImage::GetEstimateImage() const
         }        
     }
     if(pEstimateImage == nullptr) {
-        iter = m_stateImageMap.find(kControlStateHovered);
+        iter = m_stateImageMap.find(kControlStateHot);
         if (iter != m_stateImageMap.end()) {
             if (!iter->second->GetImagePath().empty()) {
                 pEstimateImage = iter->second;
@@ -226,7 +226,7 @@ Image* StateImage::GetEstimateImage() const
         }
     }
     if (pEstimateImage == nullptr) {
-        iter = m_stateImageMap.find(kControlStatePressed);
+        iter = m_stateImageMap.find(kControlStatePushed);
         if (iter != m_stateImageMap.end()) {
             if (!iter->second->GetImagePath().empty()) {
                 pEstimateImage = iter->second;

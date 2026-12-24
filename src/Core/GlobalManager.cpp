@@ -1107,4 +1107,20 @@ std::string GlobalManager::GetTextById(const std::string& textId)
     return Instance().Lang().GetStringViaID(textId);
 }
 
+int32_t GlobalManager::GetNextImageDecodeThread()
+{
+    // Round-robin across the four image decode worker threads.
+    static uint32_t s_nNextImageThread = 0;
+    for (uint32_t nOffset = 0; nOffset < 4; ++nOffset) {
+        const int32_t nThreadIdentifier =
+            static_cast<int32_t>(ThreadIdentifier::kThreadImage1) +
+            static_cast<int32_t>((s_nNextImageThread + nOffset) % 4);
+        if (Thread().HasThread(nThreadIdentifier)) {
+            s_nNextImageThread = (s_nNextImageThread + nOffset + 1) % 4;
+            return nThreadIdentifier;
+        }
+    }
+    return ThreadIdentifier::kThreadNone;
+}
+
 } // namespace ui

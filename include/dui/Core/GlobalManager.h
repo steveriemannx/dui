@@ -166,6 +166,11 @@ public:
 public:
     /** Stop an internal thread (the 3 threads kThreadWorker/kThreadImage1/kThreadImage2 are started by default internally; they can be stopped if not needed)
     */
+    /** Select the next available image-decode worker thread (round-robin).
+    * @return The thread identifier, or kThreadNone when no image thread is running.
+    */
+    int32_t GetNextImageDecodeThread();
+
     bool StopInnerThread(int32_t nThreadIdentifier);
 
     /** Start an internal thread (kThreadWorker/kThreadNetwork/kThreadImage1/kThreadImage2)
