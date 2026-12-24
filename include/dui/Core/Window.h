@@ -41,6 +41,9 @@ public:
 
     /** Whether keyboard-input focus cues are visible (compatibility default). */
     bool IsKeyboardCueVisible() const { return true; }
+
+    /** Compatibility: keyboard tab-focus change flag is not tracked in DUI. */
+    bool IsTabFocusChange() const { return false; }
     Window();
     Window(const Window& r) = delete;
     Window& operator=(const Window& r) = delete;

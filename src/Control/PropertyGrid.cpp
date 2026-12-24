@@ -4,6 +4,9 @@
 #include "dui/Control/ColorPicker.h"
 #include "dui/Control/ColorPickerRegular.h"
 #include "dui/Core/WindowCreateParam.h"
+#include "dui/Utils/StringConvert.h"
+#include "third_party/xml/pugixml.hpp"
+#include <algorithm>
 
 namespace ui
 {
@@ -19,32 +22,42 @@ PropertyGrid::PropertyGrid(Window* pWindow):
     m_bDescriptionArea(true),
     m_pDescriptionAreaSplit(nullptr),
     m_pTreeView(nullptr),
+    m_nSelectedItemIndex(Box::InvalidIndex),
     m_nLeftColumnWidth(0),
-    m_nRowGridLineWidth(0),
-    m_nColumnGridLineWidth(0)
+    m_bShowDescriptionToolTip(false),
+    m_bEnableFilterBox(false),
+    m_bEnableFilterBoxSet(false),
+    m_pSearchBox(nullptr),
+    m_fRowGridLineWidth(0),
+    m_fColumnGridLineWidth(0)
 {
     SetLeftColumnWidth(130, true);
-    SetRowGridLineWidth(1, true);
-    SetColumnGridLineWidth(1, true);
+    SetRowGridLineWidth(1.0f, true);
+    SetColumnGridLineWidth(1.0f, true);
+
+    //设置属性值默认字体
+    m_propertyNormalFontId = "system_regular_14";
+    m_propertyModifiedFontId = "system_bold_14";
 }
 
 std::string PropertyGrid::GetType() const { return DUI_CTR_PROPERTY_GRID; }
 
-void PropertyGrid::SetAttribute(const std::string& strName, const std::string& strValue)
+void PropertyGrid::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "property_grid_xml") {
         if (!strValue.empty()) {
             m_configXml = strValue;
         }
     }
     else if (strName == "row_grid_line_width") {
-        SetRowGridLineWidth(StringUtil::StringToInt32(strValue), true);
+        SetRowGridLineWidth(StringUtil::StringToFloat(strValue.c_str()), true);
     }
     else if (strName == "row_grid_line_color") {
         SetRowGridLineColor(strValue);
     }
     else if (strName == "column_grid_line_width") {
-        SetColumnGridLineWidth(StringUtil::StringToInt32(strValue), true);
+        SetColumnGridLineWidth(StringUtil::StringToFloat(strValue.c_str()), true);
     }
     else if (strName == "column_grid_line_color") {
         SetColumnGridLineColor(strValue);
@@ -55,11 +68,62 @@ void PropertyGrid::SetAttribute(const std::string& strName, const std::string& s
     else if (strName == "group_class") {
         SetGroupClass(strValue);
     }
-    else if (strName == "propterty_class") {
+    else if (strName == "group_label_class") {
+        SetGroupLabelClass(strValue);
+    }
+    else if (strName == "property_class") {
         SetPropertyClass(strValue);
+    }
+    else if (strName == "property_name_label_class") {
+        SetPropertyNameLabelClass(strValue);
+    }
+    else if (strName == "property_value_label_class") {
+        SetPropertyValueLabelClass(strValue);
+    }
+    else if (strName == "property_edit_class") {
+        SetPropertyEditClass(strValue);
+    }
+    else if (strName == "property_combo_class") {
+        SetPropertyComboClass(strValue);
+    }
+    else if (strName == "property_combo_button_class") {
+        SetPropertyComboButtonClass(strValue);
+    }
+    else if (strName == "property_date_time_class") {
+        SetPropertyDateTimeClass(strValue);
+    }
+    else if (strName == "property_ip_address_class") {
+        SetPropertyIPAddressClass(strValue);
+    }
+    else if (strName == "property_hot_key_class") {
+        SetPropertyHotKeyClass(strValue);
+    }
+    else if (strName == "property_button_class") {
+        SetPropertyButtonClass(strValue);
+    }
+    else if (strName == "property_spin_class") {
+        SetPropertySpinClass(strValue);
+    }
+    else if (strName == "property_check_box_class") {
+        SetPropertyCheckBoxClass(strValue);
+    }
+    else if (strName == "property_multi_line_edit_class") {
+        SetPropertyMultiLineEditClass(strValue);
+    }
+    else if (strName == "show_description_tooltip") {
+        SetShowDescriptionToolTip(StringUtil::IsValueTrue(strValue));
+    }
+    else if (strName == "enable_filter_box") {
+        SetEnableFilterBox(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "left_column_width") {
         SetLeftColumnWidth(StringUtil::StringToInt32(strValue), true);
+    }
+    else if (strName == "property_font_normal") {
+        SetPropertyNormalFontId(strValue);
+    }
+    else if (strName == "property_font_modified") {
+        SetPropertyModifiedFontId(strValue);
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
@@ -71,13 +135,13 @@ void PropertyGrid::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
     if (!Dpi().CheckDisplayScaleFactor(nNewDpiScale)) {
         return;
     }
-    int32_t iValue = GetRowGridLineWidth();
-    iValue = Dpi().GetScaleInt(iValue, nOldDpiScale);
-    SetRowGridLineWidth(iValue, false);
+    float fValue = GetRowGridLineWidth();
+    fValue = Dpi().GetScaleFloat(fValue, nOldDpiScale);
+    SetRowGridLineWidth(fValue, false);
 
-    iValue = GetColumnGridLineWidth();
-    iValue = Dpi().GetScaleInt(iValue, nOldDpiScale);
-    SetColumnGridLineWidth(iValue, false);
+    fValue = GetColumnGridLineWidth();
+    fValue = Dpi().GetScaleFloat(fValue, nOldDpiScale);
+    SetColumnGridLineWidth(fValue, false);
 
     if (!IsInited() || (m_pHeaderLeft == nullptr)) {
         m_nLeftColumnWidth = Dpi().GetScaleInt(m_nLeftColumnWidth, nOldDpiScale);
@@ -94,10 +158,10 @@ void PropertyGrid::OnInit()
         return;
     }
     BaseClass::OnInit();
-    //Initialize the basic structure
+    //初始化基本结构
     if (m_configXml.empty()) {
-        //Default configuration file
-        m_configXml = "public/property_grid/property_grid.xml";
+        //默认的配置文件
+        m_configXml = std::string(DUI_PUBLIC_RES_DIR) + "/property_grid/property_grid.xml";
     }
     ui::GlobalManager::Instance().FillBoxWithCache(this, FilePath(m_configXml.c_str()));
     m_pHeaderCtrl = FindSubControl("dui_property_grid_header");
@@ -121,7 +185,7 @@ void PropertyGrid::OnInit()
     m_pTreeView = dynamic_cast<TreeView*>(FindSubControl("dui_property_grid_tree"));
     ASSERT(m_pTreeView != nullptr);
 
-    //Attach the drag response event to adjust the column width
+    //挂载拖动响应事件, 调整列的宽度
     if (m_pHeaderSplit != nullptr) {
         m_pHeaderSplit->AttachSplitDraged([this](const EventArgs& /*args*/) {
             OnHeaderColumnResized();
@@ -129,41 +193,142 @@ void PropertyGrid::OnInit()
             });
     }
 
-    //Initialize the first column width
+    //初始化第一列宽度
     SetLeftColumnWidth(GetLeftColumnWidthValue(), false);
 
-    //Associate the description area
+    //关联描述区域
     if ((m_pDescriptionArea != nullptr) && (m_pTreeView != nullptr)) {
         m_pTreeView->AttachSelect([this](const EventArgs& args) {
-            Control* pItem = nullptr;
-            size_t nItem = args.wParam;
-            if (nItem != Box::InvalidIndex) {
-                pItem = m_pTreeView->GetItemAt(nItem);
-            }
-            std::string description;
-            std::string name;
-            if (pItem != nullptr) {
-                PropertyGridGroup* pGroup = dynamic_cast<PropertyGridGroup*>(pItem);
-                if (pGroup != nullptr) {
-                    description = pGroup->GetDescriptiion();
-                    name = pGroup->GetGroupName();
-                }
-                else {
-                    PropertyGridProperty* pProperty = dynamic_cast<PropertyGridProperty*>(pItem);
-                    if (pProperty != nullptr) {
-                        description = pProperty->GetDescriptiion();
-                        name = pProperty->GetPropertyName();
-                    }
-                }
-            }
-            if (m_pDescriptionArea != nullptr) {
-                if (!name.empty()) {
-                    description = "<b>" + name + "</b><br/>" + description;
-                }
-                m_pDescriptionArea->SetText(description);
-            }
+            m_nSelectedItemIndex = args.wParam;
+            UpdateDescriptionArea();
             return true;
             });
+    }
+
+    //树控件滚动时，统一处理各属性的弹出子窗口位置（避免每个属性分别注册回调）
+    if (m_pTreeView != nullptr) {
+        m_pTreeView->AttachScrollPosChanged([this](const EventArgs& /*args*/) {
+            OnTreeViewScrollPosChanged();
+            return true;
+            });
+    }
+
+    //F2/Enter键：对当前选中的属性进入编辑状态
+    //注意：按键事件是由焦点控件冒泡上来的，需要使用AttachBubbledEvent才能收到
+    AttachBubbledEvent(kEventKeyDown, [this](const EventArgs& args) {
+        if ((args.vkCode != kVK_F2) && (args.vkCode != kVK_RETURN)) {
+            return false;
+        }
+        PropertyGridProperty* pProperty = GetSelectedProperty();
+        if (pProperty == nullptr) {
+            return false;
+        }
+        //仅在焦点位于属性树/属性行/属性名称/属性值时响应，避免编辑控件中的按键导致重入
+        Window* pWindow = GetWindow();
+        Control* pFocus = (pWindow != nullptr) ? pWindow->GetFocusControl() : nullptr;
+        if ((pFocus != m_pTreeView) && (pFocus != this) && (pFocus != pProperty) &&
+            (pFocus != pProperty->GetLabelBoxLeft()) && (pFocus != pProperty->GetLabelBoxRight())) {
+            return false;
+        }
+        if (!pProperty->IsReadOnly() && pProperty->IsEnabled()) {
+            pProperty->BeginEdit();
+        }
+        return true;
+        }, 0);
+
+    //过滤框（配置文件中声明了搜索框控件时有效）
+    m_pSearchBox = dynamic_cast<RichEdit*>(FindSubControl("dui_property_grid_search_box"));
+    if (m_pSearchBox != nullptr) {
+        m_pSearchBox->AttachEvent(kEventTextChanged, [this](const EventArgs& /*args*/) {
+            if (m_pSearchBox != nullptr) {
+                SetFilterText(m_pSearchBox->GetText());
+            }
+            return true;
+            }, 0);
+        if (m_bEnableFilterBoxSet) {
+            //在XML中设置过 enable_filter_box 属性时，初始化后应用该设置
+            SetEnableFilterBox(m_bEnableFilterBox);
+        }
+        //过滤框的关闭按钮：点击后关闭过滤框，并清空搜索条件
+        Button* pFilterCloseButton = dynamic_cast<Button*>(FindSubControl("dui_property_grid_filter_close"));
+        if (pFilterCloseButton != nullptr) {
+            pFilterCloseButton->AttachClick([this](const EventArgs& /*args*/) {
+                SetEnableFilterBox(false);
+                return true;
+                });
+        }
+    }
+}
+
+void PropertyGrid::UpdateDescriptionArea()
+{
+    if (m_pDescriptionArea == nullptr) {
+        return;
+    }
+    Control* pItem = nullptr;
+    if ((m_pTreeView != nullptr) && (m_nSelectedItemIndex != Box::InvalidIndex)) {
+        pItem = m_pTreeView->GetItemAt(m_nSelectedItemIndex);
+    }
+
+    std::string description;
+    std::string name;
+    if (pItem != nullptr) {
+        PropertyGridGroup* pGroup = dynamic_cast<PropertyGridGroup*>(pItem);
+        if (pGroup != nullptr) {
+            description = pGroup->GetDescription();
+            name = pGroup->GetGroupName();
+        }
+        else {
+            PropertyGridProperty* pProperty = dynamic_cast<PropertyGridProperty*>(pItem);
+            if (pProperty != nullptr) {
+                description = pProperty->GetDescription();
+                name = pProperty->GetPropertyName();
+            }
+        }
+    }
+    if (!name.empty()) {
+        //属性名称需要转义，避免名称中包含的富文本标记被解析
+        std::string escapedName = name;
+        StringUtil::ReplaceAll("&", "&amp;", escapedName);
+        StringUtil::ReplaceAll("<", "&lt;", escapedName);
+        StringUtil::ReplaceAll(">", "&gt;", escapedName);
+        description = "<b>" + escapedName + "</b><br/>" + description;
+    }
+    m_pDescriptionArea->SetText(description);
+}
+
+void PropertyGrid::OnLanguageChanged(bool bRedraw)
+{
+    BaseClass::OnLanguageChanged(bRedraw);
+    UpdateDescriptionToolTips();
+    if (!m_filterText.empty()) {
+        //属性名称可能发生变化，重新应用过滤
+        SetFilterText(m_filterText.c_str());
+    }
+    UpdateDescriptionArea();
+    if (bRedraw) {
+        Invalidate();
+    }
+}
+
+void PropertyGrid::OnTreeViewScrollPosChanged()
+{
+    if (m_pTreeView == nullptr) {
+        return;
+    }
+    const UiRect viewRect = m_pTreeView->GetRect();
+    const size_t itemCount = m_pTreeView->GetItemCount();
+    for (size_t index = 0; index < itemCount; ++index) {
+        PropertyGridProperty* pProperty = dynamic_cast<PropertyGridProperty*>(m_pTreeView->GetItemAt(index));
+        if ((pProperty == nullptr) || !pProperty->IsVisible()) {
+            continue;
+        }
+        //仅处理当前可见的属性，避免属性较多时做无用的遍历
+        const UiRect itemRect = pProperty->GetRect();
+        if (itemRect.IsEmpty() || (itemRect.bottom <= viewRect.top) || (itemRect.top >= viewRect.bottom)) {
+            continue;
+        }
+        pProperty->OnScrollPosChanged();
     }
 }
 
@@ -171,7 +336,7 @@ void PropertyGrid::PaintChild(IRender* pRender, const UiRect& rcPaint)
 {
     BaseClass::PaintChild(pRender, rcPaint);
 
-    //Drawing of grid lines
+    //网格线的绘制
     PaintGridLines(pRender);
 }
 
@@ -180,8 +345,8 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
     if ((m_pTreeView == nullptr) || (pRender == nullptr)) {
         return;
     }
-    int32_t nColumnLineWidth = GetColumnGridLineWidth();//Vertical edge line width
-    int32_t nRowLineWidth = GetRowGridLineWidth();   //Horizontal edge line width
+    const float fColumnLineWidth = GetColumnGridLineWidth();//纵向边线宽度
+    const float fRowLineWidth = GetRowGridLineWidth();      //横向边线宽度
     UiColor columnLineColor;
     UiColor rowLineColor;
     std::string color = GetColumnGridLineColor();
@@ -192,87 +357,94 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
     if (!color.empty()) {
         rowLineColor = GetUiColor(color);
     }
-
-    if ((nColumnLineWidth > 0) && !columnLineColor.IsEmpty()) {
-        //Draw vertical grid lines
-        UiRect viewRect = m_pTreeView->GetRect();
-        UiPoint viewScrollPos = m_pTreeView->GetScrollOffsetInScrollBox();
-        viewRect.Offset(-viewScrollPos.x, -viewScrollPos.y);
-        int32_t yTop = viewRect.top;
-        std::vector<int32_t> xPosList;
-        const size_t itemCount = m_pTreeView->GetItemCount();
-        for (size_t index = 0; index < itemCount; ++index) {
-            PropertyGridProperty* pItem = dynamic_cast<PropertyGridProperty*>(m_pTreeView->GetItemAt(index));
-            if ((pItem == nullptr) || !pItem->IsVisible() || (pItem->GetHeight() <= 0)) {
-                continue;
-            }
-            if (pItem->GetLabelBoxLeft() != nullptr) {
-                UiRect leftRect = pItem->GetLabelBoxLeft()->GetRect();
-                UiPoint scrollBoxOffset = pItem->GetLabelBoxLeft()->GetScrollOffsetInScrollBox();
-                leftRect.Offset(-scrollBoxOffset.x, -scrollBoxOffset.y);
-                xPosList.push_back(leftRect.right);
-                break;
-            }
-        }
-
-        for (int32_t xPos : xPosList) {
-            //The x-coordinate position is placed on the right side of each child item control
-            UiPointF pt1(xPos, yTop);
-            UiPointF pt2(xPos, viewRect.bottom);
-            pRender->DrawLine(pt1, pt2, columnLineColor, (float)nColumnLineWidth);
-        }
+    if (((fColumnLineWidth <= 0.01) || columnLineColor.IsEmpty()) &&
+        ((fRowLineWidth <= 0.01) || rowLineColor.IsEmpty())) {
+        return;
     }
-    if ((nRowLineWidth > 0) && !rowLineColor.IsEmpty()) {
-        //Draw horizontal grid lines
-        UiPoint treeScrollBoxOffset = m_pTreeView->GetScrollOffsetInScrollBox();
-        UiRect viewRect = m_pTreeView->GetRect();
-        UiPoint viewScrollPos = m_pTreeView->GetScrollOffsetInScrollBox();
-        viewRect.Offset(-viewScrollPos.x, -viewScrollPos.y);
-        const size_t itemCount = m_pTreeView->GetItemCount();
-        for (size_t index = 0; index < itemCount; ++index) {
-            PropertyGridProperty* pItem = dynamic_cast<PropertyGridProperty*>(m_pTreeView->GetItemAt(index));
-            if ((pItem == nullptr) || !pItem->IsVisible() || (pItem->GetHeight() <= 0)) {
-                continue;
-            }
-            //The y-coordinate position is placed at the bottom of each child item control (no line is drawn at the bottom of the Header control)
-            UiPoint scrollBoxOffset = pItem->GetScrollOffsetInScrollBox();
-            UiRect rcItemRect = pItem->GetRect();
-            rcItemRect.Offset(-(scrollBoxOffset.x - treeScrollBoxOffset.x), -(scrollBoxOffset.y - treeScrollBoxOffset.y));
-            int32_t yPos = rcItemRect.bottom;
 
-            int32_t nChildMarginY = 0;
-            Layout* pLayout = GetLayout();
-            if (pLayout != nullptr) {
-                nChildMarginY = pLayout->GetChildMarginY();
-            }
-            yPos += nChildMarginY / 2;
-            if (yPos <= viewRect.top) {
-                //Position is not within the rectangle area, no line needs to be drawn
-                continue;
-            }
-            if (yPos > viewRect.bottom) {
-                //Already past the bottom edge line, no longer continue drawing
-                break;
-            }
+    const UiRect viewRect = m_pTreeView->GetRect();
+    if (viewRect.IsEmpty()) {
+        return;
+    }
+    const size_t itemCount = m_pTreeView->GetItemCount();
+    if (itemCount == 0) {
+        return;
+    }
 
-            UiRect leftRect = viewRect;
-            if (pItem->GetLabelBoxLeft() != nullptr) {
-                UiRect rcRect = pItem->GetLabelBoxLeft()->GetRect();
-                UiPoint scrollOffset = pItem->GetLabelBoxLeft()->GetScrollOffsetInScrollBox();
-                rcRect.Offset(-scrollOffset.x, -scrollOffset.y);
-                leftRect = rcRect;
-            }
-            UiRect rightRect = viewRect;
-            if (pItem->GetLabelBoxRight() != nullptr) {
-                UiRect rcRect = pItem->GetLabelBoxRight()->GetRect();
-                UiPoint scrollOffset = pItem->GetLabelBoxRight()->GetScrollOffsetInScrollBox();
-                rcRect.Offset(-scrollOffset.x, -scrollOffset.y);
-                rightRect = rcRect;
-            }
-            UiPointF pt1(leftRect.left, yPos);
-            UiPointF pt2(rightRect.right, yPos);
-            pRender->DrawLine(pt1, pt2, rowLineColor, (float)nRowLineWidth);
+    //横向网格线位置：使用树控件的布局边距（各行由树控件布局）
+    int32_t nChildMarginY = 0;
+    Layout* pLayout = m_pTreeView->GetLayout();
+    if (pLayout != nullptr) {
+        nChildMarginY = pLayout->GetChildMarginY();
+    }
+
+    //滚动条所在区域不绘制横向网格线
+    int32_t nVScrollBarWidth = 0;
+    ScrollBar* pVScrollBar = m_pTreeView->GetVScrollBar();
+    if ((pVScrollBar != nullptr) && pVScrollBar->IsVisible() && !m_pTreeView->IsVScrollBarAtLeft()) {
+        nVScrollBarWidth = pVScrollBar->GetWidth();
+    }
+
+    const bool bDrawRowLine = (fRowLineWidth > 0.01) && !rowLineColor.IsEmpty();
+    const UiPoint treeScrollBoxOffset = m_pTreeView->GetScrollOffsetInScrollBox();
+    int32_t xColumnLine = -1;
+    int32_t nLastRowBottom = viewRect.top;
+    for (size_t index = 0; index < itemCount; ++index) {
+        PropertyGridProperty* pItem = dynamic_cast<PropertyGridProperty*>(m_pTreeView->GetItemAt(index));
+        if ((pItem == nullptr) || !pItem->IsVisible()) {
+            continue;
         }
+        const UiRect itemRect = pItem->GetRect();
+        if (itemRect.IsEmpty()) {
+            continue;
+        }
+        //纵向网格线的位置：取第一个可见属性的左侧单元格的右边界（各行的列宽一致，只需要计算一次）
+        if ((xColumnLine < 0) && (pItem->GetLabelBoxLeft() != nullptr)) {
+            xColumnLine = pItem->GetLabelBoxLeft()->GetRect().right;
+        }
+
+        //纵坐标位置放在每个子项控件的底部（Header控件的底部不画线）
+        const UiPoint scrollBoxOffset = pItem->GetScrollOffsetInScrollBox();
+        UiRect rcItemRect = itemRect;
+        rcItemRect.Offset(-(scrollBoxOffset.x - treeScrollBoxOffset.x), -(scrollBoxOffset.y - treeScrollBoxOffset.y));
+        if (rcItemRect.bottom > nLastRowBottom) {
+            //记录最后一个可见行的底部位置，用于限制纵向网格线的绘制范围
+            nLastRowBottom = rcItemRect.bottom;
+        }
+        if (!bDrawRowLine) {
+            continue;
+        }
+        const int32_t yPos = rcItemRect.bottom + nChildMarginY / 2;
+        if (yPos <= viewRect.top) {
+            //位置不在矩形区域内，不需要画线
+            continue;
+        }
+        if (yPos > viewRect.bottom) {
+            //已经超越底部边线，不再继续绘制
+            break;
+        }
+
+        UiRect leftRect = viewRect;
+        if (pItem->GetLabelBoxLeft() != nullptr) {
+            leftRect = pItem->GetLabelBoxLeft()->GetRect();
+        }
+        UiRect rightRect = viewRect;
+        if (pItem->GetLabelBoxRight() != nullptr) {
+            rightRect = pItem->GetLabelBoxRight()->GetRect();
+            rightRect.right -= nVScrollBarWidth;
+        }
+        pRender->DrawLine(UiPointF(leftRect.left, yPos), UiPointF(rightRect.right, yPos), rowLineColor, fRowLineWidth);
+    }
+
+    //绘制纵向网格线：仅绘制到最后一个可见行的底部，避免所有分组折叠后线条贯穿空白区域
+    int32_t nColumnLineBottom = nLastRowBottom + nChildMarginY;
+    if (nColumnLineBottom > viewRect.bottom) {
+        nColumnLineBottom = viewRect.bottom;
+    }
+    if ((fColumnLineWidth > 0.01) && !columnLineColor.IsEmpty() &&
+        (xColumnLine > viewRect.left) && (nColumnLineBottom > viewRect.top)) {
+        pRender->DrawLine(UiPointF(xColumnLine, viewRect.top), UiPointF(xColumnLine, nColumnLineBottom),
+                          columnLineColor, fColumnLineWidth);
     }
 }
 
@@ -283,6 +455,7 @@ void PropertyGrid::OnHeaderColumnResized()
     if ((pLeftHeaderItem == nullptr) && (pRightHeaderItem == nullptr)) {
         return;
     }
+    ASSERT(m_pTreeView != nullptr);
     if (m_pTreeView == nullptr) {
         return;
     }
@@ -296,14 +469,14 @@ void PropertyGrid::OnHeaderColumnResized()
     }
     size_t nCount = pRootNode->GetChildNodeCount();
     for (size_t i = 0; i < nCount; ++i) {
-        //The first level is group nodes, no adjustment needed
+        //第一层是分组节点，不需要调整
         TreeNode* pNode = pRootNode->GetChildNode(i);
         if (pNode == nullptr) {
             continue;
         }
         size_t nChildCount = pNode->GetChildNodeCount();
         for (size_t iChild = 0; iChild < nChildCount; ++iChild) {
-            //The second level is property nodes, need adjustment
+            //第二层是属性节点，需要调整
             TreeNode* pChildNode = pNode->GetChildNode(iChild);
             if (pChildNode == nullptr) {
                 continue;
@@ -311,7 +484,7 @@ void PropertyGrid::OnHeaderColumnResized()
             ResizePropertyColumn(pChildNode, nLeftColumnWidth);
         }
     }
-    //Redraw the tree control to avoid the grid lines not refreshing
+    //重绘树控件，避免网格线不刷新
     m_pTreeView->Invalidate();
 }
 
@@ -337,21 +510,40 @@ void PropertyGrid::ResizePropertyColumn(TreeNode* pPropertyNode, int32_t nLeftCo
     }
 }
 
-void PropertyGrid::SetEnableHeaderCtrl(bool bEnable,
-                                       const std::string& sLeftColumn,
-                                       const std::string& sRightColumn)
+void PropertyGrid::SetEnableHeaderCtrl(bool bEnable, const std::string& sLeftColumn,
+                                       const std::string& sRightColumn, bool bTextId)
 {
-    ASSERT(IsInited());
     m_bHeaderCtrl = bEnable;
     if (m_pHeaderCtrl != nullptr) {
         m_pHeaderCtrl->SetVisible(bEnable);
     }
     if (IsEnableHeaderCtrl()) {
+        //文本ID未指定时，使用默认的语言资源ID
+        std::string sLeft = sLeftColumn;
+        std::string sRight = sRightColumn;
+        if (bTextId) {
+            if (sLeft.empty()) {
+                sLeft = "STRID_PUBLIC_PROPERTY_NAME";
+            }
+            if (sRight.empty()) {
+                sRight = "STRID_PUBLIC_PROPERTY_VALUE";
+            }
+        }
         if (m_pHeaderLeft != nullptr) {
-            m_pHeaderLeft->SetText(sLeftColumn);
+            if (bTextId) {
+                m_pHeaderLeft->SetTextId(sLeft);
+            }
+            else {
+                m_pHeaderLeft->SetText(sLeft);
+            }
         }
         if (m_pHeaderRight != nullptr) {
-            m_pHeaderRight->SetText(sRightColumn);
+            if (bTextId) {
+                m_pHeaderRight->SetTextId(sRight);
+            }
+            else {
+                m_pHeaderRight->SetText(sRight);
+            }            
         }
     }
 }
@@ -362,6 +554,10 @@ void PropertyGrid::SetEnableDescriptionArea(bool bEnable)
     m_bDescriptionArea = bEnable;
     if (m_pDescriptionArea != nullptr) {
         m_pDescriptionArea->SetVisible(bEnable);
+    }
+    //描述区域隐藏时，分割条也一并隐藏
+    if (m_pDescriptionAreaSplit != nullptr) {
+        m_pDescriptionAreaSplit->SetVisible(bEnable);
     }
 }
 
@@ -381,27 +577,31 @@ int32_t PropertyGrid::GetDescriptionAreaHeight() const
     int32_t nHeight = 0;
     if (m_pDescriptionArea != nullptr) {
         nHeight = m_pDescriptionArea->GetFixedHeight().GetInt32();
+        if (nHeight <= 0) {
+            //没有设置固定高度时，返回实际显示高度
+            nHeight = m_pDescriptionArea->GetRect().Height();
+        }
     }
     return nHeight;
 }
 
-void PropertyGrid::SetRowGridLineWidth(int32_t nLineWidth, bool bNeedDpiScale)
+void PropertyGrid::SetRowGridLineWidth(float fLineWidth, bool bNeedDpiScale)
 {
     if (bNeedDpiScale) {
-        Dpi().ScaleInt(nLineWidth);
+        fLineWidth = Dpi().GetScaleFloat(fLineWidth);
     }
-    if (nLineWidth < 0) {
-        nLineWidth = 0;
+    if (fLineWidth < 0) {
+        fLineWidth = 0;
     }
-    if (m_nRowGridLineWidth != nLineWidth) {
-        m_nRowGridLineWidth = nLineWidth;
+    if (m_fRowGridLineWidth != fLineWidth) {
+        m_fRowGridLineWidth = fLineWidth;
         Invalidate();
     }
 }
 
-int32_t PropertyGrid::GetRowGridLineWidth() const
+float PropertyGrid::GetRowGridLineWidth() const
 {
-    return m_nRowGridLineWidth;
+    return m_fRowGridLineWidth;
 }
 
 void PropertyGrid::SetRowGridLineColor(const std::string& color)
@@ -417,23 +617,23 @@ std::string PropertyGrid::GetRowGridLineColor() const
     return m_rowGridLineColor.c_str();
 }
 
-void PropertyGrid::SetColumnGridLineWidth(int32_t nLineWidth, bool bNeedDpiScale)
+void PropertyGrid::SetColumnGridLineWidth(float fLineWidth, bool bNeedDpiScale)
 {
     if (bNeedDpiScale) {
-        Dpi().ScaleInt(nLineWidth);
+        fLineWidth = Dpi().GetScaleFloat(fLineWidth);
     }
-    if (nLineWidth < 0) {
-        nLineWidth = 0;
+    if (fLineWidth < 0) {
+        fLineWidth = 0;
     }
-    if (m_nColumnGridLineWidth != nLineWidth) {
-        m_nColumnGridLineWidth = nLineWidth;
+    if (m_fColumnGridLineWidth != fLineWidth) {
+        m_fColumnGridLineWidth = fLineWidth;
         Invalidate();
     }
 }
 
-int32_t PropertyGrid::GetColumnGridLineWidth() const
+float PropertyGrid::GetColumnGridLineWidth() const
 {
-    return m_nColumnGridLineWidth;
+    return m_fColumnGridLineWidth;
 }
 
 void PropertyGrid::SetColumnGridLineColor(const std::string& color)
@@ -483,6 +683,25 @@ std::string PropertyGrid::GetGroupClass() const
     return m_groupClass.c_str();
 }
 
+void PropertyGrid::SetGroupLabelClass(const std::string& groupLabelClass)
+{
+    if (m_groupLabelClass != groupLabelClass) {
+        m_groupLabelClass = groupLabelClass;
+        std::vector<PropertyGridGroup*> groups;
+        GetGroups(groups);
+        for (PropertyGridGroup* pGroup : groups) {
+            if ((pGroup != nullptr) && (pGroup->GetLabelBox() != nullptr)) {
+                pGroup->GetLabelBox()->SetClass(groupLabelClass);
+            }
+        }
+    }
+}
+
+std::string PropertyGrid::GetGroupLabelClass() const
+{
+    return m_groupLabelClass.c_str();
+}
+
 void PropertyGrid::SetPropertyClass(const std::string& propertyClass)
 {
     if (m_propertyClass != propertyClass) {
@@ -509,17 +728,632 @@ std::string PropertyGrid::GetPropertyClass() const
     return m_propertyClass.c_str();
 }
 
+void PropertyGrid::SetPropertyNameLabelClass(const std::string& propertyNameLabelClass)
+{
+    if (m_propertyNameLabelClass != propertyNameLabelClass) {
+        m_propertyNameLabelClass = propertyNameLabelClass;
+
+        std::vector<PropertyGridProperty*> properties;
+        std::vector<PropertyGridGroup*> groups;
+        GetGroups(groups);
+        for (PropertyGridGroup* pGroup : groups) {
+            if (pGroup != nullptr) {
+                pGroup->GetProperties(properties);
+                for (PropertyGridProperty* pProperty : properties) {
+                    if ((pProperty != nullptr) && (pProperty->GetLabelBoxLeft() != nullptr)) {
+                        pProperty->GetLabelBoxLeft()->SetClass(propertyNameLabelClass);
+                    }
+                }
+            }
+        }
+    }
+}
+
+std::string PropertyGrid::GetPropertyNameLabelClass() const
+{
+    return m_propertyNameLabelClass.c_str();
+}
+
+void PropertyGrid::SetPropertyValueLabelClass(const std::string& propertyValueLabelClass)
+{
+    if (m_propertyValueLabelClass != propertyValueLabelClass) {
+        m_propertyValueLabelClass = propertyValueLabelClass;
+
+        std::vector<PropertyGridProperty*> properties;
+        std::vector<PropertyGridGroup*> groups;
+        GetGroups(groups);
+        for (PropertyGridGroup* pGroup : groups) {
+            if (pGroup != nullptr) {
+                pGroup->GetProperties(properties);
+                for (PropertyGridProperty* pProperty : properties) {
+                    if ((pProperty != nullptr) && (pProperty->GetLabelBoxRight() != nullptr)) {
+                        pProperty->GetLabelBoxRight()->SetClass(propertyValueLabelClass);
+                    }
+                }
+            }
+        }
+    }
+}
+
+std::string PropertyGrid::GetPropertyValueLabelClass() const
+{
+    return m_propertyValueLabelClass.c_str();
+}
+
+void PropertyGrid::SetPropertyEditClass(const std::string& editClass)
+{
+    m_propertyEditClass = editClass;
+}
+
+std::string PropertyGrid::GetPropertyEditClass() const
+{
+    return m_propertyEditClass.c_str();
+}
+
+void PropertyGrid::SetPropertyComboClass(const std::string& comboClass)
+{
+    m_propertyComboClass = comboClass;
+}
+
+std::string PropertyGrid::GetPropertyComboClass() const
+{
+    return m_propertyComboClass.c_str();
+}
+
+void PropertyGrid::SetPropertyComboButtonClass(const std::string& comboButtonClass)
+{
+    m_propertyComboButtonClass = comboButtonClass;
+}
+
+std::string PropertyGrid::GetPropertyComboButtonClass() const
+{
+    return m_propertyComboButtonClass.c_str();
+}
+
+void PropertyGrid::SetPropertyDateTimeClass(const std::string& dateTimeClass)
+{
+    m_propertyDateTimeClass = dateTimeClass;
+}
+
+std::string PropertyGrid::GetPropertyDateTimeClass() const
+{
+    return m_propertyDateTimeClass.c_str();
+}
+
+void PropertyGrid::SetPropertyIPAddressClass(const std::string& ipAddressClass)
+{
+    m_propertyIPAddressClass = ipAddressClass;
+}
+
+std::string PropertyGrid::GetPropertyIPAddressClass() const
+{
+    return m_propertyIPAddressClass.c_str();
+}
+
+void PropertyGrid::SetPropertyHotKeyClass(const std::string& hotKeyClass)
+{
+    m_propertyHotKeyClass = hotKeyClass;
+}
+
+std::string PropertyGrid::GetPropertyHotKeyClass() const
+{
+    return m_propertyHotKeyClass.c_str();
+}
+
+void PropertyGrid::SetPropertyButtonClass(const std::string& buttonClass)
+{
+    m_propertyButtonClass = buttonClass;
+}
+
+std::string PropertyGrid::GetPropertyButtonClass() const
+{
+    return m_propertyButtonClass.c_str();
+}
+
+void PropertyGrid::SetPropertySpinClass(const std::string& spinClass)
+{
+    m_propertySpinClass = spinClass;
+}
+
+std::string PropertyGrid::GetPropertySpinClass() const
+{
+    return m_propertySpinClass.c_str();
+}
+
+void PropertyGrid::SetPropertyCheckBoxClass(const std::string& checkBoxClass)
+{
+    m_propertyCheckBoxClass = checkBoxClass;
+}
+
+std::string PropertyGrid::GetPropertyCheckBoxClass() const
+{
+    return m_propertyCheckBoxClass.c_str();
+}
+
+void PropertyGrid::SetPropertyMultiLineEditClass(const std::string& editClass)
+{
+    m_propertyMultiLineEditClass = editClass;
+}
+
+std::string PropertyGrid::GetPropertyMultiLineEditClass() const
+{
+    return m_propertyMultiLineEditClass.c_str();
+}
+
+void PropertyGrid::ExpandAllGroups()
+{
+    SetExpandAllGroups(true);
+}
+
+void PropertyGrid::CollapseAllGroups()
+{
+    SetExpandAllGroups(false);
+}
+
+void PropertyGrid::SetExpandAllGroups(bool bExpand)
+{
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup != nullptr) {
+            pGroup->SetExpand(bExpand, false);
+        }
+    }
+}
+
+void PropertyGrid::SortProperties(bool bAscending)
+{
+    if (m_pTreeView == nullptr) {
+        return;
+    }
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    bool bAutoDestroy = m_pTreeView->IsAutoDestroyChild();
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        std::vector<PropertyGridProperty*> properties;
+        pGroup->GetProperties(properties);
+        if (properties.size() < 2) {
+            continue;
+        }
+        std::stable_sort(properties.begin(), properties.end(),
+                         [bAscending](PropertyGridProperty* pProperty1, PropertyGridProperty* pProperty2) {
+                             std::string name1 = StringUtil::MakeUpperString(pProperty1->GetPropertyName());
+                             std::string name2 = StringUtil::MakeUpperString(pProperty2->GetPropertyName());
+                             return bAscending ? (name1 < name2) : (name1 > name2);
+                         });
+        //重排节点：暂时关闭"自动销毁子控件"，避免移除节点时节点被销毁
+        m_pTreeView->SetAutoDestroyChild(false);
+        pGroup->RemoveAllChildNodes();
+        for (PropertyGridProperty* pProperty : properties) {
+            pGroup->AddChildNode(pProperty);
+        }
+        m_pTreeView->SetAutoDestroyChild(bAutoDestroy);
+    }
+    //节点重排后，重新调整各属性的列宽
+    OnHeaderColumnResized();
+}
+
+void PropertyGrid::SetShowDescriptionToolTip(bool bShow)
+{
+    if (m_bShowDescriptionToolTip != bShow) {
+        m_bShowDescriptionToolTip = bShow;
+        UpdateDescriptionToolTips();
+    }
+}
+
+PropertyGridProperty* PropertyGrid::GetSelectedProperty() const
+{
+    if (m_pTreeView == nullptr) {
+        return nullptr;
+    }
+    std::vector<size_t> selectedIndexes;
+    m_pTreeView->GetSelectedItems(selectedIndexes);
+    if (selectedIndexes.empty()) {
+        return nullptr;
+    }
+    Control* pControl = m_pTreeView->GetItemAt(selectedIndexes[0]);
+    return dynamic_cast<PropertyGridProperty*>(pControl);
+}
+
+void PropertyGrid::UpdateDescriptionToolTips()
+{
+    if (m_pTreeView == nullptr) {
+        return;
+    }
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        std::vector<PropertyGridProperty*> properties;
+        pGroup->GetProperties(properties);
+        for (PropertyGridProperty* pProperty : properties) {
+            LabelBox* pLabelBox = pProperty->GetLabelBoxLeft();
+            if (pLabelBox == nullptr) {
+                continue;
+            }
+            if (m_bShowDescriptionToolTip) {
+                std::string description = pProperty->GetDescription();
+                if (!description.empty()) {
+                    pLabelBox->SetToolTipText(description);
+                }
+            }
+            else {
+                pLabelBox->SetToolTipText(std::string());
+            }
+        }
+    }
+}
+
+void PropertyGrid::SetFilterText(const std::string& filterText)
+{
+    m_filterText = filterText;
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    const std::string filterUpper = StringUtil::MakeUpperString(filterText);
+    const bool bFiltering = !filterUpper.empty();
+
+    //先计算各分组的过滤结果
+    struct GroupFilterState
+    {
+        PropertyGridGroup* m_pGroup = nullptr;
+        bool m_bGroupVisible = true;
+        std::vector<PropertyGridProperty*> m_properties;
+        std::vector<bool> m_propertyVisible;
+    };
+    std::vector<GroupFilterState> filterStates;
+    filterStates.reserve(groups.size());
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        GroupFilterState state;
+        state.m_pGroup = pGroup;
+        bool bGroupNameMatched = false;
+        if (bFiltering) {
+            bGroupNameMatched = StringUtil::MakeUpperString(pGroup->GetGroupName()).find(filterUpper) != std::string::npos;
+        }
+        state.m_bGroupVisible = bGroupNameMatched;
+        pGroup->GetProperties(state.m_properties);
+        state.m_propertyVisible.reserve(state.m_properties.size());
+        for (PropertyGridProperty* pProperty : state.m_properties) {
+            bool bVisible = true;
+            if (bFiltering && !bGroupNameMatched) {
+                bVisible = StringUtil::MakeUpperString(pProperty->GetPropertyName()).find(filterUpper) != std::string::npos;
+            }
+            state.m_propertyVisible.push_back(bVisible);
+            if (bVisible) {
+                state.m_bGroupVisible = true;
+            }
+        }
+        if (!bFiltering) {
+            state.m_bGroupVisible = true;
+        }
+        filterStates.push_back(std::move(state));
+    }
+
+    //第一步：更新分组的可见状态（属性节点的可见性依赖于父节点，必须先更新分组）
+    for (const GroupFilterState& state : filterStates) {
+        state.m_pGroup->SetVisible(state.m_bGroupVisible);
+        if (bFiltering && state.m_bGroupVisible) {
+            //有匹配内容时，展开分组，便于看到过滤结果
+            state.m_pGroup->SetExpand(true, false);
+        }
+    }
+    //第二步：更新属性的可见状态
+    for (const GroupFilterState& state : filterStates) {
+        for (size_t i = 0; i < state.m_properties.size(); ++i) {
+            state.m_properties[i]->SetVisible(state.m_propertyVisible[i]);
+        }
+    }
+
+    //可见状态变化后，需要重新布局并重绘
+    if (m_pTreeView != nullptr) {
+        m_pTreeView->Arrange();
+        m_pTreeView->Invalidate();
+    }
+}
+
+void PropertyGrid::SetEnableFilterBox(bool bEnable)
+{
+    m_bEnableFilterBox = bEnable;
+    m_bEnableFilterBoxSet = true;
+    if (m_pSearchBox == nullptr) {
+        //控件尚未初始化，在OnInit时应用该设置
+        return;
+    }
+    //过滤框所在的整行一起显示/隐藏
+    Control* pFilterArea = m_pSearchBox->GetParent();
+    if ((pFilterArea != nullptr) && (pFilterArea->GetName() == "dui_property_grid_filter_area")) {
+        pFilterArea->SetVisible(bEnable);
+    }
+    else {
+        m_pSearchBox->SetVisible(bEnable);
+    }
+    if (!bEnable) {
+        if (m_pSearchBox != nullptr) {
+            m_pSearchBox->SetText("");
+        }
+        SetFilterText(std::string());
+    }
+}
+
+bool PropertyGrid::IsFilterBoxVisible() const
+{
+    if (m_pSearchBox == nullptr) {
+        return false;
+    }
+    Control* pFilterArea = m_pSearchBox->GetParent();
+    if ((pFilterArea != nullptr) && (pFilterArea->GetName() == "dui_property_grid_filter_area")) {
+        return pFilterArea->IsVisible();
+    }
+    return m_pSearchBox->IsVisible();
+}
+
+void PropertyGrid::ShowDescriptionMessage(const std::string& message)
+{
+    if (m_pDescriptionArea == nullptr) {
+        return;
+    }
+    if (message.empty()) {
+        UpdateDescriptionArea();
+    }
+    else {
+        m_pDescriptionArea->SetText(message);
+    }
+}
+
+void PropertyGrid::ResetAllValues()
+{
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        std::vector<PropertyGridProperty*> properties;
+        pGroup->GetProperties(properties);
+        for (PropertyGridProperty* pProperty : properties) {
+            pProperty->ResetPropertyValue();
+        }
+    }
+}
+
+bool PropertyGrid::IsModified() const
+{
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        std::vector<PropertyGridProperty*> properties;
+        pGroup->GetProperties(properties);
+        for (PropertyGridProperty* pProperty : properties) {
+            if (pProperty->IsModified()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void PropertyGrid::GetModifiedProperties(std::vector<PropertyGridProperty*>& properties) const
+{
+    properties.clear();
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        std::vector<PropertyGridProperty*> groupProperties;
+        pGroup->GetProperties(groupProperties);
+        for (PropertyGridProperty* pProperty : groupProperties) {
+            if (pProperty->IsModified()) {
+                properties.push_back(pProperty);
+            }
+        }
+    }
+}
+
+bool PropertyGrid::SaveValuesToFile(const FilePath& filePath) const
+{
+    if (filePath.IsEmpty()) {
+        return false;
+    }
+    pugi::xml_document doc;
+    pugi::xml_node root = doc.append_child("PropertyGrid");
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    for (PropertyGridGroup* pGroup : groups) {
+        if (pGroup == nullptr) {
+            continue;
+        }
+        pugi::xml_node groupNode = root.append_child("Group");
+        std::string groupName = pGroup->GetGroupName();
+        std::string groupNameId = pGroup->GetGroupNameId();
+        groupNode.append_attribute("name") = groupName.c_str();
+        if (!groupNameId.empty()) {
+            groupNode.append_attribute("name_id") = groupNameId.c_str();
+        }
+        std::vector<PropertyGridProperty*> properties;
+        pGroup->GetProperties(properties);
+        for (PropertyGridProperty* pProperty : properties) {
+            pugi::xml_node propertyNode = groupNode.append_child("Property");
+            std::string propertyName = pProperty->GetPropertyName();
+            std::string propertyNameId = pProperty->GetPropertyNameId();
+            std::string propertyValue = pProperty->GetPropertyNewValue();
+            propertyNode.append_attribute("name") = propertyName.c_str();
+            if (!propertyNameId.empty()) {
+                propertyNode.append_attribute("name_id") = propertyNameId.c_str();
+            }
+            propertyNode.append_attribute("value") = propertyValue.c_str();
+        }
+    }
+    //注意：使用宽字符路径（UTF16）保存，窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会保存失败
+    return doc.save_file(filePath.ToStringW().c_str());
+}
+
+bool PropertyGrid::LoadValuesFromFile(const FilePath& filePath)
+{
+    if (filePath.IsEmpty()) {
+        return false;
+    }
+    pugi::xml_document doc;
+    //注意：使用宽字符路径（UTF16）加载，窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会打开失败
+    pugi::xml_parse_result loadResult = doc.load_file(filePath.ToStringW().c_str());
+    if (!loadResult) {
+        return false;
+    }
+    pugi::xml_node root = doc.child("PropertyGrid");
+    if (!root) {
+        return false;
+    }
+    std::vector<PropertyGridGroup*> groups;
+    GetGroups(groups);
+    bool bLoaded = false;
+    for (pugi::xml_node groupNode : root.children("Group")) {
+        std::string groupName = groupNode.attribute("name").as_string();
+        std::string groupNameId = groupNode.attribute("name_id").as_string();
+        for (PropertyGridGroup* pGroup : groups) {
+            if (pGroup == nullptr) {
+                continue;
+            }
+            //优先按名称ID匹配（避免切换语言后名称变化导致无法匹配）
+            bool bGroupMatched = false;
+            if (!groupNameId.empty()) {
+                bGroupMatched = (pGroup->GetGroupNameId() == groupNameId);
+            }
+            if (!bGroupMatched) {
+                bGroupMatched = (pGroup->GetGroupName() == groupName);
+            }
+            if (!bGroupMatched) {
+                continue;
+            }
+            std::vector<PropertyGridProperty*> properties;
+            pGroup->GetProperties(properties);
+            for (pugi::xml_node propertyNode : groupNode.children("Property")) {
+                std::string propertyName = propertyNode.attribute("name").as_string();
+                std::string propertyNameId = propertyNode.attribute("name_id").as_string();
+                std::string propertyValue = propertyNode.attribute("value").as_string();
+                for (PropertyGridProperty* pProperty : properties) {
+                    bool bPropertyMatched = false;
+                    if (!propertyNameId.empty()) {
+                        bPropertyMatched = (pProperty->GetPropertyNameId() == propertyNameId);
+                    }
+                    if (!bPropertyMatched) {
+                        bPropertyMatched = (pProperty->GetPropertyName() == propertyName);
+                    }
+                    if (!bPropertyMatched) {
+                        continue;
+                    }
+                    if (pProperty->SetPropertyNewValue(propertyValue)) {
+                        bLoaded = true;
+                    }
+                    break;
+                }
+            }
+            break;
+        }
+    }
+    return bLoaded;
+}
+
+int32_t PropertyGrid::AutoAdjustLeftColumnWidth(int32_t nMinWidth, int32_t nMaxWidth, int32_t nExtraWidth)
+{
+    if (m_pTreeView == nullptr) {
+        return GetLeftColumnWidth();
+    }
+    IRender* pRender = nullptr;
+    if (GetWindow() != nullptr) {
+        pRender = GetWindow()->GetRender();
+    }
+    if (pRender == nullptr) {
+        return GetLeftColumnWidth();
+    }
+
+    //取所有属性名称中最宽的文本，加上缩进、内边距与额外留白
+    int32_t nMaxTextWidth = 0;
+    const int32_t nIndent = m_pTreeView->GetIndent();
+    const size_t nCount = m_pTreeView->GetItemCount();
+    for (size_t i = 0; i < nCount; ++i) {
+        PropertyGridProperty* pProperty = dynamic_cast<PropertyGridProperty*>(m_pTreeView->GetItemAt(i));
+        if ((pProperty == nullptr) || (pProperty->GetLabelBoxLeft() == nullptr)) {
+            continue;
+        }
+        LabelBox* pLabelBox = pProperty->GetLabelBoxLeft();
+        MeasureStringParam measureParam = pLabelBox->GetMeasureParam();
+        if (measureParam.pFont == nullptr) {
+            continue;
+        }
+        const int32_t nTextWidth = pRender->MeasureString(pLabelBox->GetText(), measureParam).Width();
+        const UiPadding rcTextPadding = pLabelBox->GetTextPadding();
+        const UiPadding rcControlPadding = pLabelBox->GetControlPadding();
+        const UiPadding rcRowPadding = pProperty->GetPadding();
+        int32_t nWidth = nTextWidth + rcTextPadding.left + rcTextPadding.right
+                         + rcControlPadding.left + rcControlPadding.right
+                         + rcRowPadding.left + rcRowPadding.right
+                         + nIndent * static_cast<int32_t>(pProperty->GetDepth());
+        if (nWidth > nMaxTextWidth) {
+            nMaxTextWidth = nWidth;
+        }
+    }
+    if (nMaxTextWidth <= 0) {
+        return GetLeftColumnWidth();
+    }
+
+    int32_t nWidth = nMaxTextWidth + nExtraWidth;
+    if ((nMinWidth > 0) && (nWidth < nMinWidth)) {
+        nWidth = nMinWidth;
+    }
+    if ((nMaxWidth > 0) && (nWidth > nMaxWidth)) {
+        nWidth = nMaxWidth;
+    }
+    SetLeftColumnWidth(nWidth, false);
+    return nWidth;
+}
+
 PropertyGridGroup* PropertyGrid::AddGroup(const std::string& groupName,
                                           const std::string& description,
                                           size_t nGroupData)
 {
+    ASSERT(m_pTreeView != nullptr);
     if (m_pTreeView == nullptr) {
         return nullptr;
     }
     PropertyGridGroup* pGroup = new PropertyGridGroup(GetWindow(), groupName, description, nGroupData);
     pGroup->SetWindow(GetWindow());
     pGroup->SetClass(GetGroupClass());
-    m_pTreeView->GetRootNode()->AddChildNode(pGroup);    
+    pGroup->SetPropertyGrid(this);
+    if (!m_pTreeView->GetRootNode()->AddChildNode(pGroup)) {
+        delete pGroup;
+        return nullptr;
+    }
+    pGroup->SetExpand(true);
+    return pGroup;
+}
+
+PropertyGridGroup* PropertyGrid::AddGroupById(const std::string& groupNameId,
+                                              const std::string& descriptionId,
+                                              size_t nGroupData)
+{
+    ASSERT(m_pTreeView != nullptr);
+    if (m_pTreeView == nullptr) {
+        return nullptr;
+    }
+    PropertyGridGroup* pGroup = new PropertyGridGroup(GetWindow(), true, groupNameId, true, descriptionId, nGroupData);
+    pGroup->SetWindow(GetWindow());
+    pGroup->SetClass(GetGroupClass());
+    pGroup->SetPropertyGrid(this);
+    if (!m_pTreeView->GetRootNode()->AddChildNode(pGroup)) {
+        delete pGroup;
+        return nullptr;
+    }
     pGroup->SetExpand(true);
     return pGroup;
 }
@@ -534,6 +1368,7 @@ void PropertyGrid::GetGroups(std::vector<PropertyGridGroup*>& groups) const
     for (size_t i = 0; i < nCount; ++i) {
         PropertyGridGroup* pGroup = dynamic_cast<PropertyGridGroup*>(m_pTreeView->GetItemAt(i));
         if (pGroup != nullptr) {
+            ASSERT(pGroup->GetPropertyGrid() == this);
             groups.push_back(pGroup);
         }
     }
@@ -554,21 +1389,110 @@ void PropertyGrid::RemoveAllGroups()
     }
 }
 
+namespace
+{
+/** 密码模式显示属性值时的掩码字符：●（U+25CF）
+*   以该字符的UTF-8编码为唯一来源，通过StringConvert转换为当前构建模式下std::string的编码：
+*   - Windows Unicode版本：std::string为UTF-16/UTF-32，转换为宽字符；
+*   - Windows MBCS版本：std::string为UTF-8编码（与系统代码页无关），保持UTF-8；
+*   - Linux/macOS/FreeBSD：std::string为UTF-8编码，保持UTF-8。
+*/
+const std::string& GetPasswordMaskChar()
+{
+    //"●"（U+25CF）的UTF-8字节序列：E2 97 8F
+    static const std::string kPasswordMaskChar = StringConvert::UTF8ToT("\xE2\x97\x8F");
+    return kPasswordMaskChar;
+}
+
+/** 生成密码模式的掩码文本：原文本的每个字符显示为一个掩码字符
+*/
+std::string MakePasswordMaskText(const std::string& text)
+{
+    //先统一转换为宽字符，再按字符个数生成掩码，避免各构建模式下按字节数统计导致数量不正确：
+    //Windows Unicode版本直接使用UTF-16/UTF-32；Windows MBCS版本与其他平台由StringConvert从UTF-8解码
+    const std::wstring textW = StringConvert::TToWString(text);
+    const std::string& maskChar = GetPasswordMaskChar();
+    std::string maskText;
+    maskText.reserve(textW.size() * maskChar.size());
+    for (size_t nIndex = 0; nIndex < textW.size(); ++nIndex) {
+        maskText += maskChar;
+    }
+    return maskText;
+}
+
+/** 构造属性的参数（普通文本形式）
+*/
+PropertyGridParam MakePropertyParam(const std::string& propertyName,
+                                    const std::string& propertyValue,
+                                    const std::string& description,
+                                    size_t nPropertyData)
+{
+    PropertyGridParam param;
+    param.m_propertyName = propertyName;
+    param.m_propertyValue = propertyValue;
+    param.m_description = description;
+    param.m_nPropertyData = nPropertyData;
+    return param;
+}
+
+/** 构造属性的参数（文本ID形式）
+*/
+PropertyGridParam MakePropertyParamById(const std::string& propertyNameId,
+                                        const std::string& propertyValue,
+                                        const std::string& descriptionId,
+                                        size_t nPropertyData,
+                                        bool bPropertyValueId)
+{
+    PropertyGridParam param;
+    param.m_propertyNameId = propertyNameId;
+    if (bPropertyValueId) {
+        param.m_propertyValueId = propertyValue;
+    }
+    else {
+        param.m_propertyValue = propertyValue;
+    }
+    param.m_descriptionId = descriptionId;
+    param.m_nPropertyData = nPropertyData;
+    return param;
+}
+}//namespace
+
 bool PropertyGrid::AddProperty(PropertyGridGroup* pGroup, PropertyGridProperty* pProperty)
 {
+    ASSERT((pGroup != nullptr) && (pProperty != nullptr));
     if ((pGroup == nullptr) || (pProperty == nullptr)){
         return false;
     }
+    ASSERT(pGroup->GetPropertyGrid() == this);
+    if (pGroup->GetPropertyGrid() != this) {
+        return false;
+    }
     size_t nIndex = pGroup->GetChildNodeIndex(pProperty);
+    ASSERT(nIndex == Box::InvalidIndex);
     if (nIndex != Box::InvalidIndex) {
         return false;
     }
     pProperty->SetWindow(GetWindow());
     pProperty->SetClass(GetPropertyClass());
-    pGroup->AddChildNode(pProperty);
+    pProperty->SetPropertyGrid(this);
+    if (pGroup->IsReadOnly() && !pProperty->IsReadOnly()) {
+        //分组是只读状态时，新增加的属性也需要设置为只读
+        pProperty->SetReadOnly(true);
+    }
+    if (!pGroup->IsPropertiesEnabled()) {
+        //分组被禁用时，新增加的属性也需要禁用
+        pProperty->SetEnabled(false);
+    }
+    if (!pGroup->AddChildNode(pProperty)) {
+        return false;
+    }
     int32_t nLeftColumnWidth = GetLeftColumnWidth();
     if (nLeftColumnWidth >= 0) {
         ResizePropertyColumn(pProperty, nLeftColumnWidth);
+    }
+    if (!m_filterText.empty()) {
+        //过滤状态时，新增的属性也需要应用过滤规则
+        SetFilterText(m_filterText.c_str());
     }
     return true;
 }
@@ -579,12 +1503,22 @@ PropertyGridTextProperty* PropertyGrid::AddTextProperty(PropertyGridGroup* pGrou
                                                         const std::string& description,
                                                         size_t nPropertyData)
 {
-    PropertyGridTextProperty* pProperty = new PropertyGridTextProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridTextProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridTextProperty* PropertyGrid::AddTextPropertyById(PropertyGridGroup* pGroup,
+                                                            const std::string& propertyNameId,
+                                                            const std::string& propertyValue,
+                                                            const std::string& descriptionId,
+                                                            size_t nPropertyData,
+                                                            bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridTextProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridTextProperty* PropertyGrid::AddTextProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridTextProperty>(pGroup, param);
 }
 
 PropertyGridComboProperty* PropertyGrid::AddComboProperty(PropertyGridGroup* pGroup,
@@ -593,12 +1527,22 @@ PropertyGridComboProperty* PropertyGrid::AddComboProperty(PropertyGridGroup* pGr
                                                           const std::string& description,
                                                           size_t nPropertyData)
 {
-    PropertyGridComboProperty* pProperty = new PropertyGridComboProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridComboProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridComboProperty* PropertyGrid::AddComboPropertyById(PropertyGridGroup* pGroup,
+                                                              const std::string& propertyNameId,
+                                                              const std::string& propertyValue,
+                                                              const std::string& descriptionId,
+                                                              size_t nPropertyData,
+                                                              bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridComboProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridComboProperty* PropertyGrid::AddComboProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridComboProperty>(pGroup, param);
 }
 
 PropertyGridFontProperty* PropertyGrid::AddFontProperty(PropertyGridGroup* pGroup,
@@ -607,12 +1551,22 @@ PropertyGridFontProperty* PropertyGrid::AddFontProperty(PropertyGridGroup* pGrou
                                                         const std::string& description,
                                                         size_t nPropertyData)
 {
-    PropertyGridFontProperty* pProperty = new PropertyGridFontProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridFontProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridFontProperty* PropertyGrid::AddFontPropertyById(PropertyGridGroup* pGroup,
+                                                            const std::string& propertyNameId,
+                                                            const std::string& propertyValue,
+                                                            const std::string& descriptionId,
+                                                            size_t nPropertyData,
+                                                            bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridFontProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridFontProperty* PropertyGrid::AddFontProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridFontProperty>(pGroup, param);
 }
 
 PropertyGridFontSizeProperty* PropertyGrid::AddFontSizeProperty(PropertyGridGroup* pGroup,
@@ -621,12 +1575,22 @@ PropertyGridFontSizeProperty* PropertyGrid::AddFontSizeProperty(PropertyGridGrou
                                                                 const std::string& description,
                                                                 size_t nPropertyData)
 {
-    PropertyGridFontSizeProperty* pProperty = new PropertyGridFontSizeProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridFontSizeProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridFontSizeProperty* PropertyGrid::AddFontSizePropertyById(PropertyGridGroup* pGroup,
+                                                                    const std::string& propertyNameId,
+                                                                    const std::string& propertyValue,
+                                                                    const std::string& descriptionId,
+                                                                    size_t nPropertyData,
+                                                                    bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridFontSizeProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridFontSizeProperty* PropertyGrid::AddFontSizeProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridFontSizeProperty>(pGroup, param);
 }
 
 PropertyGridColorProperty* PropertyGrid::AddColorProperty(PropertyGridGroup* pGroup,
@@ -635,12 +1599,22 @@ PropertyGridColorProperty* PropertyGrid::AddColorProperty(PropertyGridGroup* pGr
                                                           const std::string& description,
                                                           size_t nPropertyData)
 {
-    PropertyGridColorProperty* pProperty = new PropertyGridColorProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridColorProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridColorProperty* PropertyGrid::AddColorPropertyById(PropertyGridGroup* pGroup,
+                                                             const std::string& propertyNameId,
+                                                             const std::string& propertyValue,
+                                                             const std::string& descriptionId,
+                                                             size_t nPropertyData,
+                                                             bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridColorProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridColorProperty* PropertyGrid::AddColorProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridColorProperty>(pGroup, param);
 }
 
 PropertyGridDateTimeProperty* PropertyGrid::AddDateTimeProperty(PropertyGridGroup* pGroup,
@@ -650,12 +1624,24 @@ PropertyGridDateTimeProperty* PropertyGrid::AddDateTimeProperty(PropertyGridGrou
                                                                 size_t nPropertyData,
                                                                 DateTime::EditFormat editFormat)
 {
-    PropertyGridDateTimeProperty* pProperty = new PropertyGridDateTimeProperty(GetWindow(), propertyName, dateTimeValue, description, nPropertyData, editFormat);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridDateTimeProperty>(pGroup, MakePropertyParam(propertyName, dateTimeValue, description, nPropertyData), editFormat);
+}
+
+PropertyGridDateTimeProperty* PropertyGrid::AddDateTimePropertyById(PropertyGridGroup* pGroup,
+                                                                    const std::string& propertyNameId,
+                                                                    const std::string& dateTimeValue,
+                                                                    const std::string& descriptionId,
+                                                                    size_t nPropertyData,
+                                                                    bool bPropertyValueId,
+                                                                    DateTime::EditFormat editFormat)
+{
+    return AddPropertyImpl<PropertyGridDateTimeProperty>(pGroup, MakePropertyParamById(propertyNameId, dateTimeValue, descriptionId, nPropertyData, bPropertyValueId), editFormat);
+}
+
+PropertyGridDateTimeProperty* PropertyGrid::AddDateTimeProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param,
+                                                                ui::DateTime::EditFormat editFormat)
+{
+    return AddPropertyImpl<PropertyGridDateTimeProperty>(pGroup, param, editFormat);
 }
 
 PropertyGridIPAddressProperty* PropertyGrid::AddIPAddressProperty(PropertyGridGroup* pGroup,
@@ -664,12 +1650,22 @@ PropertyGridIPAddressProperty* PropertyGrid::AddIPAddressProperty(PropertyGridGr
                                                                   const std::string& description,
                                                                   size_t nPropertyData)
 {
-    PropertyGridIPAddressProperty* pProperty = new PropertyGridIPAddressProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridIPAddressProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridIPAddressProperty* PropertyGrid::AddIPAddressPropertyById(PropertyGridGroup* pGroup,
+                                                                      const std::string& propertyNameId,
+                                                                      const std::string& propertyValue,
+                                                                      const std::string& descriptionId,
+                                                                      size_t nPropertyData,
+                                                                      bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridIPAddressProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridIPAddressProperty* PropertyGrid::AddIPAddressProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridIPAddressProperty>(pGroup, param);
 }
 
 PropertyGridHotKeyProperty* PropertyGrid::AddHotKeyProperty(PropertyGridGroup* pGroup,
@@ -678,12 +1674,22 @@ PropertyGridHotKeyProperty* PropertyGrid::AddHotKeyProperty(PropertyGridGroup* p
                                                             const std::string& description,
                                                             size_t nPropertyData)
 {
-    PropertyGridHotKeyProperty* pProperty = new PropertyGridHotKeyProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridHotKeyProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridHotKeyProperty* PropertyGrid::AddHotKeyPropertyById(PropertyGridGroup* pGroup,
+                                                                const std::string& propertyNameId,
+                                                                const std::string& propertyValue,
+                                                                const std::string& descriptionId,
+                                                                size_t nPropertyData,
+                                                                bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridHotKeyProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridHotKeyProperty* PropertyGrid::AddHotKeyProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridHotKeyProperty>(pGroup, param);
 }
 
 PropertyGridFileProperty* PropertyGrid::AddFileProperty(PropertyGridGroup* pGroup,
@@ -696,15 +1702,32 @@ PropertyGridFileProperty* PropertyGrid::AddFileProperty(PropertyGridGroup* pGrou
                                                         int32_t nFileTypeIndex,
                                                         const std::string& defaultExt)
 {
-    PropertyGridFileProperty* pProperty = new PropertyGridFileProperty(GetWindow(), propertyName, propertyValue,
-                                                                       description, nPropertyData,
-                                                                       bOpenFileDialog, fileTypes,
-                                                                       nFileTypeIndex, defaultExt);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridFileProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData),
+                                                     bOpenFileDialog, fileTypes, nFileTypeIndex, defaultExt);
+}
+
+PropertyGridFileProperty* PropertyGrid::AddFilePropertyById(PropertyGridGroup* pGroup,
+                                                            const std::string& propertyNameId,
+                                                            const std::string& propertyValue,
+                                                            const std::string& descriptionId,
+                                                            size_t nPropertyData,
+                                                            bool bPropertyValueId,
+                                                            bool bOpenFileDialog,
+                                                            const std::vector<FileDialog::FileType>& fileTypes,
+                                                            int32_t nFileTypeIndex,
+                                                            const std::string& defaultExt)
+{
+    return AddPropertyImpl<PropertyGridFileProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId),
+                                                     bOpenFileDialog, fileTypes, nFileTypeIndex, defaultExt);
+}
+
+PropertyGridFileProperty* PropertyGrid::AddFileProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param,
+                                                        bool bOpenFileDialog,
+                                                        const std::vector<FileDialog::FileType>& fileTypes,
+                                                        int32_t nFileTypeIndex,
+                                                        const std::string& defaultExt)
+{
+    return AddPropertyImpl<PropertyGridFileProperty>(pGroup, param, bOpenFileDialog, fileTypes, nFileTypeIndex, defaultExt);
 }
 
 PropertyGridDirectoryProperty* PropertyGrid::AddDirectoryProperty(PropertyGridGroup* pGroup,
@@ -713,12 +1736,94 @@ PropertyGridDirectoryProperty* PropertyGrid::AddDirectoryProperty(PropertyGridGr
                                                                   const std::string& description,
                                                                   size_t nPropertyData)
 {
-    PropertyGridDirectoryProperty* pProperty = new PropertyGridDirectoryProperty(GetWindow(), propertyName, propertyValue, description, nPropertyData);
-    if (!AddProperty(pGroup, pProperty)) {
-        delete pProperty;
-        pProperty = nullptr;
-    }
-    return pProperty;
+    return AddPropertyImpl<PropertyGridDirectoryProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridDirectoryProperty* PropertyGrid::AddDirectoryPropertyById(PropertyGridGroup* pGroup,
+                                                                      const std::string& propertyNameId,
+                                                                      const std::string& propertyValue,
+                                                                      const std::string& descriptionId,
+                                                                      size_t nPropertyData,
+                                                                      bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridDirectoryProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridDirectoryProperty* PropertyGrid::AddDirectoryProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridDirectoryProperty>(pGroup, param);
+}
+
+PropertyGridBoolProperty* PropertyGrid::AddBoolProperty(PropertyGridGroup* pGroup,
+                                                        const std::string& propertyName,
+                                                        const std::string& propertyValue,
+                                                        const std::string& description,
+                                                        size_t nPropertyData)
+{
+    return AddPropertyImpl<PropertyGridBoolProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridBoolProperty* PropertyGrid::AddBoolPropertyById(PropertyGridGroup* pGroup,
+                                                            const std::string& propertyNameId,
+                                                            const std::string& propertyValue,
+                                                            const std::string& descriptionId,
+                                                            size_t nPropertyData,
+                                                            bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridBoolProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridBoolProperty* PropertyGrid::AddBoolProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridBoolProperty>(pGroup, param);
+}
+
+PropertyGridNumberProperty* PropertyGrid::AddNumberProperty(PropertyGridGroup* pGroup,
+                                                            const std::string& propertyName,
+                                                            const std::string& propertyValue,
+                                                            const std::string& description,
+                                                            size_t nPropertyData)
+{
+    return AddPropertyImpl<PropertyGridNumberProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridNumberProperty* PropertyGrid::AddNumberPropertyById(PropertyGridGroup* pGroup,
+                                                                const std::string& propertyNameId,
+                                                                const std::string& propertyValue,
+                                                                const std::string& descriptionId,
+                                                                size_t nPropertyData,
+                                                                bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridNumberProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridNumberProperty* PropertyGrid::AddNumberProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridNumberProperty>(pGroup, param);
+}
+
+PropertyGridMultiLineTextProperty* PropertyGrid::AddMultiLineTextProperty(PropertyGridGroup* pGroup,
+                                                                          const std::string& propertyName,
+                                                                          const std::string& propertyValue,
+                                                                          const std::string& description,
+                                                                          size_t nPropertyData)
+{
+    return AddPropertyImpl<PropertyGridMultiLineTextProperty>(pGroup, MakePropertyParam(propertyName, propertyValue, description, nPropertyData));
+}
+
+PropertyGridMultiLineTextProperty* PropertyGrid::AddMultiLineTextPropertyById(PropertyGridGroup* pGroup,
+                                                                              const std::string& propertyNameId,
+                                                                              const std::string& propertyValue,
+                                                                              const std::string& descriptionId,
+                                                                              size_t nPropertyData,
+                                                                              bool bPropertyValueId)
+{
+    return AddPropertyImpl<PropertyGridMultiLineTextProperty>(pGroup, MakePropertyParamById(propertyNameId, propertyValue, descriptionId, nPropertyData, bPropertyValueId));
+}
+
+PropertyGridMultiLineTextProperty* PropertyGrid::AddMultiLineTextProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param)
+{
+    return AddPropertyImpl<PropertyGridMultiLineTextProperty>(pGroup, param);
 }
 
 void PropertyGrid::SetLeftColumnWidth(int32_t nLeftColumnWidth, bool bNeedDpiScale)
@@ -769,19 +1874,139 @@ int32_t PropertyGrid::GetLeftColumnWidthValue() const
     return m_nLeftColumnWidth;
 }
 
+void PropertyGrid::SetPropertyNormalFontId(const std::string& fontId)
+{
+    m_propertyNormalFontId = fontId;
+}
+
+std::string PropertyGrid::GetPropertyNormalFontId() const
+{
+    return m_propertyNormalFontId.c_str();
+}
+
+void PropertyGrid::SetPropertyModifiedFontId(const std::string& fontId)
+{
+    m_propertyModifiedFontId = fontId;
+}
+
+std::string PropertyGrid::GetPropertyModifiedFontId() const
+{
+    return m_propertyModifiedFontId.c_str();
+}
+
 ////////////////////////////////////////////////////////////////////////////
 ///
 
-PropertyGridGroup::PropertyGridGroup(Window* pWindow, 
+PropertyGridGroup::PropertyGridGroup(Window* pWindow):
+    TreeNode(pWindow),
+    m_pLabelBox(nullptr),
+    m_nGroupData(0),
+    m_pPropertyGrid(nullptr),
+    m_bReadOnly(false),
+    m_bPropertiesEnabled(true)
+{
+}
+
+PropertyGridGroup::PropertyGridGroup(Window* pWindow,
                                      const std::string& groupName,
                                      const std::string& description,
                                      size_t nGroupData) :
-    TreeNode(pWindow),
-    m_pLabelBox(nullptr),
-    m_nGroupData(nGroupData)
+    PropertyGridGroup(pWindow)
 {
     m_groupName = groupName;
     m_description = description;
+    m_nGroupData = nGroupData;
+}
+
+PropertyGridGroup::PropertyGridGroup(Window* pWindow,
+                                     bool bGroupNameId,
+                                     const std::string& groupName,
+                                     bool bDescriptionId,
+                                     const std::string& description,
+                                     size_t nGroupData):
+    PropertyGridGroup(pWindow)
+{
+    if (bGroupNameId) {
+        m_groupNameId = groupName;
+    }
+    else {
+        m_groupName = groupName;
+    }
+    if (bDescriptionId) {
+        m_descriptionId = description;
+    }
+    else {
+        m_description = description;
+    }
+    m_nGroupData = nGroupData;
+}
+
+std::string PropertyGridGroup::GetGroupName() const
+{
+    if (!m_groupName.empty()) {
+        return m_groupName.c_str();
+    }
+    else if (!m_groupNameId.empty()) {
+        return GlobalManager::GetTextById(m_groupNameId.c_str());
+    }
+    return std::string();
+}
+
+void PropertyGridGroup::SetGroupName(const std::string& groupName)
+{
+    if (m_groupName != groupName) {
+        m_groupName = groupName;
+        if (m_pLabelBox != nullptr) {
+            m_pLabelBox->SetText(groupName);
+        }
+    }
+}
+
+std::string PropertyGridGroup::GetGroupNameId() const
+{
+    return m_groupNameId.c_str();
+}
+
+void PropertyGridGroup::SetGroupNameId(const std::string& groupNameId)
+{
+    if (m_groupNameId != groupNameId) {
+        m_groupNameId = groupNameId;
+        if (m_pLabelBox != nullptr) {
+            m_pLabelBox->SetTextId(groupNameId);
+        }
+    }
+}
+
+std::string PropertyGridGroup::GetDescription() const
+{
+    if (!m_description.empty()) {
+        return m_description.c_str();
+    }
+    else if (!m_descriptionId.empty()) {
+        return GlobalManager::GetTextById(m_descriptionId.c_str());
+    }
+    return std::string();
+}
+
+void PropertyGridGroup::SetDescription(const std::string& description)
+{
+    m_description = description;
+    if (GetPropertyGrid() != nullptr) {
+        GetPropertyGrid()->UpdateDescriptionArea();
+    }
+}
+
+std::string PropertyGridGroup::GetDescriptionId() const
+{
+    return m_descriptionId.c_str();
+}
+
+void PropertyGridGroup::SetDescriptionId(const std::string& descriptionId)
+{
+    m_descriptionId = descriptionId;
+    if (GetPropertyGrid() != nullptr) {
+        GetPropertyGrid()->UpdateDescriptionArea();
+    }
 }
 
 void PropertyGridGroup::OnInit()
@@ -799,13 +2024,24 @@ void PropertyGridGroup::OnInit()
     pHBox->SetNoFocus();
 
     m_pLabelBox = new LabelBox(GetWindow());
-    pHBox->AddItem(m_pLabelBox);
+    pHBox->AddItem(m_pLabelBox.get());
+    ASSERT(m_pPropertyGrid != nullptr);
+    if (m_pPropertyGrid != nullptr) {
+        std::string groupLabelClass = m_pPropertyGrid->GetGroupLabelClass();
+        if (!groupLabelClass.empty()) {
+            m_pLabelBox->SetClass(groupLabelClass);
+        }
+    }
     m_pLabelBox->SetMouseEnabled(false);
     m_pLabelBox->SetNoFocus();
+
+    //设置组名称
+    m_pLabelBox->SetTextId(m_groupNameId.c_str());
     m_pLabelBox->SetText(m_groupName.c_str());
+
     TreeView* pTreeView = GetTreeView();
     if (pTreeView != nullptr) {
-        //Set to align with properties
+        //设置与属性对齐
         int32_t nIndent = pTreeView->GetIndent();
         UiPadding rcPadding = m_pLabelBox->GetPadding();
         rcPadding.left += GetDepth() * nIndent;
@@ -838,6 +2074,36 @@ void PropertyGridGroup::RemoveAllProperties()
     RemoveAllChildNodes();
 }
 
+void PropertyGridGroup::SetReadOnly(bool bReadOnly)
+{
+    m_bReadOnly = bReadOnly;
+    std::vector<PropertyGridProperty*> properties;
+    GetProperties(properties);
+    for (PropertyGridProperty* pProperty : properties) {
+        pProperty->SetReadOnly(bReadOnly);
+    }
+}
+
+void PropertyGridGroup::SetEnableProperties(bool bEnable)
+{
+    m_bPropertiesEnabled = bEnable;
+    std::vector<PropertyGridProperty*> properties;
+    GetProperties(properties);
+    for (PropertyGridProperty* pProperty : properties) {
+        pProperty->SetEnabled(bEnable);
+    }
+}
+
+void PropertyGridGroup::SetPropertyGrid(PropertyGrid* pPropertyGrid)
+{
+    m_pPropertyGrid = pPropertyGrid;
+}
+
+PropertyGrid* PropertyGridGroup::GetPropertyGrid() const
+{
+    return m_pPropertyGrid.get();
+}
+
 ////////////////////////////////////////////////////////////////////////////
 ///
 
@@ -850,8 +2116,8 @@ public:
     {
         SetAutoToolTip(true);
     }
-    /** Message handling function
-    * @param [in] msg Message content
+    /** 消息处理函数
+    * @param [in] msg 消息内容
     */
     virtual void HandleEvent(const EventArgs& msg) override
     {
@@ -864,7 +2130,7 @@ public:
         }
     }
 
-    /** Initialization function
+    /** 初始化函数
      */
     virtual void OnInit() override
     {
@@ -872,26 +2138,259 @@ public:
             return;
         }
         BaseClass::OnInit();
-        SetShowFocusRect(true);
-        SetTabStop(false);
+        //选中状态由整行的高亮显示，此处不再显示单元格级别的焦点框
+        SetShowFocusedRect(false);
+    }
+
+    /** 获取控件的属性
+    */
+    virtual uint32_t GetControlFlags() const override
+    {
+        //Box默认不参与TAB键切换，属性值区域需要参与TAB键切换，
+        //以便按TAB键切换到属性值时自动进入编辑状态
+        return IsAllowTabStop() ? UIFLAG_TABSTOP : UIFLAG_DEFAULT;
     }
 };
+
+PropertyGridProperty::PropertyGridProperty(Window* pWindow):
+    TreeNode(pWindow),
+    m_pHBox(nullptr),
+    m_pLabelBoxLeft(nullptr),
+    m_pLabelBoxRight(nullptr),
+    m_nPropertyData(0),
+    m_bReadOnly(false),
+    m_pPropertyGrid(nullptr)
+{
+}
 
 PropertyGridProperty::PropertyGridProperty(Window* pWindow, 
                                            const std::string& propertyName,
                                            const std::string& propertyValue,
                                            const std::string& description,
                                            size_t nPropertyData):
-    TreeNode(pWindow),
-    m_pHBox(nullptr),
-    m_pLabelBoxLeft(nullptr),
-    m_pLabelBoxRight(nullptr),
-    m_nPropertyData(nPropertyData),
-    m_bReadOnly(false)
+    PropertyGridProperty(pWindow)
 {
     m_propertyName = propertyName;
     m_propertyValue = propertyValue;
     m_description = description;
+    m_nPropertyData = nPropertyData;
+}
+
+PropertyGridProperty::PropertyGridProperty(Window* pWindow,
+                                           bool bPropertyNameId,
+                                           const std::string& propertyName,
+                                           bool bPropertyValueId,
+                                           const std::string& propertyValue,
+                                           bool bDescriptionId,
+                                           const std::string& description,
+                                           size_t nPropertyData):
+    PropertyGridProperty(pWindow)
+{
+    if (bPropertyNameId) {
+        m_propertyNameId = propertyName;
+    }
+    else {
+        m_propertyName = propertyName;
+    }
+    if (bPropertyValueId) {
+        m_propertyValueId = propertyValue;
+    }
+    else {
+        m_propertyValue = propertyValue;
+    }
+    if (bDescriptionId) {
+        m_descriptionId = description;
+    }
+    else {
+        m_description = description;
+    }
+    m_nPropertyData = nPropertyData;
+}
+
+PropertyGridProperty::PropertyGridProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow)
+{
+    m_propertyName = param.m_propertyName;
+    m_propertyNameId = param.m_propertyNameId;
+    m_propertyValue = param.m_propertyValue;
+    m_propertyValueId = param.m_propertyValueId;
+    m_description = param.m_description;
+    m_descriptionId = param.m_descriptionId;
+    m_nPropertyData = param.m_nPropertyData;
+}
+
+std::string PropertyGridProperty::GetPropertyName() const
+{
+    if (!m_propertyName.empty()) {
+        return m_propertyName.c_str();
+    }
+    else if (!m_propertyNameId.empty()) {
+        return ui::GlobalManager::GetTextById(m_propertyNameId.c_str());
+    }
+    return std::string();
+}
+
+void PropertyGridProperty::SetPropertyName(const std::string& propertyName)
+{
+    if (m_propertyName != propertyName) {
+        m_propertyName = propertyName;
+        if (m_pLabelBoxLeft != nullptr) {
+            m_pLabelBoxLeft->SetText(propertyName);
+        }
+    }
+}
+
+std::string PropertyGridProperty::GetPropertyNameId() const
+{
+    return m_propertyNameId.c_str();
+}
+
+void PropertyGridProperty::SetPropertyNameId(const std::string& propertyNameId)
+{
+    if (m_propertyNameId != propertyNameId) {
+        m_propertyNameId = propertyNameId;
+        if (m_pLabelBoxLeft != nullptr) {
+            m_pLabelBoxLeft->SetTextId(propertyNameId);
+        }
+    }
+}
+
+std::string PropertyGridProperty::GetPropertyValue() const
+{
+    if (!m_propertyValue.empty()) {
+        return m_propertyValue.c_str();
+    }
+    else if (!m_propertyValueId.empty()) {
+        return ui::GlobalManager::GetTextById(m_propertyValueId.c_str());
+    }
+    return std::string();
+}
+
+void PropertyGridProperty::SetPropertyValue(const std::string& propertyValue)
+{
+    if (m_propertyValue != propertyValue) {
+        m_propertyValue = propertyValue;
+        m_propertyValueId.clear();
+        if (m_pLabelBoxRight != nullptr) {
+            m_pLabelBoxRight->SetText(propertyValue);
+            m_pLabelBoxRight->SetTextId("");
+            //设置原值时，恢复为正常字体（清除"已修改"的显示状态）
+            std::string propertyNormalFontId;
+            if (m_pPropertyGrid != nullptr) {
+                propertyNormalFontId = m_pPropertyGrid->GetPropertyNormalFontId();
+            }
+            if (!propertyNormalFontId.empty()) {
+                m_pLabelBoxRight->SetFontId(propertyNormalFontId);
+            }
+        }
+        OnPropertyValueChanged();
+    }
+}
+
+std::string PropertyGridProperty::GetPropertyValueId() const
+{
+    return m_propertyValueId.c_str();
+}
+
+void PropertyGridProperty::SetPropertyValueId(const std::string& propertyValueId)
+{
+    if (m_propertyValueId != propertyValueId) {
+        m_propertyValueId = propertyValueId;
+        m_propertyValue.clear();
+        if (m_pLabelBoxRight != nullptr) {
+            m_pLabelBoxRight->SetText("");
+            m_pLabelBoxRight->SetTextId(propertyValueId);
+            //设置原值时，恢复为正常字体（清除"已修改"的显示状态）
+            std::string propertyNormalFontId;
+            if (m_pPropertyGrid != nullptr) {
+                propertyNormalFontId = m_pPropertyGrid->GetPropertyNormalFontId();
+            }
+            if (!propertyNormalFontId.empty()) {
+                m_pLabelBoxRight->SetFontId(propertyNormalFontId);
+            }
+        }
+        OnPropertyValueChanged();
+    }
+}
+
+bool PropertyGridProperty::UsingPropertyValueId() const
+{
+    return m_propertyValue.empty() && !m_propertyValueId.empty();
+}
+
+void PropertyGridProperty::SetDefaultValue(const std::string& defaultValue)
+{
+    m_defaultValue = defaultValue;
+}
+
+std::string PropertyGridProperty::GetDefaultValue() const
+{
+    return m_defaultValue.c_str();
+}
+
+void PropertyGridProperty::ResetPropertyValue()
+{
+    std::string newValue;
+    if (!m_defaultValue.empty()) {
+        newValue = m_defaultValue.c_str();
+    }
+    else {
+        newValue = GetPropertyValue();
+    }
+    m_propertyValue = newValue;
+    m_propertyValueId.clear();
+    m_lastErrorText.clear();
+    //重置后与原始值一致，按正常字体显示
+    UpdatePropertyDisplayText(newValue, false);
+    //同步子类中的编辑控件与内部数据
+    OnPropertyValueChanged();
+}
+
+bool PropertyGridProperty::IsModified() const
+{
+    return GetPropertyNewValue() != GetPropertyValue();
+}
+
+void PropertyGridProperty::SetValueValidator(std::function<std::string(const std::string&)> validator)
+{
+    m_valueValidator = std::move(validator);
+}
+
+std::string PropertyGridProperty::GetLastErrorText() const
+{
+    return m_lastErrorText.c_str();
+}
+
+std::string PropertyGridProperty::GetDescription() const
+{
+    if (!m_description.empty()) {
+        return m_description.c_str();
+    }
+    else if (!m_descriptionId.empty()) {
+        return ui::GlobalManager::GetTextById(m_descriptionId.c_str());
+    }
+    return std::string();
+}
+
+void PropertyGridProperty::SetDescription(const std::string& description)
+{
+    m_description = description;
+    if (GetPropertyGrid() != nullptr) {
+        GetPropertyGrid()->UpdateDescriptionArea();
+    }
+}
+
+std::string PropertyGridProperty::GetDescriptionId() const
+{
+    return m_descriptionId.c_str();
+}
+
+void PropertyGridProperty::SetDescriptionId(const std::string& descriptionId)
+{
+    m_descriptionId = descriptionId;
+    if (GetPropertyGrid() != nullptr) {
+        GetPropertyGrid()->UpdateDescriptionArea();
+    }
 }
 
 void PropertyGridProperty::OnInit()
@@ -903,48 +2402,78 @@ void PropertyGridProperty::OnInit()
     SetTabStop(false);
 
     m_pHBox = new HBox(GetWindow());
-    AddItem(m_pHBox);
-    //Background color: defined in property_grid.xml
-    m_pHBox->SetBkColor("property_grid_propterty_bkcolor");
+    AddItem(m_pHBox.get());
 
     m_pHBox->SetMouseEnabled(false);
     m_pHBox->SetNoFocus();
 
     m_pLabelBoxLeft = new PropertyGridLabelBox(GetWindow());
-    m_pHBox->AddItem(m_pLabelBoxLeft);
+    m_pHBox->AddItem(m_pLabelBoxLeft.get());
+    //属性名称不参与TAB键切换，只有属性值可参与TAB键切换
+    m_pLabelBoxLeft->SetTabStop(false);
+    ASSERT(m_pPropertyGrid != nullptr);
+    if (m_pPropertyGrid != nullptr) {
+        std::string nameLabelClass = m_pPropertyGrid->GetPropertyNameLabelClass();
+        if (!nameLabelClass.empty()) {
+            m_pLabelBoxLeft->SetClass(nameLabelClass);
+        }
+    }
+    //属性值
     m_pLabelBoxLeft->SetText(m_propertyName.c_str());
+    m_pLabelBoxLeft->SetTextId(m_propertyNameId.c_str());
 
     m_pLabelBoxRight = new PropertyGridLabelBox(GetWindow());
-    m_pHBox->AddItem(m_pLabelBoxRight);
+    m_pHBox->AddItem(m_pLabelBoxRight.get());
+    if (m_pPropertyGrid != nullptr) {
+        std::string valueLabelClass = m_pPropertyGrid->GetPropertyValueLabelClass();
+        if (!valueLabelClass.empty()) {
+            m_pLabelBoxRight->SetClass(valueLabelClass);
+        }
+    }
+    //属性值
     m_pLabelBoxRight->SetText(m_propertyValue.c_str());
-    //Normal font for property values: defined in property_grid.xml
-    m_pLabelBoxRight->SetFontId("property_grid_propterty_font_normal");
+    m_pLabelBoxRight->SetTextId(m_propertyValueId.c_str());
 
-    //Attach the mouse left button press event
+    std::string propertyNormalFontId;
+    ASSERT(m_pPropertyGrid != nullptr);
+    if (m_pPropertyGrid != nullptr) {
+        propertyNormalFontId = m_pPropertyGrid->GetPropertyNormalFontId();
+    }
+    if (!propertyNormalFontId.empty()) {
+        m_pLabelBoxRight->SetFontId(propertyNormalFontId.c_str());
+    }    
+
+    //挂载鼠标左键按下事件
     m_pLabelBoxRight->AttachButtonDown([this](const EventArgs&) {
         if (!IsReadOnly() && IsEnabled()) {
-            Control* pControl = ShowEditControl(true);
-            if (pControl != nullptr) {
-                int32_t nWidth = GetEditControlMarginRight();
-                UiMargin rcMargin = pControl->GetMargin();
-                rcMargin.right = nWidth;
-                pControl->SetMargin(rcMargin, false);
-            }
+            BeginEdit();
         }
         return true;
         });
 
-    //Allow or disallow editing the control
-    EnableEditControl(!IsReadOnly());
+    //属性值显示控件参与TAB键切换：用TAB键切换焦点到本属性时，自动进入编辑状态
+    m_pLabelBoxRight->SetTabStop(!IsReadOnly());
+    m_pLabelBoxRight->AttachEvent(kEventSetFocus, [this](const EventArgs&) {
+        Window* pWindow = GetWindow();
+        if ((pWindow != nullptr) && pWindow->IsTabFocusChange() &&
+            !IsReadOnly() && IsEnabled()) {
+            BeginEdit();
+        }
+        return true;
+        }, 0);
 
-    //Scroll bar scroll event
-    TreeView* pTreeView = GetTreeView();
-    if (pTreeView != nullptr) {
-        pTreeView->AttachScrollPosChanged([this](const EventArgs&) {
-            OnScrollPosChanged();
-            return true;
-            });
+    //F2/Enter键的处理，统一由PropertyGrid在收到冒泡的按键事件时处理
+
+    //悬停显示属性描述信息
+    if ((m_pPropertyGrid != nullptr) && m_pPropertyGrid->IsShowDescriptionToolTip() && (m_pLabelBoxLeft != nullptr)) {
+        std::string description = GetDescription();
+        if (!description.empty()) {
+            m_pLabelBoxLeft->SetToolTipText(description);
+        }
     }
+
+    //编辑控件按需创建（首次点击属性值时创建），此处不再预创建
+    //编辑控件相关的事件，由具体的属性子类在创建编辑控件时挂载
 }
 
 int32_t PropertyGridProperty::GetEditControlMarginRight() const
@@ -964,24 +2493,134 @@ int32_t PropertyGridProperty::GetEditControlMarginRight() const
     return nWidth;
 }
 
-void PropertyGridProperty::SetPropertyText(const std::string& text, bool bChanged)
+std::string PropertyGridProperty::GetValueEditorClass(const std::string& defaultClass) const
 {
-    ASSERT(m_pLabelBoxRight != nullptr);
+    if (m_pPropertyGrid == nullptr) {
+        return defaultClass;
+    }
+    std::string className;
+    switch (GetPropertyType()) {
+    case PropertyGridPropertyType::kText:
+    case PropertyGridPropertyType::kFont:
+    case PropertyGridPropertyType::kFontSize:
+    case PropertyGridPropertyType::kFile:
+    case PropertyGridPropertyType::kDirectory:
+    case PropertyGridPropertyType::kNumber:
+        className = m_pPropertyGrid->GetPropertyEditClass();
+        break;
+    case PropertyGridPropertyType::kMultiLineText:
+        className = m_pPropertyGrid->GetPropertyMultiLineEditClass();
+        break;
+    case PropertyGridPropertyType::kBool:
+        className = m_pPropertyGrid->GetPropertyCheckBoxClass();
+        break;
+    case PropertyGridPropertyType::kCombo:
+        className = m_pPropertyGrid->GetPropertyComboClass();
+        break;
+    case PropertyGridPropertyType::kColor:
+        className = m_pPropertyGrid->GetPropertyComboButtonClass();
+        break;
+    case PropertyGridPropertyType::kDateTime:
+        className = m_pPropertyGrid->GetPropertyDateTimeClass();
+        break;
+    case PropertyGridPropertyType::kIPAddress:
+        className = m_pPropertyGrid->GetPropertyIPAddressClass();
+        break;
+    case PropertyGridPropertyType::kHotKey:
+        className = m_pPropertyGrid->GetPropertyHotKeyClass();
+        break;
+    default:
+        break;
+    }
+    if (className.empty()) {
+        className = defaultClass;
+    }
+    return className;
+}
+
+std::string PropertyGridProperty::GetValueButtonClass(const std::string& defaultClass) const
+{
+    std::string className;
+    if (m_pPropertyGrid != nullptr) {
+        className = m_pPropertyGrid->GetPropertyButtonClass();
+    }
+    if (className.empty()) {
+        className = defaultClass;
+    }
+    return className;
+}
+
+std::string PropertyGridProperty::GetValueSpinClass(const std::string& defaultClass) const
+{
+    std::string className;
+    if (m_pPropertyGrid != nullptr) {
+        className = m_pPropertyGrid->GetPropertySpinClass();
+    }
+    if (className.empty()) {
+        className = defaultClass;
+    }
+    return className;
+}
+
+bool PropertyGridProperty::SetPropertyText(const std::string& text, bool bChanged, bool bTriggerEvent)
+{
+    std::string oldText;
     if (m_pLabelBoxRight != nullptr) {
-        m_pLabelBoxRight->SetText(text);
-        if (bChanged) {
-            m_pLabelBoxRight->SetFontId("property_grid_propterty_font_bold");
+        oldText = m_pLabelBoxRight->GetText();
+    }
+
+    if (bTriggerEvent && bChanged && (text != oldText)) {
+        //属性值校验：校验失败时，恢复原来的显示内容，并返回失败
+        if (m_valueValidator) {
+            std::string errorText = m_valueValidator(text);
+            m_lastErrorText = errorText;
+            if (!errorText.empty()) {
+                UpdatePropertyDisplayText(oldText, oldText != GetPropertyValue());
+                if (m_pPropertyGrid != nullptr) {
+                    m_pPropertyGrid->ShowDescriptionMessage(errorText);
+                }
+                return false;
+            }
         }
         else {
-            m_pLabelBoxRight->SetFontId("property_grid_propterty_font_normal");
+            m_lastErrorText.clear();
         }
+    }
+
+    UpdatePropertyDisplayText(text, bChanged);
+
+    if (bTriggerEvent && bChanged && (text != oldText)) {
+        //回调函数，供子类使用
+        if (OnPropertyTextChanged(oldText, text)) {
+            //触发事件，供应用层使用
+            SendEvent(kEventValueChanged, (WPARAM)&oldText, (LPARAM)&text);
+        }
+    }
+    return true;
+}
+
+void PropertyGridProperty::UpdatePropertyDisplayText(const std::string& text, bool bChanged)
+{
+    ASSERT(m_pLabelBoxRight != nullptr);
+    if (m_pLabelBoxRight == nullptr) {
+        return;
+    }
+    m_pLabelBoxRight->SetText(text);
+    m_pLabelBoxRight->SetTextId(""); //需要清空文本ID，因为文本值为空时，会取文本ID的值
+
+    std::string fontId;
+    if (m_pPropertyGrid != nullptr) {
+        fontId = bChanged ? m_pPropertyGrid->GetPropertyModifiedFontId() : m_pPropertyGrid->GetPropertyNormalFontId();
+    }
+    if (!fontId.empty()) {
+        m_pLabelBoxRight->SetFontId(fontId);
     }
 }
 
 void PropertyGridProperty::SetPropertyTextColor(const std::string& textColor)
 {
     if (GetUiColor(textColor).IsEmpty()) {
-        //Invalid color value
+        //无效颜色值
         return;
     }
     ASSERT(m_pLabelBoxRight != nullptr);
@@ -1005,6 +2644,49 @@ void PropertyGridProperty::SetPropertyFocus()
     ASSERT(m_pLabelBoxRight != nullptr);
     if (m_pLabelBoxRight != nullptr) {
         m_pLabelBoxRight->SetFocus();
+    }
+}
+
+void PropertyGridProperty::BeginEdit()
+{
+    Control* pControl = ShowEditControl(true, false);
+    if (pControl != nullptr) {
+        int32_t nWidth = GetEditControlMarginRight();
+        UiMargin rcMargin = pControl->GetMargin();
+        rcMargin.right = nWidth;
+        pControl->SetMargin(rcMargin, false);
+    }
+}
+
+void PropertyGridProperty::FinishEdit(bool bCancel, bool bMoveFocus)
+{
+    ShowEditControl(false, bCancel);
+    if (bMoveFocus) {
+        //编辑结束后，焦点回到属性值显示控件
+        SetPropertyFocus();
+    }
+}
+
+void PropertyGridProperty::HandleEvent(const EventArgs& msg)
+{
+    if ((msg.eventType == kEventKeyDown) && (msg.vkCode == kVK_RETURN) &&
+        !IsReadOnly() && IsEnabled()) {
+        //回车键：进入编辑状态
+        //（ListBoxItem处理回车键后不再向上冒泡，因此需要在本控件中拦截）
+        Window* pWindow = GetWindow();
+        Control* pFocus = (pWindow != nullptr) ? pWindow->GetFocusControl() : nullptr;
+        if ((pFocus == this) || (pFocus == m_pLabelBoxLeft.get()) || (pFocus == m_pLabelBoxRight.get())) {
+            BeginEdit();
+            return;
+        }
+    }
+    BaseClass::HandleEvent(msg);
+}
+
+void PropertyGridProperty::UpdateValueLabelTabStop(bool bEditing)
+{
+    if (m_pLabelBoxRight != nullptr) {
+        m_pLabelBoxRight->SetTabStop(!bEditing && !IsReadOnly());
     }
 }
 
@@ -1045,17 +2727,49 @@ void PropertyGridProperty::SetReadOnly(bool bReadOnly)
 {
     if (m_bReadOnly != bReadOnly) {
         m_bReadOnly = bReadOnly;
-        EnableEditControl(!bReadOnly);
+        if (bReadOnly) {
+            //只读时销毁编辑控件；解除只读时按需创建（首次点击属性值时创建）
+            EnableEditControl(false);
+        }
+        //只读属性不参与TAB键切换
+        UpdateValueLabelTabStop(false);
     }
 }
 
 std::string PropertyGridProperty::GetPropertyNewValue() const
 {
-    return GetPropertyValue();
+    std::string propertyValue = GetPropertyValue();
+    if (!IsReadOnly() && (m_pLabelBoxRight != nullptr)) {
+        //非文本类的属性，其显示文本就是当前值（编辑后仅更新显示文本）
+        std::string propertyText = m_pLabelBoxRight->GetText();
+        if (!propertyText.empty() && (propertyText != propertyValue)) {
+            return propertyText;
+        }
+    }
+    return propertyValue;
+}
+
+bool PropertyGridProperty::SetPropertyNewValue(const std::string& newValue)
+{
+    if (IsReadOnly()) {
+        return false;
+    }
+    bool bChanged = (newValue != GetPropertyValue()); //相对原值，是否有修改
+    return SetPropertyText(newValue, bChanged);
+}
+
+void PropertyGridProperty::SetPropertyGrid(PropertyGrid* pPropertyGrid)
+{
+    m_pPropertyGrid = pPropertyGrid;
+}
+
+PropertyGrid* PropertyGridProperty::GetPropertyGrid() const
+{
+    return m_pPropertyGrid.get();
 }
 
 ////////////////////////////////////////////////////////////////////////////
-/// Base class of the control
+/// 控件的基类
 template<typename InheritType = Control>
 class PropertyGridEditTemplate : public InheritType
 {
@@ -1063,13 +2777,13 @@ class PropertyGridEditTemplate : public InheritType
 public:
     explicit PropertyGridEditTemplate(Window* pWindow);
 
-    /** Message handling function
-    * @param [in] msg Message content
+    /** 消息处理函数
+    * @param [in] msg 消息内容
     */
     virtual void HandleEvent(const EventArgs& msg) override
     {
         if (this->IsDisabledEvents(msg)) {
-            //If it is a mouse or keyboard message and the control is Disabled, forward it to the upper-level control
+            //如果是鼠标键盘消息，并且控件是Disabled的，转发给上层控件
             Box* pParent = this->GetParent();
             if (pParent != nullptr) {
                 pParent->SendEventMsg(msg);
@@ -1077,7 +2791,7 @@ public:
         }
         else {
             if ((msg.eventType > kEventMouseBegin) && (msg.eventType < kEventMouseEnd)) {
-                //Mouse message, forward to the parent control
+                //鼠标消息，转给父控件
                 Box* pParent = this->GetParent();
                 if (pParent != nullptr) {
                     pParent->SendEventMsg(msg);
@@ -1087,7 +2801,7 @@ public:
         }
     }
 
-    /** Initialization function
+    /** 初始化函数
      */
     virtual void OnInit() override
     {
@@ -1095,7 +2809,7 @@ public:
             return;
         }
         BaseClass::OnInit();
-        this->SetShowFocusRect(false);
+        this->SetShowFocusedRect(false);
         this->SetTabStop(false);
     }
 };
@@ -1106,7 +2820,7 @@ InheritType(pWindow)
 {
 }
 
-/** Edit box control
+/** 编辑框控件
 */
 typedef PropertyGridEditTemplate<RichEdit> PropertyGridRichEdit;
 
@@ -1117,7 +2831,46 @@ PropertyGridTextProperty::PropertyGridTextProperty(Window* pWindow,
                                                    size_t nPropertyData):
     PropertyGridProperty(pWindow, propertyName, propertyValue, description, nPropertyData),
     m_pRichEdit(nullptr),
-    m_bPasswordMode(false)
+    m_bPasswordMode(false),
+    m_bTextEdited(false),
+    m_realText(),
+    m_bSpinEnable(false),
+    m_nSpinMin(0),
+    m_nSpinMax(0)
+{
+}
+
+PropertyGridTextProperty::PropertyGridTextProperty(Window* pWindow,
+                                                   bool bPropertyNameId,
+                                                   const std::string& propertyName,
+                                                   bool bPropertyValueId,
+                                                   const std::string& propertyValue,
+                                                   bool bDescriptionId,
+                                                   const std::string& description,
+                                                   size_t nPropertyData):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bPropertyValueId, propertyValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pRichEdit(nullptr),
+    m_bPasswordMode(false),
+    m_bTextEdited(false),
+    m_realText(),
+    m_bSpinEnable(false),
+    m_nSpinMin(0),
+    m_nSpinMax(0)
+{
+}
+
+PropertyGridTextProperty::PropertyGridTextProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow, param),
+    m_pRichEdit(nullptr),
+    m_bPasswordMode(false),
+    m_bTextEdited(false),
+    m_realText(),
+    m_bSpinEnable(false),
+    m_nSpinMin(0),
+    m_nSpinMax(0)
 {
 }
 
@@ -1126,7 +2879,7 @@ void PropertyGridTextProperty::EnableEditControl(bool bEnable)
     ASSERT(IsInited());
     if (!bEnable) {
         if (m_pRichEdit != nullptr) {
-            RemovePropertySubItem(m_pRichEdit);
+            RemovePropertySubItem(m_pRichEdit.get());
             m_pRichEdit = nullptr;
         }
         return;
@@ -1134,120 +2887,260 @@ void PropertyGridTextProperty::EnableEditControl(bool bEnable)
     if (m_pRichEdit != nullptr) {
         return;
     }
+    m_bTextEdited = false;
     m_pRichEdit = new PropertyGridRichEdit(GetWindow());
-    m_pRichEdit->SetClass("property_grid_propterty_edit");
-    if (!AddPropertySubItem(m_pRichEdit)) {
-        delete m_pRichEdit;
+    std::string defaultClass = "property_grid_property_edit";
+    if (GetPropertyType() == PropertyGridPropertyType::kMultiLineText) {
+        defaultClass = "property_grid_property_multiline_edit";
+    }
+    m_pRichEdit->SetClass(GetValueEditorClass(defaultClass));
+    if (!AddPropertySubItem(m_pRichEdit.get())) {
+        delete m_pRichEdit.get();
         m_pRichEdit = nullptr;
         return;
     }
-    //Edit box properties: defined in property_grid.xml
-    m_pRichEdit->SetText(GetPropertyText());
+    //编辑框的属性：在property_grid.xml中定义
+    std::string initText;
+    if (!m_realText.empty()) {
+        initText = m_realText.c_str();
+    }
+    else {
+        //密码模式下，显示文本是掩码，不能作为编辑框的初始值
+        initText = m_bPasswordMode ? GetPropertyValue() : GetPropertyText();
+    }
+    m_pRichEdit->SetText(initText);
     m_pRichEdit->SetVisible(false);
 
-    //Attach the Enter key and focus switching events
+    //回放密码模式与Spin控件的设置
+    if (m_bPasswordMode) {
+        m_pRichEdit->SetPasswordMode(true);
+        m_pRichEdit->SetFlashPasswordChar(true);
+    }
+    if (m_bSpinEnable) {
+        std::string spinClass = GetValueSpinClass("property_grid_spin_box,property_grid_spin_btn_up,property_grid_spin_btn_down");
+        m_pRichEdit->SetEnableSpin(true, spinClass, m_nSpinMin, m_nSpinMax);
+    }
+
+    //挂载回车和焦点切换事件
     m_pRichEdit->AttachReturn([this](const EventArgs&) {
-        SetPropertyFocus();
+        //回车：应用编辑结果，并退出编辑状态
+        FinishEdit(false);
         return true;
         });
     m_pRichEdit->AttachEsc([this](const EventArgs&) {
-        m_pRichEdit->SetText(GetPropertyText());
-        SetPropertyFocus();
+        //ESC：取消编辑，恢复原来的值
+        FinishEdit(true);
         return true;
         });
     m_pRichEdit->AttachKillFocus([this](const EventArgs&) {
-        ShowEditControl(false);
+        ShowEditControl(false, false);
         return true;
         });
+    if (GetPropertyType() == PropertyGridPropertyType::kMultiLineText) {
+        //多行文本：Enter换行，Ctrl+Enter提交修改
+        //备注：此处显式处理，不依赖主题XML中的 want_return_msg / want_ctrl_return 设置，
+        //      避免自定义的编辑框样式导致Ctrl+Enter无法提交
+        m_pRichEdit->SetWantReturn(true);
+        m_pRichEdit->SetWantCtrlReturn(false);
+        m_pRichEdit->AttachEvent(kEventKeyDown, [this](const EventArgs& msg) {
+            if ((msg.vkCode == kVK_RETURN) && ((msg.modifierKey & ModifierKey::kControl) != 0)) {
+                FinishEdit(false);
+                return false;
+            }
+            return true;
+            }, 0);
+    }
 }
 
-Control* PropertyGridTextProperty::ShowEditControl(bool bShow)
+void PropertyGridTextProperty::OnLanguageChanged(bool bRedraw)
 {
-    if (IsReadOnly() || (m_pRichEdit == nullptr)) {
-        return nullptr;
+    BaseClass::OnLanguageChanged(bRedraw);
+    if (!UsingPropertyValueId()) {
+        //未使用多语言版本的属性值ID，无需处理
+        return;
     }
 
+    //使用旧值变化事件处理该事件
+    OnPropertyValueChanged();
+}
+
+void PropertyGridTextProperty::OnPropertyValueChanged()
+{
+    BaseClass::OnPropertyValueChanged();
+
+    if (!m_bTextEdited) {
+        //未编辑过，同步显示和编辑数据
+        std::string propValue = GetPropertyValue();
+        m_realText = propValue;
+        if (m_pRichEdit != nullptr) {
+            m_pRichEdit->SetText(propValue);
+        }
+        std::string displayText = ConvertToDisplayText(propValue);
+        if (m_bPasswordMode && !displayText.empty()) {
+            SetPropertyText(MakePasswordMaskText(displayText), false);
+        }
+        else {
+            SetPropertyText(displayText, false);
+        }
+    }
+}
+
+std::string PropertyGridTextProperty::ConvertToDisplayText(const std::string& editText) const
+{
+    return editText;
+}
+
+void PropertyGridTextProperty::ResetPropertyValue()
+{
+    //重置后需要与原始值同步显示，清除编辑状态
+    m_bTextEdited = false;
+    m_realText.clear();
+    BaseClass::ResetPropertyValue();
+}
+
+Control* PropertyGridTextProperty::ShowEditControl(bool bShow, bool bCancel)
+{
     if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pRichEdit == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pRichEdit == nullptr) {
+            return nullptr;
+        }
+        m_bTextEdited = true;
+        m_oldText = m_pRichEdit->GetText();
         m_pRichEdit->SetVisible(true);
+        UpdateValueLabelTabStop(true);
         m_pRichEdit->SetFocus();
     }
     else {
-        std::string newText = m_pRichEdit->GetText();
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
-        if (IsPasswordMode()) {
-            std::string showText;
-            showText.resize(newText.size(), '*');
-            SetPropertyText(showText, bChanged);
+        if ((m_pRichEdit == nullptr) || !m_pRichEdit->IsVisible()) {
+            return m_pRichEdit.get();
+        }
+        std::string newText;
+        if (bCancel) {
+            //取消编辑
+            m_pRichEdit->SetText(m_oldText.c_str());
+            newText = m_oldText.c_str();
         }
         else {
-            SetPropertyText(newText, bChanged);
+            newText = m_pRichEdit->GetText();
+        }
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        m_realText = newText;
+        std::string displayText = ConvertToDisplayText(newText);
+        bool bAccepted = true;
+        if (IsPasswordMode()) {
+            bAccepted = SetPropertyText(MakePasswordMaskText(displayText), bChanged);
+        }
+        else {
+            bAccepted = SetPropertyText(displayText, bChanged);
+        }
+        if (!bAccepted) {
+            //被校验函数拦截：回滚编辑数据与显示，保持原来的值
+            m_realText = m_oldText.c_str();
+            m_pRichEdit->SetText(m_oldText.c_str());
+            //回滚后是否仍处于"已修改"状态，取决于回滚后的文本与原值是否一致
+            bChanged = (m_oldText.c_str() != GetPropertyValue());
         }
         m_pRichEdit->SetVisible(false);
+        UpdateValueLabelTabStop(false);
+        if (!bChanged) {
+            m_bTextEdited = false;
+        }
     }
-    return m_pRichEdit;
+    return m_pRichEdit.get();
 }
 
 void PropertyGridTextProperty::SetPasswordMode(bool bPasswordMode)
 {
-    m_bPasswordMode = bPasswordMode;
-    if (m_pRichEdit == nullptr) {
+    if (m_bPasswordMode == bPasswordMode) {
         return;
     }
-    m_pRichEdit->SetPasswordMode(bPasswordMode);
-    m_pRichEdit->SetFlashPasswordChar(true);
-    std::string text = m_pRichEdit->GetText();
-    bool bChanged = text != GetPropertyValue(); //Compared with the original value, whether there is a modification
+    m_bPasswordMode = bPasswordMode;
+
+    std::string text = m_realText.empty() ? GetPropertyText() : m_realText.c_str();
+    if (m_pRichEdit != nullptr) {
+        m_pRichEdit->SetPasswordMode(bPasswordMode);
+        m_pRichEdit->SetFlashPasswordChar(true);
+        m_pRichEdit->SetText(text);
+    }
+    bool bChanged = (text != GetPropertyValue()); //相对原值，是否有修改
+    std::string displayText = ConvertToDisplayText(text);
     if (bPasswordMode) {
-        std::string showText;
-        showText.resize(text.size(), '*');
-        SetPropertyText(showText, bChanged);
+        SetPropertyText(MakePasswordMaskText(displayText), bChanged);
     }
     else {
-        SetPropertyText(text, bChanged);
+        SetPropertyText(displayText, bChanged);
     }
 }
 
 void PropertyGridTextProperty::SetEnableSpin(bool bEnable, int64_t nMin, int64_t nMax)
 {
-    RichEdit* pRichEdit = GetRichEdit();
-    if (IsEnabled()) {
-        ASSERT(pRichEdit != nullptr);
-    }    
-    if (pRichEdit != nullptr) {
-        std::string spinClass = "property_grid_spin_box,property_grid_spin_btn_up,property_grid_spin_btn_down";
-        pRichEdit->SetEnableSpin(bEnable, spinClass, nMin, nMax);
+    m_bSpinEnable = bEnable;
+    m_nSpinMin = nMin;
+    m_nSpinMax = nMax;
+
+    if (m_pRichEdit != nullptr) {
+        std::string spinClass = GetValueSpinClass("property_grid_spin_box,property_grid_spin_btn_up,property_grid_spin_btn_down");
+        m_pRichEdit->SetEnableSpin(bEnable, spinClass, nMin, nMax);
     }
 }
 
 std::string PropertyGridTextProperty::GetPropertyNewValue() const
 {
     std::string propertyValue = GetPropertyValue();
-    if (!IsReadOnly() && (m_pRichEdit != nullptr)) {
-        propertyValue = m_pRichEdit->GetText();
+    if (!IsReadOnly()) {
+        if (m_pRichEdit != nullptr) {
+            propertyValue = m_pRichEdit->GetText();
+        }
+        else if (IsPasswordMode() && !m_realText.empty()) {
+            propertyValue = m_realText.c_str();
+        }
     }
     return propertyValue;
 }
 
-void PropertyGridTextProperty::SetNewTextValue(const std::string& newText)
+bool PropertyGridTextProperty::SetPropertyNewValue(const std::string& newValue)
 {
-    if (!IsReadOnly() && (m_pRichEdit != nullptr)) {
-        m_pRichEdit->SetText(newText);
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
-        if (IsPasswordMode()) {
-            std::string showText;
-            showText.resize(newText.size(), '*');
-            SetPropertyText(showText, bChanged);
-        }
-        else {
-            SetPropertyText(newText, bChanged);
-        }
+    return SetNewTextValue(newValue);
+}
+
+bool PropertyGridTextProperty::SetNewTextValue(const std::string& newText)
+{
+    if (IsReadOnly()) {
+        return false;
     }
+    m_bTextEdited = true;
+    if (m_pRichEdit != nullptr) {
+        m_pRichEdit->SetText(newText);
+    }
+    m_realText = newText;
+    bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+    std::string displayText = ConvertToDisplayText(newText);
+    bool bAccepted = true;
+    if (IsPasswordMode()) {
+        bAccepted = SetPropertyText(MakePasswordMaskText(displayText), bChanged);
+    }
+    else {
+        bAccepted = SetPropertyText(displayText, bChanged);
+    }
+    if (!bAccepted) {
+        //被校验函数拦截：回滚内部数据，并按当前属性值同步显示，避免显示与内部数据不一致
+        m_bTextEdited = false;
+        OnPropertyValueChanged();
+    }
+    return bAccepted;
 }
 
 ////////////////////////////////////////////////////////////////////////////
 ///
 
-/** Edit box control
+/** 编辑框控件
 */
 typedef PropertyGridEditTemplate<Combo> PropertyGridCombo;
 
@@ -1257,8 +3150,74 @@ PropertyGridComboProperty::PropertyGridComboProperty(Window* pWindow,
                                                      const std::string& description,
                                                      size_t nPropertyData) :
     PropertyGridProperty(pWindow, propertyName, propertyValue, description, nPropertyData),
-    m_pCombo(nullptr)
+    m_pCombo(nullptr),
+    m_oldText(),
+    m_oldSelItem(Box::InvalidIndex),
+    m_bComboEdited(false),
+    m_bComboEditing(false),
+    m_optionList(),
+    m_curSel(Box::InvalidIndex),
+    m_bListMode(false)
 {
+}
+
+PropertyGridComboProperty::PropertyGridComboProperty(Window* pWindow,
+                                                     bool bPropertyNameId,
+                                                     const std::string& propertyName,
+                                                     bool bPropertyValueId,
+                                                     const std::string& propertyValue,
+                                                     bool bDescriptionId,
+                                                     const std::string& description,
+                                                     size_t nPropertyData):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bPropertyValueId, propertyValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pCombo(nullptr),
+    m_oldText(),
+    m_oldSelItem(Box::InvalidIndex),
+    m_bComboEdited(false),
+    m_bComboEditing(false),
+    m_optionList(),
+    m_curSel(Box::InvalidIndex),
+    m_bListMode(false)
+{
+}
+
+PropertyGridComboProperty::PropertyGridComboProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow, param),
+    m_pCombo(nullptr),
+    m_oldText(),
+    m_oldSelItem(Box::InvalidIndex),
+    m_bComboEdited(false),
+    m_bComboEditing(false),
+    m_optionList(),
+    m_curSel(Box::InvalidIndex),
+    m_bListMode(false)
+{
+}
+
+void PropertyGridComboProperty::ApplyComboOptions()
+{
+    if (m_pCombo == nullptr) {
+        return;
+    }
+    m_pCombo->DeleteAllItems();
+    for (size_t i = 0; i < m_optionList.size(); ++i) {
+        const ComboOption& option = m_optionList[i];
+        if (!option.m_textId.empty()) {
+            m_pCombo->AddTextIdItem(option.m_textId.c_str());
+        }
+        else {
+            m_pCombo->AddTextItem(option.m_text.c_str());
+        }
+        if (option.m_bHasData) {
+            m_pCombo->SetItemData(i, option.m_nData);
+        }
+    }
+    if ((m_curSel != Box::InvalidIndex) && (m_curSel < m_optionList.size())) {
+        m_pCombo->SetCurSel(m_curSel, false);
+    }
 }
 
 void PropertyGridComboProperty::EnableEditControl(bool bEnable)
@@ -1266,7 +3225,7 @@ void PropertyGridComboProperty::EnableEditControl(bool bEnable)
     ASSERT(IsInited());
     if (!bEnable) {
         if (m_pCombo != nullptr) {
-            RemovePropertySubItem(m_pCombo);
+            RemovePropertySubItem(m_pCombo.get());
             m_pCombo = nullptr;
         }
         return;
@@ -1274,41 +3233,100 @@ void PropertyGridComboProperty::EnableEditControl(bool bEnable)
     if (m_pCombo != nullptr) {
         return;
     }
+    m_bComboEdited = false;
     m_pCombo = new PropertyGridCombo(GetWindow());
-    m_pCombo->SetClass("property_grid_combo");
-    if (!AddPropertySubItem(m_pCombo)) {
-        delete m_pCombo;
+    m_pCombo->SetClass(GetValueEditorClass("property_grid_combo"));
+    if (!AddPropertySubItem(m_pCombo.get())) {
+        delete m_pCombo.get();
         m_pCombo = nullptr;
         return;
     }
-    //Edit box properties: defined in property_grid.xml
-    m_pCombo->SetText(GetPropertyText());
+    //编辑框的属性：在property_grid.xml中定义
     m_pCombo->SetVisible(false);
+    m_pCombo->SetComboType(m_bListMode ? Combo::ComboType::kCombo_DropList : Combo::ComboType::kCombo_DropDown);
 
-    //Attach the Enter key and focus switching events
+    //回放暂存的选项
+    ApplyComboOptions();
+    m_pCombo->SetText(GetPropertyText());
+
+    //挂载事件
     m_pCombo->AttachKillFocus([this](const EventArgs&) {
-        ShowEditControl(false);
+        //失去焦点后，隐藏组合框
+        ShowEditControl(false, false);
         return true;
         });
+    m_pCombo->AttachSelect([this](const EventArgs&) {
+        //选中列表项后，隐藏组合框
+        ShowEditControl(false, false);
+        return true;
+        });
+    m_pCombo->AttachWindowClose([this](const EventArgs& args) {
+        //下拉列表关闭后，退出编辑状态（按ESC关闭下拉列表时视为取消）
+        //焦点可能已经被用户点击到其他控件，此处不抢占焦点
+        FinishEdit(args.wParam != 0, false);
+        return true;
+        });
+    RichEdit* pRichEdit = m_pCombo->GetEditControl();
+    if (pRichEdit != nullptr) {
+        pRichEdit->AttachReturn([this](const EventArgs&) {
+            //按回车键后，应用编辑结果并退出编辑状态
+            FinishEdit(false);
+            return true;
+            });
+        pRichEdit->AttachEsc([this](const EventArgs&) {
+            //按ESC键后，取消编辑并退出编辑状态
+            FinishEdit(true);
+            return true;
+            });
+    }
 }
 
-Control* PropertyGridComboProperty::ShowEditControl(bool bShow)
+Control* PropertyGridComboProperty::ShowEditControl(bool bShow, bool bCancel)
 {
-    if (IsReadOnly() || (m_pCombo == nullptr)) {
-        return nullptr;
-    }
-
     if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pCombo == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pCombo == nullptr) {
+            return nullptr;
+        }
+        m_bComboEditing = true;
+        m_bComboEdited = true;
         m_pCombo->SetVisible(true);
+        UpdateValueLabelTabStop(true);
         m_pCombo->SetFocus();
+        m_oldSelItem = m_pCombo->GetCurSel();
+        m_oldText = m_pCombo->GetText();
     }
     else {
+        if ((m_pCombo == nullptr) || !m_pCombo->IsVisible()) {
+            return m_pCombo.get();
+        }
+        //取消
+        if (bCancel) {
+            m_pCombo->SetCurSel(m_oldSelItem, false);
+            if (m_pCombo->GetCurSel() != m_oldSelItem) {
+                m_pCombo->SetText(m_oldText.c_str());
+            }            
+            m_oldText.clear();
+            m_oldSelItem = Box::InvalidIndex;
+        }
+
         std::string newText = m_pCombo->GetText();
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
         SetPropertyText(newText, bChanged);
         m_pCombo->SetVisible(false);
+        UpdateValueLabelTabStop(false);
+        if (!bChanged) {
+            m_bComboEdited = false;
+        }
+        m_bComboEditing = false; //需要放在最后
     }
-    return m_pCombo;
+    return m_pCombo.get();
 }
 
 void PropertyGridComboProperty::OnScrollPosChanged()
@@ -1318,28 +3336,79 @@ void PropertyGridComboProperty::OnScrollPosChanged()
     }
 }
 
+void PropertyGridComboProperty::OnLanguageChanged(bool bRedraw)
+{
+    BaseClass::OnLanguageChanged(bRedraw);
+    if (!UsingPropertyValueId()) {
+        //未使用多语言版本的属性值ID，无需处理
+        return;
+    }
+
+    //使用旧值变化事件处理该事件
+    OnPropertyValueChanged();
+}
+
+void PropertyGridComboProperty::OnPropertyValueChanged()
+{
+    BaseClass::OnPropertyValueChanged();
+    if (m_pCombo != nullptr) {
+        //仅在编辑状态下，或者属性值使用多语言文本ID时，才用下拉框的文本覆盖显示值
+        //避免应用调用SetPropertyValue设置新的显示值时，被下拉框的旧文本覆盖
+        if (m_pCombo->IsVisible() || UsingPropertyValueId()) {
+            std::string newText = m_pCombo->GetText();
+            bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+            SetPropertyText(newText, bChanged);
+        }
+    }
+}
+
 std::string PropertyGridComboProperty::GetPropertyNewValue() const
 {
     std::string propertyValue = GetPropertyValue();
-    if (!IsReadOnly() && (m_pCombo != nullptr)) {
-        propertyValue = m_pCombo->GetText();
+    if (!IsReadOnly()) {
+        if (m_pCombo != nullptr) {
+            propertyValue = m_pCombo->GetText();
+        }
+        else if (m_curSel != Box::InvalidIndex) {
+            propertyValue = GetOption(m_curSel);
+        }
     }
     return propertyValue;
 }
 
 size_t PropertyGridComboProperty::AddOption(const std::string& optionText)
 {
-    size_t nIndex = Box::InvalidIndex;
-    ASSERT(m_pCombo != nullptr);
+    ComboOption option;
+    option.m_text = optionText;
+    m_optionList.push_back(option);
+
+    size_t nIndex = m_optionList.size() - 1;
     if (m_pCombo != nullptr) {
-        nIndex = m_pCombo->AddTextItem(optionText);
+        ASSERT(m_pCombo->AddTextItem(optionText) == nIndex);
+    }
+    return nIndex;
+}
+
+size_t PropertyGridComboProperty::AddOptionById(const std::string& optionTextId)
+{
+    ComboOption option;
+    option.m_textId = optionTextId;
+    m_optionList.push_back(option);
+
+    size_t nIndex = m_optionList.size() - 1;
+    if (m_pCombo != nullptr) {
+        ASSERT(m_pCombo->AddTextIdItem(optionTextId) == nIndex);
     }
     return nIndex;
 }
 
 void PropertyGridComboProperty::SetOptionData(size_t nIndex, size_t nOptionData)
 {
-    ASSERT(m_pCombo != nullptr);
+    ASSERT(nIndex < m_optionList.size());
+    if (nIndex < m_optionList.size()) {
+        m_optionList[nIndex].m_nData = nOptionData;
+        m_optionList[nIndex].m_bHasData = true;
+    }
     if (m_pCombo != nullptr) {
         m_pCombo->SetItemData(nIndex, nOptionData);
     }
@@ -1348,46 +3417,62 @@ void PropertyGridComboProperty::SetOptionData(size_t nIndex, size_t nOptionData)
 size_t PropertyGridComboProperty::GetOptionData(size_t nIndex) const
 {
     size_t nOptionData = 0;
-    ASSERT(m_pCombo != nullptr);
-    if (m_pCombo != nullptr) {
-        nOptionData = m_pCombo->GetItemData(nIndex);
+    if (nIndex < m_optionList.size()) {
+        nOptionData = m_optionList[nIndex].m_nData;
     }
     return nOptionData;
 }
 
+bool PropertyGridComboProperty::HasOptionData(size_t nIndex) const
+{
+    if (nIndex < m_optionList.size()) {
+        return m_optionList[nIndex].m_bHasData;
+    }
+    return false;
+}
+
 size_t PropertyGridComboProperty::GetOptionCount() const
 {
-    size_t nCount = 0;
-    ASSERT(m_pCombo != nullptr);
-    if (m_pCombo != nullptr) {
-        nCount = m_pCombo->GetCount();
-    }
-    return nCount;
+    return m_optionList.size();
 }
 
 std::string PropertyGridComboProperty::GetOption(size_t nIndex) const
 {
     std::string text;
-    ASSERT(m_pCombo != nullptr);
-    if (m_pCombo != nullptr) {
-        text = m_pCombo->GetItemText(nIndex);
+    if (nIndex < m_optionList.size()) {
+        const ComboOption& option = m_optionList[nIndex];
+        if (!option.m_text.empty()) {
+            text = option.m_text.c_str();
+        }
+        else if (!option.m_textId.empty()) {
+            text = GlobalManager::GetTextById(option.m_textId.c_str());
+        }
     }
     return text;
 }
 
 bool PropertyGridComboProperty::RemoveOption(size_t nIndex)
 {
-    bool bRet = false;
-    ASSERT(m_pCombo != nullptr);
-    if (m_pCombo != nullptr) {
-        bRet = m_pCombo->DeleteItem(nIndex);
+    if (nIndex >= m_optionList.size()) {
+        return false;
     }
-    return bRet;
+    m_optionList.erase(m_optionList.begin() + nIndex);
+    if (m_curSel == nIndex) {
+        m_curSel = Box::InvalidIndex;
+    }
+    else if ((m_curSel != Box::InvalidIndex) && (m_curSel > nIndex)) {
+        m_curSel -= 1;
+    }
+    if (m_pCombo != nullptr) {
+        m_pCombo->DeleteItem(nIndex);
+    }
+    return true;
 }
 
 void PropertyGridComboProperty::RemoveAllOptions()
 {
-    ASSERT(m_pCombo != nullptr);
+    m_optionList.clear();
+    m_curSel = Box::InvalidIndex;
     if (m_pCombo != nullptr) {
         m_pCombo->DeleteAllItems();
     }
@@ -1395,30 +3480,45 @@ void PropertyGridComboProperty::RemoveAllOptions()
 
 size_t PropertyGridComboProperty::GetCurSel() const
 {
-    size_t nIndex = Box::InvalidIndex;
-    ASSERT(m_pCombo != nullptr);
     if (m_pCombo != nullptr) {
-        nIndex = m_pCombo->GetCurSel();
+        return m_pCombo->GetCurSel();
     }
-    return nIndex;
+    return m_curSel;
 }
 
-bool PropertyGridComboProperty::SetCurSel(size_t nIndex)
+bool PropertyGridComboProperty::SetCurSel(size_t nIndex, bool bTriggerEvent)
 {
-    bool bRet = false;
-    ASSERT(m_pCombo != nullptr);
-    if (m_pCombo != nullptr) {
-        bRet = m_pCombo->SetCurSel(nIndex);
+    if (nIndex >= m_optionList.size()) {
+        return false;
     }
-    return bRet;
+    m_curSel = nIndex;
+    if (m_pCombo != nullptr) {
+        return m_pCombo->SetCurSel(nIndex, bTriggerEvent);
+    }
+    return true;
 }
 
 void PropertyGridComboProperty::SetComboListMode(bool bListMode)
 {
-    ASSERT(m_pCombo != nullptr);
+    m_bListMode = bListMode;
     if (m_pCombo != nullptr) {
         m_pCombo->SetComboType(bListMode ? Combo::ComboType::kCombo_DropList : Combo::ComboType::kCombo_DropDown);
     }
+}
+
+void PropertyGridComboProperty::UpdateEditText(bool bTriggerEvent)
+{
+    std::string newText = GetOption(GetCurSel());
+    if (m_pCombo != nullptr) {
+        m_pCombo->SetText(newText);
+    }
+    bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+    SetPropertyText(newText, bChanged, bTriggerEvent);
+}
+
+bool PropertyGridComboProperty::IsComboEditing() const
+{
+    return m_bComboEditing;
 }
 
 ////////////////////////////////////////////////////////////////////////////
@@ -1428,7 +3528,33 @@ PropertyGridFontProperty::PropertyGridFontProperty(Window* pWindow,
                                                    const std::string& propertyValue,
                                                    const std::string& description,
                                                    size_t nPropertyData) :
-    PropertyGridComboProperty(pWindow, propertyName, propertyValue, description, nPropertyData)
+    PropertyGridComboProperty(pWindow, propertyName, propertyValue, description, nPropertyData),
+    m_bCheckingNewValue(false),
+    m_bFontNameValidation(true)
+{
+}
+
+PropertyGridFontProperty::PropertyGridFontProperty(Window* pWindow,
+                                                   bool bPropertyNameId,
+                                                   const std::string& propertyName,
+                                                   bool bPropertyValueId,
+                                                   const std::string& propertyValue,
+                                                   bool bDescriptionId,
+                                                   const std::string& description,
+                                                   size_t nPropertyData):
+    PropertyGridComboProperty(pWindow, bPropertyNameId, propertyName,
+                              bPropertyValueId, propertyValue,
+                              bDescriptionId, description,
+                              nPropertyData),
+    m_bCheckingNewValue(false),
+    m_bFontNameValidation(true)
+{
+}
+
+PropertyGridFontProperty::PropertyGridFontProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridComboProperty(pWindow, param),
+    m_bCheckingNewValue(false),
+    m_bFontNameValidation(true)
 {
 }
 
@@ -1443,11 +3569,112 @@ void PropertyGridFontProperty::OnInit()
         return;
     }
     BaseClass::OnInit();
-    std::vector<std::string> fontList; 
-    GlobalManager::Instance().Font().GetFontNameList(fontList);
-    for (const std::string& fontName : fontList) {
-        AddOption(fontName);
+    if (m_fontNameList.empty()) {
+        size_t nSelItemIndex = Box::InvalidIndex;
+        std::string defaultFontName = GetPropertyValue();
+        GlobalManager::Instance().Font().GetFontNameList(m_fontNameList);
+        const size_t nCount = m_fontNameList.size();
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            const std::string& fontName = m_fontNameList[nIndex];
+            size_t nItem = AddOption(fontName);
+            SetOptionData(nItem, nIndex);
+            if (fontName == defaultFontName) {
+                nSelItemIndex = nIndex;
+            }
+        }
+        if (nSelItemIndex != Box::InvalidIndex) {
+            SetCurSel(nSelItemIndex, false);
+            UpdateEditText(false); //强制同步选项与显示保持一致
+        }
     }
+}
+
+void PropertyGridFontProperty::SetFontNameValidation(bool bValidation)
+{
+    m_bFontNameValidation = bValidation;
+}
+
+bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldText*/, const std::string& newText)
+{
+    //属性值变化时，校验其值是否有效
+    bool bRet = true;
+    if (m_bCheckingNewValue) {
+        //函数避免重入
+        return bRet;
+    }
+    struct AutoCheckFlag
+    {
+        explicit AutoCheckFlag(bool* bFlag) : m_bFlag(bFlag) {
+            *m_bFlag = true;
+        }
+        ~AutoCheckFlag() {
+            *m_bFlag = false;
+        }
+        bool* m_bFlag;
+    };
+    AutoCheckFlag checkFlag(&m_bCheckingNewValue);
+
+    //校验新的值，是否合法
+    size_t nNewItemIndex = Box::InvalidIndex;
+    const size_t nCount = m_fontNameList.size();
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+        if (m_fontNameList[nIndex] == newText) {
+            nNewItemIndex = nIndex;
+            break;
+        }
+    }
+    if (nNewItemIndex != Box::InvalidIndex) {
+        //合法值，选择对应的列表项，然后退出
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            if (GetOptionData(nIndex) == nNewItemIndex) {
+                SetCurSel(nIndex, false);
+                break;
+            }
+        }
+        return bRet;
+    }
+
+    if (!m_bFontNameValidation) {
+        //禁止校验，退出
+        return bRet;
+    }
+    /////////////////////////////
+
+    //旧的选项内容
+    std::string oldFontName;
+    const size_t nOldSelItem = GetCurSel();
+    if (Box::IsValidItemIndex(nOldSelItem) && HasOptionData(nOldSelItem)) {
+        size_t nOldSelIndex = GetOptionData(nOldSelItem);
+        if (nOldSelIndex < m_fontNameList.size()) {
+            oldFontName = m_fontNameList[nOldSelIndex];
+        }
+    }
+    if (oldFontName.empty()) {
+        oldFontName = GetPropertyValue();
+    }
+    size_t nSelectedIndex = Box::InvalidIndex;
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+        if (m_fontNameList[nIndex] == oldFontName) {
+            //名字相同，选择该项
+            nSelectedIndex = nIndex;
+            break;
+        }
+    }
+    bool bChecked = false;
+    if (nSelectedIndex != Box::InvalidIndex) {
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            if (GetOptionData(nIndex) == nSelectedIndex) {
+                SetCurSel(nIndex, false);
+                UpdateEditText(false); //强制同步选项与显示保持一致
+                bChecked = true;
+                break;
+            }
+        }
+    }
+    if (bChecked) {
+        bRet = false;//拦截事件
+    }
+    return bRet;
 }
 
 ////////////////////////////////////////////////////////////////////////////
@@ -1457,7 +3684,33 @@ PropertyGridFontSizeProperty::PropertyGridFontSizeProperty(Window* pWindow,
                                                            const std::string& propertyValue,
                                                            const std::string& description,
                                                            size_t nPropertyData) :
-    PropertyGridComboProperty(pWindow, propertyName, propertyValue, description, nPropertyData)
+    PropertyGridComboProperty(pWindow, propertyName, propertyValue, description, nPropertyData),
+    m_bCheckingNewValue(false),
+    m_bFontSizeValidation(true)
+{
+}
+
+PropertyGridFontSizeProperty::PropertyGridFontSizeProperty(Window* pWindow,
+                                                           bool bPropertyNameId,
+                                                           const std::string& propertyName,
+                                                           bool bPropertyValueId,
+                                                           const std::string& propertyValue,
+                                                           bool bDescriptionId,
+                                                           const std::string& description,
+                                                           size_t nPropertyData):
+    PropertyGridComboProperty(pWindow, bPropertyNameId, propertyName,
+                              bPropertyValueId, propertyValue,
+                              bDescriptionId, description,
+                              nPropertyData),
+    m_bCheckingNewValue(false),
+    m_bFontSizeValidation(true)
+{
+}
+
+PropertyGridFontSizeProperty::PropertyGridFontSizeProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridComboProperty(pWindow, param),
+    m_bCheckingNewValue(false),
+    m_bFontSizeValidation(true)
 {
 }
 
@@ -1466,20 +3719,222 @@ std::string PropertyGridFontSizeProperty::GetPropertyNewValue() const
     return BaseClass::GetPropertyNewValue();
 }
 
+void PropertyGridFontSizeProperty::SetFontSizeList(const std::vector<FontSizeInfo>& fontSizeList)
+{
+    m_externfontSizeList = fontSizeList;
+    if (IsInited()) {
+        //已经初始化时，立即刷新选项列表
+        UpdateFontSizeOptionList();
+    }
+}
+
+void PropertyGridFontSizeProperty::GetFontSizeList(std::vector<FontSizeInfo>& fontSizeList) const
+{
+    if (!m_externfontSizeList.empty()) {
+        fontSizeList = m_externfontSizeList;
+    }
+    else {
+        GlobalManager::Instance().Font().GetFontSizeList(fontSizeList);
+    }
+}
+
+void PropertyGridFontSizeProperty::GetDpiFontSizeList(std::vector<FontSizeInfo>& dpiFontSizeList) const
+{
+    GetFontSizeList(dpiFontSizeList);
+    GlobalManager::Instance().Font().DpiScaleFontSizeList(dpiFontSizeList, Dpi());
+}
+
+void PropertyGridFontSizeProperty::UpdateFontSizeOptionList()
+{
+    //记录旧的选项内容
+    FontSizeInfo oldSelSizeInfo;
+    const size_t nOldSelItem = GetCurSel();
+    if (Box::IsValidItemIndex(nOldSelItem) && HasOptionData(nOldSelItem)) {
+        size_t nOldSelIndex = GetOptionData(nOldSelItem);
+        if (nOldSelIndex < m_fillFontSizeList.size()) {
+            oldSelSizeInfo = m_fillFontSizeList[nOldSelIndex];
+        }
+    }
+    std::string propValue = GetPropertyNewValue();
+    if (!oldSelSizeInfo.fontSizeName.empty() && (propValue == oldSelSizeInfo.fontSizeName)) {
+        propValue.clear();
+    }
+
+    //删除所有旧的选项内容
+    RemoveAllOptions();
+
+    //默认选择项
+    size_t nSelItem = Box::InvalidIndex;
+
+    std::vector<FontSizeInfo> dpiFontSizeList;
+    GetDpiFontSizeList(dpiFontSizeList);
+    const size_t nCount = dpiFontSizeList.size();
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+        size_t nItem = AddOption(dpiFontSizeList[nIndex].fontSizeName);
+        SetOptionData(nItem, nIndex);
+        if (!propValue.empty() && (dpiFontSizeList[nIndex].fontSizeName == propValue)) {
+            nSelItem = nItem;
+        }
+    }
+    m_fillFontSizeList = dpiFontSizeList;
+
+    //设置列表选择
+    if (nSelItem != Box::InvalidIndex) {
+        SetCurSel(nSelItem, false);
+        UpdateEditText(false);
+    }
+    else if (!oldSelSizeInfo.fontSizeName.empty()) {
+        size_t nSelectedIndex = Box::InvalidIndex;
+        for (int32_t nIndex = (int32_t)nCount - 1; nIndex >= 0; --nIndex) {
+            //按倒序匹配
+            if (std::abs(dpiFontSizeList[nIndex].fFontSize - oldSelSizeInfo.fFontSize) < 0.001f) {
+                //字号相同，选择该项
+                nSelectedIndex = nIndex;
+                break;
+            }
+        }
+
+        if (nSelectedIndex != Box::InvalidIndex) {
+            for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+                if (GetOptionData(nIndex) == nSelectedIndex) {
+                    SetCurSel(nIndex, false);
+                    UpdateEditText(false);
+                }
+            }
+        }
+    }
+}
+
+void PropertyGridFontSizeProperty::SetFontSizeValidation(bool bValidation)
+{
+    m_bFontSizeValidation = bValidation;
+}
+
 void PropertyGridFontSizeProperty::OnInit()
 {
     if (IsInited()) {
         return;
     }
     BaseClass::OnInit();
-    if (m_fontSizeList.empty()) {
-        ui::GlobalManager::Instance().Font().GetFontSizeList(m_fontSizeList);
-        const size_t nCount = m_fontSizeList.size();
-        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
-            size_t nItem = AddOption(m_fontSizeList[nIndex].fontSizeName);
-            SetOptionData(nItem, nIndex);
+
+    //初始化字体列表
+    UpdateFontSizeOptionList();
+}
+
+void PropertyGridFontSizeProperty::OnLanguageChanged(bool /*bRedraw*/)
+{
+    //重新填充字体列表
+    UpdateFontSizeOptionList();
+}
+
+void PropertyGridFontSizeProperty::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
+{
+    BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
+    if (!m_fillFontSizeList.empty()) {
+        //更新字体大小的DPI缩放值
+        GlobalManager::Instance().Font().DpiScaleFontSizeList(m_fillFontSizeList, Dpi());
+    }
+}
+
+bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*oldText*/, const std::string& newText)
+{
+    //属性值变化时，校验其值是否有效
+    bool bRet = true;
+    if (m_fillFontSizeList.empty()) {
+        return bRet;
+    }
+    if (m_bCheckingNewValue) {
+        //函数避免重入
+        return bRet;
+    }
+    struct AutoCheckFlag
+    {
+        explicit AutoCheckFlag(bool* bFlag) : m_bFlag(bFlag) {
+            *m_bFlag = true;
         }
-    }    
+        ~AutoCheckFlag() {
+            *m_bFlag = false;
+        }
+        bool* m_bFlag;
+    };
+    AutoCheckFlag checkFlag(&m_bCheckingNewValue);
+
+    //校验新的值，是否合法
+    size_t nNewItemIndex = Box::InvalidIndex;
+    const size_t nCount = m_fillFontSizeList.size();
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+        if (m_fillFontSizeList[nIndex].fontSizeName == newText) {
+            nNewItemIndex = nIndex;
+            break;
+        }
+    }
+    if (nNewItemIndex != Box::InvalidIndex) {
+        //合法值，选择对应的列表项，然后退出
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            if (GetOptionData(nIndex) == nNewItemIndex) {
+                SetCurSel(nIndex, false);
+                break;
+            }
+        }
+        return bRet;
+    }
+
+    if (!m_bFontSizeValidation) {
+        //禁止校验，退出
+        return bRet;
+    }
+
+    //旧的选项内容
+    FontSizeInfo oldSelSizeInfo;
+    const size_t nOldSelItem = GetCurSel();
+    if (Box::IsValidItemIndex(nOldSelItem) && HasOptionData(nOldSelItem)) {
+        size_t nOldSelIndex = GetOptionData(nOldSelItem);
+        if (nOldSelIndex < m_fillFontSizeList.size()) {
+            oldSelSizeInfo = m_fillFontSizeList[nOldSelIndex];
+        }
+    }
+    size_t nSelectedIndex = Box::InvalidIndex;
+    if (IsComboEditing() && !oldSelSizeInfo.fontSizeName.empty()) {
+        //编辑状态下，优先匹配字体名称
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            if (m_fillFontSizeList[nIndex].fontSizeName == oldSelSizeInfo.fontSizeName) {
+                //名字相同，选择该项
+                nSelectedIndex = nIndex;
+                break;
+            }
+        }
+    }
+    if (nSelectedIndex == Box::InvalidIndex) {
+        for (int32_t nIndex = (int32_t)nCount - 1; nIndex >= 0; --nIndex) {
+            //按倒序匹配
+            if (std::abs(m_fillFontSizeList[nIndex].fFontSize - oldSelSizeInfo.fFontSize) < 0.001f) {
+                //字号相同，选择该项
+                nSelectedIndex = nIndex;
+                break;
+            }
+        }
+    }
+    if (nSelectedIndex == Box::InvalidIndex) {
+        const std::string oldPropValue = GetPropertyValue();
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            if (m_fillFontSizeList[nIndex].fontSizeName == oldPropValue) {
+                //选择原值
+                nSelectedIndex = nIndex;
+                break;
+            }
+        }
+    }
+    if (nSelectedIndex != Box::InvalidIndex) {
+        for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+            if (GetOptionData(nIndex) == nSelectedIndex) {
+                SetCurSel(nIndex, false);
+                UpdateEditText(false); //强制同步选项与显示保持一致
+                bRet = false;//拦截事件
+                break;
+            }
+        }
+    }
+    return bRet;
 }
 
 std::string PropertyGridFontSizeProperty::GetFontSize() const
@@ -1488,8 +3943,8 @@ std::string PropertyGridFontSizeProperty::GetFontSize() const
     size_t nCurSel = GetCurSel();
     if (nCurSel != Box::InvalidIndex) {
         size_t nIndex = GetOptionData(nCurSel);
-        if (nIndex < m_fontSizeList.size()) {
-            fontSize = StringUtil::Printf("%.01f", m_fontSizeList[nIndex].fFontSize);
+        if (nIndex < m_fillFontSizeList.size()) {
+            fontSize = StringUtil::Printf("%.01f", m_fillFontSizeList[nIndex].fFontSize);
         }
     }
     if (fontSize.empty()) {
@@ -1504,8 +3959,8 @@ std::string PropertyGridFontSizeProperty::GetDpiFontSize() const
     size_t nCurSel = GetCurSel();
     if (nCurSel != Box::InvalidIndex) {
         size_t nIndex = GetOptionData(nCurSel);
-        if (nIndex < m_fontSizeList.size()) {
-            fontSize = StringUtil::Printf("%.01f", m_fontSizeList[nIndex].fDpiFontSize);
+        if (nIndex < m_fillFontSizeList.size()) {
+            fontSize = StringUtil::Printf("%.01f", m_fillFontSizeList[nIndex].fDpiFontSize);
         }
     }
     if (fontSize.empty()) {
@@ -1517,10 +3972,24 @@ std::string PropertyGridFontSizeProperty::GetDpiFontSize() const
 std::string PropertyGridFontSizeProperty::GetFontSize(const std::string& fontSizeName) const
 {
     std::string fontSize;
-    const size_t nCount = m_fontSizeList.size();
+    const size_t nCount = m_fillFontSizeList.size();
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
-        if (m_fontSizeList[nIndex].fontSizeName == fontSizeName) {
-            fontSize = StringUtil::Printf("%.01f", m_fontSizeList[nIndex].fFontSize);
+        if (m_fillFontSizeList[nIndex].fontSizeName == fontSizeName) {
+            fontSize = StringUtil::Printf("%.01f", m_fillFontSizeList[nIndex].fFontSize);
+            break;
+        }
+    }
+    return fontSize;
+}
+
+std::string PropertyGridFontSizeProperty::GetFontSizeById(const std::string& fontSizeNameId) const
+{
+    std::string fontSizeName = ui::GlobalManager::GetTextById(fontSizeNameId);
+    std::string fontSize;
+    const size_t nCount = m_fillFontSizeList.size();
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+        if (m_fillFontSizeList[nIndex].fontSizeName == fontSizeName) {
+            fontSize = StringUtil::Printf("%.01f", m_fillFontSizeList[nIndex].fFontSize);
             break;
         }
     }
@@ -1530,10 +3999,24 @@ std::string PropertyGridFontSizeProperty::GetFontSize(const std::string& fontSiz
 std::string PropertyGridFontSizeProperty::GetDpiFontSize(const std::string& fontSizeName) const
 {
     std::string fontSize;
-    const size_t nCount = m_fontSizeList.size();
+    const size_t nCount = m_fillFontSizeList.size();
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
-        if (m_fontSizeList[nIndex].fontSizeName == fontSizeName) {
-            fontSize = StringUtil::Printf("%.01f", m_fontSizeList[nIndex].fDpiFontSize);
+        if (m_fillFontSizeList[nIndex].fontSizeName == fontSizeName) {
+            fontSize = StringUtil::Printf("%.01f", m_fillFontSizeList[nIndex].fDpiFontSize);
+            break;
+        }
+    }
+    return fontSize;
+}
+
+std::string PropertyGridFontSizeProperty::GetDpiFontSizeById(const std::string& fontSizeNameId) const
+{
+    std::string fontSizeName = ui::GlobalManager::GetTextById(fontSizeNameId);
+    std::string fontSize;
+    const size_t nCount = m_fillFontSizeList.size();
+    for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
+        if (m_fillFontSizeList[nIndex].fontSizeName == fontSizeName) {
+            fontSize = StringUtil::Printf("%.01f", m_fillFontSizeList[nIndex].fDpiFontSize);
             break;
         }
     }
@@ -1552,11 +4035,33 @@ PropertyGridColorProperty::PropertyGridColorProperty(Window* pWindow,
 {
 }
 
+PropertyGridColorProperty::PropertyGridColorProperty(Window* pWindow,
+                                                     bool bPropertyNameId,
+                                                     const std::string& propertyName,
+                                                     bool bPropertyValueId,
+                                                     const std::string& propertyValue,
+                                                     bool bDescriptionId,
+                                                     const std::string& description,
+                                                     size_t nPropertyData):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bPropertyValueId, propertyValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pComboButton(nullptr)
+{
+}
+
+PropertyGridColorProperty::PropertyGridColorProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow, param),
+    m_pComboButton(nullptr)
+{
+}
+
 void PropertyGridColorProperty::EnableEditControl(bool bEnable)
 {
     ASSERT(IsInited());
     if (!bEnable) {
-        RemovePropertySubItem(m_pComboButton);
+        RemovePropertySubItem(m_pComboButton.get());
         m_pComboButton = nullptr;
         return;
     }
@@ -1564,10 +4069,10 @@ void PropertyGridColorProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pComboButton = new ComboButton(GetWindow());
-    //Properties: defined in property_grid.xml
-    m_pComboButton->SetClass("property_grid_combo_button");
-    if (!AddPropertySubItem(m_pComboButton)) {
-        delete m_pComboButton;
+    //属性：在property_grid.xml中定义    
+    m_pComboButton->SetClass(GetValueEditorClass("property_grid_combo_button"));
+    if (!AddPropertySubItem(m_pComboButton.get())) {
+        delete m_pComboButton.get();
         m_pComboButton = nullptr;
         return;
     }
@@ -1578,45 +4083,122 @@ void PropertyGridColorProperty::EnableEditControl(bool bEnable)
     }
     Label* pLabelColor = m_pComboButton->GetLabelBottom();
     if (pLabelColor != nullptr) {
-        pLabelColor->SetBkColor(GetPropertyText());
+        pLabelColor->SetBkColor(GetPropertyText());//文本值就是颜色字符串
     }
 
-    //Update the font color
-    SetPropertyTextColor(GetPropertyText());
+    //更新字体颜色
+    SetPropertyTextColor(GetPropertyText());//文本值就是颜色字符串
 
     m_pComboButton->SetVisible(false);
 
-    //Attach the Enter key and focus switching events
+    //挂载回车和焦点切换事件
     m_pComboButton->AttachKillFocus([this](const EventArgs&) {
-        ShowEditControl(false);
+        ShowEditControl(false, false);
+        return true;
+        });
+    m_pComboButton->AttachEvent(ui::kEventKeyDown, [this](const EventArgs& args) {
+        if (args.vkCode == ui::kVK_ESCAPE) {
+            //取消编辑
+            FinishEdit(true);
+        }
+        else if (args.vkCode == ui::kVK_RETURN) {
+            //应用编辑结果，并退出编辑状态
+            FinishEdit(false);
+        }
+        return true;
+        }, 0);
+    //下拉列表关闭后，退出编辑状态（按ESC关闭下拉列表时视为取消）
+    //焦点可能已经被用户点击到其他控件，此处不抢占焦点
+    m_pComboButton->AttachWindowClose([this](const EventArgs& args) {
+        FinishEdit(args.wParam != 0, false);
         return true;
         });
 
     InitColorCombo();
 }
 
-Control* PropertyGridColorProperty::ShowEditControl(bool bShow)
+Control* PropertyGridColorProperty::ShowEditControl(bool bShow, bool bCancel)
 {
-    if (IsReadOnly() || (m_pComboButton == nullptr)) {
-        return nullptr;
-    }
-
     if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pComboButton == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pComboButton == nullptr) {
+            return nullptr;
+        }
+        m_oldColor.clear();
+        Label* pColorLabel = m_pComboButton->GetLabelTop();
+        if (pColorLabel != nullptr) {
+            m_oldColor = pColorLabel->GetText();
+        }
         m_pComboButton->SetVisible(true);
+        UpdateValueLabelTabStop(true);
         m_pComboButton->SetFocus();
     }
     else {
+        if ((m_pComboButton == nullptr) || !m_pComboButton->IsVisible()) {
+            return m_pComboButton.get();
+        }
+        if (bCancel) {
+            //取消
+            OnSelectColor(m_oldColor.c_str());
+        }
         std::string newText;
         Label* pColorLabel = m_pComboButton->GetLabelTop();
-        if (pColorLabel != nullptr) {
+        if (pColorLabel != nullptr) {            
             newText = pColorLabel->GetText();
         }
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
         SetPropertyText(newText, bChanged);
         SetPropertyTextColor(newText);
         m_pComboButton->SetVisible(false);
+        UpdateValueLabelTabStop(false);
     }
-    return m_pComboButton;
+    return m_pComboButton.get();
+}
+
+void PropertyGridColorProperty::PaintChild(IRender* pRender, const UiRect& rcPaint)
+{
+    PropertyGridProperty::PaintChild(pRender, rcPaint);
+    LabelBox* pLabelBoxRight = GetLabelBoxRight();
+    if ((pRender == nullptr) || (pLabelBoxRight == nullptr)) {
+        return;
+    }
+    if ((m_pComboButton != nullptr) && m_pComboButton->IsVisible()) {
+        //编辑状态下，颜色由编辑控件显示
+        return;
+    }
+    //在属性值右侧绘制当前颜色的色块，使得未进入编辑状态时也能看到颜色
+    const UiColor bkColor = GetUiColor(GetPropertyText());
+    if (bkColor.IsEmpty()) {
+        return;
+    }
+    //属性值单元格的右边界：扣除垂直滚动条占用的宽度（行宽可能延伸到滚动条下方）
+    int32_t nVScrollBarWidth = 0;
+    TreeView* pTreeView = GetTreeView();
+    if (pTreeView != nullptr) {
+        ScrollBar* pVScrollBar = pTreeView->GetVScrollBar();
+        if ((pVScrollBar != nullptr) && pVScrollBar->IsVisible() && !pTreeView->IsVScrollBarAtLeft()) {
+            nVScrollBarWidth = pVScrollBar->GetWidth();
+        }
+    }
+    const UiRect rcLabel = pLabelBoxRight->GetRect();
+    const int32_t nSize = 20;
+    const int32_t nMarginRight = 10;
+    const int32_t nRight = rcLabel.right - nVScrollBarWidth - nMarginRight;
+    const int32_t nLeft = nRight - nSize;
+    if (nLeft <= rcLabel.left) {
+        //显示区域不足时，不绘制色块
+        return;
+    }
+    const int32_t nTop = rcLabel.top + (rcLabel.Height() - nSize) / 2;
+    const UiRectF rcSwatch((float)nLeft, (float)nTop, (float)nRight, (float)(nTop + nSize));
+    pRender->FillRect(rcSwatch, bkColor);
+    pRender->DrawRect(rcSwatch, UiColor(0xFFA0A0A0), 1.0f, true);
 }
 
 void PropertyGridColorProperty::OnScrollPosChanged()
@@ -1628,7 +4210,7 @@ void PropertyGridColorProperty::OnScrollPosChanged()
 
 void PropertyGridColorProperty::InitColorCombo()
 {
-    ComboButton* pColorComboBtn = m_pComboButton;
+    ComboButton* pColorComboBtn = m_pComboButton.get();
     if (pColorComboBtn == nullptr) {
         return;
     }
@@ -1638,7 +4220,7 @@ void PropertyGridColorProperty::InitColorCombo()
         return;
     }
     pComboBox->SetWindow(GetWindow());
-    GlobalManager::Instance().FillBoxWithCache(pComboBox, FilePath("public/property_grid/color_combox.xml"));
+    GlobalManager::Instance().FillBoxWithCache(pComboBox, FilePath(std::string(DUI_PUBLIC_RES_DIR) + "/property_grid/color_combox.xml"));
     pComboBox->SetFixedHeight(UiFixedInt(boxSize.cy), false, false);
     pComboBox->SetFixedWidth(UiFixedInt(boxSize.cx), false, false);
 
@@ -1649,10 +4231,10 @@ void PropertyGridColorProperty::InitColorCombo()
 
     ColorPickerRegular* pColorPicker = dynamic_cast<ColorPickerRegular*>(pComboBox->FindSubControl("color_combo_picker"));
     if (pColorPicker != nullptr) {
-        //Respond to the color selection event
+        //响应选择颜色事件
         pColorPicker->AttachSelectColor([this, pColorComboBtn](const EventArgs& args) {
             UiColor newColor((uint32_t)args.wParam);
-            //Set the color after selection
+            //设置选择后的颜色
             Label* pLeftColorLabel = pColorComboBtn->GetLabelBottom();
             if (pLeftColorLabel != nullptr) {
                 pLeftColorLabel->SetBkColor(newColor);
@@ -1673,11 +4255,11 @@ void PropertyGridColorProperty::InitColorCombo()
 
 void PropertyGridColorProperty::ShowColorPicker()
 {
-    ComboButton* pColorComboBtn = m_pComboButton;
+    ComboButton* pColorComboBtn = m_pComboButton.get();
     if (pColorComboBtn == nullptr) {
         return;
     }
-    Label* pColorLabel = pColorComboBtn->GetLabelBottom();//Color display control
+    Label* pColorLabel = pColorComboBtn->GetLabelBottom();//颜色显示控件
     if (pColorLabel == nullptr) {
         return;
     }
@@ -1685,12 +4267,11 @@ void PropertyGridColorProperty::ShowColorPicker()
     if (pWindow == nullptr) {
         return;
     }
-    std::string oldTextColor = pColorLabel->GetBkColor(); //The original color
+    std::string oldTextColor = pColorLabel->GetBkColor(); //原来的颜色
 
     ColorPicker* pColorPicker = new ColorPicker;
     WindowCreateParam createWndParam;
-    createWndParam.m_dwStyle = kWS_POPUP;
-    createWndParam.m_dwExStyle = kWS_EX_LAYERED;
+    createWndParam.m_dwStyle = kWS_POPUPWINDOW;
     createWndParam.m_bCenterWindow = true;
     pColorPicker->CreateWnd(pWindow, createWndParam);
     pColorPicker->ShowModalFake();
@@ -1698,7 +4279,7 @@ void PropertyGridColorProperty::ShowColorPicker()
     if (!oldTextColor.empty()) {
         pColorPicker->SetSelectedColor(GetUiColor(oldTextColor));
     }
-    //If a color is selected in the UI, temporarily update the text color of the control
+    //如果在界面选择颜色，则临时更新控件文本的颜色
     pColorPicker->AttachSelectColor([this, pColorLabel](const ui::EventArgs& args) {
         ui::UiColor newColor = ui::UiColor((uint32_t)args.wParam);
         pColorLabel->SetBkColor(newColor);
@@ -1706,19 +4287,22 @@ void PropertyGridColorProperty::ShowColorPicker()
         return true;
         });
 
-    //Window close event
+    //窗口关闭事件
     pColorPicker->AttachWindowClose([this, pColorPicker, oldTextColor, pColorLabel](const ui::EventArgs& args) {
         ui::UiColor newColor = pColorPicker->GetSelectedColor();
-        if ((args.wParam == kWindowCloseOK) && !newColor.IsEmpty()) {
-            //If it is "OK", set the text color of the control
+        bool bOk = (args.wParam == kWindowCloseOK) && !newColor.IsEmpty();
+        if (bOk) {
+            //如果是"确认"，则设置控件的文本颜色
             pColorLabel->SetBkColor(newColor);
             OnSelectColor(GetColorString(newColor));
         }
         else {
-            //If it is "Cancel" or the window is closed, restore the original color
-            pColorLabel->SetBkColor(newColor);
+            //如果是"取消"或者关闭窗口，则恢复原来的颜色
+            pColorLabel->SetBkColor(oldTextColor);
             OnSelectColor(oldTextColor);
         }
+        //颜色选择结束后，退出编辑状态
+        FinishEdit(!bOk);
         return true;
         });
 }
@@ -1738,9 +4322,18 @@ void PropertyGridColorProperty::OnSelectColor(const std::string& color)
     }
 }
 
+void PropertyGridColorProperty::ResetPropertyValue()
+{
+    PropertyGridProperty::ResetPropertyValue();
+    //同步更新文字颜色与颜色选择控件
+    std::string colorText = GetPropertyText();
+    SetPropertyTextColor(colorText);
+    OnSelectColor(colorText);
+}
+
 ////////////////////////////////////////////////////////////////////////////
 ///
-/** Date time control
+/** 日期时间控件
 */
 typedef PropertyGridEditTemplate<DateTime> PropertyGridDateTime;
 
@@ -1756,11 +4349,37 @@ PropertyGridDateTimeProperty::PropertyGridDateTimeProperty(Window* pWindow,
     m_editFormat = editFormat;
 }
 
+PropertyGridDateTimeProperty::PropertyGridDateTimeProperty(Window* pWindow,
+                                                           bool bPropertyNameId,
+                                                           const std::string& propertyName,
+                                                           bool bDateTimeValueId,
+                                                           const std::string& dateTimeValue,
+                                                           bool bDescriptionId,
+                                                           const std::string& description,
+                                                           size_t nPropertyData,
+                                                           DateTime::EditFormat editFormat):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bDateTimeValueId, dateTimeValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pDateTime(nullptr)
+{
+    m_editFormat = editFormat;
+}
+
+PropertyGridDateTimeProperty::PropertyGridDateTimeProperty(Window* pWindow, const PropertyGridParam& param,
+                                                           DateTime::EditFormat editFormat):
+    PropertyGridProperty(pWindow, param),
+    m_pDateTime(nullptr)
+{
+    m_editFormat = editFormat;
+}
+
 void PropertyGridDateTimeProperty::EnableEditControl(bool bEnable)
 {
     ASSERT(IsInited());
     if (!bEnable) {
-        RemovePropertySubItem(m_pDateTime);
+        RemovePropertySubItem(m_pDateTime.get());
         m_pDateTime = nullptr;
         return;
     }
@@ -1768,52 +4387,74 @@ void PropertyGridDateTimeProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pDateTime = new PropertyGridDateTime(GetWindow());
-    //Properties: defined in property_grid.xml
-    m_pDateTime->SetClass("property_grid_date_time");
-    if (!AddPropertySubItem(m_pDateTime)) {
-        delete m_pDateTime;
+    //属性：在property_grid.xml中定义
+    m_pDateTime->SetClass(GetValueEditorClass("property_grid_date_time"));
+    if (!AddPropertySubItem(m_pDateTime.get())) {
+        delete m_pDateTime.get();
         m_pDateTime = nullptr;
         return;
     }
 
     m_pDateTime->SetEditFormat(m_editFormat);
-    bool bValid = m_pDateTime->SetDateTimeString(GetPropertyText());
+    m_pDateTime->SetDateTimeString(GetPropertyText());
     m_pDateTime->SetVisible(false);
     m_pDateTime->SetText(GetPropertyText());
 
-    ASSERT_UNUSED_VARIABLE(bValid);
-    auto s0 = m_pDateTime->GetDateTimeString();
-    auto s1 = GetPropertyText();
-    ASSERT(m_pDateTime->GetDateTimeString() == GetPropertyText());
-
-    //Attach the focus switching event
+    //挂载焦点切换事件
     m_pDateTime->AttachKillFocus([this](const EventArgs&) {
-        ShowEditControl(false);
+        ShowEditControl(false, false);
         return true;
         });
+    //回车/ESC键：应用编辑结果/取消编辑
+    m_pDateTime->AttachEvent(kEventReturn, [this](const EventArgs&) {
+        FinishEdit(false);
+        return true;
+        }, 0);
+    m_pDateTime->AttachEvent(kEventEsc, [this](const EventArgs&) {
+        //取消编辑：丢弃日期编辑窗口中的编辑结果
+        m_pDateTime->CancelEditDateTime();
+        FinishEdit(true);
+        return true;
+        }, 0);
 }
 
-Control* PropertyGridDateTimeProperty::ShowEditControl(bool bShow)
+Control* PropertyGridDateTimeProperty::ShowEditControl(bool bShow, bool bCancel)
 {
-    if (IsReadOnly() || (m_pDateTime == nullptr)) {
-        return nullptr;
-    }
-
     if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pDateTime == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pDateTime == nullptr) {
+            return nullptr;
+        }
+        m_oldText = m_pDateTime->GetText();
         int32_t nWidth = GetEditControlMarginRight();
         UiMargin rcMargin = m_pDateTime->GetMargin();
         rcMargin.right = nWidth;
         m_pDateTime->SetMargin(rcMargin, false);
         m_pDateTime->SetVisible(true);
+        UpdateValueLabelTabStop(true);
         m_pDateTime->SetFocus();
     }
     else {
+        if ((m_pDateTime == nullptr) || !m_pDateTime->IsVisible()) {
+            return m_pDateTime.get();
+        }
+        if (bCancel) {
+            //取消编辑，恢复原来的值
+            m_pDateTime->SetDateTimeString(m_oldText.c_str());
+        }
         std::string newText = m_pDateTime->GetText();
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
         SetPropertyText(newText, bChanged);
         m_pDateTime->SetVisible(false);
+        UpdateValueLabelTabStop(false);
     }
-    return m_pDateTime;
+    return m_pDateTime.get();
 }
 
 void PropertyGridDateTimeProperty::OnScrollPosChanged()
@@ -1835,11 +4476,33 @@ PropertyGridIPAddressProperty::PropertyGridIPAddressProperty(Window* pWindow,
 {
 }
 
+PropertyGridIPAddressProperty::PropertyGridIPAddressProperty(Window* pWindow,
+                                                             bool bPropertyNameId,
+                                                             const std::string& propertyName,
+                                                             bool bPropertyValueId,
+                                                             const std::string& propertyValue,
+                                                             bool bDescriptionId,
+                                                             const std::string& description,
+                                                             size_t nPropertyData):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bPropertyValueId, propertyValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pIPAddress(nullptr)
+{
+}
+
+PropertyGridIPAddressProperty::PropertyGridIPAddressProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow, param),
+    m_pIPAddress(nullptr)
+{
+}
+
 void PropertyGridIPAddressProperty::EnableEditControl(bool bEnable)
 {
     ASSERT(IsInited());
     if (!bEnable) {
-        RemovePropertySubItem(m_pIPAddress);
+        RemovePropertySubItem(m_pIPAddress.get());
         m_pIPAddress = nullptr;
         return;
     }
@@ -1847,10 +4510,10 @@ void PropertyGridIPAddressProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pIPAddress = new IPAddress(GetWindow());
-    //Properties: defined in property_grid.xml
-    m_pIPAddress->SetClass("property_grid_ip_address");
-    if (!AddPropertySubItem(m_pIPAddress)) {
-        delete m_pIPAddress;
+    //属性：在property_grid.xml中定义    
+    m_pIPAddress->SetClass(GetValueEditorClass("property_grid_ip_address"));
+    if (!AddPropertySubItem(m_pIPAddress.get())) {
+        delete m_pIPAddress.get();
         m_pIPAddress = nullptr;
         return;
     }
@@ -1858,30 +4521,56 @@ void PropertyGridIPAddressProperty::EnableEditControl(bool bEnable)
     m_pIPAddress->SetIPAddress(GetPropertyText());
     m_pIPAddress->SetVisible(false);
 
-    //Attach the Enter key and focus switching events
+    //挂载回车和焦点切换事件
     m_pIPAddress->AttachKillFocus([this](const EventArgs&) {
-        ShowEditControl(false);
+        ShowEditControl(false, false);
         return true;
         });
+    m_pIPAddress->AttachEvent(kEventReturn, [this](const EventArgs&) {
+        //回车：应用编辑结果，并退出编辑状态
+        FinishEdit(false);
+        return true;
+        }, 0);
+    m_pIPAddress->AttachEvent(kEventEsc, [this](const EventArgs&) {
+        //ESC：取消编辑，恢复原来的值
+        FinishEdit(true);
+        return true;
+        }, 0);
 }
 
-Control* PropertyGridIPAddressProperty::ShowEditControl(bool bShow)
+Control* PropertyGridIPAddressProperty::ShowEditControl(bool bShow, bool bCancel)
 {
-    if (IsReadOnly() || (m_pIPAddress == nullptr)) {
-        return nullptr;
-    }
-
     if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pIPAddress == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pIPAddress == nullptr) {
+            return nullptr;
+        }
+        m_oldText = m_pIPAddress->GetIPAddress();
         m_pIPAddress->SetVisible(true);
+        UpdateValueLabelTabStop(true);
         m_pIPAddress->SetFocus();
     }
     else {
+        if ((m_pIPAddress == nullptr) || !m_pIPAddress->IsVisible()) {
+            return m_pIPAddress.get();
+        }
+        if (bCancel) {
+            //取消编辑，恢复原来的值
+            m_pIPAddress->SetIPAddress(m_oldText.c_str());
+        }
         std::string newText = m_pIPAddress->GetIPAddress();
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
         SetPropertyText(newText, bChanged);
         m_pIPAddress->SetVisible(false);
+        UpdateValueLabelTabStop(false);
     }
-    return m_pIPAddress;
+    return m_pIPAddress.get();
 }
 
 void PropertyGridIPAddressProperty::SetNewIPAddressValue(const std::string& newIP)
@@ -1891,7 +4580,7 @@ void PropertyGridIPAddressProperty::SetNewIPAddressValue(const std::string& newI
     }
     m_pIPAddress->SetIPAddress(newIP);
     std::string newText = m_pIPAddress->GetIPAddress();
-    bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
+    bool bChanged = newText != GetPropertyValue(); //相对原值，是否有修改
     SetPropertyText(newText, bChanged);
 }
 
@@ -1907,11 +4596,33 @@ PropertyGridHotKeyProperty::PropertyGridHotKeyProperty(Window* pWindow,
 {
 }
 
+PropertyGridHotKeyProperty::PropertyGridHotKeyProperty(Window* pWindow,
+                                                       bool bPropertyNameId,
+                                                       const std::string& propertyName,
+                                                       bool bPropertyValueId,
+                                                       const std::string& propertyValue,
+                                                       bool bDescriptionId,
+                                                       const std::string& description,
+                                                       size_t nPropertyData):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bPropertyValueId, propertyValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pHotKey(nullptr)
+{
+}
+
+PropertyGridHotKeyProperty::PropertyGridHotKeyProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow, param),
+    m_pHotKey(nullptr)
+{
+}
+
 void PropertyGridHotKeyProperty::EnableEditControl(bool bEnable)
 {
     ASSERT(IsInited());
     if (!bEnable) {
-        RemovePropertySubItem(m_pHotKey);
+        RemovePropertySubItem(m_pHotKey.get());
         m_pHotKey = nullptr;
         return;
     }
@@ -1919,41 +4630,79 @@ void PropertyGridHotKeyProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pHotKey = new HotKey(GetWindow());
-    //Properties: defined in property_grid.xml
-    m_pHotKey->SetClass("property_grid_hot_key");
-    if (!AddPropertySubItem(m_pHotKey)) {
-        delete m_pHotKey;
+    //属性：在property_grid.xml中定义    
+    m_pHotKey->SetClass(GetValueEditorClass("property_grid_hot_key"));
+    if (!AddPropertySubItem(m_pHotKey.get())) {
+        delete m_pHotKey.get();
         m_pHotKey = nullptr;
         return;
     }
-
-    m_pHotKey->SetHotKeyName(GetPropertyText());
     m_pHotKey->SetVisible(false);
 
-    //Attach the Enter key and focus switching events
+    //挂载回车和焦点切换事件
     m_pHotKey->AttachKillFocus([this](const EventArgs&) {
-        ShowEditControl(false);
+        ShowEditControl(false, false);
         return true;
         });
+    m_pHotKey->AttachEvent(kEventReturn, [this](const EventArgs&) {
+        //回车：应用编辑结果，并退出编辑状态
+        FinishEdit(false);
+        return true;
+        }, 0);
+    m_pHotKey->AttachEvent(kEventEsc, [this](const EventArgs&) {
+        //ESC：取消编辑，恢复原来的值
+        FinishEdit(true);
+        return true;
+        }, 0);
 }
 
-Control* PropertyGridHotKeyProperty::ShowEditControl(bool bShow)
+Control* PropertyGridHotKeyProperty::ShowEditControl(bool bShow, bool bCancel)
 {
-    if (IsReadOnly() || (m_pHotKey == nullptr)) {
-        return nullptr;
-    }
-
     if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pHotKey == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pHotKey == nullptr) {
+            return nullptr;
+        }
+        //每次进入编辑状态时，都用属性当前的值同步热键控件，确保编辑的是属性的当前值
+        m_pHotKey->ClearHotKey();
+        m_pHotKey->SetHotKeyName(GetPropertyText());
+        m_oldText = m_pHotKey->GetHotKeyName();
+        m_nOldHotKeyValue = m_pHotKey->GetHotKey();
         m_pHotKey->SetVisible(true);
+        UpdateValueLabelTabStop(true);
         m_pHotKey->SetFocus();
     }
     else {
+        if ((m_pHotKey == nullptr) || !m_pHotKey->IsVisible()) {
+            return m_pHotKey.get();
+        }
+        if (bCancel) {
+            //取消编辑：恢复原来的值，属性显示的内容保持不变
+            m_pHotKey->SetHotKeyName(m_oldText.c_str());
+            m_pHotKey->SetVisible(false);
+            UpdateValueLabelTabStop(false);
+            return m_pHotKey.get();
+        }
+        if (m_pHotKey->GetHotKey() == m_nOldHotKeyValue) {
+            //热键值没有变化（比如仅点击了属性，或者输入了相同的热键）：
+            //保持属性原有的显示文本和字体，不做任何修改
+            m_pHotKey->SetVisible(false);
+            UpdateValueLabelTabStop(false);
+            return m_pHotKey.get();
+        }
         std::string newText = m_pHotKey->GetHotKeyName();
-        bool bChanged = newText != GetPropertyValue(); //Compared with the original value, whether there is a modification
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
         SetPropertyText(newText, bChanged);
         m_pHotKey->SetVisible(false);
+        UpdateValueLabelTabStop(false);
     }
-    return m_pHotKey;
+    return m_pHotKey.get();
 }
 
 ////////////////////////////////////////////////////////////////////////////
@@ -1976,6 +4725,43 @@ PropertyGridFileProperty::PropertyGridFileProperty(Window* pWindow,
 {
 }
 
+PropertyGridFileProperty::PropertyGridFileProperty(Window* pWindow,
+                                                   bool bPropertyNameId,
+                                                   const std::string& propertyName,
+                                                   bool bPropertyValueId,
+                                                   const std::string& propertyValue,
+                                                   bool bDescriptionId,
+                                                   const std::string& description,
+                                                   size_t nPropertyData,
+                                                   bool bOpenFileDialog,
+                                                   const std::vector<FileDialog::FileType>& fileTypes,
+                                                   int32_t nFileTypeIndex,
+                                                   const std::string& defaultExt):
+    PropertyGridTextProperty(pWindow, bPropertyNameId, propertyName,
+                             bPropertyValueId, propertyValue,
+                             bDescriptionId, description, nPropertyData),
+    m_pBrowseBtn(nullptr),
+    m_bOpenFileDialog(bOpenFileDialog),
+    m_fileTypes(fileTypes),
+    m_nFileTypeIndex(nFileTypeIndex),
+    m_defaultExt(defaultExt)
+{
+}
+
+PropertyGridFileProperty::PropertyGridFileProperty(Window* pWindow, const PropertyGridParam& param,
+                                                   bool bOpenFileDialog,
+                                                   const std::vector<FileDialog::FileType>& fileTypes,
+                                                   int32_t nFileTypeIndex,
+                                                   const std::string& defaultExt):
+    PropertyGridTextProperty(pWindow, param),
+    m_pBrowseBtn(nullptr),
+    m_bOpenFileDialog(bOpenFileDialog),
+    m_fileTypes(fileTypes),
+    m_nFileTypeIndex(nFileTypeIndex),
+    m_defaultExt(defaultExt)
+{
+}
+
 void PropertyGridFileProperty::EnableEditControl(bool bEnable)
 {
     BaseClass::EnableEditControl(bEnable);
@@ -1987,18 +4773,18 @@ void PropertyGridFileProperty::EnableEditControl(bool bEnable)
         return;
     }
     if (m_pBrowseBtn != nullptr) {
-        size_t nItemIndex = pRichEdit->GetItemIndex(m_pBrowseBtn);
+        size_t nItemIndex = pRichEdit->GetItemIndex(m_pBrowseBtn.get());
         if (nItemIndex == Box::InvalidIndex) {
             m_pBrowseBtn = nullptr;
         }
     }
     if (m_pBrowseBtn == nullptr) {
         m_pBrowseBtn = new Button(GetWindow());
-        m_pBrowseBtn->SetClass("property_grid_button");
+        m_pBrowseBtn->SetClass(GetValueButtonClass("property_grid_button"));
         m_pBrowseBtn->SetNoFocus();
-        pRichEdit->AddItem(m_pBrowseBtn);
+        pRichEdit->AddItem(m_pBrowseBtn.get());
 
-        //Click event
+        //点击事件
         m_pBrowseBtn->AttachClick([this](const EventArgs&) {
             OnBrowseButtonClicked();
             return true;
@@ -2008,9 +4794,14 @@ void PropertyGridFileProperty::EnableEditControl(bool bEnable)
 
 void PropertyGridFileProperty::OnBrowseButtonClicked()
 {
+    //以当前的属性值(文件路径)作为初始的目录和文件名
+    const FilePath currentPath(GetPropertyValue());
+    FilePath defaultLocation = currentPath.GetParentPath();
+    std::string fileName = currentPath.GetFileName();
+
     FilePath filePath;
     FileDialog fileDlg;
-    if (fileDlg.BrowseForFile(GetWindow(), filePath, m_bOpenFileDialog, m_fileTypes, m_nFileTypeIndex, m_defaultExt)) {
+    if (fileDlg.BrowseForFile(GetWindow(), filePath, m_bOpenFileDialog, m_fileTypes, m_nFileTypeIndex, m_defaultExt, fileName, defaultLocation)) {
         RichEdit* pRichEdit = GetRichEdit();
         if (pRichEdit != nullptr) {
             pRichEdit->SetText(filePath.ToString());
@@ -2030,6 +4821,28 @@ PropertyGridDirectoryProperty::PropertyGridDirectoryProperty(Window* pWindow,
 {
 }
 
+PropertyGridDirectoryProperty::PropertyGridDirectoryProperty(Window* pWindow,
+                                                             bool bPropertyNameId,
+                                                             const std::string& propertyName,
+                                                             bool bPropertyValueId,
+                                                             const std::string& propertyValue,
+                                                             bool bDescriptionId,
+                                                             const std::string& description,
+                                                             size_t nPropertyData):
+    PropertyGridTextProperty(pWindow, bPropertyNameId, propertyName,
+                             bPropertyValueId, propertyValue,
+                             bDescriptionId, description,
+                             nPropertyData),
+    m_pBrowseBtn(nullptr)
+{
+}
+
+PropertyGridDirectoryProperty::PropertyGridDirectoryProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridTextProperty(pWindow, param),
+    m_pBrowseBtn(nullptr)
+{
+}
+
 void PropertyGridDirectoryProperty::EnableEditControl(bool bEnable)
 {
     BaseClass::EnableEditControl(bEnable);
@@ -2041,18 +4854,18 @@ void PropertyGridDirectoryProperty::EnableEditControl(bool bEnable)
         return;
     }
     if (m_pBrowseBtn != nullptr) {
-        size_t nItemIndex = pRichEdit->GetItemIndex(m_pBrowseBtn);
+        size_t nItemIndex = pRichEdit->GetItemIndex(m_pBrowseBtn.get());
         if (nItemIndex == Box::InvalidIndex) {
             m_pBrowseBtn = nullptr;
         }
     }
     if (m_pBrowseBtn == nullptr) {
         m_pBrowseBtn = new Button(GetWindow());
-        m_pBrowseBtn->SetClass("property_grid_button");
+        m_pBrowseBtn->SetClass(GetValueButtonClass("property_grid_button"));
         m_pBrowseBtn->SetNoFocus();
-        pRichEdit->AddItem(m_pBrowseBtn);
+        pRichEdit->AddItem(m_pBrowseBtn.get());
 
-        //Click event
+        //点击事件
         m_pBrowseBtn->AttachClick([this](const EventArgs&) {
             OnBrowseButtonClicked();
             return true;
@@ -2070,6 +4883,445 @@ void PropertyGridDirectoryProperty::OnBrowseButtonClicked()
             pRichEdit->SetText(folderPath.ToString());
         }
     }
+}
+
+////////////////////////////////////////////////////////////////////////////
+///
+PropertyGridBoolProperty::PropertyGridBoolProperty(Window* pWindow,
+                                                   const std::string& propertyName,
+                                                   const std::string& propertyValue,
+                                                   const std::string& description,
+                                                   size_t nPropertyData):
+    PropertyGridProperty(pWindow, propertyName, propertyValue, description, nPropertyData),
+    m_pCheckBox(nullptr),
+    m_bOldValue(false)
+{
+}
+
+PropertyGridBoolProperty::PropertyGridBoolProperty(Window* pWindow,
+                                                   bool bPropertyNameId,
+                                                   const std::string& propertyName,
+                                                   bool bPropertyValueId,
+                                                   const std::string& propertyValue,
+                                                   bool bDescriptionId,
+                                                   const std::string& description,
+                                                   size_t nPropertyData):
+    PropertyGridProperty(pWindow, bPropertyNameId, propertyName,
+                         bPropertyValueId, propertyValue,
+                         bDescriptionId, description,
+                         nPropertyData),
+    m_pCheckBox(nullptr),
+    m_bOldValue(false)
+{
+}
+
+PropertyGridBoolProperty::PropertyGridBoolProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridProperty(pWindow, param),
+    m_pCheckBox(nullptr),
+    m_bOldValue(false)
+{
+}
+
+void PropertyGridBoolProperty::EnableEditControl(bool bEnable)
+{
+    ASSERT(IsInited());
+    if (!bEnable) {
+        if (m_pCheckBox != nullptr) {
+            RemovePropertySubItem(m_pCheckBox.get());
+            m_pCheckBox = nullptr;
+        }
+        return;
+    }
+    if (m_pCheckBox != nullptr) {
+        return;
+    }
+    m_pCheckBox = new CheckBox(GetWindow());
+    std::string checkBoxClass = GetValueEditorClass("property_grid_check_box");
+    if (!checkBoxClass.empty()) {
+        m_pCheckBox->SetClass(checkBoxClass);
+    }
+    if (!AddPropertySubItem(m_pCheckBox.get())) {
+        delete m_pCheckBox.get();
+        m_pCheckBox = nullptr;
+        return;
+    }
+    //复选框不参与TAB键切换（TAB键仍然在属性值显示控件之间切换）
+    m_pCheckBox->SetTabStop(false);
+    m_pCheckBox->SetSelected(GetBoolValue());
+    m_pCheckBox->SetVisible(false);
+
+    //点击复选框：立即更新属性值（焦点切换时退出编辑状态）
+    m_pCheckBox->AttachSelect([this](const EventArgs&) {
+        if (m_pCheckBox != nullptr) {
+            SetBoolValue(true);
+            //编辑期间保持属性值文本隐藏，避免与复选框重叠显示
+            SetPropertyText(std::string(), false, false);
+        }
+        return true;
+        }, 0);
+    m_pCheckBox->AttachUnSelect([this](const EventArgs&) {
+        if (m_pCheckBox != nullptr) {
+            SetBoolValue(false);
+            //编辑期间保持属性值文本隐藏，避免与复选框重叠显示
+            SetPropertyText(std::string(), false, false);
+        }
+        return true;
+        }, 0);
+
+    //ESC键：取消编辑；回车/空格键：退出编辑状态
+    m_pCheckBox->AttachEvent(kEventKeyDown, [this](const EventArgs& args) {
+        if (args.vkCode == kVK_ESCAPE) {
+            FinishEdit(true);
+        }
+        else if ((args.vkCode == kVK_RETURN) || (args.vkCode == kVK_SPACE)) {
+            FinishEdit(false);
+        }
+        return true;
+        }, 0);
+    m_pCheckBox->AttachKillFocus([this](const EventArgs&) {
+        ShowEditControl(false, false);
+        return true;
+        });
+}
+
+Control* PropertyGridBoolProperty::ShowEditControl(bool bShow, bool bCancel)
+{
+    if (bShow) {
+        if (IsReadOnly()) {
+            return nullptr;
+        }
+        if (m_pCheckBox == nullptr) {
+            //首次编辑时创建编辑控件
+            EnableEditControl(true);
+        }
+        if (m_pCheckBox == nullptr) {
+            return nullptr;
+        }
+        if (m_pCheckBox->IsVisible()) {
+            //已经处于编辑状态
+            m_pCheckBox->SetFocus();
+            return m_pCheckBox.get();
+        }
+        m_bOldValue = GetBoolValue();
+        m_pCheckBox->SetSelected(m_bOldValue);
+        //编辑期间隐藏属性值文本，避免与复选框重叠显示
+        SetPropertyText(std::string(), false, false);
+        m_pCheckBox->SetVisible(true);
+        UpdateValueLabelTabStop(true);
+        m_pCheckBox->SetFocus();
+    }
+    else {
+        if ((m_pCheckBox == nullptr) || !m_pCheckBox->IsVisible()) {
+            return m_pCheckBox.get();
+        }
+        bool bNewValue = false;
+        if (bCancel) {
+            //取消编辑，恢复原来的值
+            bNewValue = m_bOldValue;
+        }
+        else {
+            bNewValue = m_pCheckBox->IsSelected();
+        }
+        m_pCheckBox->SetSelected(bNewValue);
+        std::string newText = bNewValue ? "true" : "false";
+        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        SetPropertyText(newText, bChanged);
+        m_pCheckBox->SetVisible(false);
+        UpdateValueLabelTabStop(false);
+    }
+    return m_pCheckBox.get();
+}
+
+std::string PropertyGridBoolProperty::GetPropertyNewValue() const
+{
+    if (!IsReadOnly() && (m_pCheckBox != nullptr)) {
+        return m_pCheckBox->IsSelected() ? "true" : "false";
+    }
+    return GetPropertyValue();
+}
+
+bool PropertyGridBoolProperty::SetPropertyNewValue(const std::string& newValue)
+{
+    if (IsReadOnly()) {
+        return false;
+    }
+    return SetBoolValue(StringUtil::IsValueTrue(newValue));
+}
+
+bool PropertyGridBoolProperty::SetBoolValue(bool bValue, bool bTriggerEvent)
+{
+    if (m_pCheckBox != nullptr) {
+        m_pCheckBox->SetSelected(bValue);
+    }
+    std::string newText = bValue ? "true" : "false";
+    bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+    return SetPropertyText(newText, bChanged, bTriggerEvent);
+}
+
+bool PropertyGridBoolProperty::GetBoolValue() const
+{
+    return StringUtil::IsValueTrue(GetPropertyText());
+}
+
+void PropertyGridBoolProperty::ResetPropertyValue()
+{
+    BaseClass::ResetPropertyValue();
+    if (m_pCheckBox != nullptr) {
+        m_pCheckBox->SetSelected(GetBoolValue());
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////
+///
+namespace
+{
+/** 将浮点数按指定的小数位数格式化为字符串 */
+std::string FormatDoubleValue(double fValue, int32_t nPrecision)
+{
+    double fScale = 1.0;
+    for (int32_t i = 0; i < nPrecision; ++i) {
+        fScale *= 10.0;
+    }
+    double fScaledValue = fValue * fScale;
+    int64_t nValue = static_cast<int64_t>((fScaledValue < 0) ? (fScaledValue - 0.5) : (fScaledValue + 0.5));
+    bool bNegative = (nValue < 0);
+    std::string digits = StringUtil::Int64ToString(bNegative ? (-nValue) : nValue);
+    if (nPrecision > 0) {
+        while (static_cast<int32_t>(digits.size()) <= nPrecision) {
+            digits.insert(digits.begin(), '0');
+        }
+        digits.insert(digits.begin() + static_cast<ptrdiff_t>(digits.size() - static_cast<size_t>(nPrecision)), '.');
+    }
+    if (bNegative) {
+        digits.insert(digits.begin(), '-');
+    }
+    return digits;
+}
+} // namespace
+
+PropertyGridNumberProperty::PropertyGridNumberProperty(Window* pWindow,
+                                                       const std::string& propertyName,
+                                                       const std::string& propertyValue,
+                                                       const std::string& description,
+                                                       size_t nPropertyData):
+    PropertyGridTextProperty(pWindow, propertyName, propertyValue, description, nPropertyData),
+    m_bInteger(true),
+    m_bRangeSet(false),
+    m_fMin(0),
+    m_fMax(0),
+    m_nPrecision(0),
+    m_fStep(1.0)
+{
+}
+
+PropertyGridNumberProperty::PropertyGridNumberProperty(Window* pWindow,
+                                                       bool bPropertyNameId,
+                                                       const std::string& propertyName,
+                                                       bool bPropertyValueId,
+                                                       const std::string& propertyValue,
+                                                       bool bDescriptionId,
+                                                       const std::string& description,
+                                                       size_t nPropertyData):
+    PropertyGridTextProperty(pWindow, bPropertyNameId, propertyName,
+                             bPropertyValueId, propertyValue,
+                             bDescriptionId, description,
+                             nPropertyData),
+    m_bInteger(true),
+    m_bRangeSet(false),
+    m_fMin(0),
+    m_fMax(0),
+    m_nPrecision(0),
+    m_fStep(1.0)
+{
+}
+
+PropertyGridNumberProperty::PropertyGridNumberProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridTextProperty(pWindow, param),
+    m_bInteger(true),
+    m_bRangeSet(false),
+    m_fMin(0),
+    m_fMax(0),
+    m_nPrecision(0),
+    m_fStep(1.0)
+{
+}
+
+void PropertyGridNumberProperty::SetNumberRange(bool bInteger, double fMin, double fMax, int32_t nPrecision, double fStep)
+{
+    m_bInteger = bInteger;
+    if (fMin > fMax) {
+        std::swap(fMin, fMax);
+    }
+    m_fMin = fMin;
+    m_fMax = fMax;
+    m_bRangeSet = true;
+    if (nPrecision < 0) {
+        nPrecision = 0;
+    }
+    else if (nPrecision > 6) {
+        nPrecision = 6;
+    }
+    m_nPrecision = nPrecision;
+    if (fStep < 1.0) {
+        fStep = 1.0;
+    }
+    m_fStep = fStep;
+
+    if (m_bInteger) {
+        //整数类型：启用Spin控件，便于使用按钮增减数值
+        SetEnableSpin(true, static_cast<int64_t>(m_fMin), static_cast<int64_t>(m_fMax));
+    }
+    else {
+        SetEnableSpin(false);
+    }
+    RichEdit* pRichEdit = GetRichEdit();
+    if ((pRichEdit != nullptr) && m_bInteger) {
+        pRichEdit->SetSpinStep(static_cast<int32_t>(m_fStep));
+    }
+}
+
+bool PropertyGridNumberProperty::SetPropertyNewValue(const std::string& newValue)
+{
+    //按取值范围与精度规范化输入的数值
+    std::string numberText = FormatNumberText(newValue);
+    if (numberText.empty()) {
+        numberText = newValue;
+    }
+    return BaseClass::SetPropertyNewValue(numberText);
+}
+
+void PropertyGridNumberProperty::EnableEditControl(bool bEnable)
+{
+    BaseClass::EnableEditControl(bEnable);
+    RichEdit* pRichEdit = GetRichEdit();
+    if (pRichEdit == nullptr) {
+        return;
+    }
+    pRichEdit->SetNumberOnly(m_bInteger);
+    if (m_bInteger) {
+        pRichEdit->SetSpinStep(static_cast<int32_t>(m_fStep));
+    }
+}
+
+Control* PropertyGridNumberProperty::ShowEditControl(bool bShow, bool bCancel)
+{
+    RichEdit* pRichEdit = GetRichEdit();
+    if (!bShow && !bCancel && (pRichEdit != nullptr) && pRichEdit->IsVisible()) {
+        //提交前，按取值范围与精度规范化输入的数值
+        std::string text = pRichEdit->GetText();
+        std::string numberText = FormatNumberText(text);
+        if (numberText.empty()) {
+            //非法输入：恢复为当前的属性值
+            pRichEdit->SetText(GetPropertyValue());
+        }
+        else if (numberText != text) {
+            pRichEdit->SetText(numberText);
+        }
+    }
+    return BaseClass::ShowEditControl(bShow, bCancel);
+}
+
+std::string PropertyGridNumberProperty::FormatNumberText(const std::string& text) const
+{
+    std::string valueText = StringUtil::Trim(text.c_str());
+    if (valueText.empty()) {
+        return std::string();
+    }
+    //严格校验输入的字符：仅允许数字、正负号和小数点
+    bool bHasDigit = false;
+    int32_t nDotCount = 0;
+    for (size_t i = 0; i < valueText.size(); ++i) {
+        const std::string::value_type ch = valueText[i];
+        if ((ch >= '0') && (ch <= '9')) {
+            bHasDigit = true;
+        }
+        else if (ch == '.') {
+            ++nDotCount;
+            if (nDotCount > 1) {
+                return std::string();
+            }
+        }
+        else if ((ch == '+') || (ch == '-')) {
+            if (i != 0) {
+                return std::string();
+            }
+        }
+        else {
+            return std::string();
+        }
+    }
+    if (!bHasDigit) {
+        return std::string();
+    }
+
+    double fValue = StringUtil::StringToDouble(valueText.c_str());
+    if (m_bRangeSet) {
+        if (fValue < m_fMin) {
+            fValue = m_fMin;
+        }
+        if (fValue > m_fMax) {
+            fValue = m_fMax;
+        }
+    }
+    if (m_bInteger) {
+        return StringUtil::Int64ToString(static_cast<int64_t>((fValue < 0) ? (fValue - 0.5) : (fValue + 0.5)));
+    }
+    return FormatDoubleValue(fValue, m_nPrecision);
+}
+
+////////////////////////////////////////////////////////////////////////////
+///
+PropertyGridMultiLineTextProperty::PropertyGridMultiLineTextProperty(Window* pWindow,
+                                                                     const std::string& propertyName,
+                                                                     const std::string& propertyValue,
+                                                                     const std::string& description,
+                                                                     size_t nPropertyData):
+    PropertyGridTextProperty(pWindow, propertyName, propertyValue, description, nPropertyData)
+{
+}
+
+PropertyGridMultiLineTextProperty::PropertyGridMultiLineTextProperty(Window* pWindow,
+                                                                     bool bPropertyNameId,
+                                                                     const std::string& propertyName,
+                                                                     bool bPropertyValueId,
+                                                                     const std::string& propertyValue,
+                                                                     bool bDescriptionId,
+                                                                     const std::string& description,
+                                                                     size_t nPropertyData):
+    PropertyGridTextProperty(pWindow, bPropertyNameId, propertyName,
+                             bPropertyValueId, propertyValue,
+                             bDescriptionId, description,
+                             nPropertyData)
+{
+}
+
+PropertyGridMultiLineTextProperty::PropertyGridMultiLineTextProperty(Window* pWindow, const PropertyGridParam& param):
+    PropertyGridTextProperty(pWindow, param)
+{
+}
+
+std::string PropertyGridMultiLineTextProperty::ConvertToDisplayText(const std::string& editText) const
+{
+    //非编辑状态也按多行显示：换行符统一为"\n"（避免"\r"被当作可见字符绘制）
+    std::string displayText = editText;
+    StringUtil::ReplaceAll("\r\n", "\n", displayText);
+    StringUtil::ReplaceAll("\r", "\n", displayText);
+    return displayText;
+}
+
+void PropertyGridMultiLineTextProperty::OnInit()
+{
+    BaseClass::OnInit();
+    //多行文本属性使用较高的属性行，便于显示与编辑多行内容
+    SetFixedHeight(UiFixedInt(90), true, true);
+    //非编辑状态也按多行显示：取消单行模式，并让文本从顶部开始排列
+    LabelBox* pLabelBox = GetLabelBoxRight();
+    if (pLabelBox != nullptr) {
+        pLabelBox->SetSingleLine(false);
+        pLabelBox->SetTextStyle(TEXT_LEFT | TEXT_TOP | TEXT_END_ELLIPSIS, false);
+    }
+    //按显示规则转换换行符后，重新设置显示文本
+    SetPropertyText(ConvertToDisplayText(GetPropertyValue()), false, false);
 }
 
 }//namespace ui
