@@ -71,7 +71,7 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                     std::wstring text = (std::wstring::value_type*)hGlobal;
                     if (!text.empty()) {
                         if (!text.empty()) {
-                            std::list<std::wstring> lines = StringUtil::Split(text, L"\r\n");
+                            std::vector<std::wstring> lines = StringUtil::Split(text, L"\r\n");
                             for (const std::wstring& line : lines) {
                                 if (!line.empty()) {
                                     unicodeTextList.push_back(StringConvert::WStringToT(line));
@@ -84,13 +84,10 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                     // Encoding type: may be Ansi or UTF8, etc. (text dragged out of an Edge web page is UTF8, text dragged out of NotePad is Ansi)
                     ansiTextList.clear();                    
                     std::string rawText = (std::string::value_type*)hGlobal;
-                    CharsetType charset = StringCharset::GetDataCharset(rawText.data(), (uint32_t)rawText.size());
+                    std::wstring unicodeText;
                     std::string text;
-                    if (charset == CharsetType::ANSI) {
-                        text = StringConvert::MBCSToT(rawText);
-                    }
-                    else if (charset == CharsetType::UTF8) {
-                        text = StringConvert::UTF8ToT(rawText);
+                    if (StringCharset::GetDataAsString(rawText.data(), (uint32_t)rawText.size(), unicodeText)) {
+                        text = StringConvert::WStringToT(unicodeText);
                     }
                     if (!text.empty()) {
                         std::vector<std::string> lines = StringUtil::Split(text, "\r\n");
@@ -128,12 +125,8 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                 if (medium.hGlobal) {
                     ::GlobalUnlock(medium.hGlobal);
                 }
-                if (format == CF_HDROP) {
-                    ::DragFinish((HDROP)hGlobal);
-                }
-                else {
-                    ::ReleaseStgMedium(&medium);
-                }
+                //统一使用ReleaseStgMedium释放数据（CF_HDROP也由它释放，不能使用DragFinish）
+                ::ReleaseStgMedium(&medium);
             }
         }
     } while (res == S_OK);
