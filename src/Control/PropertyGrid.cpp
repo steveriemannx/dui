@@ -1473,7 +1473,7 @@ void PropertyGridFontSizeProperty::OnInit()
     }
     BaseClass::OnInit();
     if (m_fontSizeList.empty()) {
-        ui::GlobalManager::Instance().Font().GetFontSizeList(Dpi(), m_fontSizeList);
+        ui::GlobalManager::Instance().Font().GetFontSizeList(m_fontSizeList);
         const size_t nCount = m_fontSizeList.size();
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             size_t nItem = AddOption(m_fontSizeList[nIndex].fontSizeName);

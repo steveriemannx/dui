@@ -93,6 +93,9 @@ public:
      */
     const FilePath& GetResourcePath() const;
 
+    /** Compatibility alias for GetResourcePath() (new upstream name). */
+    FilePath GetCurrentResourceRootPath() const { return GetResourcePath(); }
+
     /** Get the default theme resource path, used as the fallback when an overlay
     *   theme is active (absolute path; empty when the active theme IS the default theme)
      */
