@@ -1099,4 +1099,36 @@ size_t StringUtil::StringLen(const char* str)
     }
 }
 
+bool StringUtil::IsValueTrue(const std::string& value)
+{
+    return StringToBool(value, false);
+}
+
+bool StringUtil::StringToBool(const std::string& value, bool defaultValue)
+{
+    auto isSpace = [](unsigned char ch) {
+        return (ch == ' ') || (ch == '\t') || (ch == '\r') || (ch == '\n') ||
+               (ch == '\v') || (ch == '\f');
+    };
+    size_t begin = 0;
+    size_t end = value.size();
+    while ((begin < end) && isSpace(static_cast<unsigned char>(value[begin]))) {
+        ++begin;
+    }
+    while ((end > begin) && isSpace(static_cast<unsigned char>(value[end - 1]))) {
+        --end;
+    }
+    if (begin >= end) {
+        return defaultValue;
+    }
+    const std::string token = MakeLowerString(value.substr(begin, end - begin));
+    if ((token == "true") || (token == "1") || (token == "yes") || (token == "on")) {
+        return true;
+    }
+    if ((token == "false") || (token == "0") || (token == "no") || (token == "off")) {
+        return false;
+    }
+    return defaultValue;
+}
+
 } // namespace ui

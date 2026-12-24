@@ -8,7 +8,7 @@ namespace ui
 VirtualVLayout::VirtualVLayout():
     m_bAutoCalcItemWidth(false)
 {
-    // Center-aligned by default
+    //默认居中对齐
     SetChildHAlignType(HorAlignType::kAlignCenter);
 }
 
@@ -22,7 +22,7 @@ bool VirtualVLayout::SetAttribute(const std::string& strName, const std::string&
         SetItemSize(szItem);
     }
     else if (strName == "auto_calc_item_size") {
-        SetAutoCalcItemWidth(strValue == "true");
+        SetAutoCalcItemWidth(StringUtil::IsValueTrue(strValue));
     }
     else {
         hasAttribute = BaseClass::SetAttribute(strName, strValue, dpiManager);
@@ -41,19 +41,19 @@ UiSize64 VirtualVLayout::ArrangeChildren(const std::vector<ui::Control*>& items,
 {
     VirtualListBox* pList = dynamic_cast<VirtualListBox*>(GetOwner());
     if ((pList == nullptr) || !pList->HasDataProvider()) {
-        // If no data provider is set, fall back to the base class functionality
+        //如果未设置数据接口，则兼容基类的功能
         return BaseClass::ArrangeChildren(items, rc, bEstimateOnly);
     }
     DeflatePadding(rc);
     if (IsAutoCalcItemWidth()) {
-        // Auto-calculate the child item width: 1 column fills the entire width
+        //设置了自动计算子项宽度: 1列占满整个宽度
         UiSize szNewItemSize = GetItemSize();
         szNewItemSize.cx = rc.Width();
         SetItemSize(szNewItemSize, false);
     }
     int64_t nTotalHeight = GetElementsHeight(rc, Box::InvalidIndex);
     UiSize64 sz(rc.Width(), rc.Height());
-    sz.cx = std::max((int64_t)GetItemSize().cx, sz.cx);// support horizontal scroll bar
+    sz.cx = std::max((int64_t)GetItemSize().cx, sz.cx);//支持横向滚动条
     sz.cy = std::max(nTotalHeight, sz.cy);
     if (!bEstimateOnly) {
         LazyArrangeChild(rc);
@@ -63,11 +63,11 @@ UiSize64 VirtualVLayout::ArrangeChildren(const std::vector<ui::Control*>& items,
 
 UiSize64 VirtualVLayout::EstimateLayoutSize(const std::vector<Control*>& items, ui::UiSize szAvailable)
 {
-    // When estimating the control size (mainly for the case where the width/height is "auto"), only estimate the container's own size, not including the list data size
-    // Because the virtual table data can be large, it is not suitable for estimating the size of "auto" controls
+    //估算控件大小时（主要是用于宽高为"auto"类型的情况），只估算容器本身的大小，不包含列表数据的大小
+    //因为虚表数据规模较大，不适合用于估算"auto"控件的大小
     VirtualListBox* pList = dynamic_cast<VirtualListBox*>(GetOwner());
     if ((pList == nullptr) || !pList->HasDataProvider()) {
-        // If no data provider is set, fall back to the base class functionality
+        //如果未设置数据接口，则兼容基类的功能
         return BaseClass::EstimateLayoutSize(items, szAvailable);
     }
     szAvailable.Validate();
@@ -81,7 +81,7 @@ UiSize64 VirtualVLayout::EstimateLayoutSize(const std::vector<Control*>& items, 
     szAvailableLocal.Validate();
 
     if (IsAutoCalcItemWidth()) {
-        // Fixed columns are set, and auto-calculation of the child item width is enabled
+        //设置了固定列，并且设置了自动计算子项宽度
         UiSize szNewItemSize = GetItemSize();
         szNewItemSize.cx = szAvailableLocal.cx;
         SetItemSize(szNewItemSize, false);
@@ -213,10 +213,10 @@ void VirtualVLayout::LazyArrangeChild(UiRect rc) const
         return;
     }
 
-    // The left starting position of child items
+    //子项的左边起始位置 
     int32_t iPosLeft = rc.left;
 
-    // Determine the alignment
+    //确定对齐方式
     if (szItem.cx < rc.Width()) {
         HorAlignType hAlign = GetChildHAlignType();
         if (hAlign == HorAlignType::kAlignCenter) {
@@ -227,25 +227,25 @@ void VirtualVLayout::LazyArrangeChild(UiRect rc) const
         }
     }
 
-    // The Y-axis offset must be preserved to avoid deviations when the interface is refreshed after the scroll position changes
+    //Y轴坐标的偏移，需要保持，避免滚动位置变动后，重新刷新界面出现偏差
     int32_t yOffset = 0;
     int64_t itemHeight = GetElementsHeight(rc, 1);
     if (itemHeight > 0) {
         yOffset = TruncateToInt32(pOwnerBox->GetScrollPos().cy % itemHeight);
     }
 
-    // The top starting position of child items
+    //子项的顶部起始位置
     int32_t iPosTop = rc.top - yOffset;
 
-    // Set the virtual offset; otherwise, when the data volume is large, the height of the 32-bit rect rc may overflow and require a 64-bit integer
+    //设置虚拟偏移，否则当数据量较大时，rc这个32位的矩形的高度会越界，需要64位整型才能容纳
     pOwnerBox->SetScrollVirtualOffsetY(pOwnerBox->GetScrollPos().cy);
 
-    // The top-left corner coordinates of the control
+    //控件的左上角坐标值
     ui::UiPoint ptTile(iPosLeft, iPosTop);
 
     VirtualListBox::RefreshDataList refreshDataList;
     VirtualListBox::RefreshData refreshData;
-    // Top index
+    // 顶部index
     size_t nTopIndex = GetTopElementIndex(rc);
     size_t iCount = 0;
     size_t nItemCount = pOwnerBox->m_items.size();
@@ -259,7 +259,7 @@ void VirtualVLayout::LazyArrangeChild(UiRect rc) const
         ui::UiRect rcTile(ptTile.x, ptTile.y, ptTile.x + szItem.cx, ptTile.y + szItem.cy);
         pControl->SetPos(rcTile);
 
-        // Fill data
+        // 填充数据
         size_t nElementIndex = nTopIndex + iCount;
         if (nElementIndex < pOwnerBox->GetElementCount()) {
             if (!pControl->IsVisible()) {
@@ -275,7 +275,7 @@ void VirtualVLayout::LazyArrangeChild(UiRect rc) const
             if (pControl->IsVisible()) {
                 pControl->SetVisible(false);
             }
-            // Need to clear the ElementIndex
+            //需要清除ElementIndex
             IListBoxItem* pListBoxItem = dynamic_cast<IListBoxItem*>(pControl);
             if (pListBoxItem != nullptr) {
                 pListBoxItem->SetElementIndex(Box::InvalidIndex);
@@ -283,7 +283,7 @@ void VirtualVLayout::LazyArrangeChild(UiRect rc) const
         }
         ++iCount;
 
-        // Move to the next row
+        //换行
         ptTile.x = iPosLeft;
         ptTile.y += szItem.cy + GetChildMarginY();
     }
@@ -304,14 +304,14 @@ size_t VirtualVLayout::AjustMaxItem(UiRect rc) const
         return 0;
     }
     int32_t nRows = rc.Height() / (szItem.cy + GetChildMarginY() / 2);
-    // Verify and correct
+    //验证并修正
     if (nRows > 1) {
         int32_t calcHeight = nRows * szItem.cy + (nRows - 1) * GetChildMarginY();
         if (calcHeight < rc.Height()) {
             nRows += 1;
         }
     }
-    // Add 1 extra row to ensure the real controls fill the entire displayable area
+    //额外增加1行，确保真实控件填充满整个可显示区域
     nRows += 1;
     return nRows;
 }
@@ -348,9 +348,9 @@ bool VirtualVLayout::IsElementDisplay(UiRect rc, size_t iIndex) const
     int64_t nScrollPos = pOwnerBox->GetScrollPos().cy;
     int64_t nElementPos = GetElementsHeight(rc, iIndex + 1);
     int64_t nElementHeight = GetElementsHeight(rc, 1);
-    if ((nElementPos - nElementHeight) > nScrollPos) { // the top position of the rect
+    if ((nElementPos - nElementHeight) > nScrollPos) { //矩形的top位置
         int64_t nBoxHeight = pOwnerBox->GetHeight();
-        if (nElementPos <= (nScrollPos + nBoxHeight)) {// the bottom position of the rect
+        if (nElementPos <= (nScrollPos + nBoxHeight)) {//矩形的bottom位置
             return true;
         }
     }
@@ -456,12 +456,12 @@ void VirtualVLayout::EnsureVisible(UiRect rc, size_t iIndex, bool bToTop) const
         }
 
         if ((int64_t)iIndex > nTopIndex) {
-            // Scroll down
+            // 向下
             int64_t height = GetElementsHeight(rc, iIndex + 1);
             nNewPos = height - pOwnerBox->GetRect().Height();
         }
         else {
-            // Scroll up
+            // 向上
             nNewPos = GetElementsHeight(rc, iIndex + 1);
             if (nNewPos >= elementHeight) {
                 nNewPos -= elementHeight;

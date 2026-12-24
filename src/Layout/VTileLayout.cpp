@@ -13,7 +13,7 @@ VTileLayout::VTileLayout():
     m_bScaleDown(true),
     m_bAutoCalcItemWidth(false)
 {
-    // Align to center by default
+    //默认居中对齐
     SetChildHAlignType(HorAlignType::kAlignCenter);
 }
 
@@ -28,7 +28,7 @@ bool VTileLayout::SetAttribute(const std::string& strName, const std::string& st
     }
     else if ((strName == "columns") || (strName == "rows")) {
         if (strValue == "auto") {
-            // Auto-calculate the number of columns
+            //自动计算列数
             SetAutoCalcColumns(true);
         }
         else {
@@ -37,10 +37,10 @@ bool VTileLayout::SetAttribute(const std::string& strName, const std::string& st
         }
     }
     else if (strName == "auto_calc_item_size") {
-        SetAutoCalcItemWidth(strValue == "true");
+        SetAutoCalcItemWidth(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "scale_down") || (strName == "scaledown")) {
-        SetScaleDown(strValue == "true");
+        SetScaleDown(StringUtil::IsValueTrue(strValue));
     }
     else {
         hasAttribute = BaseClass::SetAttribute(strName, strValue, dpiManager);
@@ -54,7 +54,7 @@ UiSize VTileLayout::CalcEstimateSize(Control* pControl, const UiSize& szItem, co
         return UiSize();
     }
     
-    // Estimated available area; always uses the total area
+    //估算的可用区域，始终使用总区域
     UiMargin rcMargin = pControl->GetMargin();
     int32_t width = rc.Width() - rcMargin.left - rcMargin.right;
     int32_t height = rc.Height() - rcMargin.top - rcMargin.bottom;
@@ -90,7 +90,7 @@ void VTileLayout::CalcTileColumns(const std::vector<ItemSizeInfo>& normalItems, 
 {
     nColumns = 0;
     if (tileWidth <= 0) {
-        // The tile control width must be calculated first, then the column count is calculated from it
+        //需要先计算瓦片控件宽度，然后根据宽度计算列数
         int32_t maxWidth = 0;
         int64_t areaTotal = 0;
         const int64_t maxArea = (int64_t)rc.Width() * rc.Height();
@@ -110,15 +110,15 @@ void VTileLayout::CalcTileColumns(const std::vector<ItemSizeInfo>& normalItems, 
             }
             areaTotal += ((int64_t)childWidth * childHeight);
             if (areaTotal > maxArea) {
-                // Estimate by the area displayed in the current viewport
+                //按当前可视区展示的面积估算
                 break;
             }
         }
-        // Take the maximum control width in the viewport as the width of each item
+        //取可视区控件宽度最大值，作为每个Item的宽度
         tileWidth = maxWidth;
     }
     if (tileWidth > 0) {
-        // Use the configured width as the tile control width, and calculate the column count from it
+        //使用设置的宽度作为瓦片控件的宽度，并通过设置的宽度，计算列数
         int32_t totalWidth = rc.Width();
         while (totalWidth > 0) {
             totalWidth -= tileWidth;
@@ -155,21 +155,21 @@ UiSize64 VTileLayout::ArrangeFloatChild(const std::vector<Control*>& items,
                                        bool bEstimateOnly,
                                        std::vector<ItemSizeInfo>& normalItems)
 {
-    int64_t cxNeededFloat = 0;    // Total width needed by floating controls
-    int64_t cyNeededFloat = 0;    // Total height needed by floating controls
+    int64_t cxNeededFloat = 0;    //浮动控件需要的总宽度
+    int64_t cyNeededFloat = 0;    //浮动控件需要的总高度
     for (Control* pControl : items) {
         if ((pControl == nullptr) || !pControl->IsVisible()) {
             continue;
         }
         if (pControl->IsFloat()) {
-            // Floating control
+            //浮动控件
             UiSize64 floatSize;
             if (!bEstimateOnly) {
-                // Set the floating control's position (the container's own alignment does not apply)
+                //设置浮动控件的位置（容器本身的对齐方式不生效）
                 floatSize = SetFloatPos(pControl, rc);
             }
             else {
-                // Calculate the size of the float control
+                //计算Float控件的大小
                 floatSize = EstimateFloatSize(pControl, rc);
             }
             if (cxNeededFloat < floatSize.cx) {
@@ -180,10 +180,10 @@ UiSize64 VTileLayout::ArrangeFloatChild(const std::vector<Control*>& items,
             }
         }
         else {
-            // Normal control
+            //普通控件
             UiSize childSize = CalcEstimateSize(pControl, szItem, rc);
             if ((childSize.cx <= 0) || (childSize.cy <= 0)) {
-                // Zero-sized controls cannot be displayed (may be stretch controls)
+                //大小为0的，不可显示控件(可能是拉伸控件)
                 if (!bEstimateOnly) {
                     UiRect rcPos(rc);
                     rcPos.right = rcPos.left;
@@ -208,11 +208,11 @@ int32_t VTileLayout::CalcTileRowHeight(const std::vector<ItemSizeInfo>& normalIt
                                       int32_t nColumns,
                                       const UiSize& szItem)
 {
-    // The width and height of szItem include the control's outer and inner margins
+    //szItem的宽度和高度值，是包含了控件的外边距和内边距的
     ASSERT(nColumns > 0);
     int32_t cyHeight = szItem.cy;
     if (cyHeight > 0) {
-        // If a height is configured, use the configured value with priority
+        //如果设置了高度，则优先使用设置的高度值
         return cyHeight;
     }
     if (nColumns <= 0) {
@@ -225,14 +225,14 @@ int32_t VTileLayout::CalcTileRowHeight(const std::vector<ItemSizeInfo>& normalIt
         UiMargin rcMargin = itemSizeInfo.pControl->GetMargin();
         UiSize szTile(itemSizeInfo.cx, itemSizeInfo.cy);
 
-        // Keep the maximum height
+        //保留高度最大值
         if (szTile.cy > 0) {
             cyHeight = std::max(cyHeight, szTile.cy + rcMargin.top + rcMargin.bottom);
         }
 
         ++iIndex;
         if ((iIndex % nColumns) == 0) {
-            // Line wrap; exit
+            //换行，退出
             break;
         }
     }
@@ -244,11 +244,11 @@ UiSize VTileLayout::CalcTilePosition(const ItemSizeInfo& itemSizeInfo,
                                     const UiPoint& ptTile, bool bScaleDown, UiRect& szTilePos)
 {
     szTilePos.Clear();
-    // Target area size (width and height)
+    //目标区域大小（宽和高）
     UiSize szItem(tileWidth, tileHeight);
     szItem.Validate();
 
-    // Tile control size (width and height), including outer margins
+    //瓦片控件大小(宽和高), 包含外边距
     UiMargin rcMargin = itemSizeInfo.pControl->GetMargin();
     UiSize childSize(itemSizeInfo.cx + rcMargin.left + rcMargin.right, 
                      itemSizeInfo.cy + rcMargin.top + rcMargin.bottom);
@@ -268,13 +268,13 @@ UiSize VTileLayout::CalcTilePosition(const ItemSizeInfo& itemSizeInfo,
         childSize.cy = szItem.cy;
     }
     
-    int32_t cxWidth = szItem.cx;    // Width of each control (tile) (dynamically calculated)
-    int32_t cyHeight = szItem.cy;    // Height of each control (tile) (dynamically calculated)
+    int32_t cxWidth = szItem.cx;    //每个控件（瓦片）的宽度（动态计算值）
+    int32_t cyHeight = szItem.cy;    //每个控件（瓦片）的高度（动态计算值）
 
-    // Target area rect (top-left coordinates, width and height)
+    //目标区域矩（左上角坐标，宽和高）
     UiRect rcTile(ptTile.x, ptTile.y, ptTile.x + cxWidth, ptTile.y + cyHeight);
 
-    // Scale the control proportionally (outer margins must be removed when scaling)
+    //对控件进行等比例缩放(缩放的时候，需要去掉外边距)
     UiRect rcRealTile = rcTile;
     rcRealTile.Deflate(rcMargin);
     UiSize realSize(childSize.cx - rcMargin.left - rcMargin.right,
@@ -283,7 +283,7 @@ UiSize VTileLayout::CalcTilePosition(const ItemSizeInfo& itemSizeInfo,
         (rcRealTile.Width() > 0) && (rcRealTile.Height() > 0) &&
         (realSize.cx > 0) && (realSize.cy > 0) ) {
         if ((realSize.cx > rcRealTile.Width()) || (realSize.cy > rcRealTile.Height())) {
-            // Scaling conditions met; scale proportionally
+            //满足缩放条件，进行等比缩放
             double cx = realSize.cx;
             double cy = realSize.cy;
             double cxRatio = cx / rcRealTile.Width();
@@ -303,16 +303,16 @@ UiSize VTileLayout::CalcTilePosition(const ItemSizeInfo& itemSizeInfo,
         }
     }
 
-    // rcTile includes outer margins, while realSize does not (the container's own alignment does not apply)
+    //rcTile包含外边距，realSize不包含外边距（容器本身的对齐方式不生效）
     szTilePos = GetFloatPos(itemSizeInfo.pControl, rcTile, realSize);
     if (szTilePos.left < ptTile.x) {
-        // If the control is larger than the boundary, align it to the left
+        //如果控件较大，超过边界，则靠左对齐
         int32_t width = szTilePos.Width();
         szTilePos.left = ptTile.x;
         szTilePos.right = ptTile.x + width;
     }
     if (szTilePos.top < ptTile.y) {
-        // If the control is larger than the boundary, align it to the top
+        //如果控件较大，超过边界，则靠上对齐
         int32_t height = szTilePos.Height();
         szTilePos.top = ptTile.y;
         szTilePos.bottom = ptTile.y + height;
@@ -322,53 +322,48 @@ UiSize VTileLayout::CalcTilePosition(const ItemSizeInfo& itemSizeInfo,
 
 UiSize64 VTileLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc, bool bEstimateOnly)
 {
-    // Overall layout strategy:
-    // (1) Avoid exceeding the boundary horizontally as much as possible (unless the first element
-    //     of a row is wider than rc, in which case the horizontal direction will exceed the boundary),
-    //     while the vertical direction may exceed the boundary.
-    // (2) Tile aspect ratio: by default, scale down while keeping the aspect ratio to fit the target
-    //     display area (this behavior can be controlled by m_bScaleDown).
-    //     If either the width or the height is scaled, the aspect ratio must be kept to avoid distortion;
-    //     however, an option SetScaleDown() is provided that does not keep the aspect ratio, in which
-    //     case the boundary may be exceeded.
-    // (3) For non-free-layout cases, if m_bAutoCalcColumns is true, m_nColumns is set to zero.
-    // Layout use cases:
+    //总体布局策略：
+    // (1) 横向尽量不超出边界（除非行首的第一个元素大小比rc宽，这种情况下横向会超出边界），
+    //     纵向可能会出现超出边界。
+    // (2) 瓦片的宽高比：默认保持宽高比进行缩小，以适应目标显示区(可用m_bScaleDown控制此行为)。
+    //     如果宽度或者高度出现了缩放，需要保持宽高比，避免出现变形；
+    //     但会提供一个选项SetScaleDown()，不保持宽高比，这种情况下，会有超出边界的现象。
+    // (3) 对于不是自由模式的情况，如果m_bAutoCalcColumns为true，则m_nColumns被置零
+    //布局的几种用例:
     // (1) !m_bAutoCalcColumns && (m_nColumns == 0) && (m_szItem.cx == 0)
-    //     Layout strategy: 1. Column count: free layout without fixed columns. When a row reaches the
-    //                          boundary, it wraps (each row may have a different number of columns);
-    //                      2. Tile control width: displayed at its actual width;
-    //                      3. Tile control height:
-    //                         (1) If m_szItem.cy > 0: limited to the fixed m_szItem.cy;
-    //                         (2) If m_szItem.cy == 0: displayed at its actual height;
+    //     布局策略:    1、列数：自由布局，不分列，每行是要输出到边界，就换行（每行的列数可能都不同）；
+    //                 2、瓦片控件的宽度：按其实际宽度展示；
+    //                 3、瓦片控件的高度：
+    //                    （1）如果m_szItem.cy > 0：限制为固定m_szItem.cy
+    //                    （2）如果m_szItem.cy == 0: 按其实际高度展示；
     // (2) (m_nColumns == 0) && (m_szItem.cx > 0)
-    //     Layout strategy: 1. Column count: calculated from rc.Width() and m_szItem.cx; the column
-    //                          count is fixed;
-    //                      2. Tile control width: fixed to m_szItem.cx;
-    //                      3. Tile control height:
-    //                         (1) If m_szItem.cy > 0: limited to the fixed m_szItem.cy;
-    //                         (2) If m_szItem.cy == 0: displayed at its actual height;
+    //     布局策略:    1、列数：按照 rc.Width() 与 m_szItem.cx 来计算应该分几列，列数固定；
+    //                 2、瓦片控件的宽度：固定为 m_szItem.cx；
+    //                 3、瓦片控件的高度：
+    //                  （1）如果m_szItem.cy > 0：限制为固定m_szItem.cy
+    //                  （2）如果m_szItem.cy == 0: 按其实际高度展示；
     // (3) (m_nColumns > 0) && (m_szItem.cx == 0)
-    //     Layout strategy: 1. Column count: fixed to m_nColumns;
-    //                      2. Tile control width: displayed at its actual width;
-    //                      3. Tile control height:
-    //                         (1) If m_szItem.cy > 0: limited to the fixed m_szItem.cy;
-    //                         (2) If m_szItem.cy == 0: displayed at its actual height;
+    //     布局策略:    1、列数：列数固定为m_nColumns；
+    //                 2、瓦片控件的宽度：按其实际宽度展示；
+    //                 3、瓦片控件的高度：
+    //                 （1）如果m_szItem.cy > 0：限制为固定m_szItem.cy
+    //                 （2）如果m_szItem.cy == 0: 按其实际高度展示；
     // (4) (m_nColumns > 0) && (m_szItem.cx > 0)
-    //     Layout strategy: 1. Column count: fixed to m_nColumns;
-    //                      2. Tile control width: fixed to m_szItem.cx;
-    //                      3. Tile control height:
-    //                         (1) If m_szItem.cy > 0: limited to the fixed m_szItem.cy;
-    //                         (2) If m_szItem.cy == 0: displayed at its actual height;
+    //     布局策略:    1、列数：列数固定为m_nColumns；
+    //                 2、瓦片控件的宽度：固定为 m_szItem.cx；
+    //                 3、瓦片控件的高度：
+    //                  （1）如果m_szItem.cy > 0：限制为固定m_szItem.cy
+    //                  （2）如果m_szItem.cy == 0: 按其实际高度展示；
 
     if (IsFreeLayout()) {
-        // Arrange controls using a free layout (no fixed column count; make full use of the display space to show as much content as possible)
+        //使用自由布局排列控件(无固定列数，尽量充分利用展示空间，显示尽可能多的内容)
         return ArrangeChildFreeLayout(items, rc, bEstimateOnly);
     }
     else {
         if ((GetColumns() > 0) && IsAutoCalcItemWidth()) {
-            // Fixed columns are set, and auto-calculation of the child item width is enabled
+            //设置了固定列，并且设置了自动计算子项宽度
             UiRect rect = rc;
-            DeflatePadding(rect); // Subtract the padding; the rest is the available area
+            DeflatePadding(rect); //剪去内边距，剩下的是可用区域
             int32_t nNewItemWidth = 0;
             if (AutoCalcItemWidth(GetColumns(), GetChildMarginX(), rect.Width(), nNewItemWidth)) {
                 UiSize szNewItemSize = GetItemSize();
@@ -396,46 +391,46 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
                                         std::vector<int32_t>& outColumnWidths) const
 {
     ASSERT(!IsFreeLayout());
-    DeflatePadding(rect); // Subtract the padding; the rest is the available area
+    DeflatePadding(rect); //剪去内边距，剩下的是可用区域
     const UiRect& rc = rect;
 
-    // Arrange the floating controls, filtering out hidden controls, non-displayable controls, etc.
-    // Stretch-type child controls: they can be displayed if (m_szItem.cx > 0) && (m_szItem.cy > 0) is true, otherwise they are filtered out
+    //调整浮动控件，过滤隐藏控件、不可显示控件等
+    //拉伸类型的子控件：如果(m_szItem.cx > 0) && (m_szItem.cy > 0) 为true，则可以显示，否则会被过滤掉
     std::vector<ItemSizeInfo> normalItems;
-    ArrangeFloatChild(items, rc, m_szItem, bEstimateOnly, normalItems); // Total width and height needed by floating controls
+    ArrangeFloatChild(items, rc, m_szItem, bEstimateOnly, normalItems); //浮动控件需要的总宽度和高度
 
-    int32_t nColumns = m_nColumns;  // Number of columns (configured value)
+    int32_t nColumns = m_nColumns;  //列数（设置值）
     if (m_bAutoCalcColumns) {
-        // If the column count is auto-calculated, recalculate it
+        //如果自动计算列数，则重新计算列数
         nColumns = 0;
     }
     if (nColumns <= 0) {
         CalcTileColumns(normalItems, rc, m_szItem.cx, GetChildMarginX(), GetChildMarginY(), nColumns);
     }
     if (nColumns < 1) {
-        // When it cannot be calculated precisely, the default value is 1
+        //无法精确计算时，默认值设置为1
         nColumns = 1;
     }
 
-    // Column width settings, fixed values
+    //列宽设置, 固定值
     std::vector<int32_t> fixedColumnWidths = inColumnWidths;
     if (m_szItem.cx > 0) {
         fixedColumnWidths.clear();
         fixedColumnWidths.resize(nColumns, m_szItem.cx);
     }
 
-    int32_t cyRowHeight = 0;   // Height of the controls (tiles) in each row (dynamically calculated)
+    int32_t cyRowHeight = 0;   //每行控件（瓦片）的高度（动态计算值）
 
-    std::vector<int32_t> rowHeights;   // Height value of each column, calculated value
-    std::vector<int32_t> columnWidths; // Width value of each row, calculated value
+    std::vector<int32_t> rowHeights;   //每列的高度值，计算值
+    std::vector<int32_t> columnWidths; //每行的宽度值，计算值
     columnWidths.resize(nColumns);
     rowHeights.resize(1);
 
-    int32_t nRowTileCount = 0;  // Number of tile controls accommodated in the current row
-    int32_t nRowIndex = 0;      // Current row number
+    int32_t nRowTileCount = 0;  //本行容纳的瓦片控件个数
+    int32_t nRowIndex = 0;      //当前的行号
 
-    int32_t xPosLeft = rc.left; // Left coordinate of the first column
-    // Left coordinate of the control's displayed content
+    int32_t xPosLeft = rc.left; //第一列的左侧坐标值
+    //控件显示内容的左侧坐标值
     if (!bEstimateOnly && !fixedColumnWidths.empty()) {
         int32_t cxTotal = std::accumulate(fixedColumnWidths.begin(), fixedColumnWidths.end(), 0);
         if (fixedColumnWidths.size() > 1) {
@@ -444,17 +439,17 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
         if (cxTotal < rc.Width()) {
             HorAlignType hAlign = GetChildHAlignType();
             if (hAlign == HorAlignType::kAlignCenter) {
-                // Center alignment
+                //居中对齐
                 xPosLeft = rc.CenterX() - cxTotal / 2;
             }
             else if (hAlign == HorAlignType::kAlignRight) {
-                // Right alignment
+                //靠右对齐
                 xPosLeft = rc.right - cxTotal;
             }
         }
     }
 
-    UiPoint ptTile(xPosLeft, rc.top);    // Top-left vertex coordinates of each control (tile)    
+    UiPoint ptTile(xPosLeft, rc.top);    //每个控件（瓦片）的顶点坐标    
     for( auto it = normalItems.begin(); it != normalItems.end(); ++it ) {
         const ItemSizeInfo& itemSizeInfo = *it;
         Control* pControl = itemSizeInfo.pControl;
@@ -462,27 +457,27 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
             continue;
         }
         if (nRowTileCount == 0) {
-            // Start of a row; calculate the height of this row
+            //一行的开始，计算这一行的高度
             nRowTileCount = nColumns;
             cyRowHeight = CalcTileRowHeight(normalItems, it, nColumns, m_szItem);
-            ASSERT(cyRowHeight > 0);// Cannot be zero
+            ASSERT(cyRowHeight > 0);//不可能是零
         }
         
-        const int32_t colIndex = nColumns - nRowTileCount;// Current column index [0, nColumns)
-        int32_t fixedColumnWidth = 0; // Column width passed in, fixed value
+        const int32_t colIndex = nColumns - nRowTileCount;//当前列下标[0, nColumns)
+        int32_t fixedColumnWidth = 0; //当前传入的列宽度, 固定值
         if (((int32_t)fixedColumnWidths.size() == nColumns) &&
             (colIndex < (int32_t)fixedColumnWidths.size())) {
             fixedColumnWidth = fixedColumnWidths[colIndex];
         }
 
-        // Calculate the position, width (cxWidth) and height (cyHeight) of the current tile control
+        //计算当前瓦片控件的位置坐标、宽度(cxWidth)和高度(cyHeight)        
         UiRect rcTilePos;
 
-        UiPoint posLeftTop = ptTile;         // Top-left coordinates of this control
-        int32_t posWidth = fixedColumnWidth; // Maximum available width of this control
-        int32_t posHeight = cyRowHeight;     // Maximum available height of this control
+        UiPoint posLeftTop = ptTile;         //该控件的左上角坐标值
+        int32_t posWidth = fixedColumnWidth; //该控件的最大可用宽度
+        int32_t posHeight = cyRowHeight;     //该控件的最大可用高度
         UiSize szTileSize = CalcTilePosition(itemSizeInfo, posWidth, posHeight,
-                                             posLeftTop, m_bScaleDown, rcTilePos);// The return value includes the control's outer margins
+                                             posLeftTop, m_bScaleDown, rcTilePos);//返回值包含了控件的外边距
         
         if (!bEstimateOnly) {
             pControl->SetPos(rcTilePos);
@@ -493,26 +488,26 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
             cxWidth = fixedColumnWidth;
         }
 
-        // Calculate the maximum height of this row; the height must include the outer margins
+        //计算本行高度最大值，高度值需要包含外边距
         int32_t tileHeight = (m_szItem.cy > 0) ? m_szItem.cy : szTileSize.cy;
         rowHeights[nRowIndex] = std::max(tileHeight, rowHeights[nRowIndex]);
 
         --nRowTileCount;
         if(nRowTileCount == 0 ) {
-            // Line wrap
+            //换行
             rowHeights.push_back(0);
             nRowIndex = (int32_t)rowHeights.size() - 1;            
             
-            // Reset the X and Y coordinates (start of the row)
+            //重新设置X坐标和Y坐标的位置(行首)
             ptTile.x = xPosLeft;
-            // Switch the Y coordinate to the next row, moving by the row height
+            //Y轴坐标切换到下一行，按行高切换
             ptTile.y += cyRowHeight + GetChildMarginY();
         }
         else {
-            // On the same row, move the coordinate to the right by the width of the current tile control
+            //同一行，向右切换坐标，按当前瓦片控件的宽度切换
             ptTile.x += cxWidth + GetChildMarginX();
         }        
-        // Record the width of each column (take the maximum control width in this column, including the control's outer margins)
+        //记录每列的宽度（取这一列中，控件宽度的最大值，包含此控件的外边距）
         if (colIndex < (int32_t)columnWidths.size()) {
             int32_t tileWidth = (m_szItem.cx > 0) ? m_szItem.cx : cxWidth;    
             columnWidths[colIndex] = std::max(tileWidth, columnWidths[colIndex]);
@@ -523,19 +518,19 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
         rowHeights.pop_back();
     }
 
-    // Since the padding has already been removed, it must be added back when calculating the width and height
+    //由于内边距已经剪掉，计算宽度和高度的时候，需要算上内边距
     UiPadding rcPadding;
     if (GetOwner() != nullptr) {
         rcPadding = GetOwner()->GetPadding();
     }
-    // Calculate the required width
+    //计算所需宽度
     int64_t cxNeeded = std::accumulate(columnWidths.begin(), columnWidths.end(), 0);
     if (columnWidths.size() > 1) {
         cxNeeded += (columnWidths.size() - 1) * GetChildMarginX();
     }
     cxNeeded += ((int64_t)rcPadding.left + rcPadding.right);
 
-    // Calculate the required height
+    //计算所需高度
     int64_t cyNeeded = std::accumulate(rowHeights.begin(), rowHeights.end(), 0);
     if (rowHeights.size() > 1) {
         cyNeeded += (rowHeights.size() - 1) * GetChildMarginY();
@@ -550,23 +545,23 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
 UiSize64 VTileLayout::ArrangeChildFreeLayout(const std::vector<Control*>& items, 
                                             UiRect rect, bool bEstimateOnly) const
 {
-    const UiRect rcBox = rect; // Rect bounds of the container
-    DeflatePadding(rect); // Subtract the padding; the rest is the available area
+    const UiRect rcBox = rect; //容器的矩形范围
+    DeflatePadding(rect); //剪去内边距，剩下的是可用区域
     const UiRect& rc = rect;
 
-    // Arrange the floating controls, filtering out hidden controls, non-displayable controls, etc.
-    // Stretch-type child controls: they can be displayed if (m_szItem.cx > 0) && (m_szItem.cy > 0) is true, otherwise they are filtered out
+    //调整浮动控件，过滤隐藏控件、不可显示控件等
+    //拉伸类型的子控件：如果(m_szItem.cx > 0) && (m_szItem.cy > 0) 为true，则可以显示，否则会被过滤掉
     std::vector<ItemSizeInfo> normalItems;
-    ArrangeFloatChild(items, rc, m_szItem, bEstimateOnly, normalItems); // Total width and height needed by floating controls
+    ArrangeFloatChild(items, rc, m_szItem, bEstimateOnly, normalItems); //浮动控件需要的总宽度和高度
 
-    int64_t cxNeeded = 0;        // Total width needed by non-floating controls
-    int64_t cyNeeded = 0;        // Total height needed by non-floating controls
+    int64_t cxNeeded = 0;        //非浮动控件需要的总宽度    
+    int64_t cyNeeded = 0;        //非浮动控件需要的总高度
 
-    int32_t cyRowHeight = 0;    // Height of the controls (tiles) in each row (dynamically calculated)
+    int32_t cyRowHeight = 0;    //每行控件（瓦片）的高度（动态计算值）
 
-    std::vector<std::pair<Control*, UiRect>> childPosList; // Record the position and size of each control
-    const int32_t xPosLeft = rc.left;         // Left coordinate of the control's displayed content; always left-aligned
-    UiPoint ptTile(xPosLeft, rc.top);    // Top-left vertex coordinates of each control (tile)
+    std::vector<std::pair<Control*, UiRect>> childPosList; //记录每个控件的位置和大小
+    const int32_t xPosLeft = rc.left;         //控件显示内容的左侧坐标值，始终采取左对齐
+    UiPoint ptTile(xPosLeft, rc.top);    //每个控件（瓦片）的顶点坐标
     const size_t itemCount = normalItems.size();
     for (size_t index = 0; index < itemCount; ++index) {
         const ItemSizeInfo& itemSizeInfo = normalItems[index];
@@ -575,16 +570,16 @@ UiSize64 VTileLayout::ArrangeChildFreeLayout(const std::vector<Control*>& items,
             continue;
         }
 
-        // Calculate the position, width and height of the current tile control
+        //计算当前瓦片控件的位置坐标、宽度和高度
         UiRect rcTilePos;
         UiSize szTileSize = CalcTilePosition(itemSizeInfo, 0, 0,
                                              ptTile, m_bScaleDown, rcTilePos);
         if (rcTilePos.right >= rc.right) {
-            // The right side has exceeded the boundary; if not at the leftmost position, wrap the line first, then display
+            //右侧已经超过边界, 如果不是靠近最左侧，则先换行，再显示
             if (ptTile.x != xPosLeft) {
-                // Wrap the line first, then display
+                //先换行, 然后再显示
                 ptTile.x = xPosLeft;
-                ptTile.y += cyRowHeight + GetChildMarginY();// Next row
+                ptTile.y += cyRowHeight + GetChildMarginY();//下一行
                 cyRowHeight = 0;
 
                 szTileSize = CalcTilePosition(itemSizeInfo, 0, 0,
@@ -592,34 +587,34 @@ UiSize64 VTileLayout::ArrangeChildFreeLayout(const std::vector<Control*>& items,
             }
         }
         if (!bEstimateOnly) {
-            childPosList.push_back(std::pair<Control*, UiRect>(pControl, rcTilePos));// Record the position and size; adjust later
+            childPosList.push_back(std::pair<Control*, UiRect>(pControl, rcTilePos));//记录位置和大小，延后调整
         }
 
         UiMargin rcMargin = pControl->GetMargin();
         cxNeeded = std::max((int64_t)rcTilePos.right + rcMargin.right, cxNeeded);
         cyNeeded = std::max((int64_t)rcTilePos.bottom + rcMargin.bottom, cyNeeded);
 
-        // Update the control width and row height values
+        //更新控件宽度值和行高值
         int32_t cxWidth = rcTilePos.Width() + rcMargin.left + rcMargin.right;
         cyRowHeight = std::max(rcTilePos.Height() + rcMargin.top + rcMargin.bottom, cyRowHeight);
 
         if (rcTilePos.right >= rc.right) {
-            // The current control has exceeded the boundary; a line wrap is needed
+            //当前控件已经超出边界，需要换行
             ptTile.x = xPosLeft;
-            ptTile.y += cyRowHeight + GetChildMarginY();// Next row
+            ptTile.y += cyRowHeight + GetChildMarginY();//下一行
             cyRowHeight = 0;
         }
         else {
-            // No line wrap; move the horizontal coordinate forward
+            //不换行，向后切换横坐标
             ptTile.x += cxWidth + GetChildMarginX();
         }
     }
 
-    // Since the right and bottom coordinate values are used for the calculation, the left and top values must be subtracted to get the true width and height
+    //由于采用坐标的right和bottom值计算，需要减去lef和top值才是真实的宽度和高度
     cxNeeded -= rc.left;
     cyNeeded -= rc.top;
 
-    // Since the padding has already been removed, it must be added back when calculating the width and height
+    //由于内边距已经剪掉，计算宽度和高度的时候，需要算上内边距
     UiPadding rcPadding;
     if (GetOwner() != nullptr) {
         rcPadding = GetOwner()->GetPadding();
@@ -628,7 +623,7 @@ UiSize64 VTileLayout::ArrangeChildFreeLayout(const std::vector<Control*>& items,
     cyNeeded += (rcPadding.top + rcPadding.bottom);
 
     if (bEstimateOnly) {
-        // The returned width does not exceed the space of the outer container, since this return value becomes the container's final width
+        //返回的宽度，最大不超过外层容器的空间，因为此返回值会成为容器最终的宽度值
         if (cxNeeded > (rect.Width())) {
             cxNeeded = rect.Width();
         }
@@ -639,11 +634,11 @@ UiSize64 VTileLayout::ArrangeChildFreeLayout(const std::vector<Control*>& items,
             HorAlignType hAlign = GetChildHAlignType();
             int32_t nOffset = 0;
             if (hAlign == HorAlignType::kAlignCenter) {
-                // Center alignment
+                //居中对齐
                 nOffset = (int32_t)(rcBox.Width() - size.cx) / 2;
             }
             else if (hAlign == HorAlignType::kAlignRight) {
-                // Right alignment
+                //靠右对齐
                 nOffset = (int32_t)(rcBox.Width() - size.cx);
             }
             if (nOffset != 0) {
@@ -656,12 +651,12 @@ UiSize64 VTileLayout::ArrangeChildFreeLayout(const std::vector<Control*>& items,
                 }
             }
         }
-        // Adjust the positions of the child controls
+        //调整子控件的位置
         for (const auto& iter : childPosList) {
             Control* pControl = iter.first;
             const UiRect& rcChildPos = iter.second;
             if (pControl->IsFloat()) {
-                // Floating control (the container's own alignment does not apply)
+                //浮动控件（容器本身的对齐方式不生效）
                 SetFloatPos(pControl, rcChildPos);
             }
             else {
@@ -682,9 +677,9 @@ UiSize64 VTileLayout::EstimateLayoutSize(const std::vector<Control*>& items, UiS
     }
     else {
         if ((GetColumns() > 0) && IsAutoCalcItemWidth()) {
-            // Fixed columns are set, and auto-calculation of the child item width is enabled
+            //设置了固定列，并且设置了自动计算子项宽度
             UiRect rect = rc;
-            DeflatePadding(rect); // Subtract the padding; the rest is the available area
+            DeflatePadding(rect); //剪去内边距，剩下的是可用区域
             int32_t nNewItemWidth = 0;
             if (AutoCalcItemWidth(GetColumns(), GetChildMarginX(), rect.Width(), nNewItemWidth)) {
                 UiSize szNewItemSize = GetItemSize();

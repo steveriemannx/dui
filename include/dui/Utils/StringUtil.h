@@ -155,6 +155,18 @@ public:
     */
     static size_t StringLen(const wchar_t* str);
     static size_t StringLen(const char* str);
+    /** Returns true if the string expresses a true value.
+    *  Leading/trailing whitespace and case are ignored; "true", "1", "yes" and
+    *  "on" are true, everything else is false.
+    */
+    static bool IsValueTrue(const std::string& value);
+
+    /** Converts a string to a bool, ignoring surrounding whitespace and case.
+    *  true values: true/1/yes/on; false values: false/0/no/off.
+    *  Anything else (including an empty string) returns defaultValue.
+    */
+    static bool StringToBool(const std::string& value, bool defaultValue = false);
+
 };
 
 }

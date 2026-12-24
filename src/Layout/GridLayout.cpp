@@ -12,10 +12,10 @@ GridLayout::GridLayout():
     m_nGridHeight(0),
     m_bScaleDown(false)
 {
-    // Horizontally centered by default
+    //默认水平居中
     SetChildHAlignType(HorAlignType::kAlignCenter);
 
-    // Top-aligned by default
+    //默认垂直靠上
     SetChildVAlignType(VerAlignType::kAlignTop);
 }
 
@@ -24,7 +24,7 @@ bool GridLayout::SetAttribute(const std::string& strName, const std::string& str
     bool hasAttribute = true;
     if (strName == "rows") {
         if (strValue == "auto") {
-            // Auto-calculate
+            //自动计算
             SetRows(0);
         }
         else {
@@ -33,7 +33,7 @@ bool GridLayout::SetAttribute(const std::string& strName, const std::string& str
     }
     else if (strName == "columns") {
         if (strValue == "auto") {
-            // Auto-calculate
+            //自动计算
             SetColumns(0);
         }
         else {
@@ -42,7 +42,7 @@ bool GridLayout::SetAttribute(const std::string& strName, const std::string& str
     }
     else if (strName == "grid_width") {
         if (strValue == "auto") {
-            // Auto-calculate
+            //自动计算
             SetGridWidth(0, false);
         }
         else {
@@ -53,7 +53,7 @@ bool GridLayout::SetAttribute(const std::string& strName, const std::string& str
     }
     else if (strName == "grid_height") {
         if (strValue == "auto") {
-            // Auto-calculate
+            //自动计算
             SetGridHeight(0, false);
         }
         else {
@@ -63,7 +63,7 @@ bool GridLayout::SetAttribute(const std::string& strName, const std::string& str
         }
     }
     else if (strName == "scale_down") {
-        SetScaleDown(strValue == "true");
+        SetScaleDown(StringUtil::IsValueTrue(strValue));
     }
     else {
         hasAttribute = BaseClass::SetAttribute(strName, strValue, dpiManager);
@@ -186,7 +186,7 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
     if (items.empty()) {
         return UiSize64();
     }
-    // Pre-processing: filter out all visible, non-floating controls
+    // 预处理：筛选所有可见、非浮动的控件
     std::vector<Control*> visibleControls;
     visibleControls.reserve(items.size());
     for (auto pControl : items) {
@@ -195,7 +195,7 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
         }
     }
     if (visibleControls.empty()) {
-        // No visible controls; adjust the layout of the child controls (floating controls), then return directly
+        //可见控件为空, 调整子控件的布局（浮动控件），然后直接返回
         if (!bEstimateOnly) {
             UiRect rcFloat = rc;
             DeflatePadding(rcFloat); //浮动控件的位置相对于内容区域（不含内边距）
@@ -210,13 +210,13 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
     }
 
     DeflatePadding(rc);
-    const UiRect contentRect = rc; // Rect bounds of the container, with the container padding already removed
+    const UiRect contentRect = rc; //容器的矩形范围, 已扣除容器内边距
 
-    // Calculate the actual number of rows and columns (handles auto-calculation)
+    // 计算实际行列数（处理自动计算）
     int32_t actualRows = GetRows();
     int32_t actualCols = GetColumns();
 
-    // Calculate the number of grid cells
+    //计算格子数量
     int32_t gridCount = 0;
     for (auto pControl : visibleControls) {
         int32_t rowSpan = pControl->GetRowSpan();
@@ -229,38 +229,38 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
 
     CalcActualGridSize(gridCount, actualRows, actualCols);
 
-    // Calculate the base size of the cells (merging not considered)
+    // 计算单元格基础尺寸（未考虑合并）
     std::vector<int32_t> colWidths = CalcColumnWidths(contentRect, actualCols);
     std::vector<int32_t> rowHeights = CalcRowHeights(contentRect, actualRows);
 
-    // Mark the occupied cells (handles merging)
+    // 标记已占用的单元格（处理合并）
     std::vector<std::vector<bool>> cellOccupied(actualRows, std::vector<bool>(actualCols, false));
     std::unordered_map<Control*, UiRect> ctrlCellRects; // 控件对应的合并后单元格区域
     ctrlCellRects.reserve(visibleControls.size());
     if (!CalcMergedCellRects(visibleControls, actualRows, actualCols, colWidths, rowHeights, cellOccupied, ctrlCellRects)) {
         ASSERT(!"CalcMergedCellRects failed!");
-        return UiSize64(); // Cell merge conflict; return an invalid size
+        return UiSize64(); // 单元格合并冲突，返回无效尺寸
     }
 
-    // Calculate the overall position of the grid (based on the layout's alignment attributes)
+    //计算网格整体位置（基于布局的对齐属性）
     UiSize gridTotalSize = CalcGridTotalSize(colWidths, rowHeights);
     if (!bEstimateOnly) {
         UiRect gridRect = CalcGridPosition(contentRect, gridTotalSize);
 
-        // Adjust the positions of the merged cells (based on the grid's overall offset)
+        //调整合并单元格位置（基于网格整体偏移）
         AdjustMergedCellPositions(ctrlCellRects, gridRect);
 
-        // Arrange the controls into the merged cells (using the controls' own alignment attributes)
+        //排列控件到合并单元格（使用控件自身对齐属性）
         ArrangeControlsInMergedCells(visibleControls, ctrlCellRects);
 
-        // Handle floating controls
+        // 处理浮动控件
         for (auto pControl : items) {
             if ((pControl != nullptr) && pControl->IsVisible() && pControl->IsFloat()) {
                 SetFloatPos(pControl, rc);
             }
         }
     }
-    // Calculate the final required size (including the padding)
+    //计算最终所需尺寸（含内边距）
     UiPadding rcPadding = GetOwner() != nullptr ? GetOwner()->GetPadding() : UiPadding();
     return UiSize64(
             gridTotalSize.cx + rcPadding.left + rcPadding.right,
@@ -297,17 +297,17 @@ std::vector<int32_t> GridLayout::CalcColumnWidths(const UiRect& contentRect, int
 
     int32_t nGridWidth = GetGridWidth();
     if (nGridWidth > 0) {
-        // A fixed grid width has been set, use it directly
+        // 已经设置了网格的固定宽度，直接使用
         std::vector<int32_t> widths(cols, nGridWidth);
         return widths;
     }
     else {
-        // Calculate the width of each column based on the total width of the content display area
+        // 根据内容显示区域的总宽度，计算每列的宽度
         int32_t availableWidth = contentRect.Width() - (cols - 1) * GetChildMarginX();
         int32_t baseWidth = std::max(0, availableWidth / cols);
         std::vector<int32_t> widths(cols, baseWidth);
 
-        // Distribute the remaining width (to resolve division rounding errors)
+        // 分配剩余宽度（解决整除误差）
         int32_t remaining = availableWidth - baseWidth * cols;
         for (int32_t i = 0; i < remaining; ++i) {
             widths[i]++;
@@ -325,17 +325,17 @@ std::vector<int32_t> GridLayout::CalcRowHeights(const UiRect& contentRect, int32
 
     int32_t nGridHeight = GetGridHeight();
     if (nGridHeight > 0) {
-        // A fixed grid height has been set, use it directly
+        // 已经设置了网格的固定高度，直接使用
         std::vector<int32_t> heights(rows, nGridHeight);
         return heights;
     }
     else {
-        // Calculate the height of each row based on the total height of the content display area
+        // 根据内容显示区域的总高度，计算每行的高度
         int32_t availableHeight = contentRect.Height() - (rows - 1) * GetChildMarginY();
         int32_t baseHeight = std::max(0, availableHeight / rows);
         std::vector<int32_t> heights(rows, baseHeight);
 
-        // Distribute the remaining height
+        // 分配剩余高度
         int32_t remaining = availableHeight - baseHeight * rows;
         for (int32_t i = 0; i < remaining; ++i) {
             heights[i]++;
@@ -361,24 +361,24 @@ bool GridLayout::CalcMergedCellRects(const std::vector<Control*>& controls,
     for (int32_t row = 0; row < rows && ctrlIndex < (int32_t)controls.size(); ++row) {
         for (int32_t col = 0; col < cols && ctrlIndex < (int32_t)controls.size(); ++col) {
             if (cellOccupied[row][col]) {
-                continue; // skip occupied cells
+                continue; // 跳过已占用单元格
             }
 
             Control* ctrl = controls[ctrlIndex++];
-            int32_t rowSpan = std::min(ctrl->GetRowSpan(), rows - row); // limit the maximum row span
-            int32_t colSpan = std::min(ctrl->GetColumnSpan(), cols - col); // limit the maximum column span
+            int32_t rowSpan = std::min(ctrl->GetRowSpan(), rows - row); // 限制最大行合并
+            int32_t colSpan = std::min(ctrl->GetColumnSpan(), cols - col); // 限制最大列合并
 
-            // Mark the cells in the merged range as occupied
+            // 标记合并范围内的单元格为已占用
             for (int32_t r = row; r < row + rowSpan; ++r) {
                 for (int32_t c = col; c < col + colSpan; ++c) {
                     if (cellOccupied[r][c]) {
-                        return false; // merge conflict (overlap), return failure
+                        return false; // 合并冲突（重叠），返回失败
                     }
                     cellOccupied[r][c] = true;
                 }
             }
 
-            // Calculate the original size of the merged cell (without considering the grid offset)
+            // 计算合并后单元格的原始尺寸（未考虑网格偏移）
             UiRect cellRect;
             cellRect.left = 0;
             for (int32_t c = 0; c < col; ++c) {
@@ -425,7 +425,7 @@ UiRect GridLayout::CalcGridPosition(const UiRect& contentRect, const UiSize& gri
     gridRect.right = gridRect.left + gridSize.cx;
     gridRect.bottom = gridRect.top + gridSize.cy;
 
-    // Horizontal alignment (the layout's own GetChildHAlignType)
+    // 水平对齐（布局自身的GetChildHAlignType）
     switch (GetChildHAlignType()) {
     case HorAlignType::kAlignCenter:
         gridRect.Offset((contentRect.Width() - gridSize.cx) / 2, 0);
@@ -437,7 +437,7 @@ UiRect GridLayout::CalcGridPosition(const UiRect& contentRect, const UiSize& gri
         break;
     }
 
-    // Vertical alignment (the layout's own GetChildVAlignType)
+    // 垂直对齐（布局自身的GetChildVAlignType）
     switch (GetChildVAlignType()) {
     case VerAlignType::kAlignCenter:
         gridRect.Offset(0, (contentRect.Height() - gridSize.cy) / 2);
@@ -471,23 +471,23 @@ void GridLayout::ArrangeControlsInMergedCells(const std::vector<Control*>& contr
         const UiRect& cellRect = it->second;
         UiMargin margin = pControl->GetMargin();
 
-        // Position of the control within the cell
+        // 控件在单元格内的位置
         UiRect rcChild;
 
-        // Available space within the cell (after deducting the control's margin)
+        // 单元格内可用空间（扣除控件外边距）
         UiRect contentRect = cellRect;
         contentRect.left += margin.left;
         contentRect.top += margin.top;
         contentRect.right -= margin.right;
         contentRect.bottom -= margin.bottom;
         if (contentRect.Width() <= 0 || contentRect.Height() <= 0) {
-            // Insufficient space in the cell: set its width and height to 0
+            // 单元格内空间不足：设置其宽度和高度为0
             rcChild = contentRect;
             rcChild.right = rcChild.left;
             rcChild.bottom = rcChild.top;
         }
         else {
-            // Sufficient space in the cell: calculate the control size (limited by its own min/max)
+            // 单元格内空间充足: 计算控件尺寸（受限于自身min/max）
             UiSize childSize;
             if (IsScaleDown()) {
                 UiSize szAvailable(contentRect.Width(), contentRect.Height());
@@ -502,10 +502,10 @@ void GridLayout::ArrangeControlsInMergedCells(const std::vector<Control*>& contr
                 childSize.cx = std::clamp(childSize.cx, pControl->GetMinWidth(), pControl->GetMaxWidth());
                 childSize.cy = std::clamp(childSize.cy, pControl->GetMinHeight(), pControl->GetMaxHeight());
 
-                // If the child control size exceeds the cell range, scale it down proportionally to fit within the cell to avoid overflowing the boundary
+                // 如果子控件大小超出格子范围，则等比例缩小到格子以内，避免超出边界
                 if ((childSize.cx > 0) && (childSize.cy > 0)) {
                     if ((childSize.cx > contentRect.Width()) || (childSize.cy > contentRect.Height())) {
-                        // Scaling conditions met, perform proportional scaling
+                        //满足缩放条件，进行等比缩放
                         double cx = childSize.cx;
                         double cy = childSize.cy;
                         double cxRatio = cx / contentRect.Width();
@@ -529,7 +529,7 @@ void GridLayout::ArrangeControlsInMergedCells(const std::vector<Control*>& contr
                 childSize = UiSize(contentRect.Width(), contentRect.Height());
             }
 
-            // Calculate the position of the control within the cell (using the control's own alignment attributes)
+            // 计算控件在单元格内的位置（使用控件自身的对齐属性）
             rcChild = CalcControlPosition(contentRect, childSize, pControl);
         }
         pControl->SetPos(rcChild);
@@ -544,7 +544,7 @@ UiRect GridLayout::CalcControlPosition(const UiRect& contentRect, const UiSize& 
     ctrlRect.right = ctrlRect.left + ctrlSize.cx;
     ctrlRect.bottom = ctrlRect.top + ctrlSize.cy;
 
-    // Horizontal alignment (the control's own GetHorAlignType)
+    // 水平对齐（控件自身的GetHorAlignType）
     switch (ctrl->GetHorAlignType()) {
     case HorAlignType::kAlignCenter:
         ctrlRect.Offset((contentRect.Width() - ctrlSize.cx) / 2, 0);
@@ -556,7 +556,7 @@ UiRect GridLayout::CalcControlPosition(const UiRect& contentRect, const UiSize& 
         break;
     }
 
-    // Vertical alignment (the control's own GetVerAlignType)
+    // 垂直对齐（控件自身的GetVerAlignType）
     switch (ctrl->GetVerAlignType()) {
     case VerAlignType::kAlignCenter:
         ctrlRect.Offset(0, (contentRect.Height() - ctrlSize.cy) / 2);
