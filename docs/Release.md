@@ -1,0 +1,1015 @@
+English | [简体中文](Release.md)
+
+> Last synced: 2026-11-02
+
+# Release and Packaging
+
+This document explains how to package nim_dui into a distributable
+artifact, and covers versioning and signing during a release.
+
+The packaging script is `build/pack.py`. It **only collects files that have
+already been built; it does not trigger any compilation**.
+
+## Why not CPack
+
+The SDK is not a plain install layout: besides libraries and headers it must
+carry the downstream integration layers (`msvc/*.props/.targets`,
+`lib/cmake/nim_dui/`), runtime DLLs, `bin/resources`, `LICENSES/` and the
+`THIRD-PARTY-NOTICES` pair (`.md` / `.en.md`), all named per single arch and single
+configuration.
+`build/pack.py` collects and validates these in one place, which is easier to
+control than maintaining a set of `install()` rules in the root project. The
+root project therefore provides **no** `install()`; the SDK is produced only by
+`pack.py`.
+
+Builds go through `python3 build/build.py` (the old `msvc_build.bat`,
+`linux_build.sh` and friends are gone), using the same form on Windows and Unix; for the
+Windows fallback when no `python3` command exists, see the build-entry section of the
+root [README.en.md](../README.en.md). `pack.py` reads only the single
+library directory selected by `--config`; it no longer merges candidate directories or
+guesses by priority.
+
+The library layout is shared by both build systems — `build/*.sln` (MSBuild)
+and `build.py` (CMake):
+
+| Platform | Library directory |
+| :--- | :--- |
+| Windows | `lib/<x64\|x86\|arm64>/<Release\|Debug>/` |
+| Linux / macOS / FreeBSD | `lib/<Release\|Debug>/` |
+
+Configuration is expressed purely by the directory; library names no longer
+carry a `_d` suffix. The convention is that **a given `<arch>|<Config>` is
+fully built by only one build system at a time**; the later build overwrites
+the earlier one (including `.pdb`). `pack.py` reads only the single directory
+selected by `--config` — it no longer merges candidate directories or guesses
+by priority.
+
+## Quick start
+
+You must complete a build of the matching configuration before packaging; the
+script does not trigger compilation:
+
+```
+# Recommended
+python3 build/build.py --config Release
+
+# Or open the Visual Studio solution (run build.py deps first)
+build\dui.sln      # Configuration: Release or Debug
+```
+
+Then package:
+
+```
+# SDK only (recommended, Release by default)
+python3 build/pack.py
+
+# Debug SDK (package name gains -debug)
+python3 build/pack.py --config Debug
+
+# SDK plus example programs
+python3 build/pack.py --with-examples
+```
+
+Running `pack.py` directly writes to `dist/`; `build/release.py package`
+always writes to `dist/<version>/`.
+
+**DLL mode** has two entry points that share `bin/` and `lib/`:
+
+- **CMake / build.py**: `python3 build/build.py build --dll`. `--dll` implies
+  `--md`, automatically prepares and builds the required Skia (`.md`/`.mdd`)
+  variants, then configures `DUI_DLL=ON` (`add_library(... SHARED)`). SDL is
+  off by default on Windows and DLL mode does not enable it either; while off,
+  `deps` neither downloads the SDL sources nor builds SDL3 (pass `--sdl` to opt
+  in). `build.py` also synchronizes
+  `msvc/PropertySheets/dui_dll.flag` so both entry points use the same mode.
+- **VS/MSBuild**: create the file `msvc/PropertySheets/dui_dll.flag` and
+  rebuild.
+
+Both produce `bin/dui*.dll` (x86 uses `dui32*.dll`, Debug adds `_d`) plus
+the `lib/<arch>/<Config>/dui.lib` import library; all other libraries stay
+static. Delete the flag (or use `build.py` without `--dll`) to return to static
+mode.
+
+DLL-mode dui uses `/MD`, so:
+
+- Skia uses `skia/out/llvm.<arch>.release.md` (Debug:
+  `llvm.<arch>.debug.mdd`). `build.py --dll` prepares it automatically; when
+  using the VS projects directly, `SkiaSettings.props` switches automatically.
+- libjpeg-turbo switches to the dynamic `turbojpeg.lib` import library (the
+  static `turbojpeg-static.lib` is built with `/MT` and mixing it into `/MD`
+  triggers LNK4098). `bin/turbojpeg.dll` is required at runtime: the VS projects
+  enable libjpeg-turbo by default and `JpegTurboSettings.props` copies the DLL
+  into `bin/` after the build, while the `build.py` CMake build does not enable
+  libjpeg-turbo at all, so it has no such dependency. `pack.py` only ships the
+  DLL when the dui DLL actually imports `turbojpeg.dll`; DLL packages no
+  longer contain `turbojpeg-static.lib`.
+- **Switching modes rebuilds automatically**: MSVC `/MT` and `/MD` objects and
+  the CEF wrapper static library are incompatible. `CommonSettings.props`
+  records the CRT mode in each project's `IntDir` and deletes stale
+  `.obj`/`.pch` files when it changes; `build.py` records the mode in the build
+  directory and cleans the tree on a switch. You no longer need to delete
+  `build_temp/` or rebuild `libcef_dll_wrapper` by hand.
+
+In DLL mode `pack.py` collects the runtime DLLs (`dui*.dll`,
+`turbojpeg.dll`), picks the matching Skia variant, and appends `-dll` to the
+package name.
+DLL-mode programs depend on the MSVC dynamic runtime (`msvcp140.dll`,
+`vcruntime140.dll`, etc.), so the target machine needs the Visual C++
+2015-2022 Redistributable matching the compiler version. Static builds (`/MT`)
+have no such dependency. If the system runtime is older than the compiler
+(e.g. 14.29 with a 14.4x toolset), ship the newer runtime with the program;
+otherwise startup may crash.
+
+Package names have the form
+`nim_dui-<version>-<system>-<arch>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`,
+so feature packages of the same version can coexist:
+
+```
+dist/1.0.2026.1210/nim_dui-1.0.2026.1210-win-x64.zip
+dist/1.0.2026.1210/nim_dui-1.0.2026.1210-win-x64-debug.zip
+dist/1.0.2026.1210/nim_dui-1.0.2026.1210-win-x64-dll.zip
+dist/1.0.2026.1210/nim_dui-1.0.2026.1210-win-x64-mingw-gcc.zip
+dist/1.0.2026.1210/nim_dui-1.0.2026.1210-win-x64-mingw-llvm.zip
+dist/1.0.2026.1210/nim_dui-1.0.2026.1210-win-x64-cef109-examples-debug.zip
+```
+
+- `-mingw-gcc` / `-mingw-llvm`: added automatically when the library directory
+  holds MinGW artifacts (or set explicitly with `--mingw-variant`). gcc static
+  libraries bind libstdc++ while llvm-mingw binds libc++; the two are not
+  interchangeable and their Skia directories must match. MSYS2 MINGW64 (msvcrt)
+  and UCRT64 (ucrt) both produce `-mingw-gcc` packages, but their C runtimes
+  differ, so those packages are also not interchangeable and cannot be archived
+  into the same directory (same name, one overwrites the other); the static and
+  `DUI_MINGW_STATIC=OFF` dynamic packages of the same toolchain also share a
+  name, so the later build overwrites the earlier one;
+- `-sdl`: only on Windows with an explicit `--with-sdl`; Unix always ships SDL
+  and gains no suffix;
+- `-cef` / `-cef109`: added by `--with-cef` according to `--cef-version`;
+- `-examples`: added by `--with-examples`;
+- `-dll`: added automatically when `bin/` contains the `dui*.dll` matching the
+  target architecture and configuration (DLL mode), keeping it distinct from the
+  static package; a leftover DLL from another architecture/configuration does
+  not trigger it;
+- `-debug`: always last, keeping the existing Debug package naming.
+
+## Package layout
+
+```
+nim_dui-<version>-<system>-<arch>[-feature]/
+  VERSION               Version number, parsed from dui/dui_version.h
+  MANIFEST.txt          Package contents and caveats
+  SHA256SUMS            SHA256 of every file; see "Verifying a release package"
+  LICENSE               Main license
+  include/dui/       Public headers (plus include/SDL3/ when SDL is used)
+  lib/                  Static libraries (5 dui libs + all Skia libs + third-party link libs)
+  LICENSES/             Third-party licenses
+  THIRD-PARTY-NOTICES.md     Third-party component notices (Chinese)
+  THIRD-PARTY-NOTICES.en.md  Third-party component notices (English)
+  docs/                 User documentation (top level only; links rewritten for the package layout)
+  msvc/                 Downstream integration: props/targets/manifest (x64, x86 and arm64)
+  lib/cmake/nim_dui/ Downstream integration: CMake find_package config
+  bin/                  Runtime DLLs; example programs with --with-examples
+  bin/resources/        Theme, language and font resources (next to the example programs)
+```
+
+### SDK usage contract
+
+To let downstream builds **compile, link and run**, `MANIFEST.txt` records:
+
+1. **Include path**: `include/` (`#include "dui/dui.h"`). When CEF is
+   included, also add
+   `include/dui/third_party/libcef/<libcef_win|libcef_win_109|libcef_linux>`.
+2. **Library path**: `lib/` (flat).
+3. **Link list** (MSVC uses `xxx.lib`; MinGW artifacts are `.a` / `.dll.a`,
+   written as `-lxxx`):
+   - Core: `dui`, `dui-cximage`, `dui-webp`, `dui-png`, `dui-zlib`
+   - Skia: `skia`, `svg`, `skshaper`, `skottie`, `sksg`, `jsonreader`
+     (`bentleyottmann`, `expat`, `skcms`, `skresources` are shipped; add them
+     if unresolved symbols appear)
+   - WebView2: MSVC ships `WebView2LoaderStatic` (VS) or
+     `WebView2Loader.dll.lib` (CMake); MinGW ships only
+     `WebView2Loader.dll.lib`, written as `-lWebView2Loader.dll`. Both need
+     `WebView2Loader.dll` at runtime
+   - JPEG (Windows MSVC): static packages ship `turbojpeg-static` (`/MT`);
+     DLL packages link `turbojpeg.lib` inside dui.dll and ship only
+     `bin/turbojpeg.dll` (no static library); MinGW packages omit this
+     MSVC-only library
+   - SDL (optional): non-DLL builds keep the static library — MSVC ships
+     `SDL3-static`, MinGW ships `libSDL3.a`; DLL builds use the shared library —
+     MSVC ships the `SDL3` import library plus `bin/SDL3.dll` (MinGW does not
+     support DLL mode); on Unix `SDL3`
+   - CEF (optional): on Windows `libcef` + `libcef_dll_wrapper[_109]`; on
+     Linux `-L<SDK>/bin/libcef_linux -lcef -lcef_dll_wrapper` (`libcef.so` ships
+     in `bin/libcef_linux/` and is not duplicated into `lib/`); macOS does not
+     ship it in the SDK package and is configured downstream
+4. **Platform system libraries**: with SDL on Windows add
+   `Version/Winmm/Imm32/Setupapi` (`-lversion -lwinmm -limm32 -lsetupapi`
+   for MinGW); on Unix `X11`/`freetype`/`fontconfig` come from the system and
+   are not packaged.
+5. **Runtime**: `bin/resources/` must sit next to the executable (inside the
+   package's `bin/`); the CEF runtime ships with `--with-cef` (Windows keeps
+   `bin/libcef_win[_109]/<arch>/`, Linux uses `bin/libcef_linux/`), and on macOS
+   it is deployed downstream; otherwise configure it manually; WebView2 only
+   provides a loader and depends on the Microsoft Edge WebView2 Evergreen
+   Runtime installed on the system;
+   `bin/dui*.dll` must sit next to the executable when dui
+   is built in DLL mode; DLL packages also need `bin/turbojpeg.dll`;
+   copy `bin/SDL3.dll` for Windows DLL packages that use the shared SDL3
+   (static packages do not need it);
+   on Unix `libSDL3.so*` must be findable (`LD_LIBRARY_PATH`
+   etc.); for macOS App Bundles `dui_cef_macos.cmake` copies the dylib into
+   `Contents/Frameworks/` and sets a relative rpath (see
+   "macOS: configuring CEF downstream").
+6. **Configuration consistency**: a Debug package serves Debug downstream
+   builds only, and a Release package serves Release only. Never mix the two.
+   The MSVC runtime is fixed by the package: `/MT` (Debug `/MTd`) for static
+   mode, `/MD` (Debug `/MDd`) for DLL mode. The integration layer aligns it
+   for consumers by default.
+
+### Downstream integration
+
+The SDK ships two integration layers driven by the same package metadata
+(arch, configuration, toolchain, DLL mode, SDL/WebView2/JPEG/CEF, MSVC
+runtime, runtime DLLs). Packages are single-arch and single-config: a Debug
+build must use the `-debug` package and a Release build the normal package.
+
+#### Visual Studio (MSVC)
+
+**Minimal setup**: import once near the end of the `.vcxproj` (before
+`Microsoft.Cpp.targets`):
+
+```xml
+<Import Project="C:\SDK\nim_dui-1.0.2026.1210-win-x64-debug\msvc\nim_dui.targets" />
+```
+
+The property sheets handle:
+
+- include paths: `include` (plus the CEF wrapper root when present);
+- defines: `DUI_SDL/CEF/WEBVIEW2/JPEG_TURBO/LIB_PAG`, `UNICODE`, and
+  `DUI_DLL` in DLL mode;
+- language/encoding: `stdcpp20`, `/utf-8`;
+- linking: the full static set or the DLL import library plus system libraries;
+- MSVC runtime alignment to the package;
+- manifest: `msvc/manifest/dui.x64.manifest`, `dui.x86.manifest` or
+  `dui.arm64.manifest`, selected by the project's Platform (all three ship,
+  so x86/arm64 programs can be built on an x64 machine; the Windows arm64 Release
+  packages have been built and verified, while run verification still needs Windows
+  on ARM hardware);
+- post-build copy of `bin/*.dll` into `$(OutDir)`.
+
+**When the SDK path is not fixed**, define the property before the import:
+
+```xml
+<PropertyGroup>
+  <NimDuilibDir>C:\SDK\nim_dui-1.0.2026.1210-win-x64-debug\</NimDuilibDir>
+  <NimDuilibCopyResources>1</NimDuilibCopyResources>
+</PropertyGroup>
+<Import Project="$(NimDuilibDir)msvc\nim_dui.targets" />
+```
+
+`NimDuilibDir` must end with a backslash. It can also live in
+`Directory.Build.props` or an environment variable of the same name.
+
+**Key project-file fragment** (order matters):
+
+```xml
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- usual ProjectConfigurations / Globals settings -->
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+
+  <!-- your sources and project settings -->
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+  </ItemGroup>
+
+  <!-- nim_dui integration: before Microsoft.Cpp.targets -->
+  <PropertyGroup>
+    <NimDuilibDir>C:\SDK\nim_dui-1.0.2026.1210-win-x64-debug\</NimDuilibDir>
+  </PropertyGroup>
+  <Import Project="$(NimDuilibDir)msvc\nim_dui.targets" />
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
+```
+
+**Compile/link settings without the copy step**: import only the props file:
+
+```xml
+<Import Project="$(NimDuilibDir)msvc\nim_dui.props" />
+```
+
+Available properties:
+
+| Property | Default | Meaning |
+| :--- | :--- | :--- |
+| `NimDuilibDir` | `<SDK root>` | SDK root directory, trailing `\` required |
+| `NimDuilibCopyRuntime` | `1` | Copy `bin/*.dll` after build |
+| `NimDuilibCopyResources` | `0` | Copy `bin/resources/` to `resources/` after build |
+| `NimDuilibForceRuntimeLibrary` | `1` | Align MSVC runtime; set `0` to opt out |
+| `NimDuilibUseManifest` | `1` | Embed `msvc/manifest/dui.<arch>.manifest` for the project Platform; `0` disables it |
+| `NimDuilibSkipValidation` | `0` | Skip toolchain/arch/config/library checks |
+
+The property sheet also derives the link inputs from the package metadata. These are
+**assigned inside the property sheet**, so setting `NimDuilibSystemLibs` /
+`NimDuilibLinkLibs` before the import has no effect (append your extra libraries through
+`AdditionalDependencies` in your own project instead):
+
+- system libraries: `Comctl32`, `Imm32`, `Opengl32`, `User32`, `shlwapi`; SDL packages add
+  `Version`/`Winmm`/`Setupapi`/`Hid`/`Mincore`/`Dinput8`, WebView2 packages add `WinInet`;
+- static packages: the whole Skia set (`skia`/`svg`/`skshaper`/`skottie`/`sksg`/`jsonreader`,
+  plus `bentleyottmann`/`expat`/`skcms`/`skresources` when present in the package), the
+  optional `SDL3-static` (static packages) / `turbojpeg-static` / `WebView2LoaderStatic` /
+  `libcef` + `libcef_dll_wrapper[_109]`, and
+  `dui`/`dui-cximage`/`dui-png`/`dui-webp`/`dui-zlib`;
+- DLL packages link only the `dui.lib` import library plus the system libraries; every
+  other dependency already lives inside `dui.dll`; when SDL3 is shared they also link the
+  `SDL3` import library so application code can call SDL APIs directly and share the one
+  `SDL3.dll` with `dui.dll`;
+- static + CEF packages add `/DELAYLOAD:libcef.dll`; static Debug packages add
+  `/NODEFAULTLIB:"libcmt.lib"` so third-party prebuilt libraries do not trigger LNK4098.
+
+Common errors:
+
+| Error | Cause | Fix |
+| :--- | :--- | :--- |
+| `dui\dui.h` not found | `NimDuilibDir` is not the package root, or misses the trailing `\` | Point it at the extracted `nim_dui-...` directory |
+| SDK arch/config mismatch | Wrong arch or wrong configuration package | Use the matching package; Debug needs the `-debug` one |
+| "SDK is a MinGW build" | An MSVC project imported a MinGW package | Use the MSVC package |
+| LNK2038 / runtime mismatch | The project overrides `RuntimeLibrary` | Keep the default alignment, or set `NimDuilibForceRuntimeLibrary=0` and align manually |
+
+#### CMake (all platforms)
+
+**Minimal CMakeLists.txt**:
+
+```cmake
+cmake_minimum_required(VERSION 3.18)
+project(my_app LANGUAGES CXX)
+
+# Extracted SDK root (not the lib/cmake subdirectory)
+list(APPEND CMAKE_PREFIX_PATH "C:/SDK/nim_dui-1.0.2026.1210-win-x64-debug")
+find_package(nim_dui CONFIG REQUIRED)
+
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE nim_dui::dui)
+
+# Copy bin/*.dll next to the executable after build
+nim_dui_copy_runtime(my_app)
+```
+
+**Configure and build**:
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug ^
+      -DCMAKE_PREFIX_PATH=C:/SDK/nim_dui-1.0.2026.1210-win-x64-debug
+cmake --build build
+```
+
+Alternatively point directly at the config directory:
+
+```
+cmake -S . -B build -Dnim_dui_DIR=C:/SDK/nim_dui-...-debug/lib/cmake/nim_dui
+```
+
+**Copy resources on demand / choose the destination**:
+
+```cmake
+# Also copy bin/resources/ to resources/ in the output dir
+# (overwrites an existing resources/ there)
+nim_dui_copy_runtime(my_app RESOURCES)
+
+# Share one output directory between targets
+nim_dui_copy_runtime(my_app DESTINATION "${CMAKE_BINARY_DIR}/bin")
+nim_dui_copy_runtime(my_tool RESOURCES DESTINATION "${CMAKE_BINARY_DIR}/bin")
+```
+
+**macOS App Bundle (dynamic SDL3)**: SDL3 is a dynamic library in macOS packages.
+When building an `.app`, pass `FRAMEWORKS`: the helper copies the SDK's
+`lib/libSDL3*.dylib` into `.app/Contents/Frameworks` and sets the executable's
+rpath (`BUILD_WITH_INSTALL_RPATH`, so the bundle's copies win; consumer-set
+rpath entries are kept after it, so set your own rpath properties before
+calling `nim_dui_copy_runtime`) to
+`@executable_path/../Frameworks`:
+
+```cmake
+add_executable(my_app MACOSX_BUNDLE main.cpp)
+target_link_libraries(my_app PRIVATE nim_dui::dui)
+nim_dui_copy_runtime(my_app RESOURCES FRAMEWORKS)
+```
+
+For a `MACOSX_BUNDLE` target without an explicit `DESTINATION`, `RESOURCES`
+copies into `my_app.app/Contents/Resources/dui/resources/` (isomorphic to the
+plain `resources/`), not `Contents/MacOS/resources`. On macOS,
+`GlobalManager::GetResourceRootPath(true)` (the default argument) returns that
+directory, so no call-site changes are required. See `build/sdk_test/bundle_main.cpp` and
+`build/sdk_test/CMakeLists.txt` (scenario C11 of the package test suite) for a
+complete, runnable bundle integration sample.
+
+A Helper executable lives in `Contents/Frameworks/<Helper>.app/Contents/MacOS`
+and needs the rpath `@executable_path/../../..` added by the consumer (the
+helper only handles the main executable). If the package ships static SDL
+(`libSDL3.a`), `FRAMEWORKS` only warns and copies nothing.
+
+**Validation and switches**: `find_package` validates platform, toolchain,
+architecture, configuration and the MSVC runtime, and fails with
+`FATAL_ERROR` by default on mismatch:
+
+| Variable | Default | Meaning |
+| :--- | :--- | :--- |
+| `NIM_DUI_SET_MSVC_RUNTIME` | `ON` | Set `CMAKE_MSVC_RUNTIME_LIBRARY` from the package |
+| `NIM_DUI_ALLOW_ARCH_MISMATCH` | `OFF` | Warn only on arch mismatch (not recommended) |
+| `NIM_DUI_ALLOW_CONFIG_MISMATCH` | `OFF` | Warn only on config mismatch (not recommended) |
+
+**Multi-config generators (VS)**: packages are single-config.
+`CMAKE_BUILD_TYPE` has no effect with the Visual Studio generator, so
+building a configuration other than the package's (for example Debug with a
+Release package) links an incompatible runtime. Use a separate build
+directory and the matching package per configuration (the generator name
+follows the installed Visual Studio version, for example
+`Visual Studio 17 2022` or `Visual Studio 18 2026`):
+
+```
+cmake -S . -B build-debug   -G "Visual Studio 17 2022" -A x64 ^
+      -DCMAKE_PREFIX_PATH=C:/SDK/nim_dui-...-debug
+cmake -S . -B build-release -G "Visual Studio 17 2022" -A x64 ^
+      -DCMAKE_PREFIX_PATH=C:/SDK/nim_dui-...
+```
+
+The CEF runtime (`libcef.dll`, `*.pak`, `icudtl.dat`) still has to be placed
+next to the executable manually; `nim_dui_copy_runtime` only copies the
+SDK's `bin/*.dll` and `bin/resources/` (on macOS, `FRAMEWORKS` additionally
+copies `lib/libSDL3*.dylib` into the App Bundle, and `RESOURCES` targets
+`Contents/Resources/dui/resources/` for bundle builds). The CEF runtime of a CEF package
+lives under `bin/libcef_win[_109]/<arch>/`, not directly in `bin/`, so it is never
+flattened; copy that whole subdirectory next to the executable and keep its layout.
+
+### The header path layout must not change
+
+Headers keep the `include/dui/xxx.h` hierarchy, matching their path
+relative to the repository root. Downstream code includes them as:
+
+```cpp
+#include "dui/dui.h"
+```
+
+Therefore there must be a `dui/` level under `include/`. Flattening it to
+`include/dui.h` breaks every downstream build.
+
+`RenderSkia/` is not exposed: the rendering backend is an implementation
+detail and `dui.h` does not reference it.
+
+### Only the required third_party headers are forwarded
+
+The packaged `Image/` directory keeps only the public base headers
+(`Image.h`, `ImageAttribute.h`, `ImageInfo.h`, `ImageLoadParam.h`,
+`ImageDecoder.h`, `ImageDecoderFactory.h`, `ImageUtil.h`, `StateImage.h`,
+`StateImageMap.h`, `ImagePlayer.h`).
+
+Format-specific decoder implementation headers are **not packaged**: they are
+used only by `.cpp` files inside the library, and the `dui.h` include chain
+never references them:
+
+* `Image/ImageDecoder_*.h` (PNG / GIF / JPEG / WEBP / SVG / ICO / Icon /
+  LOTTIE / PAG / Common)
+* `Image/Image_*.h` (PNG / GIF / JPEG / WEBP / SVG / ICO / LOTTIE / PAG /
+  Bitmap / Animation)
+* `Image/APngDecoder.h`, `Image/FrameSequence_gif.h`, `Image/ImageDecoderUtil.h`
+
+`Core/ZipStreamIO.h` is likewise internal (only `ZipManager.cpp` includes it;
+neither `dui.h` nor `ZipManager.h` references it), so it is not packaged
+either.
+
+The following platform implementation headers are included only by `.cpp` /
+`.mm` files inside the library and are not packaged:
+
+* `Core/ControlDropTargetImpl_SDL.h`
+* `Core/ControlDropTargetImpl_Windows.h`
+* `Core/ControlDropTargetUtils.h`
+* `Core/SDL_MacOS.h`
+* `Core/WindowDropTarget_SDL.h`
+* `Core/WindowDropTarget_Windows.h`
+* `Core/SDL_Linux.h`, `Core/MessageLoop_SDL.h`, `Core/MessageLoop_Windows.h`
+* `Utils/ProcessSingleton_Linux.h`, `Utils/ProcessSingleton_MacOS.h`, `Utils/ProcessSingleton_Windows.h`
+* `Utils/BitmapHelper_SDL.h`, `Utils/BitmapHelper_Windows.h`
+* `Utils/ApiWrapper_Windows.h`, `Utils/Macros_Windows.h`
+* `Utils/DiskUtils_Windows.h`, `Utils/DllManager_Windows.h`, `Utils/InlineHook_Windows.h`
+* `Control/RichEditHost_Windows.h`, `Control/RichEditDragSource_Windows.h`,
+  `Control/RichEditDropTarget_Windows.h`, `Control/RichEditDropTarget_SDL.h`
+
+Exception: `Core/ControlDragable.h` conditionally includes
+`Core/DragWindowFilter_SDL.h` under `DUI_BUILD_FOR_SDL`. That macro is always
+defined on non-Windows platforms, so Unix packages keep this header; Windows
+packages omit it unless `--with-sdl` is used.
+
+Public headers depend on only one kind of `third_party` headers, which is
+forwarded with the package:
+
+| Public header | Depends on | Notes |
+| :--- | :--- | :--- |
+| `WebView2/WebView2Control.h`, `WebView2/WebView2EnvironmentOptions.h` | `Microsoft.Web.WebView2` | Forwarded on Windows only |
+
+Accordingly, `zlib`, `libpng`, `giflib` and `libjpeg-turbo` headers are no
+longer forwarded. In static packages the `dui-zlib` and `turbojpeg-static`
+libraries are still shipped because linking needs them; only their headers are
+omitted. DLL packages ship just `bin/turbojpeg.dll` instead (dui.dll links
+the `turbojpeg.lib` import library).
+
+These include relationships were verified one by one: every
+`#include "dui/..."` in the packaged `dui/` headers resolves, so
+downstream code only needs `#include "dui/dui.h"` to compile.
+
+## Resource scope differences with --with-examples
+
+This is the easiest thing to get wrong. `bin/resources/themes/default/` holds
+both shared resources and per-example private theme directories, and the two
+modes differ in what they collect:
+
+| Mode | `bin/resources/` scope |
+| :--- | :--- |
+| Default (SDK) | Only `themes/default/public/` and `themes/default/global.xml` |
+| `--with-examples` | The entire `bin/resources/`, no exclusions |
+
+`global.xml` **must** be kept in SDK mode. It is required at framework
+startup: in local-file mode `GlobalManager.cpp` returns `false` outright when
+the file is missing, so initialization fails.
+
+Excluded in SDK mode are the 22 per-example private theme directories:
+`MultiLang`, `basic`, `cef`, `cef_browser`, `chat`, `child_window`,
+`color_theme`, `controls`, `dpi_aware`, `layout`, `list_box`, `list_ctrl`,
+`move_control`, `panel`, `render`, `rich_edit`, `threads`, `tree_view`,
+`virtual_list_box`, `webview2`, `webview2_browser`, `xml_preview`.
+
+`bin/resources.zip` is never packaged — at 748 bytes it is an empty shell.
+
+## Command-line options
+
+| Option | Description |
+| :--- | :--- |
+| `--config Release\|Debug` | Library configuration; defaults to `Release` (case-insensitive) |
+| `--arch x64\|x86\|arm64` | Library architecture; selects the library directory on Windows and affects the package name everywhere |
+| `--lib-dir <path>` | Fully explicit library directory, overriding `--arch`/`--config` path computation; a relative path is resolved against the **repository root** |
+| `--deps-root <path>` | Dependency root (holds `skia/` and `SDL3/`; same as `build.py --deps-root`); defaults to the directory next to the repository, and a relative path is resolved against the current directory. `build.py pack` forwards it automatically |
+| `--skia-lib-dir <path>` | Skia static library directory; auto-probed per platform/toolchain (MSVC `../skia/out/llvm.<arch>.<config>`, with `.md` added in `--md`/DLL mode and `.mdd` for Debug; MinGW `mingw64-gcc\|llvm.<arch>.release` for standalone MinGW-w64 or `gcc\|llvm.<arch>.release` for MSYS2, plus `gcc.msvcrt.<arch>.release` for MSYS2 MINGW64, validated by the presence of `.a` files); a relative path is resolved against the **repository root** |
+| `--sdl-dir <path>` | Explicit SDL3 installation prefix (no variant derivation); by default the `../SDL3` root is used and `<root>/<variant>` is selected from `--arch`/`--config`/runtime (MT, MD, DLL), falling back to `<root>` when the variant is missing; a relative path is resolved against the **repository root** |
+| `--with-sdl` | Additionally package SDL3 on Windows (Unix always packages it) |
+| `--with-cef` | Package CEF: headers + link library (`libcef.lib` on Windows) + wrapper + runtime (large). On macOS it only decides whether CEF example App Bundles are shipped (the SDK has no macOS CEF development files); FreeBSD is not supported |
+| `--cef-version latest\|109` | CEF version for `--with-cef`; defaults to `latest`; `109` is Windows-only |
+| `--msvc-runtime auto\|mt\|md` | MSVC runtime recorded in package metadata; `auto` (MD for DLL mode, otherwise MT) by default |
+| `--with-examples` | Include example programs and all per-example resources |
+| `--format zip\|tgz\|tarbz2` | Archive format; defaults to `zip` on Windows, `tgz` elsewhere |
+| `--out-dir <path>` | Output directory; defaults to `dist/` |
+| `--list` | Print the file list that would be collected without packaging |
+| `--allow-missing` | Keep packaging even when critical artifacts are missing (troubleshooting only; do not use for releases) |
+| `--verify <package>` | Only verify an existing package: single root directory, presence of `MANIFEST.txt`/`SHA256SUMS`, header and static-library layout, every SHA256, and relative links in SDK docs; returns 0 on success, 1 on errors |
+| `--lang auto\|zh_CN\|en` | Message language, default `auto` (`DUI_LANG` → `LC_ALL`/`LC_MESSAGES`/`LANG` → system locale → English; a repeated option uses the last value); every `release.py` subcommand accepts it too, including after the subcommand name, and it is forwarded to the `pack.py` it spawns. All messages live in [cmake/i18n/messages.json](../cmake/i18n/messages.json) |
+
+## Debug packages
+
+Configuration is determined solely by the directory (`lib/<arch>/Debug` or
+`lib/Debug`); the `_d` suffix is no longer inspected.
+
+- With `--config Debug` the package name gains `-debug` and `MANIFEST.txt`
+  records `Configuration : Debug`.
+- Debug libraries carry the debug CRT (`/MTd`, or `/MDd` in DLL mode) and may
+  be used only by Debug downstream builds — **never mix them into a Release
+  SDK**.
+- With `--with-examples`: Release packages skip `*_d.exe`; Debug packages
+  cannot distinguish CMake Debug executables (same name as Release), so the
+  script warns that Release executables may be mixed in.
+- If the library directory is missing or the main `dui` library is absent,
+  the script exits with code 1 instead of producing a package with no linkable
+  libraries.
+
+## Archive semantics
+
+- Regular files: tar entries use the source permissions (group/other write bits
+  removed, executable and setuid bits preserved). Windows sources have no POSIX
+  bits, so `0755`/`0644` is chosen by extension; zip records the same mode via
+  `external_attr` and extracts with it.
+- Symbolic links: zip stores `S_IFLNK` entries whose content is the link target,
+  tar stores `SYMTYPE` entries, so chains such as
+  `libSDL3.so -> libSDL3.so.0 -> libSDL3.so.0.5.0` are restored on extraction;
+  directory links (e.g. a macOS Framework `Versions/Current`) are preserved too.
+- `SHA256SUMS` covers regular files only; symbolic links are excluded so that
+  `sha256sum -c` does not fail by following them.
+
+## Verifying a release package
+
+The in-package `SHA256SUMS` covers every file except symbolic links. Run the
+following in the **extracted package root**:
+
+```bash
+sha256sum -c SHA256SUMS        # Linux / macOS / MSYS2
+```
+
+```powershell
+# Windows PowerShell 5+: prints OK when everything matches, otherwise lists failures
+$bad = Get-Content SHA256SUMS | ForEach-Object {
+    $h, $p = $_ -split '  ', 2
+    if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $h) { $p }
+}
+if ($bad) { $bad; exit 1 } else { 'OK' }
+```
+
+For a single file you can also run `Get-FileHash -Algorithm SHA256 <file>` or
+`certutil -hashfile <file> SHA256` and compare with the value in `SHA256SUMS`.
+
+`release.py finalize` also writes an archive-level `SHA256SUMS.txt` into
+`dist/<version>/` using the same format; run the same command from that
+directory. To check one archive only:
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\nim_dui-<version>-win-x64.zip
+```
+
+## Reproducible builds
+
+With `SOURCE_DATE_EPOCH` (Unix seconds) set, every archive entry, the gzip
+header and the "build time" in `MANIFEST.txt` use that value (rendered in UTC),
+so identical inputs produce identical packages on different machines:
+
+```powershell
+$env:SOURCE_DATE_EPOCH = 1700000000
+python3 build/release.py package --config Release --arch x64
+```
+
+```bash
+SOURCE_DATE_EPOCH=1700000000 python3 build/release.py package --config Release --arch x64
+```
+
+Without it, regular entries use their source mtime, generated files and the
+gzip header use the newest mtime among collected artifacts, and entries are
+sorted by in-package path — two consecutive packings of unchanged input are
+still byte-identical. A non-integer value makes the script exit with code 1.
+
+## CEF packaging
+
+CEF development files (headers, `libcef.lib`/wrapper) are only included with
+`--with-cef`; `--cef-version 109` is Windows-only. The same switch also collects
+the CEF runtime:
+
+- Windows: `libcef.dll`, `*.pak`, `icudtl.dat`, `v8_context_snapshot.bin`,
+  `locales/`, etc. are taken from `bin/libcef_win[/_109]/{x64,Win32}/` in the
+  repository and kept under the same relative path in the package;
+- Linux: every runtime file (`libcef.so`, `*.pak`, `icudtl.dat`, `locales/`,
+  `chrome-sandbox`, etc.) is taken from the flat `bin/libcef_linux/` directory
+  and kept flat in the package; `libcef.so` is not duplicated into `lib/`, so
+  link with `-L<SDK>/bin/libcef_linux -lcef -lcef_dll_wrapper`
+  (`find_package(nim_dui)` links it by absolute path), and copy that directory
+  next to the executable at runtime;
+- `libcef.lib` and `cef_sandbox.lib` inside the runtime directory are not
+  packaged (the former is already provided in `lib/`; the latter is unused by
+  this project and very large);
+- macOS ships CEF as an embedded `.app` Framework, so the SDK package collects
+  neither development files nor the runtime (`--with-cef` fails on macOS); see
+  the downstream setup section below.
+
+The runtime is loaded from "executable directory + `libcef_win[/_109]/<arch>`"
+(`CefManager::AddCefDllToPath`), so with `--with-examples` the `cef` and
+`CefBrowser` programs under `bin` run directly; downstream applications must
+copy that subdirectory next to their executable. Linux applications copy the
+contents of `bin/libcef_linux/` next to their executable and make sure
+`libcef.so` can be loaded (same directory or `LD_LIBRARY_PATH`).
+
+When the runtime directory is missing, packaging only warns and still
+succeeds; `MANIFEST.txt` then states that the CEF runtime is not included and
+that CEF examples cannot run directly.
+
+### macOS: configuring CEF downstream
+
+On macOS the CEF runtime ships as a Framework embedded in the `.app` and cannot
+be placed in `bin/` like Windows/Linux. The SDK package therefore includes
+neither macOS CEF development files nor the runtime (macOS `--with-cef` only
+controls whether the CEF example bundles ship; it collects no development files
+or runtime). To use CEF on macOS, build from the source tree:
+`cmake/dui_cef_macos.cmake` wraps the wrapper build, framework copy, Helpers
+and resource copying. The SDK's CMake integration does not link CEF on macOS,
+so the SDK package alone cannot enable CEF.
+
+Example packaging follows the same flag: `pack.py --with-examples --with-cef`
+packages `bin/cef.app` and `bin/CefBrowser.app` as whole App Bundles (including
+the CEF framework and Helpers under `Contents/Frameworks`), runnable right after
+unpacking; with `--with-examples` alone these two bundles are skipped with a
+warning.
+
+#### 1. Prepare the CEF binary distribution
+
+- Download the CEF binary distribution matching the target architecture
+  (x64 or arm64; do not mix), and make sure its version matches the wrapper
+  sources in `dui/third_party/libcef/libcef_macos`;
+- `CEF_ROOT` points at the distribution root (containing
+  `Release/Chromium Embedded Framework.framework`, `Resources/`,
+  `cmake/FindCEF.cmake`, `include/`, `libcef_dll/`). Resolution order:
+  `-DCEF_ROOT=...` > `CEF_ROOT` environment variable > the `cef_binary/`
+  directory next to the source tree;
+- Do not confuse it with `dui/third_party/libcef/libcef_macos`, which only
+  holds `cmake/include/libcef_dll` for building `libcef_dll_wrapper` and has no
+  runtime Framework or `Resources/`.
+
+#### 2. Build commands
+
+```
+# Build inside the repository (examples/cef shown)
+cd examples/cef
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+      -DCEF_ROOT=<cef_binary root>
+cmake --build build
+```
+
+`DUI_ENABLE_CEF` defaults to `ON` on CEF-capable platforms and is set
+explicitly by `examples/cef` and `examples/CefBrowser`. Downstream projects must
+set it in their own `CMakeLists.txt` before including
+`.../cmake/dui_common.cmake`, and follow the same
+`cmake/dui_bin_macos.cmake` → `dui_cef_macos.cmake` path.
+
+#### 3. Required target configuration
+
+1. The main executable must be a `MACOSX_BUNDLE` with an `Info.plist`
+   (`CFBundleIdentifier` must be globally unique; `CFBundleExecutable` must
+   match the target name).
+2. `COPY_MAC_FRAMEWORK(<target> <CEF_BINARY_DIR> <app>)` must copy
+   `Chromium Embedded Framework.framework` into `<app>/Contents/Frameworks/` and
+   create the version symlinks inside the framework.
+3. Sub-process Helpers are mandatory: the `<App>_Helper` target compiles
+   `mac/process_helper_mac.cc` (with
+   `CefScopedLibraryLoader::LoadInHelper()` and optionally
+   `CefScopedSandboxContext`). Its products are `<App> Helper.app`,
+   `Helper (GPU)`, `Helper (Renderer)` and `Helper (Plugin)`, all under
+   `Contents/Frameworks/`.
+4. The main process must call `CefScopedLibraryLoader::LoadInMain()` before
+   initializing CEF (sandbox builds must not link libcef directly). Keep the
+   helper names in sync with `CEF_HELPER_APP_SUFFIXES`, otherwise CEF
+   sub-processes cannot start.
+5. The sandbox is enabled by default (`CEF_USE_SANDBOX`); to disable it, pass
+   `-DUSE_SANDBOX=OFF` at configure time and adjust the Helpers and
+   entitlements accordingly.
+6. SDL3 is a dynamic library on macOS (`cmake/dui_deps_run.cmake` uses
+   `SDL_SHARED=ON`). `dui_cef_macos.cmake` copies it into
+   `<app>/Contents/Frameworks/` after the build, sets the main executable's
+   rpath to `@executable_path/../Frameworks`, and sets each Helper's rpath to
+   `@executable_path/../../..` (a Helper executable lives in
+   `Contents/Frameworks/<Helper>.app/Contents/MacOS`, three levels below the
+   outer `Frameworks`). Do not place the dylib in `Contents/MacOS/` by hand:
+   that breaks the bundle convention and requires extra packaging and signing
+   work.
+
+#### 4. Resource directory
+
+For CEF apps the resource root comes from
+`GlobalManager::GetResourceRootPath(true)` (with `false` it falls back to
+`resources/` next to the executable): `<app>/Contents/Resources/dui/resources/`
+is the root, with themes under `themes/default/<DUI_THEME_DIR_NAME>` and
+languages/fonts under `lang/` and `fonts/`. `dui_cef_macos.cmake` already
+copies it this way:
+
+```
+MyApp.app/Contents/Resources/dui/resources/
+  themes/default/public/
+  themes/default/<theme dir name>/
+  themes/default/global.xml
+  themes/color_light/global.xml
+  themes/color_dark/global.xml
+  lang/
+  fonts/
+```
+
+Ordinary examples built as `.app` use the same standard layout (see
+[build/docs/macos-app-bundle.en.md](../build/docs/macos-app-bundle.en.md)). Non-bundle macOS
+programs (or `false`) use `resources/` next to the executable.
+
+#### 5. Final layout (all required)
+
+```
+MyApp.app/Contents/
+  MacOS/MyApp
+  Frameworks/Chromium Embedded Framework.framework/   # libcef + Resources (icudtl.dat, *.pak)
+  Frameworks/libSDL3*.dylib                           # SDL3 dylib (libSDL3 -> libSDL3.<abi>)
+  Frameworks/MyApp Helper.app/
+  Frameworks/MyApp Helper (GPU).app/
+  Frameworks/MyApp Helper (Renderer).app/
+  Frameworks/MyApp Helper (Plugin).app/
+  Resources/dui/resources/                         # theme, language and font resources
+```
+
+Do not split the framework or move it into `Contents/MacOS/` at runtime; the
+`@rpath` and framework location are guaranteed by `COPY_MAC_FRAMEWORK`, and any
+manual move requires re-signing.
+
+#### 6. Signing, notarization and verification
+
+1. Sign from the inside out with the hardened runtime: Helpers → framework
+   (including nested binaries) → main app. Add
+   `com.apple.security.cs.allow-jit`,
+   `com.apple.security.cs.disable-library-validation` and similar entitlements
+   when JIT or third-party frameworks are involved (see "Signing and
+   notarization / macOS").
+2. Gatekeeper refuses to launch an unsigned or incompletely signed `.app`; for
+   local testing use `codesign --deep --force --sign - MyApp.app`.
+3. Pre-release checks:
+
+   ```
+   codesign --verify --deep --strict --verbose=2 MyApp.app
+   codesign -dv --verbose=4 MyApp.app          # signature, entitlements, runtime
+   spctl -a -vv MyApp.app                      # Gatekeeper (after notarization)
+   otool -L "MyApp.app/Contents/MacOS/MyApp"   # no absolute-path leftovers
+   otool -L "MyApp.app/Contents/MacOS/MyApp" | grep SDL3   # expect @rpath/libSDL3*.dylib
+   otool -l "MyApp.app/Contents/MacOS/MyApp" | grep -A2 LC_RPATH
+                                               # expect @executable_path/../Frameworks
+   otool -D "MyApp.app/Contents/Frameworks/libSDL3.0.dylib"
+                                               # expect @rpath/libSDL3.0.dylib (not absolute)
+   DYLD_PRINT_LIBRARIES=1 "MyApp.app/Contents/MacOS/MyApp"
+                                               # loaded path should be Contents/Frameworks
+   ```
+
+   Like the CEF framework, the `libSDL3*.dylib` copied into the bundle is a
+   nested binary: when distributing, sign each dylib
+   (`codesign --force --sign <identity> .../libSDL3*.dylib`) and then sign the
+   Helpers, the framework and the main app from the inside out.
+
+#### 7. Troubleshooting
+
+| Symptom | Cause | Fix |
+| :--- | :--- | :--- |
+| Exits immediately, no window | Missing Helpers or names not matching the app | Check `Contents/Frameworks/* Helper*.app`; `CFBundleExecutable` must be `"<App> Helper"` |
+| Blank page / page never loads | Framework missing or moved | Use `COPY_MAC_FRAMEWORK`; keep it in `Contents/Frameworks/` |
+| `Library not loaded: @rpath/libSDL3*.dylib` | SDL3 dylib missing from `Contents/Frameworks`, or rpath still points at the build machine | Rebuild (the script copies it and sets the rpath); check with `otool -L`/`otool -l`, and re-sign if needed |
+| `libcef.dylib` fails to load | Main process links libcef directly, or bundle ids mismatch | Use `CefScopedLibraryLoader::LoadInMain()`; share a bundle-id prefix between framework and Helpers |
+| Empty window or crash in `CefInitialize` | Sandbox not initialized / incomplete helper args | Keep the sandbox init from `process_helper_mac.cc`, or switch consistently to `USE_SANDBOX=OFF` |
+| Theme or fonts not found | Resources not under `Contents/Resources/dui/resources/` | Check `DUI_THEME_DIR_NAME` and the copy destination |
+| "Cannot be opened because the developer cannot be verified" | Unsigned / not notarized | Sign and notarize per section 6, or ad-hoc sign for local tests |
+| Crash on Apple Silicon | CEF distribution does not match the target architecture | Use an arm64 distribution (or an x64 one with Rosetta throughout) |
+
+## WebView2 runtime
+
+WebView2 is Windows-only. MSVC packages ship `bin/WebView2Loader.dll` plus
+`lib/WebView2LoaderStatic.lib` and `lib/WebView2Loader.dll.lib`; MinGW packages
+ship only the dynamic loader import library `lib/WebView2Loader.dll.lib` and
+`bin/WebView2Loader.dll` (`WebView2LoaderStatic.lib` is an MSVC static library
+that MinGW cannot link). The **loader is not the browser engine**: WebView2
+depends on the Microsoft Edge WebView2 Evergreen Runtime installed on the system
+(Windows 10/11 machines with Microsoft Edge usually already have it).
+
+- With the static loader (default, MSVC only) `WebView2Loader.dll` is not
+  required, but the system runtime still is;
+- With the dynamic loader (`DUI_USE_WEBVIEW2_LOADER_DLL`) you must also copy
+  `bin/WebView2Loader.dll` next to the executable — the framework looks only
+  there;
+- For offline or pinned deployments use the WebView2 Fixed Version Runtime and
+  point `WebView2Manager::Initialize(..., browserExecutableFolder)` at its
+  directory.
+
+Troubleshooting:
+
+- Blank control or failed initialization with `0x80070002`: the Evergreen
+  Runtime is not installed; install it from
+  <https://developer.microsoft.com/microsoft-edge/webview2/>;
+- "WebView2Loader.dll not found": the dynamic loader is used but
+  `bin/WebView2Loader.dll` was not copied next to the executable;
+- Failure with `0x8007000B`: the loader does not match the process architecture;
+  use a package built for the same architecture.
+
+The runtime section of `MANIFEST.txt` states the same dependency.
+
+## Versioning
+
+The single source of truth for the version is the four numeric macros in
+`dui/dui_version.h`: `DUI_VER_MAJOR`, `DUI_VER_MINOR`,
+`DUI_VER_PATCH` and `DUI_VER_BUILD`, for example `1.0.2026.1210`.
+
+`pack.py` parses that header line by line and uses the result for the package
+name, the in-package `VERSION` and `MANIFEST.txt`. It matches only those four
+macros, ignores comments, `#undef` and unrelated macros, and validates each
+segment in the range `0..65535`. A missing or duplicated macro, or an
+out-of-range value, makes the script exit with an error instead of producing a
+half-finished package.
+
+`DUI_VER_BUILD` uses `MMDD` semantics but **must not have a leading zero**:
+`0105` is octal in C/RC, and `0108` / `0109` are invalid octal literals. Write
+January 5 as `105`, which displays as `1.0.2026.105` consistently everywhere.
+
+`msvc/dllRes/version.h` is only a Windows resource-compile adapter: it includes
+that header and adds string/product metadata, and no longer stores version
+numbers. CMake builds do not compile the RC script, so they are unaffected.
+
+Git tags are recommended in `v<version>` form so they line up with package
+names. The existing tags in this repository (such as `2026-06-08(main)`) use a
+legacy date-based format that contains parentheses and therefore cannot be
+used directly as a package name or CPack version.
+
+## Release process
+
+The complete manual steps are in [Release-Checklist.md](misc/Release-Checklist.md) (Chinese;
+not shipped in release packages). The automation lives in `build/release.py`:
+it only calls `pack.py` and verifies the output, and **never runs commit, tag or
+push**.
+
+1. Make sure the target configuration has been built; update
+   `dui/dui_version.h` and both changelogs (`CHANGELOG.md` /
+   `CHANGELOG.en.md`), then commit so the working tree is clean.
+2. Pre-flight check:
+
+   ```
+   python3 build/release.py check
+   ```
+
+3. Package (use `--dry-run` first to review the command and package name):
+
+   ```
+   python3 build/release.py package --config Release --arch x64 --dry-run
+   python3 build/release.py package --config Release --arch x64
+   ```
+
+   Artifacts go to `dist/<version>/`; add `--with-sdl`, `--with-cef`,
+   `--with-examples` as needed. The package name follows the **actual artifacts**:
+   in DLL mode `release.py` appends `-dll` just like the packaging script, and
+   once packaging finishes it immediately checks the archives created by this run
+   (layout, SHA256, documentation links inside the package), exiting non-zero on
+   failure.
+4. Verify every archive and generate release notes:
+
+   ```
+   python3 build/release.py finalize
+   ```
+
+   This verifies SHA256, required files and documentation links, then writes
+   `SHA256SUMS.txt`, `RELEASE-NOTES.md` and `RELEASE-NOTES.en.md`.
+5. Commit and tag manually:
+
+   ```
+   git commit -m "release: <version>"
+   git tag -a v<version> -m "release <version>"
+   git push origin --tags
+   ```
+
+6. Upload the artifacts under `dist/<version>/`; list older artifacts with
+   `release.py clean --list` and delete them only with an explicit
+   `--version <old-version> --yes` (the current version is refused).
+
+You can still run `python3 build/pack.py` directly, but it performs neither the
+release pre-flight checks nor artifact verification.
+
+## Signing and notarization
+
+Currently **not automated**. The following describes the manual procedure.
+
+### Windows
+
+Only executables and DLLs can be signed; static libraries (`.lib`) do not need
+it. This project produces a pure static library (`add_library` in
+`dui/CMakeLists.txt` is not specified as `SHARED`, and
+`msvc/dllRes/dllmain.cpp` only participates in `.vcxproj` builds), so the SDK
+package itself needs no signing.
+
+If you publish a package that includes example programs, signing the
+executables with Authenticode is recommended:
+
+```
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 ^
+    /f <certificate>.pfx /p <password> dist\extracted\bin\*.exe
+```
+
+### macOS
+
+Sign and notarize the `.app` and `.dylib`:
+
+```
+codesign --force --deep --sign "Developer ID Application: <team>" <artifact>
+xcrun notarytool submit <artifact>.zip --keychain-profile <profile> --wait
+xcrun stapler staple <artifact>.zip
+```
+
+### Linux / FreeBSD
+
+Signing is usually unnecessary. If GPG signing is wanted:
+
+```
+gpg --detach-sign --armor dist/<version>/nim_dui-<version>-<system>-<arch>[-feature].tar.gz
+```
+
+Verify after publishing with `gpg --verify`.
+
+## Platform differences
+
+| Platform | Default format | Status |
+| :--- | :--- | :--- |
+| Windows | `zip` | Verified |
+| Linux | `tgz` | Verified (x64 Debug/Release; default SDK, `--with-cef`, `--with-examples`; including example startup) |
+| macOS | `tgz` | Verified (x64 Debug/Release; default SDK, `--with-cef`, `--with-examples`; including example startup) |
+| FreeBSD | `tgz` | Verified (x64 Debug/Release; default SDK, `--with-examples`; including example startup; no CEF) |
+
+The script itself is cross-platform (standard library only, no external
+dependencies) and a single implementation serves all four platforms.
+Windows `.lib` and Unix `.a` files are both collected by the directory
+whitelist; the Unix `lib` prefix is normalized automatically (e.g.
+`libdui-zlib.a` → `dui-zlib`). The Windows (all toolchain combinations)
+artifacts and the Linux, macOS and FreeBSD (x64, Debug/Release) artifacts have
+all been verified, including post-unpack example startup runs. CEF is not
+supported on FreeBSD and `--with-cef` fails fast (expected).
+
+## Related documentation
+
+* [Build reference](../build/docs/build-reference.en.md)
+* [Quick Start](Getting-Started.en.md)
+* [Example Programs](Examples.en.md)
+* [CEF Control](CEF.en.md)
+* [SDK Guide: Installation, Upgrade, Migration and FAQ](Deployment.en.md)
