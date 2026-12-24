@@ -36,12 +36,13 @@ public:
                   const WindowCreateParam& createParam,
                   const WindowCreateAttributes& createAttributes);
 
-    /** Show the modal window
-    * @param [in] pParentWindow The parent window
-    * @param [in] createParam The parameters required to create the window
-    * @param [in] bCloseByEsc Whether to close the window when the ESC key is pressed
-    * @param [in] bCloseByEnter Whether to close the window when the Enter key is pressed
-    * @return The return value when the window exits; returns -1 if it fails
+    /** 显示模态窗口
+    * @param [in] pParentWindow 父窗口
+    * @param [in] createParam 创建窗口所需的参数
+    * @param [in] createAttributes XML文件中Window的相关属性
+    * @param [in] bCloseByEsc 按ESC键的时候，是否关闭窗口
+    * @param [in] bCloseByEnter 按Enter键的时候，是否关闭窗口
+    * @return 窗口退出时的返回值, 如果失败则返回-1
     */
     int32_t DoModal(NativeWindow_Windows* pParentWindow,
                     const WindowCreateParam& createParam,
@@ -141,13 +142,16 @@ public:
     int32_t GetCloseParam() const;
 
 public:
-    /** Set whether it is a layered window
-    * @param [in] bIsLayeredWindow true means set as a layered window, otherwise set as a non-layered window
-    * @param [in] bRedraw Whether to repaint the window (after the attribute changes, if not repainted, the UI may display abnormally)
+    /** 设置是否为层窗口（WS_EX_LAYERED）
+    *   窗口创建前调用时，该设置会写入窗口创建参数，并在创建窗口时优先于XML配置；
+    *   窗口创建后调用时，只有在系统窗口样式设置成功后才会更新内部状态。
+    * @param [in] bIsLayeredWindow true表示设置为层窗口，否则设置为非层窗口
+    * @param [in] bRedraw 是否重绘窗口（属性更改后，如果不重绘，则界面可能显示异常）
     */
     bool SetLayeredWindow(bool bIsLayeredWindow, bool bRedraw);
 
-    /** Whether it is a layered window
+    /** 是否为层窗口
+    * @note 窗口创建后，该值与窗口实际扩展样式中的 WS_EX_LAYERED 保持一致
     */
     bool IsLayeredWindow() const;
 
@@ -157,25 +161,27 @@ public:
     */
     void SetLayeredWindowAlpha(int32_t nAlpha);
 
-    /** Get the window transparency (only valid when IsLayeredWindow() is true)
-    * @param [in] nAlpha The transparency value [0, 255]; when nAlpha is 0, the window is fully transparent. When nAlpha is 255, the window is opaque.
+    /** 获取窗口透明度(仅当IsLayeredWindow()为true的时候有效)
+    * @return 返回透明度数值[0, 255]，0表示完全透明，255表示不透明
     */
     uint8_t GetLayeredWindowAlpha() const;
 
-    /** Set the window opacity (only valid when IsLayeredWindow() is true; if the current window is not a layered window, it will be automatically set as a layered window internally)
-    * @param [in] nAlpha The transparency value [0, 255]; when nAlpha is 0, the window is fully transparent. When nAlpha is 255, the window is opaque.
-    *             This parameter is used as a parameter (bAlpha) in the SetLayeredWindowAttributes function.
+    /** 设置窗口不透明度(仅当IsLayeredWindow()为true的时候有效；该函数不会自动设置分层窗口属性，设置分层窗口的工作由调用方负责)
+    * @param [in] nAlpha 透明度数值[0, 255]，当 nAlpha 为 0 时，窗口是完全透明的。 当 nAlpha 为 255 时，窗口是不透明的。
+    *             该参数在SetLayeredWindowAttributes函数中作为参数使用(bAlpha)。
     */
     void SetLayeredWindowOpacity(int32_t nAlpha);
 
-    /** Get the window opacity (only valid when IsLayeredWindow() is true)
-    * @param [in] nAlpha The transparency value [0, 255]; when nAlpha is 0, the window is fully transparent. When nAlpha is 255, the window is opaque.
+    /** 获取窗口不透明度(仅当IsLayeredWindow()为true的时候有效)
+    * @return 返回不透明度数值[0, 255]，0表示完全透明，255表示不透明
     */
     uint8_t GetLayeredWindowOpacity() const;
 
-    /** Set whether to use the system title bar
-    */
-    void SetUseSystemCaption(bool bUseSystemCaption);
+    /** 设置是否使用系统标题栏（设置结果是否成功，需要通过IsUseSystemCaption查询，某些情况下不支持系统标题栏，会设置不成功）
+     * @param [in] bUseSystemCaption true表示使用系统标题栏，false表示不使用系统标题栏
+     * @param [in] bTrigerChangedCallback true表示触发回调函数，false表示不触发回调函数
+     */
+    void SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerChangedCallback);
 
     /** Get whether the system title bar is used
     */
@@ -237,15 +243,24 @@ public:
     */
     bool IsWindowFocused() const;
 
-    /** Check and ensure the current window is the focus window
+    /** 当前窗口是否为激活状态（前台活动窗口）
+    * @note 该接口仅查询当前线程的活动窗口，供诊断/兜底使用
+    */
+    bool IsWindowActive() const;
+
+    /** 检查并确保当前窗口为焦点窗口
     */
     void CheckSetWindowFocus();
 
-    /** Post a message to the message queue
-    * @param [in] uMsg The message type
-    * @param [in] wParam The additional parameter of the message
-    * @param [in] lParam The additional parameter of the message
-    * @return Returns the result of the window processing the message
+    /** 窗口是否为"不抢焦点"窗口（创建时带 WS_EX_NOACTIVATE 属性）
+    */
+    bool IsWindowNoActivate() const;
+
+    /** 投递一个消息到消息队列
+    * @param [in] uMsg 消息类型
+    * @param [in] wParam 消息附加参数
+    * @param [in] lParam 消息附加参数
+    * @return 返回窗口对消息的处理结果
     */
     LRESULT PostMsg(UINT uMsg, WPARAM wParam = 0, LPARAM lParam = 0L);
 
@@ -267,7 +282,28 @@ public:
     */
     bool IsWindowMaximized() const;
 
-    /** Whether the window is in the minimized state
+    /** 窗口是否支持最大化
+    *  判定依据：窗口含 WS_MAXIMIZEBOX 风格(且不是子窗口)；
+    *  固定尺寸的窗口(不可调整大小)没有 WS_MAXIMIZEBOX，系统标题栏的最大化按钮也是灰的。
+    *  说明：该判定是静态的(无副作用)；已处于全屏状态的窗口不参与本判定
+    *        (进入全屏时窗口风格中保留了 WS_MAXIMIZEBOX)。
+    *        全屏能力与最大化不同，参见 IsWindowFullscreenSupported()。
+    *  注意：Windows 后端不对 ShowWindow(kSW_SHOW_MAXIMIZED/kSW_RESTORE) 做能力拦截：
+    *        SW_MAXIMIZE 不依赖 WS_MAXIMIZEBOX，且最大化后的状态与实际状态一致，
+    *        因此本接口主要用于查询能力与上层(按钮状态)决策，与 SDL 后端的行为不同；
+    *        另外 dui 会按"是否存在最大化按钮"补充 WS_MAXIMIZEBOX，
+    *        因此带最大化按钮的窗口通常返回 true。
+    */
+    bool IsWindowMaximizable() const;
+
+    /** 窗口是否支持全屏
+    *  判定依据：非嵌入的子窗口即可全屏(全屏是改变窗口风格与位置，不依赖 WS_MAXIMIZEBOX，
+    *  固定尺寸的窗口、弹出式窗口都可以正常全屏)。
+    *  说明：该判定是静态的(无副作用)；已处于全屏状态的窗口直接返回true。
+    */
+    bool IsWindowFullscreenSupported() const;
+
+    /** 窗口是否为最小化状态
     */
     bool IsWindowMinimized() const;
 
@@ -298,14 +334,14 @@ public:
     bool IsWindowVisible() const;
 
 public:
-    /** Set the window position (a wrapper of the ::SetWindowPos API, without DPI scaling internally)
-    * @param [in] pInsertAfterWindow Corresponds to the hWndInsertAfter option of SetWindowPos
-    * @param [in] insertAfterFlag Corresponds to the hWndInsertAfter option of SetWindowPos; only valid when pWindow is nullptr
-    * @param [in] X The X coordinate of the window
-    * @param [in] Y The Y coordinate of the window
-    * @param [in] cx The width of the window
-    * @param [in] cy The height of the window
-    * @param [in] uFlags Refer to the enum WindowPosFlags options
+    /** 设置窗口位置（对 ::SetWindowPos API 的一层封装，内部无DPI缩放）
+    * @param [in] pInsertAfterWindow 插入位置的参照窗口，对应 SetWindowPos 的 hWndInsertAfter 选项
+    * @param [in] insertAfterFlag 参照窗口为空时使用的插入位置标志, 参考 InsertAfterFlag 枚举
+    * @param [in] X 窗口的X坐标
+    * @param [in] Y 窗口的Y坐标
+    * @param [in] cx 窗口的宽度
+    * @param [in] cy 窗口的高度
+    * @param [in] uFlags 参考 enum WindowPosFlags 选项
     */
     bool SetWindowPos(const NativeWindow_Windows* pInsertAfterWindow,
                       InsertAfterFlag insertAfterFlag,
@@ -340,27 +376,26 @@ public:
     */
     std::string GetText() const;
 
-    /** Set the minimum size of the window (width and height; the size is not adjusted by DPI internally, DPI adaptation needs to be done by the caller)
-    * @param [in] szMaxWindow The maximum width and minimum height of the window; if the value is 0, it means no restriction
+    /** 设置窗口大小的最大值（宽度和高度，内部不按DPI调整大小，DPI自适应需要调用方来做）
+    * @param [in] szMaxWindow 窗口的最大宽度和最大高度，如果值为0，表示不做限制
     */
     void SetWindowMaximumSize(const UiSize& szMaxWindow);
 
-    /** Get the minimum size of the window (width and height)
+    /** 获取窗口大小的最大值（宽度和高度）
     */
     const UiSize& GetWindowMaximumSize() const;
 
-    /** Set the maximum size of the window (width and height; the size is not adjusted by DPI internally, DPI adaptation needs to be done by the caller)
-    * @param [in] szMinWindow The minimum width and minimum height of the window; if the value is 0, it means no restriction
+    /** 设置窗口大小的最小值（宽度和高度，内部不按DPI调整大小，DPI自适应需要调用方来做）
+    * @param [in] szMinWindow 窗口的最小宽度和最小高度，如果值为0，表示不做限制
     */
     void SetWindowMinimumSize(const UiSize& szMinWindow);
 
-    /** Get the maximum size of the window (width and height)
+    /** 获取窗口大小的最小值（宽度和高度）
     */
     const UiSize& GetWindowMinimumSize() const;
 
 public:
-    /** Set the window handle that captures the mouse to the current drawing window
-    * @param [in]
+    /** 设置当要捕获的鼠标窗口句柄为当前绘制窗口
     */
     void SetCapture();
 
@@ -547,7 +582,7 @@ public:
     */
     void SetEnableDragDrop(bool bEnable);
 
-    /** Unregisters a drag-and-drop interface
+    /** 判断是否允许拖放操作
     */
     bool IsEnableDragDrop() const;
 
@@ -559,6 +594,35 @@ public:
     /** Whether the window needs to be centered when creating the window
     */
     bool NeedCenterWindowAfterCreated() const;
+
+public:
+    /** 系统是否支持系统级别的窗口阴影（仅判断系统能力：DWM合成是否已开启）
+    * @note 该函数不判断具体窗口是否能够显示系统阴影，窗口级判断请使用 IsSystemShadowSupported()
+    */
+    static bool IsSystemShadowSupportedBySystem();
+
+    /** 当前窗口是否支持系统级别的窗口阴影
+    *   判断条件：系统支持（DWM合成已开启）、不是子窗口，
+    *             且窗口样式包含 WS_THICKFRAME 或完整的 WS_CAPTION（DWM 只为含有非客户区边框的窗口绘制阴影）。
+    *   窗口尚未创建时，按系统能力判断（创建后由窗口属性应用流程按实际样式重新推导）。
+    */
+    bool IsSystemShadowSupported() const;
+
+    /** 当前是否正在使用系统级别的窗口阴影（支持，并且已经开启）
+    */
+    bool IsSystemShadowEnabled() const;
+
+    /** 设置系统级别的窗口阴影
+    */
+    bool SetSystemShadowType(NativeWindowShadowType nativeShadowType);
+
+    /** 获取系统级别的窗口阴影
+    */
+    NativeWindowShadowType GetSystemShadowType() const;
+
+    /** 获取系统阴影的边框线条宽度（视觉边线）
+    */
+    int32_t GetSystemShadowFrameBorderSize() const;
 
 private:
     /** The window procedure
@@ -605,7 +669,8 @@ private:
     */
     LRESULT ProcessInternalMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
 
-    //Some NC message handlers, to implement basic functionality
+    //部分NC消息处理函数，以实现基本功能
+    LRESULT OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnNcActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnNcCalcSizeMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnNcHitTestMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
@@ -656,23 +721,44 @@ private:
     */
     HWND GetWindowOwner() const;
 
-    /** Gets the monitor rectangle and work area rectangle of the monitor containing the specified window
-    * @param [out] rcMonitor The monitor rectangle
-    * @param [out] rcWork The work area rectangle of the monitor
+    /** 判断指定窗口是否为本窗口所拥有的窗口（沿Owner链向上查找）
+    *   菜单、下拉框、浮层、Toast等弹出窗口以父窗口为Owner，
+    *   它们成为前台窗口时，父窗口只是把前台让给了自己的子窗口，不属于真正的失活
+    * @param [in] hWnd 待判断的窗口句柄
+    * @return true表示hWnd的Owner链中包含本窗口
+    */
+    bool IsOwnedWindow(HWND hWnd) const;
+
+    /** 窗口真正失活时，把失活状态同步给Owner链上的dui窗口
+    *   弹出窗口(菜单、下拉框、浮层、Toast等)可能是系统当前激活的窗口，
+    *   主窗口此前因"把前台让给子窗口"而保持激活；若此时不传播，
+    *   切换到其它应用后主窗口会残留激活外观
+    */
+    void NotifyOwnerChainDeactivated();
+
+    /** 获取指定窗口所在显示器的显示器矩形和工作区矩形
+    * @param [in] hWnd 窗口句柄
+    * @param [out] rcMonitor 显示器的矩形区域
+    * @param [out] rcWork 显示器的工作区矩形
     */
     bool GetMonitorRect(HWND hWnd, UiRect& rcMonitor, UiRect& rcWork) const;
 
-    /** Gets the window rect of the current window
-    * @param [out] rcWindow Returns the screen coordinates of the window top-left and bottom-right corners
+    /** 获取指定窗口的窗口区矩形
+    * @param [in] hWnd 窗口句柄
+    * @param [out] rcWindow 返回窗口左上角和右下角的屏幕坐标
     */
     void GetWindowRect(HWND hWnd, UiRect& rcWindow) const;
 
-    /** Gets the key modifier flags of a message
-    * @param [out] modifierKey Returns the modifier flags, see the ModifierKey type definition
+    /** 获取一个消息的按键标志位
+    * @param [in] message 消息类型
+    * @param [in] wParam 消息的wParam参数
+    * @param [in] lParam 消息的lParam参数
+    * @param [out] modifierKey 返回标志位，参见类型定义：ModifierKey
+    * @return 返回true表示成功获取按键标志位，否则返回false
     */
     bool GetModifiers(UINT message, WPARAM wParam, LPARAM lParam, uint32_t& modifierKey) const;
 
-    /** Set whether it is a layered window
+    /** 设置是否为层窗口（仅修改窗口样式，不更新m_bIsLayeredWindow）
     */
     bool SetLayeredWindowStyle(bool bIsLayeredWindow, bool& bChanged);
 
@@ -764,18 +850,18 @@ private:
     */
     bool m_bCloseByEnter;
 
-    //Whether it is a layered window
+    /** 是否为层窗口（WS_EX_LAYERED）
+    *   不变量：窗口创建后，该值必须与窗口实际扩展样式中的 WS_EX_LAYERED 保持一致
+    */
     bool m_bIsLayeredWindow;
 
-    //Whether the window is temporarily hidden from DWM until its first frame
-    //has been painted
-    bool m_bDwmStartupCloaked;
+    /** 创建窗口前，用户是否显式调用过SetLayeredWindow
+    *   用于确定创建窗口时的优先级：
+    *   创建前API设置 > 窗口XML配置 > 窗口创建参数（m_createParam.m_dwExStyle）
+    */
+    bool m_bLayeredWindowSetBeforeCreate;
 
-    //Current OS-provided shadow state (Windows DWM); kShadowSystemDisabled when
-    //the window uses a self-drawn shadow instead
-    NativeWindowShadowType m_systemShadowType;
-
-    //Window opacity; this value is used as a parameter (BLENDFUNCTION.SourceConstantAlpha) in UpdateLayeredWindow
+    //窗口透明度，该值在UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)
     uint8_t m_nLayeredWindowAlpha;
 
     //Window opacity; this value is used as a parameter (bAlpha) in SetLayeredWindowAttributes
@@ -866,6 +952,11 @@ private:
     /** Whether it is a child window (has the WS_CHILD style)
     */
     bool m_bChildWindow;
+
+    /** 自上次绘制以来，界面内容是否发生了变化
+    *   （用于区分"内容失效需要重绘"与"仅窗口暴露需要重新提交缓冲"）
+    */
+    bool m_bContentDirty;
 
     /** 自上次绘制以来，界面内容是否发生了变化
     *   （用于区分"内容失效需要重绘"与"仅窗口暴露需要重新提交缓冲"）
