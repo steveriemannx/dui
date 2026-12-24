@@ -39,7 +39,7 @@ public:
 
     /** Set the Alpha value of the mouse frame selection fill color
     */
-    void SetframeSelectionAlpha(uint8_t frameSelectionAlpha);
+    void SetFrameSelectionAlpha(uint8_t frameSelectionAlpha);
 
     /** Get the Alpha value of the mouse frame selection fill color
     */
@@ -86,6 +86,9 @@ public:
     /** Draw the border and fill color of the mouse frame selection
     */
     void PaintFrameSelection(IRender* pRender);
+
+    /** Current scroll offset of the owner ListBox (64-bit, virtual scroll safe). */
+    UiSize64 GetListBoxScrollPos() const;
 
 private:
 

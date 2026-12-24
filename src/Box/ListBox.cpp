@@ -6,7 +6,7 @@
 namespace ui 
 {
 
-//When multi-selecting, whether to show the selection background color: 0 - default rule; 1 - show the background color; 2 - do not show the background color
+//多选的时候，是否显示选择背景色: 0 - 默认规则; 1 - 显示背景色; 2: 不显示背景色
 enum ePaintSelectedColors
 {
     PAINT_SELECTED_COLORS_DEFAULT = 0,
@@ -15,8 +15,10 @@ enum ePaintSelectedColors
 };
 
 ListBox::ListBox(Window* pWindow, Layout* pLayout) :
-    ScrollBox(pWindow, (pLayout != nullptr) ? pLayout : new VLayout),
+    ScrollBox(pWindow, pLayout),
     m_iCurSel(Box::InvalidIndex),
+    // m_nLastNoShiftItem：没按Shift键时的最后一次选中项的索引（用于Shift多选范围的起点），
+    // 默认为0，使用时通过 nLastNoShiftItem >= nItemCount 兜底修正
     m_nLastNoShiftItem(0),
     m_pCompareFunc(nullptr),
     m_pCompareContext(nullptr),
@@ -47,13 +49,14 @@ ListBox::~ListBox()
 
 std::string ListBox::GetType() const { return "ListBox"; }
 
-void ListBox::SetAttribute(const std::string& strName, const std::string& strValue)
+void ListBox::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "multi_select") {
-        SetMultiSelect(strValue == "true");
+        SetMultiSelect(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "paint_selected_colors") {
-        if (strValue == "true") {
+        if (StringUtil::IsValueTrue(strValue)) {
             m_uPaintSelectedColors = PAINT_SELECTED_COLORS_YES;
         }
         else {
@@ -61,19 +64,19 @@ void ListBox::SetAttribute(const std::string& strName, const std::string& strVal
         }
     }
     else if ((strName == "scroll_select") || (strName == "scrollselect")) {
-        SetScrollSelect(strValue == "true");
+        SetScrollSelect(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "select_next_when_active_removed") {
-        SetSelectNextWhenActiveRemoved(strValue == "true");
+        SetSelectNextWhenActiveRemoved(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "frame_selection") {
-        SetEnableFrameSelection(strValue == "true");
+        SetEnableFrameSelection(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "frame_selection_color") {
         SetFrameSelectionColor(strValue);
     }
     else if (strName == "frame_selection_alpha") {
-        SetframeSelectionAlpha((uint8_t)StringUtil::StringToInt32(strValue));
+        SetFrameSelectionAlpha((uint8_t)StringUtil::StringToInt32(strValue));
     }
     else if (strName == "frame_selection_border_size") {
         SetFrameSelectionBorderSize(StringUtil::StringToInt32(strValue));
@@ -82,10 +85,10 @@ void ListBox::SetAttribute(const std::string& strName, const std::string& strVal
         SetFrameSelectionBorderColor(strValue);
     }
     else if (strName == "select_none_when_click_blank") {
-        SetSelectNoneWhenClickBlank(strValue == "true");
+        SetSelectNoneWhenClickBlank(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "select_like_list_ctrl") {
-        SetSelectLikeListCtrl(strValue == "true");
+        SetSelectLikeListCtrl(StringUtil::IsValueTrue(strValue));
     }
     else {
         ScrollBox::SetAttribute(strName, strValue);
@@ -124,12 +127,12 @@ std::string ListBox::GetFrameSelectionColor() const
     return std::string();
 }
 
-void ListBox::SetframeSelectionAlpha(uint8_t frameSelectionAlpha)
+void ListBox::SetFrameSelectionAlpha(uint8_t frameSelectionAlpha)
 {
     if (m_pHelper == nullptr) {
         m_pHelper = std::make_unique<ListBoxHelper>(this);
     }
-    m_pHelper->SetframeSelectionAlpha(frameSelectionAlpha);
+    m_pHelper->SetFrameSelectionAlpha(frameSelectionAlpha);
 }
 
 uint8_t ListBox::GetFrameSelectionAlpha() const
@@ -211,7 +214,7 @@ bool ListBox::IsSelectLikeListCtrl() const
 void ListBox::HandleEvent(const EventArgs& msg)
 {
     if (IsDisabledEvents(msg)) {
-        //If it is a mouse or keyboard message and the control is Disabled, forward it to the parent control
+        //如果是鼠标键盘消息，并且控件是Disabled的，转发给上层控件
         Box* pParent = GetParent();
         if (pParent != nullptr) {
             pParent->SendEventMsg(msg);
@@ -224,7 +227,7 @@ void ListBox::HandleEvent(const EventArgs& msg)
     bool bHandled = false;
     if (msg.eventType == kEventKeyDown) {
         if (IsSelectLikeListCtrl()) {
-            //Use the ListCtrl-style shortcut logic first
+            //优先使用ListCtrl风格的快捷逻辑
             bHandled = OnListCtrlKeyDown(msg);
         }        
         if (!bHandled) {
@@ -252,9 +255,9 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
         return bHandled;
     }
 
-    bool bHasSelectItem = GetCurSel() < GetItemCount(); //Whether there is a single-selection item
+    bool bHasSelectItem = GetCurSel() < GetItemCount(); //是否有单选的选择项
     if (!IsMultiSelect() && (GetItemCount() > 0) && !bHasSelectItem) {
-        //No selected item in the current UI; need to check whether a subclass (virtual list implementation) has a selected item
+        //当前界面中无选中项，需要查询子类（虚表实现）中是否有选中项
         size_t nDestItemIndex = Box::InvalidIndex;
         if (OnFindSelectable(GetCurSel(), SelectableMode::kSelect, 1, nDestItemIndex)) {
             bHasSelectItem = true;
@@ -262,7 +265,7 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
         }
     }
     if (IsMultiSelect() || (GetItemCount() == 0) || !bHasSelectItem) {
-        //When there is no data, multi-selection is supported, or there is no selected item, the single-selection shortcut key logic is not supported, but the HOME and END key responses (scrolling) are supported
+        //在无数据、支持多选、无选中项的情况下，不支持单选快捷键逻辑，但支持HOME和END键的响应(滚动)
         if (msg.vkCode == kVK_HOME) {
             if (IsHorizontalScrollBar()) {
                 HomeLeft();
@@ -284,33 +287,33 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
         return bHandled;
     }
 
-    //The case of single selection, with data and a selected item
+    //单选、有数据、有选中项的情况
     bHandled = true;
     switch (msg.vkCode) {
     case kVK_UP:
         if (IsHorizontalScrollBar()) {
-            //Horizontal scroll bar: up 1 item
+            //横向滚动条，向上1条
             SelectItemPrevious(true, true);
         }
         else {
-            //Not a horizontal scroll bar: up 1 row
+            //不是横向滚动条，向上1行
             size_t nColumns = 0;
             size_t nRows = 0;
             GetDisplayItemCount(false, nColumns, nRows);
             if ((m_iCurSel < GetItemCount()) && IsSelectableItem(m_iCurSel) &&
                 (GetItemCountBefore(m_iCurSel) >= nColumns)) {
-                //Can scroll up 1 row
+                //可以向上滚动1行
                 SelectItemCountN(true, true, false, nColumns);
             }
         }        
         break;
     case kVK_DOWN:
         if (IsHorizontalScrollBar()) {
-            //Horizontal scroll bar: down 1 item
+            //横向滚动条，向下1条
             SelectItemNext(true, true);
         }
         else {
-            //Not a horizontal scroll bar: down 1 row
+            //不是横向滚动条，向下1行
             size_t nColumns = 0;
             size_t nRows = 0;
             GetDisplayItemCount(false, nColumns, nRows);
@@ -326,7 +329,7 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
         break;
     case kVK_LEFT:
         if (IsHorizontalScrollBar()) {
-            //Horizontal scroll bar: up 1 column
+            //横向滚动条，向上1列
             size_t nColumns = 0;
             size_t nRows = 0;
             GetDisplayItemCount(true, nColumns, nRows);
@@ -336,13 +339,13 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //Not a horizontal scroll bar: up 1 item
+            //不是横向滚动条，向上1条
             SelectItemPrevious(true, true);
         }
         break;
     case kVK_RIGHT:
         if (IsHorizontalScrollBar()) {
-            //Horizontal scroll bar: down 1 row
+            //横向滚动条，向下1行
             size_t nColumns = 0;
             size_t nRows = 0;
             GetDisplayItemCount(true, nColumns, nRows);
@@ -356,7 +359,7 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //Not a horizontal scroll bar: down 1 item
+            //不是横向滚动条，向下1条
             SelectItemNext(true, true);
         }
         break;
@@ -386,7 +389,7 @@ int32_t ListBox::CalcRows() const
 {
     HLayout* pHLayout = dynamic_cast<HLayout*>(GetLayout());
     if (pHLayout != nullptr) {
-        //This layout is fixed at 1 row
+        //此布局固定1行
         return 1;
     }
     HTileLayout* pHTileLayout = dynamic_cast<HTileLayout*>(GetLayout());
@@ -397,7 +400,7 @@ int32_t ListBox::CalcColumns() const
 {
     VLayout* pVLayout = dynamic_cast<VLayout*>(GetLayout());
     if (pVLayout != nullptr) {
-        //This layout is fixed at 1 column
+        //此布局固定1列
         return 1;
     }
     VTileLayout* pVTileLayout = dynamic_cast<VTileLayout*>(GetLayout());
@@ -406,23 +409,23 @@ int32_t ListBox::CalcColumns() const
 
 bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
 {
-    //This function only implements the shortcut key logic for the non-virtual-list case; the corresponding logic for virtual list mode is implemented in the subclass
+    //该函数只实现非虚表情况下的快捷键逻辑，虚表模式下的相应逻辑在子类中实现
     ASSERT(msg.eventType == kEventKeyDown);
     bool bHandled = false;
     bool bCtrlADown = Keyboard::IsKeyDown(kVK_CONTROL) && (msg.eventType == kEventKeyDown) &&
                       ((msg.vkCode == 'A') || (msg.vkCode == 'a'));
     if (bCtrlADown) {
-        //Ctrl + A select all operation
+        //Ctrl + A 全选操作
         bHandled = true;
         bool bRet = SetSelectAll();
         if (bRet) {
             OnSelectStatusChanged();
-            SendEvent(kEventSelChanged);//bRet returns true to indicate there were changes
+            SendEvent(kEventSelChanged);//bRet返回true表示有变化
         }
         return bHandled;
     }
 
-    //Arrow key operations
+    //方向键操作
     bool bArrowKeyDown = (msg.eventType == kEventKeyDown) &&
                          ((msg.vkCode == kVK_UP) || (msg.vkCode == kVK_DOWN) ||
                           (msg.vkCode == kVK_LEFT) || (msg.vkCode == kVK_RIGHT) ||
@@ -430,7 +433,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
                           (msg.vkCode == kVK_HOME) || (msg.vkCode == kVK_END));
     const size_t nItemCount = GetItemCount();
     if (!bArrowKeyDown || !IsMultiSelect() || (nItemCount == 0)) {
-        //When there is no arrow-key-down message, no data, or no multi-selection support, use the default handling flow
+        //在方向键按下消息、无数据、不支持多选的情况下，走默认处理流程
         return bHandled;
     }
 
@@ -439,18 +442,18 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
     bool bAltDown = Keyboard::IsKeyDown(kVK_MENU);
 
     if (bAltDown || bControlDown) {
-        //If the Ctrl key or Alt key is held down, use the default flow
+        //如果按住Ctrl键 或者 Alt键走默认流程
         return bHandled;
     }
 
-    // The following flow handles arrow key operations
-    // Handle arrow key operations in multi-selection mode; the flow is basically similar to single-selection mode, but GetCurSel() may not be correct in multi-selection mode and needs calibration
+    // 以下流程处理方向键操作
+    // 处理多选情况下的方向键操作，基本与单选流程相似，多选的情况下GetCurSel()值不一定正确，需要校准
    // size_t nCurSel = GetCurSel();
     const bool bForward = (msg.vkCode == kVK_DOWN) || (msg.vkCode == kVK_RIGHT) ||
                           (msg.vkCode == kVK_NEXT) || (msg.vkCode == kVK_END);
     size_t nIndexCurSel = Box::InvalidIndex;
     if (bForward) {
-        //Find the last selectable item in the selected region of the current view as the starting point
+        //查找当前视图内选择区域内的最后一个可选择的项目，作为起始点
         for (int32_t index = (int32_t)nItemCount - 1; index >= 0; --index) {
             Control* pControl = GetItemAt(index);
             if ((pControl == nullptr) || !pControl->IsVisible() || !pControl->IsSelectableType()) {
@@ -464,7 +467,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
     }
     else {
-        //Find the first selectable item in the selected region of the current view as the starting point
+        //查找当前视图内选择区域内的第一个可选择的项目，作为起始点
         for (size_t index = 0; index < nItemCount; ++index) {
             Control* pControl = GetItemAt(index);
             if ((pControl == nullptr) || !pControl->IsVisible() || !pControl->IsSelectableType()) {
@@ -487,24 +490,24 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
     }
     
     if (nIndexCurSel < nItemCount) {
-        //Match the selectable item
+        //匹配可选择项
         nIndexCurSel = FindSelectable(nIndexCurSel, bForward);
     }
     if (nIndexCurSel >= nItemCount) {
-        //No valid data selection item
+        //没有有效的数据选择项
         return bHandled;
     }
 
     const int32_t nRows = CalcRows();
     const int32_t nColumns = CalcColumns();
 
-    size_t nIndexEnsureVisible = Box::InvalidIndex; //The element that needs to be kept visible
+    size_t nIndexEnsureVisible = Box::InvalidIndex; //需要保证可见的元素
     size_t nIndexEnd = Box::InvalidIndex;
-    //Implement the Shift key + arrow key selection logic
+    //实现Shift键 + 方向键的选择逻辑
     switch (msg.vkCode) {
     case kVK_UP:
         if (IsHorizontalLayout()) {
-            //Horizontal layout
+            //横向布局
             if (nIndexCurSel >= 1) {
                 nIndexEnd = nIndexCurSel - 1;
             }
@@ -513,7 +516,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //Vertical layout
+            //纵向布局
             if ((int32_t)nIndexCurSel >= nColumns) {
                 nIndexEnd = nIndexCurSel - nColumns;
             }
@@ -524,7 +527,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         break;
     case kVK_DOWN:
         if (IsHorizontalLayout()) {
-            //Horizontal layout
+            //横向布局
             if ((nIndexCurSel + 1) < nItemCount) {
                 nIndexEnd = nIndexCurSel + 1;
             }
@@ -533,7 +536,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //Vertical layout
+            //纵向布局
             if ((nIndexCurSel + nColumns) < nItemCount) {
                 nIndexEnd = nIndexCurSel + nColumns;
             }
@@ -544,7 +547,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         break;
     case kVK_LEFT:
         if (IsHorizontalLayout()) {
-            //Horizontal layout
+            //横向布局
             if ((int32_t)nIndexCurSel >= nRows) {
                 nIndexEnd = nIndexCurSel - nRows;
             }
@@ -553,9 +556,9 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //Vertical layout
+            //纵向布局
             if (nColumns <= 1) {
-                //When there is only 1 column, handle as scrolling
+                //只有1列的时候，按滚动处理
                 LineLeft();
                 bHandled = true;
             }
@@ -571,7 +574,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         break;
     case kVK_RIGHT:
         if (IsHorizontalLayout()) {
-            //Horizontal layout
+            //横向布局
             if ((nIndexCurSel + nRows) < nItemCount) {
                 nIndexEnd = nIndexCurSel + nRows;
             }
@@ -581,12 +584,12 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
         else {
             if (nColumns <= 1) {
-                //When there is only 1 column, handle as scrolling
+                //只有1列的时候，按滚动处理
                 LineRight();
                 bHandled = true;
             }
             else {
-                //Vertical layout
+                //纵向布局
                 if ((nIndexCurSel + 1) < nItemCount) {
                     nIndexEnd = nIndexCurSel + 1;
                 }
@@ -601,11 +604,11 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         size_t nShowColumns = 0;
         size_t nShowRows = 0;
         if (IsHorizontalLayout()) {
-            //Horizontal layout
+            //横向布局
             GetDisplayItemCount(true, nShowColumns, nShowRows);
         }
         else {
-            //Vertical layout            
+            //纵向布局            
             GetDisplayItemCount(false, nShowColumns, nShowRows);
         }
         size_t nScrollCount = nShowColumns * nShowRows;
@@ -617,7 +620,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nColumn = (int32_t)nShowColumns - 1; nColumn >= 0; --nColumn) {
                     nScrollCount = (size_t)nColumn * nShowRows;
                     if (nIndexCurSel >= nScrollCount) {
-                        //Jump to the first column, at the position of the same row
+                        //跳转到第一列，同行的位置
                         nIndexEnd = nIndexCurSel - nScrollCount;
                         break;
                     }
@@ -627,7 +630,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nRow = (int32_t)nShowRows - 1; nRow >= 0; --nRow) {
                     nScrollCount = nShowColumns * (size_t)nRow;
                     if (nIndexCurSel >= nScrollCount) {
-                        //Jump to the first row, at the position of the same column
+                        //跳转到第一行，同列的位置
                         nIndexEnd = nIndexCurSel - nScrollCount;
                         break;
                     }
@@ -641,11 +644,11 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         size_t nShowColumns = 0;
         size_t nShowRows = 0;
         if (IsHorizontalLayout()) {
-            //Horizontal layout
+            //横向布局
             GetDisplayItemCount(true, nShowColumns, nShowRows);
         }
         else {
-            //Vertical layout            
+            //纵向布局            
             GetDisplayItemCount(false, nShowColumns, nShowRows);
         }
         size_t nScrollCount = nShowColumns * nShowRows;
@@ -657,7 +660,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nColumn = (int32_t)nShowColumns - 1; nColumn >= 0; --nColumn) {
                     nScrollCount = (size_t)nColumn * nShowRows;
                     if ((nIndexCurSel + nScrollCount) < nItemCount) {
-                        //Jump to the last column, at the position of the same row
+                        //跳转到最后一列，同行的位置
                         nIndexEnd = nIndexCurSel + nScrollCount;
                         nIndexEnsureVisible = nItemCount - 1;
                         break;
@@ -668,7 +671,7 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nRow = (int32_t)nShowRows - 1; nRow >= 0; --nRow) {
                     nScrollCount = nShowColumns * (size_t)nRow;
                     if ((nIndexCurSel + nScrollCount) < nItemCount) {
-                        //Jump to the last row, at the position of the same column
+                        //跳转到最后一行，同列的位置
                         nIndexEnd = nIndexCurSel + nScrollCount;
                         nIndexEnsureVisible = nItemCount - 1;
                         break;
@@ -695,17 +698,17 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         return bHandled;
     }
 
-    //Match the selectable item
+    //匹配可选择项
     nIndexEnd = FindSelectable(nIndexEnd, bForward);
     if (nIndexEnd >= nItemCount) {
         return bHandled;
     }
 
     bHandled = true;
-    std::set<size_t> selectedIndexs; //The list of items to be selected
+    std::set<size_t> selectedIndexs; //需要选择的列表
     if (bShiftDown) {
-        //Shift key held down: select all data in the range
-        size_t nLastNoShiftItem = GetLastNoShiftItem();//The starting element index
+        //按住Shift键：选择范围内的所有数据
+        size_t nLastNoShiftItem = GetLastNoShiftItem();//起始的元素索引号
         if (nLastNoShiftItem >= nItemCount) {
             nLastNoShiftItem = 0;
         }
@@ -718,11 +721,11 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
     }
     else {
-        //Shift key not held down: only select the last data item
+        //没有按住Shift键：只选择最后一个数据
         selectedIndexs.insert(nIndexEnd);
     }
 
-    //Select all elements in this range
+    //选择这个范围内的所有元素
     for (size_t nItemIndex = 0; nItemIndex < nItemCount; ++nItemIndex) {
         Control* pControl = GetItemAt(nItemIndex);
         if ((pControl == nullptr) || !pControl->IsVisible() || !pControl->IsEnabled()) {
@@ -733,16 +736,16 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
             continue;
         }
         if (selectedIndexs.find(nItemIndex) != selectedIndexs.end()) {
-            //Selected set
+            //选中集合
             if (!pListItem->IsSelected()) {
-                //If it was previously not selected, update it to selected
+                //如果原来是非选择状态，更新为选择状态
                 pListItem->OptionSelected(true, false);
             }
         }
         else {
-            //Unselect the others
+            //取消其他
             if (pListItem->IsSelected()) {
-                //If it was previously selected, update it to not selected
+                //如果原来是选择状态，更新为非选择状态
                 pListItem->OptionSelected(false, false);
             }
         }
@@ -856,16 +859,16 @@ size_t ListBox::SelectItemEnd(bool bTakeFocus, bool bTriggerEvent)
 
 size_t ListBox::SelectItemPage(bool bTakeFocus, bool bTriggerEvent, bool bForward, int32_t nDeltaValue)
 {
-    //The page-turning logic for the Page Up / Page Down keys
+    //Page Up / Page Down 键的翻页逻辑
     size_t itemIndex = Box::InvalidIndex;
     const size_t itemCount = GetItemCount();
     if (itemCount == 0) {
         return itemIndex;
     }
 
-    bool bIsHorizontal = IsHorizontalScrollBar(); //Whether it is a horizontal scroll bar
+    bool bIsHorizontal = IsHorizontalScrollBar(); //是否为横向滚动条
     if (nDeltaValue == 0) {
-        //Calculate the nDeltaValue value
+        //计算nDeltaValue值
         nDeltaValue = bIsHorizontal ? GetRect().Width() : GetRect().Height();
     }
     if (nDeltaValue == 0) {
@@ -882,13 +885,13 @@ size_t ListBox::SelectItemPage(bool bTakeFocus, bool bTriggerEvent, bool bForwar
         nTotalDisplayCount = 1;
     }
     if (bIsHorizontal) {
-        //Only a horizontal scroll bar exists, handle as horizontal
+        //只有横向滚动条，按横向处理
         nCountPerPage = nTotalDisplayCount * std::abs(nDeltaValue) / GetRect().Width();
         if (nCountPerPage > nRows) {
-            nCountPerPage -= nRows; //Subtract 1 row
+            nCountPerPage -= nRows; //减掉1行
         }
         if ((m_iCurSel < GetItemCount()) && IsSelectableItem(m_iCurSel)) {
-            //If page turning cannot be satisfied, stay on the last column
+            //如果无法满足翻页，那么停留在最后一列
             while (nCountPerPage > nRows) {
                 if (bForward) {
                     if (GetItemCountAfter(m_iCurSel) >= nCountPerPage) {
@@ -905,13 +908,13 @@ size_t ListBox::SelectItemPage(bool bTakeFocus, bool bTriggerEvent, bool bForwar
         }
     }
     else {
-        //Otherwise, handle as vertical scrolling
+        //其他情况，按纵向滚动处理
         nCountPerPage = nTotalDisplayCount * std::abs(nDeltaValue) / GetRect().Height();
         if (nCountPerPage > nColumns) {
-            nCountPerPage -= nColumns; //Subtract 1 column
+            nCountPerPage -= nColumns; //减掉1列
         }
         if ((m_iCurSel < GetItemCount()) && IsSelectableItem(m_iCurSel)) {
-            //If page turning cannot be satisfied, stay on the last row
+            //如果无法满足翻页，那么停留在最后一行
             while (nCountPerPage > nColumns) {
                 if (bForward) {
                     if (GetItemCountAfter(m_iCurSel) >= nCountPerPage) {
@@ -969,17 +972,17 @@ size_t ListBox::SelectItemPage(bool bTakeFocus, bool bTriggerEvent, bool bForwar
 size_t ListBox::SelectItemCountN(bool bTakeFocus, bool bTriggerEvent, bool bForward, size_t nCount)
 {
     if (m_iCurSel >= GetItemCount()) {
-        //No valid selection item currently, cannot operate
+        //当前无有效的选择项，无法操作
         return Box::InvalidIndex;
     }
     if (!IsSelectableItem(m_iCurSel)) {
-        //If the currently selected item is not selectable, cannot operate
+        //如果当前选中项为不可选择项，无法操作
         return Box::InvalidIndex;
     }
     if ((nCount == 0) || (nCount == Box::InvalidIndex)){
         nCount = 1;
     }
-    bool bExceedFirst = false; //Already reached the first item
+    bool bExceedFirst = false; //已经到达第1条
     size_t iIndex = Box::InvalidIndex;
     if (!bForward) {
         //Page Up
@@ -995,7 +998,7 @@ size_t ListBox::SelectItemCountN(bool bTakeFocus, bool bTriggerEvent, bool bForw
         iIndex = m_iCurSel + nCount;
     }
     if (IsSelectableItem(iIndex)) {
-        //The target child item exists, return directly
+        //目标子项存在，直接返回
         size_t itemIndex = iIndex;
         if (itemIndex < GetItemCount()) {
             SelectItem(itemIndex, false, bTriggerEvent);
@@ -1007,7 +1010,7 @@ size_t ListBox::SelectItemCountN(bool bTakeFocus, bool bTriggerEvent, bool bForw
         return itemIndex;
     }
 
-    //Data may need to be preloaded; if preloading occurs, the value of m_iCurSel may change
+    //可能需要预加载数据，如果有预加载行为，m_iCurSel的值可能发生变化
     size_t nDestItemIndex = Box::InvalidIndex;
     SelectableMode mode = bForward ? SelectableMode::kForward : SelectableMode::kBackward;
     if (OnFindSelectable(m_iCurSel, mode, nCount, nDestItemIndex)) {
@@ -1306,7 +1309,7 @@ void ListBox::SendEventMsg(const EventArgs& msg)
     auto msgFlag = GetWeakFlag();
     ScrollBox::SendEventMsg(msg);
     if (!msgFlag.expired() && ((msg.eventType == kEventSelect) || (msg.eventType == kEventUnSelect))) {
-        //Trigger the selection change event
+        //触发选择变化事件
         SendEvent(kEventSelChanged);
     }
 }
@@ -1399,13 +1402,13 @@ bool ListBox::SelectItem(size_t iIndex, bool bTakeFocus, bool bTriggerEvent, uin
 {
     bool bRet = false;
     if (!IsSelectLikeListCtrl()) {
-        //This feature is not enabled
+        //未开启该功能
         if (IsMultiSelect()) {
-            //Multi-selection
+            //多选
             bRet = SelectItemMulti(iIndex, bTakeFocus, bTriggerEvent);
         }
         else {
-            //Single selection
+            //单选
             bRet = SelectItemSingle(iIndex, bTakeFocus, bTriggerEvent);
         }
         if (bRet) {
@@ -1422,45 +1425,45 @@ bool ListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                                  bool bTriggerEvent, uint64_t vkFlag)
 {
     if (!IsVisible()) {
-        //When hidden, avoid taking focus
+        //隐藏状态时，避免获取焦点
         bTakeFocus = false;
     }
     if (IsVisible()) {
         if (!IsSelectableItem(iIndex)) {
-            //The value of iIndex is invalid, or the current child item is not selectable
+            //iIndex的值无效，或者当前子项不可选择
             return false;
         }
     }
     else {
         Control* pControl = GetItemAt(iIndex);
         if ((pControl == nullptr) || !pControl->IsSelectableType() || !pControl->IsEnabled()) {
-            //The value of iIndex is invalid, or the current child item is not selectable
+            //iIndex的值无效，或者当前子项不可选择
             return false;
         }
     }
 
-    //Event triggering must be placed before the function returns, not in the middle of the code
+    //事件触发，需要放在函数返回之前，不能放在代码中间
     bool bSelectStatusChanged = false;
     bool bRet = false;
     if (IsMultiSelect()) {
-        //Multi-selection mode        
+        //多选模式        
         bool bRbuttonDown = vkFlag & kVkRButton;
         bool bShiftDown = vkFlag & kVkShift;
         bool bControlDown = vkFlag & kVkControl;
         if (bShiftDown && bControlDown) {
-            //Shift and Ctrl keys pressed simultaneously, ignore
+            //同时按下Shift和Ctrl键，忽略
             bShiftDown = false;
             bControlDown = false;
         }
         if (bRbuttonDown || (!bShiftDown && !bControlDown)) {
-            //When the right button is pressed: if the current item is not selected, use single-selection logic to keep only one option;
-            //            if it is already selected, keep the original selection and leave the selection state of all items unchanged (to provide the opportunity to operate on the selected items via the right-click menu)
-            //When neither the Control key nor the Shift key is pressed: use single-selection logic to keep only one option            
+            //按右键的时候：如果当前项没选择，按单选逻辑实现，只保留一个选项；
+            //            如果已经选择，则保持原选择，所有项选择状态不变（以提供右键菜单，对所选项操作的机会）
+            //在没有按下Control键也没有按Shift键：按单选逻辑实现，只保留一个选项            
             if (bRbuttonDown && IsItemSelected(iIndex)) {
                 bRet = true;
             }
             else {                             
-                //Unselect the other selection items
+                //取消其他选择项
                 size_t nItemCount = GetItemCount();
                 for (size_t nItemIndex = 0; nItemIndex < nItemCount; ++nItemIndex) {
                     if (nItemIndex == iIndex) {
@@ -1475,7 +1478,7 @@ bool ListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                         continue;
                     }
                     if (pListItem->IsSelected()) {
-                        //If it was previously selected, update it to not selected
+                        //如果原来是选择状态，更新为非选择状态
                         pListItem->OptionSelected(false, false);
                     }
                 }
@@ -1487,7 +1490,7 @@ bool ListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
         }
         else {
             if (bShiftDown) {
-                //Left button pressed: Shift key also pressed
+                //按左键: 同时按下了Shift键
                 size_t nIndexStart = GetLastNoShiftItem();
                 if (nIndexStart >= GetItemCount()) {
                     nIndexStart = 0;
@@ -1512,16 +1515,16 @@ bool ListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                             continue;
                         }
                         if (selectedIndexs.find(nItemIndex) != selectedIndexs.end()) {
-                            //Selected set
+                            //选中集合
                             if (!pListItem->IsSelected()) {
-                                //If it was previously not selected, update it to selected
+                                //如果原来是非选择状态，更新为选择状态
                                 pListItem->OptionSelected(true, false);
                             }
                         }
                         else {
-                            //Unselect the others
+                            //取消其他
                             if (pListItem->IsSelected()) {
-                                //If it was previously selected, update it to not selected
+                                //如果原来是选择状态，更新为非选择状态
                                 pListItem->OptionSelected(false, false);
                             }
                         }
@@ -1531,12 +1534,12 @@ bool ListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                     bSelectStatusChanged = true;
                 }
                 else {
-                    //Unknown situation; this should normally never be reached
+                    //未知情况，正常无法走到这里
                     bRet = SelectItemMulti(iIndex, bTakeFocus, false);
                 }
             }
             else {
-                //Left button pressed: Control key also pressed, keep multi-selection
+                //按左键: 同时按下了Control键，保持多选
                 bRet = SelectItemMulti(iIndex, bTakeFocus, false);
                 if (bRet) {
                     SetLastNoShiftItem(iIndex);
@@ -1545,7 +1548,7 @@ bool ListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
         }
     }
     else {
-        //Single selection
+        //单选
         bRet = SelectItemSingle(iIndex, bTakeFocus, false);
     }
     if (bSelectStatusChanged) {
@@ -1566,7 +1569,7 @@ bool ListBox::UnSelectItem(size_t iIndex, bool bTriggerEvent)
         if ((pListItem != nullptr) && pListItem->IsSelected()) {
             pListItem->OptionSelected(false, bTriggerEvent);
             bHasEvent = true;            
-            //Only redraw when the state changes
+            //仅在状态变化时重绘
             Invalidate();
         }
     }
@@ -1574,7 +1577,7 @@ bool ListBox::UnSelectItem(size_t iIndex, bool bTriggerEvent)
         m_iCurSel = Box::InvalidIndex;
     }
     if (bTriggerEvent && bHasEvent) {
-        //Event triggering must be placed before the function returns, not in the middle of the code
+        //事件触发，需要放在函数返回之前，不能放在代码中间
         SendEvent(kEventUnSelect, iIndex, Box::InvalidIndex);
     }
     return bHasEvent;
@@ -1591,17 +1594,17 @@ void ListBox::OnItemCheckedChanged(size_t /*iIndex*/, IListBoxItem* /*pListBoxIt
 bool ListBox::SelectItemSingle(size_t iIndex, bool bTakeFocus, bool bTriggerEvent)
 {
     if (!IsVisible()) {
-        //When hidden, avoid taking focus
+        //隐藏状态时，避免获取焦点
         bTakeFocus = false;
     }
-    //Single selection
+    //单选
     if (iIndex == m_iCurSel) {
         Control* pControl = GetItemAt(iIndex);
         if (pControl == nullptr) {
             m_iCurSel = Box::InvalidIndex;
             return false;
         }        
-        //Ensure it is visible, then return        
+        //确保可见，然后返回        
         if (bTakeFocus) {
             pControl->SetFocus();
         }
@@ -1620,7 +1623,7 @@ bool ListBox::SelectItemSingle(size_t iIndex, bool bTakeFocus, bool bTriggerEven
     bool hasUnSelectEvent = false;
     const size_t iOldSel = m_iCurSel;
     if (Box::IsValidItemIndex(iOldSel)) {
-        //Clear the selection state of the old selected item
+        //取消旧选择项的选择状态
         Control* pControl = GetItemAt(iOldSel);
         if (pControl != nullptr) {
             IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pControl);
@@ -1656,7 +1659,7 @@ bool ListBox::SelectItemSingle(size_t iIndex, bool bTakeFocus, bool bTriggerEven
         return hasUnSelectEvent;
     }
     m_iCurSel = iIndex;
-    //Set the selection state
+    //设置选择状态
     pListItem->OptionSelected(true, bTriggerEvent);
     pControl = GetItemAt(m_iCurSel);
     if (pControl != nullptr) {        
@@ -1678,10 +1681,10 @@ bool ListBox::SelectItemSingle(size_t iIndex, bool bTakeFocus, bool bTriggerEven
 bool ListBox::SelectItemMulti(size_t iIndex, bool bTakeFocus, bool bTriggerEvent)
 {
     if (!IsVisible()) {
-        //When hidden, avoid taking focus
+        //隐藏状态时，避免获取焦点
         bTakeFocus = false;
     }
-    //Multi-selection: m_iCurSel always points to the last selected item
+    //多选: m_iCurSel 始终执行最后一个选中项
     size_t iOldSel = m_iCurSel;
     m_iCurSel = Box::InvalidIndex;
     if (!Box::IsValidItemIndex(iIndex)) {
@@ -1700,7 +1703,7 @@ bool ListBox::SelectItemMulti(size_t iIndex, bool bTakeFocus, bool bTriggerEvent
     }
     
     if (pListItem->IsSelected()) {
-        //In multi-selection mode, selecting again is treated as unselecting
+        //多选时，再次选择时，按取消选择处理
         pListItem->OptionSelected(false, false);
         Invalidate();
         if (bTriggerEvent) {
@@ -1708,7 +1711,7 @@ bool ListBox::SelectItemMulti(size_t iIndex, bool bTakeFocus, bool bTriggerEvent
         }
     }
     else {
-        //If it was previously not selected, update it to selected
+        //如果原来是非选择状态，更新为选择状态
         m_iCurSel = iIndex;
         pListItem->OptionSelected(true, false);        
         if (bTakeFocus) {            
@@ -1762,10 +1765,10 @@ void ListBox::EnsureVisible(const UiRect& rcItem,
         }        
         return;
     }
-    //Horizontal scroll bar
+    //水平滚动条
     int32_t dx = 0;
     if (hVisibleType == ListBoxHorVisible::kVisibleAtCenter) {
-        //Display centered
+        //居中显示
         if (rcNewItem.left < rcList.CenterX()) {
             dx = rcNewItem.left - rcList.CenterX();
         }
@@ -1774,11 +1777,11 @@ void ListBox::EnsureVisible(const UiRect& rcItem,
         }
     }
     else if (hVisibleType == ListBoxHorVisible::kVisibleAtLeft) {
-        //Display aligned to the left
+        //靠左显示
         dx = rcNewItem.left - rcList.left;
     }
     else if (hVisibleType == ListBoxHorVisible::kVisibleAtRight) {
-        //Display aligned to the right
+        //靠右显示
         dx = rcNewItem.right - rcList.right;
     }
     else {
@@ -1792,14 +1795,14 @@ void ListBox::EnsureVisible(const UiRect& rcItem,
         rcNewList.top = rcNewItem.top;
         rcNewList.bottom = rcNewItem.bottom;
         if (rcNewItem.ContainsRect(rcNewList)) {
-            //The child item's region is already within the visible region; do not adjust, to avoid horizontal jitter after mouse clicks
+            //子项的区域，已经在可见区域，不调整，避免鼠标点击后左右晃动
             dx = 0;
         }
     }
-    //Vertical scroll bar
+    //垂直滚动条
     int32_t dy = 0;
     if (vVisibleType == ListBoxVerVisible::kVisibleAtCenter) {
-        //Display centered
+        //居中显示
         if (rcNewItem.top < rcList.CenterY()) {
             dy = rcNewItem.top - rcList.CenterY();
         }
@@ -1808,15 +1811,15 @@ void ListBox::EnsureVisible(const UiRect& rcItem,
         }
     }
     else if (vVisibleType == ListBoxVerVisible::kVisibleAtTop) {
-        //Align to the top
+        //顶部对齐
         dy = rcNewItem.top - rcList.top;
     }
     else if (vVisibleType == ListBoxVerVisible::kVisibleAtBottom) {
-        //Align to the bottom
+        //底部对齐
         dy = rcNewItem.bottom - rcList.bottom;
     }
     else {
-        //Just make it visible
+        //只要可见即可
         if (rcNewItem.top < rcList.top) {
             dy = rcNewItem.top - rcList.top;
         }
@@ -1827,7 +1830,7 @@ void ListBox::EnsureVisible(const UiRect& rcItem,
         rcNewList.left = rcNewItem.left;
         rcNewList.right = rcNewItem.right;
         if (rcNewItem.ContainsRect(rcNewList)) {
-            //The child item's region is already within the visible region; do not adjust, to avoid vertical jitter after mouse clicks
+            //子项的区域，已经在可见区域，不调整，避免鼠标点击后上下晃动
             dy = 0;
         }
     }
@@ -1851,7 +1854,7 @@ bool ListBox::CanPaintSelectedColors(bool bHasStateImages) const
         return false;
     }
     if (bHasStateImages && IsMultiSelect()) {
-        //If there is a CheckBox, the selection background color is not shown by default in multi-selection mode
+        //如果有CheckBox，多选的时候，默认不显示选择背景色
         return false;
     }
     return true;
@@ -1878,7 +1881,7 @@ bool ListBox::IsHorizontalScrollBar() const
 
     bool bIsHorizontal = (bHasHScrollBar && !bHasVScrollBar) ? true : false;
     if (GetLayout()->IsHLayout()) {
-        //It is confirmed to be a horizontal layout
+        //确定是横向布局
         bIsHorizontal = true;
     }
     else if (GetLayout()->IsVLayout()) {
@@ -1894,7 +1897,7 @@ bool ListBox::ScrollItemToTop(size_t iIndex)
         return false;
     }
     if (IsHorizontalLayout()) {
-        //Horizontal layout
+        //横向布局
         if (GetScrollRange().cx != 0) {
             UiSize64 scrollPos = GetScrollPos();
             scrollPos.cx = (int64_t)pControl->GetPos().left - GetPosWithoutPadding().left;
@@ -1905,7 +1908,7 @@ bool ListBox::ScrollItemToTop(size_t iIndex)
         }
     }
     else {
-        //Vertical layout
+        //纵向布局
         if (GetScrollRange().cy != 0) {
             UiSize64 scrollPos = GetScrollPos();
             scrollPos.cy = (int64_t)pControl->GetPos().top - GetPosWithoutPadding().top;
@@ -1936,7 +1939,7 @@ bool ListBox::ScrollItemToTop(const std::string& itemName)
 Control* ListBox::GetTopItem() const
 {
     if (IsHorizontalLayout()) {
-        //Horizontal layout
+        //横向布局
         int32_t listLeft = GetPos().left + GetPadding().left + GetScrollOffset().cx;
         for (Control* pControl : m_items) {
             ASSERT(pControl != nullptr);
@@ -1946,7 +1949,7 @@ Control* ListBox::GetTopItem() const
         }
     }
     else {
-        //Vertical layout
+        //纵向布局
         int32_t listTop = GetPos().top + GetPadding().top + GetScrollOffset().cy;
         for (Control* pControl : m_items) {
             ASSERT(pControl != nullptr);
@@ -2146,13 +2149,13 @@ bool ListBox::SortItems(PFNCompareFunc pfnCompare, void* pCompareContext)
     m_pCompareFunc = pfnCompare;
     m_pCompareContext = pCompareContext;
 #if defined (_WIN32) || defined (_WIN64)
-    //Windows system
+    //Windows系统
     qsort_s(&(*m_items.begin()), m_items.size(), sizeof(Control*), ListBox::ItemComareFuncWindows, this);
 #elif defined(__APPLE__)
     // macOS
     qsort_r(&(*m_items.begin()), m_items.size(), sizeof(Control*), this, ListBox::ItemComareFuncMacOS);   
 #else
-    //Linux system
+    //Linux 系统
     qsort_r(&(*m_items.begin()), m_items.size(), sizeof(Control*), ListBox::ItemComareFuncLinux, this);
 #endif    
     IListBoxItem* pItem = nullptr;
@@ -2161,7 +2164,7 @@ bool ListBox::SortItems(PFNCompareFunc pfnCompare, void* pCompareContext)
         pItem = dynamic_cast<IListBoxItem*>(m_items[i]);
         if (pItem != nullptr) {
             pItem->SetListBoxIndex(i);
-            //Unselect all selection items on the UI
+            //取消界面上所有的选择项
             pItem->OptionSelected(false, false);
         }
     }
@@ -2219,8 +2222,8 @@ void ListBox::SetMultiSelect(bool bMultiSelect)
 {
     m_bMultiSelect = bMultiSelect;
     if (!bMultiSelect) {
-        //As long as bMultiSelect is false, execute the logic to cancel the existing multi-selection
-        //Here, whether to execute the code below must not be decided by comparing with the old value; otherwise it may affect the subclass (TreeView logic)
+        //只要bMultiSelect为false，就执行取消现有多选的逻辑
+        //此处不能判断与原值是否变化来决定是否执行下面的代码，否则可能会影响子类（TreeView的逻辑）
         if (OnSwitchToSingleSelect()) {
             Invalidate();
         }
@@ -2253,7 +2256,7 @@ bool ListBox::OnSwitchToSingleSelect()
         pItem = dynamic_cast<IListBoxItem*>(m_items[i]);
         if ((pItem != nullptr) && pItem->IsSelected()) {
             if (m_iCurSel != i) {
-                pItem->OptionSelected(false, false); //Do not trigger the Select event
+                pItem->OptionSelected(false, false); //不触发Select事件
                 bChanged = true;
             }
         }
@@ -2266,7 +2269,7 @@ bool ListBox::OnSwitchToSingleSelect()
 
 bool ListBox::UpdateCurSelItemSelectStatus()
 {
-    //Synchronize the state of the currently selected item
+    //同步当前选择项的状态
     bool bChanged = false;
     size_t curSelIndex = GetCurSel();
     if (Box::IsValidItemIndex(curSelIndex)) {
@@ -2289,7 +2292,7 @@ bool ListBox::ButtonDown(const EventArgs& msg)
     if (msg.IsSenderExpired()) {
         return false;
     }
-    //Stop scrolling
+    //停止滚动
     StopScroll();
     if (m_pHelper != nullptr) {
         m_pHelper->OnButtonDown(msg.ptMouse, msg.GetSender());
@@ -2305,7 +2308,7 @@ bool ListBox::ButtonUp(const EventArgs& msg)
     }
     Control* pSender = msg.GetSender();
     if (IsEnableFrameSelection()) {
-        //When Ctrl or Shift is held down, do not trigger the clear-selection operation to avoid accidental operations
+        //按住Ctrl或者Shift的时候，不触发清空选择操作，避免误操作
         if (IsKeyDown(msg, ModifierKey::kControl)) {
             pSender = nullptr;
         }
@@ -2386,7 +2389,7 @@ bool ListBox::OnListBoxItemMouseEvent(const EventArgs& msg)
             m_pHelper->OnMouseMove(msg.ptMouse, msg.GetSender());
         }
     }
-    //Must return false; otherwise the message will be intercepted, affecting normal functionality
+    //必须返回false, 否则会截获该消息，影响正常功能
     return false;
 }
 
@@ -2415,7 +2418,7 @@ void ListBox::GetScrollDeltaValue(int32_t& nHScrollValue, int32_t& nVScrollValue
     nHScrollValue = DUI_NOSET_VALUE;
     nVScrollValue = DUI_NOSET_VALUE;
     if (IsHorizontalLayout()) {
-        //Horizontal layout
+        //横向布局
         int32_t deltaValue = 0;
         HTileLayout* pHTileLayout = dynamic_cast<HTileLayout*>(GetLayout());
         if (pHTileLayout != nullptr) {
@@ -2427,7 +2430,7 @@ void ListBox::GetScrollDeltaValue(int32_t& nHScrollValue, int32_t& nVScrollValue
         }
     }
     else {
-        //Vertical layout
+        //纵向布局
         int32_t deltaValue = 0;
         VTileLayout* pVTileLayout = dynamic_cast<VTileLayout*>(GetLayout());
         if (pVTileLayout != nullptr) {
@@ -2443,7 +2446,7 @@ void ListBox::GetScrollDeltaValue(int32_t& nHScrollValue, int32_t& nVScrollValue
 bool ListBox::OnLButtonClickedBlank()
 {
     if (IsEnableFrameSelection() && IsSelectNoneWhenClickBlank()) {
-        //Click the mouse left button on a blank area to cancel all selections
+        //在空白处点击鼠标左键，取消全部选择
         bool bRet = SetSelectNone();
         OnSelectStatusChanged();
         return bRet;
@@ -2454,7 +2457,7 @@ bool ListBox::OnLButtonClickedBlank()
 bool ListBox::OnRButtonClickedBlank()
 {
     if (IsEnableFrameSelection() && IsSelectNoneWhenClickBlank()) {
-        //Click the mouse right button on a blank area to cancel all selections
+        //在空白处点击鼠标右键，取消全部选择
         bool bRet = SetSelectNone();
         OnSelectStatusChanged();
         return bRet;
@@ -2477,7 +2480,7 @@ bool ListBox::SetSelectAll()
                 continue;
             }
             if (!pListItem->IsSelected()) {
-                //If it was previously not selected, update it to selected
+                //如果原来是非选择状态，更新为选择状态
                 pListItem->OptionSelected(true, false);
                 bChanged = true;
             }
@@ -2504,7 +2507,7 @@ bool ListBox::SetSelectNone()
                 continue;
             }
             if (pListItem->IsSelected()) {
-                //If it was previously selected, update it to not selected
+                //如果原来是选择状态，更新为非选择状态
                 pListItem->OptionSelected(false, false);
                 bChanged = true;
             }
@@ -2544,14 +2547,14 @@ bool ListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, int64_t
             int64_t nNewBottom = (std::min)(bottom, (int64_t)rc.bottom);
             bool bContains = (nNewBottom > nNewTop) && (nNewRight > nNewLeft);
             if (bContains) {
-                //If it was previously not selected, update it to selected
+                //如果原来是非选择状态，更新为选择状态
                 if (!pListItem->IsSelected()) {
                     pListItem->OptionSelected(true, false);
                     bChanged = true;
                 }
             }
             else {
-                //If it was previously selected, update it to not selected
+                //如果原来是选择状态，更新为非选择状态
                 if (pListItem->IsSelected()) {
                     pListItem->OptionSelected(false, false);
                     bChanged = true;
@@ -2583,7 +2586,7 @@ void ListBox::OnListBoxItemAdded(Control* pControl)
     const EventCallbackID callbackID = (EventCallbackID)(Control*)this;
     Control* pListBoxItem = pControl;
 
-    //Attach the mouse events, relay them to ListBox itself, and dispatch the events to the application layer
+    //挂载鼠标事件，转接给ListBox本身，将事件分发到应用层
     pListBoxItem->AttachMouseEnter([this](const EventArgs& args) {
         ListBoxFireMouseEnterLeaveEvent(args);
         return true;
@@ -2609,11 +2612,11 @@ void ListBox::OnListBoxItemAdded(Control* pControl)
         return true;
         }, callbackID);
     pListBoxItem->AttachEvent(kEventKeyDown, [this](const EventArgs& args) {
-        ListBoxSendEvent(args, true, true); //Keyboard messages only trigger the event but are not processed here, to avoid duplicate handling
+        ListBoxSendEvent(args, true, true); //键盘消息只触发消息事件，但不处理该事件，避免重复处理
         return true;
         }, callbackID);
     pListBoxItem->AttachEvent(kEventKeyUp, [this](const EventArgs& args) {
-        ListBoxSendEvent(args, true, true); //Keyboard messages only trigger the event but are not processed here, to avoid duplicate handling
+        ListBoxSendEvent(args, true, true); //键盘消息只触发消息事件，但不处理该事件，避免重复处理
         return true;
         }, callbackID);
 }
@@ -2650,7 +2653,7 @@ void ListBox::ListBoxSendEvent(const EventArgs& msg, bool bFromItem, bool bFireE
              (msg.eventType == kEventRClick) ||
              (msg.eventType == kEventKeyDown) ||
              (msg.eventType == kEventKeyUp)) {
-        //wParam and lParam need to be set; set these two parameter values according to the Attach function corresponding to the interface
+        //需要设置wParam和lParam，按接口对应的Attach函数，设置这两个参数值
         if (msg.GetSender() == this) {
             newMsg.wParam = Box::InvalidIndex;
             newMsg.lParam = 0;

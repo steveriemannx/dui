@@ -406,6 +406,15 @@ public:
      */
     virtual UiPoint GetScrollOffsetInScrollBox() const;
 
+    /** Returns true when this control is a scroll container (avoids RTTI in hot paths). */
+    virtual bool IsScrollBox() const { return false; }
+
+    /** 64-bit version of GetScrollOffsetInScrollBox(); used by large virtual lists. */
+    virtual UiSize64 GetScrollOffsetInScrollBox64() const;
+
+    /** Expands $variables in an attribute value. */
+    std::string GetExpandVarStrings(const std::string& varValue) const;
+
     /** Determine whether two controls are equal or have a parent-child or descendant relationship
      * @param [in] pAncestor A control at the ancestor level
      * @param [in] pChild A control at the descendant level
