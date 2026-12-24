@@ -11,7 +11,7 @@
             <Control width="18" height="18" bkimage="public/caption/logo.svg" valign="center" margin="8" tab_stop="false"/>
             <Label name="msg_title" valign="center" margin="8,0,0,0" mouse_enabled="false" tab_stop="false"/>
             <Control tab_stop="false"/>
-            <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- Message area: an icon plus multi-line text (the text wraps automatically and the height follows) -->

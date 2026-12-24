@@ -30,6 +30,7 @@
                         </Option>
                         <RichEdit class="simple rich_edit_spin" name="edit_column" text="3" min_number="1" max_number="12" visible="false" text_padding="1,0,8,0" width="50" height="28" margin="6,0,0,0" default_context_menu="true" number_only="true" limit_text="3" valign="center" text_align="vcenter" bkcolor="white" border_size="1" border_color="light_gray"/>
                     </HBox>
+                    <Label text_id="STRID_VIRTUALLISTBOX_SUBTITLE" font="system_regular_12" text_color="text_muted" height="20" single_line="true" mouse_enabled="false"/>
                 </VBox>
                 <Control height="1" bkcolor="splitline_level1" />
                 

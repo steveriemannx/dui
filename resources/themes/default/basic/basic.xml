@@ -21,6 +21,15 @@
             <VBox margin="0,0,0,0" valign="center" halign="center">
                 <Label name="tooltip" text="A simple window with a title bar and standard buttons." height="100%" width="100%" text_align="hcenter,vcenter"/>        
             </VBox>
-        </Box>
+
+            <!-- 占位区域：把底部提示条推到窗口底部 -->
+            <Control width="stretch" height="stretch"/>
+
+            <!-- 底部提示条：与TreeView的状态栏保持一致的样式 -->
+            <HBox class="panel_card" width="stretch" height="28" padding="10,0,10,0" border_round="6,6">
+                <Label text_id="STRID_BASIC_FOOTER" font="system_regular_12" text_color="text_muted"
+                       width="stretch" height="auto" valign="center" single_line="true"/>
+            </HBox>
+        </VBox>
     </VBox>
 </Window>

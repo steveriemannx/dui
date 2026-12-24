@@ -93,10 +93,10 @@
                 <Label halign="center" text="Control Hot State Animation" tooltip_text="fade_hot='true'"/>
                 <HBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
-                        <Button class="btn_global_blue_80x30" text="blue"/>
-                        <Button class="btn_global_red_80x30" text="red"/>
-                        <Button class="btn_global_white_80x30" text="white"/>
-                        <Button class="btn_global_gray_80x30" text="gray"/>
+                        <Button class="btn_global_icon_primary" text="blue"/>
+                        <Button class="btn_global_icon_danger" text="red"/>
+                        <Button class="btn_global_icon_secondary" text="white"/>
+                        <Button class="btn_global_icon_neutral" text="gray"/>
                     </VBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
                         <Button class="btn_global_color_blue" width="80" height="30" text="blue"/>

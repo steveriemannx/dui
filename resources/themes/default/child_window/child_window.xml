@@ -28,6 +28,6 @@
             <GridBox name="child_window_box" valign="center" rows="3" columns="3" bkcolor="#FFF0F0F0"> 
                 <Include src="child_window_item.xml" count="9"/>
             </GridBox>
-        </Box>
+        </VBox>
     </VBox>
 </Window>

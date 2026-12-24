@@ -18,8 +18,7 @@
                     <Label name="label_title" width="stretch" mouse_enabled="false"/>
                     <Button class="btn_recycle" name="btn_del" width="auto" height="auto" tooltip_text="Delete" margin="0,0,4,0"/>
                 </HBox>
-                <Control height="stretch" mouse_enabled="false"/>
-                <Progress class="progress_horizontal_blue" name="progress" value="30" mouse_enabled="false"/>
+                <Progress class="progress_horizontal_image" name="progress" value="30" height="8" margin="0,6,0,0" mouse_enabled="false"/>
             </VBox>
         </HBox>
     </ListBoxItem>

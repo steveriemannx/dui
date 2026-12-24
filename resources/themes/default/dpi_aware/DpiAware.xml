@@ -87,12 +87,83 @@
                         <HBox height="40" valign="center" halign="center" margin="160,40,1,1" child_halign="left">
                             <Button class="btn_global_blue_80x30" width="auto" name="NewWindow" text="Create New Window" text_padding="10,0,10,0" />
                         </HBox>
+                        <HBox width="stretch" height="28">
+                            <Label text_id="STRID_DPIAWARE_CONTENT_SIZE" width="150" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                            <Label name="content_size" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
+                        </HBox>
+
+                        <!-- SDL 平台专有的接口返回值（非 SDL 构建时不显示） -->
+                        <VBox name="SDL" width="stretch" height="auto" visible="true" margin="0,6,0,0">
+                            <Control width="stretch" height="1" bkcolor="border_split_level1" mouse_enabled="false"/>
+                            <Control width="stretch" height="10" mouse_enabled="false"/>
+                            <HBox width="stretch" height="26">
+                                <Label text="SDL_GetWindowSize" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                                <Label name="SDL_GetWindowSize" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
+                            </HBox>
+                            <HBox width="stretch" height="26">
+                                <Label text="SDL_GetWindowSizeInPixels" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                                <Label name="SDL_GetWindowSizeInPixels" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
+                            </HBox>
+                            <HBox width="stretch" height="26">
+                                <Label text="SDL_GetDisplayContentScale" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                                <Label name="SDL_GetDisplayContentScale" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
+                            </HBox>
+                            <HBox width="stretch" height="26">
+                                <Label text="SDL_GetWindowDisplayScale" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                                <Label name="SDL_GetWindowDisplayScale" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
+                            </HBox>
+                            <HBox width="stretch" height="26">
+                                <Label text="SDL_GetWindowPixelDensity" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                                <Label name="SDL_GetWindowPixelDensity" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
+                            </HBox>
+                        </VBox>
                     </VBox>
-                    <VBox border_size="1" border_color="blue" width="auto" height="auto" margin="4,4,4,4">
-                        <Control bkimage="autumn.png" width="auto" height="auto" halign="center" valign="center" margin="2,2,2,2" border_size="1" border_color="red"/>
+
+                    <!-- 卡片：富文本缩放 -->
+                    <VBox width="stretch" height="auto" bkcolor="bg_window_card"
+                          border_size="1" border_color="border_control_normal" border_round="8,8"
+                          padding="18,12,18,12" margin="0,12,0,0">
+                        <Label text_id="STRID_DPIAWARE_RICHTEXT_TITLE" width="stretch" height="auto"
+                               font="system_bold_14" text_align="left,vcenter"/>
+                        <RichText class="rich_text" name="rich_text_demo" width="stretch" height="auto"
+                                  row_spacing_mul="1.4" margin="0,8,0,0" text_id="STRID_DPIAWARE_RICHTEXT"/>
+                        <Label text_id="STRID_DPIAWARE_RICHTEXT_TIP" width="stretch" height="auto"
+                               font="system_regular_12" text_color="color_gray"
+                               text_align="left,vcenter" margin="0,6,0,0"/>
                     </VBox>
-                </HBox>
-            </GroupVBox>
-        </Box>
+
+                    <!-- 剩余空间占位 -->
+                    <Control width="stretch" height="stretch" mouse_enabled="false"/>
+                </VBox>
+
+                <!-- 右列：多分辨率图源演示 -->
+                <VBox width="260" height="stretch" bkcolor="bg_window_card"
+                      border_size="1" border_color="border_control_normal" border_round="8,8"
+                      padding="14,14,14,12" margin="16,0,0,0">
+                    <Label text_id="STRID_DPIAWARE_IMAGE_TITLE" width="stretch" height="auto"
+                           font="system_bold_14" text_align="left,vcenter"/>
+                    <Control width="stretch" height="stretch" mouse_enabled="false"/>
+                    <Control name="dpi_image" bkimage="autumn.png" width="auto" height="auto"
+                             halign="center" mouse_enabled="false"/>
+                    <Control width="stretch" height="stretch" mouse_enabled="false"/>
+                    <Label text_id="STRID_DPIAWARE_IMAGE_TIP" width="stretch" height="84"
+                           multi_line="true" font="system_regular_12" text_color="color_gray"
+                           text_align="left,top"/>
+                </VBox>
+            </HBox>
+
+            <!-- 底部操作栏 -->
+            <HBox width="stretch" height="44" margin="0,12,0,0" valign="center">
+                <Label text_id="STRID_DPIAWARE_MODIFY_DPI" width="auto" height="100%" text_align="left,vcenter"/>
+                <RichEdit class="rich_edit_simple rich_edit_simple_border" name="display_scale_factor" text="" number="true"
+                          height="32" width="72" max_char="4" min_number="0" max_number="500"
+                          text_align="hcenter,vcenter" margin="8,0,0,0"/>
+                <Button class="btn_global_icon_primary" height="32" width="110" name="set_display_scale_factor"
+                        text_id="STRID_DPIAWARE_MODIFY_DPI_BTN" margin="8,0,0,0"/>
+                <Control width="stretch" height="1" mouse_enabled="false"/>
+                <Button class="btn_global_icon_secondary" height="32" width="110" name="NewWindow"
+                        text_id="STRID_DPIAWARE_NEW_WINDOW"/>
+            </HBox>
+        </VBox>
     </VBox>
 </Window>

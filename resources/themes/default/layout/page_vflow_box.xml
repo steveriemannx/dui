@@ -29,6 +29,25 @@
             </Option>
             <Label text="(aligned within the same column)" valign="center"/>
         </HBox>
+        <HBox height="28">
+            <Label text_id="STRID_LAYOUT_PAGE_31" valign="center"/>
+            <Option class="radio_default" group="vflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_37" height="28" valign="center" margin="8,0,0,0" selected="true">
+                <Event type="select" receiver="vflowbox_test" apply_attribute="justify='none'" />
+            </Option>
+            <Option class="radio_default" group="vflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_35" height="28" valign="center" margin="8,0,0,0" selected="false">
+                <Event type="select" receiver="vflowbox_test" apply_attribute="justify='start'" />
+            </Option>
+            <Option class="radio_default" group="vflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_32" height="28" valign="center" margin="8,0,0,0" selected="false">
+                <Event type="select" receiver="vflowbox_test" apply_attribute="justify='space-between'" />
+            </Option>
+            <Option class="radio_default" group="vflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_33" height="28" valign="center" margin="8,0,0,0" selected="false">
+                <Event type="select" receiver="vflowbox_test" apply_attribute="justify='space-around'" />
+            </Option>
+            <Option class="radio_default" group="vflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_34" height="28" valign="center" margin="8,0,0,0" selected="false">
+                <Event type="select" receiver="vflowbox_test" apply_attribute="justify='space-evenly'" />
+            </Option>
+            <Label text_id="STRID_LAYOUT_PAGE_36" valign="center"/>
+        </HBox>
     </VBox>
     <VBox>
         <VFlowBox name="vflowbox_test" child_halign="left" child_valign="top" bkcolor="gray" border_size="1" border_color="red" padding="8,8,8,8" height="100%">           

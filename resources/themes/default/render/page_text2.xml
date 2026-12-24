@@ -107,6 +107,7 @@ Long text drawing test: 1+2=3, 8/4=2, end of multi-column text." text_align="hce
                     <Label height="stretch" width="stretch" text="Text displayed at actual height without fixed font height, vertical character spacing and column spacing: 1234567890-. Long text drawing test: 1+2=3, 8/4=2, multi-column text qwertyuiopasdfghjkl-v. End of long text drawing test." single_line="false" vertical_text="true" use_font_height="false" word_spacing="3" spacing_mul="1.5" spacing_add="12" text_align="right,top"/>
                 </HBox>
             </HBox>
+
         </VBox>
-    </HBox>
+    </VScrollBox>
 </Window>

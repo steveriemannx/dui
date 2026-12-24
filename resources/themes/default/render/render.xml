@@ -75,7 +75,7 @@
                     <Label text="Page 8: DrawBoxShadow Test"/>
                     <Include src="page_boxshadow.xml"/>
                 </VBox>
-                <VBox name="main_view_page_08">
+                <VBox name="main_view_page_08" padding="10,10,10,10">
                     <Include src="page_property_grid.xml"/>
                 </VBox>
                 <VBox name="main_view_page_09">

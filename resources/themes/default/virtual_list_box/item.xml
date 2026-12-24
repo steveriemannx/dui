@@ -9,7 +9,10 @@
                     <Button class="btn_recycle" name="btn_del" width="auto" height="auto" tooltip_text="Delete"/>
                 </HBox>
                 <Control height="stretch" mouse_enabled="false"/>
-                <Progress class="progress_horizontal_blue" name="progress" value="30" mouse_enabled="false"/>
+                <HBox height="16" child_margin="6" mouse_enabled="false">
+                    <Progress class="progress_horizontal" name="progress" width="stretch" height="4" value="30" mouse_enabled="false"/>
+                    <Label name="label_percent" font="system_regular_12" text_color="text_muted" width="38" text_align="right,vcenter" mouse_enabled="false" single_line="true"/>
+                </HBox>
             </VBox>
         </HBox>
     </ListBoxItem>

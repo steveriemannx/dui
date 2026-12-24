@@ -47,55 +47,55 @@
                     fade_switch_frame_interval_ms="16" 
                     fade_switch_total_ms="220"
                     fade_switch_easing_function="EaseOutCubic">
-                <VBox name="main_view_page_00">
+                <VBox name="main_view_page_00" padding="10,10,10,10">
                     <Include src="page_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_01">
+                <VBox name="main_view_page_01" padding="10,10,10,10">
                     <Include src="page_hbox.xml"/>
                 </VBox>
-                <VBox name="main_view_page_02">
+                <VBox name="main_view_page_02" padding="10,10,10,10">
                     <Include src="page_vbox.xml"/>
                 </VBox>
-                <VBox name="main_view_page_03">
+                <VBox name="main_view_page_03" padding="10,10,10,10">
                     <Include src="page_hflow_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_04">
+                <VBox name="main_view_page_04" padding="10,10,10,10">
                     <Include src="page_vflow_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_05">
+                <VBox name="main_view_page_05" padding="10,10,10,10">
                     <Include src="page_tilebox.xml"/>
                 </VBox>
-                <VBox name="main_view_page_06">
+                <VBox name="main_view_page_06" padding="10,10,10,10">
                     <Include src="page_scroll_box.xml"/>
                 </VBox>
                 <VBox name="main_view_page_07">           
                     <Include src="page_hscroll_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_08">
+                <VBox name="main_view_page_08" padding="10,10,10,10">
                     <Include src="page_vscroll_box.xml"/>
                 </VBox>
                 <VBox name="main_view_page_09">           
                     <Include src="page_hflow_scroll_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_10">
+                <VBox name="main_view_page_10" padding="10,10,10,10">
                     <Include src="page_vflow_scroll_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_11">
+                <VBox name="main_view_page_11" padding="10,10,10,10">
                     <Include src="page_tile_scroll_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_12">
+                <VBox name="main_view_page_12" padding="10,10,10,10">
                     <Include src="page_list_box.xml"/>
                 </VBox>
-                <VBox name="main_view_page_13">
+                <VBox name="main_view_page_13" padding="10,10,10,10">
                     <Include src="page_layout.xml"/>
                 </VBox>
-                <VBox name="main_view_page_14">
+                <VBox name="main_view_page_14" padding="10,10,10,10">
                     <Include src="page_tabbox.xml"/>
                 </VBox>
-                <VBox name="main_view_page_15">
+                <VBox name="main_view_page_15" padding="10,10,10,10">
                     <Include src="page_gridbox.xml"/>
                 </VBox>
-                <VBox name="main_view_page_16">
+                <VBox name="main_view_page_16" padding="10,10,10,10">
                     <Include src="page_grid_scroll_box.xml"/>
                 </VBox>
             </TabBox>

@@ -27,5 +27,10 @@
             </HBox>
             <VTileBox name="my_app" child_halign="left" drop_in_id="1" drag_out_id="1" bkcolor="white"/>
         </VBox>
+
+        <!-- 底部操作提示：说明本示例的交互方式 -->
+        <Control class="split_line_horizontal_level1"/>
+        <Label text_id="STRID_MOVECONTROL_HINT_DRAG" font="system_regular_12" height="30" bkcolor="bg_container"
+               margin="10,0,10,0" text_align="left,vcenter" text_color="color_gray" mouse_enabled="false"/>
     </VBox>
 </Window>
