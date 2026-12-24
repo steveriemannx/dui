@@ -81,8 +81,8 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                     }
                 }
                 else if (format == CF_TEXT) {
-                    // Encoding type: may be Ansi or UTF8, etc. (text dragged out of an Edge web page is UTF8, text dragged out of NotePad is Ansi)
-                    ansiTextList.clear();                    
+                    //编码类型：可能是Ansi、GBK、UTF8、UTF16等（Edge网页拖出的文本类型是UTF8的,NotePad拖出的文本类型是Ansi的）
+                    ansiTextList.clear();
                     std::string rawText = (std::string::value_type*)hGlobal;
                     std::wstring unicodeText;
                     std::string text;

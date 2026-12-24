@@ -151,7 +151,7 @@ void Stepper::OnLanguageChanged()
 
 void Stepper::ParseItemsField(const std::string& strValue, int32_t nField, bool bTranslate)
 {
-    // Split the steps by '|' and fill the specified field one by one; missing steps are appended as empty steps
+    //按 `|` 分隔步骤，逐条填充指定字段；不足的步骤自动补空步骤
     std::vector<std::string> parts = StringUtil::Split(strValue, "|");
     size_t nIndex = 0;
     for (const std::string& part : parts) {

@@ -1378,6 +1378,15 @@ UiSize ListCtrlReportView::GetScrollOffsetForChild(const PlaceHolder* pChild) co
     return scrollOffset;
 }
 
+UiSize64 ListCtrlReportView::GetScrollOffset64ForChild(const PlaceHolder* pChild) const
+{
+    UiSize64 scrollOffset = BaseClass::GetScrollOffset64ForChild(pChild);
+    if ((scrollOffset.cx != 0) && IsChildInFrozenColumn(pChild)) {
+        scrollOffset.cx = 0;
+    }
+    return scrollOffset;
+}
+
 bool ListCtrlReportView::IsChildInFrozenColumn(const PlaceHolder* pChild) const
 {
     if ((pChild == nullptr) || (m_pListCtrl == nullptr)) {

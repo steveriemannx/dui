@@ -14,7 +14,7 @@ namespace ui
 class Calendar;
 class SpinBox;
 
-/** Calendar previous/next month navigation button: draws a vector chevron (left/right) itself, replacing the font-dependent single guillemet characters.
+/** 日历上一月/下一月导航按钮：自绘矢量 chevron（左/右），替代原先依赖字体的 ‹ / › 字符。
  *
  *  背景：原实现用 text="&#x2039;"(‹) / "&#x203A;"(›) 作为导航箭头。这两枚字符属"通用标点"区块，
  *        依赖运行字体有对应字形；在字体缺失或回退链不达的环境下可能变豆腐块。

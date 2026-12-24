@@ -18,7 +18,7 @@ inline constexpr UiColorRef MakeColorRef(uint8_t r, uint8_t g, uint8_t b)
     return (UiColorRef)((uint32_t)r | ((uint32_t)g << 8) | ((uint32_t)b << 16));
 }
 
-/** Wrapper for color values (ARGB format)
+/** 颜色值的封装(ARGB格式)
 */
 class DUI_API UiColor
 {

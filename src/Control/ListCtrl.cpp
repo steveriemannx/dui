@@ -81,8 +81,7 @@ public:
 
         //Embedded skin XML: the Window size is the client area size without the shadow, and the framework appends the shadow automatically
         std::string sXml = StringUtil::Printf(
-            "<Window size=\"%d,%d\" caption=\"0,0,0,0\" use_system_caption=\"false\" "
-            "shadow_type=\"default\" shadow_attached=\"true\" layered_window=\"true\" size_box=\"0,0,0,0\">"
+            "<Window class=\"popup_window\" size=\"%d,%d\">"
             "<VBox class=\"list_ctrl_combo_flyout\" name=\"list_ctrl_combo_content\" width=\"%d\" height=\"%d\">"
             "<VListBox class=\"list_ctrl_combo_list\" name=\"list_ctrl_combo_list\" "
             "width=\"stretch\" height=\"stretch\"/>"
@@ -1483,13 +1482,11 @@ bool ListCtrl::ExportToCsvFile(const std::string& strFilePath, bool bSelectedOnl
     if (strText.empty()) {
         return false;
     }
-    //Write the UTF-8 BOM header + the UTF-8 body, so that Excel detects the encoding directly (avoiding garbled Chinese text)
-    const std::string& strUtf8Text = StringConvert::TToUTF8(strText);
-    std::vector<uint8_t> fileData;
-    fileData.reserve(3 + strUtf8Text.size());
-    fileData.push_back((uint8_t)0xEF);
-    fileData.push_back((uint8_t)0xBB);
-    fileData.push_back((uint8_t)0xBF);
+    //写入 UTF-8 BOM 头 + UTF-8 正文，便于 Excel 直接识别编码（避免中文乱码）
+    const std::string strUtf8Text = StringConvert::TToUTF8(strText);
+    static const uint8_t kUtf8Bom[] = { 0xEF, 0xBB, 0xBF };
+    std::vector<uint8_t> fileData(kUtf8Bom, kUtf8Bom + sizeof(kUtf8Bom));
+    fileData.reserve(sizeof(kUtf8Bom) + strUtf8Text.size());
     fileData.insert(fileData.end(), strUtf8Text.begin(), strUtf8Text.end());
     return FileUtil::WriteFileData(FilePath(strFilePath), fileData);
 }
