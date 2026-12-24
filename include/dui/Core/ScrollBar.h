@@ -56,9 +56,8 @@ public:
     bool IsHorizontal();
 
     /**
-     * @brief Set the scroll bar direction
-     * @param[in] Set true for a horizontal scroll bar, false for a vertical scroll bar; defaults to true
-     * @return None
+     * @brief 设置滚动条方向
+     * @param[in] bHorizontal 设置 true 代表是水平滚动条，设置 false 代表是垂直滚动条
      */
     void SetHorizontal(bool bHorizontal);
 
@@ -69,9 +68,8 @@ public:
     int64_t GetScrollRange() const;
 
     /**
-     * @brief Set the scroll range
-     * @param[in] nRange The scroll range to set
-     * @return None
+     * @brief 是设置滚动范围
+     * @param[in] nRange 要设置的滚动范围
      */
     void SetScrollRange(int64_t nRange);
 
@@ -88,9 +86,8 @@ public:
     int64_t GetScrollPos() const;
 
     /**
-     * @brief Set the scroll bar position
-     * @param[in] nPos The position to set
-     * @return None
+     * @brief 设置滚动条位置
+     * @param[in] nPos 要设置的位置信息
      */
     void SetScrollPos(int64_t nPos);
 
@@ -125,9 +122,8 @@ public:
     bool IsShowButton1();
 
     /**
-     * @brief Set whether to show the left or up button
-     * @param[in] bShow Set true to show, false to hide
-     * @return None
+     * @brief 设置是否显示左或上按钮
+     * @param[in] bShow 设置 true 为显示，false 为不显示
      */
     void SetShowButton1(bool bShow);
 
@@ -139,10 +135,9 @@ public:
     std::string GetButton1StateImage(ControlStateType stateType);
 
     /**
-     * @brief Set the left or up button image for the specified state
-     * @param[in] stateType The state for which to set the image
-     * @param[in] pStrImage The image location
-     * @return None
+     * @brief 设置指定状态下的向左或向上按钮图片
+     * @param[in] stateType 要设置哪种状态下的图片
+     * @param[in] pStrImage 图片位置
      */
     void SetButton1StateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -153,9 +148,8 @@ public:
     bool IsShowButton2();
 
     /**
-     * @brief Set whether to show the right or down button
-     * @param[in] bShow Set true to show, false to hide
-     * @return None
+     * @brief 设置是否显示右或下按钮
+     * @param[in] bShow 设置 true 为显示，false 为不显示
      */
     void SetShowButton2(bool bShow);
 
@@ -167,10 +161,9 @@ public:
     std::string GetButton2StateImage(ControlStateType stateType);
 
     /**
-     * @brief Set the right or down button image for the specified state
-     * @param[in] stateType The state for which to set the image
-     * @param[in] pStrImage The image location
-     * @return None
+     * @brief 设置指定状态下的向右或向下按钮图片
+     * @param[in] stateType 要设置哪种状态下的图片
+     * @param[in] pStrImage 图片位置
      */
     void SetButton2StateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -182,10 +175,9 @@ public:
     std::string GetThumbStateImage(ControlStateType stateType);
 
     /**
-     * @brief Set the thumb image for the specified state
-     * @param[in] stateType The state identifier to set, see the ControlStateType enum
-     * @param[in] pStrImage The image location
-     * @return None
+     * @brief 设置滑块指定状态下的图片
+     * @param[in] stateType 要设置的状态标识，参考 ControlStateType 枚举
+     * @param[in] pStrImage 图片位置
      */
     void SetThumbStateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -197,10 +189,9 @@ public:
     std::string GetRailStateImage(ControlStateType stateType);
 
     /**
-     * @brief Set the rail image in the middle of the thumb for the specified state
-     * @param[in] stateType The state identifier to set, see the ControlStateType enum
-     * @param[in] pStrImage The image location
-     * @return None
+     * @brief 设置指定状态下滑块中间标识图片
+     * @param[in] stateType 要设置的状态标识，参考 ControlStateType 枚举
+     * @param[in] pStrImage 图片位置
      */
     void SetRailStateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -212,10 +203,9 @@ public:
     std::string GetBkStateImage(ControlStateType stateType);
 
     /**
-     * @brief Set the background image for the specified state
-     * @param[in] stateType The state identifier to set, see the ControlStateType enum
-     * @param[in] pStrImage The image location
-     * @return None
+     * @brief 设置指定状态下的背景图片
+     * @param[in] stateType 要设置的状态标识，参考 ControlStateType 枚举
+     * @param[in] pStrImage 图片位置
      */
     void SetBkStateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -226,9 +216,8 @@ public:
     bool IsAutoHideScroll(){return m_bAutoHide;}
 
     /**
-     * @brief Set whether to automatically hide the scroll bar
-     * @param[in] hide Set to true to auto-hide, false to not auto-hide
-     * @return None
+     * @brief 设置是否自动隐藏滚动条
+     * @param[in] hide 设置为 true 为自动隐藏，false 为不自动隐藏
      */
     void SetAutoHideScroll(bool hide);
 
