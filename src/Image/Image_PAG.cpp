@@ -304,7 +304,7 @@ bool Image_PAG::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
 #else
     pag::ColorType colorType = pag::ColorType::RGBA_8888;
 #endif
-    pag::BitmapAlphaType alphaType = pag::AlphaType::Premultiplied;
+    pag::AlphaType alphaType = pag::AlphaType::Premultiplied;
     bool bRet = pagDecoder.readFrame(index, pixels, rowBytes, colorType, alphaType);
     if (bRet) {
         pBitmap->UnLockPixelBits();

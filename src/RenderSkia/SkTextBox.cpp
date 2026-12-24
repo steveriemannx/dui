@@ -6,7 +6,6 @@
  */
 
 #include "dui/RenderSkia/SkTextBox.h"
-#include "dui/RenderSkia/SkUtils.h"
 
 #include "dui/RenderSkia/SkiaHeaderBegin.h"
 #include "include/core/SkFont.h"
@@ -15,325 +14,196 @@
 #include "include/core/SkSpan.h"
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
 
-//The origin of this file's original source: skia/chrome_67/src/utils/SkTextBox.cpp
-//Based on the original file, with modifications to be compatible with the latest version of the skia code (2023-06-25)
-//The original file was removed after chrome 68.
+#include "dui/RenderSkia/DrawSkiaText.h"
+
+//该文件原始文件的出处：skia/chrome_67/src/utils/SkTextBox.cpp
+//基于原始文件，有修改，以兼容最新版本的skia代码（2023-06-25）
+//原始文件从chrome 68以后就删除了。
 
 namespace ui
 {
 
-/** Determine whether it is a space or an invisible character
-* @param [in] c The Unicode character
-* Returns true if a line break is allowed at the current character
-* Returns false if a line break is not allowed at the current character
-*/
-static inline bool SkUTF_IsWhiteSpace(int c)
-{
-    //When the ASCII value (c) is less than 32 (including invisible characters such as control characters and spaces), return true; otherwise return false
-    return !((c - 1) >> 5);
-}
-
-/** Determine whether a line can be broken at the current character
-* @param [in] c The Unicode character
-*/
-static inline bool SkUTF_IsLineBreaker(int c)
-{
-    //No line break on digits and letters (returns false); avoid wrapping to preserve the integrity of numbers and English words
-    //All non-alphanumeric characters (returning true) can break a line
-    if ((c >= -1) && (c <= 255)) {
-        //ASCII value (c)
-        if (::isalnum(c)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-//Note: SkUTF_NextUnichar / SkUTF_ToUnichar / SkUTF_CountUTFBytes used to be file-local
-//here; they now live in SkUtils.h so that the rest of the render path can share them.
-
-static size_t linebreak(const char text[], const char stop[], SkTextEncoding textEncoding,
-                        const SkFont& font, const SkPaint& paint, 
-                        SkScalar margin, SkTextBox::LineMode lineMode,
-                        size_t* trailing = nullptr)
-{
-    size_t lengthBreak = stop - text;//Single-line mode
-    if (lineMode != SkTextBox::kOneLine_Mode) {
-        //Multi-line mode
-        lengthBreak = SkTextBox::breakText(text, stop - text, textEncoding, font, paint, margin);
-    }
-    
-    //Check for white space or line breakers before the lengthBreak
-    const char* start = text;
-    const char* word_start = text;
-
-    //Marks whether it can be broken into lines
-    bool prevIsLineBreaker = true;
-
-    //If the trailing value is set, this part of the string will be ignored during drawing and not drawn
-    if (trailing) {
-        *trailing = 0;
-    }
-
-    while (text < stop) {
-        const char* prevText = text;
-        SkUnichar uni = SkUTF_NextUnichar((const void**)&text, textEncoding);
-
-        //Whether the current character is a space (or non-visible character)
-        bool currIsWhiteSpace = SkUTF_IsWhiteSpace(uni);
-
-        //Whether the current character can break a line; the breaking condition: the current character is a space (or non-visible character), or is not a letter/digit
-        //Word break logic: break by word to ensure an English word or a complete number is not broken across lines
-        bool currIsLineBreaker = SkUTF_IsLineBreaker(uni);
-        if (lineMode == SkTextBox::kCharBreak_Mode) {
-            //Break by character; every character can break a line
-            currIsLineBreaker = true;
-        }
-        if(prevIsLineBreaker){
-            //If the preceding character can break a line, break at the preceding character
-            word_start = prevText;
-        }
-        prevIsLineBreaker = currIsLineBreaker;
-
-        if (text > start + lengthBreak) {
-            if (currIsWhiteSpace) {
-                // eat the rest of the whitespace
-                while (text < stop && SkUTF_IsWhiteSpace(SkUTF_ToUnichar(text, textEncoding))) {
-                    text += SkUTF_CountUTFBytes(text, textEncoding);
-                }
-                if (trailing) {
-                    *trailing = text - prevText;
-                }
-            } else {
-                // backup until a whitespace (or 1 char)
-                if (word_start == start) {
-                    if (prevText > start) {
-                        text = prevText;
-                    }
-                } else {
-                    text = word_start;
-                }
-            }
-            break;
-        }
-
-        if ('\n' == uni) {
-            size_t ret = text - start;
-            size_t lineBreakSize = 1;
-            if (text < stop) {
-                uni = SkUTF_NextUnichar((const void**)&text, textEncoding);
-                if ('\r' == uni) {
-                    ret = text - start;
-                    ++lineBreakSize;
-                }
-            }
-            if (textEncoding == SkTextEncoding::kUTF16) {
-                //Each string occupies 2 bytes
-                lineBreakSize *= 2;
-            }
-            else if (textEncoding == SkTextEncoding::kUTF32) {
-                //Each string occupies 4 bytes
-                lineBreakSize *= 4;
-            }
-            if (trailing) {
-                *trailing = lineBreakSize;
-            }            
-            return ret;
-        }
-
-        if ('\r' == uni) {
-            size_t ret = text - start;
-            size_t lineBreakSize = 1;
-            if (text < stop) {
-                uni = SkUTF_NextUnichar((const void**)&text, textEncoding);
-                if ('\n' == uni) {
-                    ret = text - start;
-                    ++lineBreakSize;
-                }
-            }
-            if (textEncoding == SkTextEncoding::kUTF16) {
-                //Each string occupies 2 bytes
-                lineBreakSize *= 2;
-            }
-            else if (textEncoding == SkTextEncoding::kUTF32) {
-                //Each string occupies 4 bytes
-                lineBreakSize *= 4;
-            }
-            if (trailing) {
-                *trailing = lineBreakSize;
-            }
-            return ret;
-        }
-    }
-
-    return text - start;
-}
-
-int SkTextLineBreaker::CountLines(const char text[], size_t len, SkTextEncoding textEncoding, 
-                                  const SkFont& font, const SkPaint& paint, 
-                                  SkScalar width, SkTextBox::LineMode lineMode,
-                                  std::vector<size_t>* lineLenList)
-{
-    const char* stop = text + len;
-    int count = 0;
-
-    if (width > 0) {
-        do {
-            count += 1;
-            size_t lineLen = linebreak(text, stop, textEncoding, font, paint, width, lineMode);
-            if (lineLenList != nullptr) {
-                lineLenList->push_back(lineLen);
-            }
-            text += lineLen;
-        } while (text < stop);
-    }
-    return count;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
 SkTextBox::SkTextBox()
 {
-    fClipBox = true;
-    fBox.setEmpty();
-    fSpacingMul = SK_Scalar1;
-    fSpacingAdd = 0;
-    fLineMode = kWordBreak_Mode;
-    fSpacingAlign = kStart_SpacingAlign;
-    fTextAlign = kLeft_Align;
+    m_clipBox = true;
+    m_box.setEmpty();
+    m_spacingMul = SK_Scalar1;
+    m_spacingAdd = 0;
+    m_lineMode = kWordBreak_Mode;
+    m_spacingAlign = kStart_SpacingAlign;
+    m_textAlign = kLeft_Align;
 
-    fEndEllipsis = false;
-    fPathEllipsis = false;
-    fUnderline = false;
-    fStrikeOut = false;
+    m_endEllipsis = false;
+    m_pathEllipsis = false;
+    m_underline = false;
+    m_strikeOut = false;
 
-    fText = nullptr;
-    fLen = 0;    
-    fTextEncoding = SkTextEncoding::kUTF8;
-
-    fPaint = nullptr;
-    fFont = nullptr;
+    m_pPaint = nullptr;
+    m_pFont = nullptr;
+    m_fallbackFontCreator = nullptr;
 }
 
-void SkTextBox::setLineMode(LineMode mode)
+void SkTextBox::SetLineMode(TextBoxLineMode lineMode)
 {
-    SkASSERT((unsigned)mode < kModeCount);
-    fLineMode = mode;
+    ASSERT((unsigned)lineMode < kModeCount);
+    m_lineMode = lineMode;
 }
 
-void SkTextBox::setSpacingAlign(SpacingAlign align)
+void SkTextBox::SetSpacingAlign(SpacingAlign align)
 {
-    SkASSERT((unsigned)align < kSpacingAlignCount);
-    fSpacingAlign = SkToU8(align);
+    ASSERT((unsigned)align < kSpacingAlignCount);
+    m_spacingAlign = SkToU8(align);
 }
 
-void SkTextBox::setTextAlign(TextAlign align)
+void SkTextBox::SetTextAlign(TextAlign align)
 {
-    SkASSERT((unsigned)align < kAlignCount);
-    fTextAlign = SkToU8(align);
+    ASSERT((unsigned)align < kAlignCount);
+    m_textAlign = SkToU8(align);
 }
 
-void SkTextBox::setEndEllipsis(bool bEndEllipsis)
+void SkTextBox::SetEndEllipsis(bool bEndEllipsis)
 {
-    fEndEllipsis = bEndEllipsis;
+    m_endEllipsis = bEndEllipsis;
 }
 
-void SkTextBox::setPathEllipsis(bool bPathEllipsis)
+void SkTextBox::SetPathEllipsis(bool bPathEllipsis)
 {
-    fPathEllipsis = bPathEllipsis;
+    m_pathEllipsis = bPathEllipsis;
 }
 
-void SkTextBox::setUnderline(bool bUnderline)
+void SkTextBox::SetUnderline(bool bUnderline)
 {
-    fUnderline = bUnderline;
+    m_underline = bUnderline;
 }
 
-void SkTextBox::setStrikeOut(bool bStrikeOut)
+void SkTextBox::SetStrikeOut(bool bStrikeOut)
 {
-    fStrikeOut = bStrikeOut;
+    m_strikeOut = bStrikeOut;
 }
 
-void SkTextBox::getBox(SkRect* box) const
+void SkTextBox::GetBox(SkRect* pBox) const
 {
-    if (box) {
-        *box = fBox;
+    if (pBox) {
+        *pBox = m_box;
     }
 }
 
-void SkTextBox::setBox(const SkRect& box)
+void SkTextBox::SetBox(const SkRect& box)
 {
-    fBox = box;
+    m_box = box;
 }
 
-void SkTextBox::setBox(SkScalar left, SkScalar top, SkScalar right, SkScalar bottom)
+void SkTextBox::SetBox(SkScalar left, SkScalar top, SkScalar right, SkScalar bottom)
 {
-    fBox.setLTRB(left, top, right, bottom);
+    m_box.setLTRB(left, top, right, bottom);
 }
 
-void SkTextBox::setClipBox(bool bClipBox)
+void SkTextBox::SetClipBox(bool bClipBox)
 {
-    fClipBox = bClipBox;
+    m_clipBox = bClipBox;
 }
 
-void SkTextBox::getSpacing(SkScalar* mul, SkScalar* add) const
+void SkTextBox::GetSpacing(SkScalar* pMul, SkScalar* pAdd) const
 {
-    if (mul) {
-        *mul = fSpacingMul;
+    if (pMul) {
+        *pMul = m_spacingMul;
     }
-    if (add) {
-        *add = fSpacingAdd;
+    if (pAdd) {
+        *pAdd = m_spacingAdd;
     }
 }
 
-void SkTextBox::setSpacing(SkScalar mul, SkScalar add)
+void SkTextBox::SetSpacing(SkScalar mul, SkScalar add)
 {
-    fSpacingMul = mul;
-    fSpacingAdd = add;
+    m_spacingMul = mul;
+    m_spacingAdd = add;
 }
 
-/////////////////////////////////////////////////////////////////////////////////////////////
+SkScalar SkTextBox::Visit(Visitor& visitor) const
+{
+    if (m_textData.IsEmpty() || m_pFont == nullptr || m_pPaint == nullptr) {
+        ASSERT(!m_textData.IsEmpty());
+        ASSERT(m_pFont != nullptr);
+        ASSERT(m_pPaint != nullptr);
+        return 0;
+    }
+    //该值不强制检查，允许为nullptr
+    //if (m_fallbackFontCreator == nullptr) {
+    //    ASSERT(m_fallbackFontCreator != nullptr);
+    //    return 0;
+    //}
 
-SkScalar SkTextBox::visit(Visitor& visitor) const {
-    const char* text = fText;
-    size_t len = fLen;
-    SkTextEncoding textEncoding = fTextEncoding;
-    const SkFont& font = *fFont;
-    const SkPaint& paint = *fPaint;
-    LineMode lineMode = fLineMode;
-    SkRect boxRect = fBox;
-    SkScalar spacingMul = fSpacingMul;
-    SkScalar spacingAdd = fSpacingAdd;
-    uint8_t spacingAlign = fSpacingAlign;
-    uint8_t textAlign = fTextAlign;
+    MeasureTextTempData measureTempData;  //内部临时变量，为提升执行速度，在外部声明变量
+
+    const char* pText = static_cast<const char*>(m_textData.GetText());
+    const size_t nByteLen = m_textData.GetByteLength();
+    SkTextEncoding textEncoding = m_textData.GetTextEncoding();
+    const SkFont& font = *m_pFont;
+    const SkPaint& paint = *m_pPaint;
+    TextBoxLineMode lineMode = m_lineMode;
+    SkRect boxRect = m_box;
+    SkScalar spacingMul = m_spacingMul;
+    SkScalar spacingAdd = m_spacingAdd;
+    uint8_t spacingAlign = m_spacingAlign;
+    uint8_t textAlign = m_textAlign;
+    FallbackFontCreator fallbackFontCreator = m_fallbackFontCreator;
 
     SkScalar marginWidth = boxRect.width();
-
-    if (marginWidth <= 0 || len == 0) {
-        return boxRect.top();
+    if (marginWidth <= 0 || nByteLen == 0) {
+        return boxRect.fTop;
     }
 
-    const char* textStop = text + len;
-
-    SkScalar scaledSpacing = 0;
-    SkScalar height = 0;
     SkScalar fontHeight = 0;
     SkFontMetrics metrics;
+    fontHeight = font.getMetrics(&metrics);
+    SkScalar scaledSpacing = fontHeight * spacingMul + spacingAdd;
+    SkScalar height = boxRect.height();
 
     SkScalar x = boxRect.fLeft;
     SkScalar y = boxRect.fTop;
-    fontHeight = font.getMetrics(&metrics);
-    scaledSpacing = fontHeight * spacingMul + spacingAdd;
-    height = boxRect.height();
 
-    //  compute Y position for first line
+    //左上对齐时，可绘制行数是确定的，布局阶段可以提前结束，避免处理不可见的大量文本
+    int32_t nMaxLines = 0;
+    if ((spacingAlign == kStart_SpacingAlign) && (scaledSpacing > 0)) {
+        const SkScalar fBottomLimit = boxRect.fBottom - metrics.fAscent / 2;
+        nMaxLines = 1;
+        SkScalar fLineY = boxRect.fTop - metrics.fAscent + scaledSpacing;
+        while (fLineY < fBottomLimit) {
+            ++nMaxLines;
+            fLineY += scaledSpacing;
+        }
+    }
+
+    //一次断行同时产出每行的字形运行结果：
+    //纵向对齐需要的行数、水平对齐需要的行宽都直接复用这里的结果，不再重复断行/测量。
+    //启用省略号时绘制内容会被截断（需要重新解析），此时布局阶段只计算行宽，不构建run
+    const bool bBuildRuns = !(m_endEllipsis || m_pathEllipsis);
+    TextGlyphRunList glyphRuns;
+    std::vector<TextLineLayout> lineLayouts;
+    const int32_t nLineCount = DrawSkiaText::LayoutText(pText, nByteLen, textEncoding,
+                                                        font, fallbackFontCreator, paint,
+                                                        marginWidth, lineMode,
+                                                        glyphRuns, lineLayouts, nMaxLines, bBuildRuns);
+    if (nLineCount <= 0) {
+        return boxRect.fTop;
+    }
+
+    //布局是否因行数上限提前结束（后续还有未布局的文本）
+    bool bHasMoreLines = false;
+    {
+        size_t nLayoutBytes = 0;
+        for (const TextLineLayout& lineLayout : lineLayouts) {
+            nLayoutBytes += lineLayout.m_nByteLength;
+        }
+        bHasMoreLines = nLayoutBytes < nByteLen;
+    }
+
+    //计算第一行文字的Y坐标位置（处理纵向对齐）
     {
         SkScalar textHeight = fontHeight;
 
         if (spacingAlign != kStart_SpacingAlign) {
-            int count = SkTextLineBreaker::CountLines(text, textStop - text, textEncoding,
-                                                      font, paint, marginWidth, lineMode);
-            SkASSERT(count > 0);
-            textHeight += scaledSpacing * (count - 1);
+            textHeight += scaledSpacing * (nLineCount - 1);
         }
 
         switch (spacingAlign) {
@@ -343,117 +213,137 @@ SkScalar SkTextBox::visit(Visitor& visitor) const {
         case kCenter_SpacingAlign:
             y = (height - textHeight) * 0.5f;
             if (y < 0) {
-                //If the drawing area for center alignment is insufficient, center-align according to the displayable text
-                y = static_cast<SkScalar>((((int)height - (int)fontHeight) / 2)) ;
+                //如果居中对齐绘制区域不足，那么按照可显示的文字进行居中对齐
+                y = (height - fontHeight) * 0.5f;
             }
             break;
-        default:
-            SkASSERT(spacingAlign == kEnd_SpacingAlign);
+        case kEnd_SpacingAlign:
             y = height - textHeight;
+            break;
+        default:
+            ASSERT(false);
+            y = 0;
             break;
         }
         y += boxRect.fTop - metrics.fAscent;
     }
 
-    for (;;) {
-        size_t trailing = 0;
-        len = linebreak(text, textStop, textEncoding, 
-                        font, paint, 
-                        marginWidth, lineMode,
-                        &trailing);
+    //遍历每一行文字并调用visitor回调
+    for (int32_t nLineIndex = 0; nLineIndex < nLineCount; ++nLineIndex) {
+        const TextLineLayout& lineLayout = lineLayouts[nLineIndex];
+        //后续还有没有待绘制文本
+        const bool bHasMoreText = ((nLineIndex + 1) < nLineCount) || bHasMoreLines;
         if (y + metrics.fDescent + metrics.fLeading > 0) {
-
+            //计算当前行的水平对齐位置
             if (textAlign == kLeft_Align) {
-                //Horizontal: left-aligned
+                //横向：左对齐
                 x = boxRect.fLeft;
             }
             else {
-                //Right-aligned or center-aligned
-                SkScalar textWidth = font.measureText(text,
-                                                      len - trailing,
-                                                      textEncoding,
-                                                      nullptr,
-                                                      &paint);
+                //右对齐或者中对齐（行宽直接复用布局结果，避免重复测量）
+                const SkScalar textWidth = lineLayout.m_fWidth;
                 if (textAlign == kCenter_Align) {
-                    //Horizontal: center-aligned
+                    //横向：中对齐
                     x = boxRect.fLeft + (marginWidth - textWidth) * 0.5f;
                     if (x < boxRect.fLeft) {
                         x = boxRect.fLeft;
                     }
                 }
                 else {
-                    //Horizontal: right-aligned
+                    //横向，右对齐
                     x = boxRect.fRight - textWidth;
                     if (x < boxRect.fLeft) {
                         x = boxRect.fLeft;
                     }
                 }
             }
-            //Whether there is still text waiting to be drawn afterwards
-            bool hasMoreText = (text + len) < textStop;
-            //Whether it is currently the last line
-            bool isLastLine = (y + scaledSpacing + metrics.fAscent / 2) >= boxRect.fBottom;
+            //当前是否为最后一行
+            bool bIsLastLine = (y + scaledSpacing + metrics.fAscent / 2) >= boxRect.fBottom;
 
-            visitor(text, len - trailing, textEncoding, x, y, font, paint, hasMoreText, isLastLine);
+            SkiaTextData lineTextData(pText, lineLayout.m_nByteLength - lineLayout.m_nTrailing, textEncoding);
+            visitor(lineTextData, x, y, font, paint, bHasMoreText, bIsLastLine, fallbackFontCreator,
+                    measureTempData, glyphRuns, lineLayout);
         }
-        text += len;
-        if (text >= textStop) {
+        pText += lineLayout.m_nByteLength;
+        if (!bHasMoreText) {
             break;
         }
         y += scaledSpacing;
         if ((y + metrics.fAscent / 2) >= boxRect.fBottom) {
             break;
         }
+        if ((nLineIndex + 1) >= nLineCount) {
+            //布局受行数上限限制，其余行不可见，结束绘制
+            break;
+        }
     }
     return y + metrics.fDescent + metrics.fLeading;
 }
 
-template<typename T>
-static bool EllipsisTextUTF(const char text[], size_t length, SkTextEncoding textEncoding,
-                            bool bEndEllipsis, bool bPathEllipsis,
-                            const SkFont& font, const SkPaint& paint,
-                            SkScalar destWidth,
-                            const char** textOut, 
-                            size_t& lengthOut,
-                            T& string_utf,
-                            const T& ellipsisStr /* "..." */,
-                            const T& pathSep /* "/\\" */)
+/** 计算给定编码格式下一个字符的字节数
+ * @param [in] textEncoding 文本编码格式
+ * @return 字符字节数（UTF8:1, UTF16:2, UTF32:4）
+ */
+static inline size_t GetCharBytes(SkTextEncoding textEncoding)
 {
-    if ((text == nullptr) || (length == 0)) {
+    switch (textEncoding) {
+    case SkTextEncoding::kUTF8:
+        return 1;
+    case SkTextEncoding::kUTF16:
+        return 2;
+    case SkTextEncoding::kUTF32:
+        return 4;
+    default:
+        ASSERT(false);
+        return 1;
+    }
+}
+
+template<typename T>
+static bool EllipsisTextUTF(const char pText[], size_t nByteLen, SkTextEncoding textEncoding,
+                            bool bEndEllipsis, bool bPathEllipsis,
+                            const SkFont& font, FallbackFontCreator fallbackFontCreator,
+                            const SkPaint& paint,
+                            SkScalar destWidth,
+                            const char** pTextOut,
+                            size_t& nByteLenOut,
+                            T& stringUtf,
+                            const T& ellipsisStr,
+                            const T& pathSep,
+                            MeasureTextTempData& measureTempData)
+{
+    if ((pText == nullptr) || (nByteLen == 0)) {
         return false;
     }
+    if (destWidth <= 0) {
+        return false;
+    }
+
+    size_t charBytes = GetCharBytes(textEncoding);
+    SkScalar ellipsisWidth = DrawSkiaText::MeasureText(font, ellipsisStr.c_str(), ellipsisStr.size() * charBytes, textEncoding, nullptr, &paint, fallbackFontCreator, measureTempData);
+    if (ellipsisWidth >= destWidth) {
+        return false;
+    }
+
     T pathEnd;
     T string;
+    string.assign((const typename T::value_type*)pText, nByteLen / charBytes);
 
-    size_t charBytes = 1;
-    if (textEncoding == SkTextEncoding::kUTF8) {
-        charBytes = 1;
-    }
-    if (textEncoding == SkTextEncoding::kUTF16) {
-        charBytes = 2;
-    }
-    if (textEncoding == SkTextEncoding::kUTF32) {
-        charBytes = 4;
-    }
-    SkScalar ellipsisWidth = font.measureText(ellipsisStr.c_str(), ellipsisStr.size()* charBytes, textEncoding, nullptr, &paint);
-    SkScalar pathEndWidth = 0;    
-    string.assign((const typename T::value_type*)text, length / charBytes);
+    SkScalar pathEndWidth = 0;
     if (bPathEllipsis) {
-        int pos = (int)string.find_last_of(pathSep);
-        if (pos > 0) {
+        //查找路径分隔符（支持反斜杠和正斜杠）
+        size_t pos = string.find_last_of(pathSep);
+        if (pos != T::npos && pos > 0) {
             pathEnd = string.substr(pos);
-            pathEndWidth = font.measureText(pathEnd.c_str(), pathEnd.size()* charBytes, textEncoding, nullptr, &paint);
+            pathEndWidth = DrawSkiaText::MeasureText(font, pathEnd.c_str(), pathEnd.size() * charBytes, textEncoding, nullptr, &paint, fallbackFontCreator, measureTempData);
             if ((pathEndWidth + ellipsisWidth) > destWidth) {
-                //The width is insufficient to display the last part of the path text
+                //宽度不足以显示路径的最后一段文字
                 pathEnd.clear();
+                pathEndWidth = 0;
             }
-        }
-        if (pathEnd.empty()) {
-            bEndEllipsis = true;
-            pathEndWidth = 0;
-        }
-        else {
-            string = string.substr(0, pos);
+            else {
+                string = string.substr(0, pos);
+            }
         }
     }
 
@@ -466,169 +356,220 @@ static bool EllipsisTextUTF(const char text[], size_t length, SkTextEncoding tex
         return false;
     }
 
-    size_t textLen = SkTextBox::breakText(string.c_str(), string.size() * charBytes, textEncoding, font, paint, leftWidth);
-    textLen /= charBytes;
-    if ((textLen > 0) && (textLen <= (string.size()))) {
-        string = string.substr(0, textLen);
+    size_t textByteLen = DrawSkiaText::BreakText(string.c_str(), string.size() * charBytes, textEncoding,
+                                                 font, fallbackFontCreator, paint, leftWidth, nullptr, measureTempData);
+    textByteLen /= charBytes;
+    if ((textByteLen > 0) && (textByteLen <= string.size())) {
+        string.erase(textByteLen);
         string += ellipsisStr;
         string += pathEnd;
-        string_utf = string.c_str();
-        if (textOut) {
-            *textOut = (const char*)string_utf.c_str();
+        stringUtf = string;
+        if (pTextOut) {
+            *pTextOut = reinterpret_cast<const char*>(stringUtf.c_str());
         }
-        lengthOut = string_utf.size() * charBytes;
+        nByteLenOut = stringUtf.size() * charBytes;
         return true;
     }
     return false;
 }
 
-static bool EllipsisText(const char text[], size_t length, SkTextEncoding textEncoding,
-                         std::string& string_utf8,
-                         std::u16string& string_utf16,
-                         std::u32string& string_utf32,
+static bool EllipsisText(const char pText[], size_t nByteLen, SkTextEncoding textEncoding,
+                         std::string& stringUtf8,
+                         std::u16string& stringUtf16,
+                         std::u32string& stringUtf32,
                          bool bEndEllipsis, bool bPathEllipsis,
-                         const SkFont& font, const SkPaint& paint,
+                         const SkFont& font, FallbackFontCreator fallbackFontCreator, const SkPaint& paint,
                          SkScalar destWidth,
-                         const char** textOut, size_t& lengthOut)
+                         const char** pTextOut, size_t& nByteLenOut, MeasureTextTempData& measureTempData)
 {
-    if (textEncoding == SkTextEncoding::kUTF8) {
-        return EllipsisTextUTF<std::string>(text, length, SkTextEncoding::kUTF8,
+    //路径分隔符同时支持反斜杠和正斜杠，以适应不同操作系统的路径格式
+    switch (textEncoding) {
+    case SkTextEncoding::kUTF8:
+        return EllipsisTextUTF<std::string>(pText, nByteLen, SkTextEncoding::kUTF8,
                                             bEndEllipsis, bPathEllipsis,
-                                            font, paint,
+                                            font, fallbackFontCreator, paint,
                                             destWidth,
-                                            textOut, lengthOut,
-                                            string_utf8,
+                                            pTextOut, nByteLenOut,
+                                            stringUtf8,
                                             "...",
-                                            "\\/");
-    }
-    else if (textEncoding == SkTextEncoding::kUTF16) {
-        return EllipsisTextUTF<std::u16string>(text, length, SkTextEncoding::kUTF16,
+                                            "\\/",
+                                            measureTempData);
+    case SkTextEncoding::kUTF16:
+        return EllipsisTextUTF<std::u16string>(pText, nByteLen, SkTextEncoding::kUTF16,
                                             bEndEllipsis, bPathEllipsis,
-                                            font, paint,
+                                            font, fallbackFontCreator, paint,
                                             destWidth,
-                                            textOut, lengthOut,
-                                            string_utf16,
+                                            pTextOut, nByteLenOut,
+                                            stringUtf16,
                                             u"...",
-                                            u"\\/");
-    }
-    else if (textEncoding == SkTextEncoding::kUTF32) {
-        return EllipsisTextUTF<std::u32string>(text, length, SkTextEncoding::kUTF32,
+                                            u"\\/",
+                                            measureTempData);
+    case SkTextEncoding::kUTF32:
+        return EllipsisTextUTF<std::u32string>(pText, nByteLen, SkTextEncoding::kUTF32,
                                             bEndEllipsis, bPathEllipsis,
-                                            font, paint,
+                                            font, fallbackFontCreator, paint,
                                             destWidth,
-                                            textOut, lengthOut,
-                                            string_utf32,
+                                            pTextOut, nByteLenOut,
+                                            stringUtf32,
                                             U"...",
-                                            U"\\/");
+                                            U"\\/",
+                                            measureTempData);
+    default:
+        ASSERT(false);
+        return false;
     }
-    return false;
 }
 
-static void TextBox_DrawText(SkTextBox* textBox, 
-                             SkCanvas* canvas,
-                             const char text[], size_t length, SkTextEncoding textEncoding, 
+/** 绘制删除线或下划线
+ * @param [in] pSkCanvas 绘制画布
+ * @param [in] x 起始X坐标
+ * @param [in] y 基线Y坐标
+ * @param [in] width 线条宽度
+ * @param [in] textSize 字体大小
+ * @param [in] lineOffset 线条相对于基线的偏移因子（正值表示上方，负值表示下方）
+ * @param [in] thicknessFactor 线条厚度因子（相对于字体大小）
+ * @param [in] paint 绘制属性
+ */
+static void DrawTextLine(SkCanvas* pSkCanvas,
+                         SkScalar x, SkScalar y, SkScalar width, SkScalar textSize,
+                         SkScalar lineOffset, SkScalar thicknessFactor,
+                         const SkPaint& paint)
+{
+    SkScalar thickness = textSize * thicknessFactor;
+    SkScalar top = y + textSize * lineOffset - thickness / 2;
+    SkRect r = SkRect::MakeLTRB(x, top, x + width, top + thickness);
+    pSkCanvas->drawRect(r, paint);
+}
+
+/** 绘制带删除线/下划线的文本
+ * @param [in] pTextBox 文本框对象
+ * @param [in] pSkCanvas 绘制画布
+ * @param [in] textData 文本数据
+ * @param [in] x 绘制X坐标
+ * @param [in] y 绘制Y坐标（基线位置）
+ * @param [in] font 字体
+ * @param [in] paint 绘制属性
+ * @param [in] bHasMoreText 是否还有更多文本
+ * @param [in] bIsLastLine 是否是最后一行
+ * @param [in] fallbackFontCreator 回退字体管理器
+ * @param [in] glyphRuns 全部行的字形运行结果
+ * @param [in] lineLayout 本行的布局结果
+ */
+static void TextBox_DrawText(SkTextBox* pTextBox,
+                             SkCanvas* pSkCanvas,
+                             const SkiaTextData& textData,
                              SkScalar x, SkScalar y,
                              const SkFont& font, const SkPaint& paint,
-                             bool hasMoreText, bool isLastLine) 
+                             bool bHasMoreText, bool bIsLastLine,
+                             FallbackFontCreator fallbackFontCreator,
+                             MeasureTextTempData& measureTempData,
+                             const TextGlyphRunList& glyphRuns,
+                             const TextLineLayout& lineLayout)
 {
-
-    //Draw one line of text
+    ASSERT(pTextBox != nullptr);
+    ASSERT(pSkCanvas != nullptr);
+    if (pTextBox == nullptr || pSkCanvas == nullptr) {
+        return;
+    }
+    //绘制一行文字
     SkRect boxRect;
-    textBox->getBox(&boxRect);
+    pTextBox->GetBox(&boxRect);
 
-    //When the drawing area is insufficient, automatically draw an ellipsis at the end
-    bool bEndEllipsis = textBox->getEndEllipsis();
-    //When the drawing area is insufficient, automatically draw an ellipsis instead of the text
-    //If the string contains a backslash (\\) character, keep as much text as possible after the last backslash.
-    bool bPathEllipsis = textBox->getPathEllipsis();
-    //Font attribute: underline
-    bool bUnderline = textBox->getUnderline();
-    //Font attribute: strikethrough
-    bool bStrikeOut = textBox->getStrikeOut();
-    //Single-line mode
-    bool isSingleLine = textBox->getLineMode() == SkTextBox::kOneLine_Mode;
+    //绘制区域不足时，自动在末尾绘制省略号
+    bool bEndEllipsis = pTextBox->GetEndEllipsis();
+    //绘制区域不足时，自动在绘制省略号代替文本
+    //如果字符串包含反斜杠 (\\) 字符，在最后一个反斜杠之后保留尽可能多的文本。
+    bool bPathEllipsis = pTextBox->GetPathEllipsis();
+    //字体属性：下划线
+    bool bUnderline = pTextBox->GetUnderline();
+    //字体属性：删除线
+    bool bStrikeOut = pTextBox->GetStrikeOut();
+    //单行模式
+    bool isSingleLine = pTextBox->GetLineMode() == TextBoxLineMode::kOneLine_Mode;
+
+    //布局阶段是否产出了可复用的run（启用省略号时布局只计算行宽，不产出run）
+    const bool bHasGlyphRuns = lineLayout.m_nRunCount > 0;
 
     if (!bEndEllipsis && !bPathEllipsis && !bUnderline && !bStrikeOut) {
-        canvas->drawSimpleText(text, length, textEncoding, x, y, font, paint);
+        //复用布局阶段产出的run批量绘制，绘制阶段不再重新解析字形与回退字体
+        DrawSkiaText::DrawGlyphRuns(pSkCanvas, glyphRuns, lineLayout.m_nRunStart, lineLayout.m_nRunCount, x, y, paint);
+        return;
     }
-    else {
-        bool needEllipsis = false;
-        if (bEndEllipsis || bPathEllipsis) {
-            if (isSingleLine) {                
-                //Single-line mode
-                SkScalar textWidth = font.measureText(text, length, textEncoding, nullptr, &paint);
-                if ((x + textWidth) > boxRect.fRight) {
-                    //The text exceeds the bounds; "..." needs to be added to replace the text that cannot be displayed
-                    needEllipsis = true;
-                }
+
+    bool needEllipsis = false;
+    if (bEndEllipsis || bPathEllipsis) {
+        if (isSingleLine) {
+            //单行模式（行宽直接复用布局结果，避免重复测量）
+            SkScalar textWidth = lineLayout.m_fWidth;
+            if ((x + textWidth) > boxRect.fRight) {
+                //文字超出边界，需要增加"..."替代无法显示的文字
+                needEllipsis = true;
             }
-            else {
-                //Multi-line mode
-                if (bEndEllipsis && isLastLine && hasMoreText) {
-                    //The text exceeds the bounds; "..." needs to be added to replace the text that cannot be displayed
-                    needEllipsis = true;
-                }
-            }
-        }
-        if(!needEllipsis && !bUnderline && !bStrikeOut) {
-            canvas->drawSimpleText(text, length, textEncoding, x, y, font, paint);
         }
         else {
-            std::string string_utf8;
-            std::u16string string_utf16;
-            std::u32string string_utf32;
-            if (needEllipsis) {
-                const char* textOut = nullptr;
-                size_t lengthOut = 0;
-                if (EllipsisText(text, length, textEncoding,
-                                 string_utf8, string_utf16, string_utf32,
-                                 bEndEllipsis, bPathEllipsis,
-                                 font, paint,
-                                 boxRect.fRight - x,
-                                 &textOut, lengthOut)) {
-                    //Modify the values of text and length, but do not change textEncoding
-                    SkASSERT(textOut != nullptr);
-                    SkASSERT(lengthOut != 0);
-                    text = textOut;
-                    length = lengthOut;
-                }
+            //多行模式
+            if (bEndEllipsis && bIsLastLine && bHasMoreText) {
+                //文字超出边界，需要增加"..."替代无法显示的文字
+                needEllipsis = true;
             }
-            //Draw the text
-            canvas->drawSimpleText(text, length, textEncoding, x, y, font, paint);
-            if (bUnderline || bStrikeOut) {
-                SkScalar width = font.measureText(text, length, textEncoding, nullptr, &paint);
+        }
+    }
 
-                // Default fraction of the text size to use for a strike-through or underline.
-                static constexpr SkScalar kLineThicknessFactor = (SK_Scalar1 / 18);
-                // Fraction of the text size to raise the center of a strike-through line above
-                // the baseline.
-                const SkScalar kStrikeThroughOffset = (SK_Scalar1 * 65 / 252);
-                // Fraction of the text size to lower an underline below the baseline.
-                const SkScalar kUnderlineOffset = (SK_Scalar1 / 9);
+    if (!needEllipsis && !bUnderline && !bStrikeOut) {
+        //启用省略号但文本未超出边界：绘制内容与布局一致，优先复用run
+        if (bHasGlyphRuns) {
+            DrawSkiaText::DrawGlyphRuns(pSkCanvas, glyphRuns, lineLayout.m_nRunStart, lineLayout.m_nRunCount, x, y, paint);
+        }
+        else {
+            DrawSkiaText::DrawSimpleText(pSkCanvas, textData, x, y, font, paint, fallbackFontCreator);
+        }
+        return;
+    }
 
-                if (bStrikeOut) {
-                    //Draw the strikethrough
-                    SkScalar thickness_factor = kLineThicknessFactor;
-                    const SkScalar text_size = font.getSize();
-                    const SkScalar height = text_size * thickness_factor;
-                    const SkScalar top = y - text_size * kStrikeThroughOffset - height / 2;
-                    SkScalar x_scalar = SkIntToScalar(x);
-                    const SkRect r = SkRect::MakeLTRB(x_scalar, top, x_scalar + width, top + height);
-                    canvas->drawRect(r, paint);
-                }
-                if (bUnderline) {
-                    //Draw the underline
-                    SkScalar thickness_factor = 1.5;
-                    SkScalar x_scalar = SkIntToScalar(x);
-                    const SkScalar text_size = font.getSize();
-                    SkRect r = SkRect::MakeLTRB(
-                                                x_scalar, y + text_size * kUnderlineOffset, x_scalar + width,
-                                                y + (text_size *
-                                                    (kUnderlineOffset +
-                                                    (thickness_factor * kLineThicknessFactor))));
-                    canvas->drawRect(r, paint);
-                }
-            }
+    std::string stringUtf8;
+    std::u16string stringUtf16;
+    std::u32string stringUtf32;
+    SkiaTextData drawTextData = textData;
+
+    if (needEllipsis) {
+        const char* pTextOut = nullptr;
+        size_t nLengthOut = 0;
+        if (EllipsisText(static_cast<const char*>(textData.GetText()), textData.GetByteLength(), textData.GetTextEncoding(),
+                         stringUtf8, stringUtf16, stringUtf32,
+                         bEndEllipsis, bPathEllipsis,
+                         font, fallbackFontCreator, paint,
+                         boxRect.fRight - x,
+                         &pTextOut, nLengthOut, measureTempData)) {
+            drawTextData.SetText(pTextOut, nLengthOut, textData.GetTextEncoding());
+        }
+    }
+    //绘制文本
+    SkScalar textWidth = lineLayout.m_fWidth;
+    if (!needEllipsis && bHasGlyphRuns) {
+        //未截断时复用布局阶段产出的run批量绘制，绘制阶段不再重新解析
+        DrawSkiaText::DrawGlyphRuns(pSkCanvas, glyphRuns, lineLayout.m_nRunStart, lineLayout.m_nRunCount, x, y, paint);
+    }
+    else {
+        //文本被省略号截断（或布局未产出run），需要按当前内容重新解析
+        DrawSkiaText::DrawSimpleText(pSkCanvas, drawTextData, x, y, font, paint, fallbackFontCreator);
+        if ((bUnderline || bStrikeOut) && needEllipsis) {
+            textWidth = DrawSkiaText::MeasureText(font, drawTextData, nullptr, &paint, fallbackFontCreator, measureTempData);
+        }
+    }
+
+    if (bUnderline || bStrikeOut) {
+        SkScalar textSize = font.getSize();
+
+        if (bStrikeOut) {
+            //绘制删除线
+            DrawTextLine(pSkCanvas, x, y, textWidth, textSize,
+                         -SkTextBox::kStrikeThroughOffset, SkTextBox::kLineThicknessFactor, paint);
+        }
+        if (bUnderline) {
+            //绘制下划线
+            DrawTextLine(pSkCanvas, x, y, textWidth, textSize,
+                         SkTextBox::kUnderlineOffset,
+                         SkTextBox::kLineThicknessFactor * SkTextBox::kUnderlineThicknessFactor, paint);
         }
     }
 }
@@ -636,472 +577,103 @@ static void TextBox_DrawText(SkTextBox* textBox,
 ///////////////////////////////////////////////////////////////////////////////
 
 class CanvasVisitor : public SkTextBox::Visitor {
-    SkCanvas* fCanvas;
-    SkTextBox* fTextBox;
+    SkCanvas* m_pCanvas;
+    SkTextBox* m_pTextBox;
 public:
-    CanvasVisitor(SkCanvas* canvas, SkTextBox* textBox): 
-         fCanvas(canvas)
-        ,fTextBox(textBox) {
+    CanvasVisitor(SkCanvas* pCanvas, SkTextBox* pTextBox) :
+        m_pCanvas(pCanvas),
+        m_pTextBox(pTextBox) {
     }
 
-    void operator()(const char text[], size_t length, SkTextEncoding textEncoding, 
+    void operator()(const SkiaTextData& textData,
                     SkScalar x, SkScalar y,
                     const SkFont& font, const SkPaint& paint,
-                    bool hasMoreText, bool isLastLine) override 
+                    bool bHasMoreText, bool bIsLastLine,
+                    FallbackFontCreator fallbackFontCreator,
+                    MeasureTextTempData& measureTempData,
+                    const TextGlyphRunList& glyphRuns,
+                    const TextLineLayout& lineLayout) override
     {
-        //Call the separately wrapped function to draw text, for easy extension
-        TextBox_DrawText(fTextBox,
-                         fCanvas,
-                         text, length, textEncoding,
+        //调用单独封装的函数绘制文字，便于扩展
+        TextBox_DrawText(m_pTextBox,
+                         m_pCanvas,
+                         textData,
                          x, y,
                          font, paint,
-                         hasMoreText, isLastLine);
+                         bHasMoreText, bIsLastLine,
+                         fallbackFontCreator, measureTempData,
+                         glyphRuns, lineLayout);
     }
 };
 
-void SkTextBox::setText(const char text[], size_t len, SkTextEncoding textEncoding, 
-                        const SkFont& font, const SkPaint& paint) {
-    fText = text;
-    fLen = len;
-    fTextEncoding = textEncoding;
-    fPaint = &paint;
-    fFont = &font;
-#ifdef _DEBUG
-    //Check whether the string sequence is correct
-    if (textEncoding == SkTextEncoding::kUTF8) {
-        SkASSERT(SkUTF8_CountUnichars(text, len) != -1);
-    }
-    else if (textEncoding == SkTextEncoding::kUTF16) {
-        SkASSERT(SkUTF16_CountUnichars(text, len) != -1);
-    }
-    else if (textEncoding == SkTextEncoding::kUTF32) {
-        SkASSERT(SkUTF32_CountUnichars(text, len) != -1);
-    }
-    else {
-        SkASSERT(false);
-    }
-#endif
+void SkTextBox::SetText(const SkiaTextData& textData,
+                        const SkFont& font, const SkPaint& paint,
+                        FallbackFontCreator fallbackFontCreator)
+{
+    m_textData = textData;
+    m_pPaint = &paint;
+    m_pFont = &font;
+    m_fallbackFontCreator = fallbackFontCreator;
 }
 
-void SkTextBox::draw(SkCanvas* canvas, 
-                     const char text[], size_t len, SkTextEncoding textEncoding, 
-                     const SkFont& font, const SkPaint& paint) {
-    setText(text, len, textEncoding, font, paint);
-    draw(canvas);
+void SkTextBox::Draw(SkCanvas* pSkCanvas,
+                     const SkiaTextData& textData,
+                     const SkFont& font, const SkPaint& paint,
+                     FallbackFontCreator fallbackFontCreator)
+{
+    SetText(textData, font, paint, fallbackFontCreator);
+    Draw(pSkCanvas);
 }
 
-void SkTextBox::draw(SkCanvas* canvas) {
-    SkASSERT(canvas != nullptr);
-    if (canvas == nullptr) {
+void SkTextBox::Draw(SkCanvas* pSkCanvas)
+{
+    ASSERT(pSkCanvas != nullptr);
+    if (pSkCanvas == nullptr) {
         return;
     }
 
-    SkASSERT(fText != nullptr);
-    if (fText == nullptr) {
-        return;
-    }
-    if (fLen == 0) {
-        return;
-    }
-    SkASSERT((fTextEncoding == SkTextEncoding::kUTF8) ||
-             (fTextEncoding == SkTextEncoding::kUTF16)||
-             (fTextEncoding == SkTextEncoding::kUTF32));
-    if ((fTextEncoding != SkTextEncoding::kUTF8)  &&
-        (fTextEncoding != SkTextEncoding::kUTF16) &&
-        (fTextEncoding != SkTextEncoding::kUTF32)) {
+    if (m_textData.IsEmpty()) {
         return;
     }
 
-    SkASSERT(fFont != nullptr);
-    SkASSERT(fPaint != nullptr);
-    if ((fPaint == nullptr) || (fFont == nullptr)) {
+    if (m_pFont == nullptr || m_pPaint == nullptr) {
+        ASSERT(m_pFont != nullptr);
+        ASSERT(m_pPaint != nullptr);
         return;
     }
-
-#ifdef _DEBUG
-    //Check whether the string sequence is correct
-    if (fTextEncoding == SkTextEncoding::kUTF8) {
-        SkASSERT(SkUTF8_CountUnichars(fText, fLen) != -1);
-    }
-    else if (fTextEncoding == SkTextEncoding::kUTF16) {
-        SkASSERT(SkUTF16_CountUnichars(fText, fLen) != -1);
-    }
-    else if (fTextEncoding == SkTextEncoding::kUTF32) {
-        SkASSERT(SkUTF32_CountUnichars(fText, fLen) != -1);
-    }
-#endif
 
     int saveCount = 0;
-    if (fClipBox) {
-        saveCount = canvas->save();
-        canvas->clipRect(fBox, true);
+    if (m_clipBox) {
+        saveCount = pSkCanvas->save();
+        pSkCanvas->clipRect(m_box, true);
     }
-    CanvasVisitor sink(canvas, this);
-    this->visit(sink);
-    if (fClipBox) {
-        canvas->restoreToCount(saveCount);
+
+    CanvasVisitor sink(pSkCanvas, this);
+    this->Visit(sink);
+
+    if (m_clipBox) {
+        pSkCanvas->restoreToCount(saveCount);
     }
 }
 
-int SkTextBox::countLines() const {
-    return SkTextLineBreaker::CountLines(fText, fLen, fTextEncoding, 
-                                         *fFont, *fPaint, fBox.width(),
-                                         fLineMode);
-}
-
-SkScalar SkTextBox::getTextHeight() const {
-    SkScalar spacing = fFont->getSize() * fSpacingMul + fSpacingAdd;
-    return this->countLines() * spacing;
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-class TextBlobVisitor : public SkTextBox::Visitor {
-public:
-    SkTextBlobBuilder fBuilder;
-
-    void operator()(const char text[], size_t length, SkTextEncoding textEncoding, 
-                    SkScalar x, SkScalar y,
-                    const SkFont& font, const SkPaint& /*paint*/,
-                    bool /*hasMoreText*/, bool /*isLastLine*/) override {
-        const int count = (int)font.countText(text, length, textEncoding);
-        SkTextBlobBuilder::RunBuffer runBuffer = fBuilder.allocRun(font, count, x, y);
-
-        SkSpan<SkGlyphID> glyphsSpan(runBuffer.glyphs, count);
-        font.textToGlyphs(text, length, textEncoding, glyphsSpan);
-    }
-};
-
-sk_sp<SkTextBlob> SkTextBox::snapshotTextBlob(SkScalar* computedBottom) const {
-    TextBlobVisitor visitor;
-    SkScalar newB = this->visit(visitor);
-    if (computedBottom) {
-        *computedBottom = newB;
-    }
-    return visitor.fBuilder.make();
-}
-
-bool SkTextBox::TextToGlyphs(const void* text, size_t byteLength, SkTextEncoding textEncoding,
-                             const SkFont& font,
-                             std::vector<SkGlyphID>& glyphs,
-                             std::vector<uint8_t>& glyphChars,
-                             size_t& charBytes)
+int32_t SkTextBox::CountLines() const
 {
-    glyphs.clear();
-    glyphs.resize(byteLength, { 0, });
-    SkSpan<SkGlyphID> glyphsSpan(glyphs.data(), glyphs.size());
-    int glyphsCount = (int)font.textToGlyphs(text, byteLength, textEncoding, glyphsSpan);
-    if (glyphsCount <= 0) {
-        return false;
-    }
-    SkASSERT(glyphsCount <= (int)glyphs.size());
-    glyphs.resize(glyphsCount);
-
-    glyphChars.clear();
-    glyphChars.resize(glyphs.size(), 1);
-    if (textEncoding == SkTextEncoding::kUTF8) {
-        charBytes = 1;
-
-        const char* utf8 = static_cast<const char*>(text);
-        int count = 0;
-        const char* stop = utf8 + byteLength;
-        while (utf8 < stop) {
-            uint8_t numChars = 1;
-            int type = SkUTF8_ByteType(*(const uint8_t*)utf8);
-            SkASSERT(type >= -1 && type <= 4);
-            if (!SkUTF8_TypeIsValidLeadingByte(type) || utf8 + type > stop) {
-                // Sequence extends beyond end.
-                glyphChars.clear();
-                SkASSERT(glyphChars.size() == glyphs.size());
-                break;
-            }
-            while (type-- > 1) {
-                ++numChars;
-                ++utf8;
-                if (!SkUTF8_ByteIsContinuation(*(const uint8_t*)utf8)) {
-                    glyphChars.clear();
-                    SkASSERT(glyphChars.size() == glyphs.size());
-                    break;
-                }
-            }
-            if (count < (int)glyphChars.size()) {
-                glyphChars[count] = numChars;
-            }
-            else {
-                glyphChars.clear();
-                SkASSERT(glyphChars.size() == glyphs.size());
-                break;
-            }
-            ++utf8;
-            ++count;
-        }
-    }
-    else if (textEncoding == SkTextEncoding::kUTF16) {
-        charBytes = 2;
-        
-        SkASSERT((byteLength % sizeof(uint16_t) == 0));//The number of characters must be even
-        if (glyphChars.size() != (byteLength / sizeof(uint16_t))) {
-            //If a glyph consists of 2 Unicode characters, detect which characters are double-Unicode-byte ones and mark them
-            const uint16_t* src = static_cast<const uint16_t*>(text);
-            const uint16_t* stop = src + (byteLength >> 1);
-            int count = 0;
-            while (src < stop) {
-                uint8_t numChars = 1;
-                unsigned c = *src++;
-                SkASSERT(!SkUTF16_IsLowSurrogate(c));
-                if (SkUTF16_IsHighSurrogate(c)) {
-                    if (src >= stop) {
-                        glyphChars.clear();
-                        SkASSERT(glyphChars.size() == glyphs.size());
-                        break;
-                    }
-                    c = *src++;
-                    if (!SkUTF16_IsLowSurrogate(c)) {
-                        glyphChars.clear();
-                        SkASSERT(glyphChars.size() == glyphs.size());
-                        break;
-                    }
-                    numChars = 2;
-                }
-                if (count < (int)glyphChars.size()) {
-                    glyphChars[count] = numChars;
-                }
-                else {
-                    glyphChars.clear();
-                    SkASSERT(glyphChars.size() == glyphs.size());
-                    break;
-                }
-                count += 1;
-            }
-        }
-    }
-    else if (textEncoding == SkTextEncoding::kUTF32) {
-        charBytes = 4;
-    }
-    else {
-        SkASSERT(false);
-        return false;
-    }
-    SkASSERT(!glyphChars.empty());
-    SkASSERT(glyphChars.size() == glyphs.size());
-    if (glyphChars.empty() || (glyphChars.size() != glyphs.size())) {
-        return false;
-    }
-    return true;
-}
-
-size_t SkTextBox::breakText(const void* text, size_t byteLength, SkTextEncoding textEncoding,
-                            const SkFont& font, const SkPaint& paint, SkScalar maxWidth,
-                            SkScalar* measuredWidth, SkScalar* measuredHeight)
-{
-    if ((maxWidth <= 0) || (byteLength == 0)){
-        if (measuredWidth != nullptr) {
-            *measuredWidth = 0;
-        }
+    if (m_textData.IsEmpty() || m_pFont == nullptr || m_pPaint == nullptr) {
         return 0;
     }
-    SkRect bounds = SkRect::MakeEmpty();
-    SkScalar width = font.measureText(text, byteLength, textEncoding, &bounds);
-    if (measuredHeight != nullptr) {
-        *measuredHeight = bounds.height();
-        SkASSERT(*measuredHeight > 0);
-    }
-    if (width <= maxWidth) {        
-        if (measuredWidth != nullptr) {
-            *measuredWidth = width;
-        }        
-        return byteLength;
-    }
-
-    std::vector<SkGlyphID> glyphs;
-    //Calculate the character count corresponding to each glyph
-    std::vector<uint8_t> glyphChars;
-    //The number of bytes per character
-    size_t charBytes = 1;
-
-    if (!TextToGlyphs(text, byteLength, textEncoding, font, glyphs, glyphChars, charBytes)) {
-        if (measuredWidth != nullptr) {
-            *measuredWidth = width;
-        }
-        return byteLength;
-    }
-
-    std::vector<SkScalar> glyphWidths;
-    glyphWidths.resize(glyphs.size(), 0);
-    font.getWidthsBounds(SkSpan<const SkGlyphID>(glyphs.data(), glyphs.size()),
-                         SkSpan<SkScalar>(glyphWidths.data(), glyphWidths.size()),
-                         SkSpan<SkRect>(), &paint);
-
-    size_t breakByteLength = 0;//Unit is bytes
-    SkScalar totalWidth = 0;
-    for (size_t i = 0; i < glyphWidths.size(); ++i) {        
-        if ((totalWidth + glyphWidths[i]) > maxWidth) {
-            for (size_t index = 0; index < i; ++index) {
-                //Calculate the number of characters
-                breakByteLength += (glyphChars[index] * charBytes);
-            }
-            break;
-        }
-        totalWidth += glyphWidths[i];
-    }
-    if (measuredWidth != nullptr) {
-        *measuredWidth = totalWidth;
-    }
-    SkASSERT(breakByteLength <= byteLength);
-    if (breakByteLength > byteLength) {
-        breakByteLength = byteLength;
-    }
-    return breakByteLength;
+    return DrawSkiaText::CountLines(m_textData,
+                                    *m_pFont, m_fallbackFontCreator, *m_pPaint, m_box.width(),
+                                    m_lineMode);
 }
 
-size_t SkTextBox::breakText(const void* text, size_t byteLength, SkTextEncoding textEncoding,
-                            const SkFont& font, const SkPaint& paint, SkScalar maxWidth,
-                            SkScalar* measuredWidth, SkScalar* measuredHeight,
-                            std::vector<SkGlyphID>& glyphs,
-                            std::vector<uint8_t>& glyphChars,
-                            std::vector<SkScalar>& glyphWidths,
-                            std::vector<uint8_t>* glyphCharList,
-                            std::vector<SkScalar>* glyphWidthList)
+SkScalar SkTextBox::GetTextHeight() const
 {
-    if ((maxWidth <= 0) || (byteLength == 0)){
-        if (measuredWidth != nullptr) {
-            *measuredWidth = 0;
-        }
+    if (m_pFont == nullptr) {
         return 0;
     }
-    bool bWantGlyphData = (glyphCharList != nullptr) || (glyphWidthList != nullptr);
-    SkRect bounds = SkRect::MakeEmpty();
-    SkScalar width = font.measureText(text, byteLength, textEncoding, &bounds);
-    if (measuredHeight != nullptr) {
-        *measuredHeight = bounds.height();
-        SkASSERT(*measuredHeight > 0);
-    }
-    if (width <= maxWidth) {        
-        if (measuredWidth != nullptr) {
-            *measuredWidth = width;
-        }        
-        if (!bWantGlyphData) {
-            return byteLength;
-        }
-    }
-
-    glyphs.clear();     //Save each glyph character
-    glyphChars.clear(); //Save the character count corresponding to each glyph
-    //The number of bytes per character
-    size_t charBytes = 1;
-
-    if (!TextToGlyphs(text, byteLength, textEncoding, font, glyphs, glyphChars, charBytes)) {
-        if (measuredWidth != nullptr) {
-            *measuredWidth = width;
-        }
-        return byteLength;
-    }
-
-    glyphWidths.clear(); //Save the width of each glyph character
-    glyphWidths.resize(glyphs.size(), 0);
-    font.getWidthsBounds(SkSpan<const SkGlyphID>(glyphs.data(), glyphs.size()),
-                         SkSpan<SkScalar>(glyphWidths.data(), glyphWidths.size()),
-                         SkSpan<SkRect>(), &paint);
-
-    if (bWantGlyphData && (width <= maxWidth)) {
-        if (glyphCharList != nullptr) {
-            glyphCharList->swap(glyphChars);
-        }
-        if (glyphWidthList != nullptr) {
-            glyphWidthList->swap(glyphWidths);
-        }
-        return byteLength;
-    }
-
-    size_t nGlyphCount = 0;    //The number of glyphs that meet the requirements
-    size_t breakByteLength = 0;//Unit is bytes
-    SkScalar totalWidth = 0;
-    const size_t nGlyphWidthsCount = glyphWidths.size();
-    for (size_t i = 0; i < nGlyphWidthsCount; ++i) {
-        if ((totalWidth + glyphWidths[i]) > maxWidth) {
-            nGlyphCount = i;
-            for (size_t index = 0; index < i; ++index) {
-                //Calculate the number of characters
-                breakByteLength += (glyphChars[index] * charBytes);
-            }
-            break;
-        }
-        totalWidth += glyphWidths[i];
-    }
-    if (measuredWidth != nullptr) {
-        *measuredWidth = totalWidth;
-    }
-    SkASSERT(breakByteLength <= byteLength);
-    if (breakByteLength > byteLength) {
-        breakByteLength = byteLength;
-    }
-    if (bWantGlyphData) {
-        SkASSERT(nGlyphCount > 0);
-        if (glyphCharList != nullptr) {
-            glyphCharList->swap(glyphChars);
-            SkASSERT(nGlyphCount <= glyphCharList->size());
-            glyphCharList->resize(nGlyphCount);
-        }
-        if (glyphWidthList != nullptr) {
-            glyphWidthList->swap(glyphWidths);
-            SkASSERT(nGlyphCount <= glyphWidthList->size());
-            glyphWidthList->resize(nGlyphCount);
-        }
-    }
-    return breakByteLength;
+    SkScalar spacing = m_pFont->getSize() * m_spacingMul + m_spacingAdd;
+    int32_t nLines = this->CountLines();
+    return nLines * spacing;
 }
 
 }//namespace ui
-
-////The following are breakText test functions, used for regression testing
-//static void test_breakText(const void* text, size_t byteLength, SkTextEncoding textEncoding)
-//{
-//    SkFont font;
-//    font.setTypeface(SkTypeface::MakeFromName("Microsoft Yahei", SkFontStyle()));
-//    font.setSize(48.0f);
-//
-//    SkPaint paint;
-//    SkScalar width = font.measureText(text, byteLength, textEncoding);
-//
-//    SkScalar mm = 0;
-//    SkScalar nn = 0;
-//    for (SkScalar w = 0; w <= width; w += SK_Scalar1) {
-//        SkScalar m;
-//        size_t n = SkTextBox::breakText(text, byteLength, textEncoding, font, paint, w, &m);
-//
-//        SkASSERT(n <= byteLength);
-//        SkASSERT(m <= width);
-//
-//        if (n == 0) {
-//            SkASSERT(m == 0);
-//        }
-//        else {
-//            // now assert that we're monotonic
-//            if (n == nn) {
-//                SkASSERT(m == mm);
-//            }
-//            else {
-//                SkASSERT(n > nn);
-//                SkASSERT(m > mm);
-//            }
-//        }
-//        nn = SkIntToScalar(n);
-//        mm = m;
-//    }
-//
-//    SkDEBUGCODE(size_t length2 = ) SkTextBox::breakText(text, byteLength, textEncoding, font, paint, width, &mm);
-//    SkASSERT(length2 == byteLength);
-//    SkASSERT(mm == width);
-//}
-//
-//void TestBreakText()
-//{
-//    std::string textUTF8 = u8"UTF8: ssdfkljAKLDFJKEWkldfjlk#$%&sdfs.dsj Chinese text";
-//    test_breakText(textUTF8.c_str(), textUTF8.size(), SkTextEncoding::kUTF8);
-//
-//    std::u16string textUTF16 = u"UTF16: sdfkljAKLDFJKEWkldfjlk#$%&sdfs.dsj Chinese text\xD852\xDF62\xD83D\xDC69";
-//    test_breakText(textUTF16.c_str(), textUTF16.size() * 2, SkTextEncoding::kUTF16);
-//
-//    std::u32string textUTF32 = U"UTF32: sdfkljAKLDFJKEWkldfjlk#$%&sdfs.dsj Chinese text";
-//    test_breakText(textUTF32.c_str(), textUTF32.size() * 4, SkTextEncoding::kUTF32);
-//}

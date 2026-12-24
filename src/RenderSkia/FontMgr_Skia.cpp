@@ -1,17 +1,19 @@
 #include "dui/RenderSkia/FontMgr_Skia.h"
 #include "dui/Utils/StringConvert.h"
-#include "dui/Utils/PerformanceUtil.h"
+#include "dui/Utils/FileUtil.h"
+#include "dui/Utils/FilePath.h"
+#include <vector>
 
 #include "dui/RenderSkia/SkiaHeaderBegin.h"
 #include "include/core/SkFontMgr.h"
 #include "include/core/SkFont.h"
 #include "include/core/SkData.h"
 
-#include "include/core/SkRefCnt.h"      // Contains the complete definition of sk_sp
-#include "include/core/SkTypeface.h"    // Ensures the complete definition of SkFontMgr
+#include "include/core/SkRefCnt.h"      // 包含sk_sp的完整定义
+#include "include/core/SkTypeface.h"    // 确保SkFontMgr完整定义
 
 #if defined(SK_BUILD_FOR_MAC)
-    #include "include/ports/SkFontMgr_mac_ct.h"  // macOS-specific API
+    #include "include/ports/SkFontMgr_mac_ct.h"  // macOS专用API
 #endif
 
 #if defined(SK_BUILD_FOR_WIN)
@@ -25,42 +27,45 @@
 
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
 
-#include <map>
+#include <unordered_map>
 
 namespace ui
 {
-/** Font data loaded from a file
+/** 从文件加载的字体数据
 */
 struct FontFromFile
 {
-    //Font name
+    //字体名称
     std::string m_fontFamilyName;
 
-    //Font style -> font data
+    //字体风格 -> 字体数据
     std::vector<sk_sp<SkTypeface>> m_fontTypefaceList;
 };
 
-/** Font manager loaded from files
+/** 从文件加载的字体管理器
 */
 class FontFileManager
 {
 public:
-    /** Add the result of loading a font file
+    /** 添加字体文件加载的结果
     */
     bool AddFontTypeface(const sk_sp<SkTypeface>& spTypeface)
     {
+        ASSERT(spTypeface != nullptr);
         if (spTypeface == nullptr) {
             return false;
         }
 
-        //After a successful load, add it to the manager for centralized management
+        //加载成功后，添加到管理器中集中管理
         SkString fontName;
         spTypeface->getFamilyName(&fontName);
+        ASSERT(!fontName.isEmpty());
         if (fontName.isEmpty()) {
             return false;
         }
 
         std::string fontFamilyName = StringConvert::UTF8ToT(fontName.c_str());
+        ASSERT(!fontFamilyName.empty());
         if (fontFamilyName.empty()) {
             return false;
         }
@@ -75,19 +80,19 @@ public:
         }
 
         if (nNewIndex >= m_fontFamilies.size()) {
-            //Add
+            //添加
             FontFromFile fontFromFile;
             fontFromFile.m_fontFamilyName = fontFamilyName;
             fontFromFile.m_fontTypefaceList.push_back(spTypeface);
             m_fontFamilies.push_back(fontFromFile);
         }
         else {
-            //Update
+            //更新
             bool bFoundSame = false;
             FontFromFile& fontFromFile = m_fontFamilies[nNewIndex];
             for (const sk_sp<SkTypeface>& typeface : fontFromFile.m_fontTypefaceList) {
                 if (typeface->fontStyle() == spTypeface->fontStyle()) {
-                    //Do not add duplicates
+                    //不重复添加
                     bFoundSame = true;
                     break;
                 }
@@ -99,7 +104,7 @@ public:
         return true;
     }
 
-    /** Create a font
+    /** 创建字体
     */
     sk_sp<SkTypeface> MakeTypeface(const std::string& fontName, SkFontStyle style)
     {
@@ -111,7 +116,7 @@ public:
             if (fontName == fontFromFile.m_fontFamilyName) {
                 for (const sk_sp<SkTypeface>& typeface : fontFromFile.m_fontTypefaceList) {
                     if (typeface->fontStyle() == style) {
-                        //Found a matching font
+                        //找到一致的字体
                         skTypeface = typeface;
                         break;
                     }
@@ -121,14 +126,14 @@ public:
         return skTypeface;
     }
 
-    /** Get the number of fonts
+    /** 获取字体个数
     */
     uint32_t GetFontCont() const
     {
         return (uint32_t)m_fontFamilies.size();
     }
 
-    /** Get the font name
+    /** 获取字体名称
     */
     std::string GetFontName(uint32_t nIndex) const
     {
@@ -140,7 +145,7 @@ public:
         return fontName;
     }
 
-    /** Whether the font is included
+    /** 是否包括该字体
     */
     bool HasFontName(const std::string& fontName) const
     {
@@ -152,7 +157,7 @@ public:
         return false;
     }
 
-    /** Clear the loaded font data
+    /** 清除已经加载的字体数据
     */
     void Clear()
     {
@@ -160,7 +165,7 @@ public:
     }
 
 private:
-    /** Font name -> font data
+    /** 字体名称->字体数据
     */
     std::vector<FontFromFile> m_fontFamilies;
 };
@@ -168,36 +173,45 @@ private:
 class FontMgr_Skia::TImpl
 {
 public:
-    /** Skia font manager
+    /** Skia的字体管理器
     */
     sk_sp<SkFontMgr> m_pSkFontMgr;
 
-    /** The list of fonts loaded from files
+    /** 从文件加载的字体列表
     */
     FontFileManager m_fontFileMgr;
 
-    /** The default font name
+    /** 默认的字体名称
     */
     std::string m_defaultFontName;
 
-    /** FontStyleSet cache for font names (some Linux systems create fonts very slowly; a single call takes tens of milliseconds, so caching is necessary)
+    /** 字体名称对应的FontStyleSet缓存（发现部分Linux系统创建字体时，速度特别慢，调用一次需要几十毫秒，所以有必要做缓存）
     */
-    std::map<std::string, sk_sp<SkFontStyleSet>> m_fontStyleSetMap;
+    std::unordered_map<std::string, sk_sp<SkFontStyleSet>> m_fontStyleSetMap;
+
+    /** 字体名称缓存
+    */
+    std::unordered_map<std::string, bool> m_fontNameMap;
+
+    /** 字体回退管理器（生命周期由设置者管理）
+    */
+    IFallbackFontMgr* m_pFallbackFontMgr;
 };
 
 FontMgr_Skia::FontMgr_Skia()
 {
     m_impl = new TImpl;
+    m_impl->m_pFallbackFontMgr = nullptr;
 
-    //Create the Skia font manager object, unique within the process
+    //创建Skia的字体管理器对象，进程内唯一
 #if defined(SK_BUILD_FOR_WIN)
-    //Windows system
+    //Windows系统
     m_impl->m_pSkFontMgr = SkFontMgr_New_DirectWrite();
 #elif defined(SK_BUILD_FOR_MAC) 
-    // macOS/iOS systems
-    m_impl->m_pSkFontMgr = SkFontMgr_New_CoreText(nullptr);  // nullptr means the system default font set
+    // macOS/iOS系统
+    m_impl->m_pSkFontMgr = SkFontMgr_New_CoreText(nullptr);  // 使用nullptr表示系统默认字体集
 #else
-    //Linux system, FreeBSD system
+    //Linux系统, FreeBSD系统
     m_impl->m_pSkFontMgr = SkFontMgr_New_FontConfig(nullptr, SkFontScanner_Make_FreeType());
 #endif
 
@@ -222,29 +236,27 @@ uint32_t FontMgr_Skia::GetFontCount() const
     return nFontCount;
 }
 
-bool FontMgr_Skia::GetFontName(uint32_t nIndex, std::string& fontName) const
+std::string FontMgr_Skia::GetFontName(uint32_t nIndex) const
 {
-    fontName.clear();
+    ASSERT(m_impl->m_pSkFontMgr != nullptr);
     if (m_impl->m_pSkFontMgr == nullptr) {
-        return false;
+        return std::string();
     }
 
     uint32_t nFontCount = GetFontCount();
     ASSERT(nIndex < nFontCount);
     if (nIndex >= nFontCount) {
-        return false;
+        return std::string();
     }
     if (nIndex < (uint32_t)m_impl->m_pSkFontMgr->countFamilies()) {
         SkString fontFamilyName;
         m_impl->m_pSkFontMgr->getFamilyName((int)nIndex, &fontFamilyName);
-        fontName = StringConvert::UTF8ToT(fontFamilyName.c_str());
+        return StringConvert::UTF8ToT(fontFamilyName.c_str());
     }
     else {
         uint32_t nFontFileIndex = nIndex - (uint32_t)m_impl->m_pSkFontMgr->countFamilies();
-        fontName = m_impl->m_fontFileMgr.GetFontName(nFontFileIndex);
+        return m_impl->m_fontFileMgr.GetFontName(nFontFileIndex);
     }
-
-    return !fontName.empty();
 }
 
 bool FontMgr_Skia::HasFontName(const std::string& fontName) const
@@ -252,17 +264,23 @@ bool FontMgr_Skia::HasFontName(const std::string& fontName) const
     if (fontName.empty()) {
         return false;
     }
+    auto iterFontName = m_impl->m_fontNameMap.find(fontName);
+    if (iterFontName != m_impl->m_fontNameMap.end()) {
+        //优先从缓存中匹配
+        return iterFontName->second;
+    }
 
+    ASSERT(m_impl->m_pSkFontMgr != nullptr);
     if (m_impl->m_pSkFontMgr == nullptr) {
         return false;
     }
     bool bFound = false;
-    std::string fontFamily = StringConvert::TToUTF8(fontName); //Convert to UTF8 format
-    int nCountFamilies = m_impl->m_pSkFontMgr->countFamilies();
+    const std::string dstFontFamily = StringConvert::TToUTF8(fontName); //转换为UTF8格式
+    const int nCountFamilies = m_impl->m_pSkFontMgr->countFamilies();
     for (int nIndex = 0; nIndex < nCountFamilies; ++nIndex) {
-        SkString fontFamilyName;
+        SkString fontFamilyName;//字体名称，该名称为与系统语言相同的字体名称，比如中文版时返回"微软雅黑"，英文版时返回"Microsoft YaHei"，所以很可能匹配不到设置的字体
         m_impl->m_pSkFontMgr->getFamilyName((int)nIndex, &fontFamilyName);
-        if (!fontFamilyName.isEmpty() && (fontFamily == fontFamilyName.c_str())) {
+        if (!fontFamilyName.isEmpty() && (dstFontFamily == fontFamilyName.c_str())) {
             bFound = true;
             break;
         }
@@ -270,13 +288,40 @@ bool FontMgr_Skia::HasFontName(const std::string& fontName) const
     if (!bFound) {
         bFound = m_impl->m_fontFileMgr.HasFontName(fontName);
     }
+    if (!bFound) {
+        //使用字体本身的名称（每个语言一个名称），进行精确匹配字体名称
+        for (int nIndex = 0; nIndex < nCountFamilies; ++nIndex) {
+            SkString fontFamilyName;
+            m_impl->m_pSkFontMgr->getFamilyName((int)nIndex, &fontFamilyName);
+            if (!fontFamilyName.isEmpty()) {
+                auto skTypeFace = m_impl->m_pSkFontMgr->legacyMakeTypeface(fontFamilyName.c_str(), SkFontStyle::Normal());
+                if (skTypeFace != nullptr) {
+                    SkTypeface::LocalizedStrings* iter = skTypeFace->createFamilyNameIterator();
+                    if (iter != nullptr) {
+                        SkTypeface::LocalizedString ls;
+                        while (iter->next(&ls)) {
+                            if (!ls.fString.isEmpty() && (dstFontFamily == ls.fString.c_str())) {
+                                bFound = true;
+                                break;
+                            }
+                        }
+                        iter->unref();
+                    }
+                }                        
+            }
+            if (bFound) {
+                break;
+            }
+        }
+    }
+    m_impl->m_fontNameMap[fontName] = bFound;
     return bFound;
 }
 
 void FontMgr_Skia::SetDefaultFontName(const std::string& fontName)
 {
     if (HasFontName(fontName)) {
-        //The font must exist
+        //字体必须存在
         m_impl->m_defaultFontName = fontName;
     }
     else {
@@ -286,19 +331,41 @@ void FontMgr_Skia::SetDefaultFontName(const std::string& fontName)
 
 bool FontMgr_Skia::LoadFontFile(const std::string& fontFilePath)
 {
+    ASSERT(!fontFilePath.empty());
     if (fontFilePath.empty()) {
         return false;
     }
 
+    ASSERT(m_impl->m_pSkFontMgr != nullptr);
     if (m_impl->m_pSkFontMgr == nullptr) {
         return false;
     }
 
-    std::string fontFile = StringConvert::TToUTF8(fontFilePath); //Convert to a UTF8-format path
-    if (fontFile.empty()) {
+    //注意：不能使用SkFontMgr::makeFromFile()加载字体文件：
+    //该接口内部使用窄字符文件操作（fopen），而传给它的路径是UTF-8编码的（非Unicode编译时std::string本身是UTF-8，
+    //Unicode编译时也会先转换为UTF-8），Windows平台上无法打开含中文等字符的路径。
+    //因此这里按本地路径读取文件数据，再从内存数据创建字体，确保任意编码的路径都能正确加载字体。
+    //字体文件可能较大（中文字体可达数十MB），这里直接把数据读入SkData自身的缓冲区，
+    //避免"中转缓冲区 + 拷贝"造成加载期间的双份内存占用
+    const FilePath filePath(fontFilePath);
+    const uint64_t nFileSize = filePath.GetFileSize();
+    if ((nFileSize == 0) || ((uint64_t)(size_t)nFileSize != nFileSize)) {
+        //文件不存在、内容为空，或者文件长度超出当前平台size_t的表示范围
         return false;
     }
-    sk_sp<SkTypeface> spTypeface = m_impl->m_pSkFontMgr->makeFromFile(fontFile.c_str());
+    sk_sp<SkData> skData = SkData::MakeUninitialized((size_t)nFileSize);
+    ASSERT(skData != nullptr);
+    if (skData == nullptr) {
+        return false;
+    }
+    size_t nReadSize = 0;
+    if (!FileUtil::ReadFileDataToBuffer(filePath, skData->writable_data(), (size_t)nFileSize, nReadSize) ||
+        (nReadSize != (size_t)nFileSize)) {
+        //加载失败不加断言
+        return false;
+    }
+    sk_sp<SkTypeface> spTypeface = m_impl->m_pSkFontMgr->makeFromData(skData);
+    m_impl->m_fontNameMap.clear();
     return m_impl->m_fontFileMgr.AddFontTypeface(spTypeface);
 }
 
@@ -310,30 +377,39 @@ bool FontMgr_Skia::LoadFontFileData(const void* data, size_t length)
         return false;
     }
     sk_sp<SkData> skData = SkData::MakeWithCopy(data, length);
+    ASSERT(skData != nullptr);
     if (skData == nullptr) {
         return false;
     }
+    ASSERT(m_impl->m_pSkFontMgr != nullptr);
+    if (m_impl->m_pSkFontMgr == nullptr) {
+        return false;
+    }
     sk_sp<SkTypeface> spTypeface = m_impl->m_pSkFontMgr->makeFromData(skData);
+    m_impl->m_fontNameMap.clear();
     return m_impl->m_fontFileMgr.AddFontTypeface(spTypeface);
 }
 
 void FontMgr_Skia::ClearFontFiles()
 {
+    m_impl->m_fontNameMap.clear();
     m_impl->m_fontFileMgr.Clear();
 }
 
 void FontMgr_Skia::ClearFontCache()
 {
+    m_impl->m_fontNameMap.clear();
     m_impl->m_fontStyleSetMap.clear();
 }
 
 SkFont* FontMgr_Skia::CreateSkFont(const UiFont& fontInfo)
 {
-    PerformanceStat statPerformance("FontMgr_Skia::CreateSkFont");
+    ASSERT(!fontInfo.m_fontName.empty());
     if (fontInfo.m_fontName.empty()) {
         return nullptr;
     }
 
+    ASSERT(fontInfo.m_fontSize != 0);
     if (fontInfo.m_fontSize == 0) {
         return nullptr;
     }
@@ -349,11 +425,12 @@ SkFont* FontMgr_Skia::CreateSkFont(const UiFont& fontInfo)
         fontStyle = SkFontStyle::Italic();
     }
     sk_sp<SkFontMgr> pSkFontMgr = m_impl->m_pSkFontMgr;
+    ASSERT(pSkFontMgr != nullptr);
     if (pSkFontMgr == nullptr) {
         return nullptr;
     }
 
-    //The list of fonts to be created (including the default font)
+    //需要创建的字体列表（包含默认字体）
     std::vector<std::string> fontNameList;
     if (!fontInfo.m_fontName.empty() && HasFontName(fontInfo.m_fontName.c_str())) {
         fontNameList.push_back(fontInfo.m_fontName.c_str());
@@ -364,14 +441,15 @@ SkFont* FontMgr_Skia::CreateSkFont(const UiFont& fontInfo)
 
     sk_sp<SkTypeface> spTypeface;
     for (const std::string& inFontName : fontNameList) {
-        //First check whether the externally loaded fonts meet the requirements; if no match, create via the system fonts
+        //优先检查外部加载的字体是否满足要求, 如果未能匹配，再通过系统字体创建
         spTypeface = m_impl->m_fontFileMgr.MakeTypeface(inFontName.c_str(), fontStyle);
         if (spTypeface != nullptr) {
             break;
         }
 
-        //Create the font using the FontMgr interface
+        //使用FontMgr接口创建字体
         std::string fontName = StringConvert::TToUTF8(inFontName);
+        ASSERT(!fontName.empty());
         if (fontName.empty()) {
             continue;
         }
@@ -395,9 +473,10 @@ SkFont* FontMgr_Skia::CreateSkFont(const UiFont& fontInfo)
     }
 
     if (spTypeface == nullptr) {
-        //Use the system default font (but correctness is not guaranteed; for example, on Windows, the font created by this interface cannot display Chinese)
+        //使用系统默认字体（但不能保证正确，比如Windows平台，该接口创建的字体是不能显示中文的）
         spTypeface = pSkFontMgr->legacyMakeTypeface(nullptr, fontStyle);
     }
+    ASSERT(spTypeface != nullptr);
     if (spTypeface == nullptr) {
         return nullptr;
     }
@@ -419,6 +498,16 @@ void FontMgr_Skia::DeleteSkFont(SkFont* pSkFont)
 void* FontMgr_Skia::GetSkiaFontMgrPtr() const
 {
     return &(m_impl->m_pSkFontMgr);
+}
+
+void FontMgr_Skia::SetFallbackFontMgr(IFallbackFontMgr* pFallbackFontMgr)
+{
+    m_impl->m_pFallbackFontMgr = pFallbackFontMgr;
+}
+
+IFallbackFontMgr* FontMgr_Skia::GetFallbackFontMgr() const
+{
+    return m_impl->m_pFallbackFontMgr;
 }
 
 } // namespace ui

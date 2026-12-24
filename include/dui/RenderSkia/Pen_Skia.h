@@ -3,6 +3,8 @@
 
 #include "dui/Render/IRender.h"
 
+#include <vector>
+
 namespace ui 
 {
 
@@ -13,94 +15,134 @@ public:
     Pen_Skia(const Pen_Skia& r);
     Pen_Skia& operator=(const Pen_Skia& r) = delete;
 
-    /** Set the pen width
+    /** 设置画笔宽度
     */
     virtual void SetWidth(float fWidth) override;
 
-    /** Get the pen width
+    /** 获取画笔宽度
     */
     virtual float GetWidth() const override;
 
-    /** Set the pen color
+    /** 设置画笔颜色
     */
     virtual void SetColor(UiColor color) override;
 
-    /** Get the pen color
+    /** 获取画笔颜色
     */
     virtual UiColor GetColor() const override;
 
-    /** Set the line cap style at the start of the line segment
+    /** 设置线段起始的笔帽样式
     */
     virtual void SetStartCap(LineCap cap) override;
 
-    /** Get the line cap style at the start of the line segment
+    /** 获取线段起始的笔帽样式
     */
     virtual LineCap GetStartCap() const override;
 
-    /** Set the line cap style at the end of the line segment
+    /** 设置线段结束的笔帽样式
     */
     virtual void SetEndCap(LineCap cap) override;
 
-    /** Get the line cap style at the end of the line segment
+    /** 获取线段结束的笔帽样式
     */
     virtual LineCap GetEndCap() const override;
 
-    /** Set the dash cap style
+    /** 设置短划线笔帽的样式
     */
     virtual void SetDashCap(LineCap cap) override;
 
-    /** Get the dash cap style
+    /** 获取短划线笔帽的样式
     */
     virtual LineCap GetDashCap() const override;
 
-    /** Set the join style used at the end of a line segment
+    /** 设置线段末尾使用的联接样式
     */
     virtual void SetLineJoin(LineJoin join) override;
 
-    /** Get the join style used at the end of a line segment
+    /** 获取线段末尾使用的联接样式
     */
     virtual LineJoin GetLineJoin() const override;
 
-    /** Set the drawn line style
+    /** 设置绘制的线条样式
     */
     virtual void SetDashStyle(DashStyle style) override;
 
-    /** Get the drawn line style
+    /** 获取绘制的线条样式
     */
     virtual DashStyle GetDashStyle() const override;
 
-    /** Clone the Pen object
+    /** 设置自定义虚线样式
     */
-    virtual IPen* Clone() const override;
+    virtual void SetDashPattern(const float* intervals, int32_t count) override;
+
+    /** 是否设置了自定义虚线样式
+    */
+    virtual bool HasDashPattern() const override;
+
+    /** 设置是否启用抗锯齿
+    */
+    virtual void SetAntiAlias(bool bAntiAlias) override;
+
+    /** 是否启用抗锯齿
+    */
+    virtual bool IsAntiAlias() const override;
+
+    /** 设置联接处的斜接限制
+    */
+    virtual void SetMiterLimit(float fMiterLimit) override;
+
+    /** 获取联接处的斜接限制
+    */
+    virtual float GetMiterLimit() const override;
+
+    /** 获取自定义虚线样式的元素列表（为空表示未设置）
+    */
+    const std::vector<float>& GetDashPattern() const;
+
+    /** 复制Pen对象
+    */
+    virtual std::unique_ptr<IPen> Clone() const override;
 
 private:
-    /** The pen color
+    /** 画笔颜色
     */
     UiColor m_color;
 
-    /** The pen width
+    /** 画笔宽度
     */
     float m_fWidth;
 
-    /** The line cap shape at the start of the line segment
+    /** 线段起始笔帽形状
     */
     LineCap m_startCap;
 
-    /** The dash cap shape
+    /** 短划线笔帽形状
     */
     LineCap m_dashCap;
 
-    /** The line cap shape at the end of the line segment
+    /** 线段结束笔帽形状
     */
     LineCap m_endCap;
 
-    /** The join style used at the end of a line segment where it meets another segment
+    /** 线段末尾使用的联接样式，该线段与另一个线段相遇
     */
     LineJoin m_lineJoin;
 
-    /** The dash style
+    /** 短划线样式
     */
     DashStyle m_dashStyle;
+
+    /** 自定义虚线样式（成对的实线长度、空白长度）
+    */
+    std::vector<float> m_dashPattern;
+
+    /** 是否启用抗锯齿
+    */
+    bool m_bAntiAlias;
+
+    /** 联接处的斜接限制
+    */
+    float m_fMiterLimit;
 };
 
 } // namespace ui

@@ -3,20 +3,21 @@
 
 #include "dui/Render/IRender.h"
 
-//Forward declarations of Skia-related classes
+//Skia相关类的前置声明
 class SkCanvas;
 class SkPaint;
 struct SkRect;
 class SkFont;
 struct SkPoint;
+enum class SkTextEncoding;
 
 namespace ui 
 {
-/** Character attributes for vertically drawn text
+/** 纵向绘制文本的字符属性
 */
 struct TVerticalChar;
 
-/** Implementation wrapper for vertical text drawing (top to bottom, right to left)
+/** 纵向文本绘制的实现封装（从上到下，从右到左）
 */
 class VerticalDrawText
 {
@@ -27,78 +28,75 @@ public:
     ~VerticalDrawText() = default;
 
 public:
-    /** Evaluation function for vertically drawn text: the drawing direction is top to bottom, right to left
-    * @param [in] strText The text content to be evaluated
-    * @param [in] measureParam The parameters required for evaluation
+    /** 纵向绘制文本的评估函数：文本绘制方向为从上到下，从右到左
+    * @param [in] strText 需要评估的文本内容
+    * @param [in] measureParam 评估所需的参数
     */
     UiRect MeasureString(const std::string& strText, const MeasureStringParam& measureParam);
 
-    /** Draw text vertically: the drawing direction is top to bottom, right to left
-    * @param [in] strText The text content to be drawn
-    * @param [in] measureParam The parameters required for drawing
+    /** 纵向绘制文本：文本绘制方向为从上到下，从右到左
+    * @param [in] strText 需要绘制的文本内容
+    * @param [in] measureParam 绘制所需的参数
     */
     void DrawString(const std::string& strText, const DrawStringParam& drawParam);
 
 private:
-    /** Preprocess the text for vertical drawing, keeping its native encoding
+    /** 计算每个字符的绘制所占的矩形范围
+    * @param [in] textUTF32 字符串
+    * @param [in] pFont 字体
+    * @param [in] pSkFont 字体
+    * @param [in] skPaint 绘制属性
+    * @param [in] bUseFontHeight 纵向绘制时，使用字体的默认高度，而不是每个字体的高度（显示时所有字体等高）
+    * @param [in] fFontHeight 字体高度
+    * @param [in] bRotate90ForAscii 纵向绘制时，对于字母数字等，旋转90度显示
+    * @param [out] charRects 返回每个字符绘制所占的矩形范围
     */
-    std::string GetDrawStringText(const std::string& strText, bool bSingleLineMode) const;
-
-    /** Calculate the rectangle range occupied by the drawing of each character
-    * @param [in] text The preprocessed string, in the platform-native std::string encoding
-    * @param [in] pSkFont The font
-    * @param [in] skPaint The drawing attributes
-    * @param [in] bUseFontHeight When drawing vertically, use the font's default height instead of each font's height (all fonts display at the same height)
-    * @param [in] fFontHeight The font height
-    * @param [in] bRotate90ForAscii When drawing vertically, rotate letters, digits, etc. by 90 degrees for display
-    * @param [out] charRects Returns the rectangle range occupied by the drawing of each character
-    */
-    bool CalculateTextCharBounds(const std::string& text, const SkFont* pSkFont, const SkPaint* skPaint,
+    bool CalculateTextCharBounds(const UTF32String& textUTF32, const IFont* pFont,
+                                 const SkFont* pSkFont, const SkPaint* skPaint,
                                  bool bUseFontHeight, float fFontHeight, bool bRotate90ForAscii,
                                  std::vector<TVerticalChar>& charRects) const;
 
-    /** Calculate the total rectangle of the drawing area for vertical text (top to bottom, right to left)
-     * @param [in] charRects The drawing rectangle of each character (a width or height of 0 means a newline)
-     * @param [in] height The height of the destination drawing area
-     * @param [in] bSingleLineMode true means single-line text mode, true means multi-line text mode
-     * @param [in] fSpacingMul Row spacing multiplier: the ratio as a multiple of the font size (usually 1.0 by default, i.e. 100% of the font size), used to adjust the row spacing proportionally
-     * @param [in] fSpacingAdd Row spacing addition: a fixed additional pixel value (usually 0 by default), used to add a fixed offset (pixels) on top of the proportional adjustment
-     * @param [in] fWordVerticalSpacing The vertical spacing between characters (pixels)
-     * @param [in] fDefaultCharWidth The default column width
-     * @param [in] fDefaultCharHeight The default row height
-     * @param [out] pColumnRows Returns the index of each character per row per column in the charRects container
-     * @param [out] pColumnWidths Returns the width of each column
-     * @param [out] pColumnHeights Returns the height of each column
-     * @return The total drawing rectangle containing all characters (SkRect)
+    /** 计算纵向文本（从上到下、从右向左）的绘制区域总矩形
+     * @param [in] charRects 每个字符的绘制矩形（宽或高为0表示换行）
+     * @param [in] height 目标绘制区域高度
+     * @param [in] bSingleLineMode true表示单行文本模式，true表示多行文本模式
+     * @param [in] fSpacingMul 行间距倍数: 字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距
+     * @param [in] fSpacingAdd 行间距附加量: 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移（像素）
+     * @param [in] fLetterSpacing 每个字在纵向的间隔（像素）
+     * @param [in] fDefaultCharWidth 默认的列宽
+     * @param [in] fDefaultCharHeight 默认的行高
+     * @param [out] pColumnRows 返回每列每行字符在charRects容器中对应的下标值
+     * @param [out] pColumnWidths 返回每列的列宽
+     * @param [out] pColumnHeights 返回每列的列高
+     * @return 包含所有字符的总绘制矩形（SkRect）
      */
     SkRect CalculateVerticalTextBounds(const std::vector<TVerticalChar>& charRects, int32_t height, bool bSingleLineMode,
-                                       float fSpacingMul, float fSpacingAdd, float fWordVerticalSpacing,
+                                       float fSpacingMul, float fSpacingAdd, float fLetterSpacing,
                                        float fDefaultCharWidth, float fDefaultCharHeight,
                                        std::vector<std::vector<int32_t>>* pColumnRows,
                                        std::vector<float>* pColumnWidths,
                                        std::vector<float>* pColumnHeights) const;
 
-    /** Calculate the default character width (used for the width calculation of empty columns)
+    /** 计算默认字符的宽度(用于空列的宽度计算)
     */
-    float CalculateDefaultCharWidth(const SkFont* pSkFont, const SkPaint* skPaint) const;
+    float CalculateDefaultCharWidth(const IFont* pFont, const SkFont* pSkFont, const SkPaint* skPaint) const;
 
-    /** Determine whether characters in vertical text need to be rotated 90 degrees for display
-     * @param unichar The code point (SkUnichar, which is int32_t; spelled out here so that
-     *                this header can keep forward-declaring Skia instead of including it)
-     * @return true: needs to be rotated 90 degrees; false: remains upright
+    /** 判断竖排文本中字符是否需要旋转90度显示
+     * @param [in] ch UTF32字符
+     * @return true：需要旋转90度；false：保持正立
     */
-    bool NeedRotateForVertical(int32_t unichar) const;
+    bool NeedRotateForVertical(DUTF32Char ch) const;
 
 private:
-    /** The drawing canvas
+    /** 绘制的画布
     */
     SkCanvas* m_pSkCanvas;
 
-    /** Drawing attributes
+    /** 绘制属性
     */
     SkPaint* m_pSkPaint;
 
-    /** The origin coordinates of the view
+    /** 视图的原点坐标
     */
     SkPoint* m_pSkPointOrg;
 };

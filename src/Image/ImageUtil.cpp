@@ -102,7 +102,7 @@ bool ImageUtil::FlipPixelBits(uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_
 bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_t nWidth, uint32_t nHeight,
                                 float fImageSizeScale,
                                 std::vector<uint8_t>& outPixelBits, uint32_t& nNewWidth, uint32_t& nNewHeight,
-                                BitmapAlphaType alphaType)
+                                AlphaType alphaType)
 {
     ASSERT((pPixelBits != nullptr) && (nPixelBitsLen > 0));
     if ((pPixelBits == nullptr) || (nPixelBitsLen == 0)) {
@@ -129,7 +129,7 @@ bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen,
 
 bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_t nWidth, uint32_t nHeight,
                                 uint8_t* pOutPixelBits, size_t nOutPixelBitsLen, uint32_t nNewWidth, uint32_t nNewHeight,
-                                BitmapAlphaType alphaType)
+                                AlphaType alphaType)
 {
     ASSERT((pPixelBits != nullptr) && (nPixelBitsLen > 0));
     if ((pPixelBits == nullptr) || (nPixelBitsLen == 0)) {
@@ -166,7 +166,7 @@ bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen,
     //对图像数据执行resize操作
     //使用stb_image实现：根据Alpha类型选择预乘/非预乘的像素布局，
     //避免非预乘的像素数据被当作预乘数据重采样，导致半透明区域的颜色出现偏差
-    const stbir_pixel_layout pixelLayout = (alphaType == BitmapAlphaType::kUnpremul_SkAlphaType) ? STBIR_RGBA : STBIR_RGBA_PM;
+    const stbir_pixel_layout pixelLayout = (alphaType == AlphaType::kUnpremul) ? STBIR_RGBA : STBIR_RGBA_PM;
     STBIR_RESIZE resizeInfo;
     stbir_resize_init(&resizeInfo,
                       pPixelBits, (int)nWidth, (int)nHeight, 0,
@@ -192,7 +192,7 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
     }
 
     //源位图的Alpha类型：新位图需保持一致，重采样时也要按此类型处理
-    const BitmapAlphaType alphaType = pBitmap->GetAlphaType();
+    const AlphaType alphaType = pBitmap->GetAlphaType();
 
     std::unique_ptr<IBitmap> pNewBitmap;
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
@@ -387,7 +387,7 @@ bool ImageUtil::SaveBitmapToBmpFile(IBitmap* pBitmap, const FilePath& filePath)
     WriteUint32LE(fileData, 50, 0);             //重要颜色数
 
     //像素数据：BMP为自下而上存储，内存中的字节序为BGRA，与位图（ARGB）在小端平台上一致
-    const bool bPremul = (pBitmap->GetAlphaType() == BitmapAlphaType::kPremul_SkAlphaType);
+    const bool bPremul = (pBitmap->GetAlphaType() == AlphaType::kPremul);
     const size_t nDestRowBytes = (size_t)nWidth * 4;
     for (uint32_t y = 0; y < nHeight; ++y) {
         const uint8_t* pSrcRow = (const uint8_t*)pPixelBits + (size_t)(nHeight - 1 - y) * nRowBytes;

@@ -6,12 +6,12 @@
 #if defined(DUI_BUILD_FOR_MACOS)
 #include "dui/dui_config_macos.h"
 
-#include "SkiaHeaderBegin.h"
+#include "dui/RenderSkia/SkiaHeaderBegin.h"
 
 #include "include/core/SkSurface.h"
 #include "tools/window/MetalWindowContext.h"
 
-#include "SkiaHeaderEnd.h"
+#include "dui/RenderSkia/SkiaHeaderEnd.h"
 
 namespace ui
 {

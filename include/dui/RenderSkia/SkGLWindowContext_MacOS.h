@@ -6,7 +6,7 @@
 #if defined(DUI_BUILD_FOR_MACOS)
 #include "dui/dui_config_macos.h"
 
-#include "SkiaHeaderBegin.h"
+#include "dui/RenderSkia/SkiaHeaderBegin.h"
 
 #include "include/core/SkSurface.h"
 #include "tools/window/GLWindowContext.h"
@@ -15,7 +15,7 @@
     #error "Check the macro definitions: SK_GL must be consistent with the Skia build options"
 #endif
 
-#include "SkiaHeaderEnd.h"
+#include "dui/RenderSkia/SkiaHeaderEnd.h"
 
 namespace ui 
 {

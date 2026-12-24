@@ -81,7 +81,7 @@ public:
     static bool ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_t nWidth, uint32_t nHeight,
                                 float fImageSizeScale,
                                 std::vector<uint8_t>& outPixelBits, uint32_t& nNewWidth, uint32_t& nNewHeight,
-                                BitmapAlphaType alphaType = BitmapAlphaType::kPremul_SkAlphaType);
+                                AlphaType alphaType = AlphaType::kPremul);
 
     /** 对图片大小进行调整
     * @param [in] pPixelBits 图像数据的起始地址
@@ -95,7 +95,7 @@ public:
     */
     static bool ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_t nWidth, uint32_t nHeight,
                                 uint8_t* pOutPixelBits, size_t nOutPixelBitsLen, uint32_t nNewWidth, uint32_t nNewHeight,
-                                BitmapAlphaType alphaType = BitmapAlphaType::kPremul_SkAlphaType);
+                                AlphaType alphaType = AlphaType::kPremul);
 
     /** 对位图调整大小
     * @param [in] pBitmap 需要调整大小的位图接口

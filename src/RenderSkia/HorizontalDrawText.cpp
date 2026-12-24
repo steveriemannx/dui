@@ -1,144 +1,66 @@
 #include "dui/RenderSkia/HorizontalDrawText.h"
 #include "dui/RenderSkia/Font_Skia.h"
-#include "dui/RenderSkia/SkUtils.h"
-
-#include "dui/Utils/StringUtil.h"
-#include "dui/Core/GlobalManager.h"
-#include "dui/RenderSkia/FontMgr_Skia.h"
-
-#include <map>
-#include <cstdio>
-#include <cstdlib>
-#include "dui/Utils/PerformanceUtil.h"
+#include "dui/RenderSkia/DrawSkiaText.h"
 
 #include "dui/RenderSkia/SkiaHeaderBegin.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkFont.h"
 #include "include/core/SkFontMetrics.h"
-#include "include/core/SkFontMgr.h"
-#include "include/core/SkTypeface.h"
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
 
 namespace ui {
 
-HorizontalDrawText::HorizontalDrawText(SkCanvas* pSkCanvas, SkPaint* pSkPaint, SkPoint* pSkPointOrg) :
+HorizontalDrawText::HorizontalDrawText(SkCanvas* pSkCanvas, SkPaint* pSkPaint, SkPoint* pSkPointOrg):
     m_pSkCanvas(pSkCanvas),
     m_pSkPaint(pSkPaint),
     m_pSkPointOrg(pSkPointOrg)
 {
 }
 
-std::string HorizontalDrawText::GetDrawStringText(const std::string& strText, bool bSingleLineMode) const
-{
-    std::string text = strText;
-    StringUtil::ReplaceAll("\r\n", "\n", text);
-    StringUtil::ReplaceAll("\r", "", text);
-    StringUtil::ReplaceAll("\t", " ", text);
-    if (bSingleLineMode) {
-        StringUtil::ReplaceAll("\n", " ", text);
-    }
-    //Note: the text keeps its native encoding. Skia is told which encoding it is
-    //rather than being handed a converted copy, so nothing is transcoded here.
-    return text;
-}
-
-/** Character attributes for horizontally drawn text
+/** 横向绘制文本的字符属性
 */
-namespace {
-
-/** Per-character font fallback: the UI font (e.g. PingFang on macOS) does not
- *  contain every script the app ships translations for (Hangul, Cyrillic, ...).
- *  Missing code points are drawn with the platform's matching fallback
- *  typeface instead of coming out blank. Cached per code point: the UI only
- *  ever draws from the main thread.
- */
-SkTypeface* FindFallbackTypeface(SkUnichar unichar)
-{
-    static SkFontMgr* s_fontMgr = []() -> SkFontMgr* {
-        IRenderFactory* pFactory = GlobalManager::Instance().GetRenderFactory();
-        if (pFactory == nullptr) {
-            return nullptr;
-        }
-        FontMgr_Skia* pSkiaFontMgr = dynamic_cast<FontMgr_Skia*>(pFactory->GetFontMgr());
-        if (pSkiaFontMgr == nullptr) {
-            return nullptr;
-        }
-        void* pSkiaMgrPtr = pSkiaFontMgr->GetSkiaFontMgrPtr();
-        if (pSkiaMgrPtr == nullptr) {
-            return nullptr;
-        }
-        return ((sk_sp<SkFontMgr>*)pSkiaMgrPtr)->get();
-    }();
-    static std::map<SkUnichar, sk_sp<SkTypeface>> s_cache;
-    if (s_fontMgr == nullptr) {
-        return nullptr;
-    }
-    const auto it = s_cache.find(unichar);
-    if (it != s_cache.end()) {
-        return it->second.get();
-    }
-    sk_sp<SkTypeface> typeface = s_fontMgr->matchFamilyStyleCharacter(
-        nullptr, SkFontStyle(), nullptr, 0, unichar);
-    SkTypeface* raw = typeface.get();
-    s_cache.emplace(unichar, std::move(typeface));
-    return raw;
-}
-
-} // namespace
-
 struct THorizontalChar
 {
-    //The character is identified by its extent in the preprocessed draw string
-    //rather than by a copy of a code unit, so that characters outside the BMP
-    //(which take a surrogate pair in UTF-16, or 4 bytes in UTF-8) stay whole.
-    //Both fields are only meaningful against that one std::string instance.
-    int32_t nTextOffset = 0;  //Byte offset of the character in the draw string
-    int32_t nTextLen = 0;     //Length of the character in bytes
-    bool bNewLine;            //Whether it is a newline character
-    int32_t nFontIndex = -1;  //Index into the fallback font list, -1 = the base font
-    SkSize size;              //The width and height after drawing the character
-    SkRect bounds;            //The bounding information after drawing the character
+    DUTF32Char ch;
+    bool bNewLine;  //是否为换行符
+    SkSize size;    //字符绘制后的宽度和高度
+    SkRect bounds;  //字符绘制后的边界信息
+    const SkFont* pHitSkFont;   //绘制该字符实际命中的Skia字体
+    SkGlyphID glyphId;          //绘制该字符使用的字形ID（0表示绘制方框占位）
 };
 
-bool HorizontalDrawText::CalculateTextCharBounds(const std::string& text, const SkFont* pSkFont, const SkPaint* skPaint,
-                                                 float fFontHeight, std::vector<THorizontalChar>& charRects,
-                                                 std::vector<SkFont>* pFallbackFonts) const
+bool HorizontalDrawText::CalculateTextCharBounds(const UTF32String& textUTF32, const IFont* pFont,
+                                                 const SkFont* pSkFont, const SkPaint* skPaint,
+                                                 float fFontHeight, std::vector<THorizontalChar>& charRects) const
 {
-    if (text.empty()) {
+    if (textUTF32.empty()) {
         return false;
     }
     ASSERT(fFontHeight > 0);
     if (fFontHeight <= 0) {
         return false;
     }
+    ASSERT(pSkFont != nullptr);
     if (pSkFont == nullptr) {
         return false;
     }
+    ASSERT(skPaint != nullptr);
     if (skPaint == nullptr) {
         return false;
     }
-    //The rectangle range occupied by the drawing of each character
+    //每个字符绘制所占的矩形范围
     charRects.clear();
-    charRects.reserve(text.size());//An upper bound: there is at least one byte per character
+    charRects.reserve(textUTF32.size());
 
-    const SkTextEncoding textEncoding = GetDStringTextEncoding();
-    const char* const pBase = text.data();
-    const char* const pEnd = pBase + text.size() * sizeof(std::string::value_type);
-
-    //Iterate by code point, in whatever encoding this std::string happens to use. Each code
-    //point is measured and drawn as a whole, so characters outside the BMP (a surrogate
-    //pair in UTF-16, four bytes in UTF-8) are neither split nor measured twice.
-    const char* pCur = pBase;
-    while (pCur < pEnd) {
-        const SkUnicharExtent codepoint = SkUTF_NextUnicharExtent(&pCur, pEnd, textEncoding);
-
-        THorizontalChar horizontalChar;
-        horizontalChar.nTextOffset = (int32_t)(codepoint.pText - pBase);
-        horizontalChar.nTextLen = codepoint.nBytes;
-
-        if (codepoint.unichar == '\n') {
-            //Newline character
+    constexpr SkScalar fMinCharSize = 0.01f;
+    THorizontalChar horizontalChar;
+    for (DUTF32Char ch : textUTF32) {
+        horizontalChar.ch = ch;
+        horizontalChar.pHitSkFont = pSkFont;
+        horizontalChar.glyphId = 0;
+        if (ch == L'\n') {
+            //换行符
             horizontalChar.bNewLine = true;
             horizontalChar.size = SkSize();
             horizontalChar.bounds = SkRect();
@@ -146,47 +68,34 @@ bool HorizontalDrawText::CalculateTextCharBounds(const std::string& text, const 
         }
         else {
             horizontalChar.bNewLine = false;
-            // Pick the font that actually has a glyph for this code point; the
-            // base UI font is missing several scripts (Hangul, Cyrillic, ...).
-            SkFont charFont(*pSkFont);
-            const SkFont* pCharFont = pSkFont;
-            if (pFallbackFonts != nullptr && pSkFont->unicharToGlyph(codepoint.unichar) == 0) {
-                if (SkTypeface* fallbackTypeface = FindFallbackTypeface(codepoint.unichar)) {
-                    charFont.setTypeface(sk_ref_sp(fallbackTypeface));
-                    horizontalChar.nFontIndex = (int32_t)pFallbackFonts->size();
-                    pFallbackFonts->push_back(charFont);
-                    pCharFont = &pFallbackFonts->back();
+            const SkFont* pHitSkFont = pSkFont;
+            SkGlyphID glyphId = 0;
+            SkScalar fTextWidth = DrawSkiaText::MeasureTextChar(*pSkFont, ch, &horizontalChar.bounds,//斜体字时，这个宽度包含了外延的宽度
+                                                                skPaint, pFont, true, &pHitSkFont, &glyphId);
+            if ((fTextWidth < fMinCharSize) || (horizontalChar.bounds.width() < fMinCharSize) || (horizontalChar.bounds.height() < fMinCharSize)) {
+                //空格或者不可见字符(按小写字母确定显示区域)
+                ch = DrawSkiaText::GetMeasureDefaultChar();
+                fTextWidth = DrawSkiaText::MeasureTextChar(*pSkFont, ch, &horizontalChar.bounds,//斜体字时，这个宽度包含了外延的宽度
+                                                           skPaint, pFont, true);
+                if ((glyphId == 0) && !iswspace((wchar_t)horizontalChar.ch)) {
+                    //没有字体支持该字符：按主字体的方框占位绘制
+                    //字形存在但bounds为空（如变体选择符、组合标记）时保留原字形，绘制后不可见
+                    pHitSkFont = pSkFont;
                 }
             }
-            SkScalar fTextWidth = pCharFont->measureText(codepoint.pText,
-                                                       (size_t)codepoint.nBytes,
-                                                       textEncoding,
-                                                       &horizontalChar.bounds,//For italic text, this width includes the extended width
-                                                       skPaint);
-            if ((horizontalChar.bounds.width() <= 0) || (horizontalChar.bounds.height() <= 0)) {
-                //Space or invisible character (the display area is determined using a lowercase letter).
-                //Note that only the measurement is substituted: what gets drawn is still the character
-                //at nTextOffset/nTextLen, which this branch never touches.
-                static constexpr const char kFallbackGlyph[] = "a";//ASCII, so the same code point in any encoding
-                fTextWidth = pCharFont->measureText(kFallbackGlyph,
-                                                  sizeof(kFallbackGlyph) - 1,
-                                                  SkTextEncoding::kUTF8,
-                                                  &horizontalChar.bounds,//For italic text, this width includes the extended width
-                                                  skPaint);
-            }
+            horizontalChar.pHitSkFont = pHitSkFont;
+            horizontalChar.glyphId = glyphId;
 
-            //Use the font height as the character height; all characters are the same height
+            //用字体高度作为字的高度，所有字都等高
             horizontalChar.size = SkSize::Make(std::max(fTextWidth, horizontalChar.bounds.width()), (SkScalar)fFontHeight);
             charRects.push_back(horizontalChar);
         }
     }
-    //The whole buffer must have been consumed. A short count would mean a decode that
-    //failed to advance, so treat it as a failure rather than drawing nonsense.
-    return (pCur == pEnd);
+    return (charRects.size() == textUTF32.size());
 }
 
 SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THorizontalChar>& charRects, int32_t width, bool bSingleLineMode,
-                                                         float fSpacingMul, float fSpacingAdd, float fWordHorizontalSpacing,
+                                                         float fSpacingMul, float fSpacingAdd, float fLetterSpacing,
                                                          float fDefaultCharWidth, float fDefaultCharHeight,
                                                          std::vector<std::vector<int32_t>>* pRowColumns,
                                                          std::vector<float>* pRowHeights,
@@ -196,7 +105,7 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
         return SkRect::MakeEmpty();
     }
     if (width <= 0) {
-        width = INT32_MAX; // Treat as infinite width
+        width = INT32_MAX; // 无限宽处理
     }
     if (fSpacingMul <= 0.01f) {
         fSpacingMul = 1.0f;
@@ -204,34 +113,30 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
     if (fSpacingAdd < 0) {
         fSpacingAdd = 0;
     }
-    if (fWordHorizontalSpacing < 0) {
-        fWordHorizontalSpacing = 0;
+    if (fLetterSpacing < 0) {
+        fLetterSpacing = 0;
     }
 
-    std::vector<std::vector<int32_t>> rowColumns;   // The index of each character per row per column in charRects
-    std::vector<float> rowWidths;  // The width of each row
+    std::vector<std::vector<int32_t>> rowColumns;   // 每行每列字符在charRects中的索引
+    std::vector<float> rowWidths;  // 每行宽度
 
-    float currentX = 0.0f;       // The current X starting position (left to right)
-    float maxX = 0.0f;           // The maximum X value
-    // Glyphs with a negative left bearing (common for CJK) are shifted right by
-    // -bounds.left when drawn; without counting that shift the measured width is
-    // a pixel short and an auto-sized label truncates its last character.
-    float maxLeftOverhang = 0.0f;
+    float currentX = 0.0f;       // 当前X起始位置（从左到右）
+    float maxX = 0.0f;           // X最大值
 
-    // Row and column counting
-    int32_t currentRow = 0;      // The current row index
+    // 行列计数
+    int32_t currentRow = 0;      // 当前行索引
 
-    bool bNextLine = false; // Marks whether to wrap
+    bool bNextLine = false; // 标记是否换行
     const int32_t nCharCount = (int32_t)charRects.size();
     for (int32_t nCharIndex = 0; nCharIndex < nCharCount; ++nCharIndex) {
         const THorizontalChar& horizontalChar = charRects[nCharIndex];
 
-        // Handle wrapping
+        // 处理换行
         if (!bSingleLineMode && (horizontalChar.bNewLine || bNextLine)) {
             currentX = 0.0f;
-            currentRow++;             // Row index +1
-            rowColumns.emplace_back();  // Add a new row
-            rowWidths.emplace_back(fDefaultCharWidth); // Row width
+            currentRow++;             // 行索引+1
+            rowColumns.emplace_back();  // 新增一行
+            rowWidths.emplace_back(fDefaultCharWidth); // 行宽
   
             bNextLine = false;
             if (horizontalChar.bNewLine) {
@@ -239,38 +144,34 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
             }
         }
 
-        if (!horizontalChar.bNewLine && horizontalChar.bounds.left() < 0) {
-            maxLeftOverhang = std::max(maxLeftOverhang, -horizontalChar.bounds.left());
-        }
-
-        // Calculate the character position
+        // 计算字符位置
         float charLeft = currentX;
         float charRight = charLeft + horizontalChar.size.width();
 
-        // Record the character's row and column index
+        // 记录字符行列索引
         while (rowColumns.size() <= (size_t)currentRow) {
-            rowColumns.emplace_back(); // Automatically add a new row if insufficient
+            rowColumns.emplace_back(); // 不足则自动新增一行
         }
-        // Add the current character index to the current column of the current row
+        // 将当前字符索引加入当前行的当前列
         rowColumns[currentRow].push_back(nCharIndex);
 
-        // Record the row width
+        // 记录行宽
         while (rowWidths.size() <= (size_t)currentRow) {
-            rowWidths.emplace_back(fDefaultCharWidth); // Automatically add a new row if insufficient
+            rowWidths.emplace_back(fDefaultCharWidth); // 不足则自动新增一行
         }
         float& currentRowWidth = rowWidths[currentRow];
         currentRowWidth = std::max(currentRowWidth, charRight);
 
-        // Update the maximum X value
+        // 更新X最大值
         maxX = std::max(maxX, charRight);
 
-        // Calculate the X position of the next character
+        // 计算下一个字符X位置
         float nextX = charRight;
 
-        // Add character spacing (horizontal)
-        nextX += fWordHorizontalSpacing;
+        // 增加字间距（横向）
+        nextX += fLetterSpacing;
 
-        // Determine whether wrapping is needed
+        // 判断是否需要换行
         if (!bSingleLineMode) {
             bNextLine = nextX > width ? true : false;
             if (!bNextLine && (nCharIndex < (nCharCount - 1))) {
@@ -284,17 +185,17 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
         }
 
         if (!bNextLine) {
-            // No wrap: update the X position and column index
+            // 不换行，更新X位置和列索引
             currentX = nextX;
         }
     }
 
-    //No valid data
+    //无有效数据
     if (rowColumns.empty()) {
         return SkRect::MakeEmpty();
     }
 
-    // Calculate the height of each row
+    // 计算每行高度
     std::vector<float> rowHeights;
     rowHeights.resize(rowColumns.size());
 
@@ -307,7 +208,7 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
             const size_t nCharIndex = (size_t)row[nColumnIndex];
             ASSERT(nCharIndex < charRects.size());
             if (nCharIndex < charRects.size()) {
-                //Draw one character           
+                //绘制一个字           
                 const THorizontalChar& horizontalChar = charRects[nCharIndex];
                 rowHeight = std::max(rowHeight, horizontalChar.size.height());
             }
@@ -315,7 +216,7 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
         rowHeights[nRowIndex] = (float)rowHeight;
     }
 
-    //Detect an empty row that contains only a newline character
+    //检测只有一个换行符的空行
     const float fMinValue = 0.001f;
     float lastRowHeight = 0;
     for (size_t nRowIndex = 0; nRowIndex < nRowCount; ++nRowIndex) {
@@ -338,14 +239,14 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
         }
     }
 
-    // If all are empty rows, recalculate (fallback handling)
+    // 如果都是空行，则重新计算(兜底处理)
     for (size_t nRowIndex = 0; nRowIndex < nRowCount; ++nRowIndex) {
         if (rowHeights[nRowIndex] < fMinValue) {
             rowHeights[nRowIndex] = fDefaultCharHeight;
         }
     }
 
-    // Calculate the total height
+    // 计算总高度
     SkScalar maxY = 0;
     for (size_t nRowIndex = 0; nRowIndex < nRowCount; ++nRowIndex) {
         float fHeight = rowHeights[nRowIndex];
@@ -354,8 +255,7 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
         }
         maxY += fHeight;
     }
-    maxX = std::max(maxX, fDefaultCharWidth); //When there are only newline characters and no other characters, the default character width must be used
-    maxX += maxLeftOverhang;
+    maxX = std::max(maxX, fDefaultCharWidth); //只有换行符，无其他字符时，需要使用默认的字符宽度
 
     if (pRowColumns != nullptr) {
         pRowColumns->swap(rowColumns);
@@ -369,26 +269,23 @@ SkRect HorizontalDrawText::CalculateHorizontalTextBounds(const std::vector<THori
     return SkRect::MakeWH(maxX, maxY);
 }
 
-float HorizontalDrawText::CalculateDefaultCharWidth(const SkFont* pSkFont, const SkPaint* skPaint) const
+float HorizontalDrawText::CalculateDefaultCharWidth(const IFont* pFont, const SkFont* pSkFont, const SkPaint* skPaint) const
 {
     if ((pSkFont == nullptr) || (skPaint == nullptr)) {
         return 0;
     }
-    static constexpr const char kSampleGlyph[] = "W";//ASCII, so the same code point in any encoding
+    DUTF32Char ch = DrawSkiaText::GetMeasureDefaultChar();
     SkRect bounds;
-    SkScalar fCharWidth = pSkFont->measureText(kSampleGlyph,
-                                               sizeof(kSampleGlyph) - 1,
-                                               SkTextEncoding::kUTF8,
-                                               &bounds,//For italic text, this width includes the extended width
-                                               skPaint);
+    SkScalar fCharWidth = DrawSkiaText::MeasureTextChar(*pSkFont, ch,  &bounds,//斜体字时，这个宽度包含了外延的宽度
+                                                        skPaint, pFont, true);
 
     SkScalar nWidthDiff = 0;
     if (bounds.fLeft < 0) {
-        //Italic text overflow on the left side
+        //斜体字左侧溢出
         nWidthDiff += -bounds.fLeft;
     }
     if (bounds.fRight > fCharWidth) {
-        //Italic text overflow on the right side
+        //斜体字右侧溢出
         nWidthDiff += bounds.fRight - fCharWidth;
     }
     fCharWidth += nWidthDiff;
@@ -397,33 +294,38 @@ float HorizontalDrawText::CalculateDefaultCharWidth(const SkFont* pSkFont, const
 
 UiRect HorizontalDrawText::MeasureString(const std::string& strText, const MeasureStringParam& measureParam)
 {
-    PerformanceStat statPerformance("HorizontalDrawText::MeasureString");
-    if ((m_pSkCanvas == nullptr) || (m_pSkPaint == nullptr) || (m_pSkPointOrg == nullptr)) {
+    //测量过程不使用画布，画布可以为nullptr（无Surface的纯测量场景）
+    ASSERT((m_pSkPaint != nullptr) && (m_pSkPointOrg != nullptr));
+    if ((m_pSkPaint == nullptr) || (m_pSkPointOrg == nullptr)) {
         return UiRect();
     }
+    ASSERT(!strText.empty());
     if (strText.empty()) {
         return UiRect();
     }
+    ASSERT(measureParam.pFont != nullptr);
     if (measureParam.pFont == nullptr) {
         return UiRect();
     }
 
-    //Get the font interface
+    //获取字体接口
     Font_Skia* pSkiaFont = dynamic_cast<Font_Skia*>(measureParam.pFont);
+    ASSERT(pSkiaFont != nullptr);
     if (pSkiaFont == nullptr) {
         return UiRect();
     }
     const SkFont* pSkFont = pSkiaFont->GetFontHandle();
+    ASSERT(pSkFont != nullptr);
     if (pSkFont == nullptr) {
         return UiRect();
     }
 
-    //Drawing attribute settings
+    //绘制属性设置
     SkPaint skPaint = *m_pSkPaint;
 
     bool bSingleLineMode = (measureParam.uFormat & DrawStringFormat::TEXT_SINGLELINE) != 0;
 
-    // Calculate the font height (used as the character row height)
+    // 计算字体高度（作为字行高）
     SkFontMetrics fontMetrics;
     const SkScalar fFontHeight = pSkFont->getMetrics(&fontMetrics);
     ASSERT(fFontHeight > 0);
@@ -431,21 +333,25 @@ UiRect HorizontalDrawText::MeasureString(const std::string& strText, const Measu
         return UiRect();
     }
 
-    //Text is always drawn using UTF16 encoding
-    const std::string text = GetDrawStringText(strText, bSingleLineMode);
+    //绘制文本始终使用UTF32编码
+    UTF32String textUTF32;
+    DrawSkiaText::GetDrawStringUTF32(strText, bSingleLineMode, textUTF32);
 
     std::vector<THorizontalChar> charRects;
-    std::vector<SkFont> fallbackFonts;
-    if (!CalculateTextCharBounds(text, pSkFont, &skPaint, (float)fFontHeight, charRects,
-                                 &fallbackFonts)) {
+    charRects.reserve(textUTF32.size());
+    if (!CalculateTextCharBounds(textUTF32, measureParam.pFont, pSkFont, &skPaint, (float)fFontHeight, charRects)) {
+        return UiRect();
+    }
+    ASSERT(charRects.size() == textUTF32.size());
+    if (charRects.size() != textUTF32.size()) {
         return UiRect();
     }
 
-    //The default character width
-    float fDefaultCharWidth = CalculateDefaultCharWidth(pSkFont, &skPaint);
-    SkRect skTextBounds = CalculateHorizontalTextBounds(charRects, measureParam.rectSize, bSingleLineMode,
+    //默认字符的宽度
+    float fDefaultCharWidth = CalculateDefaultCharWidth(measureParam.pFont, pSkFont, &skPaint);
+    SkRect skTextBounds = CalculateHorizontalTextBounds(charRects, measureParam.limitWidth, bSingleLineMode,
                                                         measureParam.fSpacingMul, measureParam.fSpacingAdd,
-                                                        measureParam.fWordSpacing,
+                                                        measureParam.fLetterSpacing,
                                                         fDefaultCharWidth, fFontHeight,
                                                         nullptr, nullptr, nullptr);
 
@@ -462,45 +368,49 @@ UiRect HorizontalDrawText::MeasureString(const std::string& strText, const Measu
 
 void HorizontalDrawText::DrawString(const std::string& strText, const DrawStringParam& drawParam)
 {
-    // Note: horizontal text drawing does not support the following features
-    // 1. Text style: DrawStringFormat::TEXT_PATH_ELLIPSIS is not supported; it is treated as DrawStringFormat::TEXT_END_ELLIPSIS
-    PerformanceStat statPerformance("HorizontalDrawText::DrawString");
+    // 备注：横向文本绘制不支持以下功能
+    // 1. 文本风格：DrawStringFormat::TEXT_PATH_ELLIPSIS 不支持，按DrawStringFormat::TEXT_END_ELLIPSIS处理
+    ASSERT((m_pSkCanvas != nullptr) && (m_pSkPaint != nullptr) && (m_pSkPointOrg != nullptr));
     if ((m_pSkCanvas == nullptr) || (m_pSkPaint == nullptr) || (m_pSkPointOrg == nullptr)) {
         return;
     }
 
+    ASSERT(!strText.empty());
     if (strText.empty()) {
         return;
     }
+    ASSERT(!drawParam.textRect.IsEmpty());
     if (drawParam.textRect.IsEmpty()) {
         return;
     }
 
+    ASSERT(drawParam.pFont != nullptr);
     if (drawParam.pFont == nullptr) {
         return;
     }
 
     SkCanvas* skCanvas = m_pSkCanvas;
 
-    //Get the font interface    
+    //获取字体接口    
     Font_Skia* pSkiaFont = dynamic_cast<Font_Skia*>(drawParam.pFont);
+    ASSERT(pSkiaFont != nullptr);
     if (pSkiaFont == nullptr) {
         return;
     }
     const SkFont* pSkFont = pSkiaFont->GetFontHandle();
+    ASSERT(pSkFont != nullptr);
     if (pSkFont == nullptr) {
         return;
     }
 
-    // Set the drawing attributes
+    // 设置绘制属性
     SkPaint skPaint = *m_pSkPaint;
-    skPaint.setARGB(drawParam.dwTextColor.GetA(), drawParam.dwTextColor.GetR(),
+    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    const uint8_t uTextAlpha = (uint8_t)(((uint32_t)drawParam.dwTextColor.GetA() * (uint32_t)drawParam.uFade + 127) / 255);
+    skPaint.setARGB(uTextAlpha, drawParam.dwTextColor.GetR(),
                     drawParam.dwTextColor.GetG(), drawParam.dwTextColor.GetB());
-    if (drawParam.uFade != 0xFF) {
-        skPaint.setAlpha(drawParam.uFade);
-    }
 
-    // Drawing area
+    // 绘制区域
     SkIRect rcSkDestI = { drawParam.textRect.left, drawParam.textRect.top,
                           drawParam.textRect.right, drawParam.textRect.bottom };
     SkRect rcSkDest = SkRect::Make(rcSkDestI);
@@ -508,7 +418,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
 
     bool bSingleLineMode = (drawParam.uFormat & DrawStringFormat::TEXT_SINGLELINE) != 0;
 
-    // Calculate the font height
+    // 计算字体高度
     SkFontMetrics fontMetrics;
     const SkScalar fFontHeight = pSkFont->getMetrics(&fontMetrics);
     ASSERT(fFontHeight > 0);
@@ -516,75 +426,82 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         return;
     }
 
-    // Row spacing settings
+    // 行间距设置
     float fSpacingMul = drawParam.fSpacingMul;
     float fSpacingAdd = drawParam.fSpacingAdd;
-    float fWordHorizontalSpacing = drawParam.fWordSpacing;
+    float fLetterSpacing = drawParam.fLetterSpacing;
     if (fSpacingMul <= 0.01f) {
         fSpacingMul = 1.0f;
     }
     if (fSpacingAdd < 0) {
         fSpacingAdd = 0;
     }
-    if (fWordHorizontalSpacing < 0) {
-        fWordHorizontalSpacing = 0;
+    if (fLetterSpacing < 0) {
+        fLetterSpacing = 0;
     }
 
-    //Text is always drawn using UTF16 encoding
-    const std::string text = GetDrawStringText(strText, bSingleLineMode);
-    const SkTextEncoding textEncoding = GetDStringTextEncoding();
+    //绘制文本始终使用UTF32编码
+    UTF32String textUTF32;
+    DrawSkiaText::GetDrawStringUTF32(strText, bSingleLineMode, textUTF32);
 
     std::vector<THorizontalChar> charRects;
-    std::vector<SkFont> fallbackFonts;
-    if (!CalculateTextCharBounds(text, pSkFont, &skPaint, (float)fFontHeight, charRects,
-                                 &fallbackFonts)) {
+    charRects.reserve(textUTF32.size());
+    if (!CalculateTextCharBounds(textUTF32, drawParam.pFont, pSkFont, &skPaint, (float)fFontHeight, charRects)) {
+        return;
+    }
+    ASSERT(charRects.size() == textUTF32.size());
+    if (charRects.size() != textUTF32.size()) {
         return;
     }
 
-    // The default character width
-    float fDefaultCharWidth = CalculateDefaultCharWidth(pSkFont, &skPaint);
+    // 默认字符宽度
+    float fDefaultCharWidth = CalculateDefaultCharWidth(drawParam.pFont, pSkFont, &skPaint);
 
     std::vector<std::vector<int32_t>> rowColumns;
     std::vector<float> rowHeights;
     std::vector<float> rowWidths;
+    rowColumns.reserve(charRects.size());
+    rowHeights.reserve(charRects.size());
+    rowWidths.reserve(charRects.size());
     SkRect skTextBounds = CalculateHorizontalTextBounds(charRects, drawParam.textRect.Width(), bSingleLineMode,
-                                                        fSpacingMul, fSpacingAdd, fWordHorizontalSpacing,
+                                                        fSpacingMul, fSpacingAdd, fLetterSpacing,
                                                         fDefaultCharWidth, fFontHeight,
                                                         &rowColumns, &rowHeights, &rowWidths);
 
+    ASSERT(rowColumns.size() == rowHeights.size());
     if (rowColumns.size() != rowHeights.size()) {
         return;
     }
 
-    //Record the drawing position of each character; alignment will be handled later
+    //记录每个字符的绘制位置，后续还需要处理对齐方式
     struct TDrawCharPos
     {
-        int32_t nTextOffset = 0;    //Byte offset of the character in the draw string
-        int32_t nTextLen = 0;       //Length of the character in bytes
-        int32_t nRowIndex = 0;      //Row number
-        int32_t nColumnIndex = 0;   //Column number
-        SkScalar xPos = 0;          //The X coordinate when drawing
-        SkScalar yPos = 0;          //The Y coordinate when drawing
-        int32_t chWidth = 0;        //Character width (used for drawing strikethrough and underline)
-        int32_t nFontIndex = -1;    //Fallback font for this character (-1 = base font)
-        bool bDrew = false;         //Whether the character has been drawn (used for drawing strikethrough and underline)
+        DUTF32Char ch = 0;          //字符
+        int32_t nRowIndex = 0;      //行序号
+        int32_t nColumnIndex = 0;   //列序号
+        SkScalar xPos = 0;          //绘制时的X坐标
+        SkScalar yPos = 0;          //绘制时的Y坐标
+        int32_t chWidth = 0;        //字符宽度（用于绘制删除线和下划线）
+        bool bDrew = false;         //该字符是否完成绘制（用于绘制删除线和下划线）
+        const SkFont* pHitSkFont = nullptr; //绘制该字符实际命中的Skia字体
+        SkGlyphID glyphId = 0;      //绘制该字符使用的字形ID（0表示绘制方框占位）
     };
     std::vector<TDrawCharPos> drawCharPos;
     drawCharPos.reserve(charRects.size());
 
-    // The number of characters in each row
+    // 每行字符数
     std::vector<int32_t> rowColumnCount;
     rowColumnCount.resize(rowColumns.size(), 0);
 
-    // Calculate the drawing positions (drawn row by row)
+    // 计算绘制位置（按行绘制）
     SkScalar yPos = rcSkDest.top();
     const size_t nRowCount = rowColumns.size();
     for (size_t nRowIndex = 0; nRowIndex < nRowCount; ++nRowIndex) {
-        float fRowHeight = rowHeights[nRowIndex]; //Row height (pre-calculated)
+        float fRowHeight = rowHeights[nRowIndex]; //行高（已经预计算）
         SkScalar xPos = rcSkDest.left();
         const std::vector<int32_t>& column = rowColumns[nRowIndex];
         const size_t nColCount = column.size();
-        rowColumnCount[nRowIndex] = (int32_t)nColCount;//Record how many characters are in each row
+        rowColumnCount[nRowIndex] = (int32_t)nColCount;//记录每一行中有几个字符
 
         for (size_t nColIndex = 0; nColIndex < nColCount; ++nColIndex) {
             const size_t nCharIndex = (size_t)column[nColIndex];
@@ -592,46 +509,46 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
             if (nCharIndex >= charRects.size()) {
                 continue;
             }
-            //Draw one character
-            TDrawCharPos& charPos = drawCharPos.emplace_back(); //Add a new character
+            //绘制一个字
+            TDrawCharPos& charPos = drawCharPos.emplace_back(); //新增一个字符
             const THorizontalChar& horizontalChar = charRects[nCharIndex];
 
-            //Record the drawing position of the character; draw it after handling alignment
-            charPos.nTextOffset = horizontalChar.nTextOffset;
-            charPos.nTextLen = horizontalChar.nTextLen;
+            //记录该字符的绘制位置，处理对齐方式以后再绘制
+            charPos.ch = horizontalChar.ch;
             charPos.nRowIndex = (int32_t)nRowIndex;
             charPos.nColumnIndex = (int32_t)nColIndex;
             charPos.chWidth = (int32_t)horizontalChar.size.width();
-            charPos.nFontIndex = horizontalChar.nFontIndex;
+            charPos.pHitSkFont = horizontalChar.pHitSkFont;
+            charPos.glyphId = horizontalChar.glyphId;
 
-            // Horizontal position
+            // 水平位置
             charPos.xPos = xPos + (horizontalChar.bounds.left() < 0 ? -horizontalChar.bounds.left() : 0);
 
-            // Vertical position; all fonts are the same height
+            // 垂直位置, 所有字体等高
             charPos.yPos = yPos - fontMetrics.fAscent;
 
-            // Update the X position of the next character
-            xPos += (horizontalChar.size.width() + fWordHorizontalSpacing);
+            // 更新下一个字符X位置
+            xPos += (horizontalChar.size.width() + fLetterSpacing);
         }
 
-        // Update the Y position of the next row
+        // 更新下一行Y位置
         yPos += (fRowHeight * fSpacingMul + fSpacingAdd);
     }
 
-    // Vertical alignment: all drawn content is aligned as a whole
+    // 垂直方向对齐：所有绘制内容整体对齐
     int32_t textBoundHeight = SkScalarTruncToInt(skTextBounds.height() + 0.5f);
     if (textBoundHeight < drawParam.textRect.Height()) {
         int32_t nOffsetY = 0;
         if (drawParam.uFormat & DrawStringFormat::TEXT_VCENTER) {
-            // Vertical alignment: center (shift down)
+            // 纵向对齐：居中对齐(下移)
             nOffsetY = (drawParam.textRect.Height() - textBoundHeight) / 2;
         }
         else if (drawParam.uFormat & DrawStringFormat::TEXT_BOTTOM) {
-            // Vertical alignment: bottom (shift down)
+            // 纵向对齐：靠下对齐(下移)
             nOffsetY = (drawParam.textRect.Height() - textBoundHeight);
         }
         else {
-            //Vertical alignment: top (default, no handling)
+            //纵向对齐：靠上对齐(默认，不处理)
             nOffsetY = 0;
         }
         if (nOffsetY != 0) {
@@ -641,10 +558,10 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         }
     }
 
-    //Horizontal alignment: aligned by the actual area occupied by each row
+    //水平方向对齐：按每列的占用的实际区域对齐
     std::vector<float> rowOffsets;
     if (drawParam.uFormat & DrawStringFormat::TEXT_HCENTER) {
-        //Horizontal alignment: center
+        //水平对齐：居中对齐
         rowOffsets.resize(rowWidths.size(), 0.0f);
         int32_t textRectWidth = drawParam.textRect.Width();
         for (size_t nRowIndex = 0; nRowIndex < rowWidths.size(); ++nRowIndex) {
@@ -654,7 +571,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         }
     }
     else if (drawParam.uFormat & DrawStringFormat::TEXT_RIGHT) {
-        //Horizontal alignment: right
+        //水平对齐：靠右对齐
         rowOffsets.resize(rowWidths.size(), 0.0f);
         int32_t textRectWidth = drawParam.textRect.Width();
         for (size_t nRowIndex = 0; nRowIndex < rowWidths.size(); ++nRowIndex) {
@@ -664,26 +581,26 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         }
     }
     else if (drawParam.uFormat & DrawStringFormat::TEXT_HJUSTIFY) {
-        //Horizontal alignment: justify
+        //水平对齐：两端对齐
         ASSERT(rowColumnCount.size() == rowWidths.size());
         if (!rowColumnCount.empty() && rowColumnCount.size() == rowWidths.size()) {
-            std::vector<std::vector<float>> rowColOffsets; //The offset of each character
+            std::vector<std::vector<float>> rowColOffsets; //每个字的偏移
             rowColOffsets.resize(rowWidths.size());
 
             int32_t textRectWidth = drawParam.textRect.Width();
             for (size_t nRowIndex = 0; nRowIndex < rowWidths.size(); ++nRowIndex) {
                 const int32_t nColCount = rowColumnCount[nRowIndex];
-                // Calculate the offset of each character
+                // 计算每个字的偏移
                 rowColOffsets[nRowIndex].resize(nColCount, 0.0f);
 
                 if (nColCount < 2) {
-                    //This row has fewer than 2 characters, no justification needed
+                    //该行的字数少于2，不需要处理两端对齐
                     continue;
                 }
 
                 if (rowWidths[nRowIndex] < textRectWidth) {
-                    float fOffsetTotal = (textRectWidth - rowWidths[nRowIndex]); //The total offset
-                    float fOffset = fOffsetTotal / (nColCount - 1); //The offset of each character
+                    float fOffsetTotal = (textRectWidth - rowWidths[nRowIndex]); //总的偏移
+                    float fOffset = fOffsetTotal / (nColCount - 1); //每个字符的偏移量
 
                     for (int32_t nCol = 0; nCol < nColCount; ++nCol) {
                         rowColOffsets[nRowIndex][nCol] = fOffset * nCol;
@@ -691,7 +608,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
                 }
             }
 
-            //Set the horizontal offset for each character
+            //为每个字符设置横向偏移
             const int32_t nOffsetRowCount = (int32_t)rowColOffsets.size();
             for (TDrawCharPos& charPos : drawCharPos) {
                 ASSERT(charPos.nRowIndex < nOffsetRowCount);
@@ -706,7 +623,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         }
     }
     else {
-        //Horizontal alignment: left (default, no handling)
+        //水平对齐：靠左对齐(默认，不处理)
     }
 
     if (rowOffsets.size() == rowWidths.size()) {
@@ -718,9 +635,9 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         }
     }
 
-    //Draw each character
+    //绘制每个字符
     
-    //Enlarge the range to avoid misjudgments that prevent characters from being drawn
+    //将范围扩大些，避免误判导致字无法绘制出来
     SkRect skTextRect = rcSkDest;
     skTextRect.fLeft -= fFontHeight;
     skTextRect.fRight += fFontHeight;
@@ -729,11 +646,11 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
 
     bool bNeedEllipsis = false;
     if ((drawParam.uFormat & TEXT_PATH_ELLIPSIS) || (drawParam.uFormat & TEXT_END_ELLIPSIS)) {
-        //If the drawing area is insufficient, add "..." at the end to ellipsize part of the text (TEXT_PATH_ELLIPSIS is not supported; it is treated as TEXT_END_ELLIPSIS)
+        //如果绘制区域不足，在结尾加"..."，省略部分文字(不支持TEXT_PATH_ELLIPSIS，按TEXT_END_ELLIPSIS处理)
         bNeedEllipsis = true;
     }
 
-    //Restore the clip region automatically in the destructor
+    //析构时，自动还原剪辑区域
     struct AutoClipInfo
     {
         bool bCliped = false;
@@ -748,96 +665,125 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
         }
     };
 
-    //Start drawing
+    //开始绘制
     AutoClipInfo autoClip;
     if (!(drawParam.uFormat & TEXT_NOCLIP)) {
-        //Set the clip region
+        //设置剪辑区域
         autoClip.bCliped = true;
         autoClip.drawSaveCount = skCanvas->save();
         autoClip.skCanvas = skCanvas;
         skCanvas->clipRect(rcSkDest, true);
     }
 
-    if (std::getenv("STARDESK_DEBUG_ELLIPSIS") != nullptr) {
-        fprintf(stderr, "[draw] text=\"%s\" rect=(%d,%d)-(%d,%d) chars=%zu font=%.1f\n",
-                text.c_str(), drawParam.textRect.left, drawParam.textRect.top,
-                drawParam.textRect.right, drawParam.textRect.bottom, drawCharPos.size(),
-                (double)pSkFont->getSize());
-        for (const TDrawCharPos& cp : drawCharPos) {
-            fprintf(stderr, "  [char] row=%d col=%d x=%.1f y=%.1f w=%d\n", cp.nRowIndex,
-                    cp.nColumnIndex, (double)cp.xPos, (double)cp.yPos, cp.chWidth);
-        }
-        fflush(stderr);
-    }
+    // 绘制字符
+    // 按run批量绘制：连续命中同一字体、同一行的字符合并为一个run，减少绘制调用次数
+    TextGlyphRunList glyphRuns;
+    struct TDrawRunBuffer
+    {
+        const SkFont* pSkFont = nullptr;   //当前run的字体
+        int32_t nRowIndex = -1;            //当前run所在的行
+        SkScalar fX = 0;                   //run起点X坐标（第一个字形的绘制位置）
+        SkScalar fY = 0;                   //run基线Y坐标
+        FastVector<SkGlyphID> glyphs;      //字形的字形ID
+        FastVector<SkScalar> xPos;         //每个字形的绘制X坐标（绝对坐标）
 
-    // Draw characters
+        void Clear()
+        {
+            pSkFont = nullptr;
+            nRowIndex = -1;
+            glyphs.clear();
+            xPos.clear();
+        }
+    };
+    TDrawRunBuffer runBuffer;
+    //结束当前run，加入待绘制列表
+    auto flushRun = [&]() {
+        const size_t nGlyphCount = runBuffer.glyphs.size();
+        if ((runBuffer.pSkFont != nullptr) && (nGlyphCount > 0)) {
+            glyphRuns.BeginRun(nullptr, runBuffer.pSkFont, runBuffer.fX, runBuffer.fY);
+            for (size_t nIndex = 0; nIndex < nGlyphCount; ++nIndex) {
+                //步进宽度使用相邻字符的X坐标差值，保证两端对齐和字间距时的位置精确
+                SkScalar fAdvance = (nIndex + 1 < nGlyphCount) ? (runBuffer.xPos[nIndex + 1] - runBuffer.xPos[nIndex]) : 0;
+                glyphRuns.AddGlyph(runBuffer.glyphs[nIndex], fAdvance);
+            }
+            glyphRuns.EndRun();
+        }
+        runBuffer.Clear();
+    };
+
     const size_t drawCharCount = drawCharPos.size();
     for (size_t charIndex = 0; charIndex < drawCharCount; ++charIndex) {
         TDrawCharPos& charPos = drawCharPos[charIndex];
         if (bSingleLineMode && charPos.nRowIndex != 0) {
-            //Single-line mode: draw only one row
+            //单行模式，只绘制一行
             break;
         }
 
-        if (bNeedEllipsis && (charIndex < (drawCharCount - 1))) {// Business logic for whether to draw "..."
-            //Determine whether the next character is out of bounds (horizontal)
+        if (bNeedEllipsis && (charIndex < (drawCharCount - 1))) {// 是否绘制"..."的业务逻辑
+            //判断下一个字符是否越界（横向）
             float fRowHeight = 0;
             if (charPos.nRowIndex < (int32_t)rowHeights.size()) {
-                fRowHeight = rowHeights[charPos.nRowIndex]; //Row height
+                fRowHeight = rowHeights[charPos.nRowIndex]; //行高
             }
             bool bNeedDrawEllipsis = false;
             const TDrawCharPos& nextCharPos = drawCharPos[charIndex + 1];
             if (nextCharPos.nRowIndex == charPos.nRowIndex) {
                 SkScalar xPos = nextCharPos.xPos;
                 xPos += nextCharPos.chWidth;
-                // One pixel of tolerance: a right-aligned run whose advance lands
-                // exactly on the rect edge must not lose its last glyph ("...")
-                if ((xPos > (SkScalar)rcSkDest.fRight + 1.0f) &&
+                if ((xPos > (SkScalar)rcSkDest.fRight) &&
                     (bSingleLineMode || (charPos.yPos + fRowHeight) > (SkScalar)rcSkDest.fBottom)) {
-                    //The next character cannot be displayed
+                    //下个字符无法显示了
                     bNeedDrawEllipsis = true;
                 }
             }
             else if (!bSingleLineMode && (charPos.yPos + fRowHeight) > (SkScalar)rcSkDest.fBottom) {
-                //The data of other rows below cannot be displayed
+                //下方其他列的数据无法显示了
                 bNeedDrawEllipsis = true;
             }
 
             if (bNeedDrawEllipsis) {
-                //Character out of bounds, draw "..."
-                if (std::getenv("STARDESK_DEBUG_ELLIPSIS") != nullptr) {
-                    fprintf(stderr, "[ellipsis] text=\"%s\" rect=%d x %d fontSize=%.1f xPos=%.1f\n",
-                            text.c_str(), drawParam.textRect.Width(), drawParam.textRect.Height(),
-                            (double)pSkFont->getSize(), (double)charPos.xPos);
-                    fflush(stderr);
-                }
+                //先绘制已缓存的字符，再绘制省略号，保证绘制顺序与逐字符绘制时一致
+                flushRun();
+                DrawSkiaText::DrawGlyphRuns(skCanvas, glyphRuns, skPaint);
+                glyphRuns.Clear();
+
+                //字符越界，绘制 "..."
                 std::string ellipsis = "...";
                 skCanvas->drawSimpleText(ellipsis.data(), ellipsis.size(), SkTextEncoding::kUTF8,
                                          charPos.xPos, charPos.yPos,
                                          *pSkFont, skPaint);
-                //Stop drawing after going out of bounds
+                //越界后不再绘制
                 break;
             }
         }
 
         if (!skTextRect.contains(charPos.xPos, charPos.yPos)) {
-            //The current character is not in the text display area; do not draw it
+            //当前字符不在文本显示区域，不绘制（同时中断当前run，避免跨越该字符产生错误的步进宽度）
+            flushRun();
             continue;
         }
 
+        //字体或行发生变化时，结束当前run
+        if ((runBuffer.pSkFont != charPos.pHitSkFont) || (runBuffer.nRowIndex != charPos.nRowIndex)) {
+            flushRun();
+        }
+        if (runBuffer.glyphs.empty()) {
+            //记录run的起点坐标
+            runBuffer.pSkFont = charPos.pHitSkFont;
+            runBuffer.nRowIndex = charPos.nRowIndex;
+            runBuffer.fX = charPos.xPos;
+            runBuffer.fY = charPos.yPos;
+        }
+        runBuffer.glyphs.push_back(charPos.glyphId);
+        runBuffer.xPos.push_back(charPos.xPos);
         charPos.bDrew = true;
-        ASSERT((charPos.nTextOffset >= 0) && (charPos.nTextLen > 0) &&
-               ((size_t)(charPos.nTextOffset + charPos.nTextLen) <= text.size() * sizeof(std::string::value_type)));
-        const SkFont& drawFont =
-            (charPos.nFontIndex >= 0 && (size_t)charPos.nFontIndex < fallbackFonts.size())
-                ? fallbackFonts[(size_t)charPos.nFontIndex]
-                : *pSkFont;
-        skCanvas->drawSimpleText(text.data() + charPos.nTextOffset, (size_t)charPos.nTextLen,
-                                 textEncoding, charPos.xPos, charPos.yPos,
-                                 drawFont, skPaint);
     }
 
-    // Draw underline/strikethrough
+    //绘制缓存的字符
+    flushRun();
+    DrawSkiaText::DrawGlyphRuns(skCanvas, glyphRuns, skPaint);
+
+    // 绘制下划线/删除线
     if ((drawParam.pFont->IsUnderline() || drawParam.pFont->IsStrikeOut()) && !rowHeights.empty()) {
         struct TextRowInfo
         {
@@ -874,7 +820,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
             }
         }
 
-        // Draw lines
+        // 绘制线条
         for (size_t nRowIndex = 0; nRowIndex < textRowInfo.size(); ++nRowIndex) {
             const TextRowInfo& textRow = textRowInfo[nRowIndex];
             if (!textRow.bStartFlag && !textRow.bEndFlag) {
@@ -902,7 +848,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
             const SkScalar kUnderlineOffset = (SK_Scalar1 / 9);
 
             if (drawParam.pFont->IsStrikeOut()) {
-                //Draw the strikethrough
+                //绘制删除线
                 SkScalar thickness_factor = kLineThicknessFactor;
                 const SkScalar text_size = pSkFont->getSize();
                 const SkScalar height = text_size * thickness_factor;
@@ -912,7 +858,7 @@ void HorizontalDrawText::DrawString(const std::string& strText, const DrawString
                 skCanvas->drawRect(r, skPaint);
             }
             if (drawParam.pFont->IsUnderline()) {
-                //Draw the underline
+                //绘制下划线
                 SkScalar thickness_factor = 1.5;
                 SkScalar x_scalar = SkIntToScalar(x);
                 const SkScalar text_size = pSkFont->getSize();

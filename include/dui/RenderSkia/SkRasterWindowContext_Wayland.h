@@ -5,7 +5,7 @@
 
 #ifdef DUI_BUILD_FOR_WAYLAND
 
-#include "SkiaHeaderBegin.h"
+#include "dui/RenderSkia/SkiaHeaderBegin.h"
 
 #include "include/core/SkSurface.h"
 #include "include/core/SkCanvas.h"
@@ -16,7 +16,7 @@
     #error Please check macro: SK_GL should match Skia library build options
 #endif
 
-#include "SkiaHeaderEnd.h"
+#include "dui/RenderSkia/SkiaHeaderEnd.h"
 
 #include <wayland-client.h>
 #include <vector>

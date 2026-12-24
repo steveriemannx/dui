@@ -10,10 +10,10 @@
 
 #include "dui/dui_config.h"
 
-#include "SkiaHeaderBegin.h"
+#include "dui/RenderSkia/SkiaHeaderBegin.h"
 #include "include/core/SkTypes.h"
 #include "include/core/SkFontTypes.h"
-#include "SkiaHeaderEnd.h"
+#include "dui/RenderSkia/SkiaHeaderEnd.h"
 
 //The origin of this file's original source: skia/chrome_67/src/core/SkUtils.h
 //Based on the original file, with modifications to be compatible with the latest version of the skia code (2023-06-25)

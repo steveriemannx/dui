@@ -3,20 +3,21 @@
 
 #include "dui/Render/IRender.h"
 
-//Forward declarations of Skia-related classes
+//Skia相关类的前置声明
 class SkCanvas;
 class SkPaint;
 struct SkRect;
 class SkFont;
 struct SkPoint;
+enum class SkTextEncoding;
 
 namespace ui
 {
-/** Character attributes for horizontally drawn text
+/** 横向绘制文本的字符属性
 */
 struct THorizontalChar;
 
-/** Implementation wrapper for horizontal text drawing (left to right, top to bottom)
+/** 横向文本绘制的实现封装（从左到右，从上到下）
 */
 class HorizontalDrawText
 {
@@ -27,67 +28,66 @@ public:
     ~HorizontalDrawText() = default;
 
 public:
-    /** Evaluation function for horizontally drawn text: the drawing direction is left to right, top to bottom
-    * @param [in] strText The text content to be evaluated
-    * @param [in] measureParam The parameters required for evaluation
+    /** 横向绘制文本的评估函数：文本绘制方向为从左到右，从上到下
+    * @param [in] strText 需要评估的文本内容
+    * @param [in] measureParam 评估所需的参数
     */
     UiRect MeasureString(const std::string& strText, const MeasureStringParam& measureParam);
 
-    /** Draw text horizontally: the drawing direction is left to right, top to bottom
-    * @param [in] strText The text content to be drawn
-    * @param [in] measureParam The parameters required for drawing
+    /** 横向绘制文本：文本绘制方向为从左到右，从上到下
+    * @param [in] strText 需要绘制的文本内容
+    * @param [in] measureParam 绘制所需的参数
     */
     void DrawString(const std::string& strText, const DrawStringParam& drawParam);
 
 private:
-    /** Preprocess the text for horizontal drawing, keeping its native encoding
+    /** 计算每个字符的绘制所占的矩形范围
+    * @param [in] textUTF32 字符串
+    * @param [in] pFont 字体
+    * @param [in] pSkFont 字体
+    * @param [in] skPaint 绘制属性
+    * @param [in] fFontHeight 字体高度
+    * @param [out] charRects 返回每个字符绘制所占的矩形范围
     */
-    std::string GetDrawStringText(const std::string& strText, bool bSingleLineMode) const;
+    bool CalculateTextCharBounds(const UTF32String& textUTF32, const IFont* pFont,
+                                 const SkFont* pSkFont, const SkPaint* skPaint,
+                                 float fFontHeight, std::vector<THorizontalChar>& charRects) const;
 
-    /** Calculate the rectangle range occupied by the drawing of each character
-    * @param [in] text The preprocessed string, in the platform-native std::string encoding
-    * @param [in] pSkFont The font
-    * @param [in] skPaint The drawing attributes
-    * @param [in] fFontHeight The font height
-    */
-    bool CalculateTextCharBounds(const std::string& text, const SkFont* pSkFont, const SkPaint* skPaint,
-                                 float fFontHeight, std::vector<THorizontalChar>& charRects,
-                                 std::vector<SkFont>* pFallbackFonts) const;
-
-    /** Calculate the total rectangle of the drawing area for horizontal text (left to right, top to bottom)
-     * @param [in] charRects The drawing rectangle of each character (a width or height of 0 means a newline)
-     * @param [in] width The width of the destination drawing area
-     * @param [in] bSingleLineMode true means single-line text mode, true means multi-line text mode
-     * @param [in] fSpacingMul Row spacing multiplier: the ratio as a multiple of the font size (usually 1.0 by default, i.e. 100% of the font size), used to adjust the row spacing proportionally
-     * @param [in] fSpacingAdd Row spacing addition: a fixed additional pixel value (usually 0 by default), used to add a fixed offset (pixels) on top of the proportional adjustment
-     * @param [in] fWordHorizontalSpacing The horizontal spacing between characters (pixels)
-     * @param [in] fDefaultCharWidth The default column width
-     * @param [in] fDefaultCharHeight The default row height
-     * @param [out] pColumnRows Returns the index of each character per row per column in the charRects container
-     * @param [out] pColumnWidths Returns the width of each column
-     * @param [out] pColumnHeights Returns the height of each column
+    /** 计算横向文本（从左到右、从上到下）的绘制区域总矩形
+     * @param [in] charRects 每个字符的绘制矩形（宽或高为0表示换行）
+     * @param [in] width 目标绘制区域宽度
+     * @param [in] bSingleLineMode true表示单行文本模式，true表示多行文本模式
+     * @param [in] fSpacingMul 行间距倍数: 字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距
+     * @param [in] fSpacingAdd 行间距附加量: 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移（像素）
+     * @param [in] fLetterSpacing 每个字在横向的间隔（像素）
+     * @param [in] fDefaultCharWidth 默认的列宽
+     * @param [in] fDefaultCharHeight 默认的行高
+     * @param [out] pColumnRows 返回每列每行字符在charRects容器中对应的下标值
+     * @param [out] pColumnWidths 返回每列的列宽
+     * @param [out] pColumnHeights 返回每列的列高
+     * @return 包含所有字符的总绘制矩形（SkRect）
      */
     SkRect CalculateHorizontalTextBounds(const std::vector<THorizontalChar>& charRects, int32_t width, bool bSingleLineMode,
-                                         float fSpacingMul, float fSpacingAdd, float fWordHorizontalSpacing,
+                                         float fSpacingMul, float fSpacingAdd, float fLetterSpacing,
                                          float fDefaultCharWidth, float fDefaultCharHeight,
                                          std::vector<std::vector<int32_t>>* pRowColumns,
                                          std::vector<float>* pRowHeights,
                                          std::vector<float>* pRowWidths) const;
 
-    /** Calculate the default character width (used for the width calculation of empty rows)
+    /** 计算默认字符的宽度(用于空行的宽度计算)
     */
-    float CalculateDefaultCharWidth(const SkFont* pSkFont, const SkPaint* skPaint) const;
+    float CalculateDefaultCharWidth(const IFont* pFont, const SkFont* pSkFont, const SkPaint* skPaint) const;
 
 private:
-    /** The drawing canvas
+    /** 绘制的画布
     */
     SkCanvas* m_pSkCanvas;
 
-    /** Drawing attributes
+    /** 绘制属性
     */
     SkPaint* m_pSkPaint;
 
-    /** The origin coordinates of the view
+    /** 视图的原点坐标
     */
     SkPoint* m_pSkPointOrg;
 };

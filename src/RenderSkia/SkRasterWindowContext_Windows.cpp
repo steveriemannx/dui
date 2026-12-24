@@ -15,7 +15,7 @@ SkRasterWindowContext_Windows::SkRasterWindowContext_Windows(HWND hWnd, std::uni
     fWidth = 0;
     fHeight = 0;
     if (m_hWnd != nullptr) {
-        SkASSERT(::IsWindow(m_hWnd));
+        ASSERT(::IsWindow(m_hWnd));
         if (!::IsWindow(m_hWnd)) {
             m_hWnd = nullptr;
         }
@@ -59,6 +59,7 @@ void SkRasterWindowContext_Windows::resize(int nWidth, int nHeight)
         return;
     }
     const skwindow::DisplayParams* pDisplayParams = getDisplayParams();
+    ASSERT(pDisplayParams != nullptr);
     if (pDisplayParams == nullptr) {
         return;
     }
@@ -81,11 +82,13 @@ void SkRasterWindowContext_Windows::resize(int nWidth, int nHeight)
 
     LPVOID pixels = nullptr;
     HBITMAP hBitmap = CreateHBitmap(nWidth, nHeight, true, &pixels);
+    ASSERT(hBitmap != nullptr);
     if (hBitmap == nullptr) {
         fWidth = 0;
         fHeight = 0;
         return;
     }
+    ASSERT(pixels != nullptr);
     if (pixels == nullptr) {
         ::DeleteObject(hBitmap);
         fWidth = 0;
@@ -95,6 +98,7 @@ void SkRasterWindowContext_Windows::resize(int nWidth, int nHeight)
     m_hBitmap = hBitmap;
     SkImageInfo info = SkImageInfo::Make(nWidth, nHeight, pDisplayParams->colorType(), SkAlphaType::kPremul_SkAlphaType, pDisplayParams->colorSpace());
     m_fBackbufferSurface = SkSurfaces::WrapPixels(info, pixels, sizeof(uint32_t) * nWidth);
+    ASSERT(m_fBackbufferSurface != nullptr);
     if (m_fBackbufferSurface == nullptr) {
         if (m_hBitmap != nullptr) {
             ::DeleteObject(m_hBitmap);
@@ -118,23 +122,23 @@ void SkRasterWindowContext_Windows::onSwapBuffers()
 bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, IRenderPaint* pRenderPaint)
 {
     HWND hWnd = m_hWnd;
-    SkASSERT(::IsWindow(hWnd));
+    ASSERT(::IsWindow(hWnd));
     if ((hWnd == nullptr) || !::IsWindow(hWnd)) {
         return false;
     }
-    SkASSERT(pRender != nullptr);
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return false;
     }
-    SkASSERT(pRenderPaint != nullptr);
+    ASSERT(pRenderPaint != nullptr);
     if (pRenderPaint == nullptr) {
         return false;
     }
 
-    //Get the area that needs to be drawn
+    //获取需要绘制的区域
     RECT rectUpdate = { 0, };
     if (!::GetUpdateRect(hWnd, &rectUpdate, FALSE)) {
-        //No drawing needed
+        //无需绘制
         return false;
     }
 
@@ -214,16 +218,16 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
             m_bBackBufferValid = true;
         }
 
-        //End this drawing
+        //结束本次绘制
         ::EndPaint(hWnd, &ps);
         hPaintDC = nullptr;
     }
     else {
-        //The return value of StartDrawing is invalid; end the drawing and use another drawing method
+        //开始绘制返回值无效，结束绘制，使用另外一种绘制方法
         ::EndPaint(hWnd, &ps);
         hPaintDC = nullptr;
 
-        //Set the update area
+        //设置更新区域
         UiRect rcUpdate;
         rcUpdate.left = rectUpdate.left;
         rcUpdate.top = rectUpdate.top;
@@ -235,7 +239,7 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
         //设置本次绘制的脏区列表及画布的裁剪区域
         int32_t nClipState = static_cast<IRender*>(pRender)->BeginPaintRects(rcPaintList);
 
-        //Perform drawing
+        //执行绘制
         bRet = pRenderPaint->DoPaint(rcUpdate);
 
         //恢复裁剪状态
@@ -261,7 +265,18 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
 
 bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::vector<UiRect>& rcPaintList, IRenderWindow* pRender, uint8_t nLayeredWindowAlpha) const
 {
-    PerformanceStat statPerformance("SkRasterWindowContext_Windows::SwapPaintBuffers");
+#if DUI_PERFORMANCE_STAT_ENABLED
+    //性能统计
+    static size_t statNameHash = 0;
+    if (statNameHash == 0) {
+        std::string statName = "PaintWindow 9, SkRasterWindowContext_Windows::SwapPaintBuffers";
+        statNameHash = std::hash<std::string>{}(statName);
+        PerformanceUtilHelper::Instance().AddStat(statName);
+    }
+    PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
+    ASSERT(hPaintDC != nullptr);
     if (hPaintDC == nullptr) {
         return false;
     }
@@ -269,27 +284,29 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::ve
     if (rcPaintList.empty()) {
         return false;
     }
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return false;
     }
-    //The renderer's DC
+    //渲染器的DC
     HDC hRenderDC = pRender->GetRenderDC(m_hWnd);
+    ASSERT(hRenderDC != nullptr);
     if (hRenderDC == nullptr) {
         return false;
     }
 
-    // Render to the window
+    // 渲染到窗口
     bool bPainted = false;
     if (::GetWindowLong(m_hWnd, GWL_EXSTYLE) & WS_EX_LAYERED) {
-        //Layered window
+        //分层窗口
         COLORREF crKey = 0;
         BYTE bAlpha = 255;
         DWORD dwFlags = 0;
-        //When true is returned, it must not be drawn as a layered window; it must be drawn in the normal window mode
+        //当返回true的时候，不能按分层窗口绘制，必须按普通的窗口模式绘制
         bool bLayeredWindowAttributes = ::GetLayeredWindowAttributes(m_hWnd, &crKey, &bAlpha, &dwFlags) != FALSE;
         if (bLayeredWindowAttributes) {
             if ((bAlpha == 255) || (crKey == 0)) {
-                //In this case, it needs to be drawn as a layered window (this happens after switching to a layered window)
+                //这种情况下，需要按照分层窗口绘制（当切换分层窗口后，会出现这个现象）
                 bLayeredWindowAttributes = false;
             }
         }
@@ -302,7 +319,7 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::ve
             SIZE szWindow = { rcWindow.Width(), rcWindow.Height() };
             POINT ptSrc = { 0, 0 };
             BLENDFUNCTION bf = { AC_SRC_OVER, 0, nLayeredWindowAlpha, AC_SRC_ALPHA };
-            //Draw in layered window mode
+            //按分层窗口模式绘制
             bPainted = ::UpdateLayeredWindow(m_hWnd, nullptr, &pt, &szWindow, hRenderDC, &ptSrc, 0, &bf, ULW_ALPHA) != FALSE;
         }        
     }
@@ -376,10 +393,10 @@ HBITMAP SkRasterWindowContext_Windows::CreateHBitmap(int32_t nWidth, int32_t nHe
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = nWidth;
     if (flipHeight) {
-        bmi.bmiHeader.biHeight = -nHeight;//A negative value means the bitmap direction is top to bottom, with the top-left corner as the origin
+        bmi.bmiHeader.biHeight = -nHeight;//负数表示位图方向：从上到下，左上角为圆点
     }
     else {
-        bmi.bmiHeader.biHeight = nHeight; //A positive value means the bitmap direction is bottom to top, with the bottom-left corner as the origin
+        bmi.bmiHeader.biHeight = nHeight; //正数表示位图方向：从下到上，左下角为圆点
     }
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;

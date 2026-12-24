@@ -3,14 +3,14 @@
 
 #include "dui/Render/IRender.h"
 
-/** Skia font type
+/** Skia字体类型
 */
 class SkFont;
 
 namespace ui 
 {
 
-/** Implementation of the font manager interface
+/** 字体管理器接口的实现
 */
 class FontMgr_Skia: public IFontMgr
 {
@@ -21,68 +21,77 @@ public:
     virtual ~FontMgr_Skia() override;
 
 public:
-    /** Get the number of fonts
-    * @return Returns the number of fonts
+    /** 获取字体个数
+    * @return 返回字体的个数
     */
     virtual uint32_t GetFontCount() const override;
 
-    /** Get the font name
-    * @param [in] nIndex The index of the font: [0, GetFontCount())
-    * @param [out] fontName Returns the font name
-    * @return Returns true on success, false on failure
+    /** 获取字体名称
+    * @param [in] nIndex 字体的下标值：[0, GetFontCount())
+    * @return 返回字体名称；下标无效或获取失败时返回空字符串
     */
-    virtual bool GetFontName(uint32_t nIndex, std::string& fontName) const override;
+    virtual std::string GetFontName(uint32_t nIndex) const override;
 
-    /** Determine whether the font exists
-    * @param [int] fontName The font name
-    * @return Returns true if a font matching the font name exists, otherwise false
+    /** 判断是否含有该字体
+    * @param [int] fontName 字体名称
+    * @return 如果含有该字体名称对应的字体返回true，否则返回false
     */
     virtual bool HasFontName(const std::string& fontName) const override;
 
-    /** Set the default font name (used when the font to be loaded does not exist)
-    * @param [in] fontName The default font name
+    /** 设置默认字体名称（当需要加载的字体不存在时，使用默认的字体）
+    * @param [in] fontName 默认的字体名称
     */
     virtual void SetDefaultFontName(const std::string& fontName) override;
 
-    /** Load the specified font file
-    * @param [in] fontFilePath The path of the font file (local absolute path)
-    * @return Returns true on success, false on failure
+    /** 加载指定字体文件
+    * @param [in] fontFilePath 字体文件的路径（本地绝对路径）
+    * @return 成功返回true，失败返回false
     */
     virtual bool LoadFontFile(const std::string& fontFilePath) override;
 
-    /** Load the specified font data
-    * @param [in] data The in-memory data of the font file
-    * @param [in] length The length of the in-memory font file data
-    * @return Returns true on success, false on failure
+    /** 加载指定字体数据
+    * @param [in] data 字体文件的内存数据
+    * @param [in] length 字体文件的内存数据长度
+    * @return 成功返回true，失败返回false
     */
     virtual bool LoadFontFileData(const void* data, size_t length) override;
 
-    /** Clear the loaded font files
+    /** 清除已加载的字体文件
     */
     virtual void ClearFontFiles() override;
 
-    /** Clear the font cache
+    /** 清除字体缓存
     */
     virtual void ClearFontCache() override;
 
+    /** 设置字体回退管理器
+    * @param [in] 字体回退管理器(生命周期由设置者来管理)
+    */
+    virtual void SetFallbackFontMgr(IFallbackFontMgr* pFallbackFontMgr) override;
+
+    /** 获取字体回退管理器
+    * @return 返回字体回退管理器，外部不应存储该指针
+    */
+    virtual IFallbackFontMgr* GetFallbackFontMgr() const override;
+
 public:
-    /** Create a Skia font
-    * @param [in] fontInfo The font attributes
-    * @return On success, returns the Skia font pointer; DeleteSkFont must be called to delete the font the pointer points to
+    /** 创建Skia字体
+    * @param [in] fontInfo 字体属性
+    * @return 成功返回Skia字体指针，需要调用DeleteSkFont删除指针指向的字体
     */
     SkFont* CreateSkFont(const UiFont& fontInfo);
 
-    /** Delete a Skia font
+    /** 删除Skia字体
     */
     void DeleteSkFont(SkFont* pSkFont);
 
 public:
-    /** Returns a pointer to sk_sp<SkFontMgr> (&sk_sp<SkFontMgr>)
+    /** 返回sk_sp<SkFontMgr>的指针(&sk_sp<SkFontMgr>)
     */
     void* GetSkiaFontMgrPtr() const;
 
 private:
-    /** Internal implementation class
+    /** 内部实现类
     */
     class TImpl;
     TImpl* m_impl;

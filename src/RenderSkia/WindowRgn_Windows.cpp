@@ -12,40 +12,40 @@
 
 namespace ui
 {
-// Generate an HRGN from Skia's rounded-rectangle path, ensuring it matches drawRoundRect exactly
+// 从Skia的圆角路径生成HRGN，保证与drawRoundRect完全一致
 static HRGN CreateHRGNFromSkiaRoundRect(const SkRect& skRect, SkScalar rx, SkScalar ry)
 {
-    // Create a Skia rounded-rectangle path (ensuring the path is closed)
+    // 创建Skia圆角路径（确保路径闭合）
     SkPathBuilder pathBuilder;
     pathBuilder.addRRect(SkRRect::MakeRectXY(skRect, rx, ry));
-    pathBuilder.close(); // Explicitly close the path to avoid missing endpoints
+    pathBuilder.close(); // 显式闭合路径，避免端点缺失
 
-    // Use SkPathMeasure to discretize the path into a dense set of points
-    SkPathMeasure pathMeasure(pathBuilder.snapshot(), true); // true means a closed path
+    // 使用SkPathMeasure离散化路径为密集点集
+    SkPathMeasure pathMeasure(pathBuilder.snapshot(), true); // true表示闭合路径
     std::vector<POINT> points;
 
-    // The total length of the path
+    // 路径总长度
     SkScalar pathLength = pathMeasure.getLength();
     if (pathLength <= 0) {
         return nullptr;
     }
 
-    // The discretization step (smaller is finer; 1.0f is recommended, balancing precision and performance)
+    // 离散化步长（越小越精细，建议1.0f，兼顾精度和性能）
     const SkScalar step = 1.0f;
     SkScalar distance = 0.0f;
 
-    // Iterate over the path and extract points by step
+    // 遍历路径，按步长提取点
     while (distance <= pathLength) {
         SkPoint pos;
         SkVector tan;
-        // Get the point coordinates and tangent at the specified distance
+        // 获取指定距离处的点坐标和切线
         if (pathMeasure.getPosTan(distance, &pos, &tan)) {
-            // Convert to a Windows POINT (float to int; rounding is more accurate)
+            // 转换为Windows POINT（浮点转整数，四舍五入更精准）
             POINT pt = {
                 static_cast<LONG>(std::round(pos.x())),
                 static_cast<LONG>(std::round(pos.y()))
             };
-            // Avoid adding duplicate points
+            // 避免重复添加相同点
             if (points.empty() || !(points.back().x == pt.x && points.back().y == pt.y)) {
                 points.push_back(pt);
             }
@@ -53,25 +53,26 @@ static HRGN CreateHRGNFromSkiaRoundRect(const SkRect& skRect, SkScalar rx, SkSca
         distance += step;
     }
 
-    // Remove the last duplicate start point (duplicated when the path is closed)
+    // 移除最后一个重复的起点（路径闭合时会重复）
     if ((points.size() >= 2) &&
         (points.front().x == points.back().x) &&
         (points.front().y == points.back().y)) {
         points.pop_back();
     }
 
-    // Validate the point set (at least 3 points are needed to form a polygon)
+    // 验证点集有效性（至少3个点才能形成多边形）
     if (points.size() < 3) {
         return nullptr;
     }
 
-    // Create a polygon HRGN (ALTERNATE fill mode suits rounded corners)
+    // 创建多边形HRGN（ALTERNATE填充模式适配圆角）
     HRGN hRgn = ::CreatePolygonRgn(points.data(), static_cast<int>(points.size()), ALTERNATE);
     return hRgn;
 }
 
 bool WindowRgn::SetWindowRoundRectRgn(HWND hWnd, const UiRect& rcWnd, float rx, float ry, bool bRedraw)
 {
+    ASSERT(::IsWindow(hWnd));
     if (!::IsWindow(hWnd)) {
         return false;
     }
@@ -96,6 +97,7 @@ bool WindowRgn::SetWindowRoundRectRgn(HWND hWnd, const UiRect& rcWnd, float rx, 
 
 bool WindowRgn::SetWindowRectRgn(HWND hWnd, const UiRect& rcWnd, bool bRedraw)
 {
+    ASSERT(::IsWindow(hWnd));
     if (!::IsWindow(hWnd)) {
         return false;
     }
@@ -114,6 +116,7 @@ bool WindowRgn::SetWindowRectRgn(HWND hWnd, const UiRect& rcWnd, bool bRedraw)
 
 void WindowRgn::ClearWindowRgn(HWND hWnd, bool bRedraw)
 {
+    ASSERT(::IsWindow(hWnd));
     if (!::IsWindow(hWnd)) {
         return;
     }

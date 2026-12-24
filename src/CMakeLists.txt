@@ -410,6 +410,10 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Utils/SystemNotification_Windows.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Image/ImageLoadLimit.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Image/Image_DelayBitmap.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/Render_Skia_Bitmap.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/Render_Skia_Offscreen.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/SkOffscreenGLContext.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/TextGlyphRun.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes
