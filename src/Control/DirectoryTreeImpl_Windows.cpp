@@ -134,6 +134,13 @@ DirectoryTreeImpl::~DirectoryTreeImpl()
         ::FreeLibrary(m_impl->m_hShell32Dll);
         m_impl->m_hShell32Dll = nullptr;
     }
+    for (const auto& iter : m_impl->m_fileIconCache) {
+        if (iter.second.m_nIconID != 0) {
+            GlobalManager::Instance().Icon().RemoveIcon(iter.second.m_nIconID);
+        }
+    }
+    m_impl->m_fileIconCache.clear();
+
     delete m_impl;
     m_impl = nullptr;
 }
