@@ -226,4 +226,7 @@ Full Render, RenderSkia and RichText modules are now ported (commit 924b3c31): n
 API and IRenderWindow split, RichTextDataList attr tables, text glyph-run pipeline, DUI
 native macOS render backend compatibility, RichText host callbacks/events and the DUI
 Mac/Native RichEdit adaptation.
+CEFControl is now fully up to date as well (commit 5d7e5aa0): the remaining conflicted
+CEF files were merged with DUI-side conflict resolution and the new Control::IsNativeChildWindow
+hook was added; CEF popup scaling and offscreen render creation follow the new Render API.
 
