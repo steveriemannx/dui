@@ -29,7 +29,9 @@ The event-related content of controls is defined in the files [`include/dui/Core
 |kEventKillFocus            |     |Control*<br> the new focused control<br>or nullptr |     |     |       |     |     |
 |kEventSetCursor            |     |     | The mouse's<br>client area coordinates   |     |       |     |   |
 |kEventImeStartComposition  |     |     |     |     |       |     |No parameters|
+|kEventImeComposition       |Original value|Original value|     |     |       |     | IME composition message (WM_IME_COMPOSITION) |
 |kEventImeEndComposition    |     |     |     |     |       |     |No parameters|
+|kEventWindowSetFocus       |     |     |     |     |       |     | No parameters; fired when the window of the current focus control gets focus |
 |kEventWindowKillFocus      |     |     |     |     |       |     |No parameters |
 |kEventWindowSize           |     |     |     |     |       |Window size change type:<br>WindowSizeType|     |
 |kEventWindowMove           |     |     | The coordinates of the<br>window's top-left corner    |     |       |     |     |
@@ -77,6 +79,11 @@ The event-related content of controls is defined in the files [`include/dui/Core
 |kEventLoadingStop          | wParam is a data pointer: ui::ControlLoadingStatus*|     |     |     |       |     |  No parameters   |
 |kEventImageLoad            | wParam is a data pointer: ui::ImageDecodeResult*   |     |     |     |       |     |  No parameters   |
 |kEventImageDecode          | wParam is a data pointer: ui::ImageDecodeResult*   |     |     |     |       |     |  No parameters   |
+|kEventNone                 |     |     |     |     |       |     | No parameters; invalid event value (internal boundary value) |
+|kEventKeyBegin             |     |     |     |     |       |     | No parameters; start of the key event range (internal boundary value) |
+|kEventKeyEnd               |     |     |     |     |       |     | No parameters; end of the key event range (internal boundary value) |
+|kEventMouseBegin           |     |     |     |     |       |     | No parameters; start of the mouse event range (internal boundary value) |
+|kEventMouseEnd             |     |     |     |     |       |     | No parameters; end of the mouse event range (internal boundary value) |
 |kEventLast                 |     |     |     |     |       |     |  No parameters   |
 
 ## Events added by the upstream update

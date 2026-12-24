@@ -103,6 +103,66 @@ The `Control` control is the base class of all available controls and contains t
 | row_span  | 1 | int | SetRowSpan  | Cell merge attribute; how many rows it spans (defaults to 1 row); only takes effect in a GridLayout layout |
 | col_span  | 1 | int | SetColumnSpan  | Cell merge attribute; how many columns it spans (defaults to 1 column); only takes effect in a GridLayout layout |
 
+## Inactive window (unfocused) attributes
+
+When the window is not active (not the foreground window), controls that define `wndinactive_*` attributes are painted with the inactive values. **Controls without these attributes keep exactly the same appearance and memory footprint.** The `wndinactive_` prefix means "the replacement value used while the window is inactive"; it is unrelated to RichEdit's `inactive_` (edit focus) attributes.
+
+| Attribute | Type | Replaces | Notes |
+| :--- | :--- | :--- | :--- |
+| wndinactive_bkcolor | string | bkcolor | Inactive background; only used when `bkcolor` is set; an ARGB value of 0 (fully transparent, e.g. `#00000000`) is treated as invalid and falls back |
+| wndinactive_normal_color / hovered_color / pressed_color / disabled_color | string | normal_color etc. | Inactive state colors |
+| wndinactive_border_color | string | border_color | Sets the inactive border color for all four states |
+| wndinactive_normal_border_color / hovered_border_color / pressed_border_color / disabled_border_color | string | normal_border_color etc. | Inactive border colors per state |
+| wndinactive_text_color / normal_text_color / hovered_text_color / pressed_text_color / disabled_text_color | string | Corresponding text color attributes | Inactive text color (Label/Button/LabelBox, etc.) |
+| wndinactive_normal_image / hovered_image / pressed_image / disabled_image | string | normal_image etc. | Inactive images per state (including SVG) |
+
+Fallback rules:
+
+1. State/text/border colors and state images: inactive + current state → inactive normal → active current state;
+2. An empty color value, or a color name missing from the current theme (e.g. a custom theme without the new `*_inactive` colors), falls back to the active value;
+3. The background is replaced only on controls that define `bkcolor`; `focused_border_color` keeps its priority regardless of activation;
+4. Activation only affects painting; it does not modify control attributes or raise state-change events.
+
+> **Prefer configuring these in a Class** (such as the `window_title_bar` container or the `btn_window_*` window buttons) instead of repeating them on every window instance.
+
+```xml
+<Class name="btn_window_close" class="btn_window_base" control_name="btn_window_close"
+       normal_image="file='public/caption/window_close.svg'"
+       wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
+```
+
+C++ API ([Control.h](../dui/Core/Control.h)):
+
+| API | Description |
+| :--- | :--- |
+| `bool IsWindowActive() const` | Whether the owning window is active; returns `true` if the control has no window |
+| `bool HasInactiveState() const` | Whether any inactive appearance data is configured (used to decide whether the inactive paint path is needed) |
+| `std::string GetInactiveStateColor(ControlStateType) const` | Reads the inactive state color (pure data read, does not check activation) |
+| `std::string GetInactiveTextColor(ControlStateType) const` | Reads the inactive text color (pure data read) |
+| `std::string GetInactiveBorderColor(ControlStateType) const` | Reads the inactive border color (pure data read) |
+| `bool HasInactiveStateColor(ControlStateType) const` | Whether an inactive state color is configured |
+
+> `GetInactive*` only reads configured values (the `inactive current state → inactive normal` fallback is built in). **Check `IsWindowActive()` at the paint entry first**, then decide whether to use the inactive value.
+
+## Scope of `ASSERT`
+
+`ASSERT(expr)` is defined in `dui/dui_config.h` and **expands identically on all four platforms: active in Debug, not checked in Release**.
+
+| Platform | Debug | Release |
+| :--- | :--- | :--- |
+| Windows | `_ASSERTE(expr)`, pops an assertion dialog on failure | `((void)(0))`, no-op |
+| Linux / macOS / FreeBSD | `assert(expr)` | `((void)(0))`, no-op |
+
+**What this means for you**:
+
+- **A failing assertion does not stop the program in Release**. Execution continues with an invalid state, which may surface as wrong styling, corrupted data, or a later crash instead of a clear assertion dialog. Argument validation covered by assertions (for example an illegal `halign` / `valign` value) should therefore be treated as **unprotected in Release**.
+- **Do not use `ASSERT` as runtime validation.** It is meant for preconditions that "should never happen"; it does not validate external input (XML attributes, user input, network data). Handle those explicitly in your own code.
+- The expression inside `ASSERT` **is not evaluated in Release**, so never put side effects in it.
+
+**How to write a check that must also run in Release**: use a plain `if` with a handling branch instead of `ASSERT`. If the check is needed in both builds, put it in an ordinary function and call that function from both paths.
+
+The companion macro `ASSERT_UNUSED_VARIABLE(expr)` expands to `UNUSED_VARIABLE(expr)` (i.e. `((void)(expr))`) in Release, which references the expression without checking it — this prevents "variable used only inside an assertion" warnings.
+
 ## ControlLoading and Skeleton Screens
 
 Every control derives from `Control`, so all of them support the `loading` attribute plus the `StartLoading` / `StopLoading` interfaces, which can be used for loading placeholders over lists, tables and card areas.
@@ -650,8 +710,11 @@ The DateTime control inherits the `Label` attributes; for more available attribu
 | first_day_of_week | "monday" | string | First day of week: "monday" or "sunday" |
 | min_date | | string | Minimum selectable date (yyyy-mm-dd), empty means no limit |
 | max_date | | string | Maximum selectable date (yyyy-mm-dd), empty means no limit |
+| disabled_dates | | string | Business-disabled date list; items separated by `,` or `;`, each `yyyy-mm-dd` or `yyyy-mm-dd~yyyy-mm-dd` (inclusive range) |
 
 The Calendar control inherits the `Control` attributes. For more available attributes, please refer to the `Control` attributes.
+
+Calendar also provides `AddDisabledDate` / `AddDisabledDateRange` / `AddDisabledDates` / `ClearDisabledDates` / `IsDateDisabled` for maintaining disabled dates dynamically; disabled dates are merged with `min_date` / `max_date` into the same non-selectable state.
 
 The Calendar control triggers the `kEventViewModeChanged` event when its view mode (month/year/decade) changes (wParam = new view mode 0/1/2, lParam = old view mode 0/1/2), which can be subscribed via `AttachViewModeChanged`; it triggers the `kEventDisplayDateChanged` event when the displayed period (the month in month-view, the year in year/decade-view) changes, which can be subscribed via `AttachDisplayDateChanged` (typically used to refresh the flyout title bar on page-turn or cross-month focus moves); it also triggers `kEventValueChanged` when the selected date or date range changes (consistent with DateTime).
 
@@ -669,7 +732,7 @@ The calendar flyout supports the following keyboard interactions (effective once
 | Shift + ← / → / ↑ / ↓ (range mode) | Extend range from focused anchor (live highlight of start/end), Enter/Space again to confirm | — | — |
 
 Additional notes:
-- Focus movement and page-turning are both clamped to the `min_date`/`max_date` limits, so the focus ring never lands on a disabled date; page-turning stops at the earliest/latest selectable period boundary.
+- Focus movement and page-turning are both clamped to the `min_date`/`max_date` limits and skip business-disabled dates in `disabled_dates`, so the focus ring never lands on a disabled date; page-turning stops at the earliest/latest selectable period boundary.
 - Keyboard range extension in range mode shares the same start/end logic and live-preview drawing with mouse dragging.
 
 ## CalendarFlyout Attributes
@@ -677,10 +740,12 @@ CalendarFlyout is a date picker flyout based on Flyout hosting a Calendar contro
 
 Key features:
 - Inherits Flyout: 8 placement directions, auto-flip on insufficient space, click-outside/Esc to close;
-- Built-in XML layout: header navigation (prev/title/next) + Calendar + footer buttons (Today/Clear);
+- Built-in XML layout is generated dynamically per mode: date mode has header navigation (prev year/prev month/title/next month/next year) + Calendar + footer buttons (Today/Clear); time mode adds an hour:minute[:second] row plus Cancel/OK; time-only mode does not create a Calendar;
 - Single mode: auto-close and trigger `AttachDateSelected` after date selection;
 - Range mode: drag to select start/end dates, auto-close and trigger `AttachDateSelected`;
+- Time mode (`SetTimeMode`): clicking a date does not close; only "OK" triggers `AttachDateTimeSelected` and closes; "Cancel"/Esc/click-outside do not commit;
 - Three-level navigation: click title to cycle month/year/decade views.
+- In month view the header shows previous-year ("«") / next-year ("»") buttons for direct year jumps; they are hidden in year/decade views, where the single arrows page by year/decade. Days outside the displayed month are drawn in a lighter gray to distinguish them from the current month.
 
 ### C++ Interfaces
 
@@ -693,6 +758,10 @@ Key features:
 | `SetInitRange(start, end)` | Set initial range for range mode |
 | `SetFirstDayOfWeek(dayOfWeek)` | Set first day of week: 0=Sunday, 1=Monday (default 1) |
 | `SetDateLimit(minDate, maxDate)` | Set min/max date limit (yyyy-mm-dd) |
+| `SetTimeMode(bShowCalendar, bShowSeconds)` | Enable time-selection mode (must be called before `ShowAt`): `bShowCalendar=true` for calendar + time, `false` for time only; `bShowSeconds` controls the seconds column |
+| `SetDisabledDates(disabledDates)` | Set business-disabled dates (`;`/`,` separated, single date or `start~end` inclusive range) |
+| `ClearDisabledDates()` | Clear business-disabled dates |
+| `AttachDateTimeSelected(callback)` | Register the date-time commit callback `(const struct tm& dateTime)`; triggered by "OK" in time mode |
 | `AttachDateSelected(callback)` | Register date selection callback (two-arg signature, single mode only) with `(WPARAM wParam, LPARAM lParam)`; wParam=0 single, 1 range; lParam is time_t for single, meaningless for range |
 | `AttachDateSelectedEx(callback)` | Register date selection callback (three-arg signature, recommended) with `(WPARAM wParam, LPARAM lParam, const Calendar::DateRange* pRange)`; read full 64-bit start/end from pRange for range mode |
 | `AttachDateCleared(callback)` | Register clear callback (triggered by "Clear" button) |
@@ -726,9 +795,23 @@ pFlyout->AttachDateSelectedEx([this](WPARAM wParam, LPARAM lParam, const ui::Cal
         //Handle selected range
     }
 });
+
+//Calendar + time (or time only when bShowCalendar=false)
+ui::CalendarFlyout* pFlyout = new ui::CalendarFlyout(this);
+pFlyout->SetTimeMode(true, false);      //Show calendar, hide seconds
+pFlyout->SetDateLimit(_T("2026-01-01"), _T("2026-12-31"));
+pFlyout->SetDisabledDates(_T("2026-10-01~2026-10-07,2026-12-25"));
+pFlyout->SetFirstDayOfWeek(1);
+pFlyout->AttachDateTimeSelected([this](const struct tm& dateTime) {
+    ui::DateTime* pDateTime = dynamic_cast<ui::DateTime*>(pAnchor);
+    if (pDateTime != nullptr) {
+        pDateTime->SetDateTime(dateTime);
+    }
+});
+pFlyout->ShowAt(pAnchor, today, ui::Flyout::Placement::Bottom);
 ```
 
-The DateTime control (`edit_format="date_calendar"`) already uses CalendarFlyout internally; no manual creation needed.
+The DateTime control (`edit_format="date_calendar"` / `"date_time_calendar"` / `"time_calendar"`) already uses CalendarFlyout internally; no manual creation needed.
 
 ## HotKey Attributes
 | Attribute Name | Default Value | Parameter Type | Purpose |
@@ -748,6 +831,8 @@ The HyperLink control inherits the `Label` attributes; for more available attrib
 | Attribute Name | Default Value | Parameter Type | Purpose |
 | :--- | :--- | :--- | :--- |
 | ip | | string | IP address, e.g. "192.168.0.0" |
+| allow_empty | false | bool | Whether an empty value is allowed: when true and all four segments are empty, GetIPAddress returns an empty string |
+| segment_width | 28 | int | Width of each segment edit box (logical pixels) |
 
 The HotKey control inherits the `HBox` attributes; for more available attributes, refer to the `HBox` attributes
 
@@ -779,7 +864,7 @@ The Menu control inherits the `Window` attributes; for more available attributes
 | buffer_value | -1 | double | Secondary progress value (buffer, usually slightly ahead of the main value, e.g. cached position; not drawn when <= min) |
 | buffer_color |  | string | Secondary progress color (semantic color name or value; empty = a lighter shade of the foreground color) |
 | show_percent | false | bool | Whether to auto-display the percentage text (overrides the control text) |
-| animation_enabled | false | bool | Whether to enable value-change animation (default off) |
+| animation_enabled | true | bool | Whether to enable value-change animation (default on) |
 | animation_duration | 300 | int | Value-change animation duration (ms) |
 | animation_easing | EaseOutQuad | string | Easing curve of the value-change animation; values are exactly the `EasingFunctionType` enum names, e.g. "EaseLinear", "EaseOutQuad", "EaseOutElastic", "EaseInOutBounce" (first letter case-insensitive; unrecognized values fall back to `EaseLinear`) |
 | marquee | false | bool | Whether to scroll/marquee display |
@@ -794,7 +879,7 @@ Notes:
 - Use either `progress_color` or `progress_image` as the foreground; the solid-color foreground can be rounded via `progress_radius`. The track background uses `bkcolor` (a common Control attribute).
 - `buffer_value` sets the secondary progress (the "buffered + played" dual progress of video/download), drawn as a lighter bar under the main progress; when `buffer_color` is not specified, a lighter shade (about 40% opacity) of the foreground color is used.
 - With `show_percent` enabled, the control text is auto-updated to "xx%" (following the value-change animation); customize the format via `SetTextFormatCallback` (e.g. "5/10", "3.2 GB").
-- With `animation_enabled` enabled, `SetValue` eases from the current value to the new value (duration `animation_duration`, easing curve given by `animation_easing`, default `EaseOutQuad`); Slider drags are instant and normally do not need this.
+- `animation_enabled` is on by default: `SetValue` eases from the current value to the new value (duration `animation_duration`, easing curve given by `animation_easing`, default `EaseOutQuad`); Slider/RangeSlider drags are instant, so their constructors disable this animation.
 - Changing `min`/`max` at runtime **automatically clamps the current value back into the new range** (including `buffer_value` and the animation intermediate value), so `GetValue()` is always within `[min, max]` and the member value never diverges from what is drawn. Call `ClampCurrentValue()` to clamp manually.
 - `progress_radius` now applies to the **solid main progress, the buffer progress, and the marquee block alike**, so all three share the same style.
 - The marquee wraps with a period of "track length + block width" (modulo, with negative-value handling) and resets to 0 when the track length is <= 0.
@@ -921,6 +1006,17 @@ pSlider->SetTickLabelCallback([](double value, int32_t /*index*/) {
 | thumb_size | 10,10 | size | Shared size of both thumbs, e.g. "10,10" |
 | thumb_normal_image / thumb_hovered_image / thumb_pressed_image / thumb_disabled_image |  | string | State images of the low thumb |
 | high_thumb_normal_image / high_thumb_hovered_image / high_thumb_pressed_image / high_thumb_disabled_image |  | string | State images of the high thumb (fall back to the low thumb images when empty) |
+| tooltip_open | false | bool | Whether the value tooltip of both thumbs is always shown (false = shown while dragging or hovering that thumb, and hidden automatically 1 second after the mouse is released) |
+| tooltip_format / tooltip_format_id |  | string | Value tooltip text format (e.g. `%.0f`) / its multi-language ID (takes precedence, refreshed on language change) |
+| tooltip_bkcolor | bg_tooltip | string | Tooltip background color |
+| tooltip_text_color | text_tooltip | string | Tooltip text color |
+| marks |  | string | Mark list, syntax `value=label@color\|value=label\|value`, separated by `\|`, e.g. `0=0°C\|100=100°C@color_error` |
+| mark_color | text_disabled | string | Color of the mark dots |
+| mark_label_color | text_muted | string | Default color of the mark labels (`@color` in `marks` overrides a single label) |
+| mark_dot_size | 6 | int | Mark dot diameter (pixels, DPI scaled) |
+| mark_label_gap | 6 | int | Distance between a mark label and the track (pixels, DPI scaled) |
+| snap_to_marks | false | bool | Whether values snap to the nearest mark (dragging, track clicks and `SetXXX` all follow this) |
+| included | true | bool | true highlights the range between the thumbs; false highlights the two outer segments |
 
 RangeSlider inherits the `Progress` attributes; for more available attributes, please refer to the `Progress` attributes.
 
@@ -932,7 +1028,17 @@ XML example:
 ```xml
 <RangeSlider class="range_slider_horizontal" name="price_range" min="0" max="1000"
              low_value="200" value="800" min_range="50" width="stretch"/>
+
+<!-- marks + always-open value tooltip; the 100°C label uses a custom color -->
+<RangeSlider class="range_slider_horizontal" min="0" max="100" low_value="26" value="37"
+             marks="0=0°C|26=26°C|37=37°C|100=100°C@color_error" tooltip_open="true"/>
+
+<!-- highlight the outer segments and only allow mark values -->
+<RangeSlider class="range_slider_horizontal" min="0" max="100" low_value="25" value="75"
+             included="false" snap_to_marks="true" marks="0=0|25=25|50=50|75=75|100=100"/>
 ```
+
+> The value tooltips and mark labels may be painted outside the control rect, so the control and its containers need `clip="false"` (the `range_slider_horizontal` / `range_slider_vertical` theme classes already do this). In horizontal mode the tooltip sits above the thumb; in vertical mode the tooltip is placed to the left of the thumb while mark labels stay on the right of the track. When both thumbs coincide at the minimum/maximum, continuing to drag automatically switches to the other thumb.
 
 Corresponding C++ API:
 ```cpp
@@ -960,6 +1066,27 @@ void SetRangeRadius(int32_t nRadius);                //highlighted range corner 
 int32_t GetRangeRadius() const;
 void SetClickToJump(bool bEnable);                   //whether clicking the track jumps on mouse down
 bool IsClickToJump() const;
+
+//value tooltip
+bool IsTooltipOpen() const; void SetTooltipOpen(bool bOpen);          //always show the tooltips
+const std::string& GetTooltipFormat() const; void SetTooltipFormat(const std::string& strFormat);
+void SetTooltipFormatId(const std::string& strFormatId);                  //takes precedence over tooltip_format
+void SetTooltipBkColor(const std::string& strColor);
+void SetTooltipTextColor(const std::string& strColor);
+
+//marks
+struct SliderMark { double value; std::string label; std::string labelColor; };
+const std::vector<SliderMark>& GetMarks() const;
+void SetMarks(const std::vector<SliderMark>& marks);
+void SetMarks(const std::string& strMarks);              //"value=label@color|value=label|value"
+void SetMarkColor(const std::string& strColor);          //mark dot color
+void SetMarkLabelColor(const std::string& strColor);     //default mark label color
+void SetMarkDotSize(int32_t nSize, bool bNeedDpiScale);
+void SetMarkLabelGap(int32_t nGap, bool bNeedDpiScale);
+void SetSnapToMarks(bool bSnap); bool IsSnapToMarks() const;          //snap values to the nearest mark
+
+//highlight mode
+void SetIncluded(bool bIncluded); bool IsIncluded() const;            //false highlights the outer segments
 void AttachRangeChanged(const EventCallback& callback, EventCallbackID callbackID = 0); //range-change event
 ```
 
@@ -1134,19 +1261,29 @@ The RichEdit control inherits the `ScrollBox` attributes; for more available att
 
 ## SpinBox Attributes
 SpinBox is a numeric input control derived from RichEdit. It enables `number_only` mode by default and provides numeric input plus spin buttons and up/down arrow key adjustment.    
-In addition to RichEdit's common attributes (`spin_class`, `min_number`, `max_number`, `limit_text`, etc.), it adds the following attributes:    
+When `decimals` is greater than 0, or a prefix/suffix/group separator is set, the control switches to formatted input mode: digits, sign, decimal point, group separator, and characters used by the prefix/suffix are accepted; on focus loss the text is regenerated in the current format, and unparsable input falls back to the last valid value.    
+In addition to RichEdit's common attributes (`spin_class`, `limit_text`, etc.), it adds the following attributes:    
 
 | Attribute | Default | Type | Purpose |
 | :--- | :--- | :--- | :--- |
-| step | 1 | int | Step value (positive integer); the amount added/subtracted by each spin button click or up/down arrow key press |
-| value | 0 | int64 | Initial numeric value (clamped to the min/max range if out of bounds) |
+| decimals | 0 | int(0~10) | Number of decimal places; 0 keeps the plain integer SpinBox behavior |
+| step | 1 | double | Step value (must be > 0); the amount added/subtracted by each spin button click or up/down arrow key press |
+| value | 0 | double | Initial value (clamped to the min/max range and rounded to `decimals`) |
+| min_number / max_number | unlimited | double | Value range |
+| prefix | "" | string | Display prefix (e.g. `"$ "`) |
+| suffix | "" | string | Display suffix (e.g. `" kg"`) |
+| group_separator | "" | string | Thousands separator (e.g. `","`); empty means no grouping |
 
-Corresponding C++ interfaces: `SetStep/GetStep`, `SetValue/GetValue`, `SetRange(min, max)`.    
+Corresponding C++ interfaces: `SetStep/GetStep/GetStepDouble`, `SetValue/GetValue/GetValueDouble`, `SetRange(min, max)`, `SetMinValue/GetMinValue`, `SetMaxValue/GetMaxValue`, `SetDecimals/GetDecimals`, `SetPrefix/GetPrefix`, `SetSuffix/GetSuffix`, `SetGroupSeparator/GetGroupSeparator`.    
 The `kEventTextChanged` event is fired when the value changes (same as RichEdit).    
 Example (see the rich_edit example program):    
 
 ```xml
-<SpinBox class="simple simple_border rich_edit_spin" min_number="0" max_number="100" step="5" value="50"/>
+<SpinBox class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="0" max_number="100" step="5" value="50"/>
+<!-- Decimal + grouping + prefix/suffix: displays "$ 1,234.50 kg" -->
+<SpinBox class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="-10000" max_number="10000"
+         step="0.25" decimals="2" value="1234.5" group_separator=","
+         prefix="$ " suffix=" kg"/>
 ```
 
 The `spin_class` styles (rich_edit_spin_box / rich_edit_spin_btn_up / rich_edit_spin_btn_down) are defined in the `rich_edit_spin` class of global.xml.    
@@ -1661,7 +1798,9 @@ Key features:
 - Automatically closed by clicking outside or pressing Esc by default; `Dismiss` closes it manually;
 - Modeless window: the framework deletes the object automatically after the window closes, callers do not need to delete it;
 - Only one active flyout at a time: showing a new flyout closes the previous one;
-- The flyout is a layered popup window with shadow (`WS_POPUP | WS_EX_LAYERED`); the content XML is drawn with current-theme semantic colors, adapting to light/dark themes automatically.
+- The flyout is a layered popup window with shadow (`WS_POPUP | WS_EX_LAYERED`); the content XML is drawn with current-theme semantic colors, adapting to light/dark themes automatically;
+- The window shadow does not intercept the mouse (Windows only): mouse messages over the shadow are passed through to the window below, and the shadow is excluded from "is the pointer inside the flyout" checks (see `GetVisualRect`).
+- Show animation: on by default (`PopupAnimation::SetEnabled(false)` turns it off); the flyout fades in by animating the layered window alpha from 0 to 255 (disable the switch for instant show; duration and easing are configurable via `PopupAnimation::SetTotalMillSeconds()` / `SetEasingFunctionType()`, and Menu and Combo drop-down windows share the same switch).
 
 ### C++ Interfaces
 
@@ -1672,6 +1811,12 @@ Key features:
 | `bool ShowAt(Control* anchor, const DString& xmlFile, Placement = Bottom)` | Shows the flyout around the anchor; on failure the object is already deleted and must not be accessed |
 | `Dismiss()` | Closes the flyout manually (reason kManual) |
 | `SetAutoDismiss(bool)` / `IsAutoDismiss()` | Whether click-outside/Esc closes automatically, default true |
+| `SetClickOutsideDismiss(bool)` / `IsClickOutsideDismiss()` | Whether clicking outside the flyout closes it, default true (Esc is still controlled by `SetAutoDismiss`); disable it in controlled scenarios so the flyout is not closed when the mouse goes down on an outside button |
+| `SetShadowClickThrough(bool)` / `IsShadowClickThrough()` | Whether mouse input over the window shadow passes through to the window below (Windows only), default true |
+| `GetVisualRect(rcVisual)` / `IsPointInVisualArea(pt)` | Gets/tests the visual rect of the flyout (screen physical pixels, shadow excluded) |
+| `SetFollowAnchor(bool)` / `IsFollowAnchor()` | Whether the flyout follows the anchor, default false. When enabled, the anchor position is checked about every 50ms: the flyout is repositioned when the anchor moves (scrolling/layout changes) keeping the original placement (no flip, clamped into the work area), and when the anchor is scrolled out of the window client area or the scroll container (`ScrollBox`) visual area the flyout window is hidden temporarily (object and open state are kept, no close callback fires) and restored at the new position once the anchor becomes visible again; a press on the scrollbar of the anchor's scroll container counts as a scroll operation and does not dismiss the flyout as an outside click |
+| `IsAnchorVisible()` | Tests whether the anchor control is currently visible (not clipped by the window client area or a scroll container) |
+| `UpdateAnchorPosition()` | Repositions the flyout according to the anchor's current position (reuses the window and re-triggers the `AttachLayouted` callbacks); returns whether the actual placement changed |
 | `SetNoFocus(bool)` / `IsNoFocus()` | Whether to avoid taking focus, default true; when false, focus loss is used to detect outside clicks |
 | `SetGap(int)` / `GetGap()` | Gap between the flyout and the anchor (unscaled logical pixels), default 6 |
 | `SetAllowFlip(bool)` / `IsAllowFlip()` | Whether flipping to the opposite side is allowed, default true |
@@ -1682,22 +1827,21 @@ Key features:
 | `static GetActiveFlyout()` | Returns the current active flyout, or nullptr |
 | `static DismissActive()` | Dismisses the current active flyout (no-op if none) |
 
-`Placement` enum: `Bottom` (below, start-aligned, default), `BottomEnd` (below, end-aligned), `Top`, `TopEnd`, `Right`, `RightEnd`, `Left`, `LeftEnd`.
+`Placement` enum: `Bottom` (below, start-aligned, default), `BottomEnd` (below, end-aligned), `Top`, `TopEnd`, `Right`, `RightEnd`, `Left`, `LeftEnd`, `BottomCenter`, `TopCenter`, `RightCenter`, `LeftCenter`.
 
 `CloseReason` enum: `kManual` (manual close), `kClickOutside` (click outside / focus loss), `kEscape` (Esc key), `kAnchorLost` (anchor or parent window invalidated: destroyed/hidden/minimized/DPI changed).
 
 ### Writing the Content XML
 
-The flyout window itself is created and styled in C++; the caller only provides a **content XML**. Its root is an ordinary `<Window>` with shadow and layered window enabled, and a fixed size fitting the content (the framework wraps a shadow around it):
+The flyout window itself is created and styled in C++; the caller only provides a **content XML**. Its root is an ordinary `<Window>` with a fixed size fitting the content (shadow and layered window are derived automatically by the framework, which wraps a shadow around it):
 
 ```xml
 <Window size="240,210" caption="0,0,0,0" use_system_caption="false"
-        shadow_type="default" shadow_attached="true"
-        layered_window="true" size_box="0,0,0,0">
+        shadow_type="default" size_box="0,0,0,0">
     <VBox class="flyout" width="240" height="auto">
         <Label class="flyout_title" text="Flyout Title"/>
-        <Label class="flyout_desc" text="Description text..." margin="0,6,0,10"/>
-        <Button class="btn_primary_global" name="flyout_action" text="Primary Action"
+        <Label class="flyout_description" text="Description text..." margin="0,6,0,10"/>
+        <Button class="btn_global_primary" name="flyout_action" text="Primary Action"
                 width="stretch" height="30" border_round="4,4"/>
     </VBox>
 </Window>
@@ -1706,7 +1850,7 @@ The flyout window itself is created and styled in C++; the caller only provides 
 Notes:
 - The window size is in unscaled logical pixels; make the height large enough for all content (overflow would be painted over the shadow area);
 - Name interactive controls with `name` and bind events via `FindControl` after `ShowAt` succeeds;
-- The default skin defines 3 classes in global.xml: `flyout` (240-wide card, `bg_window_card` background, `border_window` border, corner radius 8), `flyout_title` (14pt bold title), `flyout_desc` (12pt `text_muted` multiline description).
+- The default skin defines 3 classes in global.xml: `flyout` (240-wide card, `bg_window_card` background, `border_window` border, corner radius 8), `flyout_title` (14pt bold title), `flyout_description` (12pt `text_muted` multiline description).
 
 ### Usage Example
 
@@ -1771,17 +1915,49 @@ The SplitBox control inherits the `Box` attributes; for more available attribute
 | :--- | :--- | :--- | :--- |
 | selected_id | | int | Default selected child item |
 | tab_box_name| | string | Name of the bound TabBox control; after binding, when the TabCtrl's selected item changes, the TabBox's selected item changes accordingly |
-| drag_order  | true | bool | Whether to support drag to adjust order (within the same tab); enabled by default |
+| drag_order  | true | bool | Whether to support drag to adjust order (within the same tab); enabled by default. This is the tab-bar-level master switch; a tab item can only be dragged when its own `drag_order` is also enabled |
 | drag_out_id | 0 | int | Whether to support drag-out of this container: if not 0, dragging out is supported; otherwise it is not (dragged out to a container whose drop_in_id == drag_out_id)|
 | drop_in_id | 0 | int | Whether to support drag-and-drop into this container: if not 0, dragging in is supported; otherwise it is not (dragged in from a container whose drag_out_id == drop_in_id)|
 | selected_tab_item_outline_width  | 0 | float  | Width of the outer outline of the selected tab item |
 | selected_tab_item_outline_color  |   | string | Color of the outer outline of the selected tab item |
 | tab_ctrl_bottom_line_height      | 0 | float  | Height of the bottom line of the tab bar (this line is not drawn in the selected tab area, but drawn in other areas) |
 | tab_ctrl_bottom_line_color       |   | string | Set the color of the bottom line of the tab bar |
+| selected_tab_item_show_bg | true | bool | Whether to draw the background of the selected tab; `false` disables the selected background (usually used together with the bottom indicator) |
+| selected_tab_item_indicator_width | 0 | string | Width of the bottom indicator of the selected tab: a number means a fixed width (not DPI-scaled); `auto` makes it follow the title text width; `0` disables the indicator |
+| selected_tab_item_indicator_height | 3 | float | Height of the bottom indicator of the selected tab (not DPI-scaled) |
+| selected_tab_item_indicator_color |   | string | Color of the bottom indicator of the selected tab; empty disables the indicator |
+| selected_tab_item_indicator_animation | true | bool | Whether the indicator uses a position/width interpolation animation when the selection changes; when off it jumps immediately |
+| selected_tab_item_indicator_animation_duration | 200 | int | Duration of the indicator sliding animation in milliseconds (0–2000); `0` disables the animation |
+| tab_ctrl_bottom_line_mode | auto | string | Break policy of the bottom line at the selected tab: `auto` (breaks when a selected background is drawn) / `break` (always breaks) / `full` (always continuous) |
 | tab_ctrl_orientation | horz | string | Layout direction of the tab bar: `horz` (horizontal, default) / `vert` (vertical). In vertical mode, tabs are on the left and the content area on the right, and the selected-item outline and divider are automatically adapted to the right side |
 | overflow_scroll | true | bool | Whether to enable overflow scrolling: when the total tab width (horizontal) or total height (vertical) exceeds the visible area, a scrollbar is shown automatically. The scrollbar floats above child controls and does not take up layout space; dragging a tab near the visible edge auto-scrolls |
+| overflow_buttons | true | bool | Whether to show scroll arrow buttons at both ends of the tab bar (left/right, or top/bottom in vertical mode) when tabs overflow. Clicking them scrolls by one visible page. When enabled, the floating scrollbar is hidden (the two are mutually exclusive); the scroll position is still maintained by the internal scrollbar object |
+| wheel_switch | false | bool | Whether the mouse wheel switches tabs: rolling the wheel selects the previous/next tab. Defaults to `false`, so the wheel scrolls the tab bar |
+| middle_click_close | true | bool | Whether middle-click closes a tab: middle-clicking a tab sends `kEventTabClose` (the tab is not removed automatically) |
+| drag_insert_color | #FF2D7FF9 | string | Color of the insertion indicator line shown while drag-reordering; empty means the line is not drawn |
+| tab_item_justify | false | bool | Whether tabs fill the bar evenly: when `true`, each tab gets an equal share of the available width (or height in vertical mode), and the scrollbar is disabled; the item's `min_width`/`max_width` can further constrain the size |
+| new_tab_button | false | bool | Whether to show a "new tab" button ("+") at the end of the tab bar. Clicking it sends `kEventTabNew`; the tab is not created automatically |
 
-**Corresponding C++ interfaces:** `SetTabCtrlOrientation`/`GetTabCtrlOrientation`, `SetEnableOverflowScroll`/`IsEnableOverflowScroll`.
+**Corresponding C++ interfaces:** `SetSelectedTabItemShowBg`/`IsSelectedTabItemShowBg`, `SetSelectedTabItemIndicatorWidth`/`GetSelectedTabItemIndicatorWidth`, `SetSelectedTabItemIndicatorAutoWidth`/`IsSelectedTabItemIndicatorAutoWidth`, `SetSelectedTabItemIndicatorHeight`/`GetSelectedTabItemIndicatorHeight`, `SetSelectedTabItemIndicatorColor`/`GetSelectedTabItemIndicatorColor`, `SetEnableIndicatorAnimation`/`IsEnableIndicatorAnimation`, `SetIndicatorAnimationDuration`/`GetIndicatorAnimationDuration`, `SetTabCtrlBottomLineMode`/`GetTabCtrlBottomLineMode`, `SetTabCtrlOrientation`/`GetTabCtrlOrientation`, `SetEnableOverflowScroll`/`IsEnableOverflowScroll`, `SetEnableOverflowButtons`/`IsEnableOverflowButtons`, `SetEnableWheelSwitch`/`IsEnableWheelSwitch`, `SetEnableMiddleClickClose`/`IsEnableMiddleClickClose`, `SetDragInsertColor`/`GetDragInsertColor`, `SetTabItemJustify`/`IsTabItemJustify`, `SetEnableNewTabButton`/`IsEnableNewTabButton`, `GetSelectedTabItem`/`SetSelectedTabItem`, `GetTabItemAt`, `AddTabItemToEnd`, `SelectNextTab`/`SelectPrevTab`.
+
+**Interaction and events:**
+- When the selected tab changes, it is automatically scrolled into view (keyboard/programmatic selection never lands outside the visible area).
+- Keyboard: `Ctrl+Tab` selects the next tab, `Ctrl+Shift+Tab` selects the previous tab, and `Ctrl+1`–`Ctrl+9` select the tab at that index. Arrow keys/PageUp/PageDown/Home/End keep the `ListBox` behavior.
+- Two-way synchronization with `TabBox`: when `tab_box_name` is bound, TabCtrl selection changes are synced to TabBox, and `TabBox::SelectItem` is also synced back to TabCtrl (re-entrancy protection prevents infinite loops).
+- `kEventTabClose` (WPARAM is the tab index): sent when the close button is clicked or a tab is middle-clicked. TabCtrl only sends the request and does not remove the tab; removal is up to the business layer.
+- `kEventTabNew`: sent when the "new tab" button is clicked. TabCtrl does not create the tab automatically.
+- Focus rect: TabCtrl defaults to `show_focused_rect="false"` (no focus rect is drawn by default). Set it to `true` to enable it; when focus is inside the tab bar (including tab items/close button), the focus rect is drawn on the selected tab, and its color comes from `focused_rect_color`. TabCtrl itself does not draw a focus rect around the whole bar, so it never overlaps the selected indicator.
+- Selected + hover: hovering an already selected tab still overlays the hover background, and `selected_hovered_title_color` of the tab item can change the title color.
+
+```cpp
+// Listen for close requests: the business layer decides whether to remove the tab
+pTabCtrl->AttachTabClose([pTabCtrl](const ui::EventArgs& msg) {
+    pTabCtrl->RemoveItemAt((size_t)msg.wParam);
+});
+pTabCtrl->AttachTabNew([](const ui::EventArgs&) {
+    // Create and append a new tab
+});
+```
 
 The TabCtrl control inherits the `ListBox` attributes. For more available attributes, please refer to the `ListBox` attributes.
 
@@ -1792,6 +1968,12 @@ The TabCtrl control inherits the `ListBox` attributes. For more available attrib
 | title | | string | Title text of the tab page |
 | title_id | | string | Title text ID of the tab page (for multilingual support) |
 | title_class | | string | Class value of the title text resource attribute of the tab page |
+| title_color | | string | Title text color in the normal state (empty means no override; the original color is kept) |
+| hovered_title_color | | string | Title text color in the hovered/pressed state (empty uses the normal-state color) |
+| selected_title_color | | string | Title text color in the selected state (empty uses the normal-state color) |
+| selected_hovered_title_color | | string | Title text color in the "selected and hovered" state (empty uses the selected-state color) |
+| disabled_title_color | | string | Title text color in the disabled state (empty means no override) |
+| selected_title_font | | string | Font ID used by the title in the selected state (e.g. `system_bold_12`); empty uses the font from `title_class` |
 | icon | | string | Icon resource string of the tab page |
 | icon_class | | string | Class value of the icon resource attribute of the tab page |
 | close_button_class | | string | Class value of the close button resource attribute of the tab page |
@@ -1800,18 +1982,23 @@ The TabCtrl control inherits the `ListBox` attributes. For more available attrib
 | hovered_round_corner | | size | Rounded corner size of the tab page in hovered state|
 | hovered_padding | | UiPadding | Padding of the background color of the tab page in hovered state|
 | auto_hide_close_button | false | bool | Whether the close button is automatically hidden|
+| close_button_show_mode | auto | string | Close button show policy: `auto` (follows `auto_hide_close_button`: visible when selected or hovered) / `hover` (only while hovered; not always shown on the selected tab; good for indicator style) / `always` |
+| closable | true | bool | Whether the tab is closable: when `false`, the close button is hidden and middle-clicking the tab does not send a close request |
+| drag_order | true | bool | Whether the tab supports drag to reorder (within the same tab bar); it also requires the TabCtrl's `drag_order` master switch to be on. While the tab is fixed this switch is temporarily disabled, and it is restored from this value when the tab is unfixed (`SetFixed(false)`) |
 | fixed | false | bool | Whether the tab is a fixed tab: a fixed tab cannot be dragged, cannot be a drop target, and shows no close button; multiple fixed tabs always stay at the front of the tab bar, forming a "fixed block" (normal tabs can only move after the fixed block and cannot cross it)|
 | badge_count | 0 | int64 | Badge count: shows the badge when greater than 0, automatically hidden when less than or equal to 0; the badge control is not created unless badge_class is set |
 | badge_max_count | 99 | int64 | Badge count limit; when exceeded, "limit+" is displayed (e.g. "99+") |
 | badge_dot | false | bool | Badge dot mode: true for a plain dot without digits; should be used together with badge_class or the badge attribute |
 | badge_class | | string | Class value of the badge control (e.g. `tab_ctrl_item_badge`); the badge control is not created when empty |
+| badge_float | false | bool | Whether the badge floats at the top-right corner of the tab (`float=true`, right/top aligned) instead of taking title layout width; useful for long titles or fixed narrow tabs |
 
 **Notes:**
 - TabCtrlItem has built-in badge support: specify a `Badge`-based Class via `badge_class`, then configure the display with `badge_count`/`badge_dot`/`badge_max_count`. Without `badge_class`, badge attributes only store values and no Badge child control is created.
 - The default skin defines `tab_ctrl_item_badge` (count badge, height 16, white text on red background) and `tab_ctrl_item_badge_dot` (dot badge, 8x8) in global.xml, already attached to `badge_class` of `tab_ctrl_item`.
+- With `badge_float="true"` the badge floats at the top-right corner and does not participate in the title flow layout, so it is not clipped by long titles or narrow tabs; the default skin also provides `tab_ctrl_item_badge_float`.
 - The badge child control does not handle mouse events (`mouse_enabled="false"`), so it does not block tab clicks.
 
-**Corresponding C++ interfaces:** `SetBadgeCount/GetBadgeCount`, `SetBadgeMaxCount/GetBadgeMaxCount`, `SetBadgeDot/IsBadgeDot`, `SetBadgeClass/GetBadgeClass`, `GetBadgeControl`.
+**Corresponding C++ interfaces:** `SetTitleColor`/`GetTitleColor`, `SetHoveredTitleColor`/`GetHoveredTitleColor`, `SetSelectedTitleColor`/`GetSelectedTitleColor`, `SetSelectedHoveredTitleColor`/`GetSelectedHoveredTitleColor`, `SetDisabledTitleColor`/`GetDisabledTitleColor`, `SetSelectedTitleFont`/`GetSelectedTitleFont`, `SetBadgeCount`/`GetBadgeCount`, `SetBadgeMaxCount`/`GetBadgeMaxCount`, `SetBadgeDot`/`IsBadgeDot`, `SetBadgeClass`/`GetBadgeClass`, `SetBadgeFloat`/`IsBadgeFloat`, `SetCloseButtonShowMode`/`GetCloseButtonShowMode`, `GetBadgeControl`, `SetEnableDragOrder`/`IsEnableDragOrder` (`IsEnableDragOrder` is overridden: it also requires the TabCtrl's `drag_order` master switch to be on).
 
 **XML example:**
 
@@ -1899,6 +2086,28 @@ if (pTabCtrl != nullptr) {
     const size_t nFixedCount = pTabCtrl->GetFixedItemCount();   // number of fixed tabs
 }
 ```
+
+**Bottom indicator (Ant Design Tabs style):**
+
+The default skin provides this style in `global.xml`: `tab_ctrl_indicator` (tab bar), `tab_ctrl_item_indicator` (tab item) and `tab_ctrl_item_indicator_title` (tab title). Combine them directly:
+
+```xml
+<TabCtrl class="tab_ctrl tab_ctrl_indicator" tab_box_name="main_view_tab" selected_id="0">
+    <TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator" title="Box" width="47" tab_box_item_index="0"/>
+    <TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator" title="HBox" width="56" tab_box_item_index="1"/>
+    <TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator" title="VBox" width="55" tab_box_item_index="2"/>
+</TabCtrl>
+```
+
+Characteristics: no selected background, no vertical dividers, a 1px bottom divider; a theme-colored rounded indicator is drawn under the selected tab and its width follows the title text automatically; the title text uses `text_default` normally and `color_accent` when hovered/selected.
+
+- To customize, follow the attribute combination in `tab_ctrl_indicator` and override the `selected_tab_item_*` attributes as needed.
+- `selected_tab_item_indicator_width="auto"`: the indicator width equals the title text width (centered under the text by default); a numeric value means a fixed width.
+- The indicator is painted after child controls (in the `PaintForeColor` stage), so it is not clipped by the tab item rectangle.
+- Use an empty string to clear background/divider from a parent Class (e.g. `bkcolor=""`, `line_class=""`); do not use `#00000000` (an ARGB value of 0 is treated as an empty color and triggers an assertion).
+- Indicator width/height are logical pixels and are DPI-scaled at runtime.
+- `selected_tab_item_indicator_animation` (default `true`): when the selection changes, the indicator slides smoothly with position/width interpolation; `selected_tab_item_indicator_animation_duration` sets the duration (default 200 ms). If the selection changes again during the animation, it smoothly re-targets from the current position instead of jumping.
+- `tab_ctrl_bottom_line_mode`: controls whether the bottom line breaks at the selected tab. `auto` breaks only when a selected background is drawn (card style); `break` always breaks; `full` is always continuous (line style). It also works in vertical mode.
 
 The TabCtrlItem control inherits the `ControlDragableT` attributes. For more available attributes, please refer to the `ControlDragableT` attributes.
 
@@ -2420,6 +2629,9 @@ if (pStatusBar != nullptr) {
 | overflow_button_class |  | string | Style Class of the "more" button on the right (a style from global.xml; empty means no style) |
 | overflow_button_width | 0 | int | Width of the "more" button in pixels (0 means auto-size to content) |
 | overflow_button_text | ">>" | string | Text shown on the "more" button |
+| tool_class |  | string | Default style Class used when creating tool buttons dynamically |
+| tool_checkbox_class |  | string | Default style Class used when creating checkable tool items dynamically (falls back to `tool_class` when empty) |
+| tool_separator_class |  | string | Default style Class used when creating separators dynamically |
 
 The ToolBar control inherits the `HBox` attributes. For more available attributes, please refer to the `HBox` attributes.
 
@@ -2430,6 +2642,36 @@ When there is not enough width for trailing children, they are hidden automatica
 Clicking that button pops up a flyout listing the collapsed children; clicking an item in the flyout fires the callback registered via `AttachOverflowItemActivated`
 (its argument is the `name` of the clicked child), so the application layer can dispatch commands.
 Collapsing is recalculated automatically when the window width changes, and previously collapsed items are restored when there is enough width again.
+
+### Tool item management
+
+Besides writing `Button` / `CheckBox` / `Line` directly in XML, ToolBar provides item management APIs for dynamic creation and removal:
+
+- `AddToolButton` / `AddToolCheckBox` / `AddToolSeparator` / `AddTool` / `InsertTool`: create and append/insert items;
+- `RemoveTool` / `RemoveToolAt` / `RemoveAllTools`: remove items (the controls are destroyed);
+- `FindTool` / `GetToolAt` / `GetToolCount` / `GetToolIndex`: query by name or index;
+- `SetToolChecked` / `IsToolChecked`, `SetToolEnabled` / `IsToolEnabled`, `SetToolVisible` / `IsToolVisible`: state control.
+
+Conventions:
+
+- when `name` is empty, `tool_1`, `tool_2`... is generated automatically; adding an item with an existing name fails;
+- index-based APIs (`GetToolAt` / `RemoveToolAt` / `GetToolIndex`) count tool items only and **exclude the internal "more" button**;
+- a checkable tool item uses the `CheckBox` **selected state** (`IsSelected` / `Selected`) rather than the check-icon mode;
+- items created through `AddTool*` and static `Button` / `CheckBox` children in XML are both bound to the tool item events automatically.
+
+Tool item events:
+
+```cpp
+// A tool item was clicked (directly or activated from the "more" flyout); the argument is the item name
+void AttachToolItemClick(ToolItemClickEvent callback);
+void ClearToolItemClick();
+
+// The checked state of a checkable tool item changed
+void AttachToolItemCheckedChanged(ToolItemCheckedChangedEvent callback);
+void ClearToolItemCheckedChanged();
+```
+
+When a checkable item is activated from the "more" flyout, its selected state is toggled first, then the click and checked-changed callbacks fire, and finally `OverflowItemActivated` is still dispatched.
 
 XML example:
 ```xml
@@ -2442,8 +2684,69 @@ XML example:
 </ToolBar>
 ```
 
+Dynamic creation example:
+```xml
+<ToolBar name="dynamic_toolbar" width="stretch" height="30"
+         tool_class="toolbar_btn" tool_checkbox_class="toolbar_checkbox"
+         tool_separator_class="toolbar_separator"/>
+```
+
+```cpp
+ui::ToolBar* pToolBar = dynamic_cast<ui::ToolBar*>(FindControl(_T("dynamic_toolbar")));
+pToolBar->AttachToolItemClick([](const std::string& itemName) {
+    // itemName is the tool item name
+});
+pToolBar->AttachToolItemCheckedChanged([](const std::string& itemName, bool bChecked) {
+    // checked state changed
+});
+pToolBar->AddToolButton(_T("tb_bold"), _T("Bold"));
+pToolBar->AddToolCheckBox(_T("tb_italic"), _T("Italic"), false);
+pToolBar->AddToolSeparator();
+pToolBar->SetToolChecked(_T("tb_italic"), true);       // does not fire callbacks
+pToolBar->RemoveTool(_T("tb_bold"));                   // removes and destroys the control
+```
+
 Related C++ APIs:
 ```cpp
+// Tool item management and queries
+Button* AddToolButton(const std::string& strName, const std::string& strText,
+                      const std::string& strClass = std::string(), bool bTextId = false);
+CheckBox* AddToolCheckBox(const std::string& strName, const std::string& strText,
+                          bool bChecked = false, const std::string& strClass = std::string(),
+                          bool bTextId = false);
+Line* AddToolSeparator(const std::string& strName = std::string(), const std::string& strClass = std::string());
+bool AddTool(Control* pControl, const std::string& strName = std::string());
+bool InsertTool(size_t nIndex, Control* pControl, const std::string& strName = std::string());
+
+size_t GetToolCount() const;                           // tool item count (excluding the "more" button)
+Control* GetToolAt(size_t nIndex) const;               // get a tool item by index
+Control* FindTool(const std::string& strName) const;       // find by name
+size_t GetToolIndex(const std::string& strName) const;     // index by name; Box::InvalidIndex when not found
+bool HasTool(const std::string& strName) const;
+
+bool RemoveTool(const std::string& strName);               // remove and destroy the control
+bool RemoveToolAt(size_t nIndex);
+void RemoveAllTools();
+
+// Tool item state
+bool SetToolChecked(const std::string& strName, bool bChecked, bool bTriggerEvent = false);
+bool IsToolChecked(const std::string& strName) const;
+bool SetToolEnabled(const std::string& strName, bool bEnabled);
+bool IsToolEnabled(const std::string& strName) const;
+bool SetToolVisible(const std::string& strName, bool bVisible);
+bool IsToolVisible(const std::string& strName) const;
+
+// Tool item events
+void AttachToolItemClick(ToolItemClickEvent callback);
+void ClearToolItemClick();
+void AttachToolItemCheckedChanged(ToolItemCheckedChangedEvent callback);
+void ClearToolItemCheckedChanged();
+
+// Default style Classes
+void SetToolClass(const std::string& strClass);
+void SetToolCheckBoxClass(const std::string& strClass);
+void SetToolSeparatorClass(const std::string& strClass);
+
 // Callback invoked when an overflow item is activated (its argument is the name of the clicked child)
 void AttachOverflowItemActivated(OverflowItemActivatedEvent callback);
 void ClearOverflowItemActivated();

@@ -31,7 +31,11 @@ all fonts in the list are loaded into the cache, distinguished by their ID.
 The id attribute of the Font tag defines a font ID, which represents a set of font attributes: font name, font size, bold, italic, strikethrough and underline. When needed, simply specify the font ID. For example, if you want a Button to use the font with ID `system_12`, you can write:
 
 ```xml
-<Button text="Hello Button" font="system_12"/>
+<DefaultFontFamilyNames
+    windows="Microsoft YaHei, SimSun"
+    macos="PingFang SC"
+    linux="Noto Sans CJK SC"
+    freebsd="Noto Sans CJK SC"/>
 ```
 When the UI is displayed, the dui UI library draws the button's text using the font attributes identified by the font ID "system_12" (font name: system default font; font size: 12; bold: yes; italic: yes).
 
@@ -82,7 +86,7 @@ In the preceding section, the FontFile tag was used to define a font named `Robo
 Then use that font ID (`roboto_mono_12`) to set the font attributes of the text in a control.    
 For example, to define a button with this font ID, the XML configuration can be written as follows:
 ```xml
-<Button text="Roboto Mono Button" font="roboto_mono_12"/>
+<Button text="Hello Button" font="example_font_12"/>
 ```
 Note: the Roboto Mono font can only be used to display English letters; it does not support Chinese, so do not use this font to display Chinese text.    
 
@@ -114,14 +118,59 @@ A valid color value is defined as follows:
 3. Directly specify a predefined color alias: for example, "Blue" means blue, "Aqua" means light green, etc. These color aliases are defined in [src/Core/UiColors.cpp](../src/Core/UiColors.cpp), and the color values are defined in [include/dui/Core/UiColors.h](../include/dui/Core/UiColors.h). These color aliases can be used directly without defining colors in `global.xml`.    
 For example, all of the following XML configurations are valid:
 ```xml
+<Button text="Hello Button" font="my_font_12"/>
+```
+
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| file | | string | `MyFont-Regular.ttf` | Font file name; resolved under the resource root's `fonts` directory by default; `fonts/MyFont-Regular.ttf` also works |
+| desc | | string | `MyFont, regular` | Description only |
+
+Notes:
+
+- `file` is first looked up under `<resource root>/fonts`, then under the resource root;
+- `name` must match the internal font name exactly, including spaces and case, otherwise the font cannot be used;
+- The font must contain the characters used by the UI (Simplified Chinese and English). Latin-only fonts (such as monospaced Roboto Mono) must not be used for Chinese, otherwise characters fall back or render incorrectly; RobotoMono under `bin/resources/fonts` is a reference;
+- Fonts can also be loaded in code: `GlobalManager::Instance().Font().AddFontFile(fileName, desc)`;
+- For multilingual UIs, verify after switching languages that font size, line height, and wrapping still fit the layout.
+
+## 4. Colors (ThemeColor / TextColor)
+
+### 4.1 Definition and usage
+
+```xml
+<ThemeColor name="text_default" value="#FFE5E7EB" type="text" category="text_color"
+            fixed="false" comment_cn="Primary text/light gray white" comment_en="Primary text/light gray white"/>
+```
+
+```xml
+<Label text="Hello Label" normal_text_color="text_default"/>
+```
+
+`ThemeColor` and `TextColor` are parsed identically; use `ThemeColor` in new code.
+
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| name | | string | `text_default` | Color name referenced by control attributes |
+| value | | string | `#FFE5E7EB` | Color value; formats in §4.2 |
+| type | | string | `text` | Functional type: `common`, `text`, `window`, `button`, `menu_bar`, `list_ctrl`, etc. (used by theme generation tools; ignored at runtime) |
+| category | | string | `text_color` | Category: `basic_color`, `text_color`, `border_color`, `bg_color`, etc. (used by theme generation tools; ignored at runtime) |
+| fixed | false | bool | `true` | When `true`, the value is fixed and the theme generator will not regenerate it (ignored at runtime) |
+| comment_cn | | string | `Primary text` | Chinese comment (for tools and docs) |
+| comment_en | | string | `Primary text` | English comment (for tools and docs) |
+
+> Runtime parsing reads only `name` and `value`; `type`, `category`, `fixed`, `comment_cn`, and `comment_en` are used by `ThemeGenerator` and `docs/Tools`.
+
+### 4.2 Valid color values
+
+1. `#AARRGGBB`: 8 hex digits, ARGB;
+2. `#RRGGBB`: 6 hex digits, RGB, treated as opaque;
+3. Predefined color names: `Blue`, `Aqua`, etc.; names and values are defined in [UiColors.cpp](../dui/Core/UiColors.cpp) and [UiColors.h](../dui/Core/UiColors.h);
+4. `0xAARRGGBB` / `0xRRGGBB` also work.
+
+```xml
 <Label text="Hello Label" normal_text_color="Aqua"/>
-```
-
-```xml
 <Label text="Hello Label" normal_text_color="0xFF00FFFF"/>
-```
-
-```xml
 <Label text="Hello Label" normal_text_color="0x00FFFF"/>
 ```
 
@@ -169,10 +218,103 @@ Examples of using images:
 <Control bkimage="logo_18x18.png"/>
 ```
 
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| name | | string | `SIZE_TITLEBAR_HEIGHT` | Variable name; case-sensitive |
+| value | | string | `36` | Variable value; referenced as `${name}` |
+
+### 5.2 Expansion rules
+
+- Expansion happens **while parsing**: `ThemeColor`, `FontFile`, `DefaultFontFamilyNames`, `FallbackFontFamilyNames`, etc. are expanded before registration;
+- Those settings must follow the `Var` they reference; `Class` attributes are expanded twice (at parse time and at apply time), so ordering is more forgiving, but defining variables first is still recommended;
+- Nested references (a value referencing another variable) are supported, up to 100 expansions; self or circular references (e.g. `A=${A}`) stop after the limit and remain unchanged instead of looping forever;
+- Values are not expanded at definition time, only at use time;
+- Variables apply only within `Global` resources and are not injected into control attributes; an unmatched `${}` is left as-is.
+
+## 6. Images (Static, Animated, SVG)
+
+Images are configured with inline attributes, e.g. `bkimage="file='...' width='24'"`. Use double quotes outside and single quotes (or braces `{}`) inside to avoid escaping.
+
+### 6.1 Basic attributes
+
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| file | | string | `file='public/button/window-minimize.svg'` | Image path: relative to the XML file, relative to the resource root (e.g. `public/...`), or absolute |
+| name | | string | `name='logo'` | Unique image name inside the control; retrievable with `Control::FindImageByName` |
+| width | | string | `width='24'` / `width='75%'` | Display width (pixels or percentage); height scales proportionally if omitted |
+| height | | string | `height='24'` | Display height; width scales proportionally if omitted |
+| src | | rect | `src='10,5,60,40'` | Source sub-rectangle (left,top,right,bottom) for state images packed into one file |
+| corner | | rect | `corner='4,2,6,9'` | Nine-patch stretch margins (left, top, right, bottom); values are independent |
+| dest | | rect | `dest='10,20,60,70'` | Destination rectangle relative to the control's top-left; two values mean the top-left point only |
+| dest_scale | true | bool | `dest_scale='false'` | Whether `dest` is scaled by DPI |
+| dpi_scale | true | bool | `dpi_scale='false'` | Whether the image scales with screen DPI; also affects `width`/`height`/`src`/`corner` DPI handling |
+| adaptive_dest_rect | false | bool | `adaptive_dest_rect='true'` | Scales the image proportionally to fit the destination, aligned by `halign`/`valign` |
+| margin | | rect | `margin='2,0,2,0'` | Image margin inside the destination area |
+| halign | | string | `halign='center'` | Horizontal alignment: `left`, `center`, `right` |
+| valign | | string | `valign='center'` | Vertical alignment: `top`, `center`, `bottom` |
+| fade | 255 | int | `fade='80'` | Opacity, 0 - 255 |
+
+Nine-patch (`corner`): corners are not stretched, edges stretch along one axis, and the center is stretched by default (or tiled). `src` and `corner` are relative to the source image; if `width`/`height` are set, they are relative to the scaled size.
+
+### 6.2 Tiling
+
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| xtiled | false | bool | `xtiled='true'` | Tile horizontally |
+| full_xtiled | false | bool | `full_xtiled='true'` | Keep the whole image when tiling horizontally; only with `xtiled='true'` |
+| ytiled | false | bool | `ytiled='true'` | Tile vertically |
+| full_ytiled | false | bool | `full_ytiled='true'` | Keep the whole image when tiling vertically; only with `ytiled='true'` |
+| tiled_margin | 0 | int | `tiled_margin='4'` | Gap between tiles; sets both x and y |
+| tiled_margin_x | 0 | int | `tiled_margin_x='4'` | Horizontal tile gap |
+| tiled_margin_y | 0 | int | `tiled_margin_y='4'` | Vertical tile gap |
+| tiled_padding | | UiPadding | `tiled_padding='2,2,2,2'` | Padding inside the destination when tiling; forms a grid with `tiled_margin` |
+| window_shadow_mode | false | bool | `window_shadow_mode='true'` | Skip the center in nine-patch drawing (window shadows need only the border) |
+
+### 6.3 Animated images and ICO
+
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| auto_play | true | bool | `auto_play='false'` | Whether an animated image plays automatically |
+| play_count | -1 | int | `play_count='3'` | Play count: `-1` loops forever, `0` uses the image default, `>0` stops after that many plays |
+| pag_max_frame_rate | 30 | int | `pag_max_frame_rate='24'` | Animation frame rate for PAG files |
+| icon_size | 32 | int | `icon_size='48'` | Image size selected when loading ICO files |
+| icon_as_animation | false | bool | `icon_as_animation='true'` | Load ICO as multi-frame animation; when off, a multi-entry ICO loads the single best match for `icon_size` |
+| icon_frame_delay | 1000 | int | `icon_frame_delay='100'` | Frame interval (ms) for multi-frame ICO |
+| async_load | true | bool | `async_load='false'` | Load/decode asynchronously on the image decode thread to avoid UI stalls |
+
+`async_load` details:
+
+- The default can be changed with `GlobalManager::Instance().Image().SetImageAsyncLoad()`;
+- Decode thread count is set by `GlobalManager::Instance().SetImageDecodeThreadCount()` (auto-computed from CPU cores, range 2~4);
+- Multi-frame images use a pre-decode window that keeps only a few frames ahead of the play position.
+
+### 6.4 SVG color replacement
+
+`svg_replace_colors` lets one SVG serve multiple theme colors instead of one file per color.
+
+| Attribute | Default | Type | Example | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| svg_replace_colors | | string | `#B5B5B5\|color_gray_light` | Replaces color A with color B; separate groups with semicolons |
+| assert | true | bool | `assert='false'` | Whether a failed image load asserts in Debug builds |
+
+- Format is `original|target`, multiple groups separated by `;`, e.g. `#B5B5B5|color_gray_light;#B2B2B2|color_gray_dark`;
+- The target may be a color name defined in `global.xml` or a color value; if it is not a color, a plain string replacement is performed;
+- The repository defines common mappings as variables (`SVG_COLOR_BORDER`, `SVG_COLOR_INACTIVE`, `SVG_COLOR_DISABLED`, `SVG_COLOR_ACCENT`, `SVG_COLOR_DARK`), used as `svg_replace_colors='${SVG_COLOR_BORDER}'`.
+
+### 6.5 Examples
+
 ```xml
 <!-- Use a relative directory + file name: the image file is not in the same directory as the XML file,
      specify the relative directory of the file (relative to the directory of the XML file) -->
 <Control bkimage="public/animation/loading1.json"/>
+
+<!-- Inline attributes + nine-patch -->
+<Control bkimage="file='public/input/bg.png' corner='4,4,4,4'"/>
+
+<!-- Animated image -->
+<Control width="auto" height="auto"
+         bkimage="file='gif_test.gif' width='150' play_count='-1'"
+         valign="center" margin="8"/>
 ```
 
 ```xml
@@ -183,6 +325,10 @@ Examples of using images:
        hot_color="AliceBlue" 
        pushed_color="Lavender"/>
 ```
+
+## 7. Common Styles (Class)
+
+### 7.1 Basic usage
 
 ```xml
 <!-- The following code demonstrates how to use animated images -->
@@ -220,13 +366,20 @@ The code above defines a button common style named `btn_global_blue_80x30`, usin
 and sets different background images for the normal, hot and pushed states respectively, and finally enables a fade effect. When we need to apply this common style to a button, we can write:
 
 ```xml
-<Button class="btn_global_blue_80x30" text="blue" tooltip_text="ui::Buttons"/>
+<Class name="btn_window_settings" ... control_name="btn_window_settings"/>
 ```
 
 Note that **the `class` attribute must be the first attribute**. When you need to override an attribute specified in a common style, simply redefine that attribute after the `class` attribute. For example, if you want your button not to use the font style of the common style, you can write:
 
 ```xml
-<Button class="btn_global_blue_80x30" font="system_bold_12" text="ui::Buttons"/>
+<!-- Indicator-style TabCtrl -->
+<TabCtrl class="tab_ctrl tab_ctrl_indicator"/>
+
+<!-- Indicator-style tab item -->
+<TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator"/>
+
+<!-- Rounded + collapsible group box -->
+<GroupBox class="group_box_round group_box_collapsible"/>
 ```
 
 When defining a common style, if an attribute value is enclosed in double quotes, double quotes cannot be used inside it (if you must, you can use the XML escape character for double quotes). In such cases, you can use single quotes or curly braces to improve readability. For example, the following defines a common style for a drop-down combo box, in which single quotes (padding='1,1,1,1') and curly braces (padding={1,0,0,0}) are used.
