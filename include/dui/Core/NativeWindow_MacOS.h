@@ -20,6 +20,9 @@ class WindowDropTarget;
 class DUI_API NativeWindow_MacOS
 {
 public:
+
+    /** Whether this window is a no-activate window (compatibility default). */
+    bool IsWindowNoActivate() const { return false; }
     explicit NativeWindow_MacOS(INativeWindow* pOwner);
     NativeWindow_MacOS(const NativeWindow_MacOS& r) = delete;
     NativeWindow_MacOS& operator=(const NativeWindow_MacOS& r) = delete;

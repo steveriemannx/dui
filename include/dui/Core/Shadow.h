@@ -44,7 +44,17 @@ public:
         kShadowCount,                           //The maximum value of valid values
 
         kShadowDrawDefault  = kShadowDrawBigRound,  //Default self-drawn shadow (used by default when not set)
-        kShadowDefault      = kShadowDrawBigRound   //Compatibility alias for the upstream default shadow type
+        kShadowDefault      = kShadowDrawBigRound,  //Upstream compatibility alias
+        kShadowBig          = kShadowDrawBig,
+        kShadowBigRound     = kShadowDrawBigRound,
+        kShadowSmall        = kShadowDrawSmall,
+        kShadowSmallRound   = kShadowDrawSmallRound,
+        kShadowMenu         = kShadowDrawMenu,
+        kShadowMenuRound    = kShadowDrawMenuRound,
+        kShadowNone         = kShadowDrawNone,
+        kShadowNoneRound    = kShadowDrawNoneRound,
+        kShadowCustom       = kShadowDrawCustom,
+
     };
 
     /** Get the corresponding shadow type from a string
