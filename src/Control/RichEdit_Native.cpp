@@ -1199,6 +1199,11 @@ int32_t RichEdit::InternalSetSel(int32_t nStartChar, int32_t nEndChar)
     return nStartChar;
 }
 
+void RichEdit::ScrollCaret()
+{
+    EnsureCharVisible(m_nSelEndCharIndex);
+}
+
 void RichEdit::EnsureCharVisible(int32_t nCharIndex)
 {
     UiRect rcDrawRect = GetTextDrawRect(GetRect());

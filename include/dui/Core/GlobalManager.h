@@ -23,7 +23,19 @@
 #include <thread>
 
 namespace ui 
+
+
 {
+/** Minimal no-zip compatibility shim for DUI (Zip subsystem was removed from this fork). */
+class ZipManager
+{
+public:
+    bool IsUseZip() const { return false; }
+    bool GetZipData(const FilePath&, std::vector<unsigned char>&) const { return false; }
+    bool IsZipResExist(const FilePath&) const { return false; }
+};
+
+
 /** The render engine factory interface
 */
 class IRenderFactory;
@@ -170,6 +182,9 @@ public:
     /** Compatibility: DUI has no variable expansion table, return the input unchanged. */
     std::string& ExpandVarStrings(std::string& varValue) const { return varValue; }
     std::string GetExpandVarStrings(const std::string& varValue) const { return varValue; }
+
+    ZipManager& Zip() { return m_zipManager; }
+    const ZipManager& Zip() const { return m_zipManager; }
 
     /** Get the global image decompression-bomb load limits. */
     const ImageLoadLimits& GetImageLoadLimits() const { return m_imageLoadLimits; }
@@ -533,6 +548,8 @@ private:
     /** Whether control animations are enabled (e.g. fade in/out animations)
     */
     bool m_bAnimationEnabled;
+    ZipManager m_zipManager;
+
 };
 
 } // namespace ui

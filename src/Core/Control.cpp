@@ -4815,7 +4815,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
         }
 
         bool bImageDataFromCache = false;
-        imageInfo = GlobalManager::Instance().Image().GetImage(imageLoadParam, bImageDataFromCache);
+        imageInfo = GlobalManager::Instance().Image().GetImage(imageLoadParam, SvgReplaceColorCallbackFunction(), bImageDataFromCache);
         duiImage.SetImageInfo(imageInfo);
         if (imageInfo != nullptr) {
             // Check and start the multi-threaded decode; decode the image data in a child thread

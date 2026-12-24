@@ -30,6 +30,9 @@ class DUI_API Window : public WindowBase
 {
 public:
 
+    /** Compatibility: DUI has no theme system, treat as light mode. */
+    bool IsColorThemeDarkMode() const { return false; }
+
     /** Whether keyboard-input focus cues are visible (compatibility default). */
     bool IsKeyboardCueVisible() const { return true; }
     Window();

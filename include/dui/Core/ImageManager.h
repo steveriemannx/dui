@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <list>
+#include <map>
 #include <unordered_map>
 #include <memory>
 #include <chrono>
@@ -20,15 +21,15 @@ class Window;
 class Control;
 class Image;
 
-/** Type of the delayed image release callback
- * @param [in] pImageData Image data interface of the original image
- * @param [in] imageFullPath The full path of the image
- * @return Returns true to allow adding to the delayed release queue, returns false to prevent adding to the delayed release queue
+/** 延迟释放图片的回调函数类型
+ * @param [in] pImageData 原图的图像数据接口
+ * @param [in] imageFullPath 该图片的完整路径
+ * @return 返回true表示允许放入延迟释放队列，返回false表示组织放入延迟释放队列
  */
 using ReleaseImageCallback = std::function<bool (const std::shared_ptr<ui::IImage>& pImageData,
                                                  const std::string& imageFullPath)>;
 
-/** Image manager (for the release of image resources: delayed release; internally there is an original image queue. If an image needs to be released immediately, the ReleaseImageCallback callback can prevent it from being added to the delayed release queue)
+/** 图片管理器（对于图片资源的释放：延迟释放，内部有个原图图片队列，如果需要立即释放图片，则需要ReleaseImageCallback回调函数阻止放入延迟释放队列）
  */
 class DUI_API ImageManager
 {
@@ -39,160 +40,177 @@ public:
     ImageManager& operator = (const ImageManager&) = delete;
 
 public:
-    /** Load the image ImageInfo object
-     * @param [in] loadParam The loading attributes of the image, including the image path and other information
-     * @param [out] bImageDataFromCache Returns true if the ImageData sharing the original image data was obtained from the cache, otherwise it was reloaded
-     * @return Returns the smart pointer of the image ImageInfo object
+    /** 加载图片 ImageInfo 对象
+     * @param [in] loadParam 图片的加载属性，包含图片路径等信息
+     * @param [in] svgReplaceColorCallback 用于替换SVG格式颜色值参数的回调函数
+     * @param [out] bImageDataFromCache 返回true表示从缓存获取的ImageData共享原图数据，否则表示重新加载的
+     * @return 返回图片 ImageInfo 对象的智能指针
      */
-    std::shared_ptr<ImageInfo> GetImage(const ImageLoadParam& loadParam, bool& bImageDataFromCache);
+    std::shared_ptr<ImageInfo> GetImage(const ImageLoadParam& loadParam,
+                                        SvgReplaceColorCallbackFunction svgReplaceColorCallback,
+                                        bool& bImageDataFromCache);
 
-    /** Delete all images from the cache
+    /** 从缓存中删除所有图片
      */
     void RemoveAllImages();
 
-    /** Release an original image from the cache (delayed release)
-    * @param [in] pImageData Image data interface of the original image
-    * @param [in] imageFullPath The full path of the image
+    /** 从缓存中释放一个原图图片（延迟释放）
+    * @param [in] pImageData 原图的图像数据接口
+    * @param [in] imageFullPath 该图片的完整路径
     */
     void ReleaseImage(const std::shared_ptr<IImage>& pImageData, const std::string& imageFullPath);
 
-    /** Cancel the release of the original image
+    /** 取消释放原图图片
     */
     void CancelReleaseImage(const std::shared_ptr<IImage>& pImageData);
 
-    /** Set the callback function for the delayed release of images, which can be used to prevent image resources from being added to the delayed release queue and release them immediately
-     *   Note: if the image resource is used in the sub-items of a virtual list, releasing the original image resource immediately will degrade performance, because the elements of the virtual list are refilled on every refresh
-     * @param [in] callback Callback function for the delayed release of images
+    /** 处理延迟释放队列：释放已经超时的图片数据，并安排下一次处理(仅在UI线程中调用)
+    */
+    void ProcessDelayReleaseImage();
+
+    /** 投递延迟释放任务：按队列中最早的超时时间安排一次处理(仅在UI线程中调用)
+    */
+    void PostDelayReleaseImageTask();
+
+    /** 设置延迟释放图片的回调函数，可以用来阻止图片资源放入延迟释放队列，立即释放图片资源
+     *   备注：如果图片资源是在虚表的子项中使用，立即释放原图资源会导致性能降低，因为虚表的元素是每次刷新都重新填充
+     * @param [in] callback 延迟释放图片的回调函数
      */
     void SetReleaseImageCallback(ReleaseImageCallback callback);
 
 public:
-    /** Set whether to smart match the image of the nearest scale percentage
-    *   For example, when dpiScale is 120, if no image matches but an image with a scale percentage of 125 exists, it will be matched automatically
-    *   This feature can reduce the number of images for each DPI and reduce the DPI adaptation workload
+    /** 设置是否智能匹配临近的缩放百分比图片
+    *   比如当dpiScale为120的时候，如果无图片匹配，但存在缩放百分比为125的图片，会自动匹配到
+    *   这个功能可用减少各个DPI下的图片，降低适配DPI的工作量
     */
     void SetAutoMatchScaleImage(bool bAutoMatchScaleImage);
 
-    /** Get whether to smart match the image of the nearest scale percentage
+    /** 获取是否智能匹配临近的缩放百分比图片
     */
     bool IsAutoMatchScaleImage() const;
 
-    /** Set whether the multi-threaded asynchronous loading of image data is enabled by default
+    /** 设置默认是否启用图片数据的多线程异步加载
     */
     void SetImageAsyncLoad(bool bImageAsyncLoad);
 
-    /** Get whether the multi-threaded asynchronous loading of image data is enabled by default
+    /** 获取默认是否启用图片数据的多线程异步加载
     */
     bool IsImageAsyncLoad() const;
 
 public:
-    /** Add to the delayed paint list
-    * @param [in] pControl The control associated with the image
-    * @param [in] pImage The image interface
-    * @param [in] imageKey The KEY of the image resource
+    /** 添加到延迟绘制列表
+    * @param [in] pControl 图片关联的控件
+    * @param [in] pImage 图片接口
+    * @param [in] imageKey 图片资源的KEY
     */
     void AddDelayPaintData(Control* pControl, Image* pImage, const std::string& imageKey);
 
-    /** Remove the image-related data from the delayed paint list
-    * @param [in] pControl The control associated with the image
-    * @param [in] pImage The image interface
+    /** 从延迟绘制列表中移除图片关联的数据
+    * @param [in] pControl 图片关联的控件
+    * @param [in] pImage 图片接口
     */
     void RemoveDelayPaintData(Control* pControl);
     void RemoveDelayPaintData(Image* pImage);
 
-    /** Perform the delayed paint (called when the image resource finishes loading in a child thread)
-    * @param [in] imageKey The KEY of the image resource
+    /** 执行延迟绘制（当图片资源在子线程加载完成时调用）
+    * @param [in] imageKey 图片资源的KEY
     */
     void DelayPaintImage(const std::string& imageKey);
 
 private:
-    /** Callback function called when the image info is destroyed, used to release the image resource
-    * @param[in] pImageInfo The ImageInfo object corresponding to the image
+    /** 图片信息被销毁的回调函数，用于释放图片资源
+    * @param[in] pImageInfo 图片对应的 ImageInfo 对象
     */
     static void CallImageInfoDestroy(ImageInfo* pImageInfo);
 
-    /** Callback function called when the image data is destroyed, used to release the data of the image resource
-    * @param[in] pImage The image data interface
+    /** 图片数据被销毁的回调函数，用于释放图片资源的数据
+    * @param[in] pImage 图片数据接口
     */
     static void CallImageDataDestroy(IImage* pImage);
 
 private:
-    /** Callback function called when the image info is created
-    * @param[in] pImageInfo The ImageInfo object corresponding to the image
+    /** 图片信息被创建的回调函数
+    * @param[in] pImageInfo 图片对应的 ImageInfo 对象
     */
     void OnImageInfoCreate(std::shared_ptr<ImageInfo>& pImageInfo);
 
-    /** Callback function called when the image info is destroyed, used to release the image resource
-     * @param[in] pImageInfo The ImageInfo object corresponding to the image
+    /** 图片信息被销毁的回调函数，用于释放图片资源
+     * @param[in] pImageInfo 图片对应的 ImageInfo 对象
      */
     void OnImageInfoDestroy(ImageInfo* pImageInfo);
 
-    /** Callback function called when the image data is created
-     * @param[in] imageKey The KEY of the image
-     * @param[in] pImage The image data interface
-     * @param[in] fImageSizeScale The scale ratio of the image
+    /** 图片数据被创建的回调函数
+     * @param[in] imageKey 图片的KEY
+     * @param[in] pImage 图片数据接口
+     * @param[in] fImageSizeScale 该图片的缩放比
      */
     void OnImageDataCreate(const std::string& imageKey, std::shared_ptr<IImage>& pImage, float fImageSizeScale);
 
-    /** Callback function called when the image data is destroyed, used to release the data of the image resource
-     * @param[in] pImage The image data interface
+    /** 图片数据被销毁的回调函数，用于释放图片资源的数据
+     * @param[in] pImage 图片数据接口
      */
     void OnImageDataDestroy(IImage* pImage);
 
 private:
-    /** Find the image for the specified DPI scale percentage; one image can be set per DPI to improve image quality at different DPIs
-    *   For example, an image with a DPI scale of 120 (i.e., scaled up to 120%): "image.png" corresponds to "image@120.png"
-    * @param [in] dpiScale The DPI scale percentage to look up
-     * @param [in] bIsMemoryArchive Whether to use embedded resources
-    * @param [in] imageFullPath The full path of the image resource
-    * @param [out] dpiImageFullPath Returns the image resource path for the specified DPI, or an empty string if not found
-    * @param [out] nImageFileDpiScale The DPI scale percentage corresponding to the image
+    /** 查找指定DPI缩放百分比下的图片，可以每个DPI设置一个图片，以提高不同DPI下的图片质量
+    *   举例：DPI缩放百分比为120（即放大到120%）的图片："image.png" 对应于 "image@120.png"
+    * @param [in] dpiScale 需要查找的DPI缩放百分比
+    * @param [in] bIsUseZip 是否使用zip压缩包资源
+    * @param [in] imageFullPath 图片资源的完整路径
+    * @param [out] dpiImageFullPath 返回指定DPI下的图片资源路径，如果没找到，则返回空串
+    * @param [out] nImageFileDpiScale 图片对应的DPI缩放百分比
     */
-    bool GetDpiScaleImageFullPath(uint32_t dpiScale,
-                                   bool bIsMemoryArchive,
+    bool GetDpiScaleImageFullPath(uint32_t dpiScale, 
+                                  bool bIsUseZip,
                                   const std::string& imageFullPath,
                                   std::string& dpiImageFullPath,
                                   uint32_t& nImageFileDpiScale) const;
 
-    /** Find the image for the specified DPI scale percentage; one image can be set per DPI to improve image quality at different DPIs
-    *   For example, an image with a DPI scale of 120 (i.e., scaled up to 120%): "image.png" corresponds to "image@120.png"
-    * @param [in] dpiScale The DPI scale percentage to look up
-     * @param [in] bIsMemoryArchive Whether to use embedded resources
-    * @param [in] imageFullPath The full path of the image resource
-    * @param [out] dpiImageFullPath Returns the image resource path for the specified DPI, or an empty string if not found
+    /** 查找指定DPI缩放百分比下的图片，可以每个DPI设置一个图片，以提高不同DPI下的图片质量
+    *   举例：DPI缩放百分比为120（即放大到120%）的图片："image.png" 对应于 "image@120.png"
+    * @param [in] dpiScale 需要查找的DPI缩放百分比
+    * @param [in] bIsUseZip 是否使用zip压缩包资源
+    * @param [in] imageFullPath 图片资源的完整路径
+    * @param [out] dpiImageFullPath 返回指定DPI下的图片资源路径，如果没找到，则返回空串
     */
-    bool FindDpiScaleImageFullPath(uint32_t dpiScale,
-                                   bool bIsMemoryArchive,
+    bool FindDpiScaleImageFullPath(uint32_t dpiScale, 
+                                  bool bIsUseZip,
                                   const std::string& imageFullPath,
                                   std::string& dpiImageFullPath) const;
 
-    /** Get the image resource path for the specified DPI scale percentage
-    *   For example, an image with a DPI scale of 120 (i.e., scaled up to 120%): "image.png" corresponds to "image@120.png"
-    * @param [in] dpiScale The DPI scale percentage to look up
-    * @param [in] imageFullPath The full path of the image resource
-    * @return Returns the image resource path for the specified DPI, or an empty string on failure
+    /** 获取指定DPI缩放百分比下的图片资源路径
+    *   举例：DPI缩放百分比为120（即放大到120%）的图片："image.png" 对应于 "image@120.png"
+    * @param [in] dpiScale 需要查找的DPI缩放百分比
+    * @param [in] imageFullPath 图片资源的完整路径
+    * @return 返回指定DPI下的图片资源路径, 如果失败则返回空串
     */
     std::string GetDpiScaledPath(uint32_t dpiScale, const std::string& imageFullPath) const;
 
+    /** 生成一个图片的KEY
+    * @param [in] imageFullPath 图片的完整路径
+    * @param [in] svgReplaceColors SVG 图片替换颜色的字符串
+    */
+    std::string CreateImageKey(const std::string& imageFullPath, const std::string& svgReplaceColors) const;
+
 private:
-    /** Whether to smart match the image of the nearest scale percentage
+    /** 是否智能匹配临近的缩放百分比图片
     */
     bool m_bAutoMatchScaleImage;
 
-    /** Whether the multi-threaded asynchronous loading of image data is enabled by default
+    /** 默认是否启用图片数据的多线程异步加载
     */
     bool m_bImageAsyncLoad;
 
-    /** Image resource mapping table (mapping between the image loading key and the image UI data)
-    *   KEY: obtained from the ImageLoadParam::GetLoadKey function
+    /** 图片资源映射表（图片加载Key与图片UI数据的映射表）
+    *   KEY: 由 ImageLoadParam::GetLoadKey 函数获取
     */
     std::unordered_map<std::string, std::weak_ptr<ImageInfo>> m_imageInfoMap;
 
-    /** Original image data of the image
+    /** 图片的原图数据
     */
     struct TImageData
     {
-        //Constructor
+        //构造函数
         TImageData() :
             m_fImageSizeScale(1.0f)
         {
@@ -203,44 +221,69 @@ private:
         {
         }
 
-        //Released image interface
+        //释放的图片接口
         std::weak_ptr<IImage> m_pImage;
 
-        //Image scale ratio passed in at load time
+        //加载时输入的图片缩放比例
         float m_fImageSizeScale;
     };
 
-    /** Image resource mapping table (mapping between the original image data key and the image data)
-    *   KEY: obtained from the ImageManager::GetDpiScaleImageFullPath function, parameter: dpiImageFullPath
+    /** 图片资源映射表（原图数据Key与图片数据的映射表）
+    *   KEY：由ImageManager::GetDpiScaleImageFullPath函数获取，参数：dpiImageFullPath
     */
     std::unordered_map<std::string, TImageData> m_imageDataMap;
 
-    /** Original image data waiting to be released
+    /** 等待释放的原图数据
     */
     struct TReleaseImageData
     {
-        //Released image interface
+        //释放的图片接口
         std::shared_ptr<IImage> m_pImage;
 
-        //Time when the data was released
+        //数据释放的时间
         std::chrono::steady_clock::time_point m_releaseTime;
     };
-    std::vector<TReleaseImageData> m_delayReleaseImageList;
 
-    /** Callback function for the delayed release of images
+    /** 按超时时间排序的索引(用于按时间顺序高效查找已超时的数据)
+    *   KEY: 超时时间, VALUE: 图片数据指针
+    */
+    using TReleaseImageTimeMap = std::multimap<std::chrono::steady_clock::time_point, IImage*>;
+
+    /** 等待释放的原图数据(KEY: 图片数据指针，支持O(1)查找与取消)
+    */
+    std::unordered_map<IImage*, TReleaseImageData> m_delayReleaseImageMap;
+
+    /** 等待释放的原图数据的时间索引(按超时时间排序)
+    */
+    TReleaseImageTimeMap m_delayReleaseImageTimeMap;
+
+    /** 延迟释放任务是否已经投递(避免每次ReleaseImage都投递一个定时任务)
+    */
+    bool m_bReleaseImageTaskPosted = false;
+
+    /** 延迟释放图片的回调函数
     */
     ReleaseImageCallback m_releaseImageCallback;
 
 private:
-    /** Data related to the delayed paint of images (after the image resource finishes loading in a child thread, the UI needs to be notified to repaint the image)
+    /** 图片延迟绘制相关数据（图片资源在子线程加载完成后，需要通知界面重新绘制该图片）
     */
     struct TImageDelayPaintData
     {
-        ControlPtr m_pControl;          //The associated control interface
-        ControlPtrT<Image> m_pImage;    //The associated image interface
-        std::string m_imageKey;             //The KEY of the image resource
+        ControlPtr m_pControl;          //关联的控件接口
+        ControlPtrT<Image> m_pImage;    //关联的图片接口
+        Image* m_pImageRaw;             //图片接口的原始指针(作为索引KEY，对应列表节点)
+        std::string m_imageKey;             //图片资源的KEY
     };
     std::list<TImageDelayPaintData> m_delayPaintImageList;
+
+    /** 延迟绘制数据的索引：KEY为图片接口指针，用于O(1)去重与移除
+    */
+    std::unordered_map<Image*, std::list<TImageDelayPaintData>::iterator> m_delayPaintImageMap;
+
+    /** 移除延迟绘制列表中的一条数据(同时更新索引)
+    */
+    void EraseDelayPaintImage(std::list<TImageDelayPaintData>::iterator iter);
 };
 
 }

@@ -736,6 +736,8 @@ public:
     /** Ensure the character is in the visible range
     * @param [in] nCharIndex The position of the character
     */
+    void ScrollCaret();
+
     void EnsureCharVisible(int32_t nCharIndex);
 
     /** Find text
