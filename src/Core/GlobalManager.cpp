@@ -1102,4 +1102,9 @@ bool GlobalManager::IsAnimationEnabled() const
     return m_bAnimationEnabled;
 }
 
+std::string GlobalManager::GetTextById(const std::string& textId)
+{
+    return Instance().Lang().GetStringViaID(textId);
+}
+
 } // namespace ui

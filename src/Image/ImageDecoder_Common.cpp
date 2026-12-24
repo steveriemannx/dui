@@ -29,7 +29,7 @@ bool ImageDecoder_Common::CanDecode(const std::string& imageFilePath) const
     std::string fileExt = FilePathUtil::GetFileExtension(imageFilePath);
     StringUtil::MakeUpperString(fileExt);
 
-    std::list<std::string> fileExtList = StringUtil::Split(fileExtentions, ";");
+    std::vector<std::string> fileExtList = StringUtil::Split(fileExtentions, ";");
     for (std::string& ext : fileExtList) {
         StringUtil::MakeUpperString(ext);
         if (fileExt == ext) {

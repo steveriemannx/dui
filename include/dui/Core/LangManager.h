@@ -41,6 +41,9 @@ public:
      */
     std::string GetStringViaID(const std::string& id);
 
+    /** Returns true if a string with this ID exists in the current language table. */
+    bool HasStringByID(const std::string& id) const;
+
 private:
     /** Analyze the content of the language mapping table
      * @param[in] list The list of mapping table content read out

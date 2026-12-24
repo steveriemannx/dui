@@ -43,6 +43,9 @@ public:
     */
     static GlobalManager& Instance();
 
+    /** Looks up a localized string by its ID (compatibility wrapper). */
+    static std::string GetTextById(const std::string& textId);
+
     /** Get the default resource directory
     * @param [in] bMacOsAppBundle Whether the MacOS platform uses the App Bundle
     */

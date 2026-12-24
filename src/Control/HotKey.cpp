@@ -308,7 +308,7 @@ std::string HotKey::GetHotKeyName() const
 
 bool HotKey::SetHotKeyName(const std::string& hotKeyName)
 {
-    std::list<std::string> hotKeyList = StringUtil::Split(hotKeyName, "+");
+    std::vector<std::string> hotKeyList = StringUtil::Split(hotKeyName, "+");
     for (std::string& hotKey : hotKeyList) {
         StringUtil::Trim(hotKey);
         hotKey = StringUtil::MakeLowerString(hotKey);

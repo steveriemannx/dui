@@ -127,4 +127,9 @@ std::string LangManager::GetStringViaID(const std::string& id)
     return text;
 }
 
+bool LangManager::HasStringByID(const std::string& id) const
+{
+    return m_stringTable.find(id) != m_stringTable.end();
+}
+
 }//namespace ui 

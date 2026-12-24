@@ -2,7 +2,7 @@
 #include "dui/Core/WindowBase.h"
 #include "dui/Core/DpiManager.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 #include "dui/Utils/ApiWrapper_Windows.h"
 #include "dui/dui_config_windows.h"
 #include <VersionHelpers.h>
@@ -12,7 +12,7 @@ namespace ui
 float MonitorUtil::GetWindowDisplayScale(const WindowBase* pWindowBase, float& fWindowPixelDensity)
 {
     fWindowPixelDensity = 1.0f;
-    // Read the DPI value of the window
+    //读取窗口的DPI值
     uint32_t uDPI = 0;
     HWND hWnd = nullptr;
     if ((pWindowBase != nullptr) && pWindowBase->IsWindow()) {
@@ -43,7 +43,7 @@ float MonitorUtil::GetWindowDisplayScale(const WindowBase* pWindowBase, float& f
         }
     }
     if (uDPI != 0) {
-        // Convert DPI to a display scale
+        //将DPI转换为显示比例
         return (float)DpiManager::MulDiv(uDPI, 100u, 96u) / 100.0f;
     }
     return GetPrimaryMonitorDisplayScale();
@@ -53,7 +53,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
 {
     bool bOk = false;
     uint32_t uDPI = 96;
-    // Prefer getting it from the desktop window
+    //优先从桌面窗口获取
     HWND hDesktopWnd = ::GetDesktopWindow();
     if (!bOk && (hDesktopWnd != nullptr) && ::IsWindows8OrGreater()) {
         HMONITOR hMonitor = ::MonitorFromWindow(hDesktopWnd, MONITOR_DEFAULTTOPRIMARY);
@@ -68,7 +68,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
     }
 
     if (!bOk && ::IsWindows10OrGreater()) {
-        if (GetDpiForSystemWrapper(uDPI)) {// After the process starts, if the system DPI is changed, this API still returns the old value
+        if (GetDpiForSystemWrapper(uDPI)) {//该API在进程启动后，如果修改系统DPI，该API返回的依旧是旧值
             bOk = true;
         }
     }
@@ -95,7 +95,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
     if (uDPI == 0) {
         uDPI = 96;
     }
-    // Convert DPI to a display scale
+    //将DPI转换为显示比例
     return (float)DpiManager::MulDiv(uDPI, 100u, 96u) / 100.0f;
 }
 

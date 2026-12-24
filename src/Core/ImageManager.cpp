@@ -497,7 +497,7 @@ std::string ImageManager::GetDpiScaledPath(uint32_t dpiScale, const std::string&
 {
     std::string strPathDir;
     std::string strPathFileName;
-    std::list<std::string> strPathList = StringUtil::Split(imageFullPath, "\\");
+    std::vector<std::string> strPathList = StringUtil::Split(imageFullPath, "\\");
     for (auto it = strPathList.begin(); it != strPathList.end(); ++it) {
         auto itTemp = it;
         if (++itTemp == strPathList.end()) {

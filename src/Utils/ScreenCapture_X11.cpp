@@ -13,71 +13,71 @@
 
 namespace ui
 {
-// Thread-local variable: stores the X11 error state (to avoid multi-thread conflicts)
+// 线程局部变量：存储X11错误状态（避免多线程冲突）
 static thread_local bool s_x11ErrorOccurred = false;
 
-// Custom X11 error handler
+// 自定义X11错误处理器
 static int X11ErrorHandler(Display* display, XErrorEvent* event)
 {
-    (void)display; // Unused parameter; avoid a compile warning
-    (void)event;   // Unused parameter; avoid a compile warning
+    (void)display; // 未使用参数，避免编译警告
+    (void)event;   // 未使用参数，避免编译警告
     
-    // Mark that an X11 error occurred
+    // 标记发生X11错误
     s_x11ErrorOccurred = true;
-    return 0; // Returning 0 means the error was handled, avoiding a program crash
+    return 0; // 返回0表示已处理错误，避免程序崩溃
 }
 
-// Helper function: count the number of valid bits in the mask (used to determine whether an Alpha channel exists)
+// 辅助函数：计算掩码的有效位数（用于判断是否存在Alpha通道）
 static int MaskBitCount(uint32_t mask)
 {
     if (mask == 0) {
         return 0;
     }
-    return 32 - __builtin_clz(mask); // Position of the highest set bit in the mask (works with GCC/Clang)
+    return 32 - __builtin_clz(mask); // 计算掩码最高位1的位置（适用于GCC/Clang）
 }
 
-// Helper function: extract RGBA components from an X11 pixel (compatible with old Xlib without alpha_mask)
+// 辅助函数：从X11像素中提取RGBA分量（兼容无alpha_mask的旧版Xlib）
 static void ExtractRGBA(XImage* ximage, uint32_t pixel, uint8_t& r, uint8_t& g, uint8_t& b, uint8_t& a)
 {
     r = g = b = 0xFF;
-    a = 0xFF; // Default: fully opaque
+    a = 0xFF; // 默认完全不透明
 
     if (ximage->depth >= 24) {
-        // Extract RGB components dynamically (based on the display's color masks)
+        // 动态提取RGB分量（根据显示的颜色掩码）
         r = (pixel & ximage->red_mask) >> ((ximage->red_mask != 0) ? __builtin_ctz(ximage->red_mask) : 0);
         g = (pixel & ximage->green_mask) >> ((ximage->green_mask != 0) ? __builtin_ctz(ximage->green_mask) : 0);
         b = (pixel & ximage->blue_mask) >> ((ximage->blue_mask != 0) ? __builtin_ctz(ximage->blue_mask) : 0);
 
-        // Handle the Alpha channel (without relying on alpha_mask; inferred from the depth and the total bit count of the RGB masks)
+        // 处理Alpha通道（不依赖alpha_mask，通过深度和RGB掩码总位数推断）
         if (ximage->depth == 32) {
-            // Count the total bits of the three RGB masks
+            // 计算RGB三个掩码的总位数
             int rgbTotalBits = MaskBitCount(ximage->red_mask) + 
                                MaskBitCount(ximage->green_mask) + 
                                MaskBitCount(ximage->blue_mask);
             
-            // If the total RGB bit count < 32, an Alpha channel exists (the remaining bits are Alpha)
+            // 如果RGB总位数 < 32，说明存在Alpha通道（剩余位数为Alpha）
             if (rgbTotalBits < 32) {
-                // Find the position of the Alpha channel (high bits not occupied by RGB)
+                // 查找Alpha通道的位置（未被RGB占用的高位）
                 uint32_t alphaMask = ~(ximage->red_mask | ximage->green_mask | ximage->blue_mask) & 0xFFFFFFFF;
                 if (alphaMask != 0) {
                     a = (pixel & alphaMask) >> __builtin_ctz(alphaMask);
                 }
             }
-            // Otherwise (RGB occupies all 32 bits), there is no Alpha channel; keep a=0xFF
+            // 否则（RGB占满32位），无Alpha通道，保持a=0xFF
         }
-        // 24-bit depth: no Alpha channel; keep a=0xFF
+        // 24位深度：无Alpha通道，保持a=0xFF
     }
 }
 
-// Capture the image of the screen where the specified window is located
-// Parameters:
-//   display      - Connection to the X server
-//   targetWindow - X11 window ID of the target window
-//   bitmap       - Output RGB image data
-//   width        - Width of the output image
-//   height       - Height of the output image
-// Return value:
-//   Returns true on success, false on failure
+// 捕获指定窗口所在屏幕的图像
+// 参数:
+//   display      - 与X服务器的连接
+//   targetWindow - 目标窗口的X11窗口ID
+//   bitmap       - 输出的RGB图像数据
+//   width        - 输出图像的宽度
+//   height       - 输出图像的高度
+// 返回值:
+//   成功返回true，失败返回false
 static bool CaptureScreenBitmap(::Display* display, ::Window targetWindow, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
     bitmap.clear();
@@ -88,53 +88,53 @@ static bool CaptureScreenBitmap(::Display* display, ::Window targetWindow, std::
         return false;
     }
 
-    // Save the original error handler and install the custom one
+    // 保存原始错误处理器，并设置自定义错误处理器
     XErrorHandler originalErrorHandler = XSetErrorHandler(X11ErrorHandler);
     if (originalErrorHandler == nullptr) {
         return false;
     }
 
-    // Reset the error state
+    // 重置错误状态
     s_x11ErrorOccurred = false;
 
     bool result = false;
     try {
-        // Get the target window attributes
+        // 获取目标窗口属性
         ::XWindowAttributes attr;
         if (s_x11ErrorOccurred || !::XGetWindowAttributes(display, targetWindow, &attr)) {
             throw std::runtime_error("Failed to get window attributes");
         }
 
-        // Get the screen where the window is located
+        // 获取窗口所在的屏幕
         ::Screen* screen = attr.screen;
         if (s_x11ErrorOccurred || !screen) {
             throw std::runtime_error("Invalid screen");
         }
 
-        // Get the root window of the screen (the whole screen)
+        // 获取屏幕的根窗口（整个屏幕）
         ::Window rootWindow = RootWindowOfScreen(screen);
-        width = static_cast<int32_t>(screen->width);    // Type conversion is safe
-        height = static_cast<int32_t>(screen->height);  // Type conversion is safe
+        width = static_cast<int32_t>(screen->width);    // 类型转换安全
+        height = static_cast<int32_t>(screen->height);  // 类型转换安全
 
         if (width < 1 || height < 1) {
             throw std::runtime_error("Invalid screen size");
         }
 
-        // Capture the screen content (use AllPlanes to ensure all planes are fetched)
+        // 捕获屏幕内容（使用AllPlanes确保获取所有通道）
         ::XImage* ximage = ::XGetImage(
             display,
             rootWindow,
-            0, 0,               // Capture the entire screen
-            width, height,      // Size of the capture area
-            AllPlanes,          // Capture all color planes
-            ZPixmap             // Pixel format (32-bit aligned)
+            0, 0,               // 捕获整个屏幕
+            width, height,      // 捕获区域大小
+            AllPlanes,          // 捕获所有颜色平面
+            ZPixmap             // 像素格式（32位对齐）
         );
 
         if (s_x11ErrorOccurred || !ximage) {
             throw std::runtime_error("Failed to get XImage");
         }
 
-        // Manage the XImage resource with RAII (for exception safety)
+        // RAII管理XImage资源（确保异常安全）
         struct ImageDestroyer {
             XImage* img;
             ~ImageDestroyer() { 
@@ -142,19 +142,19 @@ static bool CaptureScreenBitmap(::Display* display, ::Window targetWindow, std::
             }
         } imgDestroyer{ ximage };
 
-        // Validate the XImage format (must be 24-bit or 32-bit)
+        // 验证XImage格式（必须是24位或32位）
         if (ximage->depth != 24 && ximage->depth != 32) {
             throw std::runtime_error("Unsupported image depth");
         }
 
-        // Allocate an RGBA buffer (4 bytes per pixel)
+        // 分配RGBA缓冲区（4字节/像素）
         const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
         bitmap.resize(pixelCount * 4);
 
-        // Convert XImage data to RGBA format
+        // 转换XImage数据到RGBA格式
         for (int32_t y = 0; y < height && !s_x11ErrorOccurred; ++y) {
             for (int32_t x = 0; x < width && !s_x11ErrorOccurred; ++x) {
-                // Get the pixel value (XGetPixel has the best compatibility; large images could be optimized by accessing the data buffer directly)
+                // 获取像素值（XGetPixel兼容性最好，大图像可优化为直接访问data缓冲区）
                 const uint32_t pixel = XGetPixel(ximage, x, y);
                 const size_t index = (static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 4;
 
@@ -168,7 +168,7 @@ static bool CaptureScreenBitmap(::Display* display, ::Window targetWindow, std::
             }
         }
 
-        // Check whether an error occurred during conversion
+        // 检查转换过程中是否发生错误
         if (s_x11ErrorOccurred) {
             throw std::runtime_error("Error during pixel conversion");
         }
@@ -176,16 +176,16 @@ static bool CaptureScreenBitmap(::Display* display, ::Window targetWindow, std::
         result = true;
     }
     catch (...) {
-        // Catch all exceptions to ensure resources are released properly
+        // 捕获所有异常，确保资源正确释放
         bitmap.clear();
         width = 0;
         height = 0;
         result = false;
     }
 
-    // Restore the original error handler
+    // 恢复原始错误处理器
     XSetErrorHandler(originalErrorHandler);
-    // Reset the error state
+    // 重置错误状态
     s_x11ErrorOccurred = false;
 
     return result;
@@ -197,19 +197,19 @@ std::shared_ptr<IBitmap> ScreenCapture_X11::CaptureBitmap(const ui::Window* pWin
         return nullptr;
     }
 
-    // Get the native window pointer
+    // 获取原生窗口指针
     const NativeWindow* pNativeWnd = pWindow->NativeWnd();
     if (pNativeWnd == nullptr) {
         return nullptr;
     }
 
-    // Open a connection to the X server (using the DISPLAY environment variable)
+    // 打开X服务器连接（使用环境变量DISPLAY）
     ::Display* display = ::XOpenDisplay(nullptr);
     if (!display) {
         return nullptr;
     }
 
-    // RAII: close the X connection automatically
+    // RAII自动关闭X连接
     struct DisplayCloser {
         Display* d;
         ~DisplayCloser() { 
@@ -217,7 +217,7 @@ std::shared_ptr<IBitmap> ScreenCapture_X11::CaptureBitmap(const ui::Window* pWin
         }
     } displayCloser{ display };
 
-    // Get the X11 window ID of the target window (check whether it is an invalid window)
+    // 获取目标窗口的X11窗口ID（检查是否为无效窗口）
     const ::Window targetWindow = pNativeWnd->GetX11WindowNumber();
     if (targetWindow == BadWindow) {
         return nullptr;
@@ -227,18 +227,18 @@ std::shared_ptr<IBitmap> ScreenCapture_X11::CaptureBitmap(const ui::Window* pWin
     int32_t width = 0;
     int32_t height = 0;
 
-    // Capture the screen image (X11 errors are handled internally)
+    // 捕获屏幕图像（内部已处理X11错误）
     if (!CaptureScreenBitmap(display, targetWindow, bitmapData, width, height)) {
         return nullptr;
     }
 
-    // Validate the captured data
+    // 验证捕获数据的有效性
     const size_t expectedSize = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
     if (width <= 0 || height <= 0 || bitmapData.size() != expectedSize) {
         return nullptr;
     }
 
-    // Create an IBitmap object
+    // 创建IBitmap对象
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     if (pRenderFactory == nullptr) {
         return nullptr;
@@ -249,7 +249,7 @@ std::shared_ptr<IBitmap> ScreenCapture_X11::CaptureBitmap(const ui::Window* pWin
         return nullptr;
     }
 
-    // Initialize the bitmap
+    // 初始化位图
     if (!spBitmap->Init(width, height, bitmapData.data())) {
         return nullptr;
     }

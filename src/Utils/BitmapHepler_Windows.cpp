@@ -20,9 +20,11 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
         pRender = pRenderFactory->CreateOffscreenRender(0, 0).release();
         bitmap.reset(pRenderFactory->CreateBitmap());
     }
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return nullptr;
     }
+    ASSERT(bitmap != nullptr);
     if (bitmap == nullptr) {
         delete pRender;
         return nullptr;
@@ -44,12 +46,12 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
     }
     ::SelectObject(hMemDC, hBitmap);
 
-    // Copy the bitmap to the memory DC
+    //复制位图到内存DC
     ::BitBlt(hMemDC, 0, 0, srcDcWidth, srcDcHeight, hSrcDc, 0, 0, SRCCOPY);
 
     bitmap->Init(srcDcWidth, srcDcHeight, pBits);
 
-    // Release resources
+    // 释放资源
     ::DeleteDC(hMemDC);
     ::DeleteObject(hBitmap);
 
@@ -80,6 +82,7 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
 
 IRender* BitmapHelper::CreateRenderObject(IBitmap* pBitmap)
 {
+    ASSERT(pBitmap != nullptr);
     if (pBitmap == nullptr) {
         return nullptr;
     }
@@ -89,6 +92,7 @@ IRender* BitmapHelper::CreateRenderObject(IBitmap* pBitmap)
     if (pRenderFactory != nullptr) {
         pRender = pRenderFactory->CreateOffscreenRender(0, 0).release();
     }
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return nullptr;
     }
@@ -125,7 +129,8 @@ HBITMAP BitmapHelper::CreateGDIBitmap(IBitmap* pBitmap)
     LPVOID pBitmapBits = nullptr;
     HBITMAP hBitmap = CreateGDIBitmap(pBitmap->GetWidth(), pBitmap->GetHeight(), true, &pBitmapBits);
     if ((hBitmap != nullptr) && (pBitmapBits != nullptr)){
-        memcpy(pBitmapBits, pLockBits, pBitmap->GetWidth() * pBitmap->GetHeight() * 4);
+        //注意：pBitmap->GetWidth() * pBitmap->GetHeight() * 4 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+        memcpy(pBitmapBits, pLockBits, (size_t)pBitmap->GetWidth() * pBitmap->GetHeight() * 4);
     }        
     return hBitmap;
 }
@@ -143,15 +148,16 @@ HBITMAP BitmapHelper::CreateGDIBitmap(int32_t nWidth, int32_t nHeight, bool flip
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = nWidth;
     if (flipHeight) {
-        bmi.bmiHeader.biHeight = -nHeight;//A negative value means the bitmap orientation is top-to-bottom, with the origin at the top-left corner
+        bmi.bmiHeader.biHeight = -nHeight;//负数表示位图方向：从上到下，左上角为圆点
     }
     else {
-        bmi.bmiHeader.biHeight = nHeight; //A positive value means the bitmap orientation is bottom-to-top, with the origin at the bottom-left corner
+        bmi.bmiHeader.biHeight = nHeight; //正数表示位图方向：从下到上，左下角为圆点
     }
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;
     bmi.bmiHeader.biCompression = BI_RGB;
-    bmi.bmiHeader.biSizeImage = nWidth * nHeight * sizeof(DWORD);
+    //注意：nWidth * nHeight * sizeof(DWORD) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+    bmi.bmiHeader.biSizeImage = (DWORD)((size_t)nWidth * nHeight * sizeof(DWORD));
 
     HDC hdc = ::GetDC(nullptr);
     if (hdc == nullptr) {

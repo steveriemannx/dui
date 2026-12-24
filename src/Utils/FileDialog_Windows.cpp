@@ -1,9 +1,10 @@
 #include "dui/Utils/FileDialog.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
 #include "dui/Core/Window.h"
 #include "dui/Core/Control.h"
+#include "dui/Core/GlobalManager.h"
 #include "dui/Utils/StringConvert.h"
 
 #include "dui/dui_config_windows.h"
@@ -14,7 +15,7 @@ namespace ui
 bool FileDialog::BrowseForFolder(Window* pWindow, FilePath& folderPath, const FilePath& defaultLocation)
 {
     folderPath.Clear();
-    IFileDialog* pfd = nullptr;//Only supported on Win7 and above
+    IFileDialog* pfd = nullptr;//仅Win7以及上支持
     HRESULT hr = ::CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd));
     ASSERT(SUCCEEDED(hr));
     if (SUCCEEDED(hr) && (pfd != nullptr)) {
@@ -23,7 +24,7 @@ bool FileDialog::BrowseForFolder(Window* pWindow, FilePath& folderPath, const Fi
         fos |= FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM;
         pfd->SetOptions(fos);
 
-        // Set the default folder
+        //设置默认文件夹
         if (!defaultLocation.IsEmpty()) {
             std::wstring defaultPath = defaultLocation.ToStringW();
             IShellItem* psi = nullptr;
@@ -58,7 +59,7 @@ bool FileDialog::BrowseForFolder(Window* pWindow, FilePath& folderPath, const Fi
 bool FileDialog::BrowseForFolders(Window* pWindow, std::vector<FilePath>& folderPaths, const FilePath& defaultLocation)
 {
     folderPaths.clear();
-    IFileOpenDialog* pfd = nullptr;//Only supported on Win7 and above
+    IFileOpenDialog* pfd = nullptr;//仅Win7以及上支持
     HRESULT hr = ::CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd));
     ASSERT(SUCCEEDED(hr));
     if (SUCCEEDED(hr) && (pfd != nullptr)) {
@@ -67,7 +68,7 @@ bool FileDialog::BrowseForFolders(Window* pWindow, std::vector<FilePath>& folder
         fos |= FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_ALLOWMULTISELECT;
         pfd->SetOptions(fos);
 
-        // Set the default folder
+        //设置默认文件夹
         if (!defaultLocation.IsEmpty()) {
             std::wstring defaultPath = defaultLocation.ToStringW();
             IShellItem* psi = nullptr;
@@ -124,7 +125,7 @@ bool FileDialog::BrowseForFile(Window* pWindow,
                                const FilePath& defaultLocation)
 {
     filePath.Clear();
-    IFileDialog* pfd = nullptr;//Only supported on Win7 and above
+    IFileDialog* pfd = nullptr;//仅Win7以及上支持
     HRESULT hr = S_OK;
     if (bOpenFileDialog) {
         hr = ::CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd));
@@ -132,7 +133,7 @@ bool FileDialog::BrowseForFile(Window* pWindow,
     else {
         hr = ::CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd));
     }
-    // The filter types are always Unicode strings
+    //过滤类型固定为Unicode字符串
     struct FileTypeW
     {
         std::wstring szName;
@@ -140,7 +141,11 @@ bool FileDialog::BrowseForFile(Window* pWindow,
     };
     std::vector<FileTypeW> fileTypesW;
     for (const FileType& fileType : fileTypes) {
-        fileTypesW.push_back({ StringConvert::TToWString(fileType.szName), StringConvert::TToWString(fileType.szExt) });
+        std::string name = fileType.szName;
+        if (!fileType.szNameId.empty()) {
+            name = GlobalManager::GetTextById(fileType.szNameId);
+        }
+        fileTypesW.push_back({ StringConvert::TToWString(name), StringConvert::TToWString(fileType.szExt) });
     }
 
     if (SUCCEEDED(hr) && (pfd != nullptr)) {
@@ -156,7 +161,7 @@ bool FileDialog::BrowseForFile(Window* pWindow,
             hr = pfd->SetFileTypes((UINT)filterSpecs.size(), filterSpecs.data());
         }
         if ((nFileTypeIndex >= 0) && (nFileTypeIndex < (int32_t)fileTypesW.size())) {
-            hr = pfd->SetFileTypeIndex((UINT)nFileTypeIndex + 1); //The index of SetFileTypeIndex starts from 1
+            hr = pfd->SetFileTypeIndex((UINT)nFileTypeIndex + 1); //SetFileTypeIndex的下标是从1开始的
             ASSERT(SUCCEEDED(hr));
         }
         if (!defaultExt.empty()) {
@@ -167,7 +172,7 @@ bool FileDialog::BrowseForFile(Window* pWindow,
         std::wstring fileNameW = StringConvert::TToWString(fileName);
         pfd->SetFileName(fileNameW.c_str());
 
-        // Set the default folder
+        //设置默认文件夹
         if (!defaultLocation.IsEmpty()) {
             std::wstring defaultPath = defaultLocation.ToStringW();
             IShellItem* psi = nullptr;
@@ -206,7 +211,7 @@ bool FileDialog::BrowseForFiles(Window* pWindow,
                                 const FilePath& defaultLocation)
 {
     filePaths.clear();
-    IFileOpenDialog* pfd = nullptr;//Only supported on Win7 and above
+    IFileOpenDialog* pfd = nullptr;//仅Win7以及上支持
     HRESULT hr = ::CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pfd));
     if (SUCCEEDED(hr) && (pfd != nullptr)) {
         FILEOPENDIALOGOPTIONS fos = 0;
@@ -214,14 +219,29 @@ bool FileDialog::BrowseForFiles(Window* pWindow,
         fos |= FOS_FORCEFILESYSTEM | FOS_ALLOWMULTISELECT;
         pfd->SetOptions(fos);
         if (!fileTypes.empty()) {
-            std::vector<COMDLG_FILTERSPEC> filterSpecs;
+            //注意：转换后的字符串必须保存在循环外的容器中，
+            //否则 filterSpecs 中保存的是局部变量 name 的指针，循环结束后会变成悬垂指针
+            struct FileTypeW
+            {
+                std::wstring szName;
+                std::wstring szExt;
+            };
+            std::vector<FileTypeW> fileTypesW;
             for (const FileType& fileType : fileTypes) {
+                std::string name = fileType.szName;
+                if (!fileType.szNameId.empty()) {
+                    name = GlobalManager::GetTextById(fileType.szNameId);
+                }
+                fileTypesW.push_back({ StringConvert::TToWString(name), StringConvert::TToWString(fileType.szExt) });
+            }
+            std::vector<COMDLG_FILTERSPEC> filterSpecs;
+            for (const FileTypeW& fileType : fileTypesW) {
                 filterSpecs.push_back({ (LPCWSTR)fileType.szName.c_str(), (LPCWSTR)fileType.szExt.c_str() });
             }
             hr = pfd->SetFileTypes((UINT)filterSpecs.size(), filterSpecs.data());
         }
         if ((nFileTypeIndex >= 0) && (nFileTypeIndex < (int32_t)fileTypes.size())) {
-            hr = pfd->SetFileTypeIndex((UINT)nFileTypeIndex + 1); //The index of SetFileTypeIndex starts from 1
+            hr = pfd->SetFileTypeIndex((UINT)nFileTypeIndex + 1); //SetFileTypeIndex的下标是从1开始的
             ASSERT(SUCCEEDED(hr));
         }
         if (!defaultExt.empty()) {
@@ -229,7 +249,7 @@ bool FileDialog::BrowseForFiles(Window* pWindow,
             ASSERT(SUCCEEDED(hr));
         }
 
-        // Set the default folder
+        //设置默认文件夹
         if (!defaultLocation.IsEmpty()) {
             std::wstring defaultPath = defaultLocation.ToStringW();
             IShellItem* psi = nullptr;

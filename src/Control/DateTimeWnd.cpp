@@ -488,7 +488,7 @@ bool DateTimeWnd::SetSpinClass(const std::string& spinClass)
     std::string spinBoxClass;
     std::string spinBtnUpClass;
     std::string spinBtnDownClass;
-    std::list<std::string> classNames = StringUtil::Split(spinClass, ",");
+    std::vector<std::string> classNames = StringUtil::Split(spinClass, ",");
     if (classNames.size() == 3) {
         auto iter = classNames.begin();
         spinBoxClass = *iter++;

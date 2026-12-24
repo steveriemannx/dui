@@ -279,7 +279,7 @@ void Chart::SetDataLabelsId(const std::string& strLabelsId)
     }
     // Multiple comma-separated STRIDs, resolved one by one from the language file into category labels
     std::vector<std::string> labels;
-    std::list<std::string> parts = StringUtil::Split(m_strDataLabelsId, ",");
+    std::vector<std::string> parts = StringUtil::Split(m_strDataLabelsId, ",");
     for (const std::string& part : parts) {
         std::string s = part;
         StringUtil::Trim(s);
@@ -750,7 +750,7 @@ void Chart::ParseDataString(const std::string& strData, std::vector<double>& dat
     if (strData.empty()) {
         return;
     }
-    std::list<std::string> parts = StringUtil::Split(strData, ",");
+    std::vector<std::string> parts = StringUtil::Split(strData, ",");
     for (const std::string& part : parts) {
         std::string s = part;
         StringUtil::Trim(s);
@@ -767,7 +767,7 @@ void Chart::ParseLabelsString(const std::string& strLabels, std::vector<std::str
     if (strLabels.empty()) {
         return;
     }
-    std::list<std::string> parts = StringUtil::Split(strLabels, ",");
+    std::vector<std::string> parts = StringUtil::Split(strLabels, ",");
     for (const std::string& part : parts) {
         std::string s = part;
         StringUtil::Trim(s);

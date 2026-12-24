@@ -785,7 +785,7 @@ void Control::SetClass(const std::string& strClass)
     if (strClass.empty()) {
         return;
     }
-    std::list<std::string> splitList = StringUtil::Split(strClass, " ");
+    std::vector<std::string> splitList = StringUtil::Split(strClass, " ");
     for (auto it = splitList.begin(); it != splitList.end(); it++) {
         std::string pDefaultAttributes = GlobalManager::Instance().GetClassAttributes((*it));
         Window* pWindow = GetWindow();

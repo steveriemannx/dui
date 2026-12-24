@@ -2,10 +2,13 @@
 
 #ifdef DUI_BUILD_FOR_WIN
 
-#include <VersionHelpers.h>
-#include <map>
 #include "dui/Core/GlobalManager.h"
+#include "dui/Utils/DllManager_Windows.h"
 #include "dui/Render/IRender.h"
+#include <VersionHelpers.h>
+#include <dwmapi.h>
+#include <shellapi.h>
+#include <map>
 
 namespace ui
 {
@@ -59,9 +62,9 @@ bool GetDpiForMonitorWrapper(HMONITOR hMonitor, MONITOR_DPI_TYPE dpiType, UINT *
 
     static GetDpiForMonitorPtr get_dpi_for_monitor_func = reinterpret_cast<GetDpiForMonitorPtr>(GetProcAddress(GetModuleHandleA("user32.dll"), "GetDpiForMonitorInternal"));
     if (get_dpi_for_monitor_func) {
-        if (get_dpi_for_monitor_func(hMonitor, dpiType, dpiX, dpiY) != S_OK) {
-            return true;
-        }
+        //返回值语义：调用成功返回true，失败返回false。
+        //原实现把失败当成成功(true)、把成功当成失败(false)，导致调用方永远取不到真实的显示器DPI
+        return get_dpi_for_monitor_func(hMonitor, dpiType, dpiX, dpiY) == S_OK;
     }
     return false;
 }
@@ -284,7 +287,7 @@ bool EnableMouseInPointerWrapper(BOOL fEnable)
     return false;
 }
 
-// Detect whether "Show window contents while dragging" is enabled - dynamically loads the registry API version
+// 检测「拖动窗口时显示窗口内容」是否开启 - 动态加载注册表API版本
 bool IsDragWindowContentsEnabled()
 {
     typedef LONG(WINAPI* PFUNC_RegOpenKeyExW)(
@@ -308,18 +311,17 @@ bool IsDragWindowContentsEnabled()
         HKEY hKey
         );
 
-    HMODULE hModAdvapi32 = LoadLibraryW(L"Advapi32.dll");
+    HMODULE hModAdvapi32 = DllManager::Instance().LoadDll("Advapi32.dll");
     if (NULL == hModAdvapi32) {
         return false;
     }
 
-    // Get the function addresses of the registry APIs
+    // 获取注册表API的函数地址
     PFUNC_RegOpenKeyExW pfnRegOpenKeyExW = (PFUNC_RegOpenKeyExW)GetProcAddress(hModAdvapi32, "RegOpenKeyExW");
     PFUNC_RegQueryValueExW pfnRegQueryValueExW = (PFUNC_RegQueryValueExW)GetProcAddress(hModAdvapi32, "RegQueryValueExW");
     PFUNC_RegCloseKey pfnRegCloseKey = (PFUNC_RegCloseKey)GetProcAddress(hModAdvapi32, "RegCloseKey");
 
     if (NULL == pfnRegOpenKeyExW || NULL == pfnRegQueryValueExW || NULL == pfnRegCloseKey) {
-        FreeLibrary(hModAdvapi32);
         return false;
     }
 
@@ -330,7 +332,7 @@ bool IsDragWindowContentsEnabled()
     DWORD dwValueBuffer = 0;
     DWORD dwBufferSize = 0;
 
-    // Open the registry key
+    // 打开注册表项
     lResult = pfnRegOpenKeyExW(
         HKEY_CURRENT_USER,
         L"Control Panel\\Desktop",
@@ -343,12 +345,11 @@ bool IsDragWindowContentsEnabled()
         if (hKey) {
             pfnRegCloseKey(hKey);
         }
-        FreeLibrary(hModAdvapi32);      // Release the DLL handle
         return false;
     }
 
     bool bEnabled = false;
-    // First try reading it as a string type (the mainstream scenario on Win10/11)
+    // 先尝试读取为字符串类型（Win10/11主流场景）
     dwBufferSize = sizeof(szValueBuffer);
     lResult = pfnRegQueryValueExW(
         hKey,
@@ -369,7 +370,7 @@ bool IsDragWindowContentsEnabled()
         }
     }
     else {
-        // The string read failed, try reading as a DWORD type (compatible with Win7)
+        // 字符串读取失败，尝试按DWORD类型读取（兼容Win7）
         dwBufferSize = sizeof(dwValueBuffer);
         lResult = pfnRegQueryValueExW(
             hKey,
@@ -384,31 +385,99 @@ bool IsDragWindowContentsEnabled()
         }
     }
 
-    // Close the registry key handle
+    // 关闭注册表句柄
     pfnRegCloseKey(hKey);
-
-    //Release the loaded DLL
-    FreeLibrary(hModAdvapi32);
     return bEnabled;
 }
 
+bool IsSystemThemeDarkMode()
+{
+    bool bDarkMode = false; //默认不是Dark模式
+    typedef LONG(WINAPI* PFUNC_RegOpenKeyExW)(
+        HKEY hKey,
+        LPCWSTR lpSubKey,
+        DWORD ulOptions,
+        REGSAM samDesired,
+        PHKEY phkResult
+        );
 
-// Helper function: convert width and height to a unique key (handles the case where 0 means 256px)
+    typedef LONG(WINAPI* PFUNC_RegQueryValueExW)(
+        HKEY hKey,
+        LPCWSTR lpValueName,
+        LPDWORD lpReserved,
+        LPDWORD lpType,
+        LPBYTE lpData,
+        LPDWORD lpcbData
+        );
+
+    typedef LONG(WINAPI* PFUNC_RegCloseKey)(
+        HKEY hKey
+        );
+
+    HMODULE hModAdvapi32 = DllManager::Instance().LoadDll("Advapi32.dll");
+    if (NULL == hModAdvapi32) {
+        return bDarkMode;
+    }
+
+    // 获取注册表API的函数地址
+    PFUNC_RegOpenKeyExW pfnRegOpenKeyExW = (PFUNC_RegOpenKeyExW)GetProcAddress(hModAdvapi32, "RegOpenKeyExW");
+    PFUNC_RegQueryValueExW pfnRegQueryValueExW = (PFUNC_RegQueryValueExW)GetProcAddress(hModAdvapi32, "RegQueryValueExW");
+    PFUNC_RegCloseKey pfnRegCloseKey = (PFUNC_RegCloseKey)GetProcAddress(hModAdvapi32, "RegCloseKey");
+
+    if (NULL == pfnRegOpenKeyExW || NULL == pfnRegQueryValueExW || NULL == pfnRegCloseKey) {
+        return bDarkMode;
+    }
+
+    HKEY hKey = NULL;
+    LONG lResult = ERROR_SUCCESS;
+
+    // 打开注册表项
+    lResult = pfnRegOpenKeyExW(
+        HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+        0,
+        KEY_READ,
+        &hKey
+    );
+
+    if (lResult != ERROR_SUCCESS) {
+        if (hKey) {
+            pfnRegCloseKey(hKey);
+        }
+        return bDarkMode;
+    }
+
+    DWORD dwType = REG_DWORD;
+    DWORD value = ~0U;
+    DWORD length = sizeof(value);
+
+    //读取注册表键值：1=浅色，0=深色
+    lResult = pfnRegQueryValueExW(hKey, L"AppsUseLightTheme", NULL, &dwType, (LPBYTE)&value, &length);
+    if (lResult == ERROR_SUCCESS) {
+        bDarkMode = (value == 0);
+    }
+
+    // 关闭注册表句柄
+    pfnRegCloseKey(hKey);
+    return bDarkMode;
+}
+
+// 辅助函数：将宽度和高度转为唯一键（处理0表示256px的情况）
 static DWORD GetIconSizeKey(BYTE bWidth, BYTE bHeight)
 {
-    // Store the width in the high bits and the height in the low bits; 0 becomes 256
+    // 高位存宽度，低位存高度；0转为256
     UINT width = (bWidth == 0) ? 256 : bWidth;
     UINT height = (bHeight == 0) ? 256 : bHeight;
     return (width << 16) | height;
 }
 
-/** Find the location of the icon resource of the specified size in the icon data
-* @param [in] pIconData The starting address of the ICO icon data (corresponding to the data of a *.ico file)
-* @param [in] nDataSize The length of the icon data
-* @param [in] targetWidth The width of the target icon
-* @param [in] targetHeight The height of the target icon
-* @param [out] outResSize The length of the returned icon data
-* @return The starting address of the icon resource data
+/** 从图标数据中，查找指定大小的图标资源所在位置
+* @param [in] pIconData ico图标数据起始地址（对应于*.ico文件的数据）
+* @param [in] nDataSize 图标数据的长度
+* @param [in] targetWidth 目标图标的宽度
+* @param [in] targetHeight 目标图标的高度
+* @param [out] outResSize 返回图标数据的长度
+* @return 返回图标资源数据的起始地址
 */
 static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
                                        int32_t targetWidth, int32_t targetHeight, DWORD& outResSize)
@@ -416,21 +485,21 @@ static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
 #pragma pack(push, 1)
     typedef struct
     {
-        WORD idReserved;   // Reserved field, must be 0
-        WORD idType;       // Resource type: 1=icon, 2=cursor
-        WORD idCount;      // Number of icons/cursors
+        WORD idReserved;   // 保留字段，必须为0
+        WORD idType;       // 资源类型：1=图标，2=光标
+        WORD idCount;      // 图标/光标数量
     } ICONDIR;
 
     typedef struct
     {
-        BYTE bWidth;       // Icon width (0 means 256px)
-        BYTE bHeight;      // Icon height (0 means 256px)
-        BYTE bColorCount;  // Number of colors (0 means >=8bpp)
-        BYTE bReserved;    // Reserved field, must be 0
-        WORD wPlanes;      // Number of planes (fixed at 1 for icons)
-        WORD wBitCount;    // Bits per pixel
-        DWORD dwBytesInRes;// The byte size of this icon resource
-        DWORD dwImageOffset;// The offset of this icon resource in the file
+        BYTE bWidth;       // 图标宽度（0表示256px）
+        BYTE bHeight;      // 图标高度（0表示256px）
+        BYTE bColorCount;  // 颜色数（0表示>=8bpp）
+        BYTE bReserved;    // 保留字段，必须为0
+        WORD wPlanes;      // 位面数（图标固定为1）
+        WORD wBitCount;    // 每像素位数
+        DWORD dwBytesInRes;// 该图标资源的字节大小
+        DWORD dwImageOffset;// 该图标资源在文件中的偏移量
     } ICONDIRENTRY;
 #pragma pack(pop)
 
@@ -439,32 +508,32 @@ static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
         return nullptr;
     }
 
-    // Parse the ICO file header
+    // 解析ICO文件头
     const ICONDIR* pIconDir = (const ICONDIR*)pIconData;
     if ((pIconDir->idReserved != 0 || pIconDir->idType != 1 || pIconDir->idCount == 0)) {
         return nullptr;
     }
 
-    // Iterate over all icon entries and do a preliminary filter: for icons of the same size, keep only the one with the largest bit depth (wBitCount)
+    // 遍历所有图标项，初步筛选图标数据：相同尺寸的图标，只保留位深(wBitCount)最大的图标
     const ICONDIRENTRY* pFirstEntry = (const ICONDIRENTRY*)(pIconData + sizeof(ICONDIR));
-    // Group with a map: key = combined key of width + height, value = all icon entries of that size
+    // 用map分组：key=宽度+高度的组合键，value=该尺寸下的所有图标条目
     std::map<DWORD, std::vector<ICONDIRENTRY>> iconGroups;
     for (UINT i = 0; i < pIconDir->idCount; i++) {
         const ICONDIRENTRY* pEntry = &pFirstEntry[i];
         DWORD sizeKey = GetIconSizeKey(pEntry->bWidth, pEntry->bHeight);
         iconGroups[sizeKey].push_back(*pEntry);
     }
-    // Iterate over each group, keep the icon with the largest bit depth, discard the other icon data, and sort the icons by size from smallest to largest
+    //遍历每个分组，筛选位深最大的图标，剔除其他图标数据，图标按尺寸由小到大排序
     std::vector<ICONDIRENTRY> allIconList;
     for (auto& group : iconGroups) {
         auto& entries = group.second;
-        // Find the entry with the largest wBitCount in this group
+        // 找到该分组中wBitCount最大的条目
         auto maxEntryIt = std::max_element(entries.begin(), entries.end(),
             [](const ICONDIRENTRY& a, const ICONDIRENTRY& b) {
                 return a.wBitCount < b.wBitCount;
             });
 
-        // Add the entry with the largest bit depth to the result container
+        // 将最大位深的条目加入结果容器
         if (maxEntryIt != entries.end()) {
             allIconList.push_back(*maxEntryIt);
         }
@@ -473,8 +542,8 @@ static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
         return nullptr;
     }
 
-    // Select the icon that best matches
-    ICONDIRENTRY bestEntry = allIconList.back(); //by default, select the icon with the largest size
+    //筛选出匹配度最高的那个图标
+    ICONDIRENTRY bestEntry = allIconList.back(); //默认选择尺寸最大的图标
     for (size_t nIndex = 0; nIndex < allIconList.size(); ++nIndex) {
         const ICONDIRENTRY& entry = allIconList[nIndex];
         int entryWidth = (entry.bWidth == 0) ? 256 : entry.bWidth;
@@ -483,17 +552,17 @@ static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
         if (!isSizeQualified) {
             continue;
         }
-        //The size meets the requirement
+        //尺寸达标
         if ((entryWidth == targetWidth) && (entryHeight == targetHeight)) {
-            //The size exactly meets the requirement: select it directly
+            //尺寸精确满足需要：直接选择
             bestEntry = allIconList[nIndex];
         }
         else if (nIndex == 0) {
-            //The first icon meets the requirement: select it directly
+            //首个图标满足需要：直接选择
             bestEntry = allIconList[nIndex];
         }
         else {
-            //A non-first icon meets the requirement: compare which one is more suitable (less distortion when scaled)
+            //非首个图标满足需要：比较哪个更合适（缩放时图标失真度更小）
             const ICONDIRENTRY& preEntry = allIconList[nIndex - 1];
             int preEntryWidth = (preEntry.bWidth == 0) ? 256 : preEntry.bWidth;
             int preEntryHeight = (preEntry.bHeight == 0) ? 256 : preEntry.bHeight;
@@ -505,26 +574,26 @@ static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
             hRatio = (float)(entryHeight - targetHeight) / (float)entryHeight;
             float curRatio = std::max(wRatio, hRatio);
             if (curRatio < preRatio) {
-                bestEntry = allIconList[nIndex];            //select the one with the larger size
+                bestEntry = allIconList[nIndex];            //选择尺寸大的
             }
             else {
-                const float minRatio = 0.20f; //set the minimum upscale ratio
+                const float minRatio = 0.20f; //设置最小放大比例
                 if (preRatio < minRatio) {
-                    bestEntry = allIconList[nIndex - 1];    //select the one with the smaller size
+                    bestEntry = allIconList[nIndex - 1];    //选择尺寸小的
                 }
                 else {
-                    bestEntry = allIconList[nIndex];        //select the one with the larger size
+                    bestEntry = allIconList[nIndex];        //选择尺寸大的
                 }
             }
         }
         break;
     }
 
-    // Validate the resource offset and size
+    // 校验资源偏移和大小
     if ((bestEntry.dwImageOffset + bestEntry.dwBytesInRes) > nDataSize) {
         return nullptr;
     }
-    // Output the result
+    // 输出结果
     outResSize = bestEntry.dwBytesInRes;
     if (outResSize == 0) {
         return nullptr;
@@ -532,7 +601,7 @@ static const BYTE* ExtractIconResource(const BYTE* pIconData, DWORD nDataSize,
     return pIconData + bestEntry.dwImageOffset;
 }
 
-/** Supports the ICO format
+/** 支持ICO格式
 */
 static bool CreateIconsFromIcoData(const std::vector<uint8_t>& iconFileData, uint32_t uDpiScaleFactor,
                                    HICON* hSmallIcon, HICON* hBigIcon)
@@ -556,7 +625,7 @@ static bool CreateIconsFromIcoData(const std::vector<uint8_t>& iconFileData, uin
 
     bool bValidIcoFile = false;
     std::vector<uint8_t> fileData = iconFileData;
-    fileData.resize(fileData.size() + 1024); //pad with blank space
+    fileData.resize(fileData.size() + 1024); //填充空白
     typedef struct tagIconDir {
         uint16_t idReserved;
         uint16_t idType;
@@ -610,14 +679,14 @@ static bool CreateIconsFromIcoData(const std::vector<uint8_t>& iconFileData, uin
     };
     std::vector<TWinIconInfo> iconInfos;
 
-    //Large icon
+    //大图标
     if (hBigIcon != nullptr) {
         int32_t cxBestIcon = GetSystemMetricsForDpiWrapper(SM_CXICON, uDpi);
         int32_t cyBestIcon = GetSystemMetricsForDpiWrapper(SM_CYICON, uDpi);
         iconInfos.push_back({ TRUE, cxBestIcon, cyBestIcon });
     }
 
-    //Small icon
+    //小图标
     if (hSmallIcon != nullptr) {
         int32_t cxBestIcon = GetSystemMetricsForDpiWrapper(SM_CXSMICON, uDpi);
         int32_t cyBestIcon = GetSystemMetricsForDpiWrapper(SM_CYSMICON, uDpi);
@@ -639,14 +708,14 @@ static bool CreateIconsFromIcoData(const std::vector<uint8_t>& iconFileData, uin
             ASSERT(hIcon != nullptr);
             if (hIcon != nullptr) {
                 if (iconInfo.bLargeIcon) {
-                    //Large icon
+                    //大图标
                     ASSERT(hBigIcon != nullptr);
                     if (hBigIcon != nullptr) {
                         *hBigIcon = hIcon;
                     }
                 }
                 else {
-                    //Small icon
+                    //小图标
                     ASSERT(hSmallIcon != nullptr);
                     if (hSmallIcon != nullptr) {
                         *hSmallIcon = hIcon;
@@ -683,7 +752,7 @@ static bool CreateIconsFromIcoData(const std::vector<uint8_t>& iconFileData, uin
     return bRet;
 }
 
-/** Supports all image formats
+/** 支持所有图片格式
 */
 static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
                                      const FilePath& imageFilePath,
@@ -715,14 +784,14 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
     };
     std::vector<TWinIconInfo> iconInfos;
 
-    //Large icon
+    //大图标
     if (hBigIcon != nullptr) {
         int32_t cxBestIcon = GetSystemMetricsForDpiWrapper(SM_CXICON, uDpi);
         int32_t cyBestIcon = GetSystemMetricsForDpiWrapper(SM_CYICON, uDpi);
         iconInfos.push_back({ TRUE, cxBestIcon, cyBestIcon });
     }
 
-    //Small icon
+    //小图标
     if (hSmallIcon != nullptr) {
         int32_t cxBestIcon = GetSystemMetricsForDpiWrapper(SM_CXSMICON, uDpi);
         int32_t cyBestIcon = GetSystemMetricsForDpiWrapper(SM_CYSMICON, uDpi);
@@ -730,7 +799,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
     }
 
     for (const TWinIconInfo& winIconInfo : iconInfos) {
-        //Load from the image data
+        //按图像数据加载
         ImageDecoderFactory& imageDecoders = GlobalManager::Instance().ImageDecoders();
         float fImageSizeScale = uDpiScaleFactor / 100.0f;
         ImageDecodeParam decodeParam;
@@ -738,6 +807,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
         decodeParam.m_fImageSizeScale = fImageSizeScale;
         decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(iconFileData);
         decodeParam.m_rcMaxDestRectSize = UiSize(winIconInfo.cxIcon, winIconInfo.cyIcon);
+        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
         std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
         if (pBitmap == nullptr) {
             continue;
@@ -748,12 +818,13 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
             continue;
         }
 
-        void* pPixelBits = pBitmap->LockPixelBits();
+        const void* pPixelBits = pBitmap->GetPixelBits();
+        ASSERT(pPixelBits != nullptr);
         if (pPixelBits == nullptr) {
             continue;
         }
 
-        //Create the icon
+        //创建图标
         BITMAPINFO bmpInfo;
         memset(&bmpInfo, 0, sizeof(BITMAPINFO));
         bmpInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
@@ -771,6 +842,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
             continue;
         }
         memcpy(pBits, pPixelBits, nWidth * nHeight * 4);
+        pPixelBits = nullptr;
         HBITMAP hMask = ::CreateBitmap(nWidth, nHeight, 1, 1, NULL);
         if (hMask == nullptr) {
             ::DeleteObject(hBitmap);
@@ -801,14 +873,14 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
         ASSERT(hIcon != nullptr);
         if (hIcon != nullptr) {
             if (winIconInfo.bLargeIcon) {
-                //Large icon
+                //大图标
                 ASSERT(hBigIcon != nullptr);
                 if (hBigIcon != nullptr) {
                     *hBigIcon = hIcon;
                 }
             }
             else {
-                //Small icon
+                //小图标
                 ASSERT(hSmallIcon != nullptr);
                 if (hSmallIcon != nullptr) {
                     *hSmallIcon = hIcon;
@@ -860,6 +932,236 @@ bool CreateIconsFromData(const std::vector<uint8_t>& iconFileData,
         return true;
     }
     return CreateIconsFromImageData(iconFileData, FilePath(imageFilePath), uDpiScaleFactor, hSmallIcon, hBigIcon);
+}
+
+//判断是否为Windows 11的函数
+bool UiIsWindows11OrGreater()
+{
+    OSVERSIONINFOEXW osvi = { sizeof(osvi), 0, 0, 0, 0, {0}, 0, 0 };
+    DWORDLONG const dwlConditionMask = VerSetConditionMask(
+        VerSetConditionMask(
+            VerSetConditionMask(
+                0, VER_MAJORVERSION, VER_GREATER_EQUAL),
+            VER_MINORVERSION, VER_GREATER_EQUAL),
+        VER_BUILDNUMBER, VER_GREATER_EQUAL);
+
+    osvi.dwMajorVersion = 10;
+    osvi.dwMinorVersion = 0;
+    osvi.dwBuildNumber = 22000; //需要根据Build版本号区分
+
+    return ::VerifyVersionInfoW(&osvi, VER_MAJORVERSION | VER_MINORVERSION | VER_BUILDNUMBER, dwlConditionMask) != FALSE;
+}
+
+bool UiIsWindows7OrOlder()
+{
+    return ::IsWindows7OrGreater() && !::IsWindows8OrGreater();
+}
+
+// ===================== 兼容：Win10 SDK 补全 Win11 DWM 相关定义 =====================
+// 定义目标最低 SDK 版本：Windows 11 (21H2) -> 10.0.22000.0
+// NTDDI_WIN10_CO 对应 Windows 11 21H2 (Build 22000)
+#ifndef NTDDI_WIN10_CO
+    #define NTDDI_WIN10_CO 0x0A00000B
+#endif
+
+#if (WDK_NTDDI_VERSION < NTDDI_WIN10_CO)
+    // DWM 窗口圆角偏好枚举
+    typedef enum
+    {
+        DWMWCP_DEFAULT = 0,
+        DWMWCP_DONOTROUND = 1,
+        DWMWCP_ROUND = 2,
+        DWMWCP_ROUNDSMALL = 3
+    } DWM_WINDOW_CORNER_PREFERENCE;
+
+    // 窗口圆角偏好属性
+    #define DWMWA_WINDOW_CORNER_PREFERENCE          33
+    // 可视边框厚度属性
+    #define DWMWA_VISIBLE_FRAME_BORDER_THICKNESS    37
+#endif
+// ==================================================================================
+
+bool IsDwmCompositionEnabled()
+{
+    HMODULE hDwm = DllManager::Instance().LoadDll("dwmapi.dll");
+    if (hDwm == nullptr) {
+        return false;
+    }
+    BOOL bEnabled = FALSE;
+    if (hDwm) {
+        typedef HRESULT(WINAPI* LPDWMISCOMPOSITIONENABLED)(BOOL*);
+        LPDWMISCOMPOSITIONENABLED pfn = (LPDWMISCOMPOSITIONENABLED)GetProcAddress(hDwm, "DwmIsCompositionEnabled");
+        if (pfn) {
+            pfn(&bEnabled);
+        }
+    }
+    return (bEnabled == TRUE);
+}
+
+// 动态加载并初始化 DWM 样式（以支持系统的窗口阴影）
+bool ModifyDwmStyle(HWND hWnd, NativeWindowShadowType nativeShadowType)
+{
+    if (!::IsWindow(hWnd)) {
+        return false;
+    }
+    HMODULE hDwm = DllManager::Instance().LoadDll("dwmapi.dll");
+    if (hDwm == nullptr) {
+        return false;
+    }
+
+    // 动态 DWM API 定义
+    typedef HRESULT(WINAPI* DWM_SET_WINDOW_ATTRIBUTE)(HWND, DWORD, LPCVOID, DWORD);
+    typedef HRESULT(WINAPI* DWM_EXTEND_FRAME_INTO_CLIENT_AREA)(HWND, const MARGINS*);
+    //typedef HRESULT(WINAPI* DWM_ENABLE_BLUR_BEHIND_WINDOW)(HWND, const DWM_BLURBEHIND*);
+
+    DWM_SET_WINDOW_ATTRIBUTE DwmSetWindowAttribute = (DWM_SET_WINDOW_ATTRIBUTE)GetProcAddress(hDwm, "DwmSetWindowAttribute");
+    DWM_EXTEND_FRAME_INTO_CLIENT_AREA DwmExtendFrameIntoClientArea = (DWM_EXTEND_FRAME_INTO_CLIENT_AREA)GetProcAddress(hDwm, "DwmExtendFrameIntoClientArea");
+    //DWM_ENABLE_BLUR_BEHIND_WINDOW DwmEnableBlurBehindWindow = (DWM_ENABLE_BLUR_BEHIND_WINDOW)GetProcAddress(hDwm, "DwmEnableBlurBehindWindow");
+
+    // Win11+：设置圆角
+    if (UiIsWindows11OrGreater() && DwmSetWindowAttribute) {
+        DWORD corner = DWMWCP_DEFAULT;
+        switch (nativeShadowType) {
+        case NativeWindowShadowType::kShadowSystemDoNotRound:
+            corner = DWMWCP_DONOTROUND;
+            break;
+        case NativeWindowShadowType::kShadowSystemRound:
+            corner = DWMWCP_ROUND;
+            break;
+        case NativeWindowShadowType::kShadowSystemSmallRound:
+            corner = DWMWCP_ROUNDSMALL;
+            break;
+        default:
+            break;
+        }
+        HRESULT hr = DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(DWORD));
+        ASSERT_UNUSED_VARIABLE(SUCCEEDED(hr));
+    }
+
+    //// 启用模糊后景（全版本兼容）
+    //if (DwmEnableBlurBehindWindow) {
+    //    DWM_BLURBEHIND bb = { 0 };
+    //    bb.dwFlags = DWM_BB_ENABLE;
+    //    bb.fEnable = TRUE;
+    //    DwmEnableBlurBehindWindow(hWnd, &bb);
+    //}
+
+    // 扩展框架到整个客户区（全版本兼容, 该函数为关键函数）
+    HRESULT hr = E_FAIL;
+    if (DwmExtendFrameIntoClientArea) {
+        MARGINS margins = { -1, -1, -1, -1 };
+        if (nativeShadowType == NativeWindowShadowType::kShadowSystemDisabled) {
+            margins = { 0, 0, 0, 0 }; //关闭
+        }        
+        hr = DwmExtendFrameIntoClientArea(hWnd, &margins);
+        ASSERT_UNUSED_VARIABLE(SUCCEEDED(hr));
+    }
+    return SUCCEEDED(hr);
+}
+
+bool GetDwmVisibleFrameBorderThickness(HWND hWnd, UINT& outThickness)
+{
+    // 初始化输出值
+    outThickness = 0;
+
+    // 句柄无效直接返回
+    if (!::IsWindow(hWnd)) {
+        return false;
+    }
+
+    // 动态加载 dwmapi.dll（使用 DllManager，不重复加载）
+    HMODULE hDwm = DllManager::Instance().LoadDll("dwmapi.dll");
+    if (hDwm == nullptr) {
+        return false;
+    }
+
+    // 获取函数地址
+    typedef HRESULT(WINAPI* DWM_GET_WINDOW_ATTRIBUTE)(HWND, DWORD, PVOID, DWORD);
+    DWM_GET_WINDOW_ATTRIBUTE pDwmGetWindowAttribute = reinterpret_cast<DWM_GET_WINDOW_ATTRIBUTE>(::GetProcAddress(hDwm, "DwmGetWindowAttribute"));
+    if (pDwmGetWindowAttribute == nullptr) {
+        return false;
+    }
+    HRESULT hr = pDwmGetWindowAttribute(hWnd, DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, &outThickness, sizeof(UINT));
+    return SUCCEEDED(hr);
+}
+
+bool SetDwmEnableBlurBehindWindow(HWND hWnd, bool bEnable)
+{
+    // 句柄无效直接返回
+    if (!::IsWindow(hWnd)) {
+        return false;
+    }
+
+    // 动态加载 dwmapi.dll（使用 DllManager，不重复加载）
+    HMODULE hDwm = DllManager::Instance().LoadDll("dwmapi.dll");
+    if (hDwm == nullptr) {
+        return false;
+    }
+    typedef HRESULT(WINAPI* DWM_ENABLE_BLUR_BEHIND_WINDOW)(HWND hWnd, const DWM_BLURBEHIND* pBlurBehind);
+    DWM_ENABLE_BLUR_BEHIND_WINDOW pDwmEnableBlurBehindWindow = reinterpret_cast<DWM_ENABLE_BLUR_BEHIND_WINDOW>(::GetProcAddress(hDwm, "DwmEnableBlurBehindWindow"));
+    if (pDwmEnableBlurBehindWindow == nullptr) {
+        return false;
+    }
+
+    HRGN rgn = CreateRectRgn(-1, -1, 0, 0);
+    DWM_BLURBEHIND bb;
+    bb.dwFlags = (DWM_BB_ENABLE | DWM_BB_BLURREGION);
+    bb.fEnable = bEnable ? TRUE : FALSE;
+    bb.hRgnBlur = rgn;
+    bb.fTransitionOnMaximized = FALSE;
+    HRESULT hr = pDwmEnableBlurBehindWindow(hWnd, &bb);
+    DeleteObject(rgn);
+    return SUCCEEDED(hr);
+}
+
+bool IsTaskbarAutoHide()
+{
+    HMODULE hShell32 = DllManager::Instance().LoadDll("shell32.dll");
+    if (!hShell32) {
+        return false;
+    }
+
+    using FuncSHAppBarMessage = UINT(WINAPI*)(UINT, PAPPBARDATA);
+    auto pSHAppBarMessage = (FuncSHAppBarMessage)GetProcAddress(hShell32, "SHAppBarMessage");
+    if (!pSHAppBarMessage) {
+        return false;
+    }
+    APPBARDATA abd{};
+    abd.cbSize = sizeof(APPBARDATA);
+    // 获取任务栏状态
+    UINT state = pSHAppBarMessage(ABM_GETSTATE, &abd);
+    // ABS_AUTOHIDE：自动隐藏标记
+    return (state & ABS_AUTOHIDE) != 0;
+}
+
+TaskbarPosition GetTaskbarPosition()
+{
+    HMODULE hShell32 = DllManager::Instance().LoadDll("shell32.dll");
+    if (!hShell32) {
+        return TASKBAR_BOTTOM;
+    }
+
+    using FuncSHAppBarMessage = UINT(WINAPI*)(UINT, PAPPBARDATA);
+    FuncSHAppBarMessage pSHAppBarMessage = (FuncSHAppBarMessage)GetProcAddress(hShell32, "SHAppBarMessage");
+    if (!pSHAppBarMessage) {
+        return TASKBAR_BOTTOM;
+    }
+
+    // 调用 API 获取任务栏位置
+    APPBARDATA abd{};
+    abd.cbSize = sizeof(APPBARDATA);
+    abd.uEdge = TASKBAR_BOTTOM;
+    pSHAppBarMessage(ABM_GETTASKBARPOS, &abd);
+    TaskbarPosition pos = TASKBAR_BOTTOM;
+    switch (abd.uEdge)
+    {
+    case ABE_BOTTOM: pos = TASKBAR_BOTTOM; break;
+    case ABE_LEFT:   pos = TASKBAR_LEFT;   break;
+    case ABE_RIGHT:  pos = TASKBAR_RIGHT;  break;
+    case ABE_TOP:    pos = TASKBAR_TOP;   break;
+    default: break;
+    }
+    return pos;
 }
 
 } //namespace ui

@@ -735,7 +735,7 @@ bool SearchBox::MatchItem(const std::string& item, const std::string& input) con
 
 void SearchBox::ParseInitItems(const std::string& items)
 {
-    std::list<std::string> itemList = StringUtil::Split(items, ";");
+    std::vector<std::string> itemList = StringUtil::Split(items, ";");
     for (const std::string& item : itemList) {
         AddCandidate(item);
     }

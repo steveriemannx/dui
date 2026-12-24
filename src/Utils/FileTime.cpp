@@ -59,7 +59,7 @@ std::string FileTime::ToString() const
         stLocal = stUTC;
     }
 
-    // Format as a string
+    // 格式化为字符串
     return StringUtil::Printf("%04d-%02d-%02d %02d:%02d:%02d",
                               stLocal.wYear, stLocal.wMonth, stLocal.wDay,
                               stLocal.wHour, stLocal.wMinute, stLocal.wSecond);

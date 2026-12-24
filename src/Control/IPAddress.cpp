@@ -103,7 +103,7 @@ void IPAddress::SetIPAddress(const std::string& ipAddress)
 {
     m_ipAddress = ipAddress;
     if (!ipAddress.empty() && m_editList.size() == 4) {
-        std::list<std::string> ipList = StringUtil::Split(ipAddress, ".");
+        std::vector<std::string> ipList = StringUtil::Split(ipAddress, ".");
         if (ipList.size() == 4) {
             auto iter = ipList.begin();
             int32_t ip1 = std::min(StringUtil::StringToInt32((*iter++)), 255);

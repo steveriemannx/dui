@@ -36,12 +36,12 @@ int32_t MessageBoxWnd::Show(ui::Window* pParentWindow,
                              const ButtonText* pButtonText,
                              bool bTextId)
 {
-    //Fallback: when no button is specified, show at least "OK"
+    //参数兜底：未指定任何按钮时，至少显示"确定"
     if ((buttonFlags & (kButtonOK | kButtonCancel | kButtonYes | kButtonNo | kButtonRetry)) == 0) {
         buttonFlags = kButtonsOK;
     }
 
-    //A DoModal window does not delete itself when it closes; the caller manages its lifetime
+    //DoModal 窗口关闭时不会自动删除对象，需要调用方自己管理生命周期
     MessageBoxWnd* pMsgBox = new MessageBoxWnd();
     pMsgBox->m_text = text;
     pMsgBox->m_title = title;
@@ -52,22 +52,18 @@ int32_t MessageBoxWnd::Show(ui::Window* pParentWindow,
     }
     pMsgBox->m_bTextId = bTextId;
 
-    //Center the window. In bTextId mode, the native window title used by the taskbar/Alt+Tab
-    //must be the translated text, and the multi-language ID must not be passed in directly
-    //(otherwise the taskbar would show the raw "STRID_XXX" string);
-    //the third parameter windowId receives the text ID, which is used by mechanisms such as
-    //window state remembering.
+    //居中显示。bTextId 模式下，任务栏/Alt+Tab 的原生窗口标题需要使用翻译后的文本，
+    //不能直接传入多语言ID（否则任务栏会显示 "STRID_XXX" 原样字符串）；
+    //第三参 windowId 传入文本ID，供窗口状态记忆等机制使用。
     std::string strWindowTitle = title;
     if (bTextId) {
-        strWindowTitle = ui::GlobalManager::Instance().Lang().GetStringViaID(title);
+        strWindowTitle = ui::GlobalManager::GetTextById(title);
     }
     ui::WindowCreateParam createParam(strWindowTitle, true, bTextId ? title : "");
 
-    //bCloseByEsc=true: ESC closes the window, and DoModal returns kWindowCloseCancel(2)
-    //bCloseByEnter=true: Enter closes the window, and DoModal returns kWindowCloseOK(1), which is then
-    //                   normalized according to the button combination
-    //Title bar close button: the framework CloseWnd() passes kWindowCloseNormal(0) by default, which is
-    //                        normalized in NormalizeResult as well
+    //bCloseByEsc=true：ESC 关闭，DoModal 返回 kWindowCloseCancel(2)
+    //bCloseByEnter=true：Enter 关闭，DoModal 返回 kWindowCloseOK(1)，再按按钮组合归一化
+    //标题栏关闭按钮：框架 CloseWnd() 默认传 kWindowCloseNormal(0)，统一在 NormalizeResult 中归一化
     int32_t nResult = pMsgBox->DoModal(pParentWindow, createParam, true, true);
     delete pMsgBox;
 
@@ -101,8 +97,7 @@ void MessageBoxWnd::OnInitWindow()
         }        
     }
 
-    //The title bar close button does not take part in the TAB focus cycle
-    //(only the function buttons switch among themselves)
+    //标题栏关闭按钮不参与TAB焦点循环（只保留功能按钮之间切换）
     ui::Button* pCloseButton = dynamic_cast<ui::Button*>(FindControl("btn_window_close"));
     if (pCloseButton != nullptr) {
         pCloseButton->SetTabStop(false);
@@ -137,17 +132,16 @@ void MessageBoxWnd::OnInitWindow()
 
     InitButtons();
 
-#if defined (DUI_BUILD_FOR_WIN)
-    //Register with the Enter key passthrough list of NativeWindow_Windows, so that IsDialogMessageDuiLib
-    //lets VK_RETURN through for this window
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    //注册到 NativeWindow_Windows 的 Enter 键放行列表，让 IsDialogMessageDuiLib 对本窗口放行 VK_RETURN
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), true);
 #endif
 }
 
 void MessageBoxWnd::OnPreCloseWindow()
 {
-#if defined (DUI_BUILD_FOR_WIN)
-    //Unregister the Enter key passthrough, so that a reused window handle does not affect other modal dialogs
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    //注销 Enter 键放行，避免窗口句柄复用后影响其他模态对话框
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), false);
 #endif
     BaseClass::OnPreCloseWindow();
@@ -156,8 +150,7 @@ void MessageBoxWnd::OnPreCloseWindow()
 LRESULT MessageBoxWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
     if (vkCode == kVK_TAB) {
-        //On the first TAB navigation, turn on the focus rectangle display for all function buttons
-        //(only the focused button actually shows it)
+        //首次 TAB 导航时，为所有功能按钮开启焦点矩形显示（仅焦点按钮实际可见）
         const std::string btnNames[] = { "btn_retry", "btn_yes", "btn_no", "btn_ok", "btn_cancel" };
         for (const std::string& name : btnNames) {
             ui::Button* pBtn = dynamic_cast<ui::Button*>(FindControl(name));
@@ -171,14 +164,13 @@ LRESULT MessageBoxWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey,
 
 void MessageBoxWnd::InitButtons()
 {
-    //Default button text (read from the multi-language resource table of the framework, and falls back
-    //to the built-in text when it is missing)
+    //默认按钮文字（从框架多语言资源表读取，缺失时回退为中文）
     if (m_buttonText.ok.empty()) {
         if (m_bTextId) {
             m_buttonText.ok = "STRID_MSGBOX_OK";
         }
         else {
-            m_buttonText.ok = ui::GlobalManager::Instance().Lang().GetStringViaID("STRID_MSGBOX_OK");
+            m_buttonText.ok = ui::GlobalManager::GetTextById("STRID_MSGBOX_OK");
         }        
         if (m_buttonText.ok.empty()) { m_buttonText.ok = "Ok"; }
     }
@@ -187,7 +179,7 @@ void MessageBoxWnd::InitButtons()
             m_buttonText.cancel = "STRID_MSGBOX_CANCEL";
         }
         else {
-            m_buttonText.cancel = ui::GlobalManager::Instance().Lang().GetStringViaID("STRID_MSGBOX_CANCEL");
+            m_buttonText.cancel = ui::GlobalManager::GetTextById("STRID_MSGBOX_CANCEL");
         }        
         if (m_buttonText.cancel.empty()) { m_buttonText.cancel = "Cancel"; }
     }
@@ -196,7 +188,7 @@ void MessageBoxWnd::InitButtons()
             m_buttonText.yes = "STRID_MSGBOX_YES";
         }
         else {
-            m_buttonText.yes = ui::GlobalManager::Instance().Lang().GetStringViaID("STRID_MSGBOX_YES");
+            m_buttonText.yes = ui::GlobalManager::GetTextById("STRID_MSGBOX_YES");
         }        
         if (m_buttonText.yes.empty()) { m_buttonText.yes = "Yes"; }
     }
@@ -205,7 +197,7 @@ void MessageBoxWnd::InitButtons()
             m_buttonText.no = "STRID_MSGBOX_NO";
         }
         else {
-            m_buttonText.no = ui::GlobalManager::Instance().Lang().GetStringViaID("STRID_MSGBOX_NO");
+            m_buttonText.no = ui::GlobalManager::GetTextById("STRID_MSGBOX_NO");
         }        
         if (m_buttonText.no.empty()) { m_buttonText.no = "No"; }
     }
@@ -214,12 +206,12 @@ void MessageBoxWnd::InitButtons()
             m_buttonText.retry = "STRID_MSGBOX_RETRY";
         }
         else {
-            m_buttonText.retry = ui::GlobalManager::Instance().Lang().GetStringViaID("STRID_MSGBOX_RETRY");
+            m_buttonText.retry = ui::GlobalManager::GetTextById("STRID_MSGBOX_RETRY");
         }        
         if (m_buttonText.retry.empty()) { m_buttonText.retry = "Retry"; }
     }
 
-    //The button definitions: the display order is the same as the layout order in the XML
+    //按钮定义：显示顺序与 XML 中的排列顺序一致
     struct ButtonInit
     {
         const std::string* pName;
@@ -250,16 +242,15 @@ void MessageBoxWnd::InitButtons()
             continue;
         }
         if ((m_buttonFlags & item.flag) == 0) {
-            //Not part of the current button combination: hide it and do not respond
+            //不在当前按钮组合中：隐藏且不响应
             pButton->SetVisible(false);
             continue;
         }
 
-        //The buttons are hidden by default in the XML (to avoid all of them flashing), and are shown
-        //here when they match the combination
+        //XML 中按钮默认隐藏（避免全部闪现），命中组合时在此显示
         pButton->SetVisible(true);
         if (m_bTextId) {
-            if (!GlobalManager::Instance().Lang().GetStringViaID(*item.pText).empty()) {
+            if (GlobalManager::Instance().Lang().HasStringByID(*item.pText)) {
                 pButton->SetTextId(*item.pText);
             }
             else {
@@ -278,9 +269,8 @@ void MessageBoxWnd::InitButtons()
             pButton->SetClass("btn_global_icon_secondary");
         }
 
-        //Note: the pointers inside item point to stack variables of InitButtons, so item itself must not
-        //be captured by the asynchronous callback; only the return value needed by the callback is copied
-        //here, by value.
+        //注意：item 内的指针指向 InitButtons 的栈变量，不能把 item 本身捕获到异步回调中；
+        //这里只按值拷贝回调需要的返回值。
         const int32_t nItemResult = item.result;
         pButton->AttachClick([this, nItemResult](const ui::EventArgs& /*args*/) {
             CloseWnd(nItemResult);
@@ -288,7 +278,7 @@ void MessageBoxWnd::InitButtons()
         });
     }
 
-    //The default button gets the focus, so pressing Enter is equivalent to clicking it
+    //默认按钮获得焦点，直接按 Enter 即等价于点击它
     if (pDefaultButton != nullptr) {
         pDefaultButton->SetFocus();
     }
@@ -310,16 +300,15 @@ int32_t MessageBoxWnd::GetDefaultResult() const
 
 int32_t MessageBoxWnd::NormalizeResult(int32_t nResult, uint32_t buttonFlags)
 {
-    //A function button that was explicitly clicked: Retry/Yes/No/Cancel; return the corresponding result directly.
-    //Note: kResultCancel(2) has the same value as kWindowCloseCancel(2), the return value when the window is
-    //closed with the ESC key, so "clicking the Cancel button" and "pressing ESC" both hit this branch and both
-    //return kResultCancel, which is semantically correct.
+    //明确点击的功能按钮：重试/是/否/取消，直接返回对应结果。
+    //注意：kResultCancel(2) 与 ESC 键关闭返回值 kWindowCloseCancel(2) 值相同，
+    //因此"点击取消按钮"和"按 ESC"都会命中这里，统一返回 kResultCancel，语义正确。
     if ((nResult == kResultRetry) || (nResult == kResultYes) ||
         (nResult == kResultNo) || (nResult == kResultCancel)) {
         return nResult;
     }
 
-    //The Enter key returns kResultOK(1): if the combination has no "OK", map it to the default button
+    //Enter 键返回 kResultOK(1)：组合中没有"确定"时，映射为默认按钮
     if (nResult == kResultOK) {
         if ((buttonFlags & kButtonOK) != 0) {
             return kResultOK;
@@ -333,11 +322,10 @@ int32_t MessageBoxWnd::NormalizeResult(int32_t nResult, uint32_t buttonFlags)
         return kResultOK;
     }
 
-    //The title bar close button (kWindowCloseNormal=0): the user gave up the choice, so the cancel semantics
-    //is returned. Even if the combination has no "Cancel" button it must not be mapped to the default
-    //"OK/Yes/Retry"; otherwise the user would merely close the window and still trigger an affirmative action
-    //(for example, when "Yes+No" is shown for "Save?" and X is clicked, the old logic returned IDYES and saved
-    //by mistake). This is consistent with the behavior of the Win32 MessageBox: X means giving up the choice.
+    //标题栏关闭按钮(kWindowCloseNormal=0)：用户放弃选择，统一按"取消"语义返回。
+    //即使组合中没有"取消"按钮，也不能映射为默认的"确定/是/重试"——否则用户只是想
+    //关闭窗口，却会触发肯定性动作（例如"是否保存？"选"是+否"时点 X，旧逻辑会返回 IDYES，
+    //导致误保存）。这与 Win32 MessageBox 的行为保持一致：X 表示放弃选择。
     return kResultCancel;
 }
 

@@ -93,7 +93,7 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                         text = StringConvert::UTF8ToT(rawText);
                     }
                     if (!text.empty()) {
-                        std::list<std::string> lines = StringUtil::Split(text, "\r\n");
+                        std::vector<std::string> lines = StringUtil::Split(text, "\r\n");
                         for (const std::string& line : lines) {
                             if (!line.empty()) {
                                 ansiTextList.push_back(line);

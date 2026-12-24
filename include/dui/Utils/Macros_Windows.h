@@ -10,7 +10,7 @@
 namespace ui
 {
 ///////////////////////////////////////////////////////
-// WM_TOUCH touch messages
+// WM_TOUCH触摸消息
 #define WM_TOUCH                        0x0240
 #define WM_GESTURE                      0x0119
 #define WM_GESTURENOTIFY                0x011A
@@ -46,7 +46,7 @@ namespace ui
 #define TOUCHINPUTMASKF_CONTACTAREA     0x0004  // the cxContact and cyContact fields are valid
 
 ///////////////////////////////////////////////////////
-// DPI adaptation
+// DPI适配
 DECLARE_HANDLE(PROCESS_DPI_AWARENESS_CONTEXT);
 #define PROCESS_DPI_AWARENESS_CONTEXT_UNAWARE               ((PROCESS_DPI_AWARENESS_CONTEXT)-1)
 #define PROCESS_DPI_AWARENESS_CONTEXT_SYSTEM_AWARE          ((PROCESS_DPI_AWARENESS_CONTEXT)-2)
@@ -83,7 +83,7 @@ typedef struct tagTOUCHINPUT {
 typedef TOUCHINPUT const * PCTOUCHINPUT;
 
 ///////////////////////////////////////////////////////
-// WM_POINTER messages
+// WM_POINTER消息
 #define WM_NCPOINTERUPDATE              0x0241
 #define WM_NCPOINTERDOWN                0x0242
 #define WM_NCPOINTERUP                  0x0243
