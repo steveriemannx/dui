@@ -763,4 +763,31 @@ const DpiManager& PlaceHolder::Dpi() const
     return (m_pWindow != nullptr) ? m_pWindow->Dpi() : GlobalManager::Instance().Dpi();
 }
 
+UiSize64 PlaceHolder::GetScrollOffsetInScrollBox64() const
+{
+    UiSize64 scrollPos;
+    Control* parent = GetParent();
+    while (parent != nullptr) {
+        if (parent->IsScrollBox()) {
+            ScrollBox* pScrollBox = static_cast<ScrollBox*>(parent);
+            if (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid()) {
+                if (!(IsFloat() && (pScrollBox == GetParent()))) {
+                    const UiSize64 childOffset = pScrollBox->GetScrollOffset64ForChild(this);
+                    scrollPos.cx += childOffset.cx;
+                    scrollPos.cy += childOffset.cy;
+                }
+            }
+        }
+        parent = parent->GetParent();
+    }
+    return scrollPos;
+}
+
+std::string PlaceHolder::GetExpandVarStrings(const std::string& varValue) const
+{
+    // DUI does not currently have the upstream variable-expansion table;
+    // keep the value unchanged instead of dropping configuration text.
+    return varValue;
+}
+
 }

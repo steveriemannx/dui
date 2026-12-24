@@ -5,7 +5,7 @@
 
 namespace ui
 {
-/** Image data in animation format
+/** 动画格式的图片数据
 */
 class DUI_API Image_Animation: public IImage
 {
@@ -13,71 +13,75 @@ public:
     Image_Animation(const std::shared_ptr<IAnimationImage>& pAnimationImage);
     virtual ~Image_Animation() override;
 
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual int32_t GetWidth() const override;
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual int32_t GetHeight() const override;
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const override;
 
-    /** Get the type of the image
+    /** 获取图片的类型
     */
     virtual ImageType GetImageType() const override;
 
-    /** Get the image data
-    * @return Returns the image data only when ImageType==ImageType::kImageAnimation
+    /** 获取图片数据
+    * @return 仅当ImageType==ImageType::kImageAnimation时返回图片数据
     */
     virtual std::shared_ptr<IAnimationImage> GetImageAnimation() const override;
 
 private:
-    /** Whether asynchronous decoding of the image data is needed
-    * @return Returns true if decoding is needed, false if decoding is not needed
+    /** 是否需要异步解码图片数据
+    * @return 返回true表示需要解码，返回false表示不需要解码
     */
     virtual bool IsAsyncDecodeEnabled() const override;
 
-    /** Whether the asynchronous decoding of the image data is finished
-    * @return The asynchronous decoding operation of the image data has been completed
+    /** 异步解码图片数据是否完成
+    * @return 异步解码图片数据操作已经完成
     */
     virtual bool IsAsyncDecodeFinished() const override;
 
-    /** Get the image frame index currently finished by asynchronous decoding (numbered from 0)
+    /** 获取当前异步解码完成的图片帧索引号（从0开始编号）
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
-    /** Set the task ID of the asynchronous decoding
-    * @param [in] nTaskId The task ID in the worker thread
+    /** 设置异步解码的任务ID
+    * @param [in] nTaskId 在子线程中的任务ID
     */
     virtual void SetAsyncDecodeTaskId(size_t nTaskId) override;
 
-    /** Get the task ID of the asynchronous decoding
+    /** 获取异步解码的任务ID
     */
     virtual size_t GetAsyncDecodeTaskId() const override;
 
-    /** Decode the image data asynchronously (can be called from multiple threads)
-    * @param [in] nMinFrameIndex The minimum frame index to decode up to (frame index, numbered from 0)
-    * @param [in] IsAborted The decode termination test function; returns true to abort, otherwise indicates normal operation
-    * @param [out] bDecodeError Returns true if an image decoding error is encountered
-    * @return Returns true on success, false if decoding fails or is externally aborted
+    /** 异步解码图片数据（可以在多线程中调用）
+    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
+    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
+    * @param [out] bDecodeError 返回true表示遇到图片解码错误
+    * @return 返回true表示成功，返回false表示解码失败或者外部终止
     */
     virtual bool AsyncDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) override;
 
-    /** Merge the results of the asynchronous decoding of the image data
+    /** 合并异步解码图片数据的结果
     */
     virtual bool MergeAsyncDecodeData() override;
 
+    /** 设置异步解码的状态（由UI线程在提交解码任务之前调用）
+    */
+    virtual void SetAsyncDecoding(bool bDecoding) override;
+
 private:
-    /** The animation image
+    /** 动画图片
     */
     std::shared_ptr<IAnimationImage> m_pAnimationImage;
 
-    /** The asynchronous decoding task ID
+    /** 异步解码任务ID
     */
     size_t m_nAsyncDecodeTaskId;
 };

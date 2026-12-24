@@ -406,6 +406,10 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Animation/AnimationScheduler.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Animation/PhysicsAnimation.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Animation/PopupAnimation.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Utils/Dialog.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Utils/SystemNotification_Windows.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Image/ImageLoadLimit.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Image/Image_DelayBitmap.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes

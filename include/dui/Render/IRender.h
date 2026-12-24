@@ -131,6 +131,18 @@ public:
     */
     virtual UiSize GetSize() const = 0;
 
+    /** Whether the bitmap contains valid pixel data. */
+    virtual bool IsValid() const = 0;
+
+    /** Number of bytes between two consecutive rows. */
+    virtual uint32_t GetRowBytes() const = 0;
+
+    /** Read-only access to the pixel data. */
+    virtual const void* GetPixelBits() const = 0;
+
+    /** Alpha type of the bitmap. */
+    virtual BitmapAlphaType GetAlphaType() const = 0;
+
     /** Lock the bitmap data; the data length is GetWidth() * GetHeight() * 4
     */
     virtual void* LockPixelBits() = 0;
@@ -835,6 +847,25 @@ public:
     * @param [in] bIntersect The ClipOp flag: true means the kIntersect operation, false means the kDifference operation
     */
     virtual void SetRoundClip(const UiRect& rcItem, float rx, float ry, bool bIntersect = true) = 0;
+
+    /** Save the current clip state and intersect the clip with a rectangle.
+    *  The returned state must be passed to RestoreClip(). Compatibility wrapper
+    *  around the original SaveClip()+SetClip() pair.
+    */
+    int32_t ClipRect(const UiRect& rc, bool bIntersect = true) {
+        int32_t nState = 0;
+        SaveClip(nState);
+        SetClip(rc, bIntersect);
+        return nState;
+    }
+
+    /** Save the current clip state and intersect the clip with a rounded rectangle. */
+    int32_t ClipRoundRect(const UiRect& rcItem, float rx, float ry, bool bIntersect = true) {
+        int32_t nState = 0;
+        SaveClip(nState);
+        SetRoundClip(rcItem, rx, ry, bIntersect);
+        return nState;
+    }
 
     /** Clear the rectangular clip region and restore the device context to the most recently saved state
     */

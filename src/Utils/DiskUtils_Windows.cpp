@@ -3,8 +3,12 @@
 #ifdef DUI_BUILD_FOR_WIN
 
 #include "dui/Utils/StringConvert.h"
+#include "dui/Utils/DllManager_Windows.h"
 #include <shellapi.h>
 #include <memory>
+
+namespace ui
+{
 
 bool DiskUtils::GetLogicalDriveList(std::vector<std::string>& driveList)
 {
@@ -15,7 +19,8 @@ bool DiskUtils::GetLogicalDriveList(std::vector<std::string>& driveList)
         return false;
     }
     const std::wstring::value_type* driveStr = tempBuf;
-    std::unique_ptr<std::wstring::value_type> spBuf;
+    //数组必须由 unique_ptr<T[]> 托管，否则析构时调用 delete 而不是 delete[]，属于未定义行为
+    std::unique_ptr<std::wstring::value_type[]> spBuf;
     if (dwSize > maxBufLen) {
         std::wstring::value_type* szBuf = new std::wstring::value_type[dwSize + 2];
         spBuf.reset(szBuf);
@@ -49,7 +54,8 @@ bool DiskUtils::GetLogicalDriveList(std::vector<std::string>& driveList)
 
 bool DiskUtils::GetLogicalDriveInfo(const std::string& driveString, DiskInfo& diskInfo)
 {
-    HMODULE hShell32Dll = ::LoadLibraryW(L"Shell32.dll");
+    HMODULE hShell32Dll = DllManager::Instance().LoadDll("Shell32.dll");
+    ASSERT(hShell32Dll != nullptr);
     if (hShell32Dll == nullptr) {
         return false;
     }
@@ -58,8 +64,8 @@ bool DiskUtils::GetLogicalDriveInfo(const std::string& driveString, DiskInfo& di
                                            UINT cbFileInfo, UINT uFlags);
 
     PFNSHGetFileInfo pfnSHGetFileInfo = (PFNSHGetFileInfo)::GetProcAddress(hShell32Dll, "SHGetFileInfoW");
+    ASSERT(pfnSHGetFileInfo != nullptr);
     if (pfnSHGetFileInfo == nullptr) {
-        ::FreeLibrary(hShell32Dll);
         return false;
     }
     std::wstring driveStringW = ui::StringConvert::TToWString(driveString);
@@ -68,7 +74,6 @@ bool DiskUtils::GetLogicalDriveInfo(const std::string& driveString, DiskInfo& di
     SHFILEINFOW shellInfo = {0, };
     DWORD_PTR result = pfnSHGetFileInfo(driveStringW.c_str(),  0, &shellInfo, sizeof(shellInfo), SHGFI_USEFILEATTRIBUTES | SHGFI_DISPLAYNAME| SHGFI_TYPENAME);
     if (result == 0) {
-        ::FreeLibrary(hShell32Dll);
         return false;
     }
     currentDiskInfo.m_volumeName = ui::StringConvert::WStringToT(shellInfo.szDisplayName);
@@ -111,19 +116,23 @@ bool DiskUtils::GetLogicalDriveInfo(const std::string& driveString, DiskInfo& di
         currentDiskInfo.m_hasFileSystem = false;
     }
     diskInfo = currentDiskInfo;
-    ::FreeLibrary(hShell32Dll);
     return true;
 }
 
 std::string DiskUtils::GetDriveFromDirectoryPath(const std::string& path) 
 {
-    if ( (path.size() < 2)) {
+    if (path.size() < 2) {
         return std::string();
     }
-    if ( (path[1] != ':')) {
+    if (path[1] != ':') {
         return std::string();
-    }    
-    return path.substr(0, 3);
+    }
+    //标准格式："C:\\"或者"C:/"时取前三个字符；"C:"或者相对盘符路径"C:abc"时补上路径分隔符，
+    //避免返回"C:a"这类无效盘符
+    if ((path.size() >= 3) && ((path[2] == '\\') || (path[2] == '/'))) {
+        return path.substr(0, 3);
+    }
+    return path.substr(0, 2) + "\\";
 }
 
 std::string DiskUtils::GetMaxFreeSpaceLocalDisk()
@@ -136,7 +145,7 @@ std::string DiskUtils::GetMaxFreeSpaceLocalDisk()
         std::wstring driveW = ui::StringConvert::TToWString(driveList[i]);
         UINT uType = ::GetDriveTypeW(driveW.c_str());
         if (uType != DRIVE_FIXED) {
-            // Only local disks are needed
+            //只需要本地磁盘
             continue;
         }
 
@@ -165,5 +174,7 @@ uint64_t DiskUtils::GetFreeDiskSpace(const std::string& fullDirectory)
     }
     return freeSize;
 }
+
+}//namespace ui
 
 #endif //DUI_BUILD_FOR_WIN

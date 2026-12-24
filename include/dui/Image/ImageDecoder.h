@@ -4,189 +4,208 @@
 #include "dui/Core/UiTypes.h"
 #include "dui/Core/Callback.h"
 #include "dui/Utils/FilePath.h"
+#include "dui/Image/ImageLoadLimit.h"
 
 namespace ui
 {
-/** Bitmap interface
+/** 位图接口
 */
 class IBitmap;
 
-/** Interface that supports multi-threaded decoding (used at the low-level decoding layer, supports delayed decoding, can decode in multiple threads, avoiding image decoding on the UI thread which causes stuttering)
+/** 支持多线程解码的接口（底层解码使用，支持延迟解码，可以在多线程中解码，避免在UI线程解码图片导致卡顿）
 */
 class DUI_API IImageDelayDecode
 {
 public:
     virtual ~IImageDelayDecode() = default;
 
-    /** Whether delayed decoding of the data is enabled
-    * @return Returns true if decoding is needed, false if decoding is not needed
+    /** 是否支持延迟解码数据
+    * @return 返回true表示需要解码，返回false表示不需要解码
     */
     virtual bool IsDelayDecodeEnabled() const = 0;
 
-    /** Whether the delayed decoding of the image data is finished
-    * @return The delayed decoding operation of the image data has been completed
+    /** 延迟解码图片数据是否完成
+    * @return 延迟解码图片数据操作已经完成
     */
     virtual bool IsDelayDecodeFinished() const = 0;
 
-    /** Get the image frame index currently finished by delayed decoding (numbered from 0)
+    /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
     */
     virtual uint32_t GetDecodedFrameIndex() const = 0;
 
-    /** Decode the image data with delay (can be called from multiple threads)
-    * @param [in] nMinFrameIndex The minimum frame index to decode up to (frame index, numbered from 0)
-    * @param [in] IsAborted The decode termination test function; returns true to abort, otherwise indicates normal operation
-    * @param [out] bDecodeError Returns true if an image decoding error is encountered
-    * @return Returns true on success, false if decoding fails or is externally aborted
+    /** 设置异步解码的状态
+    *   由UI线程在提交解码任务之前调用（置为true），解码任务结束时由工作线程清除（置为false），
+    *   用于隔离工作线程与UI线程对解码中间数据的并发访问
+    * @param [in] bDecoding true表示异步解码即将开始，false表示异步解码已经结束
+    */
+    virtual void SetAsyncDecoding(bool /*bDecoding*/) {}
+
+    /** 延迟解码图片数据（可以在多线程中调用）
+    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
+    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
+    * @param [out] bDecodeError 返回true表示遇到图片解码错误
+    * @return 返回true表示成功，返回false表示解码失败或者外部终止
     */
     virtual bool DelayDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) = 0;
 
-    /** Merge the results of the delayed decoding of the image data
+    /** 合并延迟解码图片数据的结果
     */
     virtual bool MergeDelayDecodeData() = 0;
 };
 
-/** Interface that supports multi-threaded decoding (used at the application layer, supports delayed decoding, can decode in multiple threads, avoiding image decoding on the UI thread which causes stuttering)
+/** 支持多线程解码的接口（应用层使用，支持延迟解码，可以在多线程中解码，避免在UI线程解码图片导致卡顿）
 */
 class DUI_API IImageAsyncDecode
 {
 public:
     virtual ~IImageAsyncDecode() = default;
 
-    /** Whether asynchronous decoding of the image data is needed
-    * @return Returns true if decoding is needed, false if decoding is not needed
+    /** 是否需要异步解码图片数据
+    * @return 返回true表示需要解码，返回false表示不需要解码
     */
     virtual bool IsAsyncDecodeEnabled() const = 0;
 
-    /** Whether the asynchronous decoding of the image data is finished
-    * @return The asynchronous decoding operation of the image data has been completed
+    /** 异步解码图片数据是否完成
+    * @return 异步解码图片数据操作已经完成
     */
     virtual bool IsAsyncDecodeFinished() const = 0;
 
-    /** Get the image frame index currently finished by asynchronous decoding (numbered from 0)
+    /** 获取当前异步解码完成的图片帧索引号（从0开始编号）
+    * @return 返回已经解码完成的最后一帧的索引号；如果还没有解码完成任何帧，返回(uint32_t)-1
     */
     virtual uint32_t GetDecodedFrameIndex() const = 0;
 
-    /** Set the task ID of the asynchronous decoding
-    * @param [in] nTaskId The task ID in the worker thread
+    /** 设置异步解码的状态（由UI线程在提交解码任务之前调用）
+    * @param [in] bDecoding true表示异步解码即将开始，false表示异步解码已经结束
+    */
+    virtual void SetAsyncDecoding(bool /*bDecoding*/) {}
+
+    /** 设置异步解码的任务ID
+    * @param [in] nTaskId 在子线程中的任务ID
     */
     virtual void SetAsyncDecodeTaskId(size_t nTaskId) = 0;
 
-    /** Get the task ID of the asynchronous decoding
+    /** 获取异步解码的任务ID
     */
     virtual size_t GetAsyncDecodeTaskId() const = 0;
 
-    /** Decode the image data asynchronously (can be called from multiple threads)
-    * @param [in] nMinFrameIndex The minimum frame index to decode up to (frame index, numbered from 0)
-    * @param [in] IsAborted The decode termination test function; returns true to abort, otherwise indicates normal operation
-    * @param [out] bDecodeError Returns true if an image decoding error is encountered
-    * @return Returns true on success, false if decoding fails or is externally aborted
+    /** 异步解码图片数据（可以在多线程中调用）
+    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
+    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
+    * @param [out] bDecodeError 返回true表示遇到图片解码错误
+    * @return 返回true表示成功，返回false表示解码失败或者外部终止
     */
     virtual bool AsyncDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) = 0;
 
-    /** Merge the results of the asynchronous decoding of the image data
+    /** 合并异步解码图片数据的结果
     */
     virtual bool MergeAsyncDecodeData() = 0;
 };
 
-/** SVG vector image interface
+/** SVG格式替换颜色实现的回调函数
+*/
+typedef std::function<UiColor(const std::string& strColor)> SvgReplaceColorCallbackFunction;
+
+/** SVG矢量图片接口
 */
 class DUI_API ISvgImage
 {
 public:
     virtual ~ISvgImage() = default;
 
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual uint32_t GetWidth() const = 0;
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual uint32_t GetHeight() const = 0;
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const = 0;
 
-    /** Get a bitmap of the specified size, vector-scaled
-    * @param [in] szImageSize Represents the width (cx) and height (cy) of the image to get
+    /** 获取指定大小的位图，矢量缩放
+    * @param [in] szImageSize 代表获取图片的宽度(cx)和高度(cy)
+    * @param [in] svgReplaceColorCallback SVG格式替换颜色实现的回调函数
     */
-    virtual std::shared_ptr<IBitmap> GetBitmap(const UiSize& szImageSize) = 0;
+    virtual std::shared_ptr<IBitmap> GetBitmap(const UiSize& szImageSize, SvgReplaceColorCallbackFunction svgReplaceColorCallback) = 0;
 };
 
-/** Single-frame bitmap image interface
+/** 单帧位图图片接口
 */
 class DUI_API IBitmapImage : public IImageDelayDecode
 {
 public:
     virtual ~IBitmapImage() = default;
 
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual uint32_t GetWidth() const = 0;
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual uint32_t GetHeight() const = 0;
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const = 0;
 
-    /** Get the bitmap
-    * @param [out] bDecodeError The return value indicates whether an image decoding error was encountered
-    * @return Returns the interface pointer of the bitmap; if it returns nullptr and bDecodeError is false, the image decoding has not been completed yet (in the case of multi-threaded decoding)
-    *                          if it returns nullptr and bDecodeError is true, an error occurred in image decoding
+    /** 获取位图
+    * @param [out] bDecodeError 返回值代表是否遇到图片解码错误
+    * @return 返回位图的接口指针，如果返回nullptr并且bDecodeError为false表示图片尚未完成解码（多线程解码的情况下）
+    *                          如果返回nullptr并且bDecodeError为true代表图片解码出现错误
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(bool* bDecodeError) = 0;
 };
 
-/** Default playback time interval of animation images (milliseconds)
+/** 动画图片默认的播放时间间隔（毫秒）
 */
 #define IMAGE_ANIMATION_DELAY_MS        (100)
 
-/** Minimum playback time interval of animation images (milliseconds)
+/** 动画图片默认的播放时间间隔最小值（毫秒）
 */
-#define IMAGE_ANIMATION_DELAY_MS_MIN    (20)
+#define IMAGE_ANIMATION_DELAY_MS_MIN    (20) 
 
-/** Animation image interface
+/** 动画图片接口
 */
 class DUI_API IAnimationImage: public IImageDelayDecode
 {
 public:
     virtual ~IAnimationImage() = default;
 
-    /** One frame of image data of a multi-frame image
+    /** 多帧图片的一帧图片数据
     */
     class DUI_API AnimationFrame
     {
     public:
-        bool m_bDataPending = false;        //Whether the data is in the pending-decode state: true means pending, waiting for decoding to complete before use
-        bool m_bDataError = false;          //Whether a decoding error occurred in the data
-        int32_t m_nFrameIndex = -1;         //The index number of the image frame
-        int32_t m_nOffsetX = 0;             //The X-axis offset value of this frame in the drawing area, in pixels
-        int32_t m_nOffsetY = 0;             //The Y-axis offset value of this frame in the drawing area, in pixels
-        std::shared_ptr<IBitmap> m_pBitmap; //The bitmap data of this frame, used for drawing
+        bool m_bDataPending = false;        //数据是否处于待解码状态：true表示待解码，需要等待解码完成后再使用
+        bool m_bDataError = false;          //数据是否出现解码错误
+        int32_t m_nFrameIndex = -1;         //图片帧的索引号        
+        int32_t m_nOffsetX = 0;             //该帧图片在绘制区域的X轴偏移值，单位为像素
+        int32_t m_nOffsetY = 0;             //该帧图片在绘制区域的Y轴偏移值，单位为像素
+        std::shared_ptr<IBitmap> m_pBitmap; //该帧图片的位图数据，用于绘制
 
-        /** Set the playback duration of the frame, in milliseconds
+        /** 设置帧播放持续时间，毫秒
         */
         void SetDelayMs(int32_t nDelayMs)
         {
             if (nDelayMs <= 0) {
-                //When not set, set to the default value
+                //未设置时，设置为默认值
                 nDelayMs = IMAGE_ANIMATION_DELAY_MS;
             }
             else if (nDelayMs < IMAGE_ANIMATION_DELAY_MS_MIN) {
-                //When below the minimum value, set to the minimum value
+                //低于最小值时，设置为最小值
                 nDelayMs = IMAGE_ANIMATION_DELAY_MS_MIN;
             }
             m_nDelayMs = nDelayMs;
         }
 
-        /** Get the playback duration of the frame, in milliseconds
+        /** 获取帧播放持续时间，毫秒
         */
         int32_t GetDelayMs() const
         {
@@ -194,67 +213,67 @@ public:
         }
 
     private:
-        int32_t m_nDelayMs = IMAGE_ANIMATION_DELAY_MS;  //The playback duration of the image frame, in milliseconds
+        int32_t m_nDelayMs = IMAGE_ANIMATION_DELAY_MS;  //图片帧的播放持续时间，单位为毫秒
     };
 public:
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual uint32_t GetWidth() const = 0;
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual uint32_t GetHeight() const = 0;
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const = 0;
 
-    /** Get the frame count of the image
+    /** 获取图片的帧数
     */
     virtual int32_t GetFrameCount() const = 0;
 
-    /** Get the number of loop plays
-    * @return Returns the number of loop plays, -1 means play forever
+    /** 获取循环播放的次数
+    * @return 返回循环播放的次数，-1表示一直播放
     */
     virtual int32_t GetLoopCount() const = 0;
 
-    /** Query whether the image data of a certain frame is ready (in multi-threaded decoding, the frame data is decoded in a background thread)
-    * @param [in] nFrameIndex The index number of the image frame, a subscript value numbered from 0; value range: [0, GetFrameCount())
+    /** 查询是某帧的图片数据是否有准备完成（多线程解码时，帧数据在后台线程解码）
+    * @param [in] nFrameIndex 图片帧的索引号，从0开始编号的下标值，取值范围:[0, GetFrameCount())
     */
     virtual bool IsFrameDataReady(uint32_t nFrameIndex) = 0;
 
-    /** Get the playback duration of an image frame, in milliseconds
-    * @param [in] nFrameIndex The index number of the image frame, a subscript value numbered from 0; value range: [0, GetFrameCount())
+    /** 获取一个图片帧的播放持续时间，单位为毫秒
+    * @param [in] nFrameIndex 图片帧的索引号，从0开始编号的下标值，取值范围:[0, GetFrameCount())
     */
     virtual int32_t GetFrameDelayMs(uint32_t nFrameIndex) = 0;
 
-    /** Read one frame of data
-    * @param [in] nFrameIndex The index number of the image frame, a subscript value numbered from 0; value range: [0, GetFrameCount())
-    * @param [in] szDestRectSize The size of the destination area, used for scaling vector images
-    * @param [out] pAnimationFrame Returns the bitmap data of the image of this frame
-    * @return Returns true on success, false on failure
+    /** 读取一帧数据
+    * @param [in] nFrameIndex 图片帧的索引号，从0开始编号的下标值，取值范围:[0, GetFrameCount())    
+    * @param [in] szDestRectSize 目标区域的大小，用于矢量图的缩放
+    * @param [out] pAnimationFrame 返回该帧的图片位图数据
+    * @return 成功返回true，失败则返回false
     */
     virtual bool ReadFrameData(int32_t nFrameIndex, const UiSize& szDestRectSize, AnimationFrame* pAnimationFrame) = 0;
 };
 
-/** Smart pointer of AnimationFrame
+/** AnimationFrame 的智能指针
 */
 typedef std::shared_ptr<IAnimationImage::AnimationFrame> AnimationFramePtr;
 
-/** Image type
+/** 图片类型
 */
 enum class DUI_API ImageType
 {
-    kImageBitmap,       //Bitmap type, single frame; when the image is scaled, it is lossy scaling and the display effect becomes worse
-    kImageSvg,          //SVG vector image, single frame; when the image is scaled, it is vector scaling and the display effect is better
-    kImageAnimation     //Animation image, multiple frames
+    kImageBitmap,       //位图类型，单帧，图片尺寸缩放时是有损缩放，显示效果会变差
+    kImageSvg,          //SVG矢量图，单帧，图片尺寸缩放时是矢量缩放，显示效果较好
+    kImageAnimation     //动画图片，多帧
 };
 
-/** The width and height scaling ratio of the original image when loaded: the value for no scaling
+/** 原图加载的宽度和高度缩放比例：无缩放的值
 */
-#define IMAGE_SIZE_SCALE_NONE (1.0f)
+#define IMAGE_SIZE_SCALE_NONE (1.0f) 
 
-/** Image interface
+/** 图片接口
 */
 class DUI_API IImage: public IImageAsyncDecode
 {
@@ -262,105 +281,117 @@ public:
     virtual ~IImage() = default;
 
 public:
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual int32_t GetWidth() const = 0;
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual int32_t GetHeight() const = 0;
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const = 0;
 
-    /** Get the type of the image
+    /** 获取图片的类型
     */
     virtual ImageType GetImageType() const = 0;
 
-    /** Get the image data
-    * @return Returns the image data only when ImageType==ImageType::kImageBitmap
+    /** 获取图片数据
+    * @return 仅当ImageType==ImageType::kImageBitmap时返回图片数据
     */
     virtual std::shared_ptr<IBitmapImage> GetImageBitmap() const { return nullptr; }
 
-    /** Get the image data
-    * @return Returns the image data only when ImageType==ImageType::kImageSvg
+    /** 获取图片数据
+    * @return 仅当ImageType==ImageType::kImageSvg时返回图片数据
     */
     virtual std::shared_ptr<ISvgImage> GetImageSvg() const { return nullptr; }
 
-    /** Get the image data
-    * @return Returns the image data only when ImageType==ImageType::kImageAnimation
+    /** 获取图片数据
+    * @return 仅当ImageType==ImageType::kImageAnimation时返回图片数据
     */
     virtual std::shared_ptr<IAnimationImage> GetImageAnimation() const { return nullptr; }
 };
 
-/** Input parameters for image decoding
+/** 图片解码的输入参数
 */
 struct ImageDecodeParam
 {
 public:
-    //File path
+    //文件路径
     FilePath m_imageFilePath;
 
-    //File header data (1KB of data, used to select the image decoder)
+    //文件头数据(1KB数据，用于选择图片解码器)
     std::vector<uint8_t> m_fileHeaderData;
 
-    //File data (if empty, the file data has not been loaded, and the file data needs to be read according to the file path)
+    //文件数据（如果为空表示未加载文件数据，需要根据文件路径去读取文件数据）
     std::shared_ptr<std::vector<uint8_t>> m_pFileData;
 
-    //Size of the destination area, used to optimize loading performance
+    //目标区域大小，用于优化加载性能
     UiSize m_rcMaxDestRectSize;
 
-    //The scaling ratio requested for loading
+    //请求加载的缩放比例
     float m_fImageSizeScale = 1.0f;
 
-    //Whether asynchronous thread decoding of the image data is supported
+    //是否支持异步线程解码图片数据
     bool m_bAsyncDecode = false;
 
-    //The code assertion setting when image loading fails (enabled in debug builds, used to diagnose errors during image loading, especially failures caused by incorrect image data)
+    //图片加载失败时，代码断言的设置（debug编译时启用，用于排查图片加载过程中的错误，尤其时图片数据错误导致加载失败的问题）
     bool m_bAssertEnabled = true;
 
+    //图片加载限制（防止图片解压炸弹：压缩文件很小、解码后像素内存极大）
+    ImageLoadLimits m_loadLimits;
+
+    //是否因为超过图片加载限制而被拒绝（解码器设置；调用方据此跳过图片加载失败的断言）
+    mutable bool m_bLoadLimitExceeded = false;
+
 public:
-    //For multi-frame images, whether to load all frames (true to load all frames; false to load only the first frame, loaded as a single-frame image)
+    //如果是多帧图片，是否加载所有帧（true表示加载所有帧；false表示只加载第1帧, 按单帧图片加载）
     bool m_bLoadAllFrames = true;
 
-    //For the ICO format, whether to load multiple frames for display as an animation (by default, the ICO format is displayed as a single frame)
+    //ICO格式，是否按照动画来加载多帧显示（默认情况下，ICO格式是按单帧显示的）
     bool m_bIconAsAnimation = false;
 
-    //For the ICO format, the icon size value to load
+    //ICO格式，加载图标的大小值
     uint32_t m_nIconSize = 0;
 
-    //For the ICO format, the playback time interval of each frame, in milliseconds (only valid when m_bIconAsAnimation && m_bLoadAllFrames are true)
+    //ICO格式，每帧播放时间间隔，毫秒（仅当m_bIconAsAnimation && m_bLoadAllFrames为true时有效）
     uint32_t m_nIconFrameDelayMs = 1000;
 
-    //For the PAG format, the frame rate of decoding the animation
+    //PAG格式，解码动画的帧率
     float m_fPagMaxFrameRate = 30.0f;
+
+    //SVG格式的颜色替换参数(支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，现在只要一个svg就够了)
+    std::string m_svgReplaceColors;
+
+    //用于替换SVG格式颜色值参数的回调函数
+    SvgReplaceColorCallbackFunction m_svgReplaceColorCallback;
 };
 
-/** Image decoder interface
+/** 图片解码器接口
 */
 class DUI_API IImageDecoder
 {
 public:
     virtual ~IImageDecoder() = default;
-
-    /** Get the format name supported by this decoder
+        
+    /** 获取该解码器支持的格式名称
     */
     virtual std::string GetFormatName() const = 0;
 
-    /** Check whether this decoder supports the given file name
-    * @param [in] imageFilePath Physical file name (e.g.: "File.jpg", can include a path), or virtual file name (e.g.: "icon:1")
+    /** 检查该解码器是否支持给定的文件名
+    * @param [in] imageFilePath 实体文件名(比如："File.jpg"，可以带路径), 或者虚拟文件名（比如： "icon:1"）
     */
     virtual bool CanDecode(const std::string& imageFilePath) const = 0;
-
-    /** Check whether this decoder supports the given data stream
-    * @param [in] data The start address of the data
-    * @param [in] dataLen The length of the data
+         
+    /** 检查该解码器是否支持给定的数据流
+    * @param [in] data 数据的起始地址
+    * @param [in] dataLen 数据的长度
     */
     virtual bool CanDecode(const uint8_t* data, size_t dataLen) const = 0;
 
-    /** Load and decode the image data, return the decoded image data
-    @param [in] decodeParam The parameters related to image decoding
+    /** 加载解码图片数据，返回解码后的图像数据
+    @param [in] decodeParam 图片解码的相关参数
     */
     virtual std::unique_ptr<IImage> LoadImageData(const ImageDecodeParam& decodeParam) = 0;
 };

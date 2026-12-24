@@ -52,22 +52,30 @@ FilePath FilePathUtil::NormalizeFilePath(const FilePath& filePath)
 std::string FilePathUtil::NormalizeFilePath(const std::string& filePath)
 {
 #ifdef DUI_BUILD_FOR_WIN
-    //Windows platform
+    //Windows平台
     std::wstring nativePath;
     try {
+#ifdef DUI_UNICODE
+        std::filesystem::path file_path(filePath);
+#else
 #ifdef DUI_BUILD_FOR_WIN
         std::filesystem::path file_path(StringConvert::UTF8ToWString(filePath));
 #else
         std::filesystem::path file_path(filePath);
 #endif
+#endif
         nativePath = file_path.lexically_normal().native();
     }
     catch (...) {
     }
+#ifdef DUI_UNICODE
+    return nativePath;
+#else
     return StringConvert::WStringToUTF8(nativePath);
+#endif
 
 #else
-    //Linux platform
+    //Linux平台
     std::string nativePath;
     try {
         std::filesystem::path file_path(filePath);
@@ -178,18 +186,18 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
     mib[0] = CTL_KERN;
     mib[1] = KERN_PROC;
     mib[2] = KERN_PROC_PATHNAME;
-    mib[3] = -1;  // -1 indicates the current process
+    mib[3] = -1;  // -1表示当前进程
 
-    // First, get the buffer size required for the path
+    // 首先获取路径所需的缓冲区大小
     size_t len = 0;
     if ((sysctl(mib, 4, nullptr, &len, nullptr, 0) == -1) || (len == 0)) {
-        // On error, use the current working directory
+        // 出错时使用当前工作目录
         std::string dirPath = std::filesystem::current_path().native();
         FilePath filePath(dirPath);
         filePath.NormalizeDirectoryPath();
         return filePath;
     }
-    // Allocate the buffer and get the actual path
+    // 分配缓冲区并获取实际路径
     char* path = new char[len];
     if (sysctl(mib, 4, path, &len, nullptr, 0) == -1) {
         delete[] path;
@@ -199,7 +207,7 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
         return filePath;
     }
 
-    // Process the obtained path
+    // 处理获取到的路径
     std::filesystem::path exeFullPath(path);
     delete[] path;
 

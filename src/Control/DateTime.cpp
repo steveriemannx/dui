@@ -598,7 +598,7 @@ UiSize DateTime::EstimateText(UiSize szAvailable)
 int32_t DateTime::GetSpinBoxWidth(const std::string& spinClass) const
 {
     //spin_class format: "spin container class, up button class, down button class"; the width of the first segment (the container) is used
-    std::list<std::string> classNames = StringUtil::Split(spinClass, ",");
+    std::vector<std::string> classNames = StringUtil::Split(spinClass, ",");
     if (classNames.empty()) {
         return 0;
     }

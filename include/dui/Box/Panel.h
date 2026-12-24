@@ -5,95 +5,78 @@
 #include "dui/Box/HBox.h"
 #include "dui/Box/VBox.h"
 #include "dui/Animation/AnimationPlayer.h"
-#include "dui/Core/ControlFinder.h"
 #include "dui/Core/ControlPtrT.h"
 #include "dui/Core/GlobalManager.h"
-#include "dui/Core/Window.h"
-#include "dui/Render/AutoClip.h"
-#include "dui/Render/IRender.h"
-#include "dui/Utils/AttributeUtil.h"
-#include "dui/Utils/StringUtil.h"
 
 namespace ui
 {
 
-/** Accordion group interface: it lets the three template instances Panel / PanelHBox / PanelVBox be
-*   recognized and operated uniformly.
+/** 手风琴分组接口：使 Panel / PanelHBox / PanelVBox 三种模板实例可被统一识别与操作。
 *
-*   No window-level registry is needed: when a panel expands, it looks for the panels of the same group
-*   in the control tree of its window and collapses them, so the grouping scope is a single Window, the
-*   same as the group scope of Option.
+*   不需要窗口级注册表——面板展开时在所属窗口的控件树中查找同组面板并折叠即可，
+*   分组作用域为单个 Window，与 Option 的 group 作用域一致。
 */
 class IPanelGroup
 {
 public:
     virtual ~IPanelGroup() = default;
 
-    /** Gets the accordion group name (an empty string means that the panel does not belong to any group)
+    /** 获取手风琴分组名（空字符串表示不属于任何分组）
     */
     virtual std::string GetPanelGroupName() const = 0;
 
-    /** Whether the panel is currently collapsed
+    /** 当前是否处于折叠状态
     */
     virtual bool IsPanelCollapsed() const = 0;
 
-    /** Sets the collapsed state (called by the other panels of the same group for the accordion linkage)
+    /** 设置折叠状态（供同组其他面板联动调用）
     */
     virtual void SetPanelCollapsed(bool bCollapsed, bool bFireEvent) = 0;
 };
 
-/** Panel control: a container with a title bar that can be collapsed/expanded
+/** 面板控件：带标题栏的容器，支持折叠/展开
 *
-*   Difference from GroupBox: GroupBox outlines a group with lines, while Panel owns a separate title bar
-*   area whose background color/text color/font/height can be configured, and it collapses/expands the
-*   content area when the title bar or the arrow is clicked.
+*   与 GroupBox 的区别：GroupBox 用线条勾勒分组；Panel 拥有独立的标题栏区域，
+*   可设置标题栏背景色/文字颜色/字体/高度，且支持点击标题栏或箭头折叠、展开内容区。
 *
-*   XML attributes (in addition to the common Box/Control attributes):
-*     title             Title text
-*     title_id          Multilingual resource ID of the title text (a KEY in the language file); once it is
-*                       set, the title refreshes automatically when the language changes, the same way as
-*                       Label's text_id. When both title and title_id are set, the attribute set last wins
-*     title_height      Title bar height (pixels, default 28, DPI aware)
-*     title_bk_color    Title bar background color (semantic color name; no background is painted when unset)
-*     title_text_color  Title text color (semantic color name, default text_default)
-*     title_text_align  Horizontal alignment of the title text: "left" (default) / "hcenter" / "right"
-*     title_font        Title font ID (a Font id from global.xml, default system_bold_14)
-*     collapsible       Whether the panel can be collapsed (true/false, default false)
-*     collapsed         Whether the panel starts collapsed (true/false, default false; the initial state is not animated)
-*     collapse_trigger  Hot zone that toggles the collapsed state: "title" (the whole title bar, default) or
-*                       "arrow" (the arrow area only)
-*     collapse_anim     Collapse/expand animation duration (milliseconds, default 0 meaning no animation;
-*                       150~300 is recommended)
-*     arrow_align       Arrow position: "right" (right side of the title bar, default) or "left" (left side
-*                       of the title bar)
-*     group             Accordion group name: only one panel of a group may be expanded at a time, expanding a
-*                       panel collapses the others (the scope is the current window; collapsing all panels is
-*                       allowed; for the initial state mark only one expanded panel in the XML)
-*     title_slot        Title bar slot: the name of a child control; that control (float="true" recommended) is
-*                       positioned automatically on the right side of the title bar (left of the arrow), so it
-*                       can host any control such as a button or a check box
+*   XML 属性（除 Box/Control 通用属性外）：
+*     title             标题文字
+*     title_id          标题文字的多语言资源 ID（语言文件中的 KEY）；设置后标题自动随语言切换刷新，
+*                       与 Label 的 text_id 用法一致。与 title 同时设置时，后设置的属性生效
+*     title_height      标题栏高度（像素，默认 28，DPI 自适应）
+*     title_bk_color    标题栏背景色（语义色名，不设置则不绘制背景）
+*     title_text_color  标题文字颜色（语义色名，默认 text_default）
+*     title_text_align  标题文字水平对齐："left"（默认）/ "hcenter" / "right"
+*     title_font        标题字体 ID（global.xml 中的 Font id，默认 system_bold_14）
+*     collapsible       是否可折叠（true/false，默认 false）
+*     collapsed         初始是否处于折叠状态（true/false，默认 false；初始设置不播放动画）
+*     collapse_trigger  折叠触发热区："title"（整个标题栏，默认）或 "arrow"（仅箭头区域）
+*     collapse_anim     折叠/展开动画时长（毫秒，默认 0 表示无动画，建议 150~300）
+*     collapse_physics  折叠/展开是否使用物理动画（弹簧）：true/false，默认 false；
+*                       开启后按弹簧模型过渡，观感更自然（物理动画总开关关闭时自动回退为缓动函数）
+*     arrow_align       箭头位置："right"（标题栏右侧，默认）或 "left"（标题栏左侧）
+*     group             手风琴分组名：同组面板同时只允许一个展开，展开某面板时其余自动折叠
+*                       （作用域为当前窗口；允许全部折叠；初始状态请在 XML 中只标记一个展开）
+*     title_slot        标题栏槽位：一个子控件的 name，该控件（建议 float="true"）会被自动
+*                       定位到标题栏右侧（箭头左侧），用于放置按钮/复选框等任意控件
 *     arrow_expanded_normal_image / arrow_expanded_hovered_image /
 *     arrow_expanded_pushed_image / arrow_expanded_disabled_image
-*                       Images of the expanded (▼) arrow in each control state
+*                       展开状态（▼）箭头在各控件状态下的图片（默认已配置SVG箭头，可覆盖）
 *     arrow_collapsed_normal_image / arrow_collapsed_hovered_image /
 *     arrow_collapsed_pushed_image / arrow_collapsed_disabled_image
-*                       Images of the collapsed (▶) arrow in each control state
-*                       (a default glyph arrow is used when no image is configured; a missing state image
-*                       falls back to the normal image)
+*                       折叠状态（▶）箭头在各控件状态下的图片（默认已配置SVG箭头，可覆盖）
+*                       （默认图片未加载成功时回退为内置字形箭头；某状态缺图时自动回退 normal 图）
 *
-*   Layout notes:
-*     1. The title bar space is reserved automatically at the top of the content area; the padding attribute
-*        keeps its standard meaning: it sets the padding of the content area below the title bar and works
-*        as usual.
-*     2. Collapsing does not change the height mode of the control (fixed/auto/stretch are all safe) and does
-*        not change the visible state of child controls: the content area is masked in measurement, painting
-*        and hit testing instead, so expanding again has no side effects.
+*   布局说明：
+*     1. 标题栏空间由控件自动在内容区顶部预留；padding 属性保持标准语义，
+*        设置的是"内容区相对标题栏下方区域"的内边距，可正常使用。
+*     2. 折叠时不修改自身高度模式（fixed/auto/stretch 均安全）、不修改子控件 visible
+*        状态，而是通过测量、绘制、命中测试三处屏蔽内容区，展开后无任何副作用。
 *
-*   Events: kEventCollapse / kEventExpand fire when collapsing/expanding finishes (immediately when there is
-*   no animation, at the end of the animation otherwise); they can be listened to with AttachCollapse /
-*   AttachExpand. kEventPanelCollapsing / kEventPanelExpanding fire before collapsing/expanding; a listener may
-*   return false to cancel the operation (the initial XML collapsed attribute and the accordion internal
-*   linkage do not fire these cancellable events).
+*   事件：折叠/展开完成时分别触发 kEventCollapse / kEventExpand（无动画时立即触发，
+*   有动画时在动画结束时触发），可用 AttachCollapse / AttachExpand 监听。
+*   折叠/展开前分别触发 kEventPanelCollapsing / kEventPanelExpanding，监听回调返回
+*   false 可取消本次操作（XML 初始 collapsed 属性与手风琴内部联动不触发取消事件）。
 */
 template<typename InheritType = Box>
 class PanelTemplate : public InheritType, public IPanelGroup
@@ -103,7 +86,7 @@ public:
     explicit PanelTemplate(Window* pWindow);
     virtual ~PanelTemplate() override;
 
-    /// Overrides of the base class interface for custom behavior; see the base class declarations for the details
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual UiEstSize EstimateSize(UiSize szAvailable) override;
@@ -114,331 +97,341 @@ public:
     virtual Control* FindControl(FINDCONTROLPROC Proc, void* pProcData, uint32_t uFlags,
                                  const UiPoint& ptMouse, const UiPoint& scrollPos) override;
 
-    /** The DPI changed: updates the control size and the layout
-    * @param [in] nOldDpiScale The old DPI scale percentage
-    * @param [in] nNewDpiScale The new DPI scale percentage, consistent with the value of Dpi().GetScale()
+    /** DPI发生变化，更新控件大小和布局
+    * @param [in] nOldDpiScale 旧的DPI缩放百分比
+    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** The language changed: the title text is fetched again through its title text ID and refreshed
+    /** 语言发生变化时，按标题文字ID重新获取多语言文本并刷新
     */
     virtual void OnLanguageChanged() override;
 
 public:
-    /** Sets the title text
+    /** 设置标题文字
     */
     void SetTitle(const std::string& strTitle);
 
-    /** Gets the title text
+    /** 获取标题文字
     */
     std::string GetTitle() const;
 
-    /** Sets the title text ID (multilingual, used the same way as Label::SetTextId)
-    * @param [in] strTitleId Title text ID configured in the language file; it is resolved and displayed
-    *                        immediately in the current language and refreshes automatically when the
-    *                        language changes
+    /** 设置标题文字 ID（支持多语言，与 Label::SetTextId 用法一致）
+    * @param [in] strTitleId 语言文件中配置的标题文本 ID，设置后立即按当前语言解析并显示，
+    *                        语言切换时自动刷新为对应语言的文本
     */
     void SetTitleId(const std::string& strTitleId);
 
-    /** Gets the title text ID
+    /** 获取标题文字 ID
     */
     std::string GetTitleId() const;
 
-    /** Sets the title bar height (pixels)
-    * @param [in] nHeight Title bar height
-    * @param [in] bNeedDpiScale Whether to scale the value by the DPI factor
+    /** 设置标题栏高度（像素）
+    * @param [in] nHeight 标题栏高度
+    * @param [in] bNeedDpiScale 是否按 DPI 缩放
     */
     void SetTitleBarHeight(int32_t nHeight, bool bNeedDpiScale);
 
-    /** Gets the title bar height (in pixels, already DPI scaled)
+    /** 获取标题栏高度（像素，已按 DPI 缩放后的值）
     */
     int32_t GetTitleBarHeight() const;
 
-    /** Sets the title bar background color (semantic color name)
+    /** 设置标题栏背景色（语义色名）
     */
     void SetTitleBkColor(const std::string& strColor);
 
-    /** Sets the title text color (semantic color name)
+    /** 设置标题文字颜色（语义色名）
     */
     void SetTitleTextColor(const std::string& strColor);
 
-    /** Sets the horizontal alignment of the title text
-    * @param [in] uHAlign TEXT_LEFT (default) / TEXT_HCENTER / TEXT_RIGHT
+    /** 设置标题文字水平对齐方式
+    * @param [in] uHAlign TEXT_LEFT（默认）/ TEXT_HCENTER / TEXT_RIGHT
     */
     void SetTitleTextHAlign(uint32_t uHAlign);
 
-    /** Sets the title font ID (a Font id from global.xml)
+    /** 设置标题字体 ID（global.xml 中的 Font id）
     */
     void SetTitleFontId(const std::string& strFontId);
 
-    /** Sets whether the panel can be collapsed
+    /** 设置是否可折叠
     */
     void SetCollapsible(bool bCollapsible);
 
-    /** Whether the panel can be collapsed
+    /** 是否可折叠
     */
     bool IsCollapsible() const;
 
-    /** Sets the collapsed state
-    * @param [in] bCollapsed true collapses the panel (only the title bar is shown), false expands it
-    * @param [in] bFireEvent Whether to fire the kEventCollapse / kEventExpand event
-    * @param [in] bPlayAnim Whether to play the collapse/expand animation; when false the final state is
-    *                       applied immediately
+    /** 设置折叠状态
+    * @param [in] bCollapsed true 折叠（只显示标题栏），false 展开
+    * @param [in] bFireEvent 是否触发 kEventCollapse / kEventExpand 事件
+    * @param [in] bPlayAnim 是否播放折叠/展开动画，false 时立即切换到最终状态
     */
     void SetCollapsed(bool bCollapsed, bool bFireEvent = true, bool bPlayAnim = true);
 
-    /** Whether the panel is collapsed
+    /** 是否处于折叠状态
     */
     bool IsCollapsed() const;
 
-    /** Hot zone type that toggles the collapsed state
+    /** 折叠触发热区类型
     */
     enum class CollapseTrigger
     {
-        kTitle, ///< The whole title bar is clickable (default)
-        kArrow  ///< Only the arrow area is clickable
+        kTitle, ///< 整个标题栏可点击（默认）
+        kArrow  ///< 仅箭头区域可点击
     };
 
-    /** Position of the arrow inside the title bar
+    /** 箭头在标题栏中的位置
     */
     enum class ArrowAlign
     {
-        kRight, ///< The arrow is on the right side of the title bar (default)
-        kLeft   ///< The arrow is on the left side of the title bar (right of the text)
+        kRight, ///< 箭头在标题栏右侧（默认）
+        kLeft   ///< 箭头在标题栏左侧（文字右侧）
     };
 
-    /** Sets the arrow position
+    /** 设置箭头位置
     */
     void SetArrowAlign(ArrowAlign align);
 
-    /** Gets the arrow position
+    /** 获取箭头位置
     */
     ArrowAlign GetArrowAlign() const;
 
-    /** Sets the hot zone that toggles the collapsed state
+    /** 设置折叠触发热区
     */
     void SetCollapseTrigger(CollapseTrigger trigger);
 
-    /** Gets the hot zone that toggles the collapsed state
+    /** 获取折叠触发热区
     */
     CollapseTrigger GetCollapseTrigger() const;
 
-    /** Sets the collapse/expand animation duration
-    * @param [in] nMillSeconds Animation duration (milliseconds); 0 means no animation, the state is switched immediately
+    /** 设置折叠/展开动画时长
+    * @param [in] nMillSeconds 动画时长（毫秒），0 表示无动画，立即切换
     */
     void SetCollapseAnimMillSeconds(int32_t nMillSeconds);
 
-    /** Gets the collapse/expand animation duration (milliseconds)
+    /** 获取折叠/展开动画时长（毫秒）
     */
     int32_t GetCollapseAnimMillSeconds() const;
 
-    /** Sets the accordion group name
-    * @param [in] strGroupName Group name; an empty string takes the panel out of its group
+    /** 设置折叠/展开是否使用物理动画（弹簧）
+    *   物理动画总开关（PhysicsAnimation::SetEnabled）关闭时，会自动回退为缓动函数动画
+    */
+    void SetCollapsePhysicsEnabled(bool bEnabled);
+
+    /** 折叠/展开是否使用物理动画（弹簧）
+    */
+    bool IsCollapsePhysicsEnabled() const;
+
+    /** 设置折叠/展开弹簧参数（物理动画开启时生效）
+    *   未设置时使用 PhysicsAnimation 的默认弹簧参数
+    * @param [in] stiffness 刚度，越大回弹越快
+    * @param [in] damping 阻尼，越大越不容易回弹
+    * @param [in] mass 质量，越大惯性越强
+    */
+    void SetCollapseSpringParameters(double stiffness, double damping, double mass);
+
+    /** 设置手风琴分组名
+    * @param [in] strGroupName 分组名，空字符串表示退出分组
     */
     void SetGroup(const std::string& strGroupName);
 
-    /** Gets the accordion group name
+    /** 获取手风琴分组名
     */
     std::string GetGroup() const;
 
-    //IPanelGroup interface implementation (used for the linkage between panels of the same group and to
-    //recognize the three Panel types uniformly while the control tree is walked)
+    //IPanelGroup 接口实现（供同组面板联动，遍历控件树时统一识别三种 Panel 类型）
     virtual std::string GetPanelGroupName() const override;
     virtual bool IsPanelCollapsed() const override;
     virtual void SetPanelCollapsed(bool bCollapsed, bool bFireEvent) override;
 
-    /** Sets the padding of the content area (the title bar space is reserved automatically by the control,
-    *  so padding keeps its standard meaning)
-    * @note This hides PlaceHolder::SetPadding with the same name: it takes effect when called through a
-    *       Panel type pointer; the XML padding attribute also reaches this implementation
+    /** 设置内容区内边距（标题栏空间由控件自动预留，padding 保持标准语义）
+    * @note 与 PlaceHolder::SetPadding 同名隐藏：通过 Panel 类型指针调用时生效；
+    *       XML 的 padding 属性也会进入此实现
     */
     void SetPadding(UiPadding rcPadding, bool bNeedDpiScale);
 
-    /** Listens for the expand event
+    /** 监听展开事件
     */
     void AttachExpand(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventExpand, callback, callbackID); }
 
-    /** Listens for the collapse event
+    /** 监听折叠事件
     */
     void AttachCollapse(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventCollapse, callback, callbackID); }
 
-    /** Listens for the "about to collapse" event: returning false from the callback cancels this collapse
+    /** 监听"即将折叠"事件：回调返回 false 可取消本次折叠
     */
     void AttachCollapsing(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventPanelCollapsing, callback, callbackID); }
 
-    /** Listens for the "about to expand" event: returning false from the callback cancels this expand
+    /** 监听"即将展开"事件：回调返回 false 可取消本次展开
     */
     void AttachExpanding(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventPanelExpanding, callback, callbackID); }
 
-    /** Sets an arrow state image
-    * @param [in] bExpanded true sets the expanded (▼) arrow image, false sets the collapsed (▶) arrow image
-    * @param [in] stateType Control state (normal/hovered/pressed/disabled)
-    * @param [in] strImage Image attribute string (file='...' width='..' height='..' and so on)
+    /** 设置箭头状态图片
+    * @param [in] bExpanded true 设置展开态（▼）箭头图，false 设置折叠态（▶）箭头图
+    * @param [in] stateType 控件状态（普通/悬停/按下/禁用）
+    * @param [in] strImage 图片属性字符串（file='...' width='..' height='..' 等）
     */
     void SetArrowStateImage(bool bExpanded, ControlStateType stateType, const std::string& strImage);
 
-    /** Gets an arrow state image attribute string
+    /** 获取箭头状态图片属性字符串
     */
     std::string GetArrowStateImage(bool bExpanded, ControlStateType stateType) const;
 
-    /** Sets the title bar slot: the value is the name of a child control, and that child control is
-    *  positioned on the right side of the title bar (left of the arrow)
-    * @note float="true" is recommended for the slot control, so that it does not take layout space in the
-    *       content area
+    /** 设置标题栏槽位：值为子控件的 name，该子控件会被定位到标题栏右侧（箭头左侧）
+    * @note 槽位子控件建议设置 float="true"，避免其参与正文区布局占位
     */
     void SetTitleSlotName(const std::string& strSlotName);
 
-    /** Gets the name of the title bar slot child control
+    /** 获取标题栏槽位子控件的 name
     */
     std::string GetTitleSlotName() const;
 
 private:
-    /** Applies the content area padding (the user padding plus the title bar height) to the padding storage
-    *  of the base class
+    /** 应用内容区 padding（用户 padding + 标题栏高度），写入基类的 padding 存储
     */
     void ApplyContentPadding();
 
-    /** Toggles the collapsed state (called when the title bar is clicked)
+    /** 切换折叠状态（标题栏点击时调用）
     */
     void ToggleCollapsed();
 
-    /** Gets the title bar area (in window coordinates)
+    /** 获取标题栏区域（相对窗口的坐标）
     */
     UiRect GetTitleBarRect() const;
 
-    /** Gets the arrow hot zone (the square area on the side of the title bar)
+    /** 获取箭头热区（标题栏右侧正方形区域）
     */
     UiRect GetArrowRect() const;
 
-    /** Stops the current collapse animation (without firing the complete event; used when the direction is
-    *  reversed or the control state changes)
+    /** 停止当前折叠动画（不触发完成事件，用于反向切换或控件状态变更）
     */
     void StopCollapseAnim();
 
-    /** Enters the collapsed layout: the minimum height is temporarily relaxed to the title bar height
-    *  The layout engine clamps EstimateSize with min_height, so without relaxing it the collapsed panel would
-    *  still occupy min_height
+    /** 进入折叠布局：临时把最小高度放宽到标题栏高度
+    * 布局器会用 min_height 钳制 EstimateSize，不放宽则折叠后仍占 min_height 高度
     */
     void BeginCollapseLayout();
 
-    /** Leaves the collapsed layout: the user configured minimum height is restored
+    /** 退出折叠布局：恢复用户配置的最小高度
     */
     void EndCollapseLayout();
 
-    /** Starts the collapse/expand animation
-    * @param [in] bCollapse true collapses (expanded height → title bar height), false expands (the reverse)
-    * @param [in] nFromHeight Animation start height (pixels)
-    * @param [in] bFireEvent Whether to fire kEventCollapse / kEventExpand when the animation completes
+    /** 启动折叠/展开动画
+    * @param [in] bCollapse true 折叠（展开高度 → 标题栏高度），false 展开（反向）
+    * @param [in] nFromHeight 动画起始高度（像素）
+    * @param [in] bFireEvent 动画完成后是否触发 kEventCollapse / kEventExpand
     */
     void StartCollapseAnim(bool bCollapse, int32_t nFromHeight, bool bFireEvent);
 
-    /** Estimates the complete content height in the expanded state (pixels)
-    * @param [in] nFallbackHeight Fallback height used when the layout cannot provide an estimate (such as in
-    *                             stretch mode)
+    /** 估算展开状态下的完整内容高度（像素）
+    * @param [in] nFallbackHeight 无法从布局估算时（如 stretch 模式）的兜底高度
     */
     int32_t EstimateExpandedHeight(int32_t nFallbackHeight);
 
-    /** Animation frame callback: applies the current animation height and requests a new layout
+    /** 动画帧回调：应用当前动画高度并请求重新布局
     */
     void OnAnimHeightChanged(int32_t nHeight);
 
-    /** The animation finished: leaves the animation state and does the final layout according to the logical
-    *  collapsed state
-    * @param [in] bFireEvent Whether to fire kEventCollapse / kEventExpand
+    /** 动画完成：退出动画态，按逻辑折叠状态做最终布局
+    * @param [in] bFireEvent 是否触发 kEventCollapse / kEventExpand
     */
     void OnCollapseAnimFinished(bool bFireEvent);
 
-    /** Accordion linkage: collapses the other expanded panels of the same group in the current window
-    * @param [in] bFireEvent Whether to fire their kEventCollapse event when the other panels are collapsed
+    /** 手风琴联动：折叠当前窗口内同组的其他展开面板
+    * @param [in] bFireEvent 折叠其他面板时是否触发其 kEventCollapse 事件
     */
     void CollapseGroupPeers(bool bFireEvent);
 
-    /** Internal implementation of collapsing/expanding (does not fire the "about to" cancellable event; used by
-    *  the accordion linkage and other internal paths)
+    /** 折叠/展开的内部实现（不触发"即将"取消事件，供手风琴联动等内部路径调用）
     */
     void ApplyCollapsed(bool bCollapsed, bool bFireEvent, bool bPlayAnim = true);
 
-    /** Fires the "about to collapse/expand" cancellable event
-    * @return false means that a listener asked to cancel the operation
+    /** 触发"即将折叠/展开"取消事件
+    * @return false 表示有监听者要求取消本次操作
     */
     bool FireBeforeCollapseEvent(bool bCollapsed);
 
-    /** Finds the title bar slot child control (cached; the cache is dropped and the lookup repeated once the
-    *  slot control has been destroyed)
+    /** 查找标题栏槽位子控件（带缓存，槽位销毁后缓存自动失效并重查）
     */
     Control* GetTitleSlotControl();
 
-    /** Positions the title bar slot child control on the right side of the title bar (left of the arrow)
+    /** 将标题栏槽位子控件定位到标题栏右侧（箭头左侧）
     */
     void LayoutTitleSlot();
 
-    /** Paints the arrow image (used instead of the default glyph when a state image is configured)
-    * @return true the image was painted; false no image is configured and the glyph should be painted instead
+    /** 绘制箭头图片（配置了状态图片时替代默认字形）
+    * @return true 已绘制图片；false 未配置图片，应回退绘制字形
     */
     bool PaintArrowImage(IRender* pRender, const UiRect& rcArrow);
 
 private:
-    //Title text
+    //标题文字
     UiString m_title;
 
-    //Title text ID, used for the multilingual support (empty means the title is not bound to a language resource)
+    //标题文字ID，用于支持多语言（为空表示标题不关联语言资源）
     UiString m_titleId;
 
-    //Title bar height (pixels, already DPI scaled)
+    //标题栏高度（像素，已按 DPI 缩放）
     int32_t m_nTitleBarHeight;
 
-    //Title bar background color
+    //标题栏背景色
     UiString m_titleBkColor;
 
-    //Title text color
+    //标题文字颜色
     UiString m_titleTextColor;
 
-    //Horizontal alignment of the title text (TEXT_LEFT / TEXT_HCENTER / TEXT_RIGHT)
+    //标题文字水平对齐方式（TEXT_LEFT / TEXT_HCENTER / TEXT_RIGHT）
     uint32_t m_uTitleTextHAlign;
 
-    //Title font ID
+    //标题字体 ID
     UiString m_titleFontId;
 
-    //Arrow position (right side by default)
+    //箭头位置（默认右侧）
     ArrowAlign m_arrowAlign;
 
-    //Whether the panel can be collapsed
+    //是否可折叠
     bool m_bCollapsible;
 
-    //Whether the panel is collapsed
+    //是否处于折叠状态
     bool m_bCollapsed;
 
-    //Hot zone that toggles the collapsed state
+    //折叠触发热区
     CollapseTrigger m_collapseTrigger;
 
-    //Content area padding set by the user (already DPI scaled, without the reserved title bar space)
+    //用户设置的内容区 padding（已按 DPI 缩放，不含标题栏预留空间）
     UiPadding m_contentPadding;
 
-    //Collapse/expand animation duration (milliseconds), 0 means no animation
+    //折叠/展开动画时长（毫秒），默认 200，0 表示无动画
     int32_t m_nCollapseAnimMs;
 
-    //Animation player (non-null only while an animation is running)
+    //折叠/展开是否使用物理动画（弹簧）
+    bool m_bCollapsePhysics;
+
+    //折叠/展开的弹簧参数（0 表示使用全局默认值）
+    double m_springStiffness;
+    double m_springDamping;
+    double m_springMass;
+
+    //动画播放器（仅在动画进行时非空）
     std::unique_ptr<AnimationPlayer> m_pAnimationPlayer;
 
-    //Current height during the animation (pixels); -1 means no animation is playing
+    //动画进行中的当前高度（像素）；-1 表示未在播放动画
     int32_t m_nAnimHeight;
 
-    //Actual height of the last fully expanded layout (pixels), used as the collapse animation start point and as
-    //the fallback target when expanding
+    //最近一次完全展开时的实际高度（像素），作为折叠动画起点与展开兜底目标
     int32_t m_nExpandedHeight;
 
-    //User minimum height saved temporarily while collapsed (pixels); -1 means the collapsed layout is not active
-    //While collapsed the layout engine still clamps the EstimateSize result with min_height, so the value has to
-    //be relaxed to the title bar height temporarily
+    //折叠期间临时保存的用户最小高度（像素）；-1 表示当前未处于折叠布局
+    //折叠时布局器仍会用 min_height 钳制 EstimateSize 结果，需临时放宽到标题栏高度
     int32_t m_nSavedMinHeight;
 
-    //Accordion group name (empty means the panel does not belong to any group)
+    //手风琴分组名（空表示不属于任何分组）
     UiString m_groupName;
 
-    //Name of the title bar slot child control
+    //标题栏槽位子控件的 name
     UiString m_titleSlotName;
 
-    //Title bar slot child control (weak reference cache; cleared automatically once the control is destroyed)
+    //标题栏槽位子控件（弱引用缓存，控件销毁后自动置空）
     ControlPtr m_pTitleSlot;
 };
 
@@ -451,20 +444,40 @@ PanelTemplate<InheritType>::PanelTemplate(Window* pWindow):
     m_bCollapsible(false),
     m_bCollapsed(false),
     m_collapseTrigger(CollapseTrigger::kTitle),
-    m_nCollapseAnimMs(0),
+    m_nCollapseAnimMs(200),
+    m_bCollapsePhysics(false),
+    m_springStiffness(0.0),
+    m_springDamping(0.0),
+    m_springMass(0.0),
     m_nAnimHeight(-1),
     m_nExpandedHeight(0),
     m_nSavedMinHeight(-1)
 {
     this->SetMouseEnabled(true);
     SetTitleBarHeight(28, true);
+
+    //默认折叠/展开指示图标：使用描边样式的SVG箭头（比内置矢量实心三角更精致），
+    //颜色通过 svg_replace_colors 映射到主题色（普通态为SVG图标色，悬停/按下为强调色，禁用态为禁用色），
+    //因此可随主题（浅色/深色）自动适配；XML 中配置 arrow_*_image 属性可覆盖这里的默认值
+    const std::string expandedImage = "file='public/panel/arrow_expanded.svg' width='16' height='16' svg_replace_colors='";
+    const std::string collapsedImage = "file='public/panel/arrow_collapsed.svg' width='16' height='16' svg_replace_colors='";
+    const std::string normalColor = "#333333|border_svg_image'";
+    const std::string hoveredColor = "#333333|color_accent'";
+    const std::string disabledColor = "#333333|border_svg_image_disabled'";
+    SetArrowStateImage(true, kControlStateNormal, expandedImage + normalColor);
+    SetArrowStateImage(true, kControlStateHot, expandedImage + hoveredColor);
+    SetArrowStateImage(true, kControlStatePushed, expandedImage + hoveredColor);
+    SetArrowStateImage(true, kControlStateDisabled, expandedImage + disabledColor);
+    SetArrowStateImage(false, kControlStateNormal, collapsedImage + normalColor);
+    SetArrowStateImage(false, kControlStateHot, collapsedImage + hoveredColor);
+    SetArrowStateImage(false, kControlStatePushed, collapsedImage + hoveredColor);
+    SetArrowStateImage(false, kControlStateDisabled, collapsedImage + disabledColor);
 }
 
 template<typename InheritType>
 PanelTemplate<InheritType>::~PanelTemplate()
 {
-    //Stop the animation timer before destruction, so that the timer callback does not access an already
-    //destroyed object (the callback itself is protected by a weak reference)
+    //析构前停止动画定时器，避免定时器回调访问已析构对象（回调本身有弱引用保护）
     if (m_pAnimationPlayer != nullptr) {
         m_pAnimationPlayer->SetCompleteCallback(nullptr);
         m_pAnimationPlayer->SetPlayCallback(nullptr);
@@ -484,29 +497,28 @@ inline std::string PanelTemplate<VBox>::GetType() const { return DUI_CTR_PANEL_V
 template<typename InheritType>
 void PanelTemplate<InheritType>::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
-    //dui does not support variable expansion in attribute values, so the value is used as is
-    const std::string& strValue = strValue2;
+    std::string strValue = this->GetExpandVarStrings(strValue2);
     if (strName == "title") {
         SetTitle(strValue);
     }
     else if ((strName == "title_id") || (strName == "titleid")) {
-        //Multilingual resource ID of the title text
+        //标题文字的多语言资源ID
         SetTitleId(strValue);
     }
     else if (strName == "title_height") {
-        //Title bar height
+        //标题栏高度
         SetTitleBarHeight(StringUtil::StringToInt32(strValue), true);
     }
     else if (strName == "title_bk_color") {
-        //Title bar background color
+        //标题栏背景色
         SetTitleBkColor(strValue);
     }
     else if (strName == "title_text_color") {
-        //Title text color
+        //标题文字颜色
         SetTitleTextColor(strValue);
     }
     else if (strName == "title_text_align") {
-        //Horizontal alignment of the title text: left (default) / hcenter / right
+        //标题文字水平对齐：left（默认）/ hcenter / right
         if (strValue == "hcenter") {
             SetTitleTextHAlign(TEXT_HCENTER);
         }
@@ -518,25 +530,24 @@ void PanelTemplate<InheritType>::SetAttribute(const std::string& strName, const 
         }
     }
     else if (strName == "arrow_align") {
-        //Arrow position: right (default) / left
+        //箭头位置：right（默认）/ left
         SetArrowAlign(strValue == "left" ? ArrowAlign::kLeft : ArrowAlign::kRight);
     }
     else if (strName == "title_font") {
-        //Title font ID
+        //标题字体 ID
         SetTitleFontId(strValue);
     }
     else if (strName == "collapsible") {
-        //Whether the panel can be collapsed
-        //dui has no StringUtil::IsValueTrue; booleans are compared against "true", as in the other dui controls
-        SetCollapsible(strValue == "true");
+        //是否可折叠
+        SetCollapsible(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "collapsed") {
-        //Initial collapsed state (no event is fired and no animation is played; the child controls may not be
-        //parsed yet at this point, the collapsed state is handled uniformly by measurement/painting/hit testing)
-        SetCollapsed(strValue == "true", false, false);
+        //初始折叠状态（不触发事件、不播放动画；此时子控件可能尚未解析完成，
+        //折叠状态由测量/绘制/命中测试统一处理）
+        SetCollapsed(StringUtil::IsValueTrue(strValue), false, false);
     }
     else if (strName == "collapse_trigger") {
-        //Hot zone that toggles the collapsed state
+        //折叠触发热区
         if (strValue == "arrow") {
             SetCollapseTrigger(CollapseTrigger::kArrow);
         }
@@ -545,15 +556,19 @@ void PanelTemplate<InheritType>::SetAttribute(const std::string& strName, const 
         }
     }
     else if (strName == "collapse_anim") {
-        //Collapse/expand animation duration (milliseconds, 0 disables the animation)
+        //折叠/展开动画时长（毫秒，0 关闭）
         SetCollapseAnimMillSeconds(StringUtil::StringToInt32(strValue));
     }
+    else if ((strName == "collapse_physics") || (strName == "collapse_spring")) {
+        //折叠/展开是否使用物理动画（弹簧）
+        SetCollapsePhysicsEnabled(StringUtil::IsValueTrue(strValue));
+    }
     else if (strName == "group") {
-        //Accordion group name
+        //手风琴分组名
         SetGroup(strValue);
     }
     else if (strName == "title_slot") {
-        //Name of the title bar slot child control
+        //标题栏槽位子控件 name
         SetTitleSlotName(strValue);
     }
     else if (strName == "arrow_expanded_normal_image") {
@@ -581,8 +596,7 @@ void PanelTemplate<InheritType>::SetAttribute(const std::string& strName, const 
         SetArrowStateImage(false, kControlStateDisabled, strValue);
     }
     else if (strName == "padding") {
-        //padding keeps its standard meaning: the padding of the content area (the title bar space is reserved
-        //on top of it automatically)
+        //padding 保持标准语义：内容区内边距（标题栏空间自动额外预留）
         UiPadding rcPadding;
         AttributeUtil::ParsePaddingValue(strValue.c_str(), rcPadding);
         SetPadding(rcPadding, true);
@@ -614,9 +628,8 @@ void PanelTemplate<InheritType>::SetTitleId(const std::string& strTitleId)
         return;
     }
     m_titleId = strTitleId;
-    //Resolve and display the text in the current language immediately; when the ID is not found in the language
-    //file, the existing title is kept
-    std::string strTitle = GlobalManager::Instance().Lang().GetStringViaID(strTitleId);
+    //立即按当前语言解析并显示；语言文件中找不到该ID时保留原有标题
+    std::string strTitle = GlobalManager::GetTextById(strTitleId);
     if (!strTitle.empty()) {
         SetTitle(strTitle);
     }
@@ -632,9 +645,9 @@ template<typename InheritType>
 void PanelTemplate<InheritType>::OnLanguageChanged()
 {
     BaseClass::OnLanguageChanged();
-    //When the title is bound to a multilingual ID, the title text is resolved again in the new language
+    //标题关联了多语言ID时，按新语言重新解析标题文本
     if (!m_titleId.empty()) {
-        std::string strTitle = GlobalManager::Instance().Lang().GetStringViaID(m_titleId.c_str());
+        std::string strTitle = GlobalManager::GetTextById(m_titleId.c_str());
         if (!strTitle.empty()) {
             SetTitle(strTitle);
         }
@@ -699,7 +712,7 @@ void PanelTemplate<InheritType>::SetArrowAlign(ArrowAlign align)
 {
     if (m_arrowAlign != align) {
         m_arrowAlign = align;
-        //The arrow hot zone position affects the slot and the title text layout, so a new layout is needed
+        //箭头热区位置变化会影响槽位与标题文字布局，需要重新布局
         this->ArrangeAncestor();
         this->Invalidate();
     }
@@ -725,12 +738,10 @@ void PanelTemplate<InheritType>::SetCollapsible(bool bCollapsible)
 {
     if (m_bCollapsible != bCollapsible) {
         m_bCollapsible = bCollapsible;
-        //Stop the running animation when the collapsible capability changes, so that the animation does not end
-        //in a state that differs from the final state
+        //切换可折叠能力时终止进行中的动画，避免动画与最终状态不一致
         StopCollapseAnim();
-        //Lay out again after the collapsible capability changed: when collapsed=true was recorded earlier, the
-        //panel is shown collapsed right after collapsing is enabled; when collapsing is disabled the panel
-        //returns to the expanded state and the content area is no longer masked
+        //切换可折叠能力后重新布局：若此前已记录 collapsed=true，启用后直接呈现折叠态；
+        //禁用后恢复展开态，不再屏蔽内容区
         if (bCollapsible && m_bCollapsed) {
             BeginCollapseLayout();
         }
@@ -752,20 +763,18 @@ template<typename InheritType>
 void PanelTemplate<InheritType>::SetCollapsed(bool bCollapsed, bool bFireEvent, bool bPlayAnim)
 {
     if (m_bCollapsed == bCollapsed) {
-        //The target state is the same (whether an animation is playing or not): ignore it; the direction is only
-        //reversed in the middle of an animation when the target is the opposite state
+        //目标状态相同（无论是否正在播放动画）都忽略；只有方向相反时才在动画中途反向
         return;
     }
-    //The initial collapsed state may be recorded before collapsible is set (independently of the attribute order
-    //in the XML); the actual collapsing behavior is decided by (m_bCollapsible && m_bCollapsed)
+    //允许在 collapsible 设置之前记录初始折叠状态（与 XML 属性书写顺序无关）；
+    //实际折叠行为统一由 (m_bCollapsible && m_bCollapsed) 判定
     if (!m_bCollapsible) {
         m_bCollapsed = bCollapsed;
         return;
     }
 
-    //Cancellable event before collapsing/expanding (not fired when the initial XML collapsed attribute is
-    //applied with bFireEvent=false, because the control tree may not be parsed yet); the operation is dropped as
-    //soon as one listener returns false
+    //折叠/展开前的可取消事件（XML 初始 collapsed 属性 bFireEvent=false 时不触发，
+    //此时控件树可能尚未解析完成）；任一监听者返回 false 即放弃本次操作
     if (bFireEvent && !FireBeforeCollapseEvent(bCollapsed)) {
         return;
     }
@@ -777,14 +786,13 @@ void PanelTemplate<InheritType>::ApplyCollapsed(bool bCollapsed, bool bFireEvent
 {
     m_bCollapsed = bCollapsed;
 
-    //Accordion linkage: when this panel expands, the other panels of the same group in the same window are
-    //collapsed (collapsing does not recursively trigger the linkage or the cancellable event)
+    //手风琴联动：本面板展开时，折叠同窗口内同组的其他面板（折叠动作不递归触发联动/取消事件）
     if (!bCollapsed) {
         CollapseGroupPeers(bFireEvent);
     }
 
     if (!bPlayAnim || (m_nCollapseAnimMs <= 0) || (m_nTitleBarHeight <= 0)) {
-        //No animation: switch immediately
+        //无动画：立即切换
         StopCollapseAnim();
         if (bCollapsed) {
             BeginCollapseLayout();
@@ -800,14 +808,12 @@ void PanelTemplate<InheritType>::ApplyCollapsed(bool bCollapsed, bool bFireEvent
         return;
     }
 
-    //Relax the minimum height before the collapse animation starts, so that the animation is not clamped as soon
-    //as it shrinks to min_height (the expand direction restores it when the animation completes)
+    //折叠动画开始前放宽最小高度，避免动画收缩到 min_height 即被钳制（展开方向在完成时恢复）
     if (bCollapsed) {
         BeginCollapseLayout();
     }
 
-    //Animation: start from the currently presented height (so the direction can be reversed mid-animation), the
-    //target height follows from the direction
+    //动画：以当前呈现高度为起点（支持动画中途反向），目标高度由方向决定
     int32_t nFromHeight = m_nTitleBarHeight;
     if (m_pAnimationPlayer != nullptr && m_pAnimationPlayer->IsPlaying()) {
         nFromHeight = (m_nAnimHeight >= 0) ? m_nAnimHeight : m_nTitleBarHeight;
@@ -856,12 +862,10 @@ void PanelTemplate<InheritType>::SetPadding(UiPadding rcPadding, bool bNeedDpiSc
 template<typename InheritType>
 void PanelTemplate<InheritType>::ApplyContentPadding()
 {
-    //The title bar space is reserved through the top padding, so the layout engine automatically avoids the title
-    //bar area when it arranges the child controls
+    //标题栏通过顶部 padding 预留空间，Layout 排布子控件时自动避开标题栏区域
     UiPadding rcPadding = m_contentPadding;
     rcPadding.top += m_nTitleBarHeight;
-    //Explicitly call the base class implementation to write the padding storage (SetPadding is hidden by the
-    //same-named method of this class)
+    //显式调用基类实现写入 padding 存储（SetPadding 在本类中被同名隐藏）
     InheritType::SetPadding(rcPadding, false);
 }
 
@@ -883,7 +887,7 @@ template<typename InheritType>
 UiRect PanelTemplate<InheritType>::GetArrowRect() const
 {
     UiRect rcTitle = GetTitleBarRect();
-    //The arrow area is a square whose size equals the title bar height
+    //箭头区域为正方形，尺寸等于标题栏高度
     if (m_arrowAlign == ArrowAlign::kLeft) {
         rcTitle.right = rcTitle.left + m_nTitleBarHeight;
     }
@@ -906,6 +910,26 @@ template<typename InheritType>
 int32_t PanelTemplate<InheritType>::GetCollapseAnimMillSeconds() const
 {
     return m_nCollapseAnimMs;
+}
+
+template<typename InheritType>
+void PanelTemplate<InheritType>::SetCollapsePhysicsEnabled(bool bEnabled)
+{
+    m_bCollapsePhysics = bEnabled;
+}
+
+template<typename InheritType>
+bool PanelTemplate<InheritType>::IsCollapsePhysicsEnabled() const
+{
+    return m_bCollapsePhysics;
+}
+
+template<typename InheritType>
+void PanelTemplate<InheritType>::SetCollapseSpringParameters(double stiffness, double damping, double mass)
+{
+    m_springStiffness = (stiffness > 0.0) ? stiffness : 0.0;
+    m_springDamping = (damping > 0.0) ? damping : 0.0;
+    m_springMass = (mass > 0.0) ? mass : 0.0;
 }
 
 template<typename InheritType>
@@ -935,7 +959,7 @@ bool PanelTemplate<InheritType>::IsPanelCollapsed() const
 template<typename InheritType>
 void PanelTemplate<InheritType>::SetPanelCollapsed(bool bCollapsed, bool bFireEvent)
 {
-    //Internal accordion linkage path: it bypasses the cancellable event and runs directly
+    //手风琴内部联动路径：绕过取消事件，直接执行
     if (m_bCollapsed == bCollapsed) {
         return;
     }
@@ -947,7 +971,7 @@ void PanelTemplate<InheritType>::SetPanelCollapsed(bool bCollapsed, bool bFireEv
 
 namespace PanelGroupDetail
 {
-    /** Walks the control tree recursively and collapses the other expanded panels of the given group
+    /** 递归遍历控件树，折叠与指定分组同名的其他展开面板
     */
     inline void CollapsePeersRecursive(Control* pControl, const IPanelGroup* pSelf,
                                        const std::string& strGroupName, bool bFireEvent)
@@ -959,8 +983,7 @@ namespace PanelGroupDetail
         if ((pPanel != nullptr) && (pPanel != pSelf)
             && (pPanel->GetPanelGroupName() == strGroupName)
             && !pPanel->IsPanelCollapsed()) {
-            //Collapse the other panel: SetCollapsed(true) does not trigger the group linkage again, so there is
-            //no recursion
+            //折叠其他面板：SetCollapsed(true) 不会再次触发同组联动，无递归
             pPanel->SetPanelCollapsed(true, bFireEvent);
         }
         Box* pBox = dynamic_cast<Box*>(pControl);
@@ -992,8 +1015,8 @@ void PanelTemplate<InheritType>::CollapseGroupPeers(bool bFireEvent)
 template<typename InheritType>
 bool PanelTemplate<InheritType>::FireBeforeCollapseEvent(bool bCollapsed)
 {
-    //Dispatch the "about to collapse/expand" event: it is let through only when all listeners return true
-    //(HandleEvent is bypassed because these two events have no framework-internal handling)
+    //派发"即将折叠/展开"事件：所有监听者都返回 true 才放行
+    //（不走 HandleEvent，这两个事件没有框架内部处理逻辑）
     EventArgs msg;
     msg.eventType = bCollapsed ? kEventPanelCollapsing : kEventPanelExpanding;
     msg.SetSender(this);
@@ -1024,7 +1047,7 @@ void PanelTemplate<InheritType>::SetTitleSlotName(const std::string& strSlotName
 {
     if (m_titleSlotName != strSlotName) {
         m_titleSlotName = strSlotName;
-        //Drop the cache after the slot name changed, so that the control is looked up again at the next layout
+        //槽位 name 变化后清空缓存，下次布局时重新查找
         m_pTitleSlot = nullptr;
         this->ArrangeAncestor();
     }
@@ -1042,7 +1065,7 @@ Control* PanelTemplate<InheritType>::GetTitleSlotControl()
     if (m_titleSlotName.empty()) {
         return nullptr;
     }
-    //Weak reference cache: it becomes empty once the control is destroyed and the lookup by name is repeated then
+    //弱引用缓存：控件被销毁后自动为空，重新按 name 查找
     if (m_pTitleSlot == nullptr) {
         Control* pSlot = this->FindSubControl(m_titleSlotName.c_str());
         if (pSlot != nullptr) {
@@ -1063,8 +1086,7 @@ void PanelTemplate<InheritType>::LayoutTitleSlot()
     if (rcTitle.IsEmpty()) {
         return;
     }
-    //The slot is vertically centered and stuck to the right edge; when the arrow is on the right side it has to
-    //move to the left of the arrow
+    //槽位垂直居中贴右侧；箭头在右侧时才需要避让到箭头左侧
     const int32_t nMargin = this->Dpi().GetScaleInt(6);
     int32_t nRight = rcTitle.right - nMargin;
     if (m_bCollapsible && (m_arrowAlign == ArrowAlign::kRight)) {
@@ -1092,15 +1114,14 @@ void PanelTemplate<InheritType>::LayoutTitleSlot()
 template<typename InheritType>
 bool PanelTemplate<InheritType>::PaintArrowImage(IRender* pRender, const UiRect& rcArrow)
 {
-    //The arrow direction is switched only after the animation finished (the same behavior as the glyph arrow)
+    //动画结束才切换箭头方向（与字形箭头行为一致）
     const bool bExpanded = !(m_bCollapsed && (m_nAnimHeight < 0));
     const StateImageType imageType = bExpanded ? kStateImagePanelArrowExpanded
                                                : kStateImagePanelArrowCollapsed;
     if (!this->HasStateImage(imageType)) {
         return false;
     }
-    //Current control state (Hovered while the title bar is hovered); a state without an image falls back to the
-    //normal state
+    //当前控件状态（悬停标题栏时为 Hovered）；某状态未配图时回退普通态
     ControlStateType stateType = this->GetState();
     if (!this->IsEnabled()) {
         stateType = kControlStateDisabled;
@@ -1110,7 +1131,7 @@ bool PanelTemplate<InheritType>::PaintArrowImage(IRender* pRender, const UiRect&
         stateType = kControlStateNormal;
     }
 
-    //The natural image size is used, centered inside the arrow hot zone and never exceeding it
+    //以图片自然尺寸为准，在箭头热区内居中，且不超出热区
     UiSize imageSize = this->GetStateImageSize(imageType, stateType);
     int32_t nW = imageSize.cx;
     int32_t nH = imageSize.cy;
@@ -1128,9 +1149,8 @@ bool PanelTemplate<InheritType>::PaintArrowImage(IRender* pRender, const UiRect&
     rcDest.right = rcDest.left + nW;
     rcDest.top = rcArrow.CenterY() - nH / 2;
     rcDest.bottom = rcDest.top + nH;
-    //The target rectangle must be passed in explicitly: PaintStateImage ignores the outer rectangle and lays the
-    //image out relatively to the whole control according to the align of the image itself, which would paint the
-    //arrow on the left side of the panel instead of the right side of the title bar
+    //必须显式传入目标矩形：PaintStateImage 会忽略外部矩形、按图片自身 align 相对整个控件布局，
+    //导致箭头被画到面板左侧而非标题栏右侧
     Image* pImage = this->GetStateImageData(imageType, stateType);
     if (pImage == nullptr) {
         return false;
@@ -1141,7 +1161,7 @@ bool PanelTemplate<InheritType>::PaintArrowImage(IRender* pRender, const UiRect&
 template<typename InheritType>
 int32_t PanelTemplate<InheritType>::EstimateExpandedHeight(int32_t nFallbackHeight)
 {
-    //Measure the expanded state once, constrained by the current width and with plenty of available height
+    //以当前宽度为约束、充足的可用高度做一次展开态测量
     UiRect rc = this->GetRect();
     int32_t nWidth = rc.Width();
     if (nWidth <= 0) {
@@ -1155,7 +1175,7 @@ int32_t PanelTemplate<InheritType>::EstimateExpandedHeight(int32_t nFallbackHeig
             return nHeight;
         }
     }
-    //When the measurement is not a definite pixel value (stretch and similar modes), the fallback height is used
+    //stretch 等模式测量结果不是确定像素值时，使用兜底高度
     return nFallbackHeight > m_nTitleBarHeight ? nFallbackHeight : m_nTitleBarHeight;
 }
 
@@ -1163,8 +1183,7 @@ template<typename InheritType>
 void PanelTemplate<InheritType>::OnAnimHeightChanged(int32_t nHeight)
 {
     m_nAnimHeight = nHeight;
-    //Ask the parent to lay out again: EstimateSize returns the current animation height, so the panel shrinks and
-    //expands smoothly
+    //请求父级重新布局：EstimateSize 会返回当前动画高度，面板随之平滑收缩/展开
     this->ArrangeAncestor();
     this->Invalidate();
 }
@@ -1174,13 +1193,11 @@ void PanelTemplate<InheritType>::OnCollapseAnimFinished(bool bFireEvent)
 {
     m_nAnimHeight = -1;
     m_pAnimationPlayer.reset();
-    //Restore the user minimum height after expanding (the collapsed state keeps it relaxed, otherwise the resting
-    //height would still be clamped by min_height)
+    //展开结束后恢复用户最小高度（折叠态保持放宽，否则静止高度仍会被 min_height 钳制）
     if (!m_bCollapsed) {
         EndCollapseLayout();
     }
-    //Do a final layout after the animation, so the natural measurement is back (fixed/auto/stretch all have no
-    //side effects)
+    //动画结束后做一次最终布局，恢复自然测量结果（fixed/auto/stretch 均无副作用）
     this->ArrangeAncestor();
     this->Invalidate();
     if (bFireEvent) {
@@ -1226,7 +1243,7 @@ void PanelTemplate<InheritType>::StartCollapseAnim(bool bCollapse, int32_t nFrom
 {
     int32_t nToHeight = bCollapse ? m_nTitleBarHeight : EstimateExpandedHeight(m_nExpandedHeight);
     if (nToHeight == nFromHeight) {
-        //The start and end heights are equal, so no animation is needed; go to the final state directly
+        //起止高度相同，无需动画，直接落到最终状态
         m_nAnimHeight = -1;
         if (!bCollapse) {
             EndCollapseLayout();
@@ -1239,18 +1256,28 @@ void PanelTemplate<InheritType>::StartCollapseAnim(bool bCollapse, int32_t nFrom
         return;
     }
 
-    //Occupy the start height first, so the height does not jump before the first timer frame fires
+    //先以起始高度占位，避免首帧定时器触发前出现高度跳变
     m_nAnimHeight = nFromHeight;
     this->ArrangeAncestor();
 
     AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
     m_pAnimationPlayer.reset(pAnimationPlayer);
     pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
-    pAnimationPlayer->SetTotalMillSeconds(m_nCollapseAnimMs);
-    pAnimationPlayer->SetFrameIntervalMillSeconds(16); //About 60 frames per second
-    //Collapsing uses ease-in (the faster the smaller it gets) and expanding uses ease-out (the slower the larger it
-    //gets), which matches the usual feel of this kind of motion
+    //折叠用缓入（越收越快），展开用缓出（越展越慢），符合常见手感动效
     pAnimationPlayer->SetEasingFunctionType(bCollapse ? EaseInCubic : EaseOutCubic);
+    if (m_bCollapsePhysics && PhysicsAnimation::IsEnabled()) {
+        //物理动画：按弹簧模型过渡，时长参数仅作为兜底上限（弹簧一般会先自然静止）
+        const int32_t nMaxMillSeconds = (m_nCollapseAnimMs > 600) ? m_nCollapseAnimMs : 600;
+        pAnimationPlayer->SetTotalMillSeconds(nMaxMillSeconds);
+        pAnimationPlayer->SetPhysicsType(AnimationPhysicsType::kSpring);
+        if ((m_springStiffness > 0.0) && (m_springDamping > 0.0) && (m_springMass > 0.0)) {
+            pAnimationPlayer->SetSpringParameters(m_springStiffness, m_springDamping, m_springMass);
+        }
+    }
+    else {
+        pAnimationPlayer->SetTotalMillSeconds(m_nCollapseAnimMs);
+    }
+    pAnimationPlayer->SetFrameIntervalMillSeconds(16); //约 60 帧/秒
     pAnimationPlayer->SetStartValue(nFromHeight);
     pAnimationPlayer->SetEndValue(nToHeight);
 
@@ -1277,16 +1304,15 @@ template<typename InheritType>
 UiEstSize PanelTemplate<InheritType>::EstimateSize(UiSize szAvailable)
 {
     if (m_nAnimHeight >= 0) {
-        //Animation in progress: the measured height is the current animation height, which drives the parent layout
-        //in real time
+        //动画进行中：测量高度就是当前动画高度，驱动父级布局实时变化
         UiEstSize estSize = BaseClass::EstimateSize(szAvailable);
         estSize.cy.SetInt32(m_nAnimHeight);
         return estSize;
     }
     UiEstSize estSize = BaseClass::EstimateSize(szAvailable);
     if (m_bCollapsible && m_bCollapsed) {
-        //While collapsed the height is fixed to the title bar height and the layout system shrinks the control
-        //naturally; the own fixed/auto/stretch height mode is not modified, so measurement recovers when expanded
+        //折叠时高度固定为标题栏高度，由布局系统自然收缩；
+        //不修改自身 fixed/auto/stretch 高度模式，展开时测量自动恢复
         estSize.cy.SetInt32(m_nTitleBarHeight);
     }
     return estSize;
@@ -1296,21 +1322,19 @@ template<typename InheritType>
 void PanelTemplate<InheritType>::SetPos(UiRect rc)
 {
     if (m_nAnimHeight >= 0) {
-        //Animation in progress: present the current animation height
+        //动画进行中：呈现为动画当前高度
         rc.bottom = rc.top + m_nAnimHeight;
     }
     else if (m_bCollapsible && m_bCollapsed) {
-        //While collapsed the panel only occupies the title bar height, no matter how much height the parent allocates
+        //折叠状态下，无论父级分配多高，只占标题栏高度
         rc.bottom = rc.top + m_nTitleBarHeight;
     }
     BaseClass::SetPos(rc);
 
-    //The title bar slot follows (float child controls do not take part in the content layout, the Panel places
-    //them on the right side of the title bar by itself)
+    //标题栏槽位跟随定位（float 子控件不参与正文布局，由 Panel 手动摆放到标题栏右侧）
     LayoutTitleSlot();
 
-    //Remember the actual height of the last fully expanded layout, used as the start point of a later collapse
-    //animation and as the fallback target when expanding
+    //记录最近一次完全展开的实际高度，作为后续折叠动画起点与展开兜底目标
     if ((m_nAnimHeight < 0) && !(m_bCollapsible && m_bCollapsed)) {
         int32_t nHeight = rc.Height();
         if (nHeight > m_nTitleBarHeight) {
@@ -1323,8 +1347,7 @@ template<typename InheritType>
 void PanelTemplate<InheritType>::PaintChild(IRender* pRender, const UiRect& rcPaint)
 {
     if ((m_nAnimHeight < 0) && m_bCollapsible && m_bCollapsed) {
-        //Collapsed resting state: no content child control is painted, but the title bar slot (and its child
-        //controls) is still shown
+        //折叠静止态：正文子控件全部不绘制，但标题栏槽位（及其子控件）仍然显示
         Control* pSlot = GetTitleSlotControl();
         if ((pSlot != nullptr) && pSlot->IsVisible()) {
             pSlot->AlphaPaint(pRender, rcPaint);
@@ -1332,19 +1355,16 @@ void PanelTemplate<InheritType>::PaintChild(IRender* pRender, const UiRect& rcPa
         return;
     }
     if (m_nAnimHeight >= 0) {
-        //Animation in progress: the child controls keep their full layout position and are clipped to the current
-        //panel rectangle, which produces the height collapsing/expanding effect
+        //动画进行中：子控件仍按完整位置布局，裁剪到当前面板矩形内，形成高度收放效果
         UiRect rcClip = this->GetRect();
         float fRoundWidth = 0;
         float fRoundHeight = 0;
-        std::unique_ptr<AutoClip> pClip;
-        if (this->GetBorderRound(fRoundWidth, fRoundHeight)) {
-            pClip = std::make_unique<AutoClip>(pRender, rcClip, fRoundWidth, fRoundHeight, true);
-        }
-        else {
-            pClip = this->CreateRectClip(pRender, rcClip, true);
-        }
+        bool bHasRound = this->GetBorderRound(fRoundWidth, fRoundHeight);
+        int32_t nClipState = bHasRound
+            ? pRender->ClipRoundRect(rcClip, fRoundWidth, fRoundHeight, true)
+            : pRender->ClipRect(rcClip, true);
         BaseClass::PaintChild(pRender, rcPaint);
+        pRender->RestoreClip(nClipState);
         return;
     }
     BaseClass::PaintChild(pRender, rcPaint);
@@ -1352,12 +1372,11 @@ void PanelTemplate<InheritType>::PaintChild(IRender* pRender, const UiRect& rcPa
 
 template<typename InheritType>
 Control* PanelTemplate<InheritType>::FindControl(FINDCONTROLPROC Proc, void* pProcData,
-                                                 uint32_t uFlags, const UiPoint& ptMouse,
-                                                 const UiPoint& scrollPos)
+                                                  uint32_t uFlags, const UiPoint& ptMouse,
+                                                  const UiPoint& scrollPos)
 {
     if (m_bCollapsible && m_bCollapsed && ((uFlags & UIFIND_HITTEST) != 0)) {
-        //Hit testing while collapsed: the content child controls do not receive mouse events, but the title bar
-        //slot (and the buttons inside it) stays usable
+        //折叠时命中测试：正文子控件不接收鼠标事件，但标题栏槽位（及其内部按钮等）保持可用
         Control* pSlot = GetTitleSlotControl();
         if ((pSlot != nullptr) && pSlot->IsVisible() && pSlot->GetRect().ContainsPt(ptMouse)) {
             Control* pHit = pSlot->FindControl(Proc, pProcData, uFlags, ptMouse, scrollPos);
@@ -1365,8 +1384,7 @@ Control* PanelTemplate<InheritType>::FindControl(FINDCONTROLPROC Proc, void* pPr
                 return pHit;
             }
         }
-        //Only the panel itself matches in the remaining area; lookups by name/condition (not HITTEST) are not
-        //affected
+        //其余区域只匹配面板自身；按名称/条件查找（非 HITTEST）不受影响
         return Control::FindControl(Proc, pProcData, uFlags, ptMouse, scrollPos);
     }
     return BaseClass::FindControl(Proc, pProcData, uFlags, ptMouse, scrollPos);
@@ -1380,13 +1398,11 @@ bool PanelTemplate<InheritType>::ButtonUp(const EventArgs& msg)
         return false;
     }
     if (m_bCollapsible && this->IsEnabled()) {
-        //When the click comes from a child control (an interactive control on the title bar and so on), the
-        //collapsed state is not toggled
+        //点击事件来自子控件（标题栏上的交互控件等）时，不切换折叠状态
         Control* pSender = msg.GetSender();
         if (pSender == static_cast<Control*>(this)) {
-            //msg.ptMouse is in window client coordinates, while GetRect() returns virtual content coordinates when
-            //the control is inside a scroll container; the scroll offset has to be added before the hit test (the
-            //same handling as Slider), otherwise the title bar cannot be clicked once the content is scrolled
+            //msg.ptMouse 是窗口客户区坐标，而本控件位于滚动容器内时 GetRect() 返回的是虚拟内容坐标，
+            //需要叠加滚动偏移后再做命中判断（与 Slider 的处理方式一致），否则滚动后点击标题栏无法折叠
             UiPoint ptMouse(msg.ptMouse);
             ptMouse.Offset(this->GetScrollOffsetInScrollBox());
             bool bHit = false;
@@ -1396,7 +1412,7 @@ bool PanelTemplate<InheritType>::ButtonUp(const EventArgs& msg)
                     bHit = GetArrowRect().ContainsPt(ptMouse);
                 }
                 else {
-                    //The title bar slot area does not toggle collapsing (interactive controls are placed in the slot)
+                    //标题栏槽位区域不触发折叠（槽位内放置的是交互控件）
                     Control* pSlot = GetTitleSlotControl();
                     bHit = !((pSlot != nullptr) && pSlot->IsVisible()
                              && pSlot->GetRect().ContainsPt(ptMouse));
@@ -1423,17 +1439,16 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
         return;
     }
 
-    //Paint the title bar background: when the panel has rounded corners, the clip is intersected with the rounded
-    //region of the panel, so the two top corners of the title bar follow the radius while the bottom stays square
+    //绘制标题栏背景：若面板设置了圆角，与面板圆角区域相交裁剪，使标题栏顶部两角随圆角、底部保持直角
     float fRoundWidth = 0;
     float fRoundHeight = 0;
     bool bHasRound = this->GetBorderRound(fRoundWidth, fRoundHeight);
-    std::unique_ptr<AutoClip> pRoundClip;
+    int32_t nClipState = -1;
     if (!m_titleBkColor.empty()) {
         if (bHasRound) {
-            //Note: the clip has to be intersected with the rounded region (SetRoundClip with bIntersect = true);
-            //using the opposite mode would cut out the whole title background/text/arrow
-            pRoundClip = std::make_unique<AutoClip>(pRender, this->GetRect(), fRoundWidth, fRoundHeight, true);
+            //注意：ClipRoundRect 第 4 个参数为 bIntersect，必须传 true（在圆角区域内绘制）；
+            //传 false 会使用 kDifference 反向裁剪，标题背景/文字/箭头会被整体挖空
+            nClipState = pRender->ClipRoundRect(this->GetRect(), fRoundWidth, fRoundHeight, true);
         }
         UiColor bkColor = this->GetUiColor(m_titleBkColor.c_str());
         if (!bkColor.IsEmpty()) {
@@ -1441,7 +1456,7 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
         }
     }
 
-    //Title text color
+    //标题文字颜色
     UiColor textColor;
     if (!m_titleTextColor.empty()) {
         textColor = this->GetUiColor(m_titleTextColor.c_str());
@@ -1450,27 +1465,25 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
         textColor = this->GetUiColor("text_default");
     }
 
-    //Title font
+    //标题字体
     std::string fontId = m_titleFontId.c_str();
     if (fontId.empty()) {
         fontId = "system_bold_14";
     }
     IFont* pFont = this->GetIFontById(fontId);
 
-    //Paint the collapse/expand arrow (shown on the right or left side of the title bar when the panel is
-    //collapsible, decided by arrow_align): the state image is preferred, the glyph is used when none is configured
+    //绘制折叠/展开箭头（可折叠时显示在标题栏右侧或左侧，由 arrow_align 决定）：优先状态图片，未配置则用字形
     int32_t nArrowWidth = 0;
     if (m_bCollapsible) {
-        nArrowWidth = m_nTitleBarHeight; //The arrow area width equals the title bar height, which keeps the hot zone square
+        nArrowWidth = m_nTitleBarHeight; //箭头区域宽度等于标题栏高度，保证为正方形热区
         UiRect rcArrow = GetArrowRect();
         if (!PaintArrowImage(pRender, rcArrow)) {
-            //When no arrow image is configured, a vector triangle is painted: the U+25B6 glyph may be rendered as an
-            //emoji style blue/white triangle on Windows
+            //未配置箭头图片时用矢量三角形绘制，避免 U+25B6 字形在 Windows 下被按 emoji 样式渲染成蓝底白三角：
+            //折叠静止态指向右，其余状态（展开/动画中）指向下
             IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
             ASSERT(pRenderFactory != nullptr);
             if (pRenderFactory != nullptr) {
-                //The accent color is used on hover, which matches the behavior of an arrow with hover images (the
-                //text color stays unchanged)
+                //悬停时用强调色，与配置了 hover 图片的箭头行为对齐（文字颜色保持不变）
                 UiColor arrowColor = textColor;
                 if (this->GetState() == kControlStateHot) {
                     UiColor accentColor = this->GetUiColor("color_accent");
@@ -1478,7 +1491,7 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
                         arrowColor = accentColor;
                     }
                 }
-                const float fPad = rcArrow.Width() * 0.32f; //Gap between the triangle and the hot zone border
+                const float fPad = rcArrow.Width() * 0.32f; //三角形与热区边缘的留白
                 const float fL = (float)rcArrow.left + fPad;
                 const float fT = (float)rcArrow.top + fPad;
                 const float fR = (float)rcArrow.right - fPad;
@@ -1487,12 +1500,12 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
                 const float fCy = (fT + fB) / 2.0f;
                 UiPointF pts[3];
                 if (m_bCollapsed && (m_nAnimHeight < 0)) {
-                    pts[0] = UiPointF(fL, fT); //Triangle pointing right
+                    pts[0] = UiPointF(fL, fT); //右指三角
                     pts[1] = UiPointF(fL, fB);
                     pts[2] = UiPointF(fR, fCy);
                 }
                 else {
-                    pts[0] = UiPointF(fL, fT); //Triangle pointing down
+                    pts[0] = UiPointF(fL, fT); //下指三角
                     pts[1] = UiPointF(fR, fT);
                     pts[2] = UiPointF(fCx, fB);
                 }
@@ -1505,15 +1518,14 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
         }
     }
 
-    //Paint the title text (vertically centered, horizontally aligned according to title_text_align, avoiding both
-    //the slot and the arrow area)
+    //绘制标题文字（垂直居中，水平对齐由 title_text_align 决定，边界同时避开槽位与箭头区域）
     if (!m_title.empty()) {
         const int32_t nTextPadding = this->Dpi().GetScaleInt(8);
         UiRect rcText = rcTitle;
         rcText.left += nTextPadding;
         rcText.right -= nTextPadding;
         if (nArrowWidth > 0) {
-            //The whole side that holds the arrow is left free, so the text does not overlap the arrow
+            //箭头所在侧整块让出，文字不与箭头重叠
             if (m_arrowAlign == ArrowAlign::kLeft) {
                 rcText.left += nArrowWidth;
             }
@@ -1537,6 +1549,10 @@ void PanelTemplate<InheritType>::PaintText(IRender* pRender)
         drawParam.uFormat = m_uTitleTextHAlign | TEXT_VCENTER | TEXT_SINGLELINE | TEXT_END_ELLIPSIS;
         pRender->DrawString(m_title.c_str(), drawParam);
     }
+
+    if (nClipState >= 0) {
+        pRender->RestoreClip(nClipState);
+    }
 }
 
 template<typename InheritType>
@@ -1545,30 +1561,36 @@ void PanelTemplate<InheritType>::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t 
     if (!this->Dpi().CheckDisplayScaleFactor(nNewDpiScale)) {
         return;
     }
-    //Stop the collapse animation during a DPI change and go to the logical state directly, so the animation height
-    //is not interpolated with the old scale factor
+    //DPI 变化期间终止折叠动画，直接落到逻辑状态，避免动画高度按旧缩放比插值
     StopCollapseAnim();
 
-    //Scale the title bar height and the user content padding first
+    //先缩放标题栏高度与用户内容 padding
     m_nTitleBarHeight = this->Dpi().GetScaleInt(m_nTitleBarHeight, nOldDpiScale);
     m_contentPadding = this->Dpi().GetScalePadding(m_contentPadding, nOldDpiScale);
     m_nExpandedHeight = this->Dpi().GetScaleInt(m_nExpandedHeight, nOldDpiScale);
     if (m_nSavedMinHeight >= 0) {
-        //The collapsed layout is active: scale the saved minimum height as well and relax it again with the new
-        //title bar height
+        //保存了折叠前的最小高度：先按新 DPI 同步缩放
         m_nSavedMinHeight = this->Dpi().GetScaleInt(m_nSavedMinHeight, nOldDpiScale);
-        if (m_nSavedMinHeight > m_nTitleBarHeight) {
-            this->SetMinHeight(m_nTitleBarHeight, false);
+        if (m_bCollapsed) {
+            //折叠状态：按新标题栏高度重新放宽，折叠布局继续生效
+            if (m_nSavedMinHeight > m_nTitleBarHeight) {
+                this->SetMinHeight(m_nTitleBarHeight, false);
+            }
+        }
+        else {
+            //展开动画被中断：恢复用户配置的最小高度，避免最小值被永久放宽
+            this->SetMinHeight(m_nSavedMinHeight, false);
+            m_nSavedMinHeight = -1;
         }
     }
 
-    //The base class writes the old merged padding into its storage (SetPadding is not virtual and cannot be
-    //intercepted); the padding is merged again with the scaled title bar height and content padding afterwards
+    //基类会按旧的合并 padding 写入基类存储（SetPadding 非虚，无法拦截），
+    //返回后用缩放后的标题栏高度与内容 padding 重新合并覆盖
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
     ApplyContentPadding();
 }
 
-/** Panel control / horizontal panel / vertical panel
+/** 面板控件/水平面板/垂直面板
 */
 typedef PanelTemplate<Box>  Panel;
 typedef PanelTemplate<HBox> PanelHBox;

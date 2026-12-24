@@ -7,16 +7,16 @@ namespace ui
 {
 struct Image_ICO::TImpl
 {
-    //Image width
+    //图片宽度
     uint32_t m_nWidth = 0;
 
-    //Image height
+    //图片高度
     uint32_t m_nHeight = 0;
 
-    //Scaling ratio
+    //缩放比例
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
-    //Data of each image frame
+    //各个图片帧的数据
     std::vector<AnimationFramePtr> m_frames;
 };
 
@@ -63,10 +63,11 @@ bool Image_ICO::LoadImageFromMemory(const std::vector<UiImageData>& imageData,
                                     uint32_t nIconSize,
                                     int32_t nFrameDelayMs)
 {
+    ASSERT(!imageData.empty());
     if (imageData.empty()) {
         return false;
     }
-    //Use the nIconSize parameter as the size of the image
+    //使用nIconSize参数作为图片的大小
     m_impl->m_nWidth = ImageUtil::GetScaledImageSize(nIconSize, fImageSizeScale);
     m_impl->m_nHeight = m_impl->m_nWidth;
     m_impl->m_fImageSizeScale = fImageSizeScale;
@@ -77,6 +78,7 @@ bool Image_ICO::LoadImageFromMemory(const std::vector<UiImageData>& imageData,
     const uint32_t nImageSize = m_impl->m_nWidth;
 
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
+    ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory == nullptr) {
         return false;
     }
@@ -93,27 +95,37 @@ bool Image_ICO::LoadImageFromMemory(const std::vector<UiImageData>& imageData,
         pFrameData->m_nOffsetY = 0;
         pFrameData->m_bDataPending = false;
         pFrameData->m_pBitmap.reset(pRenderFactory->CreateBitmap());
+        ASSERT(pFrameData->m_pBitmap != nullptr);
         if (pFrameData->m_pBitmap == nullptr) {
+            m_impl->m_frames.clear();
             return false;
         }
+        ASSERT((icoData.m_imageWidth != 0) && (icoData.m_imageHeight != 0));
         if ((icoData.m_imageWidth == 0) || (icoData.m_imageHeight == 0)) {
+            m_impl->m_frames.clear();
             return false;
         }
 
-        //The width and height of the image must not exceed the agreed value (shrink the image if it exceeds)
+        //图片的宽度和高度，不超过约定值(超过就缩小图片)
+        bool bInitOk = false;
         if ((icoData.m_imageWidth > nImageSize) || (icoData.m_imageHeight > nImageSize)) {
             float fScaleX = static_cast<float>(nImageSize) / icoData.m_imageWidth;
             float fScaleY = static_cast<float>(nImageSize) / icoData.m_imageHeight;
             float fNewImageSizeScale = std::min(fScaleX, fScaleY);
-            pFrameData->m_pBitmap->Init(icoData.m_imageWidth, icoData.m_imageHeight, icoData.m_imageData.data(), fNewImageSizeScale);
+            bInitOk = pFrameData->m_pBitmap->Init(icoData.m_imageWidth, icoData.m_imageHeight, icoData.m_imageData.data(), fNewImageSizeScale);
         }
         else {
-            pFrameData->m_pBitmap->Init(icoData.m_imageWidth, icoData.m_imageHeight, icoData.m_imageData.data(), fImageSizeScale);
+            bInitOk = pFrameData->m_pBitmap->Init(icoData.m_imageWidth, icoData.m_imageHeight, icoData.m_imageData.data(), fImageSizeScale);
+        }
+        if (!bInitOk) {
+            // Init 失败，清空已处理的帧并返回
+            m_impl->m_frames.clear();
+            return false;
         }
         ASSERT(pFrameData->m_pBitmap->GetWidth() <= (uint32_t)m_impl->m_nWidth);
         ASSERT(pFrameData->m_pBitmap->GetHeight() <= (uint32_t)m_impl->m_nHeight);
-
-        //Calculate the offset (to center the small icon)
+        
+        //计算偏移(使小图标居中显示)
         if (pFrameData->m_pBitmap->GetWidth() < m_impl->m_nWidth) {
             pFrameData->m_nOffsetX = (m_impl->m_nWidth - pFrameData->m_pBitmap->GetWidth()) / 2;
         }
@@ -173,6 +185,7 @@ int32_t Image_ICO::GetFrameDelayMs(uint32_t nFrameIndex)
 
 bool Image_ICO::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSize*/, AnimationFrame* pAnimationFrame)
 {
+    ASSERT(pAnimationFrame != nullptr);
     if (pAnimationFrame == nullptr) {
         return false;
     }

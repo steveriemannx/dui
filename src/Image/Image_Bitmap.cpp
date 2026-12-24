@@ -4,7 +4,7 @@
 namespace ui
 {
 
-/** Implementation of the single-frame bitmap image interface
+/** 单帧位图图片接口的实现
 */
 class Image_Bitmap::BitmapImageImpl : public IBitmapImage
 {
@@ -16,7 +16,7 @@ public:
 
     virtual ~BitmapImageImpl() = default;
 
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual uint32_t GetWidth() const override
     {
@@ -29,7 +29,7 @@ public:
         return 0;
     }
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual uint32_t GetHeight() const override
     {
@@ -42,26 +42,26 @@ public:
         return 0;
     }
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const override
     {
         return m_fImageSizeScale;
     }
 
-    /** Get the bitmap
-    * @param [out] bDecodeError The return value indicates whether an image decoding error was encountered
-    * @return Returns the interface pointer of the bitmap; if it returns nullptr and bDecodeError is false, the image decoding has not been completed yet (in the case of multi-threaded decoding)
-    *                          if it returns nullptr and bDecodeError is true, an error occurred in image decoding
+    /** 获取位图
+    * @param [out] bDecodeError 返回值代表是否遇到图片解码错误
+    * @return 返回位图的接口指针，如果返回nullptr并且bDecodeError为false表示图片尚未完成解码（多线程解码的情况下）
+    *                          如果返回nullptr并且bDecodeError为true代表图片解码出现错误
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(bool* bDecodeError) override
     {
         if (m_pBitmap != nullptr) {
             return m_pBitmap;
         }
-        //Delayed decoding
+        //延迟解码
         if (m_pAnimationImage != nullptr) {
-            //Single frame, load as a bitmap image
+            //单帧，加载位图图片
             IAnimationImage::AnimationFrame frame;
             if (m_pAnimationImage->ReadFrameData(0, UiSize(), &frame)) {
                 if (bDecodeError != nullptr) {
@@ -69,7 +69,7 @@ public:
                 }
                 m_pBitmap = frame.m_pBitmap;
                 if (m_pBitmap != nullptr) {
-                    //After reading is finished, release the resources
+                    //读取完成后，释放资源
                     m_pAnimationImage.reset();
                 }
             }
@@ -84,8 +84,8 @@ public:
     }
 
 public:
-    /** Whether delayed decoding of the data is enabled
-    * @return Returns true if decoding is needed, false if decoding is not needed
+    /** 是否支持延迟解码数据
+    * @return 返回true表示需要解码，返回false表示不需要解码
     */
     virtual bool IsDelayDecodeEnabled() const override
     {
@@ -95,8 +95,8 @@ public:
         return false;
     }
 
-    /** Whether the delayed decoding of the image data is finished
-    * @return The delayed decoding operation of the image data has been completed
+    /** 延迟解码图片数据是否完成
+    * @return 延迟解码图片数据操作已经完成
     */
     virtual bool IsDelayDecodeFinished() const override
     {
@@ -106,7 +106,7 @@ public:
         return true;
     }
 
-    /** Get the image frame index currently finished by delayed decoding (numbered from 0)
+    /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
     */
     virtual uint32_t GetDecodedFrameIndex() const override
     {
@@ -116,11 +116,11 @@ public:
         return 0;
     }
 
-    /** Decode the image data with delay (can be called from multiple threads)
-    * @param [in] nMinFrameIndex The minimum frame index to decode up to (frame index, numbered from 0)
-    * @param [in] IsAborted The decode termination test function; returns true to abort, otherwise indicates normal operation
-    * @param [out] bDecodeError Returns true if an image decoding error is encountered
-    * @return Returns true on success, false if decoding fails or is externally aborted
+    /** 延迟解码图片数据（可以在多线程中调用）
+    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
+    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
+    * @param [out] bDecodeError 返回true表示遇到图片解码错误
+    * @return 返回true表示成功，返回false表示解码失败或者外部终止
     */
     virtual bool DelayDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
@@ -132,7 +132,7 @@ public:
         return false;
     }
 
-    /** Merge the results of the delayed decoding of the image data
+    /** 合并延迟解码图片数据的结果
     */
     virtual bool MergeDelayDecodeData() override
     {
@@ -143,15 +143,15 @@ public:
     }
 
 public:
-    /** Bitmap data
+    /** 位图数据
     */
     std::shared_ptr<IBitmap> m_pBitmap;
 
-    /** Animation data (only the first frame is taken)
+    /** 动画数据(只取第一帧)
     */
     std::shared_ptr<IAnimationImage> m_pAnimationImage;
 
-    /** The scaling ratio when loading the original image
+    /** 原图加载时的缩放比例
     */
     float m_fImageSizeScale;
 };
@@ -170,12 +170,14 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(uint32_t nWidth, uint32_t nHeigh
                                                 float fImageSizeScale,
                                                 BitmapAlphaType alphaType)
 {
-
+    
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
+    ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory == nullptr) {
         return nullptr;
     }
     IBitmap* pBitmap = pRenderFactory->CreateBitmap();
+    ASSERT(pBitmap != nullptr);
     if (pBitmap == nullptr) {
         return nullptr;
     }
@@ -195,11 +197,12 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(uint32_t nWidth, uint32_t nHeigh
 
 std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IBitmap>& pBitmap, float fImageSizeScale)
 {
+    ASSERT(pBitmap != nullptr);
     if (pBitmap == nullptr) {
         return nullptr;
     }
     ASSERT((pBitmap->GetWidth() > 0) && (pBitmap->GetHeight() > 0));
-    if ((pBitmap->GetWidth() <= 0) || (pBitmap->GetHeight() <= 0)) {
+    if ((pBitmap->GetWidth() == 0) || (pBitmap->GetHeight() == 0)) {
         return nullptr;
     }
     Image_Bitmap* pImageBitmap = new Image_Bitmap;
@@ -214,11 +217,12 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IBitmap>& 
 
 std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IBitmapImage>& pBitmap)
 {
+    ASSERT(pBitmap != nullptr);
     if (pBitmap == nullptr) {
         return nullptr;
     }
     ASSERT((pBitmap->GetWidth() > 0) && (pBitmap->GetHeight() > 0));
-    if ((pBitmap->GetWidth() <= 0) || (pBitmap->GetHeight() <= 0)) {
+    if ((pBitmap->GetWidth() == 0) || (pBitmap->GetHeight() == 0)) {
         return nullptr;
     }
 
@@ -230,11 +234,12 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IBitmapIma
 
 std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IAnimationImage>& pAnimationImage)
 {
+    ASSERT(pAnimationImage != nullptr);
     if (pAnimationImage == nullptr) {
         return nullptr;
     }
     ASSERT((pAnimationImage->GetWidth() > 0) && (pAnimationImage->GetHeight() > 0));
-    if ((pAnimationImage->GetWidth() <= 0) || (pAnimationImage->GetHeight() <= 0)) {
+    if ((pAnimationImage->GetWidth() == 0) || (pAnimationImage->GetHeight() == 0)) {
         return nullptr;
     }
 
@@ -336,6 +341,13 @@ bool Image_Bitmap::MergeAsyncDecodeData()
         return m_pBitmapImage->MergeDelayDecodeData();
     }
     return false;
+}
+
+void Image_Bitmap::SetAsyncDecoding(bool bDecoding)
+{
+    if (m_pBitmapImage != nullptr) {
+        m_pBitmapImage->SetAsyncDecoding(bDecoding);
+    }
 }
 
 } //namespace ui

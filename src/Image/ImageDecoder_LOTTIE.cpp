@@ -69,11 +69,11 @@ std::unique_ptr<IImage> ImageDecoder_LOTTIE::LoadImageData(const ImageDecodePara
     }
     
     if (!decodeParam.m_bLoadAllFrames || (pImageLOTTIE->GetFrameCount() == 1)) {
-        //Single frame, load as a bitmap image
+        //单帧，加载位图图片
         return Image_Bitmap::MakeImage(pAnimationImage);
     }
     else {
-        //Multi-frame image
+        //多帧图片
         std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
         return pImage;
     }

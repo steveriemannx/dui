@@ -18,8 +18,12 @@ Image::Image() :
 
 Image::~Image()
 {
-    if ((m_pImagePlayer != nullptr) && m_pImagePlayer->IsAnimationPlaying()) {
-        m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
+    if (m_pImagePlayer != nullptr) {
+        //析构过程中关联的控件可能已进入销毁流程，先解除关联，避免停止动画时触发控件重绘
+        m_pImagePlayer->SetControl(nullptr);
+        if (m_pImagePlayer->IsAnimationPlaying()) {
+            m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
+        }
     }
 }
 
@@ -38,7 +42,7 @@ void Image::SetImageString(const std::string& strImageString, const DpiManager& 
 
 void Image::UpdateImageAttribute(const std::string& strImageString, const DpiManager& dpi)
 {
-    //Only modify the attributes, not the image resource path
+    //只修改属性，不修改图片资源路径
     std::string sImagePath = m_imageAttribute.m_sImagePath.c_str();
     m_imageAttribute.ModifyAttribute(strImageString, dpi);
     m_imageAttribute.m_sImagePath = sImagePath;
@@ -86,7 +90,7 @@ void Image::SetImagePlayCount(int32_t nPlayCount)
 
 void Image::SetImageFade(uint8_t nFade)
 {
-    m_imageAttribute.m_bFade = nFade;
+    m_imageAttribute.m_nAlpha = nFade;
 }
 
 const ImageAttribute& Image::GetImageAttribute() const
@@ -111,7 +115,8 @@ ImageLoadParam Image::GetImageLoadParam() const
                           nIconFrameDelayMs,
                           nIconSize,
                           fPagMaxFrameRate,
-                          m_imageAttribute.IsAssertEnabled());
+                          m_imageAttribute.IsAssertEnabled(),
+                          m_imageAttribute.m_svgReplaceColors.c_str());
 }
 
 const std::shared_ptr<ImageInfo>& Image::GetImageInfo() const
@@ -121,16 +126,29 @@ const std::shared_ptr<ImageInfo>& Image::GetImageInfo() const
 
 void Image::SetImageInfo(const std::shared_ptr<ImageInfo>& imageInfo)
 {
+    const bool bImageChanged = (m_imageInfo != imageInfo);
     m_imageInfo = imageInfo;
+    if (bImageChanged && (m_pImagePlayer != nullptr)) {
+        if (IsMultiFrameImage()) {
+            //图片变化后，重新初始化动画的播放参数(播放次数、是否自动播放等)，并复位播放状态
+            m_pImagePlayer->SetImage(this);
+        }
+        else {
+            //新图片不是多帧图片：停止并释放残留的动画播放器，避免它按单帧图片继续运行
+            //(播放器在首次显示动画图片时创建，之后更换为单帧图片时需要及时释放)
+            m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
+            m_pImagePlayer.reset();
+        }
+    }
 }
 
 void Image::ClearImageCache()
 {
-    //Stop the animation playback
+    //停止播放动画
     if (m_pImagePlayer != nullptr) {
         bool bAutoPlay = m_pImagePlayer->IsAutoPlay();
         m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
-        //The original auto-play attribute needs to be kept, otherwise after changing the skin, the newly loaded animation will not auto-play
+        //需要保留原来的自动播放属性，否则换肤后，加载新动画就不会自动播放了
         m_pImagePlayer->SetAutoPlay(bAutoPlay);
     }
     m_nCurrentFrame = 0;
@@ -178,12 +196,22 @@ bool Image::IsMultiFrameImage() const
 
 AnimationFramePtr Image::GetCurrentFrame(const UiRect& rcDest, UiRect& rcSource, UiRect& rcSourceCorners) const
 {
-    PerformanceStat statPerformance("Image::GetCurrentFrame");
+#if DUI_PERFORMANCE_STAT_ENABLED
+    //性能统计
+    static size_t statNameHash = 0;
+    if (statNameHash == 0) {
+        std::string statName = "Image::GetCurrentFrame";
+        statNameHash = std::hash<std::string>{}(statName);
+        PerformanceUtilHelper::Instance().AddStat(statName);
+    }
+    PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
     ASSERT((m_imageInfo != nullptr) && m_imageInfo->IsMultiFrameImage());
     if (!m_imageInfo || !m_imageInfo->IsMultiFrameImage()) {
         return nullptr;
     }
-    //Multi-frame image
+    //多帧图片
     AnimationFramePtr pAnimationFrame;
     if (m_nCurrentFrame < m_imageInfo->GetFrameCount()) {
         pAnimationFrame = m_imageInfo->GetFrame(m_nCurrentFrame, UiSize(rcDest.Width(), rcDest.Height()));
@@ -203,13 +231,23 @@ AnimationFramePtr Image::GetCurrentFrame(const UiRect& rcDest, UiRect& rcSource,
 
 std::shared_ptr<IBitmap> Image::GetBitmapData(UiRect& rcSource, UiRect& rcSourceCorners, bool* bDecodeError) const
 {
-    PerformanceStat statPerformance("Image::GetBitmapData");
+#if DUI_PERFORMANCE_STAT_ENABLED
+    //性能统计
+    static size_t statNameHash = 0;
+    if (statNameHash == 0) {
+        std::string statName = "Image::GetBitmapData";
+        statNameHash = std::hash<std::string>{}(statName);
+        PerformanceUtilHelper::Instance().AddStat(statName);
+    }
+    PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
     ASSERT((m_imageInfo != nullptr) && !m_imageInfo->IsMultiFrameImage());
     if (!m_imageInfo || m_imageInfo->IsMultiFrameImage()) {
         return nullptr;
     }
-    //Single-frame image
-    std::shared_ptr<IBitmap> pBitmap = m_imageInfo->GetBitmap(bDecodeError);
+    //单帧图片
+    std::shared_ptr<IBitmap> pBitmap = m_imageInfo->GetBitmap(bDecodeError, m_pControl);
     AdjustImageSourceRect(pBitmap, rcSource, rcSourceCorners);
     return pBitmap;
 }
@@ -220,14 +258,14 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
         return;
     }
     ASSERT((pBitmap->GetWidth() > 0) && (pBitmap->GetHeight() > 0));
-    if ((pBitmap->GetWidth() <= 0) || (pBitmap->GetHeight() <= 0)) {
+    if ((pBitmap->GetWidth() == 0) || (pBitmap->GetHeight() == 0)) {
         return;
     }
     ASSERT((m_imageInfo->GetWidth() > 0) && (m_imageInfo->GetHeight() > 0));
     if ((m_imageInfo->GetWidth() <= 0) || (m_imageInfo->GetHeight() <= 0)) {
         return;
     }
-    //Check whether the bitmap size is consistent with the ImageInfo size; if not, the drawing area parameters need to be adjusted
+    //校验位图大小与ImageInfo大小是否一致，如果不一致，则需要调整绘制区域参数
     if ((m_imageInfo->GetWidth() == (int32_t)pBitmap->GetWidth()) &&
         (m_imageInfo->GetHeight() == (int32_t)pBitmap->GetHeight())) {
         return;
@@ -239,7 +277,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
                             (rcSource.right == m_imageInfo->GetWidth()) &&
                             (rcSource.bottom == m_imageInfo->GetHeight());
     if (bFullImage) {
-        //Full image
+        //完整图片
         rcSource.right = pBitmap->GetWidth();
         rcSource.bottom = pBitmap->GetHeight();
 
@@ -254,7 +292,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
     }
     else {
         if (ImageUtil::NeedResizeImage(fSizeScaleX)) {
-            //rcSource needs to be modified
+            //需要对rcSource修改
             rcSource.left = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.left, fSizeScaleX);
             rcSource.right = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.right, fSizeScaleX);
             ASSERT(rcSource.right > rcSource.left);
@@ -265,7 +303,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
             rcSourceCorners.right = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSourceCorners.right, fSizeScaleX);
         }
         if (ImageUtil::NeedResizeImage(fSizeScaleY)) {
-            //rcSource needs to be modified
+            //需要对rcSource修改
             rcSource.top = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.top, fSizeScaleY);
             rcSource.bottom = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.bottom, fSizeScaleY);
             ASSERT(rcSource.bottom > rcSource.top);
@@ -288,30 +326,31 @@ std::shared_ptr<IBitmap> Image::GetCurrentBitmap(bool bImageStretch,
     if (!m_imageInfo || m_imageInfo->IsMultiFrameImage()) {
         return nullptr;
     }
+    ASSERT(!rcDest.IsEmpty() && !rcSource.IsEmpty());
     if (rcDest.IsEmpty() || rcSource.IsEmpty()) {
         return nullptr;
     }
 
     if (!bImageStretch) {
-        //Stretching is not supported when drawing
+        //绘制时，不支持拉伸
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else if (!m_imageInfo->IsSvgImage()) {
-        //Not an SVG image, vector scaling is not supported
+        //不是SVG图片，不支持矢量缩放
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else if (!rcSourceCorners.IsZero()) {
-        //If nine-patch drawing is set, treat it as non-stretched (if the image is stretched, the four corners will be distorted)
+        //如果设置了九宫格绘制，则按不拉伸处理(如果拉伸图片，四个角会变形)
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
-    else if ((rcDest.Width() == rcSource.Width()) ||
+    else if ((rcDest.Width() == rcSource.Width()) &&
              (rcDest.Height() == rcSource.Height())) {
-        //If the drawing destination area and the image source area have the same size, no stretching is needed
+        //如果绘制目标区域和图片源区域大小完全一致，无需拉伸
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else {
-        //SVG image: supports vector scaling
-        std::shared_ptr<IBitmap> pBitmap = m_imageInfo->GetSvgBitmap(rcDest, rcSource);
+        //SVG图片：支持矢量缩放
+        std::shared_ptr<IBitmap> pBitmap = m_imageInfo->GetSvgBitmap(rcDest, rcSource, m_pControl);
         if (pBitmap == nullptr) {
             pBitmap = GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
             if ((pBitmap == nullptr) && (bDecodeError != nullptr)) {
@@ -391,6 +430,13 @@ void Image::PauseImageAnimation()
         bool bAutoPlay = m_pImagePlayer->IsAutoPlay();
         m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, true);
         m_pImagePlayer->SetAutoPlay(bAutoPlay);
+    }
+}
+
+void Image::OnImageFrameDataReady()
+{
+    if (m_pImagePlayer != nullptr) {
+        m_pImagePlayer->OnImageFrameDataReady();
     }
 }
 

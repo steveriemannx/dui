@@ -12,6 +12,7 @@ ImagePlayer::ImagePlayer():
     m_pImage(nullptr),
     m_bAnimationPlaying(false),
     m_bAutoPlay(true),
+    m_bWaitingFrameData(false),
     m_nCycledCount(0),
     m_nMaxPlayCount(-1)
 {
@@ -28,10 +29,17 @@ void ImagePlayer::SetControl(Control* pControl)
 
 void ImagePlayer::SetImage(Image* pImage)
 {
+    //重新初始化图片时，先复位播放状态并取消旧的定时器，避免定时器仍按旧图片的状态运行
+    m_animWeakFlag.Cancel();
+    m_bAnimationPlaying = false;
+    m_bWaitingFrameData = false;
+    m_nCycledCount = 0;
+
     m_pImage = pImage;
     if (m_pImage != nullptr) {
-        ASSERT(m_pImage->IsMultiFrameImage());
-        //Initialize the number of playback loops
+        //注意：此处不要求图片一定是多帧图片：图片切换为单帧图片时，播放器对象可能被复用，
+        //播放相关接口在非多帧图片时会直接返回，不会启动动画
+        //初始化播放循环次数
         m_nMaxPlayCount = m_pImage->GetImageAttribute().m_nPlayCount;
         if (m_nMaxPlayCount == 0) {
             m_nMaxPlayCount = m_pImage->GetLoopCount();
@@ -40,7 +48,7 @@ void ImagePlayer::SetImage(Image* pImage)
             m_nMaxPlayCount = -1;
         }
 
-        //Initialize whether to auto-play
+        //初始化是否自动播放
         m_bAutoPlay = m_pImage->GetImageAttribute().m_bAutoPlay;
     }
 }
@@ -103,15 +111,16 @@ bool ImagePlayer::StartImageAnimation(AnimationImagePos nStartFrame, int32_t nPl
         m_nMaxPlayCount = nPlayCount;
     }
     if (m_nMaxPlayCount <= 0) {
-        //Play in an infinite loop
+        //无限循环播放
         m_nMaxPlayCount = -1;
     }
+    ASSERT((m_pImage != nullptr) && (m_pControl != nullptr) && (m_pImage->GetImageInfo() != nullptr));
     if ((m_pImage == nullptr) || (m_pControl == nullptr) || (m_pImage->GetImageInfo() == nullptr)) {
         m_bAnimationPlaying = false;
         return false;
     }
 
-    //Determine which frame to start playing from
+    //确定从哪一帧开始播放
     uint32_t nFrameIndex = GetImageFrameIndex(nStartFrame);
     m_pImage->SetCurrentFrameIndex(nFrameIndex);
     nFrameIndex = m_pImage->GetCurrentFrameIndex();
@@ -123,14 +132,19 @@ bool ImagePlayer::StartImageAnimation(AnimationImagePos nStartFrame, int32_t nPl
     }
     m_nCycledCount = 0;
     m_bAnimationPlaying = true;
+    m_bWaitingFrameData = false;
     RedrawImage();
     auto animationPlayCallback = UiBind(&ImagePlayer::PlayingImageAnimation, this);
     bool bRet = GlobalManager::Instance().Timer().AddTimer(m_animWeakFlag.GetWeakFlag(),
                                                            animationPlayCallback,
                                                            nTimerInterval) != 0;
-    if ((m_pControl != nullptr) && (m_pImage != nullptr)) {
+    if (!bRet) {
+        //启动定时器失败，恢复为非播放状态，避免状态与实际不符
+        m_bAnimationPlaying = false;
+    }
+    if (bRet && (m_pControl != nullptr) && (m_pImage != nullptr)) {
         if (m_pControl->HasEventCallback(kEventImageAnimationStart)) {
-            //Trigger an animation start event
+            //触发一次动画开始事件
             ImageAnimationStatus animStatus;
             GetImageAnimationStatus(animStatus);
             m_pControl->SendEvent(kEventImageAnimationStart, (WPARAM)&animStatus);
@@ -141,7 +155,7 @@ bool ImagePlayer::StartImageAnimation(AnimationImagePos nStartFrame, int32_t nPl
 
 void ImagePlayer::PlayingImageAnimation()
 {
-    //Triggered by the timer, play the next frame
+    //定时器触发，播放下一帧
     if (!IsAnimationPlaying() || !IsMultiFrameImage()) {
         m_animWeakFlag.Cancel();
         m_bAnimationPlaying = false;
@@ -160,32 +174,42 @@ void ImagePlayer::PlayingImageAnimation()
     }
     uint32_t nFrameIndex = m_pImage->GetCurrentFrameIndex();
     if (!pImageInfo->IsFrameDataReady(nFrameIndex)) {
-        //The data of the current frame has not been decoded yet; if the decoding has not been finished, it should not have been drawn: skip the duration of one frame
-        //TODO: (optimization pending: show immediately after the next frame is decoded)
+        //当前帧的数据尚未完成解码，如果未完成解码，应该是还没绘制: 跳过一个帧的时间
+        //说明：此处的定时器是周期性触发的，直接返回后会在下一个定时器周期重试，
+        //      无需重新添加定时器
+        //请求继续异步解码：多帧图片只保持播放位置前方的预解码窗口，
+        //当窗口关闭后需要主动请求，才能继续解码后续的帧
+        m_bWaitingFrameData = true;
+        m_pControl->RequestAsyncDecodeImage(m_pImage);
         return;
     }    
     else {
-        //Check whether the next frame of the image has been decoded: the next frame
+        //检查下一帧图片是否完成解码：下一帧
         uint32_t nNextFrameIndex = nFrameIndex + 1;
         if (nNextFrameIndex >= pImageInfo->GetFrameCount()) {
             nNextFrameIndex = 0;
         }
         if (!pImageInfo->IsFrameDataReady(nNextFrameIndex)) {
-            //The data of the next frame has not been decoded yet: do not switch to the next frame
+            //下一帧图片数据尚未完成解码: 不切换到下一帧
+            //请求继续异步解码，避免因预解码窗口关闭而停止解码
+            m_bWaitingFrameData = true;
+            m_pControl->RequestAsyncDecodeImage(m_pImage);
             return;
         }
     }
+    //帧数据已就绪，可以推进播放
+    m_bWaitingFrameData = false;
 
-    //Play the next frame
+    //播放下一帧
     int32_t nPreTimerInterval = pImageInfo->GetFrameDelayMs(nFrameIndex);
     ASSERT(nPreTimerInterval > 0);
     nFrameIndex++;
     if (nFrameIndex >= pImageInfo->GetFrameCount()) {
-        //One play completed
+        //完成一次播放
         nFrameIndex = 0;
         m_nCycledCount += 1;
         if ((m_nMaxPlayCount > 0) && (m_nCycledCount >= m_nMaxPlayCount)) {
-            //The maximum play count has been reached, stop playing
+            //达到最大播放次数，停止播放
             StopImageAnimation(AnimationImagePos::kFrameLast, true);
             return;
         }
@@ -194,7 +218,7 @@ void ImagePlayer::PlayingImageAnimation()
     ASSERT(nNowTimerInterval > 0);
     bool bRet = true;
     if (nPreTimerInterval != nNowTimerInterval) {
-        //The playback time between frames has changed; restart the timer with the new playback time interval
+        //帧与帧之间的播放时间发生变化，重启定时器，按新的播放时间差启动
         m_animWeakFlag.Cancel();
         auto animationPlayCallback = UiBind(&ImagePlayer::PlayingImageAnimation, this);
         bRet = GlobalManager::Instance().Timer().AddTimer(m_animWeakFlag.GetWeakFlag(),
@@ -203,20 +227,20 @@ void ImagePlayer::PlayingImageAnimation()
         ASSERT(bRet);
     }
     if (bRet) {
-        //Switch to the next frame and redraw the image
+        //切换到下一帧, 重绘图片
         m_pImage->SetCurrentFrameIndex(nFrameIndex);
         RedrawImage();
 
-        //Trigger the playback progress
+        //触发播放进度
         if (m_pControl->HasEventCallback(kEventImageAnimationPlayFrame)) {
-            //Trigger an animation start event
+            //触发一次动画开始事件
             ImageAnimationStatus animStatus;
             GetImageAnimationStatus(animStatus);
             m_pControl->SendEvent(kEventImageAnimationPlayFrame, (WPARAM)&animStatus);
         }
     }
     else {
-        //Failed to start the timer
+        //启动定时器失败
         StopImageAnimation(AnimationImagePos::kFrameCurrent, true);
     }
 }
@@ -224,17 +248,19 @@ void ImagePlayer::PlayingImageAnimation()
 void ImagePlayer::StopImageAnimation(AnimationImagePos nStopFrame, bool bTriggerEvent)
 {
     m_bAnimationPlaying = false;
+    m_bWaitingFrameData = false;
     m_animWeakFlag.Cancel();
     if (IsMultiFrameImage() && (m_pImage != nullptr)) {
         uint32_t index = GetImageFrameIndex(nStopFrame);
         m_pImage->SetCurrentFrameIndex(index);
         RedrawImage();
     }
-    //Once stopped, mark it as manually stopped, and the animation will no longer auto-play
+    //停止后不再自动播放：控件每次绘制都会调用CheckStartImageAnimation，
+    //若不关闭自动播放，已停止(包括播放次数已用尽)的动画会在下次重绘时被重新启动
     m_bAutoPlay = false;
     if (bTriggerEvent && (m_pControl != nullptr) && (m_pImage != nullptr)) {
         if (m_pControl->HasEventCallback(kEventImageAnimationStop)) {
-            //Trigger an animation stop event
+            //触发一次动画停止事件
             ImageAnimationStatus animStatus;
             GetImageAnimationStatus(animStatus);
             m_pControl->SendEvent(kEventImageAnimationStop, (WPARAM)&animStatus);
@@ -255,6 +281,20 @@ void ImagePlayer::SetAutoPlay(bool bAutoPlay)
 bool ImagePlayer::IsAutoPlay() const
 {
     return m_bAutoPlay;
+}
+
+void ImagePlayer::OnImageFrameDataReady()
+{
+    if (!m_bWaitingFrameData) {
+        //播放未因缺帧而暂停：保持现有定时器的播放节奏，避免提前推进
+        return;
+    }
+    if (!IsAnimationPlaying() || !IsMultiFrameImage()) {
+        m_bWaitingFrameData = false;
+        return;
+    }
+    //帧数据已就绪：立即按播放逻辑推进到下一帧，无需等待下一个定时器周期
+    PlayingImageAnimation();
 }
 
 uint32_t ImagePlayer::GetImageFrameIndex(AnimationImagePos frame) const
@@ -286,9 +326,9 @@ uint32_t ImagePlayer::GetImageFrameIndex(AnimationImagePos frame) const
 void ImagePlayer::RedrawImage()
 {
     if (m_pControl != nullptr) {
-        //Redraw the image
+        //重绘图片
         if (m_rcImageAnimationRect.IsEmpty()) {
-            //First play, the area is empty, redraw the whole control
+            //首次播放，区域为空，重回整个控件
             m_pControl->Invalidate();
         }
         else {

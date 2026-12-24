@@ -115,6 +115,26 @@ UiSize Bitmap_Skia::GetSize() const
     return UiSize(m_pSkBitmap->width(), m_pSkBitmap->height());
 }
 
+bool Bitmap_Skia::IsValid() const
+{
+    return m_pSkBitmap != nullptr && (m_pSkBitmap->width() > 0) && (m_pSkBitmap->height() > 0);
+}
+
+uint32_t Bitmap_Skia::GetRowBytes() const
+{
+    return static_cast<uint32_t>(m_pSkBitmap->rowBytes());
+}
+
+const void* Bitmap_Skia::GetPixelBits() const
+{
+    return m_pSkBitmap->getPixels();
+}
+
+BitmapAlphaType Bitmap_Skia::GetAlphaType() const
+{
+    return static_cast<BitmapAlphaType>(m_pSkBitmap->alphaType());
+}
+
 void* Bitmap_Skia::LockPixelBits()
 {
     void* pPixelBits = nullptr;

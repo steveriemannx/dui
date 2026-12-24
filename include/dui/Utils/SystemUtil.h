@@ -7,20 +7,24 @@ namespace ui
 {
 class Window;
 
-/** System-related helper operations
+/** 系统相关的辅助操作（打开URL、显示消息框）
 */
 class DUI_API SystemUtil
 {
 public:
-    /** Open a URL
-    * @param [in] url The URL to open
+    /** 打开URL（使用系统的默认方式打开）
+    * @param [in] url 需要打开的URL，为空时直接返回false
+    * @return 打开成功返回true，否则返回false
     */
     static bool OpenUrl(const std::string& url);
 
-    /** Show a simple MessageBox
-    * @param [in] pWindow The parent window
-    * @param [in] content The content to display
-    * @param [in] title The title
+    /** 显示一个简单的MessageBox
+    * @param [in] pWindow 父窗口，可为nullptr（此时使用系统默认父窗口）
+    * @param [in] content 需要显示的内容
+    * @param [in] title 标题
+    * @return 显示成功返回true，否则返回false（Windows实现总是返回true）
+    * 注意：SDL的Linux/FreeBSD平台下，使用dui的模态消息框(MessageBoxWnd)实现，
+    *      需要在UI线程中调用
     */
     static bool ShowMessageBox(const Window* pWindow, const std::string& content, const std::string& title);
 };

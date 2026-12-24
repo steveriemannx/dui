@@ -19,13 +19,13 @@ std::shared_ptr<IBitmap> ScreenCapture_Wayland::CaptureBitmap(const ui::Window* 
         return nullptr;
     }
 
-    // Get the native window pointer
+    // 获取原生窗口指针
     const NativeWindow* pNativeWnd = pWindow->NativeWnd();
     if (pNativeWnd == nullptr) {
         return nullptr;
     }
     
-    // Detect the Wayland environment early and return failure directly
+    // 提前检测Wayland环境，直接返回失败
     if (!IsWaylandEnvironment()) {
         return nullptr;
     }

@@ -516,6 +516,17 @@ public:
     */
     void ExitControlFullscreen();
 
+
+    /** Called when the application language changes.
+    * Return false to stop dispatching the window's language-changed notification.
+    */
+    virtual bool OnLanguageChanged() { return true; }
+
+    /** Called when the theme changes.
+    * Return false to stop dispatching the window's theme-changed notification.
+    */
+    virtual bool OnThemeChanged() { return true; }
+
 protected:
     /** Initializing window data (internal function; subclasses overriding it must call the base class function)
     */

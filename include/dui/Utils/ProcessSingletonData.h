@@ -11,12 +11,14 @@
 
 namespace ui
 {
-/** Cross-process singleton implementation (communication protocol part)
+/** 跨进程单例的实现（通信协议部分）
+*  负责进程间传递数据的序列化与反序列化：
+*  数据包 = 协议头(ProtocolHeader) + 负载(各个参数以单元分隔符 0x1E 连接)。
 */
 class DUI_API ProcessSingletonData
 {
 public:
-    /** Protocol header definition
+    /** 协议头定义
     */
     struct ProtocolHeader {
         uint32_t dwMagic;
@@ -25,21 +27,24 @@ public:
         uint32_t dwReserved;
     };
     
-    /** Magic number of the protocol header
+    /** 协议头的Magic数字
     */
     static constexpr uint32_t PROTOCOL_MAGIC = 0xC0DAFE12;
     
-    /** Protocol version number
+    /** 协议版本号
     */
     static constexpr uint32_t PROTOCOL_VERSION = 202503;
     
-    /** Maximum length of data per communication
+    /** 每次通信数据的最大长度
     */
     static constexpr size_t MAX_DATA_SIZE = 4096;
     
 public:
-    /** Serialize the protocol
-    * @param vecArgs Arguments to be serialized; each item is at most 1024 bytes and the total data length is at most 4096 bytes
+    /** 序列化协议：把参数列表打包成可发送的数据包
+    * @param [in] vecArgs 需要序列化的参数，单条数据最大1024字节，数据总长度最大4096字节（MAX_DATA_SIZE）
+    * @return 返回序列化后的数据包（协议头 + 负载）
+    * @throw std::invalid_argument 单条参数超过1024字节时抛出
+    * @throw std::length_error 参数总长度超过 MAX_DATA_SIZE 时抛出
     */
     static std::string SerializeArguments(const std::vector<std::string>& vecArgs) 
     {
@@ -48,7 +53,7 @@ public:
             if (strArg.length() > 1024) {
                 throw std::invalid_argument("Argument exceeds maximum length");
             }
-            ssData << strArg << '\x1E';  // Use the unit separator
+            ssData << strArg << '\x1E';  // 使用单元分隔符
         }
 
         std::string strPayload = ssData.str();
@@ -68,7 +73,11 @@ public:
         return strPackage;
     }
 
-    // Deserialize the protocol
+    /** 反序列化协议：把收到的数据包解析为参数列表
+    * @param [in] strPackage 收到的数据包（协议头 + 负载）
+    * @return 返回解析出的参数列表；参数为空时返回空列表
+    * @throw std::runtime_error 数据包长度不足、魔数不匹配、协议版本过高或负载长度超限时抛出
+    */
     static std::vector<std::string> DeserializeData(const std::string& strPackage) 
     {
         if (strPackage.size() < sizeof(ProtocolHeader)) {

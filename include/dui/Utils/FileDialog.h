@@ -8,53 +8,61 @@
 namespace ui
 {
 
-/** File or directory selection dialog, supporting multiple selection
+/** 文件或者目录选择对话框（封装各平台的原生文件对话框），支持单选与多选
+*   接口内部使用模态方式运行，调用时会阻塞直到用户确认或取消。
 */
 class Window;
 class DUI_API FileDialog
 {
 public:
-    /** Select a folder (single selection)
-    * @param [in] pWindow The parent window
-    * @param [out] folderPath Returns the path of the selected folder
-    * @param [in] defaultLocation The initially selected folder path (optional parameter)
+    /** 选择文件夹（单选）
+    * @param [in] pWindow 父窗口，可为 nullptr
+    * @param [out] folderPath 返回选择的文件夹路径；函数开始时会被清空
+    * @param [in] defaultLocation 初始选择的文件夹路径(可选参数)，为空时使用系统默认位置
+    * @return 用户选择了文件夹返回 true；取消或失败返回 false
     */
     bool BrowseForFolder(Window* pWindow, FilePath& folderPath,
                          const FilePath& defaultLocation = FilePath());
 
-    /** Select folders (multiple selection)
-    * @param [in] pWindow The parent window
-    * @param [out] folderPaths Returns the paths of the selected folders
-    * @param [in] defaultLocation The initially selected folder path (optional parameter)
+    /** 选择文件夹（多选）
+    * @param [in] pWindow 父窗口，可为 nullptr
+    * @param [out] folderPaths 返回选择的文件夹路径列表；函数开始时会被清空
+    * @param [in] defaultLocation 初始选择的文件夹路径(可选参数)，为空时使用系统默认位置
+    * @return 用户选择了至少一个文件夹返回 true；取消或失败返回 false
     */
     bool BrowseForFolders(Window* pWindow, std::vector<FilePath>& folderPaths,
                           const FilePath& defaultLocation = FilePath());
 
 public:
-    /** File type filter
+    /** 文件类型筛选器
     */
     struct FileType
     {
-        /** The display name of the file type filter, e.g.: "Text files"
-        *   Encoding rule: the Unicode version uses UTF16 encoding, the non-Unicode version uses UTF8 encoding
+        /** 文件类型筛选器的显示名称, 举例: "Text files"
+        *   编码规则：Unicode版本为UTF16编码，非Unicode版本为UTF8编码
         */
         std::string szName;
 
-        /** The file type filter, e.g.: "*.txt"
-        *   Encoding rule: the Unicode version uses UTF16 encoding, the non-Unicode version uses UTF8 encoding
+        /** 文件类型筛选器, 举例："*.txt"
+        *   编码规则：Unicode版本为UTF16编码，非Unicode版本为UTF8编码
         */
         std::string szExt;
+
+        /** 文件类型筛选器的显示名称的多语言资源ID（用来支持多语言版）
+        */
+        std::string szNameId;
     };
 
-    /** Select a file (single selection)
-    * @param [in] pWindow The parent window
-    * @param [in] bOpenFileDialog true means open a file, false means save a file
-    * @param [in] fileTypes The file types that the dialog can open or save
-    * @param [in] nFileTypeIndex The selected file type; valid range: [0, fileTypes.size())
-    * @param [in] defaultExt The default file type, e.g.: "doc;docx"; encoding rule: the Unicode version uses UTF16 encoding, the non-Unicode version uses UTF8 encoding
-    * @param [in] fileName The current file name
-    * @param [in] defaultLocation The initial folder path (optional parameter)
-    * @param [out] filePath Returns the path of the selected file
+    /** 选择文件（单选）
+    * @param [in] pWindow 父窗口，可为 nullptr
+    * @param [out] filePath 返回选择的文件路径；函数开始时会被清空
+    * @param [in] bOpenFileDialog true表示打开文件，false表示保存文件
+    * @param [in] fileTypes 对话框可以打开或保存的文件类型，为空时不设置筛选器
+    * @param [in] nFileTypeIndex 默认选中的文件类型，有效范围：[0, fileTypes.size())；-1表示使用系统默认值
+    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx", 编码规则：Unicode版本为UTF16编码，非Unicode版本为UTF8编码
+    * @param [in] fileName 当前的文件名（作为对话框中的默认文件名），可为空
+    * @param [in] defaultFilePath 初始的文件夹路径(可选参数)，为空时使用系统默认位置
+    * @return 用户选择了文件返回 true；取消或失败返回 false
     */
     bool BrowseForFile(Window* pWindow, 
                        FilePath& filePath,
@@ -65,13 +73,14 @@ public:
                        const std::string& fileName = "",
                        const FilePath& defaultFilePath = FilePath());
 
-    /** Select files (multiple selection)
-    * @param [in] pWindow The parent window
-    * @param [in] fileTypes The file types that the dialog can open
-    * @param [in] nFileTypeIndex The selected file type; valid range: [0, fileTypes.size())
-    * @param [in] defaultExt The default file type, e.g.: "doc;docx"; encoding rule: the Unicode version uses UTF16 encoding, the non-Unicode version uses UTF8 encoding
-    * @param [in] defaultLocation The initial folder path (optional parameter)
-    * @param [out] filePaths Returns the paths of the selected files
+    /** 选择文件（多选）
+    * @param [in] pWindow 父窗口，可为 nullptr
+    * @param [out] filePaths 返回选择的文件路径列表；函数开始时会被清空
+    * @param [in] fileTypes 对话框可以打开的文件类型，为空时不设置筛选器
+    * @param [in] nFileTypeIndex 默认选中的文件类型，有效范围：[0, fileTypes.size())；-1表示使用系统默认值
+    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx", 编码规则：Unicode版本为UTF16编码，非Unicode版本为UTF8编码
+    * @param [in] defaultLocation 初始的文件夹路径(可选参数)，为空时使用系统默认位置
+    * @return 用户选择了至少一个文件返回 true；取消或失败返回 false
     */
     bool BrowseForFiles(Window* pWindow, 
                         std::vector<FilePath>& filePaths,

@@ -1,7 +1,9 @@
 #include "dui/Image/ImageDecoderFactory.h"
 #include "dui/Utils/PerformanceUtil.h"
+#include "dui/Utils/FilePathUtil.h"
+#include "dui/Utils/StringUtil.h"
 
-namespace ui
+namespace ui 
 {
 ImageDecoderFactory::ImageDecoderFactory()
 {
@@ -13,6 +15,7 @@ ImageDecoderFactory::~ImageDecoderFactory()
 
 bool ImageDecoderFactory::AddImageDecoder(const std::shared_ptr<IImageDecoder>& pImageDecoder)
 {
+    ASSERT(pImageDecoder != nullptr);
     if (pImageDecoder == nullptr) {
         return false;
     }
@@ -26,6 +29,7 @@ bool ImageDecoderFactory::AddImageDecoder(const std::shared_ptr<IImageDecoder>& 
 
 bool ImageDecoderFactory::RemoveImageDecoder(const std::shared_ptr<IImageDecoder>& pImageDecoder)
 {
+    ASSERT(pImageDecoder != nullptr);
     if (pImageDecoder == nullptr) {
         return false;
     }
@@ -44,36 +48,54 @@ void ImageDecoderFactory::Clear()
 
 std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodeParam& decodeParam)
 {
-    PerformanceStat statPerformance("ImageDecoderFactory::LoadImageData");
-    const bool bHasFileData = (decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty(); //Image file data
-    const std::string imageFilePath = decodeParam.m_imageFilePath.NativePath(); //Image file path
+    PerformanceUtil statPerformance("ImageDecoderFactory::LoadImageData");
+    const bool bHasFileData = (decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty(); //图片文件数据
+    //图片文件路径：必须使用ToString()（编码跟随std::string，非Unicode时为UTF-8），
+    //不能用NativePathA()（非Unicode时为本地Ansi编码），否则含中文等字符的路径会被错误处理
+    const std::string imageFilePath = decodeParam.m_imageFilePath.ToString();
+    ASSERT(!imageFilePath.empty() || bHasFileData);
     if (imageFilePath.empty() && !bHasFileData) {
         return nullptr;
     }
 
-    //File header data, used for signature verification of the image format
-    const std::vector<uint8_t>& signatureData = bHasFileData ? *decodeParam.m_pFileData : decodeParam.m_fileHeaderData;
-    std::vector<std::shared_ptr<IImageDecoder>> untriedDecoders;//Decoders not yet tried
+    //检查图片文件的字节数是否超过限制（防止图片解压炸弹；在解码前检查，避免读取超大文件）
+    uint64_t nFileSize = bHasFileData ? (uint64_t)decodeParam.m_pFileData->size() : 0;
+    if ((nFileSize == 0) && !imageFilePath.empty()) {
+        nFileSize = decodeParam.m_imageFilePath.GetFileSize();
+    }
+    if (nFileSize > 0) {
+        std::string formatName = FilePathUtil::GetFileExtension(imageFilePath);
+        StringUtil::MakeUpperString(formatName);
+        if (!CheckImageFileSizeLimit(decodeParam.m_loadLimits, nFileSize,
+                                     decodeParam.m_imageFilePath, formatName)) {
+            return nullptr;
+        }
+    }
+
+    //文件头数据，用做图片格式的签名校验
+    const std::vector<uint8_t>& signatureData = bHasFileData ? *decodeParam.m_pFileData : decodeParam.m_fileHeaderData; 
+    std::vector<std::shared_ptr<IImageDecoder>> untriedDecoders;//未尝试的解码器
 
     std::unique_ptr<IImage> pImageData;
     for (std::shared_ptr<IImageDecoder> pImageDecoder : m_imageDecoders) {
+        ASSERT(pImageDecoder != nullptr);
         if (pImageDecoder == nullptr) {
             continue;
         }
         bool bCanDecode = false;
         if (!imageFilePath.empty()) {
-            //The file name is not empty; match the decoder by the file extension first
+            //文件名不为空, 优先按文件后缀匹配解码器
             if (pImageDecoder->CanDecode(imageFilePath)) {
                 if (signatureData.empty()) {
                     bCanDecode = true;
                 }
-                else if (pImageDecoder->CanDecode(signatureData.data(), signatureData.size())) {
+                else if (pImageDecoder->CanDecode(signatureData.data(), signatureData.size())) {                    
                     bCanDecode = true;
                 }
             }
         }
         else if (!signatureData.empty()) {
-            //The file name is empty; match the decoder by the file data signature
+            //文件名为空，按文件数据签名匹配解码器
             if (pImageDecoder->CanDecode(signatureData.data(), signatureData.size())) {
                 bCanDecode = true;
             }
@@ -84,7 +106,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
                 break;
             }
             else if (bHasFileData && decodeParam.m_pFileData->empty()) {
-                //An error occurred while loading the image file with the file data; no more attempts (usually the image file data is problematic)
+                //使用文件数据加载图片文件时出错，不再尝试（一般是图片文件数据有问题）
                 return nullptr;
             }
         }
@@ -93,7 +115,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
         }
     }
     if ((pImageData == nullptr) && !signatureData.empty() && !untriedDecoders.empty()) {
-        //If the decoder cannot be matched by the extension, try loading by the image data stream (so that the image can be loaded correctly even when the extension is inconsistent with the file format)
+        //如果按扩展名无法匹配，则按图片数据流尝试加载(从而使得扩展名与文件格式不一致的情况下，也能正常加载图片)
         for (std::shared_ptr<IImageDecoder> pImageDecoder : untriedDecoders) {
             if (pImageDecoder->CanDecode(signatureData.data(), signatureData.size())) {
                 pImageData = pImageDecoder->LoadImageData(decodeParam);
@@ -101,7 +123,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
                     break;
                 }
                 else if (bHasFileData && decodeParam.m_pFileData->empty()) {
-                    //An error occurred while loading the image file with the file data; no more attempts (usually the image file data is problematic)
+                    //使用文件数据加载图片文件时出错，不再尝试（一般是图片文件数据有问题）
                     break;
                 }
             }
@@ -114,10 +136,12 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
 {
     std::shared_ptr<IBitmap> pBitmap;
     ImageDecodeParam newDecodeParam = decodeParam;
-    newDecodeParam.m_bLoadAllFrames = false;//Only load a single-frame image, multi-frame is not supported
-    newDecodeParam.m_bAsyncDecode = false;  //Asynchronous thread decoding is not supported
+    newDecodeParam.m_bLoadAllFrames = false;//只加载单帧图片，不支持多帧
+    newDecodeParam.m_bAsyncDecode = false;  //不支持异步线程解码
     std::shared_ptr<IImage> pImage = LoadImageData(newDecodeParam);
-    ASSERT(pImage != nullptr);
+    if (!newDecodeParam.m_bLoadLimitExceeded) {
+        ASSERT(pImage != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
+    }
     if (pImage != nullptr) {
         ASSERT((pImage->GetImageType() == ImageType::kImageBitmap) || (pImage->GetImageType() == ImageType::kImageSvg));
         if (pImage->GetImageType() == ImageType::kImageBitmap) {
@@ -131,7 +155,7 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
             std::shared_ptr<ISvgImage> pSvgImage = pImage->GetImageSvg();
             ASSERT(pSvgImage != nullptr);
             if (pSvgImage != nullptr) {
-                UiSize szImageSize(pImage->GetWidth(), pImage->GetHeight());
+                UiSize szImageSize(pImage->GetWidth(), pImage->GetHeight());                
                 float fRealScaleX = 1.0f;
                 float fRealScaleY = 1.0f;
                 if ((newDecodeParam.m_rcMaxDestRectSize.cx > 0) && (pImage->GetWidth() > 0)) {
@@ -140,12 +164,12 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
                 if ((newDecodeParam.m_rcMaxDestRectSize.cy > 0) && (pImage->GetHeight() > 0)) {
                     fRealScaleY = (float)newDecodeParam.m_rcMaxDestRectSize.cy / (float)pImage->GetHeight();
                 }
-                float fRealScale = std::min(fRealScaleX, fRealScaleY);
+                float fRealScale = std::max(fRealScaleX, fRealScaleY);
                 if (!ui::IsFloatEqual(fRealScale, 1.0f)) {
                     szImageSize.cx = (int32_t)std::round(szImageSize.cx * fRealScale);
                     szImageSize.cy = (int32_t)std::round(szImageSize.cy * fRealScale);
                 }
-                pBitmap = pSvgImage->GetBitmap(szImageSize);
+                pBitmap = pSvgImage->GetBitmap(szImageSize, decodeParam.m_svgReplaceColorCallback);
             }
         }
     }

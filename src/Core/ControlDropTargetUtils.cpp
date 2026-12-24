@@ -12,7 +12,7 @@ bool ControlDropTargetUtils::IsFilteredFileTypes(const std::string& fileTypes, c
         return true;
     }
 
-    std::list<std::string> fileTypeList = StringUtil::Split(fileTypes, ";");
+    std::vector<std::string> fileTypeList = StringUtil::Split(fileTypes, ";");
     for (std::string& fileExt : fileTypeList) {
         StringUtil::Trim(fileExt);
     }
@@ -34,7 +34,7 @@ void ControlDropTargetUtils::RemoveUnsupportedFiles(std::vector<std::string>& fi
         return;
     }
 
-    std::list<std::string> fileTypeList = StringUtil::Split(fileTypes, ";");
+    std::vector<std::string> fileTypeList = StringUtil::Split(fileTypes, ";");
     for (std::string& fileExt : fileTypeList) {
         StringUtil::Trim(fileExt);
     }

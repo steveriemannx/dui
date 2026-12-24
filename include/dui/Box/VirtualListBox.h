@@ -10,100 +10,107 @@
 
 namespace ui {
 
+/** 数据内容发生变化时的通知回调，参数为发生变化的数据范围 [nStartIndex, nEndIndex]
+*/
 typedef std::function<void(size_t nStartIndex, size_t nEndIndex)> DataChangedNotify;
+/** 数据项个数发生变化时的通知回调
+*/
 typedef std::function<void()> CountChangedNotify;
 
 class VirtualListBox;
-class DUI_API VirtualListBoxElement : public virtual SupportWeakCallback
+/** 虚表数据代理接口：为 VirtualListBox 提供数据项的创建、填充与选择状态管理
+*/
+class DUI_API VirtualListBoxElement : public SupportWeakCallback
 {
 public:
     VirtualListBoxElement();
+    virtual ~VirtualListBoxElement() = default;
 
-    /** Create a data item
-    * @param [in] pVirtualListBox The interface of the associated virtual list
-    * @return Returns the pointer to the created data item
+    /** 创建一个数据项
+    * @param [in] pVirtualListBox 关联的虚表的接口
+    * @return 返回创建后的数据项指针
     */
     virtual ui::Control* CreateElement(ui::VirtualListBox* pVirtualListBox) = 0;
 
-    /** Fill the specified data item
-    * @param [in] pControl The data item control pointer
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
+    /** 填充指定数据项
+    * @param [in] pControl 数据项控件指针
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
     */
     virtual bool FillElement(ui::Control* pControl, size_t nElementIndex) = 0;
 
-    /** Get the total number of data items
-    * @return Returns the total number of data items
+    /** 获取数据项总数
+    * @return 返回数据项总数
     */
     virtual size_t GetElementCount() const = 0;
 
-    /** Set the selection state
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
-    * @param [in] bSelected true indicates selected, false indicates not selected
+    /** 设置选择状态
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
+    * @param [in] bSelected true表示选择状态，false表示非选择状态
     */
     virtual void SetElementSelected(size_t nElementIndex, bool bSelected) = 0;
 
-    /** Get the selection state
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
-    * @return true indicates selected, false indicates not selected
+    /** 获取选择状态
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
+    * @return true表示选择状态，false表示非选择状态
     */
     virtual bool IsElementSelected(size_t nElementIndex) const = 0;
 
-    /** Get the list of selected elements
-    * @param [in] selectedIndexs Returns the list of currently selected elements, valid range: [0, GetElementCount())
+    /** 获取选择的元素列表
+    * @param [in] selectedIndexs 返回当前选择的元素列表，有效范围：[0, GetElementCount())
     */
     virtual void GetSelectedElements(std::vector<size_t>& selectedIndexs) const = 0;
 
-    /** Whether multi-selection is supported
+    /** 是否支持多选
     */
     virtual bool IsMultiSelect() const = 0;
 
-    /** Set whether multi-selection is supported, called by the UI layer to keep consistent with the UI control
-    * @return bMultiSelect true indicates multi-selection is supported, false indicates it is not
+    /** 设置是否支持多选，由界面层调用，保持与界面控件一致
+    * @param [in] bMultiSelect true表示支持多选，false表示不支持多选
     */
     virtual void SetMultiSelect(bool bMultiSelect) = 0;
 
 public:
-    /** Register the event notification callbacks
-    * @param [in] pVirtualListBox The associated VirtualListBox object
-    * @param [in] dcNotify The callback function for data content change notifications
-    * @param [in] ccNotify The callback function for data item count change notifications
+    /** 注册事件通知回调
+    * @param [in] pVirtualListBox 关联的VirtualListBox对象
+    * @param [in] dcNotify 数据内容变化通知回调函数
+    * @param [in] ccNotify 数据项个数变化通知回调函数
     */
     void RegNotifys(VirtualListBox* pVirtualListBox,
                     const DataChangedNotify& dcNotify,
                     const CountChangedNotify& ccNotify);
 
-    /** Unregister the event notification callbacks
-    * @param [in] pVirtualListBox The associated VirtualListBox object
+    /** 注销事件通知回调
+    * @param [in] pVirtualListBox 关联的VirtualListBox对象
     */
     void UnRegNotifys(VirtualListBox* pVirtualListBox);
 
 protected:
 
-    /** Send a notification: the data content has changed
-    * @param [in] nStartElementIndex The start index of the data
-    * @param [in] nEndElementIndex The end index of the data
+    /** 发送通知：数据内容发生变化
+    * @param [in] nStartElementIndex 数据的开始下标
+    * @param [in] nEndElementIndex 数据的结束下标
     */
     void EmitDataChanged(size_t nStartElementIndex, size_t nEndElementIndex);
 
-    /** Send a notification: the number of data items has changed
+    /** 发送通知：数据项个数发生变化
     */
     void EmitCountChanged();
 
 private:
-    /** The VirtualListBox object associated with the callbacks
+    /** 回调函数关联的VirtualListBox对象
     */
     VirtualListBox* m_pVirtualListBox;
 
-    /** The callback function for data content changes
+    /** 数据内容发生变化的回调函数
     */
     DataChangedNotify m_pfnDataChangedNotify;
 
-    /** The callback function for data count changes
+    /** 数据个数发生变化的回调函数
     */
     CountChangedNotify m_pfnCountChangedNotify;
 };
 
-/** A ListBox implemented with a virtual list, supporting large amounts of data and scroll bars
+/** 虚表实现的ListBox，支持大数据量，支持滚动条
 */
 class DUI_API VirtualListBox : public ListBox
 {
@@ -113,494 +120,496 @@ class DUI_API VirtualListBox : public ListBox
     friend class VirtualHTileLayout;
     friend class VirtualVTileLayout;
 public:
-    VirtualListBox(Window* pWindow, Layout* pLayout = nullptr);
+    VirtualListBox(Window* pWindow, Layout* pLayout);
 
-    /** Set the data provider object
-    * @param[in] pProvider Developers need to override the VirtualListBoxElement interface to serve as the data provider object
+    /** 设置数据代理对象
+    * @param[in] pProvider 开发者需要重写 VirtualListBoxElement 的接口来作为数据代理对象
     */
     virtual void SetDataProvider(VirtualListBoxElement* pProvider);
 
-    /** Get the data provider object
+    /** 获取数据代理对象
     */
     VirtualListBoxElement* GetDataProvider() const;
 
-    /** Whether a data provider interface exists
+    /** 是否含有数据代理对象接口
     */
     bool HasDataProvider() const;
 
-    /** Whether multi-selection is supported
+    /** 是否支持多选
     */
     virtual bool IsMultiSelect() const override;
 
-    /** Set whether multi-selection is supported, called by the UI layer to keep consistent with the UI control
-    * @return bMultiSelect true indicates multi-selection is supported, false indicates it is not
+    /** 设置是否支持多选，由界面层调用，保持与界面控件一致
+    * @param [in] bMultiSelect true表示支持多选，false表示不支持多选
     */
     virtual void SetMultiSelect(bool bMultiSelect) override;
 
 public:
-    /** Get the total number of data elements
-    * @return Returns the total number of data elements
+    /** 获取数据元素总数
+    * @return 返回数据元素总个数
     */
     size_t GetElementCount() const;
 
-    /** Get the index of the currently selected data element (only valid in single-selection mode)
-    @return Returns the index of the selected data element, range: [0, GetElementCount())
+    /** 获取当前选择的数据元素索引号(仅单选时有效)
+    @return 返回选择的数据元素索引号，范围：[0, GetElementCount())
     */
     size_t GetCurSelElement() const;
 
-    /** Set the selection state and update the UI display as needed
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
-    * @param [in] bSelected true indicates selected, false indicates not selected
+    /** 设置选择状态, 同时按需更新界面显示
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
+    * @param [in] bSelected true表示选择状态，false表示非选择状态
     */
     void SetElementSelected(size_t nElementIndex, bool bSelected);
 
-    /** Set selection for a batch of elements and update the UI display as needed
-    * @param [in] selectedIndexs The list of elements to be selected, valid range: [0, GetElementCount())
-    * @param [in] bClearOthers If true, clears the selection of other already-selected elements, keeping only those set in this call
-    * @return Returns true if the data changed, otherwise false
+    /** 批量设置选择元素, 同时按需更新界面显示
+    * @param [in] selectedIndexs 需要设置选择的元素列表，有效范围：[0, GetElementCount())
+    * @param [in] bClearOthers 如果为true，表示对其他已选择的进行清除选择，只保留本次设置的为选择项
+    * @return 如果有数据变化返回true，否则返回false
     */
     bool SetSelectedElements(const std::vector<size_t>& selectedIndexs, bool bClearOthers);
 
-    /** Set selection for a batch of elements without updating the UI display
-    * @param [in] selectedIndexs The list of elements to be selected, valid range: [0, GetElementCount())
-    * @param [in] bClearOthers If true, clears the selection of other already-selected elements, keeping only those set in this call
-    * @param [out] refreshIndexs Returns the indices of elements whose display needs to be refreshed
+    /** 批量设置选择元素, 不更新界面显示
+    * @param [in] selectedIndexs 需要设置选择的元素列表，有效范围：[0, GetElementCount())
+    * @param [in] bClearOthers 如果为true，表示对其他已选择的进行清除选择，只保留本次设置的为选择项
+    * @param [out] refreshIndexs 返回需要刷新显示的元素索引号
     */
     void SetSelectedElements(const std::vector<size_t>& selectedIndexs, 
                              bool bClearOthers,
                              std::vector<size_t>& refreshIndexs);
 
-    /** Get the selection state
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
-    * @return true indicates selected, false indicates not selected
+    /** 获取选择状态
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
+    * @return true表示选择状态，false表示非选择状态
     */
     bool IsElementSelected(size_t nElementIndex) const;
 
-    /** Get the list of selected elements
-    * @param [in] selectedIndexs Returns the list of currently selected elements, valid range: [0, GetElementCount())
+    /** 获取选择的元素列表
+    * @param [in] selectedIndexs 返回当前选择的元素列表，有效范围：[0, GetElementCount())
     */
     void GetSelectedElements(std::vector<size_t>& selectedIndexs) const;
 
-    /** Select all and update the UI display as needed
-    * @return Returns true if the data changed, otherwise false
+    /** 选择全部, 同时按需更新界面显示
+    * @return 如果有数据变化返回true，否则返回false
     */
     virtual bool SetSelectAll() override;
 
-    /** Cancel all selections and update the UI display as needed
-    * @return Returns true if the data changed, otherwise false
+    /** 取消所有选择, 同时按需更新界面显示
+    * @return 如果有数据变化返回true，否则返回false
     */
     virtual bool SetSelectNone() override;
 
-    /** Cancel all selections without updating the UI display; the display can be refreshed externally
-    * @param [out] refreshIndexs Returns the indices of elements whose display needs to be refreshed
+    /** 取消所有选择, 不更新界面显示，可以由外部刷新界面显示
+    * @param [out] refreshIndexs 返回需要刷新显示的元素索引号
     */
     void SetSelectNone(std::vector<size_t>& refreshIndexs);
 
-    /** Cancel all selections (excluding some elements) without updating the UI display; the display can be refreshed externally
-    * @param [in] excludeIndexs The indices of elements to exclude; the selection state of these elements remains unchanged
-    * @param [out] refreshIndexs Returns the indices of elements whose display needs to be refreshed
+    /** 取消所有选择(但排除部分元素), 不更新界面显示，可以由外部刷新界面显示
+    * @param [in] excludeIndexs 需要排除的元素索引号，这部分元素的选择状态保持原状
+    * @param [out] refreshIndexs 返回需要刷新显示的元素索引号
     */
     void SetSelectNoneExclude(const std::vector<size_t>& excludeIndexs, 
                               std::vector<size_t>& refreshIndexs);
 
-    /** Get the data element indices of all currently visible controls
-    * @param [out] collection The index list, valid range: [0, GetElementCount())
+    /** 获取当前所有可见控件的数据元素索引
+    * @param [out] collection 索引列表，有效范围：[0, GetElementCount())
     */
     void GetDisplayElements(std::vector<size_t>& collection) const;
 
-    /** Get the index of the display control corresponding to an element
-    * @param [in] nElementIndex The element index, valid range: [0, GetElementCount())
-    * @return Returns the index of the UI control corresponding to the element, valid range: [0, GetItemCount())
+    /** 获取一个元素对应显示控件的索引号
+    * @param [in] nElementIndex 元素索引号，有效范围：[0, GetElementCount())
+    * @return 返回该元素对应UI控件的索引号，有效范围：[0, GetItemCount())
     */
     size_t GetDisplayItemIndex(size_t nElementIndex) const;
 
-    /** Get the element index associated with a display control
-    * @param [in] nItemIndex The UI control index, valid range: [0, GetItemCount())
-    * @return The data element index associated with the UI control, valid range: [0, GetElementCount())
+    /** 获取一个显示控件关联的元素索引号
+    * @param [in] nItemIndex UI控件的索引号，有效范围：[0, GetItemCount())
+    * @return 该UI控件关联的数据元素索引号，有效范围：[0, GetElementCount())
     */
     size_t GetDisplayItemElementIndex(size_t nItemIndex) const;
 
-    /** Make the control visible within the viewport
-    * @param [in] nElementIndex The element index, valid range: [0, GetElementCount())
-    * @param [in] bToTop Whether to place it at the very top
+    /** 让控件在可见范围内
+    * @param [in] nElementIndex 元素索引号，有效范围：[0, GetElementCount())
+    * @param [in] bToTop 是否在最上方
     */
     void EnsureVisible(size_t nElementIndex, bool bToTop);
 
-    /** Whether refreshing the UI is allowed
-    * @param [in] bEnable If true, refreshing the UI through the Refresh family of functions is allowed; if false, refreshing the UI through the Refresh family of functions is disabled,
-                          and the UI is not refreshed automatically when the data changes either
-    * @return Returns the previous IsEnableRefresh() state
+    /** 是否允许刷新界面
+    * @param [in] bEnable 如果为true，允许通过Refresh系列函数刷新界面; 如果为false，则禁止通过Refresh系列函数刷新界面，
+                          并且数据变化的时候也不会自动刷新界面
+    * @return 返回旧的IsEnableRefresh()状态
     */
     bool SetEnableRefresh(bool bEnable);
 
-    /** Determine whether refreshing the UI is allowed
+    /** 判断是否允许刷新界面
     */
     bool IsEnableRefresh() const;
 
-    /** Refresh the data in the specified range, keeping the data and the UI display in sync, data range: [nStartElementIndex, nEndElementIndex]
-    * @param [in] nStartElementIndex The start index of the data
-    * @param [in] nEndElementIndex The end index of the data
+    /** 刷新指定范围的数据，保持数据与界面显示同步，数据范围: [nStartElementIndex, nEndElementIndex]
+    * @param [in] nStartElementIndex 数据的开始下标
+    * @param [in] nEndElementIndex 数据的结束下标
     */
     void RefreshElements(size_t nStartElementIndex, size_t nEndElementIndex);
 
-    /** Refresh the specified data, keeping the data and UI display in sync
-    * @param [elementIndexs] The list contains element indices, valid range: [0, GetElementCount())
+    /** 刷新指定的数据，保持数据与界面显示同步
+    * @param [in] elementIndexs 列表中为元素索引号，有效范围：[0, GetElementCount())
     */
     void RefreshElements(const std::vector<size_t>& elementIndexs);
 
-    /** Refresh the UI, keeping the data and display in sync
-    * @param [in] bSync true indicates a synchronous refresh, redrawing the current view immediately; false indicates an asynchronous refresh, where the refresh action redraws asynchronously, marks the dirty region, and leaves the system to redraw the UI
+    /** 刷新界面，保持数据与显示同步
+    * @param [in] bSync true表示同步刷新，立即重绘当前视图; false表示异步刷新，刷新动作为异步重绘，标记为脏区域，交给系统重绘界面
     */
     virtual void Refresh(bool bSync = false);
 
-    /** Ensure the given rect region is visible
-    * @param [in] rcItem The rect range of the visible region
-    * @param [in] vVisibleType The additional visibility flag in the vertical direction
-    * @param [in] hVisibleType The additional visibility flag in the horizontal direction
+    /** 确保矩形区域可见
+    * @param [in] rcItem 可见区域的矩形范围
+    * @param [in] vVisibleType 垂直方向可见的附加标志
+    * @param [in] hVisibleType 水平方向可见的附加标志
     */
     virtual void EnsureVisible(const UiRect& rcItem,
                                ListBoxVerVisible vVisibleType,
                                ListBoxHorVisible hVisibleType) override;
 
-    /** Ensure the child item is visible
-    * @param [in] iIndex The child item index, range: [0, GetItemCount())
-    * @param [in] vVisibleType The additional visibility flag in the vertical direction
-    * @param [in] hVisibleType The additional visibility flag in the horizontal direction
-    * @return For a virtual list implementation, returns the new control index corresponding to the element, range: [0, GetItemCount())
+    /** 确保子项可见
+    * @param [in] iIndex 子项索引，范围是：[0, GetItemCount())
+    * @param [in] vVisibleType 垂直方向可见的附加标志
+    * @param [in] hVisibleType 水平方向可见的附加标志
+    * @return 如果是虚表实现，返回该元素对应的新的控件索引号，范围是：[0, GetItemCount())
     */
     virtual size_t EnsureVisible(size_t iIndex,
                                  ListBoxVerVisible vVisibleType = ListBoxVerVisible::kVisible,
                                  ListBoxHorVisible hVisibleType = ListBoxHorVisible::kVisible) override;
 
-    /** Select the child item
-    *  @param [in] iIndex The ID of the child item
-    *  @param [in] bTakeFocus Whether to make the child item control the focus control
-    *  @param [in] bTriggerEvent Whether to trigger the selection event; if true, a kEventSelect event is triggered
-    *  @param [in] vkFlag The key flag, see the definition of enum VKFlag for valid values
+    /** 选择子项
+    *  @param [in] iIndex 子项目的ID
+    *  @param [in] bTakeFocus 是否让子项控件成为焦点控件
+    *  @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
+    *  @param [in] vkFlag 按键标志, 取值范围参见 enum VKFlag 的定义
     */
     virtual bool SelectItem(size_t iIndex, bool bTakeFocus,
                             bool bTriggerEvent, uint64_t vkFlag) override;
 
 public:
-    /** Listen for the child item selection event
-    * @param [in] callback The callback function to bind
-    * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-    * Parameter description:
-    *   wParam: The index of the newly selected child item, valid range: [0, GetItemCount())
-    *   lParam: The index of the previously selected child item, valid range: [0, GetItemCount()), may be the invalid value Box::InvalidIndex
-    *   The associated data element index can be obtained via the GetDisplayItemElementIndex function
+    /** 监听选择子项的事件
+    * @param [in] callback 要绑定的回调函数
+    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    * 参数说明:
+    *   wParam: 当前新选择的子项索引号，有效范围：[0, GetItemCount())
+    *   lParam: 原来旧选择的子项索引号，有效范围：[0, GetItemCount())，可能为无效值Box::InvalidIndex
+    *   可以通过 GetDisplayItemElementIndex 函数得到关联的数据元素索引号
     */
     void AttachSelect(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelect, callback, callbackID); }
 
-    /** Listen for the event when the selection changes
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
+    /** 监听选择项发生变化的事件
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
      */
     void AttachSelChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelChanged, callback, callbackID); }
 
-    /** Listen for the event when the mouse enters the ListBoxItem control
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     *  Parameter description:
-     *    wParam: The associated child item index, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 监听鼠标进入ListBoxItem控件的事件
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     *  参数说明:
+     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
      */
     void AttachItemMouseEnter(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventItemMouseEnter, callback, callbackID); }
 
-    /** Listen for the event when the mouse leaves the ListBoxItem control
-     * @param [in] callback The callback function for event handling, see the EventCallback declaration
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     *  Parameter description:
-     *    wParam: The associated child item index, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 监听鼠标离开ListBoxItem控件的事件
+     * @param [in] callback 事件处理的回调函数，请参考 EventCallback 声明
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     *  参数说明:
+     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
      */
     void AttachItemMouseLeave(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventItemMouseLeave, callback, callbackID); }
 
-    /** Listen for the double-click event
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     *  Parameter description:
-     *    wParam: The index of the double-clicked child item, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 监听双击事件
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     *  参数说明:
+     *    wParam: 双击的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
      */
     void AttachDoubleClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventMouseDoubleClick, callback, callbackID); }
 
-    /** Bind the mouse click handler
-    * @param [in] callback The callback function to bind
-    * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-    *  Parameter description:
-    *    wParam: The index of the clicked child item, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-    *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 绑定鼠标点击处理函数
+    * @param [in] callback 要绑定的回调函数
+    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    *  参数说明:
+    *    wParam: 点击的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
     */
     void AttachClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventClick, callback, callbackID); }
 
-    /** Bind the mouse right-click handler
-    * @param [in] callback The callback function to bind
-    * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-    *  Parameter description:
-    *    wParam: The index of the right-clicked child item, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-    *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 绑定鼠标右键点击处理函数
+    * @param [in] callback 要绑定的回调函数
+    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    *  参数说明:
+    *    wParam: 点击的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
     */
     void AttachRClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventRClick, callback, callbackID); }
 
-    /** Listen for the Return key event
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     *  Parameter description:
-     *    wParam: The associated child item index, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 监听回车事件
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     *  参数说明:
+     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
      */
     void AttachReturn(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventReturn, callback, callbackID); }
 
-    /** Listen for the keyboard key-down event
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     *  Parameter description:
-     *    wParam: The associated child item index, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 监听键盘按下事件
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     *  参数说明:
+     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
      */
     void AttachKeyDown(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventKeyDown, callback, callbackID); }
 
-    /** Listen for the keyboard key-up event
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     *  Parameter description:
-     *    wParam: The associated child item index, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *    lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
+    /** 监听键盘弹起事件
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     *  参数说明:
+     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *    lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
      */
     void AttachKeyUp(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventKeyUp, callback, callbackID); }
 
-    /** Listen for the data item UI element fill event (virtual list, filling element data)
-     * @param [in] callback The callback function to bind
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-     * Parameter description:
-     *   wParam: The associated child item index, valid range: [0, GetItemCount()); if the value is Box::InvalidIndex, it is not associated with any child item
-     *   lParam: The data element index corresponding to the associated child item index, valid range: [0, GetElementCount()); if the value is Box::InvalidIndex, there is no associated data element
-     *   pEventData: The UI control interface pointer of the associated child item, type: Control* pointer; the control is a subclass of IListBoxItem/ListBoxItem/ListBoxItemH/ListBoxItemV
+    /** 监听数据项UI元素填充事件（虚表，填充元素数据）
+     * @param [in] callback 要绑定的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     * 参数说明:
+     *   wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+     *   lParam: 关联的子项索引号对应的数据元素索引号，有效范围：[0, GetElementCount())，如果值为Box::InvalidIndex，表示无关联的数据元素
+     *   pEventData: 关联的子项的界面控件接口指针，类型为：Control*指针，控件为IListBoxItem/ListBoxItem/ListBoxItemH/ListBoxItemV的子类
      */
     void AttachElementFilled(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventElementFilled, callback, callbackID); }
 
 public:
-    /// Override the parent class interface to provide customized functionality
+    /// 重写父类接口，提供个性化功能
     virtual void SetScrollPos(UiSize64 szPos) override;
     virtual void SetPos(UiRect rc) override;
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) override;
     virtual void SendEventMsg(const EventArgs& msg) override;
 
 protected:
-    //Override the deletion functions; external calls are prohibited
+    //重载删除函数，禁止外部调用
     virtual bool RemoveItem(Control* pControl) override;
     virtual bool RemoveItemAt(size_t iIndex) override;
     virtual void RemoveAllItems() override;
 
-    /** About to find the specified element (provides the virtual list with an opportunity to load data)
-    * @param [in] nCurSel The index of the currently selected display control
-    * @param [in] mode  The search mode
-    * @param [in] nCount The n-th data of the control being searched
-    * @param [out] nDestItemIndex Returns the target control index after loading, valid range: [0, GetItemCount())
-    * @return Returns true if there was data loading behavior, false if no action was taken
+    /** 即将查找指定的元素（为虚表提供加载数据的机会）
+    * @param [in] nCurSel 当前选择的显示控件索引号
+    * @param [in] mode  查找的模式
+    * @param [in] nCount 查找的控件的第几个数据
+    * @param [out] nDestItemIndex 返回加载后的目标控件索引号，有效范围: [0, GetItemCount())
+    * @return 返回true表示有数据加载行为，false表示无任何动作
     */
     virtual bool OnFindSelectable(size_t nCurSel, SelectableMode mode, 
                                   size_t nCount, size_t& nDestItemIndex) override;
 
-    /** Query how many data items precede this data item (supports virtual list data)
-    * @param [in] nCurSel The index of the currently selected display control
+    /** 查询本条数据前面还有几条数据（支持虚表数据）
+    * @param [in] nCurSel 当前选择的显示控件索引号
     */
     virtual size_t GetItemCountBefore(size_t nCurSel) override;
 
-    /** Query how many data items follow this data item (supports virtual list data)
-    * @param [in] nCurSel The index of the currently selected display control
+    /** 查询本条数据后面还有几条数据（支持虚表数据）
+    * @param [in] nCurSel 当前选择的显示控件索引号
     */
     virtual size_t GetItemCountAfter(size_t nCurSel) override;
 
-    /** Determine whether a data element is selectable
-    * @param [in] nElementIndex The element index, valid range: [0, GetElementCount())
+    /** 判断一个数据元素是否为可选择项
+    * @param [in] nElementIndex 元素索引号，有效范围：[0, GetElementCount())
     */
     virtual bool IsSelectableElement(size_t nElementIndex) const;
 
-    /** Get the next selectable data element
-    * @param [in] nElementIndex The element index, valid range: [0, GetElementCount())
-    * @param [in] bForward true searches forward, false searches backward
+    /** 获取下一个可选择的数据元素
+    * @param [in] nElementIndex 元素索引号，有效范围：[0, GetElementCount())
+    * @param [in] bForward true表示向前查找，false表示向后查找
     */
     virtual size_t FindSelectableElement(size_t nElementIndex, bool bForward) const;
 
-    /** Sort the child items
-     * @param [in] pfnCompare The custom sort function
-     * @param [in] pCompareContext The user-defined data passed to the comparison function
+    /** 对子项排序
+     * @param [in] pfnCompare 自定义排序函数
+     * @param [in] pCompareContext 传递给比较函数的用户自定义数据
      */
     virtual bool SortItems(PFNCompareFunc pfnCompare, void* pCompareContext) override;
 
-    /** The child item selection state change event, used for state synchronization
-    * @param [in] iIndex The ID of the child item, range: [0, GetItemCount())
-    * @param [in] pListBoxItem The associated list item interface
+    /** 子项的选择状态变化事件，用于状态同步
+    * @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
+    * @param [in] pListBoxItem 关联的列表项接口
     */
     virtual void OnItemSelectedChanged(size_t iIndex, IListBoxItem* pListBoxItem) override;
 
-    /** A mouse frame selection operation was performed
-    * @param [in] left The left value of the X coordinate of the frame selection
-    * @param [in] right The right value of the X coordinate of the frame selection
-    * @param [in] top The top value of the Y coordinate of the frame selection
-    * @param [in] bottom The bottom value of the Y coordinate of the frame selection
-    * @return Returns true if the selection changed, otherwise false
+    /** 执行了鼠标框选操作
+    * @param [in] left 框选的X坐标left值
+    * @param [in] right 框选的X坐标right值
+    * @param [in] top 框选的Y坐标top值
+    * @param [in] bottom 框选的Y坐标bottom值
+    * @return 如果有选择变化返回true，否则返回false
     */
     virtual bool OnFrameSelection(int64_t left, int64_t right, int64_t top, int64_t bottom) override;
 
-    /** Select a child item (ListCtrl style)
-    *  @param [in] iIndex The ID of the child item
-    *  @param [in] bTakeFocus Whether to make the child item control the focus control
-    *  @param [in] bTriggerEvent Whether to trigger the selection event; if true, a kEventSelect event is triggered
-    *  @param [in] vkFlag The key flag, see the definition of enum VKFlag for valid values
-    *  @return Returns true if the internal selection state changed, false if the internal state is unchanged
+    /** 选择子项(ListCtrl风格)
+    *  @param [in] iIndex 子项目的ID
+    *  @param [in] bTakeFocus 是否让子项控件成为焦点控件
+    *  @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
+    *  @param [in] vkFlag 按键标志, 取值范围参见 enum VKFlag 的定义
+    *  @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
     */
     virtual bool ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                                     bool bTriggerEvent, uint64_t vkFlag) override;
 
-    /** Respond to the KeyDown message (implements ListCtrl-like shortcut key logic)
-    * @return Returns true if handled successfully, false if the message was not handled
+    /** 响应KeyDown消息（实现ListCtrl类似的快捷键逻辑）
+    * @return 返回true表示成功处理，返回false表示未处理此消息
     */
     virtual bool OnListCtrlKeyDown(const EventArgs& msg) override;
 
 protected:
 
-    /** Set the virtual layout interface
+    /** 设置虚表布局接口
     */
     void SetVirtualLayout(VirtualLayout* pVirtualLayout);
 
-    /** Get the virtual layout interface
+    /** 获取虚表布局接口
     */
     VirtualLayout* GetVirtualLayout() const;
 
 public:
+    /** 界面控件（Item）与数据元素（Element）的索引对应关系，用于界面刷新
+    */
     struct RefreshData
     {
-        size_t nItemIndex = Box::InvalidIndex;      //The index of the UI control
-        Control* pControl = nullptr;                //The interface of the UI control
-        size_t nElementIndex = Box::InvalidIndex;   //The index of the data element
+        size_t nItemIndex = Box::InvalidIndex;      //界面控件的索引号
+        Control* pControl = nullptr;                //界面控件的接口
+        size_t nElementIndex = Box::InvalidIndex;   //数据元素的索引号
     };
     typedef std::vector<RefreshData> RefreshDataList;
 
-    /** A UI refresh operation was performed; the number of UI controls may change
+    /** 执行了界面刷新操作, 界面的UI控件个数可能会发生变化
     */
     virtual void OnRefreshElements(const RefreshDataList& /*refreshDataList*/) {}
 
-    /** A UI control fill operation was performed, triggering the UI control fill event
+    /** 执行了界面控件填充操作, 触发界面控件填充事件
     */
     virtual void OnFilledElements(const RefreshDataList& refreshDataList);
 
 protected:
-    /** The data content has changed; the displayed data needs to be reloaded in the event. Subclasses can override this function to intercept the automatic refresh of the UI
+    /** 数据内容发生变化，在事件中需要重新加载展示数据，子类可重写此函数，来拦截自动刷新界面
     */
     virtual void OnModelDataChanged(size_t nStartElementIndex, size_t nEndElementIndex);
 
-    /** The number of data items has changed; the displayed data needs to be reloaded in the event. Subclasses can override this function to intercept the automatic refresh of the UI
+    /** 数据个数发生变化，在事件中需要重新加载展示数据，子类可重写此函数，来拦截自动刷新界面
     */
     virtual void OnModelCountChanged();
 
 protected:
-    /** Create a child item
-    * @return Returns the pointer to the created child item
+    /** 创建一个子项
+    * @return 返回创建后的子项指针
     */
     Control* CreateElement();
 
-    /** Fill the specified data item: the caller is responsible for triggering the kEventElementFilled event
-    * @param[in] pControl The data item control pointer
-    * @param[in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
+    /** 填充指定数据项: 调用方负责触发kEventElementFilled事件
+    * @param[in] pControl 数据项控件指针
+    * @param[in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
     */
     void FillElementData(Control* pControl, size_t nElementIndex);
 
-    /** Re-layout the child items
-    * @param[in] bForce Whether to force a re-layout
+    /** 重新布局子项
+    * @param[in] bForce 是否强制重新布局
     */
     void ReArrangeChild(bool bForce);
 
-    /** Refresh the data elements that satisfy the condition within the visible area (the common scanning logic of OnModelDataChanged and RefreshElements)
-    * @param [in] isElementNeedRefresh Callback that determines whether a data element needs to be refreshed
-    * @param [in] nTargetCount The number of elements that need to be refreshed; 0 means no limit (the scan ends early once enough elements have been found)
+    /** 刷新可见区域内满足条件的数据元素（OnModelDataChanged 与 RefreshElements 的公共扫描逻辑）
+    * @param [in] isElementNeedRefresh 判断一个数据元素是否需要刷新的回调
+    * @param [in] nTargetCount 需要刷新的元素个数，为0表示不限制（命中足量元素后提前结束扫描）
     */
     void RefreshVisibleElements(const std::function<bool(size_t)>& isElementNeedRefresh, size_t nTargetCount);
 
-    /** Whether syncing from the UI state to the stored state is allowed
+    /** 是否允许从界面状态同步到存储状态
     */
     bool IsEnableUpdateProvider() const;
 
-    /** Calculate the rect of an element
+    /** 计算一个元素的矩形区域
     */
     void CalcTileElementRectV(size_t nElemenetIndex, const UiSize& szItem,
                              int32_t nColumns, int32_t childMarginX, int32_t childMarginY,
                              int64_t& iLeft, int64_t& iTop, int64_t& iRight, int64_t& iBottom) const;
 
-    /** Calculate the rect of an element
+    /** 计算一个元素的矩形区域
     */
     void CalcTileElementRectH(size_t nElemenetIndex, const UiSize& szItem,
                              int32_t nRows, int32_t childMarginX, int32_t childMarginY,
                              int64_t& iLeft, int64_t& iTop, int64_t& iRight, int64_t& iBottom) const;
 
-    /** Set the index of the last selected item when the Shift key was not pressed, i.e., the UI control index (used for Shift-key selection logic)
+    /** 设置没按Shift键时的最后一次选中项的索引号，界面控件的索引号（用于按Shift键选择的逻辑）
     */
     virtual void SetLastNoShiftItem(size_t nLastNoShiftItem) override;
 
-    /** Set the data index of the last selected item when the Shift key was not pressed (used for Shift-key selection logic)
+    /** 设置没按Shift键时的最后一次选中项的数据索引号（用于按Shift键选择的逻辑）
     */
     void SetLastNoShiftIndex(size_t nLastNoShiftIndex);
 
-    /** Set the data index of the last selected item when the Shift key was not pressed (used for Shift-key selection logic)
+    /** 设置没按Shift键时的最后一次选中项的数据索引号（用于按Shift键选择的逻辑）
     */
     size_t GetLastNoShiftIndex() const;
 
-    /** A new child item is added to the container; operations such as attaching events can be performed in this function
-    * @param [in] pControl The interface of the newly added child item
+    /** 新的子项添加到容器，可在此函数中挂载事件等操作
+    * @param [in] pControl 新添加的子项接口
     */
     virtual void OnListBoxItemAdded(Control* pControl) override;
 
-    /** A child item is removed from the container; operations such as detaching the attached events can be performed in this function
-    * @param [in] pControl The child item interface
+    /** 子项从容器中删除，可在此函数中移除已经挂载的事件等操作
+    * @param [in] pControl 子项接口
     */
     virtual void OnListBoxItemRemoved(Control* pControl) override;
 
 private:
-    /** Horizontal layout: calculate the number of rows
+    /** 横向布局，计算行数
     */
     int32_t CalcRows() const;
 
-    /** Vertical layout: calculate the number of columns
+    /** 纵向布局，计算列数
     */
     int32_t CalcColumns() const;
 
-    /** The function for sending events
-    * @param [in] msg The event content
-    * @param [in] bFromItem true indicates the event comes from a child control, false indicates it comes from this control itself
-    * @param [in] bFireEventOnly If true, only dispatches the event without processing it
+    /** 发送事件的函数
+    * @param [in] msg 事件内容
+    * @param [in] bFromItem true表示来自子控件，false表示来自自身
+    * @param [in] bFireEventOnly 如果为true表示只派发事件，不处理事件
     */
     void VSendEvent(const EventArgs& msg, bool bFromItem, bool bFireEventOnly = false);
 
-    /** The function for sending events (mouse enter and leave events)
-    * @param [in] msg The event content
+    /** 发送事件的函数（鼠标进入和离开事件）
+    * @param [in] msg 事件内容
     */
     void VFireMouseEnterLeaveEvent(const EventArgs& msg);
 
 private:
-    /** The data provider interface, providing the displayed data
+    /** 数据代理对象接口，提供展示数据
     */
     VirtualListBoxElement* m_pDataProvider;
 
-    /** The virtual layout interface
+    /** 虚表布局接口
     */
     VirtualLayout* m_pVirtualLayout;
 
-    /** The data index of the last selected item when the Shift key was not pressed (not the UI control index; used for Shift-key selection logic)
+    /** 没按Shift键时的最后一次选中项的数据索引号（不是界面控件的索引号，用于按Shift键选择的逻辑）
     */
     size_t m_nLastNoShiftIndex;
 
-    /** Whether syncing from the UI state to the stored state is allowed
+    /** 是否允许从界面状态同步到存储状态
     */
     bool m_bEnableUpdateProvider;
 
-    /** Whether refreshing the UI is allowed
+    /** 是否允许刷新界面
     */
     bool m_bEnableRefresh;
 };
 
-/** A virtual ListBox with horizontal layout
+/** 横向布局的虚表ListBox
 */
 class DUI_API VirtualHListBox : public VirtualListBox
 {
@@ -615,7 +624,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_VIRTUAL_HLISTBOX; }
 };
 
-/** A virtual ListBox with vertical layout
+/** 纵向布局的虚表ListBox
 */
 class DUI_API VirtualVListBox : public VirtualListBox
 {
@@ -630,7 +639,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_VIRTUAL_VLISTBOX; }
 };
 
-/** A virtual ListBox with tile layout (horizontal layout)
+/** 瓦片布局的虚表ListBox(横向布局)
 */
 class DUI_API VirtualHTileListBox : public VirtualListBox
 {
@@ -645,7 +654,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_VIRTUAL_HTILE_LISTBOX; }
 };
 
-/** A virtual ListBox with tile layout (vertical layout)
+/** 瓦片布局的虚表ListBox(纵向布局)
 */
 class DUI_API VirtualVTileListBox : public VirtualListBox
 {

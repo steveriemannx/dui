@@ -5,22 +5,20 @@
 #include "dui/Core/Callback.h"
 #include "dui/Animation/AnimationPlayer.h"
 #include "dui/Control/Button.h"
-#include "dui/Core/Box.h"
 
-#include <algorithm>
 #include <chrono>
 
 namespace ui
 {
-    //Static member initialization
-    std::vector<ToastWnd*> ToastWnd::s_toasts;
-    const int32_t ToastWnd::kToastGap          = 12;  //The vertical gap between notifications
-    const int32_t ToastWnd::kAnchorMargin      = 24;  //The margin from the top/bottom edge of the parent client area
-    const int32_t ToastWnd::kRightMargin       = 24;  //The margin from the right edge of the parent client area
-    const int32_t ToastWnd::kEnterAnimMs       = 200; //The fade-in animation duration
-    const int32_t ToastWnd::kExitAnimMs        = 180; //The fade-out animation duration
-    const int32_t ToastWnd::kEnterSlideOffset  = 12;  //The slide distance of the enter animation
-    const size_t ToastWnd::kMaxToastCount      = 5;   //The maximum number of notifications shown at the same time
+    //静态成员初始化
+    std::vector<ControlPtrT<ToastWnd>> ToastWnd::s_toasts;
+    const int32_t ToastWnd::kToastGap          = 12;  //通知之间的垂直间距
+    const int32_t ToastWnd::kAnchorMargin      = 24;  //距父窗口客户区顶/底边的边距
+    const int32_t ToastWnd::kRightMargin       = 24;  //距父窗口客户区右边的边距
+    const int32_t ToastWnd::kEnterAnimMs       = 200; //淡入动画时长
+    const int32_t ToastWnd::kExitAnimMs        = 180; //淡出动画时长
+    const int32_t ToastWnd::kEnterSlideOffset  = 12;  //入场时向上滑动的距离
+    const size_t ToastWnd::kMaxToastCount      = 5;   //同屏最多显示的通知数量
 
     ToastWnd::ToastWnd() :
         m_pParentWindow(nullptr),
@@ -83,17 +81,16 @@ namespace ui
             nDurationMs = 3000;
         }
 
-        //When the count exceeds the limit, let the earliest notification close first
-        //(the close procedure removes it from the list automatically)
+        //数量超过上限时，让最早出现的通知先关闭（关闭流程会自动从列表摘除）
         if (s_toasts.size() >= kMaxToastCount) {
-            s_toasts.front()->RequestClose();
+            if (s_toasts.front() != nullptr) {
+                s_toasts.front()->RequestClose();
+            }            
         }
 
-        //Do not steal the focus: a TOPMOST overlay may accidentally become the foreground window while it is
-        //being created/shown, which makes the parent window (and the edit boxes inside it) lose their active
-        //state and keyboard focus, so typing can no longer continue.
-        //The foreground state of the parent window is recorded before creation, and if it was taken over the
-        //parent window is restored explicitly after showing (the same as the no-focus mode of Flyout).
+        //不抢焦点：TOPMOST 浮层在创建/显示过程中可能意外成为前台窗口，
+        //导致父窗口（及内部编辑框）失去激活状态与键盘焦点，从而无法继续输入。
+        //这里记录创建前的父窗口前台状态，显示后若被抢占则显式恢复（与 Flyout 的 no-focus 模式一致）。
         const bool bParentWasForeground = (pParentWindow != nullptr) && pParentWindow->IsWindowForeground();
 
         ToastWnd* pToastWnd = new ToastWnd();
@@ -108,10 +105,9 @@ namespace ui
 
         WindowCreateParam createWndParam;
         createWndParam.m_dwStyle = kWS_POPUP;
-        createWndParam.m_dwExStyle = kWS_EX_TOPMOST | kWS_EX_LAYERED | kWS_EX_NOACTIVATE;
+        createWndParam.m_dwExStyle = kWS_EX_TOPMOST | kWS_EX_NOACTIVATE;
         if (pParentWindow == nullptr) {
-            //Without a parent window it becomes a tool window, so that it does not appear in the taskbar or
-            //in the Alt+Tab list
+            //没有父窗口时作为工具窗口，避免出现在任务栏和 Alt+Tab 列表中
             createWndParam.m_dwExStyle |= kWS_EX_TOOLWINDOW;
         }
 
@@ -120,24 +116,21 @@ namespace ui
             return;
         }
 
-        //After creation (the content has been filled in and the size measured in OnInitWindow), add it to the
-        //active list and position it according to its stacking index
-        s_toasts.push_back(pToastWnd);
+        //创建完成后（OnInitWindow 中已完成内容填充与尺寸测量），加入活动列表并按堆叠序号定位
+        s_toasts.push_back(ToastWndPtr(pToastWnd));
         int32_t nX = 0;
         int32_t nY = 0;
         CalcTargetWindowPos(pToastWnd, nX, nY);
         pToastWnd->m_nWindowX = nX;
         pToastWnd->m_nWindowY = nY;
 
-        //Move it to the final position while it is fully transparent, so that it does not flicker on first show
+        //先以全透明状态移动到最终位置，避免首次出现时闪烁
         pToastWnd->SetLayeredWindowAlpha(0);
         pToastWnd->MoveToWindowPos(nX, nY);
         pToastWnd->ShowWindow(kSW_SHOW_NA);
 
-        //Do not steal the focus: if the foreground state of the parent window was taken over while the overlay
-        //was being created/shown, restore the foreground activation and the input focus of the parent window
-        //explicitly, so that an edit box can still be typed into after the Toast took the focus
-        //(for example, after pressing Enter in a search box).
+        //不抢焦点：若父窗口在浮层创建/显示期间被抢占了前台状态，显式恢复父窗口的
+        //前台激活与输入焦点，避免 Toast 夺走焦点后编辑框无法继续输入（例如搜索框回车后）。
         if (bParentWasForeground && (pParentWindow != nullptr) && !pParentWindow->IsWindowForeground()) {
             pParentWindow->SetWindowForeground();
             pParentWindow->SetWindowFocus();
@@ -165,24 +158,21 @@ namespace ui
 
     void ToastWnd::OnFinalMessage()
     {
-        //When the window is destroyed externally (for example the parent window closes or the program exits),
-        //remove it from the active list and re-arrange the remaining notifications.
-        //The normal close procedure has already removed it in RequestClose, so removing it again here is a
-        //no-op.
+        //窗口被外部销毁（如父窗口关闭、程序退出）时，从活动列表摘除并重排其余通知。
+        //正常关闭流程在 RequestClose 中已经摘除，这里再次摘除是空操作。
         auto it = std::find(s_toasts.begin(), s_toasts.end(), this);
         if (it != s_toasts.end()) {
             s_toasts.erase(it);
             LayoutAllToasts(true);
         }
 
-        //The non-modal window base class deletes this automatically after OnFinalMessage returns
+        //非模态窗口基类在 OnFinalMessage 返回后会自动 delete this
         BaseClass::OnFinalMessage();
     }
 
     LRESULT ToastWnd::OnMouseLeaveMsg(const NativeMsg& nativeMsg, bool& bHandled)
     {
-        //When the mouse leaves the notification window directly, the control level kEventMouseLeave is not
-        //dispatched, so the countdown has to be resumed here
+        //鼠标直接移出通知窗口时，控件级 kEventMouseLeave 不会被派发，需在此恢复倒计时
         ResumeAutoCloseTimer();
         return BaseClass::OnMouseLeaveMsg(nativeMsg, bHandled);
     }
@@ -194,7 +184,7 @@ namespace ui
             return;
         }
 
-        //The icon
+        //图标
         m_pIconControl = FindControl("toast_icon");
         if (m_pIconControl != nullptr) {
             std::string sIconFile;
@@ -217,7 +207,7 @@ namespace ui
             m_pIconControl->SetVisible(true);
         }
 
-        //The text (supports multi-language IDs; the control refreshes itself after a language switch)
+        //文本（支持多语言ID，切换语言后控件自动刷新）
         m_pTextLabel = dynamic_cast<Label*>(FindControl("toast_text"));
         if (m_pTextLabel != nullptr) {
             if (m_bTextId) {
@@ -231,29 +221,27 @@ namespace ui
 
     void ToastWnd::InitInteraction()
     {
-        //Note: GetRoot() returns the shadow container (the framework has already configured it not to receive
-        //mouse messages), so the events must be bound to the XML root container (the actually visible
-        //notification bar).
+        //注意：GetRoot() 返回的是阴影容器（已被框架设置为不接收鼠标消息），
+        //事件必须绑定在 XML 根容器（即实际可见的通知条）上。
         Box* pContentBox = GetXmlRoot();
         ASSERT(pContentBox != nullptr);
         if (pContentBox == nullptr) {
             return;
         }
 
-        //Clicking anywhere on the notification closes it immediately (an ordinary container does not dispatch
-        //kEventClick, so the left mouse button up event is used)
+        //点击通知任意位置立即关闭（普通容器不会派发 kEventClick，使用鼠标左键弹起事件）
         pContentBox->AttachButtonUp([this](const EventArgs& /*args*/) {
             RequestClose();
             return true;
         });
 
-        //The mouse entered the notification area: pause the auto close countdown
+        //鼠标进入通知区域：暂停自动关闭倒计时
         pContentBox->AttachMouseEnter([this](const EventArgs& /*args*/) {
             PauseAutoCloseTimer();
             return true;
         });
 
-        //The mouse left the notification area: continue the countdown with the remaining time
+        //鼠标离开通知区域：按剩余时间继续倒计时
         pContentBox->AttachMouseLeave([this](const EventArgs& /*args*/) {
             ResumeAutoCloseTimer();
             return true;
@@ -279,8 +267,7 @@ namespace ui
             else {
                 pBtn->SetText(action.text);
             }
-            //Style: the same as the today/clear buttons of the calendar (rounded border plus hover/pressed
-            //feedback); the semantic colors adapt to the light and dark themes
+            //样式：与日历 today/clear 按钮同款（圆角边框 + hover/按下反馈），语义色适配深浅色
             pBtn->SetAttribute("width", "auto");
             pBtn->SetAttribute("height", "28");
             pBtn->SetAttribute("margin", "4,0,4,0");
@@ -294,8 +281,7 @@ namespace ui
             pBtn->SetAttribute("hovered_border_color", "border_btn_hovered");
             pBtn->SetAttribute("hovered_color", "bg_btn_hovered");
             pBtn->SetAttribute("pressed_color", "bg_btn_pressed");
-            //Clicking: run the callback first, then close the notification (the button has mouse_enabled=true,
-            //so the click does not bubble up to the whole-bar close handler of the root container)
+            //点击：先执行回调，再关闭通知（按钮 mouse_enabled=true，不会冒泡到根容器的整条关闭）
             pBtn->AttachClick([this, action](const ui::EventArgs& /*args*/) {
                 if (action.callback) {
                     action.callback();
@@ -316,8 +302,7 @@ namespace ui
             return;
         }
 
-        //Estimate the final size with the monitor work area as the available space (the return value includes
-        //the window shadow)
+        //以显示器工作区大小作为可用空间估算最终尺寸（返回值包含窗口阴影）
         UiRect rcWork;
         GetMonitorWorkRect(rcWork);
         Dpi().WindowSizeToClientSize(rcWork);
@@ -335,7 +320,7 @@ namespace ui
         m_nWindowWidth = szWindow.cx;
         m_nWindowHeight = szWindow.cy;
 
-        //The padding of the root container is the area occupied by the shadow around it (see Menu::ResizeMenu)
+        //根容器 padding 即阴影在四周所占的区域（参考 Menu::ResizeMenu）
         UiPadding rcShadow = m_pRootBox->GetPadding();
         m_nClientWidth = szWindow.cx - rcShadow.left - rcShadow.right;
         m_nClientHeight = szWindow.cy - rcShadow.top - rcShadow.bottom;
@@ -352,7 +337,7 @@ namespace ui
         CancelAutoCloseTimer();
         m_remainingMs = nDelayMs;
         if (nDelayMs <= 0) {
-            //0 means it never closes automatically
+            //0 表示不自动关闭
             return;
         }
 
@@ -392,7 +377,7 @@ namespace ui
             StartAutoCloseTimer(m_remainingMs);
         }
         else {
-            //The stay time has already run out (the expiration point was crossed while paused), so close directly
+            //停留时间已经耗尽（暂停期间跨过了到期点），直接关闭
             RequestClose();
         }
     }
@@ -425,7 +410,8 @@ namespace ui
                 return;
             }
             int32_t nAlpha = 255 * nValue / 100;
-            int32_t nOffset = kEnterSlideOffset * (100 - nValue) / 100;
+            //滑动距离为逻辑像素，需要换算为布局坐标（物理像素）
+            int32_t nOffset = Dpi().GetScaleInt(kEnterSlideOffset) * (100 - nValue) / 100;
             SetLayeredWindowAlpha(nAlpha);
             MoveToWindowPos(m_nWindowX, m_nWindowY + nOffset);
         });
@@ -514,7 +500,7 @@ namespace ui
         m_bClosing = true;
         CancelAutoCloseTimer();
 
-        //Remove it from the active list, and the remaining notifications move up to fill the gap
+        //从活动列表摘除，其余通知向上补齐
         auto it = std::find(s_toasts.begin(), s_toasts.end(), this);
         if (it != s_toasts.end()) {
             s_toasts.erase(it);
@@ -526,13 +512,13 @@ namespace ui
 
     void ToastWnd::LayoutAllToasts(bool bAnimate)
     {
-        for (ToastWnd* pToast : s_toasts) {
-            if ((pToast == nullptr) || pToast->m_bClosing) {
+        for (ToastWndPtr pToast : s_toasts) {
+            if ((pToast == nullptr) || pToast->m_bClosing || !pToast->IsWindow()) {
                 continue;
             }
             int32_t nNewX = 0;
             int32_t nNewY = 0;
-            CalcTargetWindowPos(pToast, nNewX, nNewY);
+            CalcTargetWindowPos(pToast.get(), nNewX, nNewY);
 
             const int32_t nOldY = pToast->m_nWindowY;
             pToast->m_nWindowX = nNewX;
@@ -543,8 +529,7 @@ namespace ui
                 continue;
             }
 
-            //A notification whose enter animation is playing snaps to the target position directly, so that the
-            //two animations do not overwrite each other
+            //正在播放入场动画的通知直接吸附到目标位置，避免两个动画互相覆盖
             bool bEntering = (pToast->m_pEnterPlayer != nullptr) &&
                              pToast->m_pEnterPlayer->IsPlaying();
             if ((nNewY == nOldY) || bEntering) {
@@ -564,18 +549,22 @@ namespace ui
             return;
         }
 
-        //1. Calculate the anchor area (screen client area coordinates/DIP): prefer the client area of the parent
-        //   window, otherwise use the monitor work area
+        //1. 计算锚点区域：优先用父窗口客户区，否则用显示器工作区
+        //   计算过程中统一使用布局坐标（物理像素），屏幕坐标需要按像素密度换算
         UiRect rcAnchor;
         UiRect rcWork;
-        Window* pParent = pToast->m_pParentWindow;
-        if (pParent != nullptr) {
+        WindowPtr pParent = pToast->m_pParentWindow;
+        if ((pParent != nullptr) && pParent->IsWindow()) {
+            //父窗口客户区原点（屏幕坐标）
             UiPoint ptOrigin(0, 0);
             pParent->ClientToScreen(ptOrigin);
+            //父窗口客户区尺寸（布局坐标 -> 屏幕坐标），才能与客户区原点相加
             UiRect rcClient;
             pParent->GetClientRect(rcClient);
+            pParent->Dpi().ClientSizeToWindowSize(rcClient);
             rcAnchor = UiRect(ptOrigin.x, ptOrigin.y,
                               ptOrigin.x + rcClient.Width(), ptOrigin.y + rcClient.Height());
+            //锚点矩形整体换算为布局坐标，供后续定位计算使用
             pParent->Dpi().WindowSizeToClientSize(rcAnchor);
 
             pParent->GetMonitorWorkRect(rcWork);
@@ -589,30 +578,54 @@ namespace ui
             rcAnchor = rcWork;
         }
 
-        //2. Sum the heights of the notifications that are on the same anchor and come before this one in the
-        //   list (the stacking offset)
+        //父窗口带"自绘阴影"时，GetClientRect 返回的是整窗矩形（内容 + 阴影），
+        //若直接以整窗为锚点，Toast 会从阴影上沿开始算边距，从而压住父窗口的阴影。
+        //这里把锚点向内收缩父窗口阴影，得到"可见内容区"，确保 Toast 不覆盖父窗口阴影。
+        //注：系统阴影（DWM）由 OS 绘制在窗口之外，整窗即内容区，无需收缩；
+        //    未启用阴影或窗口最大化时，GetCurrentShadowCorner 返回全 0，收缩为无效操作。
+        if (pParent != nullptr) {
+            UiPadding rcParentShadow = pParent->GetCurrentShadowCorner();
+            rcAnchor.left   += rcParentShadow.left;
+            rcAnchor.top    += rcParentShadow.top;
+            rcAnchor.right  -= rcParentShadow.right;
+            rcAnchor.bottom -= rcParentShadow.bottom;
+            if ((rcAnchor.left >= rcAnchor.right) || (rcAnchor.top >= rcAnchor.bottom)) {
+                //防御：阴影异常（远大于窗口）时回退为不收缩，避免锚点矩形失效
+                rcAnchor.left   -= rcParentShadow.left;
+                rcAnchor.top    -= rcParentShadow.top;
+                rcAnchor.right  += rcParentShadow.right;
+                rcAnchor.bottom += rcParentShadow.bottom;
+            }
+        }
+
+        //2. 统计同一锚点上、排在本通知之前的通知总高度（堆叠偏移）
+        //   常量均为逻辑像素，需要按缩放比换算为布局坐标（物理像素）
+        const DpiManager& toastDpi = pToast->Dpi();
+        const int32_t nToastGap = toastDpi.GetScaleInt(kToastGap);
+        const int32_t nRightMargin = toastDpi.GetScaleInt(kRightMargin);
+        const int32_t nAnchorMargin = toastDpi.GetScaleInt(kAnchorMargin);
         int32_t nStackOffset = 0;
-        for (ToastWnd* pOther : s_toasts) {
-            if (pOther == pToast) {
+        for (ToastWndPtr pOther : s_toasts) {
+            if (pOther.get() == pToast) {
                 break;
             }
             if ((pOther != nullptr) &&
                 (pOther->m_pParentWindow == pToast->m_pParentWindow) &&
                 (pOther->m_position == pToast->m_position) &&
                 !pOther->m_bClosing) {
-                nStackOffset += pOther->m_nClientHeight + kToastGap;
+                nStackOffset += pOther->m_nClientHeight + nToastGap;
             }
         }
 
         const int32_t nClientW = pToast->m_nClientWidth;
         const int32_t nClientH = pToast->m_nClientHeight;
 
-        //3. The horizontal position
+        //3. 水平位置
         int32_t nClientX = 0;
         switch (pToast->m_position) {
         case kPosTopRight:
         case kPosBottomRight:
-            nClientX = rcAnchor.right - kRightMargin - nClientW;
+            nClientX = rcAnchor.right - nRightMargin - nClientW;
             break;
         case kPosTop:
         case kPosCenter:
@@ -622,12 +635,12 @@ namespace ui
             break;
         }
 
-        //4. The vertical position
+        //4. 垂直位置
         int32_t nClientY = 0;
         switch (pToast->m_position) {
         case kPosBottom:
         case kPosBottomRight:
-            nClientY = rcAnchor.bottom - kAnchorMargin - nStackOffset - nClientH;
+            nClientY = rcAnchor.bottom - nAnchorMargin - nStackOffset - nClientH;
             break;
         case kPosCenter:
             nClientY = rcAnchor.CenterY() - nClientH / 2 + nStackOffset;
@@ -635,11 +648,11 @@ namespace ui
         case kPosTop:
         case kPosTopRight:
         default:
-            nClientY = rcAnchor.top + kAnchorMargin + nStackOffset;
+            nClientY = rcAnchor.top + nAnchorMargin + nStackOffset;
             break;
         }
 
-        //5. Clamp it into the monitor work area
+        //5. 夹取到显示器工作区内
         if (nClientX < rcWork.left) {
             nClientX = rcWork.left;
         }
@@ -653,7 +666,7 @@ namespace ui
             nClientY = rcWork.bottom - nClientH;
         }
 
-        //6. Convert to window coordinates (including the shadow offset)
+        //6. 转换为窗口坐标（包含阴影偏移）
         UiPadding rcShadow = pToast->m_pRootBox != nullptr ?
                              pToast->m_pRootBox->GetPadding() : UiPadding();
         nX = nClientX - rcShadow.left;

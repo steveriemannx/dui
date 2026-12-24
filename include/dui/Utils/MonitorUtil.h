@@ -7,20 +7,22 @@ namespace ui
 {
 class WindowBase;
 
-/** Display scale helper class for monitors
-*/
+/** 显示器显示比例辅助类（全部为静态函数）
+ *  用于获取窗口所在显示器（或主显示器）的DPI缩放比例，以及窗口的像素密度值；
+ *  缩放比例1.0f表示显示比例为100%，获取失败时也返回1.0f。
+ */
 class DUI_API MonitorUtil
 {
 public:
-    /** Get the DPI scaling factor of the monitor where the window is located; if pWindowBase is nullptr, get the DPI scaling factor of the primary monitor
-    * @param [in] pWindowBase The window
-    * @param [out] fWindowPixelDensity Returns the pixel density value of the window
-    * @return Returns the DPI scaling factor of the window; 1.0f means a display scale of 100%
+    /** 获取窗口所在显示器的DPI缩放比例, 如果pWindowBase为nullptr, 则获取主显示器的DPI缩放比
+    * @param [in] pWindowBase 窗口指针，可为nullptr；为nullptr或窗口尚未创建时，返回主显示器的缩放比例
+    * @param [out] fWindowPixelDensity 返回窗口的像素密度值；窗口无效时返回1.0f
+    * @return 返回该窗口的DPI缩放比例,1.0f表示显示比例为100%
     */
     static float GetWindowDisplayScale(const WindowBase* pWindowBase, float& fWindowPixelDensity);
 
-    /** Get the DPI scaling factor of the primary monitor
-    * @return Returns the DPI scaling factor of the primary monitor; 1.0f means a display scale of 100%
+    /** 获取主显示器的DPI缩放比例
+    * @return 返回该主显示器的DPI缩放比例,1.0f表示显示比例为100%；获取失败时返回1.0f
     */
     static float GetPrimaryMonitorDisplayScale();
 

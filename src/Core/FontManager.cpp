@@ -61,7 +61,7 @@ void FontManager::SetDefaultFontFamilyNames(const std::string& defaultFontFamily
     m_defaultFontFamilyNames.clear();
     m_bDefaultFontInited = false;
     if (!defaultFontFamilyNames.empty()) {
-        std::list<std::string> fontFamilyNames = StringUtil::Split(defaultFontFamilyNames, ",");
+        std::vector<std::string> fontFamilyNames = StringUtil::Split(defaultFontFamilyNames, ",");
         for (std::string fontFamilyName : fontFamilyNames) {
             StringUtil::Trim(fontFamilyName);
             if (!fontFamilyName.empty()) {

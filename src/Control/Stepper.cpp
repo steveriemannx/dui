@@ -152,7 +152,7 @@ void Stepper::OnLanguageChanged()
 void Stepper::ParseItemsField(const std::string& strValue, int32_t nField, bool bTranslate)
 {
     // Split the steps by '|' and fill the specified field one by one; missing steps are appended as empty steps
-    std::list<std::string> parts = StringUtil::Split(strValue, "|");
+    std::vector<std::string> parts = StringUtil::Split(strValue, "|");
     size_t nIndex = 0;
     for (const std::string& part : parts) {
         std::string s = part;
@@ -180,7 +180,7 @@ void Stepper::ParseDisabledSteps(const std::string& strValue)
     // Normalize the separators: replace commas with vertical bars, then split by '|'
     std::string str = strValue;
     std::replace(str.begin(), str.end(), ',', '|');
-    std::list<std::string> parts = StringUtil::Split(str, "|");
+    std::vector<std::string> parts = StringUtil::Split(str, "|");
     m_disabledSteps.clear();
     for (const std::string& part : parts) {
         std::string s = part;

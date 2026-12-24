@@ -443,7 +443,7 @@ void TagInput::ParseInitTags(const std::string& tags)
     if (tags.empty()) {
         return;
     }
-    std::list<std::string> tagList = StringUtil::Split(std::string(tags), std::string(";"));
+    std::vector<std::string> tagList = StringUtil::Split(std::string(tags), std::string(";"));
     for (const std::string& tag : tagList) {
         std::string strTag = StringUtil::Trim(tag.c_str());
         if (!strTag.empty()) {
