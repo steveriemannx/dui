@@ -114,12 +114,14 @@ public:
     */
     enum class EditFormat
     {
-        kDateCalendar,      //When editing, displays: year-month-day; the date is modified through a drop-down month calendar, selecting the time is not supported (in the native backend implementation, same as kDateUpDown)
-        kDateUpDown,        //When editing, displays: year-month-day; the date is modified through an up-down control placed on the right side of the control, selecting the time is not supported
-        kDateTimeUpDown,    //When editing, displays: year-month-day hour:minute:second; the date and time are modified through an up-down control placed on the right side of the control
-        kDateMinuteUpDown,  //When editing, displays: year-month-day hour:minute; the date and time are modified through an up-down control placed on the right side of the control
-        kTimeUpDown,        //When editing, displays: hour:minute:second; the time is modified through an up-down control placed on the right side of the control, modifying the date is not supported
-        kMinuteUpDown,      //When editing, displays: hour:minute; the time is modified through an up-down control placed on the right side of the control, modifying the date is not supported
+        kDateCalendar,      //编辑时显示：年-月-日，通过下拉框展示月日历的方式来修改日期，不支持选择时间(SDL实现时，同kDateUpDown)
+        kDateUpDown,        //编辑时显示：年-月-日，通过控件的右侧放置一个向上-向下的控件以修改日期，不支持选择时间
+        kDateTimeUpDown,    //编辑时显示：年-月-日 时:分:秒，通过控件的右侧放置一个向上-向下的控件以修改日期和时间
+        kDateMinuteUpDown,  //编辑时显示：年-月-日 时:分，通过控件的右侧放置一个向上-向下的控件以修改日期和时间
+        kTimeUpDown,        //编辑时显示：时:分:秒，通过控件的右侧放置一个向上-向下的控件以修改时间，不支持修改日期
+        kMinuteUpDown,      //编辑时显示：时:分，通过控件的右侧放置一个向上-向下的控件以修改时间，不支持修改日期
+        kDateTimeCalendar,  //编辑时显示：年-月-日 时:分:秒，日历 + 时间选择弹层，点“确定”提交
+        kTimeCalendar,      //编辑时显示：时:分:秒，仅时间选择弹层（无日历），点“确定”提交
     };
 
     /** Set the edit format
@@ -146,9 +148,61 @@ public:
     */
     std::string GetSpinClass() const;
 
-    /** Add a listener for the date time value change event
-    * @param [in] callback The callback function to bind
-    * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
+    /** 设置可选日期范围限制（仅日历类编辑格式生效）
+    * @param [in] minDate 最小日期（yyyy-mm-dd，空表示不限制）
+    * @param [in] maxDate 最大日期（yyyy-mm-dd，空表示不限制）
+    */
+    void SetDateLimit(const std::string& minDate, const std::string& maxDate);
+
+    /** 获取最小可选日期
+    */
+    std::string GetMinDate() const;
+
+    /** 获取最大可选日期
+    */
+    std::string GetMaxDate() const;
+
+    /** 设置业务禁用日期（仅日历类编辑格式生效）
+    * @param [in] disabledDates 列表文本，多个项用 ',' 或 ';' 分隔；
+    *            每项为 yyyy-mm-dd 或 yyyy-mm-dd~yyyy-mm-dd
+    */
+    void SetDisabledDates(const std::string& disabledDates);
+
+    /** 获取业务禁用日期列表文本
+    */
+    std::string GetDisabledDates() const;
+
+    /** 设置每周禁用的星期（仅日历类编辑格式生效）
+    * @param [in] disabledWeekdays 列表文本，多个项用 ',' 或 ';' 分隔；
+    *            每项为 sunday/sun/0 ... saturday/sat/6（0=周日）
+    */
+    void SetDisabledWeekdays(const std::string& disabledWeekdays);
+
+    /** 获取每周禁用的星期列表文本
+    */
+    std::string GetDisabledWeekdays() const;
+
+    /** 设置每周第一天（仅日历类编辑格式生效）
+    * @param [in] dayOfWeek 0=周日, 1=周一（默认 1）
+    */
+    void SetFirstDayOfWeek(int32_t dayOfWeek);
+
+    /** 获取每周第一天
+    */
+    int32_t GetFirstDayOfWeek() const;
+
+    /** 设置时间弹层是否显示秒（kDateTimeCalendar / kTimeCalendar 生效）
+    * @note 弹层 XML 在打开时生成，浮层已打开时调用仅在下次打开生效
+    */
+    void SetShowSeconds(bool bShow);
+
+    /** 时间弹层是否显示秒
+    */
+    bool IsShowSeconds() const;
+
+    /** 添加日期时间值变化监听事件
+    * @param [in] callback 要绑定的回调函数
+    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
     */
     void AttachTimeChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 

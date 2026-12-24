@@ -13,7 +13,7 @@ class VBox;
 
 /** The implementation of the date time selection control (a unified cross-platform implementation)
 */
-class DateTimeWnd : public virtual SupportWeakCallback
+class DateTimeWnd : public SupportWeakCallback
 {
 public:
     explicit DateTimeWnd(DateTime* pOwner);
@@ -28,6 +28,10 @@ public:
 
     //Show the window
     void ShowWindow();
+
+    /** 取消编辑（丢弃编辑结果，不更新DateTime的值）
+    */
+    void CancelEdit();
 
 private:
     /** Clear the association with the control
@@ -71,9 +75,11 @@ private:
     */
     void StopAutoAdjustTextNumber();
 
-    /** End the editing
+    /** 结束编辑
+    * @param [in] bApply true表示应用编辑结果，false表示丢弃编辑结果
+    * @param [in] bFromEnter true表示由回车键触发（需要通知外部，比如属性页退出编辑状态）
     */
-    void EndEditDateTime();
+    void EndEditDateTime(bool bApply, bool bFromEnter = false);
 
     /** The focus transfer event of the edit box
     */
@@ -88,7 +94,11 @@ private:
     */
     bool m_bInited;
 
-    /** The currently initialized date edit format
+    /** 是否为取消编辑（取消时不应用编辑结果）
+    */
+    bool m_bCanceled;
+
+    /** 当前初始化的日期编辑格式
     */
     int8_t m_editFormat;
 

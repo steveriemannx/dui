@@ -89,11 +89,17 @@ public:
     */
     int32_t GetMaxVisible() const;
 
-    /** Number of leading characters to highlight in suggestion text. */
+    /** 设置候选项前缀高亮的字符数（0表示不高亮）
+    *   高亮的字符使用强调色显示，常用于提示与输入文本匹配的部分
+    * @param [in] nChars 高亮字符数
+    */
     void SetHighlightChars(int32_t nChars);
+
+    /** 获取候选项前缀高亮的字符数
+    */
     int32_t GetHighlightChars() const;
 
-    /** Listens for the suggestion select event (mouse click/keyboard Enter)
+    /** 监听候选项选中事件（鼠标点击/键盘回车）
     */
     void AttachItemSelect(const ItemSelectEvent& callback);
 
@@ -129,12 +135,15 @@ private:
     */
     size_t m_nSelectedIndex;
 
-    /** Maximum number of visible rows
+    /** 候选项前缀高亮的字符数（0表示不高亮）
+    */
+    int32_t m_nHighlightChars;
+
+    /** 最多可见行数
     */
     int32_t m_nMaxVisible;
 
     /** Number of leading characters to highlight */
-    int32_t m_nHighlightChars;
 
     /** Flyout width (DIP)
     */

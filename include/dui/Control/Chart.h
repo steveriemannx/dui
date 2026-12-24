@@ -126,13 +126,15 @@ public:
             double t = (viewEnd <= viewStart) ? 0.5 : ((index - viewStart) / (viewEnd - viewStart));
             return static_cast<float>(rcPlot.left) + static_cast<float>(rcPlot.Width()) * static_cast<float>(t);
         }
-        /** Data value -> Y pixel coordinate
+
+        /** 数据值 → Y 像素坐标
         */
         float YToPixel(double value) const {
             double norm = (value - dMin) / dRange;
             return static_cast<float>(rcPlot.bottom) - static_cast<float>(rcPlot.Height()) * static_cast<float>(norm);
         }
-        /** X pixel coordinate -> data index
+
+        /** X 像素坐标 → 数据索引
         */
         double PixelToX(int32_t px) const {
             if (rcPlot.Width() <= 0) {

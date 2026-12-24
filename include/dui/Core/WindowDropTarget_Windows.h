@@ -22,7 +22,7 @@ public:
     virtual ~WindowDropTarget();
 
 public:
-    // IUnkown interface
+    // IUnknown 接口的实现（COM 引用计数管理）
     virtual HRESULT STDMETHODCALLTYPE QueryInterface(/* [in] */ REFIID riid,
                                                      /* [iid_is][out] */ _COM_Outptr_ void __RPC_FAR* __RPC_FAR* ppvObject) override;
     virtual ULONG STDMETHODCALLTYPE AddRef(void) override;
@@ -31,7 +31,7 @@ public:
     */
     virtual ULONG STDMETHODCALLTYPE Release(void) override;
 
-    // IDropTarget interface
+    // IDropTarget 接口的实现（拖放目标事件处理）
     virtual HRESULT STDMETHODCALLTYPE DragEnter(/* [unique][in] */ __RPC__in_opt IDataObject* pDataObj,
                                                 /* [in] */ DWORD grfKeyState,
                                                 /* [in] */ POINTL pt,

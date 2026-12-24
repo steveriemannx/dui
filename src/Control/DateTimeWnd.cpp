@@ -11,6 +11,7 @@ namespace ui
 DateTimeWnd::DateTimeWnd(DateTime* pOwner):
     m_pOwner(pOwner),
     m_bInited(false),
+    m_bCanceled(false),
     m_editFormat(-1),
     m_pSpinBox(nullptr)
 {
@@ -115,11 +116,10 @@ bool DateTimeWnd::Init(DateTime* pOwner)
             pRichEdit->SetAttribute("number_only", "true");
             pRichEdit->SetAttribute("height", "100%");
             pRichEdit->SetAttribute("width", "auto");
-            pRichEdit->SetAttribute("text_padding", "2,1,2,1");
             pRichEdit->SetAttribute("hide_selection", "true");
             pRichEdit->SetAttribute("want_tab", "false");
             pRichEdit->SetAttribute("want_return_msg", "false");
-            pRichEdit->SetBkColor("white");
+            pRichEdit->SetBkColor("bg_richedit");
             pRichEdit->SetTabStop(true);
         }
     }
@@ -128,7 +128,7 @@ bool DateTimeWnd::Init(DateTime* pOwner)
     Control* pEmpty = new Control(m_pOwner->GetWindow());
     pEmpty->SetAttribute("width", "100%");
     pEmpty->SetAttribute("height", "100%");
-    pEmpty->SetBkColor("white");
+    pEmpty->SetBkColor("bg_richedit");
     pEmpty->SetTabStop(false);
     pEmpty->SetNoFocus();
     pEmpty->SetMouseEnabled(false);
@@ -174,8 +174,15 @@ bool DateTimeWnd::Init(DateTime* pOwner)
             continue;
         }
         pRichEdit->AttachReturn([this](const EventArgs& /*args*/) {
-            //After pressing Enter, end the editing
-            EndEditDateTime();
+            //回车后，结束编辑（应用编辑结果，并通知外部退出编辑状态）
+            EndEditDateTime(true, true);
+            return true;
+            });
+        pRichEdit->AttachEsc([this](const EventArgs& /*args*/) {
+            //ESC键：通知外部（如属性页）取消编辑
+            if (m_pOwner != nullptr) {
+                m_pOwner->SendEvent(kEventEsc);
+            }
             return true;
             });
     }
@@ -224,13 +231,24 @@ void DateTimeWnd::OnKillFocusEvent(Control* /*pControl*/, Control* pNewFocus)
     if (m_pOwner->GetItemIndex(pNewFocus) != Box::InvalidIndex) {
         return;
     }
-    //The focus has switched to another control, end the editing
-    EndEditDateTime();
+    //焦点切换到其他控件了，结束编辑
+    EndEditDateTime(!m_bCanceled);
 }
 
-void DateTimeWnd::EndEditDateTime()
+void DateTimeWnd::CancelEdit()
+{
+    m_bCanceled = true;
+}
+
+void DateTimeWnd::EndEditDateTime(bool bApply, bool bFromEnter)
 {
     if (m_pOwner == nullptr) {
+        return;
+    }
+    if (!bApply || m_bCanceled) {
+        //取消编辑：丢弃编辑结果
+        Clear();
+        m_pOwner->EndEditDateTime();
         return;
     }
     if (!m_pOwner->IsValidDateTime()) {
@@ -327,6 +345,10 @@ void DateTimeWnd::EndEditDateTime()
 
     Clear();
     m_pOwner->SetDateTime(timeValue);
+    if (bFromEnter) {
+        //通知外部（如属性页）：编辑结束（回车确认）
+        m_pOwner->SendEvent(kEventReturn);
+    }
     m_pOwner->EndEditDateTime();
 }
 
@@ -403,7 +425,7 @@ Control* DateTimeWnd::CreateLabel(const std::string& text) const
     pLabel->SetAttribute("width", "auto");
     pLabel->SetAttribute("min_width", "4");
     pLabel->SetAttribute("height", "100%");
-    pLabel->SetBkColor("white");
+    pLabel->SetBkColor("bg_richedit");
     pLabel->SetTabStop(false);
     pLabel->SetNoFocus();
     pLabel->SetMouseEnabled(false);
@@ -506,9 +528,14 @@ bool DateTimeWnd::SetSpinClass(const std::string& spinClass)
             m_pOwner->AddItem(m_pSpinBox);
 
             pUpButton = new Button(m_pOwner->GetWindow());
+            //Spin按钮不参与TAB键切换焦点，也不获取焦点（点击时不打断编辑框输入）
+            pUpButton->SetTabStop(false);
+            pUpButton->SetNoFocus();
             m_pSpinBox->AddItem(pUpButton);
 
             pDownButton = new Button(m_pOwner->GetWindow());
+            pDownButton->SetTabStop(false);
+            pDownButton->SetNoFocus();
             m_pSpinBox->AddItem(pDownButton);
         }
         else {

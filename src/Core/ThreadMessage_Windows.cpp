@@ -57,8 +57,8 @@ ThreadMessage::~ThreadMessage()
     }
 }
 
-// Name of the window class
-#define DUI_MESSAGING_WINDOW_CLASS L"dui_messaging_window"
+//窗口类的名称
+#define DUI_MESSAGING_WINDOW_CLASS "dui_messaging_window"
 
 void ThreadMessage::Initialize(void* platformData)
 {
@@ -80,10 +80,14 @@ void ThreadMessage::Initialize(void* platformData)
         m_impl->m_bTerm = false;
     }
 
-    // When the module exits, unregister the ATOM
-    GlobalManager::Instance().AddAtExitFunction([hInstance]() {
-            ::UnregisterClassW(DUI_MESSAGING_WINDOW_CLASS, hInstance);
-        });
+    //在模块退出时，注销该ATOM
+    static bool bAddAtExitFunction = false;
+    if (!bAddAtExitFunction) {
+        bAddAtExitFunction = true;
+        GlobalManager::Instance().AddAtExitFunction([hInstance]() {
+            ::UnregisterClass(DUI_MESSAGING_WINDOW_CLASS, hInstance);
+            });
+    }
 }
 
 bool ThreadMessage::PostMsg(uint32_t msgId, WPARAM wParam, LPARAM lParam, uint32_t* nErrorCode)

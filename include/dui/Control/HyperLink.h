@@ -15,7 +15,8 @@ public:
         Label(pWindow)
     {
     }
-    /// Override the parent class methods to provide custom features; please refer to the parent class declarations
+
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override { return DUI_CTR_HYPER_LINK; }
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override
     {
@@ -38,6 +39,45 @@ public:
     }
 
 public:
+    /** 设置URL
+    */
+    void SetUrl(const std::string& url)
+    {
+        m_url = url;
+        if (IsShowUrlTooltip()) {
+            //更新Tooltip
+            SetShowUrlTooltip(IsShowUrlTooltip());
+        }
+    }
+
+    /** 获取URL
+    */
+    std::string GetUrl() const
+    {
+        return m_url.c_str();
+    }
+
+    /** 是否设置URL为tooltip
+    */
+    void SetShowUrlTooltip(bool bShowUrlTooltip)
+    {
+        m_bShowUrlTooltip = bShowUrlTooltip;
+        if (bShowUrlTooltip) {
+            SetToolTipText(GetUrl());
+        }
+        else {
+            SetToolTipText("");
+        }
+    }
+
+    /** 是否显示URL为tootip
+    */
+    bool IsShowUrlTooltip() const
+    {
+        return m_bShowUrlTooltip;
+    }
+
+public:
     /** Listen to the event of the hyperlink being clicked
      * @param [in] callback The callback function after the hyperlink is clicked
      * @param [in] callbackID The ID corresponding to this callback function (used to remove the callback function)
@@ -48,6 +88,7 @@ private:
     /** URL
     */
     UiString m_url;
+    bool m_bShowUrlTooltip = true;
 };
 
 }    // namespace ui

@@ -236,7 +236,8 @@ public:
         ListCtrlItemBaseV(pWindow)
     {
     }
-    /** Get the control type
+
+    /** 获取控件类型
     */
     virtual std::string GetType() const override { return "ListCtrlIconViewItem"; }
 
@@ -316,7 +317,8 @@ public:
         ListCtrlItemBaseH(pWindow)
     {
     }
-    /** Get the control type
+
+    /** 获取控件类型
     */
     virtual std::string GetType() const override { return "ListCtrlListViewItem"; }
 
