@@ -1,102 +1,103 @@
 #include "dui/Control/ColorPickerRegular.h"
+#include "dui/Core/GlobalManager.h"
 
 namespace ui
 {
-/** Color picker: regular colors
+/** 颜色选择器：常用颜色
 */
 class ColorPickerRegularProvider : public ui::VirtualListBoxElement
 {
 public:
     ColorPickerRegularProvider();
 
-    /** Set the color data
-    * @param [in] uiColors The color data provided externally; the first is the color name, the second is the color value
+    /** 设置颜色数据
+    * @param [in] uiColors 外部提供的颜色数据，第一个是颜色名称，第二个是颜色值
     */
     void SetColors(const std::vector<std::pair<std::string, int32_t>>& uiColors);
 
-    /** Create a data item
-    * @param [in] pVirtualListBox The interface of the associated virtual list
-    * @return Returns the pointer of the created data item
+    /** 创建一个数据项
+    * @param [in] pVirtualListBox 关联的虚表的接口
+    * @return 返回创建后的数据项指针
     */
     virtual ui::Control* CreateElement(ui::VirtualListBox* pVirtualListBox) override;
 
-    /** Fill the specified data item
-    * @param [in] pControl The pointer of the data item control
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
+    /** 填充指定数据项
+    * @param [in] pControl 数据项控件指针
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
     */
     virtual bool FillElement(ui::Control* pControl, size_t nElementIndex) override;
 
-    /** Get the total number of data items
-    * @return Returns the total number of data items
+    /** 获取数据项总数
+    * @return 返回数据项总数
     */
     virtual size_t GetElementCount() const override;
 
-    /** Set the selection state
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
-    * @param [in] bSelected true means selected, false means not selected
+    /** 设置选择状态
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
+    * @param [in] bSelected true表示选择状态，false表示非选择状态
     */
     virtual void SetElementSelected(size_t nElementIndex, bool bSelected) override;
 
-    /** Get the selection state
-    * @param [in] nElementIndex The index ID of the data element, range: [0, GetElementCount())
-    * @return true means selected, false means not selected
+    /** 获取选择状态
+    * @param [in] nElementIndex 数据元素的索引ID，范围：[0, GetElementCount())
+    * @return true表示选择状态，false表示非选择状态
     */
     virtual bool IsElementSelected(size_t nElementIndex) const override;
 
-    /** Get the list of selected elements
-    * @param [in] selectedIndexs Returns the list of currently selected elements, valid range: [0, GetElementCount())
+    /** 获取选择的元素列表
+    * @param [in] selectedIndexs 返回当前选择的元素列表，有效范围：[0, GetElementCount())
     */
     virtual void GetSelectedElements(std::vector<size_t>& selectedIndexs) const override;
 
-    /** Whether multiple selection is supported
+    /** 是否支持多选
     */
     virtual bool IsMultiSelect() const override;
 
-    /** Set whether multiple selection is supported; called by the UI layer to keep consistent with the UI control
-    * @return bMultiSelect true means multiple selection is supported, false means it is not supported
+    /** 设置是否支持多选，由界面层调用，保持与界面控件一致
+    * @return bMultiSelect true表示支持多选，false表示不支持多选
     */
     virtual void SetMultiSelect(bool bMultiSelect) override;
 
-    /** Select a color
+    /** 选择一个颜色
     */
     size_t SelectColor(const UiColor& color);
 
-    /** Get the currently selected color
+    /** 获取当前选择的颜色
     */
     UiColor GetSelectedColor() const;
 
 public:
-    /** Common color values and their corresponding string constants
+    /** 常见颜色值，对应的字符串常量
     */
     void GetDefaultColors(std::vector<std::pair<std::string, int32_t>>& uiColors);
 
-    /** Basic color values and their corresponding string constants
+    /** 基本颜色值，对应的字符串常量
     */
     void GetBasicColors(std::vector<std::pair<std::string, int32_t>>& uiColors);
 
 private:
-    /** Color structure
+    /** 颜色结构
     */
     struct RegularColor
     {
-        //The display name of the color
-        UiString colorName;
-        //The color value
+        //颜色的显示名称的语言
+        UiString colorNameId;
+        //颜色值
         UiColor colorValue;
-        //Whether selected
+        //是否选择
         bool m_bSelected = false;
 
-        //Comparison function
+        //比较函数
         bool operator < (const RegularColor& r) const
         {
-            //Sort by the gray value of the colors
+            //按照颜色的灰度值排序
             double v1 = colorValue.GetR() * 0.299 + colorValue.GetG() * 0.587 + colorValue.GetB() * 0.114;
             double v2 = r.colorValue.GetR() * 0.299 + r.colorValue.GetG() * 0.587 + r.colorValue.GetB() * 0.114;
             return v1 < v2;
         }
     };
 
-    /** The color list
+    /** 颜色列表
     */
     std::vector<RegularColor> m_colors;
 };
@@ -154,7 +155,7 @@ void ColorPickerRegular::SetPos(UiRect rc)
 {
     UiRect rect = rc;
     rect.Deflate(GetPadding());
-    //Automatically calculate the size of each color block to adapt to stretching
+    //自动计算每个颜色块的大小，适应拉伸
     int32_t elementCount = 0;
     VirtualListBoxElement* pListBoxElement = GetDataProvider();
     if (pListBoxElement != nullptr) {
@@ -174,7 +175,7 @@ void ColorPickerRegular::SetPos(UiRect rc)
             if (rows <= 0) {
                 rows += 1;
             }
-            //Automatically calculate the Item size
+            //自动计算Item大小            
             int32_t childMarginX = pVirtualLayout->GetChildMarginX();
             int32_t childMarginY = pVirtualLayout->GetChildMarginY();
             UiSize szItem;
@@ -203,17 +204,18 @@ void ColorPickerRegular::SetColumns(int32_t nColumns)
     }
 }
 
-void ColorPickerRegular::SetAttribute(const std::string& strName, const std::string& strValue)
+void ColorPickerRegular::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "color_type") {
         if (strValue == "basic") {
-            //Use the basic colors
+            //使用基本颜色
             std::vector<std::pair<std::string, int32_t>> uiColors;
             m_regularColors->GetBasicColors(uiColors);
             m_regularColors->SetColors(uiColors);
         }
         else {
-            //Use the default colors
+            //使用默认颜色
             std::vector<std::pair<std::string, int32_t>> uiColors;
             m_regularColors->GetDefaultColors(uiColors);
             m_regularColors->SetColors(uiColors);
@@ -240,15 +242,7 @@ void ColorPickerRegularProvider::SetColors(const std::vector<std::pair<std::stri
     regularColor.m_bSelected = false;
     for (const auto& color : uiColors) {
         regularColor.colorValue = UiColor(color.second);
-        std::string colorString = ui::StringUtil::Printf("#%02X%02X%02X%02X",
-            regularColor.colorValue.GetA(),
-            regularColor.colorValue.GetR(),
-            regularColor.colorValue.GetG(),
-            regularColor.colorValue.GetB());
-        std::string colorName = color.first;
-        StringUtil::ReplaceAll(",", ", ", colorName);
-        colorName = colorString + ", " + colorName;
-        regularColor.colorName = colorName;
+        regularColor.colorNameId = color.first;
         if (regularColor.colorValue.GetARGB() != UiColors::Transparent) {
             m_colors.push_back(regularColor);
         }
@@ -258,17 +252,19 @@ void ColorPickerRegularProvider::SetColors(const std::vector<std::pair<std::stri
 
 Control* ColorPickerRegularProvider::CreateElement(VirtualListBox* pVirtualListBox)
 {
+    ASSERT(pVirtualListBox != nullptr);
     if (pVirtualListBox == nullptr) {
         return nullptr;
     }
+    ASSERT(pVirtualListBox->GetWindow() != nullptr);
     if (pVirtualListBox->GetWindow() == nullptr) {
         return nullptr;
     }
     ListBoxItem* pControl = new ListBoxItem(pVirtualListBox->GetWindow());
-    float fBorderSize = 2.0f;
+    float fBorderSize = 2.0f;//TODO
     UiRectF borderSize(fBorderSize, fBorderSize, fBorderSize, fBorderSize);
     pControl->SetBorderSize(borderSize, true);
-    pControl->SetBorderColor(kControlStatePushed, "blue");
+    pControl->SetBorderColor(kControlStatePressed, "blue");
     return pControl;
 }
 
@@ -277,7 +273,17 @@ bool ColorPickerRegularProvider::FillElement(ui::Control* pControl, size_t nElem
     if ((pControl != nullptr) && (nElementIndex < m_colors.size())) {
         const RegularColor& regularColor = m_colors[nElementIndex];
         pControl->SetBkColor(regularColor.colorValue);
-        pControl->SetToolTipText(regularColor.colorName.c_str());
+
+        std::string colorString = StringUtil::Printf("#%02X%02X%02X%02X",
+                                                 regularColor.colorValue.GetA(),
+                                                 regularColor.colorValue.GetR(),
+                                                 regularColor.colorValue.GetG(),
+                                                 regularColor.colorValue.GetB());
+        std::string colorInfo = GlobalManager::Instance().GetTextById(regularColor.colorNameId.c_str());
+        colorInfo += "(";
+        colorInfo += colorString;
+        colorInfo += ")";
+        pControl->SetToolTipText(colorInfo);
         pControl->SetUserDataID(nElementIndex);
         return true;
     }
@@ -355,205 +361,206 @@ UiColor ColorPickerRegularProvider::GetSelectedColor() const
 
 void ColorPickerRegularProvider::GetDefaultColors(std::vector<std::pair<std::string, int32_t>>& uiColors)
 {
+    // 多语言字符串ID映射（中文版本）
     uiColors = {
-                {"AliceBlue",UiColors::AliceBlue},
-                {"AntiqueWhite",UiColors::AntiqueWhite},
-                {"Aqua",UiColors::Aqua},
-                {"Aquamarine",UiColors::Aquamarine},
-                {"Azure",UiColors::Azure},
-                {"Beige",UiColors::Beige},
-                {"Bisque",UiColors::Bisque},
-                {"Black",UiColors::Black},
-                {"BlanchedAlmond",UiColors::BlanchedAlmond},
-                {"Blue",UiColors::Blue},
-                {"BlueViolet",UiColors::BlueViolet},
-                {"Brown",UiColors::Brown},
-                {"BurlyWood",UiColors::BurlyWood},
-                {"CadetBlue",UiColors::CadetBlue},
-                {"Chartreuse",UiColors::Chartreuse},
-                {"Chocolate",UiColors::Chocolate},
-                {"Coral",UiColors::Coral},
-                {"CornflowerBlue",UiColors::CornflowerBlue},
-                {"Cornsilk",UiColors::Cornsilk},
-                {"Crimson",UiColors::Crimson},
-                {"Cyan",UiColors::Cyan},
-                {"DarkBlue",UiColors::DarkBlue},
-                {"DarkCyan",UiColors::DarkCyan},
-                {"DarkGoldenrod",UiColors::DarkGoldenrod},
-                {"DarkGray",UiColors::DarkGray},
-                {"DarkGreen",UiColors::DarkGreen},
-                {"DarkKhaki",UiColors::DarkKhaki},
-                {"DarkMagenta",UiColors::DarkMagenta},
-                {"DarkOliveGreen",UiColors::DarkOliveGreen},
-                {"DarkOrange",UiColors::DarkOrange},
-                {"DarkOrchid",UiColors::DarkOrchid},
-                {"DarkRed",UiColors::DarkRed},
-                {"DarkSalmon",UiColors::DarkSalmon},
-                {"DarkSeaGreen",UiColors::DarkSeaGreen},
-                {"DarkSlateBlue",UiColors::DarkSlateBlue},
-                {"DarkSlateGray",UiColors::DarkSlateGray},
-                {"DarkTurquoise",UiColors::DarkTurquoise},
-                {"DarkViolet",UiColors::DarkViolet},
-                {"DeepPink",UiColors::DeepPink},
-                {"DeepSkyBlue",UiColors::DeepSkyBlue},
-                {"DimGray",UiColors::DimGray},
-                {"DodgerBlue",UiColors::DodgerBlue},
-                {"Firebrick",UiColors::Firebrick},
-                {"FloralWhite",UiColors::FloralWhite},
-                {"ForestGreen",UiColors::ForestGreen},
-                {"Fuchsia",UiColors::Fuchsia},
-                {"Gainsboro",UiColors::Gainsboro},
-                {"GhostWhite",UiColors::GhostWhite},
-                {"Gold",UiColors::Gold},
-                {"Goldenrod",UiColors::Goldenrod},
-                {"Gray",UiColors::Gray},
-                {"Green",UiColors::Green},
-                {"GreenYellow",UiColors::GreenYellow},
-                {"Honeydew",UiColors::Honeydew},
-                {"HotPink",UiColors::HotPink},
-                {"IndianRed",UiColors::IndianRed},
-                {"Indigo",UiColors::Indigo},
-                {"Ivory",UiColors::Ivory},
-                {"Khaki",UiColors::Khaki},
-                {"Lavender",UiColors::Lavender},
-                {"LavenderBlush",UiColors::LavenderBlush},
-                {"LawnGreen",UiColors::LawnGreen},
-                {"LemonChiffon",UiColors::LemonChiffon},
-                {"LightBlue",UiColors::LightBlue},
-                {"LightCoral",UiColors::LightCoral},
-                {"LightCyan",UiColors::LightCyan},
-                {"LightGoldenrodYellow",UiColors::LightGoldenrodYellow},
-                {"LightGray",UiColors::LightGray},
-                {"LightGreen",UiColors::LightGreen},
-                {"LightPink",UiColors::LightPink},
-                {"LightSalmon",UiColors::LightSalmon},
-                {"LightSeaGreen",UiColors::LightSeaGreen},
-                {"LightSkyBlue",UiColors::LightSkyBlue},
-                {"LightSlateGray",UiColors::LightSlateGray},
-                {"LightSteelBlue",UiColors::LightSteelBlue},
-                {"LightYellow",UiColors::LightYellow},
-                {"Lime",UiColors::Lime},
-                {"LimeGreen",UiColors::LimeGreen},
-                {"Linen",UiColors::Linen},
-                {"Magenta",UiColors::Magenta},
-                {"Maroon",UiColors::Maroon},
-                {"MediumAquamarine",UiColors::MediumAquamarine},
-                {"MediumBlue",UiColors::MediumBlue},
-                {"MediumOrchid",UiColors::MediumOrchid},
-                {"MediumPurple",UiColors::MediumPurple},
-                {"MediumSeaGreen",UiColors::MediumSeaGreen},
-                {"MediumSlateBlue",UiColors::MediumSlateBlue},
-                {"MediumSpringGreen",UiColors::MediumSpringGreen},
-                {"MediumTurquoise",UiColors::MediumTurquoise},
-                {"MediumVioletRed",UiColors::MediumVioletRed},
-                {"MidnightBlue",UiColors::MidnightBlue},
-                {"MintCream",UiColors::MintCream},
-                {"MistyRose",UiColors::MistyRose},
-                {"Moccasin",UiColors::Moccasin},
-                {"NavajoWhite",UiColors::NavajoWhite},
-                {"Navy",UiColors::Navy},
-                {"OldLace",UiColors::OldLace},
-                {"Olive",UiColors::Olive},
-                {"OliveDrab",UiColors::OliveDrab},
-                {"Orange",UiColors::Orange},
-                {"OrangeRed",UiColors::OrangeRed},
-                {"Orchid",UiColors::Orchid},
-                {"PaleGoldenrod",UiColors::PaleGoldenrod},
-                {"PaleGreen",UiColors::PaleGreen},
-                {"PaleTurquoise",UiColors::PaleTurquoise},
-                {"PaleVioletRed",UiColors::PaleVioletRed},
-                {"PapayaWhip",UiColors::PapayaWhip},
-                {"PeachPuff",UiColors::PeachPuff},
-                {"Peru",UiColors::Peru},
-                {"Pink",UiColors::Pink},
-                {"Plum",UiColors::Plum},
-                {"PowderBlue",UiColors::PowderBlue},
-                {"Purple",UiColors::Purple},
-                {"Red",UiColors::Red},
-                {"RosyBrown",UiColors::RosyBrown},
-                {"RoyalBlue",UiColors::RoyalBlue},
-                {"SaddleBrown",UiColors::SaddleBrown},
-                {"Salmon",UiColors::Salmon},
-                {"SandyBrown",UiColors::SandyBrown},
-                {"SeaGreen",UiColors::SeaGreen},
-                {"SeaShell",UiColors::SeaShell},
-                {"Sienna",UiColors::Sienna},
-                {"Silver",UiColors::Silver},
-                {"SkyBlue",UiColors::SkyBlue},
-                {"SlateBlue",UiColors::SlateBlue},
-                {"SlateGray",UiColors::SlateGray},
-                {"Snow",UiColors::Snow},
-                {"SpringGreen",UiColors::SpringGreen},
-                {"SteelBlue",UiColors::SteelBlue},
-                {"Tan",UiColors::Tan},
-                {"Teal",UiColors::Teal},
-                {"Thistle",UiColors::Thistle},
-                {"Tomato",UiColors::Tomato},
-                {"Transparent",UiColors::Transparent},
-                {"Turquoise",UiColors::Turquoise},
-                {"Violet",UiColors::Violet},
-                {"Wheat",UiColors::Wheat},
-                {"White",UiColors::White},
-                {"WhiteSmoke",UiColors::WhiteSmoke},
-                {"Yellow",UiColors::Yellow},
-                {"YellowGreen",UiColors::YellowGreen}
+        {"STRID_PUBLIC_COLORPICKER_TIP1_AliceBlue", UiColors::AliceBlue},            // AliceBlue,爱丽丝蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP1_AntiqueWhite", UiColors::AntiqueWhite},      // AntiqueWhite,古董白
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Aqua", UiColors::Aqua},                      // Aqua,浅绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Aquamarine", UiColors::Aquamarine},          // Aquamarine,海蓝宝石色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Azure", UiColors::Azure},                    // Azure,蔚蓝色的
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Beige", UiColors::Beige},                    // Beige,米色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Bisque", UiColors::Bisque},                  // Bisque,桔黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Black", UiColors::Black},                    // Black,黑色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_BlanchedAlmond", UiColors::BlanchedAlmond},  // BlanchedAlmond,白杏色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Blue", UiColors::Blue},                      // Blue,蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_BlueViolet", UiColors::BlueViolet},          // BlueViolet,蓝紫罗兰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Brown", UiColors::Brown},                    // Brown,棕色，褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_BurlyWood", UiColors::BurlyWood},            // BurlyWood,实木色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_CadetBlue", UiColors::CadetBlue},            // CadetBlue,军蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Chartreuse", UiColors::Chartreuse},          // Chartreuse,黄绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Chocolate", UiColors::Chocolate},            // Chocolate,巧克力色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Coral", UiColors::Coral},                    // Coral,珊瑚色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_CornflowerBlue", UiColors::CornflowerBlue},  // CornflowerBlue,菊兰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Cornsilk", UiColors::Cornsilk},              // Cornsilk,米绸色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Crimson", UiColors::Crimson},                // Crimson,暗红色的
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Cyan", UiColors::Cyan},                      // Cyan,青色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkBlue", UiColors::DarkBlue},              // DarkBlue,深蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkCyan", UiColors::DarkCyan},              // DarkCyan,深青色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkGoldenrod", UiColors::DarkGoldenrod},    // DarkGoldenrod,深金黄黄
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkGray", UiColors::DarkGray},              // DarkGray,深灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkGreen", UiColors::DarkGreen},            // DarkGreen,深绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkKhaki", UiColors::DarkKhaki},            // DarkKhaki,暗卡其色，深黄褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkMagenta", UiColors::DarkMagenta},        // DarkMagenta,深品红色，暗洋红
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkOliveGreen", UiColors::DarkOliveGreen},  // DarkOliveGreen,暗橄榄绿
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkOrange", UiColors::DarkOrange},          // DarkOrange,深橙色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkOrchid", UiColors::DarkOrchid},          // DarkOrchid,暗紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkRed", UiColors::DarkRed},                // DarkRed,深红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkSalmon", UiColors::DarkSalmon},          // DarkSalmon,暗肉色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkSeaGreen", UiColors::DarkSeaGreen},      // DarkSeaGreen,深海蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkSlateBlue", UiColors::DarkSlateBlue},    // DarkSlateBlue,深灰蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkSlateGray", UiColors::DarkSlateGray},    // DarkSlateGray,暗绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkTurquoise", UiColors::DarkTurquoise},    // DarkTurquoise,暗宝石绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DarkViolet", UiColors::DarkViolet},          // DarkViolet,暗紫罗兰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DeepPink", UiColors::DeepPink},              // DeepPink,深粉红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DeepSkyBlue", UiColors::DeepSkyBlue},        // DeepSkyBlue,深天蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DimGray", UiColors::DimGray},                // DimGray,暗灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_DodgerBlue", UiColors::DodgerBlue},          // DodgerBlue,闪兰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Firebrick", UiColors::Firebrick},            // Firebrick,火砖色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_FloralWhite", UiColors::FloralWhite},        // FloralWhite,花白色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_ForestGreen", UiColors::ForestGreen},        // ForestGreen,森林绿
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Fuchsia", UiColors::Fuchsia},                // Fuchsia,紫红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Gainsboro", UiColors::Gainsboro},            // Gainsboro,淡灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_GhostWhite", UiColors::GhostWhite},          // GhostWhite,幽灵白色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Gold", UiColors::Gold},                      // Gold,金色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Goldenrod", UiColors::Goldenrod},            // Goldenrod,金麒麟色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Gray", UiColors::Gray},                      // Gray,灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Green", UiColors::Green},                    // Green,绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_GreenYellow", UiColors::GreenYellow},        // GreenYellow,黄绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Honeydew", UiColors::Honeydew},              // Honeydew,蜜色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_HotPink", UiColors::HotPink},                // HotPink,热粉红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_IndianRed", UiColors::IndianRed},            // IndianRed,印第安红
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Indigo", UiColors::Indigo},                  // Indigo,靛蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Ivory", UiColors::Ivory},                    // Ivory,象牙色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Khaki", UiColors::Khaki},                    // Khaki,黄褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Lavender", UiColors::Lavender},              // Lavender,薰衣草色，淡紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LavenderBlush", UiColors::LavenderBlush},    // LavenderBlush,淡紫红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LawnGreen", UiColors::LawnGreen},            // LawnGreen,草绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LemonChiffon", UiColors::LemonChiffon},      // LemonChiffon,柠檬绸色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightBlue", UiColors::LightBlue},            // LightBlue,淡蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightCoral", UiColors::LightCoral},          // LightCoral,淡珊瑚色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightCyan", UiColors::LightCyan},            // LightCyan,淡青色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightGoldenrodYellow", UiColors::LightGoldenrodYellow}, // LightGoldenrodYellow,亮菊黄
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightGray", UiColors::LightGray},            // LightGray,浅灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightGreen", UiColors::LightGreen},          // LightGreen,淡绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightPink", UiColors::LightPink},            // LightPink,浅粉红
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightSalmon", UiColors::LightSalmon},        // LightSalmon,亮肉色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightSeaGreen", UiColors::LightSeaGreen},    // LightSeaGreen,浅海蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightSkyBlue", UiColors::LightSkyBlue},      // LightSkyBlue,亮天蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightSlateGray", UiColors::LightSlateGray},  // LightSlateGray,亮蓝灰
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightSteelBlue", UiColors::LightSteelBlue},  // LightSteelBlue,亮钢蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LightYellow", UiColors::LightYellow},        // LightYellow,浅黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Lime", UiColors::Lime},                      // Lime,石灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_LimeGreen", UiColors::LimeGreen},            // LimeGreen,酸橙绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Linen", UiColors::Linen},                    // Linen,亚麻色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Magenta", UiColors::Magenta},                // Magenta,洋红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Maroon", UiColors::Maroon},                  // Maroon,紫褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumAquamarine", UiColors::MediumAquamarine}, // MediumAquamarine,中碧绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumBlue", UiColors::MediumBlue},          // MediumBlue,中蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumOrchid", UiColors::MediumOrchid},      // MediumOrchid,中兰花紫
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumPurple", UiColors::MediumPurple},      // MediumPurple,中紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumSeaGreen", UiColors::MediumSeaGreen},  // MediumSeaGreen,中海洋绿
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumSlateBlue", UiColors::MediumSlateBlue}, // MediumSlateBlue,中板岩蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumSpringGreen", UiColors::MediumSpringGreen}, // MediumSpringGreen,中春绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumTurquoise", UiColors::MediumTurquoise}, // MediumTurquoise,中绿宝石色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MediumVioletRed", UiColors::MediumVioletRed}, // MediumVioletRed,中紫罗兰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MidnightBlue", UiColors::MidnightBlue},      // MidnightBlue,深夜蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MintCream", UiColors::MintCream},            // MintCream,薄荷色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_MistyRose", UiColors::MistyRose},            // MistyRose,薄雾玫瑰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Moccasin", UiColors::Moccasin},              // Moccasin,鹿皮色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_NavajoWhite", UiColors::NavajoWhite},        // NavajoWhite,纳瓦白
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Navy", UiColors::Navy},                      // Navy,海军蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP1_OldLace", UiColors::OldLace},                // OldLace,浅米色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Olive", UiColors::Olive},                    // Olive,橄榄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_OliveDrab", UiColors::OliveDrab},            // OliveDrab,深绿褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Orange", UiColors::Orange},                  // Orange,橙色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_OrangeRed", UiColors::OrangeRed},            // OrangeRed,橙红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Orchid", UiColors::Orchid},                  // Orchid,兰花紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PaleGoldenrod", UiColors::PaleGoldenrod},    // PaleGoldenrod,淡黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PaleGreen", UiColors::PaleGreen},            // PaleGreen,淡绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PaleTurquoise", UiColors::PaleTurquoise},    // PaleTurquoise,苍绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PaleVioletRed", UiColors::PaleVioletRed},    // PaleVioletRed,浅紫罗兰红
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PapayaWhip", UiColors::PapayaWhip},          // PapayaWhip,番木色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PeachPuff", UiColors::PeachPuff},            // PeachPuff,桃色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Peru", UiColors::Peru},                      // Peru,秘鲁色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Pink", UiColors::Pink},                      // Pink,粉红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Plum", UiColors::Plum},                      // Plum,李子色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_PowderBlue", UiColors::PowderBlue},          // PowderBlue,粉蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Purple", UiColors::Purple},                  // Purple,紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Red", UiColors::Red},                        // Red,红色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_RosyBrown", UiColors::RosyBrown},            // RosyBrown,玫瑰棕色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_RoyalBlue", UiColors::RoyalBlue},            // RoyalBlue,皇家蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SaddleBrown", UiColors::SaddleBrown},        // SaddleBrown,重褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Salmon", UiColors::Salmon},                  // Salmon,鲑鱼色，三文鱼色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SandyBrown", UiColors::SandyBrown},          // SandyBrown,沙棕色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SeaGreen", UiColors::SeaGreen},              // SeaGreen,海绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SeaShell", UiColors::SeaShell},              // SeaShell,海贝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Sienna", UiColors::Sienna},                  // Sienna,黄土赭色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Silver", UiColors::Silver},                  // Silver,银色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SkyBlue", UiColors::SkyBlue},                // SkyBlue,天蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SlateBlue", UiColors::SlateBlue},            // SlateBlue,石板蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SlateGray", UiColors::SlateGray},            // SlateGray,石板灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Snow", UiColors::Snow},                      // Snow,雪白色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SpringGreen", UiColors::SpringGreen},        // SpringGreen,春绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_SteelBlue", UiColors::SteelBlue},            // SteelBlue,钢青色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Tan", UiColors::Tan},                        // Tan,棕褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Teal", UiColors::Teal},                      // Teal,青色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Thistle", UiColors::Thistle},                // Thistle,蓟色，是一种紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Tomato", UiColors::Tomato},                  // Tomato,番茄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Transparent", UiColors::Transparent},        // Transparent,透明的
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Turquoise", UiColors::Turquoise},            // Turquoise,绿松色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Violet", UiColors::Violet},                  // Violet,紫罗兰色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Wheat", UiColors::Wheat},                    // Wheat,小麦色, 淡黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_White", UiColors::White},                    // White,白色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_WhiteSmoke", UiColors::WhiteSmoke},          // WhiteSmoke,白烟色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_Yellow", UiColors::Yellow},                  // Yellow,黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP1_YellowGreen", UiColors::YellowGreen}         // YellowGreen,黄绿色
     };
 }
 
 void ColorPickerRegularProvider::GetBasicColors(std::vector<std::pair<std::string, int32_t>>& uiColors)
 {
     uiColors = {
-        {"Rose",0xFFF08784},
-        {"Rose",0xFFEB3324},
-        {"Brown",0xFF774342},
-        {"Red",0xFF8E403A},
-        {"Dark Red",0xFF3A0603},
-        {"Sky Blue",0xFF9FFCFD},
-        {"Sky Blue",0xFF73FBFD},
-        {"Blue",0xFF3282F6},
-        {"Blue",0xFF0023F5},
-        {"Dark Blue",0xFF00129A},
-        {"Dark Blue",0xFF16417C},
-        {"Dark Blue",0xFF000C7B},
+        {"STRID_PUBLIC_COLORPICKER_TIP2_ROSE_RED",0xFFF08784},          // 玫瑰红
+        {"STRID_PUBLIC_COLORPICKER_TIP2_ROSE_RED",0xFFEB3324},          // 玫瑰红
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BROWN",0xFF774342},            // 褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_RED",0xFF8E403A},              // 红色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_RED",0xFF3A0603},          // 深红色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_SKY_BLUE",0xFF9FFCFD},          // 天蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP2_SKY_BLUE",0xFF73FBFD},          // 天蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BLUE",0xFF3282F6},              // 蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BLUE",0xFF0023F5},              // 蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_BLUE",0xFF00129A},         // 深蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_BLUE",0xFF16417C},         // 深蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_BLUE",0xFF000C7B},         // 深蓝
 
-        {"Light Yellow",0xFFFFFE91},
-        {"Yellow",0xFFFFFD55},
-        {"Orange",0xFFF09B59},
-        {"Orange",0xFFF08650},
-        {"Brown",0xFF784315},
-        {"Dark Yellow",0xFF817F26},
-        {"Light Blue",0xFF7E84F7},
-        {"Purple",0xFF732BF5},
-        {"Blue",0xFF3580BB},
-        {"Dark Blue",0xFF00023D},
-        {"Dark Purple",0xFF58135E},
-        {"Dark Purple",0xFF3A083E},
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_YELLOW",0xFFFFFE91},      // 浅黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_YELLOW",0xFFFFFD55},            // 黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_ORANGE",0xFFF09B59},            // 橙色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_ORANGE",0xFFF08650},            // 橙色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BROWN",0xFF784315},             // 褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_YELLOW",0xFF817F26},       // 深黄色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_BLUE",0xFF7E84F7},        // 浅蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_PURPLE",0xFF732BF5},            // 紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BLUE",0xFF3580BB},              // 蓝色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_BLUE",0xFF00023D},         // 深蓝
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_PURPLE",0xFF58135E},       // 深紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_PURPLE",0xFF3A083E},       // 深紫色
 
-        {"Light Green",0xFFA1FB8E},
-        {"Green",0xFFA1FA4F},
-        {"Green",0xFF75F94D},
-        {"Light Green",0xFF75FA61},
-        {"Light Green",0xFF75FA8D},
-        {"Brown",0xFF818049},
-        {"Pink",0xFFEF88BE},
-        {"Light Purple",0xFFEE8AF8},
-        {"Pale Purple",0xFFEA3FF7},
-        {"Pink",0xFFEA3680},
-        {"Pale Purple",0xFF7F82BB},
-        {"Magenta",0xFF75163F},
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_GREEN",0xFFA1FB8E},       // 浅绿
+        {"STRID_PUBLIC_COLORPICKER_TIP2_GREEN",0xFFA1FA4F},             // 绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_GREEN",0xFF75F94D},             // 绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_GREEN",0xFF75FA61},       // 浅绿
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_GREEN",0xFF75FA8D},       // 浅绿
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BROWN",0xFF818049},             // 褐色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_PINK",0xFFEF88BE},              // 粉色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_PURPLE",0xFFEE8AF8},      // 浅紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_PALE_PURPLE",0xFFEA3FF7},       // 淡紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_PINK",0xFFEA3680},              // 粉色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_PALE_PURPLE",0xFF7F82BB},       // 淡紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_MAGENTA",0xFF75163F},           // 紫红色
 
-        {"Light Green",0xFF377D22},
-        {"Dark Green",0xFF377E47},
-        {"Dark Cyan",0xFF367E7F},
-        {"Cyan",0xFF507F80},
-        {"Dark Green",0xFF183E0C},
-        {"Dark Cyan",0xFF173F3F},
-        {"Dark Purple",0xFF741B7C},
-        {"Dark Purple",0xFF39107B},
-        {"Black",0xFF000000},
-        {"Gray",0xFF808080},
-        {"Light Gray",0xFFC0C0C0},
-        {"White",0xFFFFFFFF}
+        {"STRID_PUBLIC_COLORPICKER_TIP2_PALE_GREEN",0xFF377D22},        // 浅绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_GREEN",0xFF377E47},        // 深绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_CYAN",0xFF367E7F},         // 深青色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_CYAN",0xFF507F80},              // 青色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_GREEN",0xFF183E0C},        // 深绿色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_CYAN",0xFF173F3F},         // 深青色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_PURPLE",0xFF741B7C},       // 深紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_DARK_PURPLE",0xFF39107B},       // 深紫色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_BLACK",0xFF000000},             // 黑色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_GRAY",0xFF808080},              // 灰色
+        {"STRID_PUBLIC_COLORPICKER_TIP2_LIGHT_GRAY",0xFFC0C0C0},        // 浅灰
+        {"STRID_PUBLIC_COLORPICKER_TIP2_WHITE",0xFFFFFFFF}              // 白色
     };
 }
 

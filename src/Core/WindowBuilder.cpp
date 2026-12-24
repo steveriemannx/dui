@@ -54,8 +54,8 @@
 #include "dui/Control/ColorControl.h"
 #include "dui/Control/ColorSlider.h"
 #include "dui/Control/ColorPickerRegular.h"
-#include "dui/Control/ColorPickerStatard.h"
-#include "dui/Control/ColorPickerStatardGray.h"
+#include "dui/Control/ColorPickerStandard.h"
+#include "dui/Control/ColorPickerStandardGray.h"
 #include "dui/Control/ColorPickerCustom.h"
 #include "dui/Control/Line.h"
 #include "dui/Control/IPAddress.h"
@@ -196,8 +196,8 @@ Control* WindowBuilder::CreateControlByClass(const std::string& strControlClass,
         {DUI_CTR_COLOR_CONTROL, [](Window* pWindow) { return new ColorControl(pWindow); }},
         {DUI_CTR_COLOR_SLIDER, [](Window* pWindow) { return new ColorSlider(pWindow); }},
         {DUI_CTR_COLOR_PICKER_REGULAR, [](Window* pWindow) { return new ColorPickerRegular(pWindow); }},
-        {DUI_CTR_COLOR_PICKER_STANDARD, [](Window* pWindow) { return new ColorPickerStatard(pWindow); }},
-        {DUI_CTR_COLOR_PICKER_STANDARD_GRAY, [](Window* pWindow) { return new ColorPickerStatardGray(pWindow); }},
+        {DUI_CTR_COLOR_PICKER_STANDARD, [](Window* pWindow) { return new ColorPickerStandard(pWindow); }},
+        {DUI_CTR_COLOR_PICKER_STANDARD_GRAY, [](Window* pWindow) { return new ColorPickerStandardGray(pWindow); }},
         {DUI_CTR_COLOR_PICKER_CUSTOM, [](Window* pWindow) { return new ColorPickerCustom(pWindow); }},
         {DUI_CTR_LINE, [](Window* pWindow) { return new Line(pWindow); }},
         {DUI_CTR_IPADDRESS, [](Window* pWindow) { return new IPAddress(pWindow); }},

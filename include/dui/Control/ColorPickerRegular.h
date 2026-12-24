@@ -5,7 +5,7 @@
 
 namespace ui
 {
-/** Color picker: regular colors
+/** 颜色选择器：常用颜色
 */
 class ColorPickerRegularProvider;
 class DUI_API ColorPickerRegular : public VirtualVTileListBox
@@ -15,45 +15,45 @@ public:
     explicit ColorPickerRegular(Window* pWindow);
     virtual ~ColorPickerRegular() override;
 
-    /** Get the control type
+    /** 获取控件类型
     */
     virtual std::string GetType() const override;
 
-    /** Select a color
+    /** 选择一个颜色
     */
     void SelectColor(const UiColor& color);
 
-    /** Get the currently selected color
+    /** 获取当前选择的颜色
     */
     UiColor GetSelectedColor() const;
 
-    /** Listen to the color selection event
-    * @param [in] callback The callback function triggered when the selected color changes
-    * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
-    * Parameter description:
-    *    wParam: The currently newly selected color value; a color can be generated with UiColor((uint32_t)wParam)
-    *    lParam: The previously selected old color value; a color can be generated with UiColor((uint32_t)lParam)
+    /** 监听选择颜色的事件
+    * @param [in] callback 选择颜色变化时的回调函数
+    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    * 参数说明:
+    *    wParam: 当前新选择的颜色值，可以用UiColor((uint32_t)wParam)生成颜色
+    *    lParam: 原来旧选择的颜色值，可以用UiColor((uint32_t)lParam)生成颜色
     */
     void AttachSelectColor(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelectColor, callback, callbackID); }
 
-    /** Set the control position
+    /** 设置控件位置
     */
     virtual void SetPos(UiRect rc) override;
 
-    /** Set the number of display columns
+    /** 设置显示列数
     */
     void SetColumns(int32_t nColumns);
 
-    /** Set the attribute
+    /** 设置属性
     */
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
 private:
-    /** The regular color data provider
+    /** 常用颜色数据提供者
     */
     std::unique_ptr<ColorPickerRegularProvider> m_regularColors;
 
-    /** The previously set element control size
+    /** 原来设置的元素控件大小
     */
     UiSize m_szItem;
 };

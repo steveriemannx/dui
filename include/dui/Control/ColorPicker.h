@@ -3,16 +3,17 @@
 
 #include "dui/Utils/WinImplBase.h"
 #include "dui/Control/Label.h"
+#include "dui/Core/ControlPtrT.h"
 
 namespace ui
 {
 
-/** Color picker, an independent window
+/** 拾色器，独立窗口
 */
 class Control;
 class ColorPickerRegular;
-class ColorPickerStatard;
-class ColorPickerStatardGray;
+class ColorPickerStandard;
+class ColorPickerStandardGray;
 class ColorPickerCustom;
 class DUI_API ColorPicker : public WindowImplBase
 {
@@ -21,9 +22,9 @@ public:
     ColorPicker();
     virtual ~ColorPicker() override;
 
-    /** The following three interfaces must be overridden; the parent class calls these interfaces to build the window
-     * GetSkinFolder        The interface sets the window skin resource path to be drawn
-     * GetSkinFile            The interface sets the xml description file of the window to be drawn
+    /** 以下三个接口是必须要覆写的接口，父类会调用这三个接口来构建窗口
+     * GetSkinFolder        接口设置你要绘制的窗口皮肤资源路径
+     * GetSkinFile            接口设置你要绘制的窗口的 xml 描述文件
      */
     virtual std::string GetSkinFolder() override;
     virtual std::string GetSkinFile() override;
@@ -36,24 +37,24 @@ public:
     */
     void SetSelectedColor(const UiColor& color);
 
-    /** Get the finally selected color when the window is closed
+    /** 获取窗口关闭时最终选择的颜色
     */
     UiColor GetSelectedColor() const;
 
-    /** Listen to the color selection event
-    * @param[in] callback The callback function triggered when the selected color changes
-    *            Parameter description:
-                        wParam: The currently newly selected color value; a color can be generated with UiColor((uint32_t)wParam)
-                        lParam: The previously selected old color value; a color can be generated with UiColor((uint32_t)lParam)
+    /** 监听选择颜色的事件
+    * @param[in] callback 选择颜色变化时的回调函数
+    *            参数说明:
+                        wParam: 当前新选择的颜色值，可以用UiColor((uint32_t)wParam)生成颜色
+                        lParam: 原来旧选择的颜色值，可以用UiColor((uint32_t)lParam)生成颜色
     */
     void AttachSelectColor(const EventCallback& callback);
 
-    /** Listen to the window close event
-     * @param[in] callback Specifies the callback function after closing; in this callback, the GetSelectedColor() function can be called to get the selected color value
-                           The wParam of the parameter indicates how the window close was triggered:
-     *                      0 - means closing this window via "OK"
-                           1 - means closing this window by clicking the "Close" button of the window (default)
-                           2 - means closing this window via "Cancel"
+    /** 监听窗口关闭事件
+     * @param[in] callback 指定关闭后的回调函数, 在这个回调中，可以调用GetSelectedColor()函数获取选择的颜色值
+                           参数的wParam代表窗口关闭的触发情况：
+     *                     0 - 表示 "确认" 关闭本窗口
+                           1 - 表示点击窗口的 "关闭" 按钮关闭本窗口(默认值)
+                           2 - 表示 "取消" 关闭本窗口
      */
     void AttachWindowClose(const EventCallback& callback);
 
@@ -67,22 +68,22 @@ public:
     void SetAdjustWindowPos(bool bAdjust);
 
 protected:
-    /** Called when the control to be created is not a standard control name
-    * @param [in] strClass The control name
-    * @return Returns a custom control pointer; in general, create a custom control according to the strClass parameter
+    /** 当要创建的控件不是标准的控件名称时会调用该函数
+    * @param [in] strClass 控件名称
+    * @return 返回一个自定义控件指针，一般情况下根据 strClass 参数创建自定义的控件
     */
     virtual Control* CreateControl(const std::string& strClass) override;
 
 private:
-    /** Called after the window is created, for subclasses to do some initialization work
+    /** 当窗口创建完成以后调用此函数，供子类中做一些初始化的工作
     */
     virtual void OnInitWindow() override;
 
-    /** Window close message (WM_CLOSE)
-    * @param [in] wParam The wParam parameter of the message
-    * @param [in] nativeMsg The original message content received from the system
-    * @param [out] bHandled Whether the message has been handled; returning true means the message has been handled successfully and no longer needs to be passed to the window procedure; returning false means the message continues to be passed to the window procedure for processing
-    * @return Returns the processing result of the message; if the application handles this message, it should return zero
+    /** 窗口关闭消息（WM_CLOSE）
+    * @param [in] wParam 消息的wParam参数
+    * @param [in] nativeMsg 从系统接收到的原始消息内容
+    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
+    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
     */
     virtual LRESULT OnWindowCloseMsg(uint32_t wParam, const NativeMsg& nativeMsg, bool& bHandled) override;
 
@@ -122,6 +123,10 @@ private:
     *   使用 YIQ 公式: Y = 0.299R + 0.587G + 0.114B
     *   Y >= 128 时选择黑色文本，否则选择白色文本
     */
+    static UiColor GetContrastTextColor(const UiColor& bkColor);
+
+    /** 屏幕取色
+    */
     void OnPickColorFromScreen();
 
     /** 复制颜色值到剪贴板，并弹出 Toast 提示作为反馈
@@ -131,38 +136,32 @@ private:
     */
     void CopyColorToClipboard(const std::string& colorValue);
 
-    /** 复制颜色值到剪贴板，并弹出 Toast 提示作为反馈
-    * @param[in] colorValue 需要复制的颜色文本（如 "#AARRGGBB"）；为空时不做任何操作
-    *   说明：Toast 为非模态提示，不抢占父窗口焦点，约 1.5 秒后自动消失；
-    *        文本由"已复制"多语言文案与颜色值拼接而成。
-    */
-
 private:
-    /** The interface of the newly selected color control
+    /** 新选择的颜色控件接口
     */
-    Label* m_pNewColor;
+    ControlPtrT<Label> m_pNewColor;
 
-    /** The interface of the original color control
+    /** 原来的颜色控件接口
     */
-    Label* m_pOldColor;
+    ControlPtrT<Label> m_pOldColor;
 
-    /** The interface of the regular color control
+    /** 常用颜色控件接口
     */
     ColorPickerRegular* m_pRegularPicker;
 
-    /** The interface of the standard color control
+    /** 标准颜色控件接口
     */
-    ColorPickerStatard* m_pStatardPicker;
+    ColorPickerStandard* m_pStandardPicker;
 
-    /** The interface of the standard color control (gray)
+    /** 标准颜色控件接口(灰色)
     */
-    ColorPickerStatardGray* m_pStatardGrayPicker;
+    ColorPickerStandardGray* m_pStandardGrayPicker;
 
-    /** The interface of the custom color control
+    /** 自定义颜色控件接口
     */
     ColorPickerCustom* m_pCustomPicker;
 
-    /** The selected color
+    /** 选择的颜色
     */
     UiColor m_selectedColor;
 
