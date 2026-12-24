@@ -2,10 +2,15 @@
 #define UI_BOX_TABBOX_H_
 
 #include "dui/Core/Box.h"
+#include <vector>
 
 namespace ui
 {
-/** Stacked layout/card layout: among the multiple child controls inside, only one is visible and the others are hidden; they can be switched dynamically, and switch animations are supported
+/** TabCtrl 控件（用于双向同步）
+*/
+class TabCtrl;
+
+/** 堆叠布局/卡片布局，内部的多个子控件，只有一个可见，其他是隐藏的，可动态切换，支持切换动画
 */
 class DUI_API TabBox : public Box
 {
@@ -13,10 +18,15 @@ class DUI_API TabBox : public Box
 public:
     explicit TabBox(Window* pWindow, Layout* pLayout = new Layout());
 
-    // Used to initialize xml attributes
+    /** 析构函数：声明在头文件、定义在 cpp，
+    *   避免 DLL 模式下（导出类）在 AnimationPlayer 类型不完整的编译单元实例化析构函数
+    */
+    virtual ~TabBox() override;
+
+    // 用于初始化xml属性
     virtual void OnInit() override;
 
-    /// Override the parent class methods to provide personalized functionality; please refer to the parent class declarations
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual bool AddItem(Control* pControl) override;
@@ -26,166 +36,182 @@ public:
     virtual void RemoveAllItems() override;    
 
 public:
-    /** Get the current selected item
-     * @return Returns the index of the current selected item (if there is no valid index, returns Box::InvalidIndex)
+    /** 获取当前选择项
+     * @return 返回当前选择项索引(如果无有效索引，则返回Box::InvalidIndex)
      */
     size_t GetCurSel() const;
 
-    /** Select a child item by control index
-     * @param [in] iIndex The index of the child item to select
-     * @return Returns true on success, otherwise returns false
+    /** 根据控件索引选择一个子项
+     * @param [in] iIndex 要选择的子项索引
+     * @return 成功返回 true，否则返回 false
      */
     bool SelectItem(size_t iIndex);
 
-    /** Select a child item by control pointer
-     * @param [in] pControl The pointer of the child item to select
-     * @return Returns true on success, otherwise returns false
+    /** 根据控件指针选择一个子项
+     * @param [in] pControl 要选择的子项指针
+     * @return 成功返回 true，否则返回 false
      */
     bool SelectItem(Control* pControl);
 
-    /** Select a child item by control name
-     * @param [in] pControlName The name of the control to select
-     * @return Returns true on success, otherwise returns false
+    /** 根据控件名称选择一个子项
+     * @param [in] pControlName 要选择的控件名称
+     * @return 成功返回 true，否则返回 false
      */
     bool SelectItem(const std::string& pControlName);
    
-    /** Listen for the tab page selection event
-     * @param [in] callback The callback function for event handling, please refer to the EventCallback declaration
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
+    /** 监听Tab页面选择事件
+     * @param [in] callback 事件处理的回调函数，请参考 EventCallback 声明
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
      */
     void AttachTabSelect(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTabSelect, callback, callbackID); }
 
 public:
-    /** The type of the page switch animation
+    /** 注册标签选择监听（供TabCtrl双向同步使用）
+     * 与 AttachTabSelect 不同，该接口支持多个监听者，且不会覆盖用户注册的事件回调
+     * @param [in] pTabCtrl 需要监听的TabCtrl控件
+     */
+    void AddTabSelectListener(TabCtrl* pTabCtrl);
+
+    /** 注销标签选择监听
+     * @param [in] pTabCtrl 需要注销的TabCtrl控件
+     */
+    void RemoveTabSelectListener(TabCtrl* pTabCtrl);
+
+public:
+    /** 页面切换动画的类型
     */
     enum class FadeSwitchType : int8_t
     {
-        kNone,          //No animation effect
-        kFadeInOutX,    //The content area slides horizontally (switches left/right)
-        kFadeInOut,     //The content area fades in and out
+        kNone,          //不显示动画效果
+        kFadeInOutX,    //内容区横向滑动（左右切换）
+        kFadeInOut,     //内容区淡入淡出
     };
 
-    /** Set whether to show the animation effect
-     * @param [in] bFadeSwitch Set to true to show, false to not show the animation
+    /** 设置是否显示动画效果
+     * @param [in] bFadeSwitch 设置为 true 则显示，false 为不显示动画
      */
     void SetFadeSwitch(bool bFadeSwitch);
 
-    /** Check whether the animation effect needs to be shown
-     * @return Returns true to show the animation, false to not show the animation effect
+    /** 判断是否需要显示动画效果
+     * @return 返回 true 显示动画，false 为不显示动画效果
      */
     bool IsFadeSwitch() const;
 
-    /** Set the type of the page switch animation
+    /** 设置页面切换动画的类型
     */
     void SetFadeSwitchType(FadeSwitchType fadeSwitchType);
 
-    /** Get the type of the page switch animation
+    /** 获取页面切换动画的类型
     */
     FadeSwitchType GetFadeSwitchType() const;
 
-    /** Set the timer interval for playing the switch animation (milliseconds)
-    * @param [in] frameIntervalMillSeconds The timer interval for playing the animation (milliseconds)
+    /** 设置播放切换动画的定时器时间间隔（毫秒）
+    * @param [in] frameIntervalMillSeconds 播放动画的定时器时间间隔（毫秒）
     */
     void SetFadeSwitchFrameIntervalMillSeconds(int32_t frameIntervalMillSeconds);
 
-    /** Get the timer interval for playing the switch animation (milliseconds)
+    /** 获取切换动画播放的定时器时间间隔（毫秒）
     */
     int32_t GetFadeSwitchFrameIntervalMillSeconds() const;
 
-    /** Set the total playing time of the switch animation (milliseconds)
-    * @param [in] totalMillSeconds The total playing time of the animation (milliseconds)
+    /** 设置切换动画总的播放时间（毫秒）
+    * @param [in] totalMillSeconds 动画总的播放时间（毫秒）
     */
     void SetFadeSwitchTotalMillSeconds(int32_t totalMillSeconds);
 
-    /** Get the total playing time of the switch animation (milliseconds)
+    /** 获取切换动画总的播放时间（毫秒）
     */
     int32_t GetFadeSwitchTotalMillSeconds() const;
 
-    /** Set the easing function type of the switch animation
+    /** 设置切换动画缓动函数类型
     */
     void SetFadeSwitchEasingFunctionType(EasingFunctionType easingFunctionType);
 
-    /** Get the easing function type of the switch animation
+    /** 获取切换动画缓动函数类型
     */
     EasingFunctionType GetFadeSwitchEasingFunctionType() const;
 
 protected:
-    /** When showing a TAB item, handle some attributes
-     * @param [in] index The TAB item index
+    /** 显示一个 TAB 项时，处理一些属性
+     * @param [in] it TAB 项索引
      */
     void OnShowTabItem(size_t index);
 
-    /** When hiding a TAB item, handle some attributes
-     * @param [in] index The TAB item index
+    /** 隐藏一个 TAB 项时，处理一些属性
+     * @param [in] it TAB 项索引
      */
     void OnHideTabItem(size_t index);
 
 protected:
-    /** Start playing the animation
-     * @param [in] pNewItemControl The interface of the newly selected tab page
-     * @param [in] pOldItemControl The interface of the previously selected tab page
+    /** 开始播放动画
+     * @param [in] pNewItemControl 当前新选择的标签页的接口
+     * @param [in] pOldItemControl 原来选择的标签页的接口
      */
     virtual bool StartSwitchItemAnimation(Control* pNewItemControl, Control* pOldItemControl);
 
 protected:
-    /** Set the visible state event
-    * @param [in] bChanged true means the state has changed, false means the state has not changed
+    /** 设置可见状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
     */
     virtual void OnSetVisible(bool bChanged) override;
 
 private:
-    /** Select a child item by control index
-     * @param [in] nItemIndex The index of the child item to select
-     * @param [in] bFadeSwith Whether the switch animation is needed
-     * @param [in] bCheckChanged Whether to check whether the selection changed
-     * @return Returns true on success, otherwise returns false
+    /** 根据控件索引选择一个子项
+     * @param [in] nItemIndex 要选择的子项索引
+     * @param [in] bFadeSwith 是否需要切换动画
+     * @param [in] bCheckChanged 是否需要检查是否变化
+     * @return 成功返回 true，否则返回 false
      */
     bool DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged);
 
-    /** Set the type of the page switch animation
+    /** 设置页面切换动画的类型
     */
     void SetFadeSwitchTypeByString(const std::string& fadeSwitchType);
 
-    /** Start playing the animation (dynamically switch the X coordinate, the content area slides horizontally)
-     * @param [in] pNewItemControl The interface of the newly selected tab page
-     * @param [in] pOldItemControl The interface of the previously selected tab page
+    /** 开始播放动画(动态切换X坐标，内容区横向滑动)
+     * @param [in] pNewItemControl 当前新选择的标签页的接口
+     * @param [in] pOldItemControl 原来选择的标签页的接口
      */
     bool StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Control* pOldItemControl);
 
-    /** Start playing the animation (the content area fades in and out)
-     * @param [in] pNewItemControl The interface of the newly selected tab page
-     * @param [in] pOldItemControl The interface of the previously selected tab page
+    /** 开始播放动画(内容区淡入淡出)
+     * @param [in] pNewItemControl 当前新选择的标签页的接口
+     * @param [in] pOldItemControl 原来选择的标签页的接口
      */
     bool StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control* pOldItemControl);
 
 private:
-    /** The animation playing interface
+    /** 动画的播放接口
     */
     std::unique_ptr<AnimationPlayer> m_pAnimationPlayer;
 
-    /** The timer interval for playing the animation (milliseconds)
+    /** 播放动画的定时器时间间隔（毫秒）
     */
     int32_t m_frameIntervalMillSeconds;
 
-    /** The total playing time (milliseconds)
+    /** 播放总的时间（毫秒）
     */
     int32_t m_totalMillSeconds;
 
-    /** The index of the current selected item
+    /** 当前选择项索引号
     */
     size_t m_nCurSel;
 
-    /** The index of the item to be selected during initialization
+    /** 初始化时需要选择项的索引号
     */
     size_t m_nInitSel;
 
-    /** The easing function type
+    /** 缓动函数类型
     */
     EasingFunctionType m_easingFunctionType;
 
-    /** Whether the switch animation is needed
+    /** 是否需要切换动画
     */
     FadeSwitchType m_fadeSwithType;
+
+    /** 标签选择监听者（TabCtrl控件，用于双向同步）
+    */
+    std::vector<TabCtrl*> m_tabSelectListeners;
 };
 
 } //namespace ui

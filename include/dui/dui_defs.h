@@ -234,7 +234,8 @@ namespace ui
     enum class AnimationType: int8_t
     {
         kAnimationNone              = 0,    //No animation
-        kAnimationHot               = 1,    //Mouse hover state animation
+        kAnimationHot               = 1,
+        kAnimationHovered           = kAnimationHot,    //Mouse hover state animation
         kAnimationAlpha             = 2,    //Opacity gradient animation
         kAnimationHeight            = 3,    //Control height change animation (height must not be a stretch type)
         kAnimationWidth             = 4,    //Control width change animation (width must not be a stretch type)

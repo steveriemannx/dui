@@ -486,6 +486,12 @@ public:
     void SetShowFocusedRect(bool bShowFocusedRect) { SetShowFocusRect(bShowFocusedRect); }
 
     /** Compatibility alias for IsShowFocusRect(). */
+
+    /** Enable/disable animation mode for this control. */
+    void SetAnimationMode(bool bAnimationMode) { m_bAnimationMode = bAnimationMode; }
+
+    /** Whether animation mode is enabled. */
+    bool IsAnimationMode() const { return m_bAnimationMode; }
     bool IsShowFocusedRect() const { return IsShowFocusRect(); }
 
     /** Whether the focus rectangle should be painted. */
@@ -502,6 +508,8 @@ public:
     /** Get the color of the focus state dashed rectangle (the color of the lines)
     */
     std::string GetFocusRectColor() const;
+    /** Compatibility alias for GetFocusRectColor(). */
+    std::string GetFocusedRectColor() const { return GetFocusRectColor(); }
 
     /** Determine whether the current mouse focus is on the control
      * @return Returns whether the mouse focus is on the control; true means the mouse focus is on the control, false means it is not
@@ -709,6 +717,7 @@ public:
      * @return Returns the transparency of the control in the Hot state
      */
     uint8_t GetHotAlpha() const { return m_nHotAlpha; }
+    uint8_t GetHoveredAlpha() const { return GetHotAlpha(); }
 
     /**
      * @brief Set whether to accept TAB key focus switching
@@ -1968,6 +1977,7 @@ private:
 
     //Whether to show the focus state (a rectangle made of dashed lines)
     bool m_bShowFocusRect;
+    bool m_bAnimationMode = false;
 
     //The paint order: 0 means normal painting, non-zero means a specified paint order, the larger the value the later the painting
     uint8_t m_nPaintOrder;
