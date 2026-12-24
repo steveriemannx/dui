@@ -940,7 +940,7 @@ void ListCtrlReportView::PaintChild(IRender* pRender, const UiRect& rcPaint)
             UiRect rcControlRect = pControl->GetRect();
             UiRect rUnion;
             if (UiRect::Intersect(rUnion, rcTopControls, rcControlRect)) {
-                //There is an intersection, clipping needs to be set to avoid drawing the overlapping region of the pinned-to-top element and other elements
+                //有交集，需要设置裁剪，避免绘制置顶元素与其他元素重叠的区域
                 nClipState = pRender->ClipRect(rUnion, false);
             }
         }
@@ -948,7 +948,7 @@ void ListCtrlReportView::PaintChild(IRender* pRender, const UiRect& rcPaint)
         UiPoint ptOldOrg = pRender->OffsetWindowOrg(ptOffset);
         pControl->AlphaPaint(pRender, rcNewPaint);
         pRender->SetWindowOrg(ptOldOrg);
-        if (nClipState != -1) {
+        if (nClipState >= 0) {
             pRender->RestoreClip(nClipState);
         }
     };
@@ -1067,6 +1067,7 @@ void ListCtrlReportView::PaintGridLines(IRender* pRender)
     std::unique_ptr<AutoClip> roundClip = CreateRoundClip(pRender, viewRect, bRoundClip);
 
     int32_t nColumnLineWidth = GetColumnGridLineWidth();//Vertical border line width        
+    float fColumnLineWidth = static_cast<float>(nColumnLineWidth);
     int32_t nRowLineWidth = GetRowGridLineWidth();   //Horizontal border line width
     UiColor columnLineColor;
     UiColor rowLineColor;
@@ -1153,8 +1154,8 @@ void ListCtrlReportView::PaintGridLines(IRender* pRender)
             float fXPos = (float)xPos - (float)nColumnLineWidth / 2;
             UiPointF pt1(fXPos, (float)yTop);
             UiPointF pt2(fXPos, (float)viewRect.bottom);
-            pRender->DrawLine(pt1, pt2, columnLineColor, (float)nColumnLineWidth);
-            if (nClipState != -1) {
+            pRender->DrawLine(pt1, pt2, columnLineColor, fColumnLineWidth);
+            if (nClipState >= 0) {
                 pRender->RestoreClip(nClipState);
             }
         }
@@ -1381,6 +1382,7 @@ UiSize ListCtrlReportView::GetScrollOffsetForChild(const PlaceHolder* pChild) co
 UiSize64 ListCtrlReportView::GetScrollOffset64ForChild(const PlaceHolder* pChild) const
 {
     UiSize64 scrollOffset = BaseClass::GetScrollOffset64ForChild(pChild);
+    //冻结列区域内的子控件固定显示在视口左侧、不随横向滚动移动：横向偏移量按0计
     if ((scrollOffset.cx != 0) && IsChildInFrozenColumn(pChild)) {
         scrollOffset.cx = 0;
     }
@@ -1880,24 +1882,50 @@ void ListCtrlReportView::AdjustSubItemWidth(const std::map<size_t, int32_t>& sub
     if (subItemWidths.empty()) {
         return;
     }
+
+    //入参与子项宽度均以“表头列序号”为键；隐藏列不会生成子项，
+    //因此需要把列序号换算为子项序号（仅可见列参与编号），否则宽度会设置到错误的可见列
+    std::map<size_t, size_t> columnToSubItemIndex;
+    ListCtrlHeader* pHeaderCtrl = (m_pListCtrl != nullptr) ? m_pListCtrl->GetHeaderCtrl() : nullptr;
+    if (pHeaderCtrl != nullptr) {
+        size_t nVisibleIndex = 0;
+        const size_t nHeaderColumnCount = pHeaderCtrl->GetColumnCount();
+        for (size_t nColumnIndex = 0; nColumnIndex < nHeaderColumnCount; ++nColumnIndex) {
+            ListCtrlHeaderItem* pHeaderItem = pHeaderCtrl->GetColumn(nColumnIndex);
+            if ((pHeaderItem != nullptr) && pHeaderItem->IsColumnVisible()) {
+                columnToSubItemIndex[nColumnIndex] = nVisibleIndex;
+                ++nVisibleIndex;
+            }
+        }
+    }
+
     size_t itemCount = GetItemCount();
     for (size_t index = 1; index < itemCount; ++index) {
         ListCtrlItem* pItem = dynamic_cast<ListCtrlItem*>(GetItemAt(index));
         if (pItem == nullptr) {
             continue;
         }
-        size_t columnCount = pItem->GetItemCount();
-        for (size_t nColumn = 0; nColumn < columnCount; ++nColumn) {
-            auto iter = subItemWidths.find(nColumn);
-            if (iter != subItemWidths.end()) {
-                int32_t nColumnWidth = iter->second;
-                if (nColumnWidth < 0) {
-                    nColumnWidth = 0;
+        const size_t nSubItemCount = pItem->GetItemCount();
+        for (const auto& widthPair : subItemWidths) {
+            size_t nSubItemIndex = widthPair.first;
+            if (pHeaderCtrl != nullptr) {
+                auto iter = columnToSubItemIndex.find(widthPair.first);
+                if (iter == columnToSubItemIndex.end()) {
+                    //列不存在或已隐藏，无需调整
+                    continue;
                 }
-                ListCtrlSubItem* pSubItem = dynamic_cast<ListCtrlSubItem*>(pItem->GetItemAt(nColumn));
-                if (pSubItem != nullptr) {
-                    pSubItem->SetFixedWidth(UiFixedInt(nColumnWidth), true, false);
-                }
+                nSubItemIndex = iter->second;
+            }
+            if (nSubItemIndex >= nSubItemCount) {
+                continue;
+            }
+            int32_t nColumnWidth = widthPair.second;
+            if (nColumnWidth < 0) {
+                nColumnWidth = 0;
+            }
+            ListCtrlSubItem* pSubItem = dynamic_cast<ListCtrlSubItem*>(pItem->GetItemAt(nSubItemIndex));
+            if (pSubItem != nullptr) {
+                pSubItem->SetFixedWidth(UiFixedInt(nColumnWidth), true, false);
             }
         }
     }
@@ -2492,7 +2520,7 @@ void ListCtrlReportLayout::LazyArrangeChild(UiRect rc) const
     //Calculate how many data items the current region can display
     int32_t nCalcItemCount = 0;
     if (!rc.IsEmpty()) {
-        pDataView->GetMaxDataItemsToShow(nScrollPosY, rc.Height());
+        nCalcItemCount = pDataView->GetMaxDataItemsToShow(nScrollPosY, rc.Height());
     }
     if (nCalcItemCount > (int32_t)(nItemCount - 1)) {
         //The number of UI controls is insufficient, adjust again
