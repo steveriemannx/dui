@@ -14,6 +14,8 @@
 #include "dui/Core/CursorManager.h"
 #include "dui/Core/IconManager.h"
 #include "dui/Core/WindowManager.h"
+#include "dui/Core/ThemeManager.h"
+#include "dui/Render/IRender.h"
 #include "dui/Image/ImageDecoderFactory.h"
 #include "dui/Image/ImageLoadLimit.h"
 
@@ -41,8 +43,16 @@ public:
 */
 class IRenderFactory;
 
-/** The global attribute management utility class
-*   A utility class for managing some global attributes, including global styles (global.xml) and language settings, etc.
+/** 图片解码线程数量的最小值
+*/
+constexpr int32_t kMinImageDecodeThreadCount = 2;
+
+/** 图片解码线程数量的最大值
+*/
+constexpr int32_t kMaxImageDecodeThreadCount = 4;
+
+/** 全局属性管理工具类
+*   用于管理一些全局属性的工具类，包含全局样式（global.xml）和语言设置等
 */
 class DUI_API GlobalManager
 {
@@ -57,8 +67,31 @@ public:
     */
     static GlobalManager& Instance();
 
-    /** Looks up a localized string by its ID (compatibility wrapper). */
+    /** Looks up a localized string by its ID. */
     static std::string GetTextById(const std::string& textId);
+    ThemeManager& Theme() { return m_themeManager; }
+    ZipManager& Zip() { return m_zipManager; }
+    const ZipManager& Zip() const { return m_zipManager; }
+    std::string& ExpandVarStrings(std::string& varValue) const { return varValue; }
+    std::string GetExpandVarStrings(const std::string& varValue) const { return varValue; }
+    const ThemeManager& Theme() const { return m_themeManager; }
+
+    /** 获取资源目录的根路径（绝对路径）
+    * @param [in] bMacOsAppBundle 对于macOS系统，是否支持AppBundle
+    * @return 返回如下的绝对路径：
+    *         macOS系统，AppBundle模式，返回绝对路径：<App>.app/Contents/Resources/dui/resources/
+    *         其他环境，返回：<程序所在目录的绝对路径>/resources/
+    *         该函数仅用于在调用Startup函数前确定资源目录，其他情况下，请使用无参数的GlobalManager::Instance().GetResourceRootPath()函数
+    */
+    static FilePath GetResourceRootPath(bool bMacOsAppBundle = true);
+
+    /** 获取资源压缩包的路径（绝对路径）
+    * @param [in] bMacOsAppBundle 对于macOS系统，是否支持AppBundle
+    * @return 返回如下的绝对路径：
+    *         macOS系统，AppBundle模式，返回绝对路径：<App>.app/Contents/Resources/dui/resources.zip
+    *         其他环境，返回：<程序所在目录的绝对路径>/resources.zip
+    */
+    static FilePath GetResourceZipPath(bool bMacOsAppBundle = true);
 
     /** Get the default resource directory
     * @param [in] bMacOsAppBundle Whether the MacOS platform uses the App Bundle
@@ -120,8 +153,17 @@ public:
     */
     void* GetPlatformData() const;
 
-    /** Set the path where the font files are located
-    */
+    /** 获取当前资源目录的根路径，其取值在程序启动时完成初始化
+     *  如果是使用本地文件系统做资源目录，则为绝对路径，示例：
+     *      macOS系统，AppBundle模式，返回绝对路径：<App>.app/Contents/Resources/dui/resources/
+     *      其他环境，返回：<程序所在目录的绝对路径>/resources/
+     *  如果是使用zip压缩包提供资源，则为相对路径，示例："resources\\"
+     */
+
+    /** 设置字体文件所在目录，可以是相对路径或者是绝对路径
+     *  如果是使用本地文件系统做资源目录，则为绝对路径
+     *  如果是使用zip压缩包提供资源，则为相对路径
+     */
     void SetFontFilePath(const FilePath& strPath);
 
     /** Get the path where the font files are located
@@ -143,17 +185,18 @@ public:
     */
     const std::string& GetLanguageFileName() const;
 
-    /** Reload the language resources (dynamic multi-language switching can be implemented through this interface)
-     * @param [in] languagePath The path where the language files are located
-                   If it is an absolute path, the language files are searched in the directory of this absolute path;
-                   If it is empty, the language file path initialized at Startup is used;
-                    If it is a relative path, it corresponds to the relative path in the embedded resources
-     * @param [in] languageFileName The file name of the currently used language file (without the path)
-     * @param [in] bInvalidate Whether to refresh the UI display: true means refresh the UI display after updating the language file, false means do not refresh the UI display
+    /** 重新加载语言资源（通过此接口实现多语言动态切换功能）
+     * @param [in] languagePath 语言文件所在路径
+                   如果是绝对路径，则在此绝对路径的目录中查找语言文件；
+                   如果为空，表示使用Startup时初始化的语言文件路径；
+                   如果为相对路径，则对应于压缩包中的相对路径
+     * @param [in] languageFileName 当前使用语言文件的文件名（不含路径）
+     * @param [in] bInvalidate 是否刷新界面显示：true表示更新完语言文件后自动广播语言变化并刷新所有窗口，
+     *                          false表示不刷新界面显示（仅更新字符串表，适合启动阶段或批量切换后自行统一刷新）
      */
     bool ReloadLanguage(const FilePath& languagePath = FilePath(),
                         const std::string& languageFileName = "zh_CN.txt",
-                        bool bInvalidate = false);
+                        bool bInvalidate = true);
 
     /** Get the language file list and display names (to support multi-language switching)
     * @param [in] languageNameID The string ID used to read the display name; if empty, the display name is not read
@@ -182,41 +225,93 @@ public:
     void RemoveAllClasss();
 
 public:
-    /** Stop an internal thread (the 3 threads kThreadWorker/kThreadImage1/kThreadImage2 are started by default internally; they can be stopped if not needed)
+    /** 停止一个内部线程(内部默认启动kThreadWorker和若干个图片解码线程(数量可配置)，
+    *   图片解码线程的标识号范围为kThreadImage1~kThreadImage4，如果不需要可停止掉)
     */
-    /** Compatibility: DUI has no variable expansion table, return the input unchanged. */
-    std::string& ExpandVarStrings(std::string& varValue) const { return varValue; }
-    std::string GetExpandVarStrings(const std::string& varValue) const { return varValue; }
-
-    ThemeManager& Theme() { return m_themeManager; }
-    const ThemeManager& Theme() const { return m_themeManager; }
-
-    ZipManager& Zip() { return m_zipManager; }
-    const ZipManager& Zip() const { return m_zipManager; }
-
-    /** Get the global image decompression-bomb load limits. */
-    const ImageLoadLimits& GetImageLoadLimits() const { return m_imageLoadLimits; }
-
-    /** Last XML preview/create error (set by preview-related APIs). */
-    const std::string& GetLastXmlPreviewError() const { return m_lastXmlPreviewError; }
-
-    /** Select the next available image-decode worker thread (round-robin).
-    * @return The thread identifier, or kThreadNone when no image thread is running.
-    */
-    int32_t GetNextImageDecodeThread();
 
     bool StopInnerThread(int32_t nThreadIdentifier);
 
-    /** Start an internal thread (kThreadWorker/kThreadNetwork/kThreadImage1/kThreadImage2)
+    /** 启动一个内部线程（kThreadWorker/kThreadNetwork/kThreadImage1/kThreadImage2/kThreadImage3/kThreadImage4）
     */
     bool StartInnerThread(int32_t nThreadIdentifier);
+
+    /** 设置图片解码线程的数量（取值范围：2~4，超出范围时按边界值处理）
+    *   说明：图片解码是CPU密集型任务，线程数超过CPU核数不会提升吞吐量，反而会增大内存峰值，
+    *         因此默认按CPU核数自动计算（核数/2-1，限制在2~4之间）
+    * @param [in] nThreadCount 图片解码线程的数量
+    * @note 在Startup()之前调用时，启动阶段按该数量创建线程；
+    *       在Startup()之后调用时，会立即启动/停止线程使数量与配置一致（需要在UI线程中调用）
+    */
+    void SetImageDecodeThreadCount(int32_t nThreadCount);
+
+    /** 获取图片解码线程的数量
+    */
+    int32_t GetImageDecodeThreadCount() const;
+
+    /** 获取下一个用于图片解码的线程标识号（轮询策略，用于均衡分配解码任务）
+    * @return 返回线程标识号；如果当前没有可用的图片解码线程，则返回kThreadNone
+    */
+    int32_t GetNextImageDecodeThread();
+
+    /** 设置图片加载限制（防止图片解压炸弹：压缩文件很小、解码后像素内存极大）
+    *   各图片解码器在分配解码内存前，会按该限制检查图片尺寸、帧数和文件大小，超限则拒绝加载
+    * @param [in] loadLimits 图片加载限制
+    * @note 该配置在解码图片时读取，可在运行期随时修改；修改后仅对之后加载的图片生效
+    */
+    void SetImageLoadLimits(const ImageLoadLimits& loadLimits);
+
+    /** 获取图片加载限制
+    */
+    const ImageLoadLimits& GetImageLoadLimits() const;
 
 public:
     /** Get the draw interface class object
     */
     IRenderFactory* GetRenderFactory();
 
-    /** Get the color manager
+public:
+    /** 设置全局的窗口渲染后端默认配置
+    *   该配置仅作为窗口未显式设置对应属性时的默认值：
+    *   窗口XML（包括Class继承）中显式配置的 render_backend_type/vsync/msaa 优先使用窗口自身的值，
+    *   只有窗口未配置的字段才使用全局配置；三个字段分别独立判断。
+    * @note 该配置只对之后创建的窗口生效，不会修改已存在窗口的渲染后端；
+    *       如需切换已存在窗口的渲染后端，请调用 Window::SetRenderBackendType()。
+    * @param [in] backendType 渲染后端类型
+    *       （kNativeGL_BackendType仅在Windows平台且非SDL构建模式下支持，其他情况会回退为CPU绘制；
+    *        Windows ARM64即使为Windows平台也不支持GL）
+    * @param [in] nMsaaSampleCount MSAA的采样数（仅GPU/GL渲染有效；0表示使用默认值，非法值按0处理）
+    * @param [in] bDisableVsync 是否禁用垂直同步（仅GPU/GL渲染有效）
+    * @param [in] bEnable true表示启用全局默认配置，false表示关闭全局默认配置
+    */
+    void SetGlobalRenderBackendType(RenderBackendType backendType,
+                                    int32_t nMsaaSampleCount = 0,
+                                    bool bDisableVsync = kDefaultDisableVsync,
+                                    bool bEnable = true);
+
+    /** 关闭全局的窗口渲染后端默认配置
+    * @note 关闭后，新建的窗口完全使用窗口自身的配置（未设置的字段使用内置默认值）；
+    *       已经创建的窗口保持当前的渲染方式不变
+    */
+    void ClearGlobalRenderBackendType();
+
+    /** 是否启用了全局的窗口渲染后端默认配置
+    *   （启用后，该配置仅作为窗口未显式设置对应属性时的默认值）
+    */
+    bool IsGlobalRenderBackendTypeEnabled() const;
+
+    /** 获取全局的渲染后端默认值
+    */
+    RenderBackendType GetGlobalRenderBackendType() const;
+
+    /** 获取全局的MSAA采样数默认值
+    */
+    int32_t GetGlobalMsaaSampleCount() const;
+
+    /** 获取全局的垂直同步设置默认值（true表示禁用垂直同步）
+    */
+    bool IsGlobalDisableVsync() const;
+
+    /** 获取颜色管理器
     */
     ColorManager& Color();
 
@@ -294,9 +389,10 @@ public:
                                                    const FilePath& resPath,
                                                    FilePath& windowResPath,
                                                    FilePath& windowXmlPath)>;
-    /** Add a callback function for resource loading failure
-    * @param [in] callback The callback function
-    * @param [in] callbackId The ID of the callback function, used when removing the callback function; the caller ensures the uniqueness of the ID
+
+    /** 添加一个加载资源失败的回调函数
+    * @param [in] callback 回调函数
+    * @param [in] callbackId 回调函数的ID，删除回调函数时使用，由调用方确保ID的唯一性
     */
     void AddResNotFoundCallback(ResNotFoundCallback callback, size_t callbackId);
 
@@ -395,6 +491,11 @@ public:
                                 XmlPreviewAttributes& xmlPreviewAttributes,
                                 const FilePath& xmlFilePath = FilePath());
 
+    /** 获取最近一次调用 CreateBoxForXmlPreview 失败时的错误信息
+     *  错误信息中包含XML文件路径、行号、列号和失败原因，解析成功时为空字符串
+     */
+    const std::string& GetLastXmlPreviewError() const;
+
 public:
     /** Determine whether the current thread is the UI thread
     */
@@ -483,7 +584,10 @@ private:
     */
     std::vector<CreateControlCallback> m_pfnCreateControlCallbackList;
 
-    /** The name (KEY) and attribute list (VALUE) of each Class (e.g. the Classes defined in global.xml)
+    /** 最近一次XML预览解析失败的错误信息（为空字符串表示最近一次解析成功）
+    */
+
+    /** 每个Class的名称(KEY)和属性列表(VALUE)（比如global.xml中定义的Class）
     */
     std::map<std::string, std::string> m_globalClass;
 
@@ -547,13 +651,42 @@ private:
     */
     std::vector <std::shared_ptr<FrameworkThread>> m_threadList;
 
-    /** Global image load limits (decompression-bomb protection) */
+    /** 图片解码线程的数量（取值范围：kMinImageDecodeThreadCount ~ kMaxImageDecodeThreadCount）
+    */
+    int32_t m_nImageDecodeThreadCount = kMinImageDecodeThreadCount;
+
+    /** 图片解码线程的轮询索引（用于均衡分配解码任务）
+    */
+    uint32_t m_nImageDecodeThreadIndex = 0;
+
+    /** 图片加载限制（防止图片解压炸弹）
+    */
     ImageLoadLimits m_imageLoadLimits;
+
+    /** 别名管理
+    */
+    std::unordered_map<std::string, std::string> m_aliasMap;
 
     /** Last XML preview/create error */
     std::string m_lastXmlPreviewError;
 
-    /** Whether control animations are enabled (e.g. fade in/out animations)
+    /** 是否启用全局的窗口渲染后端默认配置
+    */
+    bool m_bGlobalRenderBackendEnabled;
+
+    /** 全局的渲染后端默认值（窗口未显式设置render_backend_type时生效）
+    */
+    RenderBackendType m_globalRenderBackendType;
+
+    /** 全局的MSAA采样数默认值（仅GPU/GL渲染有效；窗口未设置msaa时生效）
+    */
+    int32_t m_globalMsaaSampleCount;
+
+    /** 全局是否禁用垂直同步的默认值（仅GPU/GL渲染有效；窗口未设置vsync时生效）
+    */
+    bool m_bGlobalDisableVsync;
+
+    /** 是否开启控件动画（比如淡入淡出等动画）
     */
     bool m_bAnimationEnabled;
     ZipManager m_zipManager;

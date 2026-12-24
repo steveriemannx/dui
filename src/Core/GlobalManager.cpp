@@ -1123,4 +1123,14 @@ int32_t GlobalManager::GetNextImageDecodeThread()
     return ThreadIdentifier::kThreadNone;
 }
 
+
+const ImageLoadLimits& GlobalManager::GetImageLoadLimits() const
+{
+    return m_imageLoadLimits;
+}
+
+const std::string& GlobalManager::GetLastXmlPreviewError() const
+{
+    return m_lastXmlPreviewError;
+}
 } // namespace ui
