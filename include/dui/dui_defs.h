@@ -10,6 +10,21 @@ namespace ui
 {
     //Defines all control types
     #define  DUI_CTR_CONTROL                         ("Control")
+    #define  DUI_CTR_AVATAR                                ("Avatar")
+    #define  DUI_CTR_BREADCRUMB                            ("Breadcrumb")
+    #define  DUI_CTR_CAROUSEL                              ("Carousel")
+    #define  DUI_CTR_CASCADING_SELECT                      ("CascadingSelect")
+    #define  DUI_CTR_CHATMESSAGELIST                       ("ChatMessageList")
+    #define  DUI_CTR_PAGINATION                            ("Pagination")
+    #define  DUI_CTR_POPCONFIRM                            ("Popconfirm")
+    #define  DUI_CTR_POPOVER                               ("Popover")
+    #define  DUI_CTR_RADIOBUTTON                           ("RadioButton")
+    #define  DUI_CTR_RADIOBUTTONBOX                        ("RadioButtonBox")
+    #define  DUI_CTR_RADIOBUTTONHBOX                       ("RadioButtonHBox")
+    #define  DUI_CTR_RADIOBUTTONVBOX                       ("RadioButtonVBox")
+    #define  DUI_CTR_RATING                                ("Rating")
+    #define  DUI_CTR_TREE_GRID                             ("TreeGrid")
+    #define  DUI_CTR_URL_BAR                               ("UrlBar")
     #define  DUI_CTR_CONTROL_DRAGABLE                ("ControlDragable")
     #define  DUI_CTR_CONTROL_MOVABLE                 ("ControlMovable")
     #define  DUI_CTR_CONTROL_RESIZABLE               ("ControlResizable")
@@ -207,7 +222,9 @@ namespace ui
     {
         kControlStateNormal     = 0,    // Normal state
         kControlStateHot        = 1,    // Hover state
+        kControlStateHovered    = kControlStateHot,     // upstream alias
         kControlStatePushed     = 2,    // Pushed state
+        kControlStatePressed    = kControlStatePushed,  // upstream alias
         kControlStateDisabled   = 3,    // Disabled state
 
         kControlStateCount      = 4     // The number of states
@@ -519,6 +536,19 @@ namespace ui
         kEventLinkLeave,           //RichText: mouse leaves a hyperlink; the URL is in WPARAM
 
         kEventTextLimit,            //RichEdit: the text input exceeded limit_text and the edit was discarded
+
+        kEventSplitDragBegin,
+        kEventSplitDragEnd,
+        kEventTreeGridCheckChanged,
+        kEventPopoverOpenChanged,
+        kEventPopconfirmConfirm,
+        kEventPopconfirmCancel,
+        kEventTabClose,
+        kEventTabNew,
+        kEventUrlChanged,
+        kEventUrlCancel,
+        kEventUrlBarIconClick,
+        kEventUrlBarFavoriteClick,
 
         kEventLast,                     //The last message of the control
 

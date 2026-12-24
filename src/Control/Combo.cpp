@@ -757,6 +757,11 @@ size_t Combo::GetItemData(size_t iIndex) const
     return 0;
 }
 
+bool Combo::HasItemData(size_t iIndex) const
+{
+    return m_treeView.GetItemAt(iIndex) != nullptr;
+}
+
 bool Combo::SetItemData(size_t iIndex, size_t itemData)
 {
     Control* pControl = m_treeView.GetItemAt(iIndex);

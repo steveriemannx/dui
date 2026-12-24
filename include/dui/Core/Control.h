@@ -245,6 +245,8 @@ public:
     /** Get the border color in the focus state
     */
     std::string GetFocusBorderColor() const;
+    /** Compatibility alias for GetFocusBorderColor(). */
+    std::string GetFocusedBorderColor() const { return GetFocusBorderColor(); }
 
     /** Set the border size (left, top, right, bottom correspond to the left, top, right, and bottom border sizes respectively)
      * @param [in] rc A set of border sizes in a `UiRectF` structure

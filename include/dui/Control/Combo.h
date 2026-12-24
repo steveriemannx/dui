@@ -123,6 +123,9 @@ public:
     */
     size_t GetItemData(size_t iIndex) const;
 
+    /** Whether the item at iIndex has associated item data (new upstream helper). */
+    bool HasItemData(size_t iIndex) const;
+
     /** Set the data associated with the item
     * @param [in] iIndex The item index
     * @param [in] itemData The data to be stored

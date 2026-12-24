@@ -418,6 +418,17 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/SkiaTextData.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/DrawSkiaText.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/SkUTF.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/AddressBarPathUtil.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Avatar.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Breadcrumb.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/CalendarWeekdayUtil.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Carousel.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/CascadingSelect.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/ChatMessageList.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Pagination.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Rating.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/TreeGrid.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/UrlBarUtil.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes
