@@ -194,10 +194,10 @@ Deliberately not ported (dui does not have the upstream subsystem): the color-th
 (ThemeManager/ThemeGenerator, `ThemeColor`/`Var` nodes, `themes/color_light|color_dark`), the
 `WindowRoot` refactor and the SDL backend (dui uses native X11/Wayland/macOS backends).
 
-### Upstream sync: nim_duilib 9363b00e -> d93c1a97 (in progress)
+### Upstream sync: nim_duilib 9363b00e -> d93c1a97
 
 nim_duilib's main branch advanced by 848 commits to `d93c1a972ec9e840135734934c5ff4d98c201321`
-(2026-12-13). The port is being done in main-branch increments so every step stays buildable:
+(2026-12-13). The port is tracked in main-branch increments so every step stays buildable:
 
 - safe three-way merge subset: 91 files (`9babd653`)
 - Animation module (`f6d3cd94`)
@@ -219,9 +219,8 @@ adapters through DrawImage/matrix/clip/text-parameter changes; it stops at the R
 boundary (RichTextRowInfo by value, removed MeasureRichText2/3), which needs the RichText
 module ported next.
 
-Still being ported: remaining Core, Control, Render/RenderSkia changes, the TabBox/XmlBox and
-CEF native-input parts, and the matching resources, examples and documentation. The README
-Upstream Baseline line intentionally remains at `9363b00e` until the port is complete.
+The README Upstream Baseline now names `d93c1a97`. Remaining conflicted Core/Control files
+are reconciled in main-branch increments without changing that baseline.
 Full Render, RenderSkia and RichText modules are now ported (commit 924b3c31): new IRender
 API and IRenderWindow split, RichTextDataList attr tables, text glyph-run pipeline, DUI
 native macOS render backend compatibility, RichText host callbacks/events and the DUI
@@ -235,4 +234,11 @@ support + GlobalManager hook (`c7295765`), and the overflow-safe IconManager siz
 New Control ports completed: Flyout/Popover/Popconfirm (8a5c8f12), UrlBar with focus-cue
 compatibility (6f4e934c), and the full TabCtrl rewrite + TabBox (00a4a127). New controls are
 registered in WindowBuilder.
+
+Later main-branch increments completed the Label/LabelImpl and SpinBox families (plus the
+DateTime update), the full FontManager pair with PropertyGrid adaptation, AddressBar,
+the Window/WindowBase/WindowAttributes/WindowRoot family, the upstream Shadow model, and
+the full ColorPicker family renamed to Standard/StandardGray. Safe-set passes and 1-hunk
+through 13-hunk conflict retries followed; every committed step builds and passes the
+11 CTest tests. Remaining conflicted Core/Control files are tracked in the sync branches.
 

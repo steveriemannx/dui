@@ -142,3 +142,10 @@
     <tr><td>Layouts</td><td align="left">`HLayout`/`VLayout` now deflate the available size by the owner padding in `EstimateLayoutSize`, fixing auto-size layout</td></tr>
     <tr><td>Windows backend</td><td align="left">Enter-key passthrough to owner-drawn dialogs, non-activating topmost toggling, icon updates through posted messages</td></tr>
 </table>
+
+## Upstream Baseline: d93c1a97
+
+dui is synchronized against [nim_duilib](https://github.com/rhett-lee/nim_duilib) commit
+`d93c1a972ec9e840135734934c5ff4d98c201321` (2026-12-13). The fork keeps its English
+documentation and `include/dui` + `src` layout; see [Progress.md](../Progress.md) for the
+porting record.

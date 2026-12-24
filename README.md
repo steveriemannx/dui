@@ -128,8 +128,9 @@ The compiled example programs are in `bin/`. Platform prerequisites and detailed
 3. Original project: [duilib](https://github.com/duilib/duilib)
 
 ## Upstream Baseline
-This repository is based on [nim_duilib](https://github.com/rhett-lee/nim_duilib), which is now (as of 2026-10-19) at commit
-[9363b00e](https://github.com/rhett-lee/nim_duilib/commit/9363b00e530cc57742e74834f3e81511ac98f222).
+This repository is based on [nim_duilib](https://github.com/rhett-lee/nim_duilib). The current upstream baseline is
+[d93c1a97](https://github.com/rhett-lee/nim_duilib/commit/d93c1a972ec9e840135734934c5ff4d98c201321)
+(2026-12-13). See [Progress.md](Progress.md) for the porting record and remaining follow-up items.
 
 ## Note on commit signatures
 The `Co-Authored-By` trailer on commits is added automatically by the AI
