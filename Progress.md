@@ -222,3 +222,8 @@ module ported next.
 Still being ported: remaining Core, Control, Render/RenderSkia changes, the TabBox/XmlBox and
 CEF native-input parts, and the matching resources, examples and documentation. The README
 Upstream Baseline line intentionally remains at `9363b00e` until the port is complete.
+Full Render, RenderSkia and RichText modules are now ported (commit 924b3c31): new IRender
+API and IRenderWindow split, RichTextDataList attr tables, text glyph-run pipeline, DUI
+native macOS render backend compatibility, RichText host callbacks/events and the DUI
+Mac/Native RichEdit adaptation.
+
