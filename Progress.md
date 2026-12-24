@@ -208,6 +208,11 @@ nim_duilib's main branch advanced by 848 commits to `d93c1a972ec9e840135734934c5
 - Image module plus IBitmap/async-decode compatibility (`a4c663e1`)
 - CEF subset (`eec4cfc2`)
 
+
+Post-restart safe increments: Core drop-target charset/storage fixes (`18ed5fa8`),
+Control Button/HyperLink updates (`b2a84238`), and Render AutoClip copy-deletion fix
+(`f0bd09c3`).
+
 Still being ported: remaining Core, Control, Render/RenderSkia changes, the TabBox/XmlBox and
 CEF native-input parts, and the matching resources, examples and documentation. The README
 Upstream Baseline line intentionally remains at `9363b00e` until the port is complete.
