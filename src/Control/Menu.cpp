@@ -610,6 +610,16 @@ LRESULT Menu::OnMouseRButtonDbClickMsg(const UiPoint& /*pt*/, uint32_t /*modifie
     return 0;
 }
 
+void Menu::RefreshMenuLayout()
+{
+    if (m_pOwner != nullptr) {
+        ResizeSubMenu();
+    }
+    else {
+        ResizeMenu();
+    }
+}
+
 bool Menu::ResizeMenu()
 {
     ui::Control* pRoot = GetRoot();

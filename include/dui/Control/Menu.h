@@ -180,6 +180,13 @@ private:
     // Resize the submenu
     bool ResizeSubMenu();
 
+public:
+
+    /** Refresh submenu/main menu layout. */
+    void RefreshMenuLayout();
+
+private:
+
     /** Get the ListBox interface of the layout management
     */
     ListBox* GetLayoutListBox() const;

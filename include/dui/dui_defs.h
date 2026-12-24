@@ -626,3 +626,4 @@ namespace ui
 
 #endif //DUI_DEFS_H_
 
+#define DUI_PUBLIC_RES_DIR "public"
