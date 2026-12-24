@@ -213,6 +213,12 @@ Post-restart safe increments: Core drop-target charset/storage fixes (`18ed5fa8`
 Control Button/HyperLink updates (`b2a84238`), and Render AutoClip copy-deletion fix
 (`f0bd09c3`).
 
+
+Render/RenderSkia: the full-module branch now carries the new Render API and compatibility
+adapters through DrawImage/matrix/clip/text-parameter changes; it stops at the RichText API
+boundary (RichTextRowInfo by value, removed MeasureRichText2/3), which needs the RichText
+module ported next.
+
 Still being ported: remaining Core, Control, Render/RenderSkia changes, the TabBox/XmlBox and
 CEF native-input parts, and the matching resources, examples and documentation. The README
 Upstream Baseline line intentionally remains at `9363b00e` until the port is complete.
