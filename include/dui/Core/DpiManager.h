@@ -56,11 +56,16 @@ public:
     */
     void SetDisplayScaleForWindow(const WindowBase* pWindow);
 
-    /** Set the DPI scale of the window and initialize the DPI manager
+    /** 设置窗口的DPI缩放比，初始化DPI管理器
+    * @param [in] fDisplayScale 界面缩放比，1.0f表示无缩放
+    * @param [in] fPixelDensity 窗口像素密度，1.0f表示无缩放（仅SDL实现时有效）
     */
     void SetDisplayScale(float fDisplayScale, float fPixelDensity);
 
-    /** Compare whether the DPI scale has changed compared with the current value
+    /** 比较DPI缩放比与现在的值相比是否变化
+    * @param [in] fDisplayScale 目标界面缩放比
+    * @param [in] fPixelDensity 目标窗口像素密度
+    * @return 返回true表示缩放比发生变化，返回false表示未变化
     */
     bool IsDisplayScaleChanged(float fDisplayScale, float fPixelDensity) const;
 
@@ -194,7 +199,7 @@ public:
 public:
     /// Related API interfaces for high-DPI screen support
 
-    /** Scale window size related values according to the UI scale
+    /** 根据界面缩放比来缩放窗口大小相关数值（同时处理窗口像素密度）
     */
     void ScaleWindowSize(int32_t& windowSize) const;
 
@@ -233,7 +238,7 @@ public:
     */
     UiSize GetUnscaleWindowSize(UiSize windowSize) const;
 
-    //Convert client area coordinates to screen coordinates (size only)
+    //将客户区尺寸转换为窗口尺寸(仅换算大小：除以窗口像素密度)
     void ClientSizeToWindowSize(int32_t& pt) const;
     void ClientSizeToWindowSize(UiPoint& pt) const;
     void ClientSizeToWindowSize(UiSize& size) const;
@@ -241,7 +246,12 @@ public:
     void ClientSizeToWindowSize(UiPadding& padding) const;
     void ClientSizeToWindowSize(UiMargin& margin) const;
 
-    //Convert screen coordinates to client area coordinates (size only)
+    /** 将客户区尺寸（物理像素）转换为DIP尺寸（同时处理像素密度与界面缩放比）
+    */
+    int32_t GetDipSizeFromClientSize(int32_t clientSize) const;
+    UiSize GetDipSizeFromClientSize(UiSize clientSize) const;
+
+    //将窗口尺寸转换为客户区尺寸(仅换算大小：乘以窗口像素密度)
     void WindowSizeToClientSize(int32_t& pt) const;
     void WindowSizeToClientSize(UiPoint& pt) const;
     void WindowSizeToClientSize(UiSize& size) const;
@@ -250,7 +260,7 @@ public:
     void WindowSizeToClientSize(UiMargin& margin) const;
 
 public:
-    /** Restore values that have been DPI scaled to their original values (i.e. restore to the original values under a scale of 1.0f)
+    /** 将已经做过DPI缩放的整数还原为原数值（即恢复到缩放比为1.0f条件下的原值）
     */
     void UnscaleInt(int32_t& nValue) const;
     void UnscaleInt(uint32_t& nValue) const;
@@ -261,12 +271,13 @@ public:
     uint32_t GetUnscaleInt(uint32_t nValue) const;
 
     /** Convert a client-area size (physical pixels) to DIP size. */
-    int32_t GetDipSizeFromClientSize(int32_t clientSize) const;
-    UiSize GetDipSizeFromClientSize(UiSize clientSize) const;
 
 public:
-    /** MulDiv function wrapper
-    * @return Returns -1 if nDenominator is 0; otherwise returns the result of nNumber * nNumerator / nDenominator, ensuring the intermediate result does not overflow and the result is rounded
+    /** MulDiv 函数封装
+    * @param [in] nNumber 被乘数
+    * @param [in] nNumerator 乘数
+    * @param [in] nDenominator 除数
+    * @return 如果nDenominator为0，返回-1；否则返回nNumber * nNumerator / nDenominator的运算结果, 可确保运算中间结果不越界，并且计算结果有四舍五入
     */
     static int32_t MulDiv(int32_t nNumber, int32_t nNumerator, int32_t nDenominator);
     static uint32_t MulDiv(uint32_t nNumber, uint32_t nNumerator, uint32_t nDenominator);
