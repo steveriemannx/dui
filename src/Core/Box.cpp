@@ -304,6 +304,8 @@ Control* Box::FindControlInItems(const std::vector<Control*>& items,
     UiPoint boxPt(ptMouse);
     boxPt.Offset(scrollPos);
     UiRect rc = GetRectWithoutPadding();
+    //浮动子控件按float坐标独立定位（可位于padding区域内，如Panel标题栏槽位），
+    //其子树命中的控件不受正文区矩形约束，否则标题栏上的按钮会被误判为不可命中
     if ((uFlags & UIFIND_TOP_FIRST) != 0) {
         // Reverse order
         for (int32_t it = (int32_t)items.size() - 1; it >= 0; --it) {
@@ -313,7 +315,7 @@ Control* Box::FindControlInItems(const std::vector<Control*>& items,
             Control* pControl = items[it]->FindControl(Proc, pProcData, uFlags, boxPt);
             if (pControl != nullptr) {
                 if ((uFlags & UIFIND_HITTEST) != 0 &&
-                    !pControl->IsFloat() && !rc.ContainsPt(ptMouse)) {
+                    !pControl->IsFloat() && !items[it]->IsFloat() && !rc.ContainsPt(ptMouse)) {
                     continue;
                 }
                 else {
@@ -331,7 +333,7 @@ Control* Box::FindControlInItems(const std::vector<Control*>& items,
             Control* pControl = pItemControl->FindControl(Proc, pProcData, uFlags, boxPt);
             if (pControl != nullptr) {
                 if ((uFlags & UIFIND_HITTEST) != 0 && 
-                    !pControl->IsFloat() && !rc.ContainsPt(ptMouse)) {
+                    !pControl->IsFloat() && !pItemControl->IsFloat() && !rc.ContainsPt(ptMouse)) {
                     continue;
                 }
                 else {
@@ -415,7 +417,7 @@ size_t Box::GetItemIndex(Control* pControl) const
     if (it == m_items.end()) {
         return Box::InvalidIndex;
     }
-    return static_cast<int>(it - m_items.begin());
+    return static_cast<size_t>(it - m_items.begin());
 }
 
 bool Box::SetItemIndex(Control* pControl, size_t iIndex)
@@ -428,9 +430,15 @@ bool Box::SetItemIndex(Control* pControl, size_t iIndex)
     }
     for (auto it = m_items.begin(); it != m_items.end(); ++it) {
         if( *it == pControl ) {
-            Arrange();            
+            const size_t nOldIndex = static_cast<size_t>(it - m_items.begin());
+            if (nOldIndex == iIndex) {
+                //索引未变化，不需要调整顺序和重新布局
+                return true;
+            }
+            //先调整顺序，再重新布局（原来先Arrange再调整顺序，导致布局使用的是调整前的位置）
             m_items.erase(it);
             m_items.insert(m_items.begin() + iIndex, pControl);
+            Arrange();
             return true;
         }
     }
@@ -536,7 +544,13 @@ void Box::RemoveAllItems()
     items.swap(m_items);
     if (m_bAutoDestroyChild) {
         for(Control* pControl : items) {
-            delete pControl;
+            if (pControl != nullptr) {
+                //与DoRemoveItem保持一致：销毁前通知控件（已先从m_items中移除，回调中重入安全）
+                if (pControl->HasDestroyEventCallback()) {
+                    pControl->SendEvent(kEventDestroy);
+                }
+                delete pControl;
+            }
         }
     }
     else {

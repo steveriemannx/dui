@@ -12,13 +12,13 @@ namespace ui
 
 /** Basic wrapper for the position, size, and appearance of a control
 */
-class DUI_API PlaceHolder : public virtual SupportWeakCallback
+class DUI_API PlaceHolder : public SupportWeakCallback
 {
 public:
     explicit PlaceHolder(Window* pWindow);
     PlaceHolder(const PlaceHolder& r) = delete;
     PlaceHolder& operator=(const PlaceHolder& r) = delete;
-    virtual ~PlaceHolder() override;
+    virtual ~PlaceHolder();
 
     /** Control type
     */

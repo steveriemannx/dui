@@ -43,7 +43,8 @@ public:
         kShadowSystemSmallRound = 12,            //OS shadow, small rounded corners
         kShadowCount,                           //The maximum value of valid values
 
-        kShadowDrawDefault  = kShadowDrawBigRound   //Default self-drawn shadow (used by default when not set)
+        kShadowDrawDefault  = kShadowDrawBigRound,  //Default self-drawn shadow (used by default when not set)
+        kShadowDefault      = kShadowDrawBigRound   //Compatibility alias for the upstream default shadow type
     };
 
     /** Get the corresponding shadow type from a string
@@ -238,6 +239,12 @@ public:
     */
     bool IsEnableClickThroughWindow() const;
 
+    /** 更新阴影区域的鼠标输入区域
+    *   仅Wayland平台生效：把阴影区域从窗口的输入区域中排除，由窗口管理器把点击投递给下层窗口；
+    *   其它平台为空实现
+    */
+    void UpdateShadowInputRegion();
+
 private:
     /** Attach the shadow to the window
      */
@@ -306,6 +313,9 @@ private:
     //The shadow type
     Shadow::ShadowType m_nShadowType;
 };
+
+using ShadowType = Shadow::ShadowType;
+
 
 }
 

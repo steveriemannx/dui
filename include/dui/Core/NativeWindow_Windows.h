@@ -617,13 +617,16 @@ private:
     LRESULT OnDpiChangedMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnWindowPosChangingMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
 
+    // 控件通知、命令、控件颜色消息处理函数
     LRESULT OnNotifyMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnCommandMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnCtlColorMsgs(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
 
+    // 指针与触摸消息处理函数
     LRESULT OnPointerMsgs(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnTouchMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
 
+    // 窗口创建与初始化消息处理函数
     LRESULT OnCreateMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnInitDialogMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
 
@@ -671,7 +674,7 @@ private:
 
     /** Set whether it is a layered window
     */
-    bool SetLayeredWindowStyle(bool bIsLayeredWindow, bool& bChanged) const;
+    bool SetLayeredWindowStyle(bool bIsLayeredWindow, bool& bChanged);
 
     /** Updates the window style of the maximize/minimize buttons to match the program logic
     */
@@ -863,6 +866,11 @@ private:
     /** Whether it is a child window (has the WS_CHILD style)
     */
     bool m_bChildWindow;
+
+    /** 自上次绘制以来，界面内容是否发生了变化
+    *   （用于区分"内容失效需要重绘"与"仅窗口暴露需要重新提交缓冲"）
+    */
+    bool m_bContentDirty;
 
 private:
     /** The IDataObject associated with the drag operation

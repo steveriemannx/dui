@@ -7,8 +7,13 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h> 
 #include <cstring>
-#include <unistd.h>
+#include <cstdlib>
+#include <algorithm>
+#include <sys/types.h>
 #include <iostream>
+
+#include "dui/Utils/LogUtil.h"
+#include "dui/Core/VideoDriverUtil_SDL.h"
 
 namespace ui
 {
@@ -59,7 +64,8 @@ static pid_t GetWindowPID(Display* display, ::Window window)
     return pid;
 }
 
-static std::string GetWindowTitle(Display* display, ::Window window) 
+// 获取窗口标题（调试辅助函数，当前仅在调试时使用）
+[[maybe_unused]] static std::string GetWindowTitle(Display* display, ::Window window)
 {
     if (!display) {
         return "";
@@ -172,6 +178,10 @@ static void GetDisplayOrderedWindows(Display* display, std::vector<::Window>& wi
                 }
                 XFree(children);
             }
+            //与EWMH分支保持一致：结果按"从底层到顶层"排列
+            if (!windows.empty()) {
+                std::reverse(windows.begin(), windows.end());
+            }
         }
     }
 }
@@ -202,6 +212,33 @@ static ::Window FindWindowBelow(Display* display, ::Window window, int rootX, in
     }
 
     ::Window result = None;
+    if (targetIndex == -1) {
+        //_NET_CLIENT_LIST_STACKING 不包含 override-redirect 窗口（例如菜单类弹层），
+        //回退到 XQueryTree 获取根窗口子窗口的Z序（从底层到顶层），重新定位目标窗口
+        std::vector<::Window> rootChildren;
+        ::Window rootReturn = None;
+        ::Window parentReturn = None;
+        ::Window* children = nullptr;
+        unsigned int nchildren = 0;
+        if (::XQueryTree(display, DefaultRootWindow(display), &rootReturn, &parentReturn, &children, &nchildren) && (children != nullptr)) {
+            for (unsigned int i = 0; i < nchildren; i++) {
+                rootChildren.push_back(children[i]);
+            }
+            ::XFree(children);
+        }
+        allDisplayWindows.swap(rootChildren);
+        for (size_t i = 0; i < allDisplayWindows.size(); ++i) {
+            for (const auto& w : allWindows) {
+                if (allDisplayWindows[i] == w) {
+                    targetIndex = (int)i;
+                    break;
+                }
+            }
+            if (targetIndex != -1) {
+                break;
+            }
+        }
+    }
     if (targetIndex != -1) {
         // Check the windows below the target window in the Z order
         ::Window root = DefaultRootWindow(display);
@@ -233,14 +270,9 @@ static ::Window FindWindowBelow(Display* display, ::Window window, int rootX, in
  * @param force   Whether to force activation (ignore the focus policy)
  * @return        1 on success, 0 on failure
  */
-static int ActivateX11Window(::Window window, int force) 
+static int ActivateX11Window(Display* display, ::Window window, int force) 
 {
-    if (window == None) {
-        return 0;
-    }
-
-    Display* display = ::XOpenDisplay(nullptr);
-    if (!display) {
+    if ((display == nullptr) || (window == None)) {
         return 0;
     }
 
@@ -258,8 +290,8 @@ static int ActivateX11Window(::Window window, int force)
 
     // Get the root window and the necessary atoms
     ::Window root = RootWindow(display, DefaultScreen(display));
-    Atom wm_state = XInternAtom(display, "_NET_WM_STATE", False);
     Atom wm_active = XInternAtom(display, "_NET_ACTIVE_WINDOW", False);
+    Atom wm_supported = XInternAtom(display, "_NET_SUPPORTED", False);
     Atom wm_protocols = XInternAtom(display, "WM_PROTOCOLS", False);
     Atom wm_take_focus = XInternAtom(display, "WM_TAKE_FOCUS", False);
     
@@ -271,10 +303,9 @@ static int ActivateX11Window(::Window window, int force)
     unsigned char *prop = nullptr;
     int supports_netwm = 0;
     
-    if (wm_active && XGetWindowProperty(display, root, 
-        XInternAtom(display, "_NET_SUPPORTED", False), 0, 1024, False, 
-                    XA_ATOM, &actual_type, &format, &num_items, &bytes_after, &prop) == Success) {
-        
+    if (wm_active && (::XGetWindowProperty(display, root, wm_supported, 0, 1024, False,
+                                           XA_ATOM, &actual_type, &format, &num_items, &bytes_after, &prop) == Success) &&
+        (actual_type == XA_ATOM) && (format == 32) && (prop != nullptr)) {
         Atom *supported = (Atom*)prop;
         for (unsigned long i = 0; i < num_items; i++) {
             if (supported[i] == wm_active) {
@@ -282,10 +313,10 @@ static int ActivateX11Window(::Window window, int force)
                 break;
             }
         }
-        if (prop) {
-            XFree(prop);
-            prop = nullptr;
-        }
+    }
+    if (prop != nullptr) {
+        XFree(prop);
+        prop = nullptr;
     }
     
     // 1. Use the _NET_ACTIVE_WINDOW protocol (preferred method)
@@ -293,18 +324,20 @@ static int ActivateX11Window(::Window window, int force)
         XClientMessageEvent ev;
         memset(&ev, 0, sizeof(ev));
         ev.type = ClientMessage;
-        ev.window = root;
+        ev.window = window;         //需要激活的窗口
         ev.message_type = wm_active;
         ev.format = 32;
-        ev.data.l[0] = 2;  // _NET_ACTIVE_WINDOW_REMOVE
-        ev.data.l[1] = (long)window;
-        ev.data.l[2] = CurrentTime;
-        ev.data.l[3] = 0;  // source indication: application
+        ev.data.l[0] = 1;           //source indication: application
+        ev.data.l[1] = CurrentTime; //时间戳
+        ev.data.l[2] = None;        //当前活动窗口（未知）
+        ev.data.l[3] = 0;
         ev.data.l[4] = 0;
         
-        XSendEvent(display, root, False, 
-                  SubstructureRedirectMask | SubstructureNotifyMask,
-                  (XEvent*)&ev);
+        ::XSendEvent(display, root, False, 
+                     SubstructureRedirectMask | SubstructureNotifyMask,
+                     (XEvent*)&ev);
+        ::XFlush(display);
+        return 1;
     }
     
     // 2. Send the WM_TAKE_FOCUS protocol message
@@ -318,7 +351,7 @@ static int ActivateX11Window(::Window window, int force)
         ev.data.l[0] = wm_take_focus;
         ev.data.l[1] = CurrentTime;
         
-        XSendEvent(display, window, False, 0, (XEvent*)&ev);
+        ::XSendEvent(display, window, False, 0, (XEvent*)&ev);
     }
     
     // 3. Use the Xlib low-level functions to raise the window
@@ -349,8 +382,8 @@ static int ActivateX11Window(::Window window, int force)
         //std::cout << "ActivateX11Window: OK" << std::endl;
         return 1;
     }
-    
-    return 0;
+    ::XSync(display, False);
+    return 1;
 }
 
 bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
@@ -411,7 +444,18 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
 
     // Activate the target window
     if ((targetWindow != None) && (targetWindow != x11Window)) {
-        int nRet = ActivateX11Window(targetWindow, 1) ;
+        //鼠标下方是当前窗口的父窗口/属主窗口(WM_TRANSIENT_FOR，典型情况是子界面后方的主界面)时，
+        //保持现状，不切换前台窗口。
+        //注意：不能按进程判断，因为同一进程可能有多个独立的顶层窗口(例如多标签浏览器)
+        std::vector<::Window> parentChain;
+        GetTransientForChain(display, x11Window, parentChain);
+        if (std::find(parentChain.begin(), parentChain.end(), targetWindow) != parentChain.end()) {
+            return false;
+        }
+        int nRet = ActivateX11Window(display, targetWindow, 1);
+        if (nRet == 0) {
+            LogUtil::OutputLine(_T("ClickThroughWindow: 激活窗口失败(_NET_ACTIVE_WINDOW)"), false);
+        }
         return nRet != 0;
     }
     return false;

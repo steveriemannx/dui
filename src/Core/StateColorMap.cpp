@@ -9,14 +9,13 @@ StateColorMap::StateColorMap(Control* pControl):
     m_pControl(pControl)
 {
     ASSERT(kControlStateCount > 0);
-    m_stateColors.resize(kControlStateCount);
 }
 
 void StateColorMap::SetStateColor(ControlStateType stateType, const std::string& color)
 {
     size_t nIndex = (size_t)stateType;
-    ASSERT(nIndex < m_stateColors.size());
-    if (nIndex < m_stateColors.size()) {
+    ASSERT(nIndex < kControlStateCount);
+    if (nIndex < kControlStateCount) {
         m_stateColors[nIndex] = color;
     }
 }
@@ -39,7 +38,7 @@ bool StateColorMap::HasStateColors() const
 bool StateColorMap::HasStateColor(ControlStateType stateType) const
 {
     size_t nIndex = (size_t)stateType;
-    if (nIndex < m_stateColors.size()) {
+    if (nIndex < kControlStateCount) {
         return !m_stateColors[nIndex].empty();
     }
     return false;
@@ -48,7 +47,7 @@ bool StateColorMap::HasStateColor(ControlStateType stateType) const
 std::string StateColorMap::GetStateColor(ControlStateType stateType) const
 {
     size_t nIndex = (size_t)stateType;
-    if (nIndex < m_stateColors.size()) {
+    if (nIndex < kControlStateCount) {
         return m_stateColors[nIndex].c_str();
     }
     return std::string();

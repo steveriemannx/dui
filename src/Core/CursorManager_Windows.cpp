@@ -7,6 +7,7 @@
 #include "dui/Core/Window.h"
 #include "dui/Core/Control.h"
 #include "dui/Utils/FilePathUtil.h"
+#include "dui/Utils/StringConvert.h"
 #include <map>
 
 #include "dui/Utils/ApiWrapper_Windows.h"
@@ -30,7 +31,7 @@ CursorManager::TImpl::TImpl()
 
 CursorManager::TImpl::~TImpl()
 {
-    for (auto iter : m_cursorMap) {
+    for (const auto& iter : m_cursorMap) {
         if (iter.second != nullptr) {
             ::DestroyCursor(iter.second);
         }

@@ -47,7 +47,7 @@ std::string Keyboard::GetKeyName(VirtualKeyCode nVirtKey, bool fExtended)
         break;
     }
     if (fExtended) {
-        nScanCode |= 0x01000000L;
+        nScanCode |= 0x100; // Add extended bit
     }
 
     // wchar_t rather than TCHAR: the string model is UTF-8 everywhere now, and the key

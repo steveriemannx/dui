@@ -12,9 +12,11 @@ class Control;
 
 /** The drag and drop support interface of the control (Windows)
 */
-class DUI_API ControlDropTarget_Windows : public virtual SupportWeakCallback
+class DUI_API ControlDropTarget_Windows : public SupportWeakCallback
 {
 public:
+    virtual ~ControlDropTarget_Windows() = default;
+
     /** IDropTarget::DragEnter
     */
     virtual int32_t DragEnter(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect) = 0;

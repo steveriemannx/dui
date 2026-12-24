@@ -48,7 +48,7 @@ private:
 
     /** Mapping table of states to color values
     */
-    std::vector<UiString> m_stateColors;
+    UiString m_stateColors[kControlStateCount];
 };
 
 } // namespace ui

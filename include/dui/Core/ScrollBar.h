@@ -18,7 +18,14 @@ public:
     ScrollBar(const ScrollBar& r) = delete;
     ScrollBar& operator=(const ScrollBar& r) = delete;
 
+    /** 获取关联的滚动条容器接口
+    * @return 返回支持滚动条的容器接口
+    */
     ScrollBox* GetOwner() const;
+
+    /** 设置关联的滚动条容器接口
+    * @param [in] pOwner 支持滚动条的容器接口
+    */
     void SetOwner(ScrollBox* pOwner);
 
     /// Override the base class methods to provide customized behavior; see the base class declaration
@@ -29,6 +36,7 @@ public:
     virtual bool MouseEnter(const EventArgs& msg) override;
     virtual bool MouseLeave(const EventArgs& msg) override;
 
+    /// 重写父类方法，请参考父类声明
     virtual void SetPos(UiRect rc) override;
     virtual void HandleEvent(const EventArgs& msg) override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
@@ -246,6 +254,8 @@ protected:
     virtual void OnSetEnabled(bool bChanged) override;
 
 private:
+    /** 延迟滚动的定时器处理函数
+    */
     void ScrollTimeHandle();
 
     /// Drawing related functions
