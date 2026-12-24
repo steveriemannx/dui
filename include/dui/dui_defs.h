@@ -606,6 +606,7 @@ namespace ui
         kWindowThemeChangedMsg,
         kWindowActivatedMsg,
         kWindowDeactivatedMsg,
+
         kWindowMsgEnd               //The end of window messages
 };
 
