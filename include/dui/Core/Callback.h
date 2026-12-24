@@ -45,6 +45,9 @@ public:
     {
     }
 
+    /** 调用回调函数
+    *   如果关联的弱引用标志已经失效，则不执行回调，直接返回默认值
+    */
     template<class... Args>
     auto operator ()(Args && ... args) const
     {
@@ -56,16 +59,22 @@ public:
         }
     }
 
+    /** 判断关联的弱引用标志是否已经失效
+    */
     bool Expired() const
     {
         return m_weak_flag.expired();
     }
 
+    /** 获取关联的弱引用标志
+    */
     const std::weak_ptr<WeakFlag>& GetFlag() const
     {
         return m_weak_flag;
     }
 
+    /** 获取被包装的回调函数对象
+    */
     const T& GetFunc() const
     {
         return m_func;
@@ -84,8 +93,15 @@ public:
     typedef std::weak_ptr<WeakFlag> _TyWeakFlag;
 public:
     SupportWeakCallback() = default;
-    virtual ~SupportWeakCallback() = default;
+    //注意：这里不声明虚析构函数，避免为该类的派生类额外引入虚表指针（节省内存）；
+    //该基类只用于提供弱回调标志，不支持通过SupportWeakCallback*指针删除派生类对象，
+    //如某个派生类需要多态删除，应由该派生类自行声明虚析构函数
+    ~SupportWeakCallback() = default;
 
+    /** 将普通回调函数包装为弱回调函数(与当前对象的生命周期绑定)
+    * @param [in] closure 要包装的回调函数
+    * @return 返回包装后的弱回调函数
+    */
     template<typename CallbackType>
     auto ToWeakCallback(const CallbackType& closure)
         ->WeakCallback<CallbackType>
@@ -93,6 +109,9 @@ public:
         return WeakCallback<CallbackType>(GetWeakFlag(), closure);
     }
 
+    /** 获取弱引用标志(如果尚未创建则创建一个)
+    * @return 返回弱引用标志
+    */
     std::weak_ptr<WeakFlag> GetWeakFlag()
     {
         std::lock_guard<std::mutex> guard(m_weakFlagMutex);
@@ -129,12 +148,17 @@ protected:
 class DUI_API WeakCallbackFlag final : public SupportWeakCallback
 {
 public:
+    /** 取消所有关联的弱回调，使其立即失效
+    */
     void Cancel()
     {
         std::lock_guard<std::mutex> guard(m_weakFlagMutex);
         m_weakFlag.reset();
     }
 
+    /** 判断是否还有存活的关联弱回调
+    * @return 返回true表示仍有存活的关联弱回调
+    */
     bool HasUsed()
     {
         std::lock_guard<std::mutex> guard(m_weakFlagMutex);
@@ -142,7 +166,7 @@ public:
     }
 };
 
-// global function 
+// 全局函数
 template<class F, class... Args, class = typename std::enable_if<!std::is_member_function_pointer<F>::value>::type>
 auto UiBind(F && f, Args && ... args)
     ->decltype(std::bind(f, args...))
@@ -150,7 +174,7 @@ auto UiBind(F && f, Args && ... args)
     return std::bind(f, args...);
 }
 
-// global function using this
+// 绑定到对象的全局函数（使用对象的弱引用，对象销毁后回调自动失效）
 template<class C, class F, class... Args, class = typename std::enable_if<!std::is_member_function_pointer<F>::value>::type>
 auto UiBind(C* p, F&& f, Args && ... args)
     -> WeakCallback<decltype(std::bind(f, args...))>
@@ -162,7 +186,7 @@ auto UiBind(C* p, F&& f, Args && ... args)
     return weak_callback;
 }
 
-// const class member function 
+// const 类成员函数
 template<class R, class C, class... DArgs, class P, class... Args>
 auto UiBind(R(C::*f)(DArgs...) const, P && p, Args && ... args)
     ->WeakCallback<decltype(std::bind(f, p, args...))>
@@ -174,7 +198,7 @@ auto UiBind(R(C::*f)(DArgs...) const, P && p, Args && ... args)
     return weak_callback;
 }
 
-// non-const class member function 
+// 非 const 类成员函数
 template<class R, class C, class... DArgs, class P, class... Args>
 auto UiBind(R(C::*f)(DArgs...), P && p, Args && ... args)
     ->WeakCallback<decltype(std::bind(f, p, args...))>
