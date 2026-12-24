@@ -3300,7 +3300,7 @@ bool Control::PaintImage(IRender* pRender,
     UiRect rcDestCorners;
     UiRect rcSource = newImageAttribute.GetImageSourceRect();
     UiRect rcSourceCorners = newImageAttribute.GetImageCorner();
-    imageInfo->ScaleImageSourceRect(Dpi(), rcDestCorners, rcSource, rcSourceCorners);
+    imageInfo->ScaleImageSourceRect(Dpi(), rcSource, rcSourceCorners);
     
     // Apply the three image attributes: rcMargin, hAlign and vAlign
     rcDest.Deflate(newImageAttribute.GetImageMargin(Dpi()));
@@ -3466,7 +3466,7 @@ bool Control::PaintImage(IRender* pRender,
         }
 
         // Image alpha property
-        uint8_t iFade = (nFade == DUI_NOSET_VALUE) ? newImageAttribute.m_bFade : static_cast<uint8_t>(nFade);
+        uint8_t iFade = (nFade == DUI_NOSET_VALUE) ? newImageAttribute.m_nAlpha : static_cast<uint8_t>(nFade);
         if (pMatrix != nullptr) {
             // Matrix painting: add assertions for unsupported properties to avoid errors
             ASSERT(newImageAttribute.GetImageCorner().IsEmpty());

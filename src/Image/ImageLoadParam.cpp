@@ -27,7 +27,8 @@ ImageLoadParam::ImageLoadParam(std::string srcWidth,
                                int32_t nIconFrameDelayMs,
                                uint32_t nIconSize,
                                float fPagMaxFrameRate,
-                               bool bAssertEnabled):
+                               bool bAssertEnabled,
+                               const std::string& svgReplaceColors):
     m_bImageDpiScaleEnabled(bImageDpiScaleEnabled),
     m_nLoadDpiScale(nLoadDpiScale),
     m_bAsyncDecode(bAsyncDecode),
@@ -35,7 +36,8 @@ ImageLoadParam::ImageLoadParam(std::string srcWidth,
     m_nIconFrameDelayMs(nIconFrameDelayMs),
     m_nIconSize(nIconSize),
     m_fPagMaxFrameRate(fPagMaxFrameRate),
-    m_bAssertEnabled(bAssertEnabled)
+    m_bAssertEnabled(bAssertEnabled),
+    m_svgReplaceColors(svgReplaceColors)
 {
     StringUtil::Trim(srcWidth);
     StringUtil::Trim(srcHeight);
@@ -46,7 +48,7 @@ ImageLoadParam::ImageLoadParam(std::string srcWidth,
 void ImageLoadParam::SetImageLoadPath(const ImageLoadPath& imageLoadPath)
 {
     m_srcImageLoadPath = imageLoadPath;
-    m_srcImageLoadPath.m_imageFullPath.NormalizeFilePath();//Path normalization
+    m_srcImageLoadPath.m_imageFullPath.NormalizeFilePath();//路径规范化      
 }
 
 const ImageLoadPath& ImageLoadParam::GetImageLoadPath() const
@@ -68,22 +70,44 @@ bool ImageLoadParam::IsSvgImageFile() const
     return false;
 }
 
+namespace
+{
+    /** 将变长字段追加到Key中
+    * @param [in,out] key 需要拼接的Key
+    * @param [in] field 字段内容
+    * 采用"长度:内容"的格式，避免字段内容本身包含分隔符时，不同的参数生成相同的Key
+    */
+    template<typename StringType>
+    void AppendKeyField(std::string& key, const StringType& field)
+    {
+        const size_t nLen = StringUtil::StringLen(field.c_str());
+        key += StringUtil::UInt32ToString((uint32_t)nLen);
+        key += ':';
+        key.append(field.c_str(), nLen);
+    }
+}
+
 std::string ImageLoadParam::GetLoadKey(uint32_t nLoadDpiScale) const
 {
-    //The format is (the content in brackets is optional): <image path>[@nLoadDpiScale]#IsImageDpiScaleEnabled()[$srcWidth:srcHeight]
+    //格式为(中括号内容为可选)：<图片路径>[@nLoadDpiScale]#IsImageDpiScaleEnabled()[$srcWidth:srcHeight][&svgReplaceColors]
+    //其中变长字段(图片路径、srcWidth、srcHeight、svgReplaceColors)使用"长度:内容"的格式拼接
     ASSERT(!m_srcImageLoadPath.m_imageFullPath.IsEmpty());
-    std::string fullPath = m_srcImageLoadPath.m_imageFullPath.ToString();
+    std::string fullPath;
+    AppendKeyField(fullPath, m_srcImageLoadPath.m_imageFullPath.ToString());
     if ((nLoadDpiScale != 0) && (nLoadDpiScale != 100)) {
-        //Append the scaling percentage
+        //追加缩放百分比
         fullPath += "@";
         fullPath += StringUtil::UInt32ToString(nLoadDpiScale);
     }
     fullPath += IsImageDpiScaleEnabled() ? "#1" : "#0";
     if (!m_srcWidth.empty() || !m_srcHeight.empty()) {
         fullPath += "$";
-        fullPath += m_srcWidth.c_str();
-        fullPath += ":";
-        fullPath += m_srcHeight.c_str();
+        AppendKeyField(fullPath, m_srcWidth);
+        AppendKeyField(fullPath, m_srcHeight);
+    }
+    if (!m_svgReplaceColors.empty()) {
+        fullPath += "&";
+        AppendKeyField(fullPath, m_svgReplaceColors);
     }
     return fullPath;
 }
@@ -141,6 +165,11 @@ bool ImageLoadParam::IsAssertEnabled() const
     return m_bAssertEnabled;
 }
 
+std::string ImageLoadParam::GetSvgReplaceColors() const
+{
+    return m_svgReplaceColors.c_str();
+}
+
 bool ImageLoadParam::HasImageFixedSize(void) const
 {
     uint32_t nImageFixedWidth = 0;
@@ -164,17 +193,18 @@ bool ImageLoadParam::GetScaledFixedSize(const std::string& srcSize, uint32_t& nS
     nScaledSize = 0;
     if (!srcSize.empty()) {
         if (srcSize.back() == '%') {
-            //Scale according to the percentage
+            //按照百分比缩放
             nScaledSize = 0;
         }
         else {
-            //Set a fixed value
-            nScaledSize = StringUtil::StringToInt32(srcSize.c_str());
-            if (nScaledSize > 0) {
+            //设置固定值
+            const int32_t nValue = StringUtil::StringToInt32(srcSize.c_str());
+            if (nValue > 0) {
+                nScaledSize = (uint32_t)nValue;
                 uint32_t nLoadDpiScale = GetLoadDpiScale();
                 if ((nLoadDpiScale > 0) && (nLoadDpiScale != 100)) {
                     if (IsImageDpiScaleEnabled()) {
-                        //The image supports DPI adaptation
+                        //该图片支持DPI自适应
                         nScaledSize = static_cast<uint32_t>(nScaledSize * nLoadDpiScale * 1.0 / 100.0 + 0.5);
                     }
                 }
@@ -210,9 +240,9 @@ bool ImageLoadParam::GetScaledFixedPercent(const std::string& srcSize, float& fS
     fScaledPercent = 1.0f;
     if (!srcSize.empty()) {
         if (srcSize.back() == '%') {
-            //Scale according to the percentage (the actual value needs to be divided by 100)
+            //按照百分比缩放(实际值需要除以100)
             double fRatio = StringUtil::StringToDouble(srcSize);            
-            if (fRatio > 1) {//The minimum value is 1%
+            if (fRatio > 1) {//最小值为1%
                 bRet = true;                
                 fRatio /= 100;
                 fScaledPercent = static_cast<float>(fRatio);
@@ -232,4 +262,4 @@ UiSize ImageLoadParam::GetMaxDestRectSize() const
     return m_rcMaxDestRectSize;
 }
 
-}
+} //namespace ui

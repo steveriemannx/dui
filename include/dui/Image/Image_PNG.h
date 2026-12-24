@@ -5,7 +5,7 @@
 
 namespace ui
 {
-/** Image data in PNG/APNG format
+/** PNG/APNG格式的图片数据
 */
 class Image_PNG: public IAnimationImage
 {
@@ -14,14 +14,16 @@ public:
     virtual ~Image_PNG() override;
 
 public:
-    /** Load the image data
-    * @param [in] fileData The image file data (if not empty, the file data is used first)
-    * @param [in] imageFilePath The image file path
-    * @param [in] bLoadAllFrames Whether to load all frames; if false, only the first frame is loaded; if true, all frames are loaded
-    * @param [in] bAsyncDecode Whether asynchronous thread decoding of the image data is supported
-    * @param [in] fImageSizeScale The image scaling percentage
-    * @param [in] rcMaxDestRectSize The size of the destination area, used to optimize loading performance
-    * @param [in] bAssertEnabled Whether assertions are allowed when image data errors are encountered
+    /** 加载图像数据
+    * @param [in] fileData 图片文件数据(如果不为空，则优先使用文件数据)
+    * @param [in] imageFilePath 图片文件路径
+    * @param [in] bLoadAllFrames 是否加载全部帧，如果为false只加载第1帧，如果为true则加载全部帧
+    * @param [in] bAsyncDecode 是否支持异步线程解码图片数据
+    * @param [in] fImageSizeScale 图片缩放百分比
+    * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
+    * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
     */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
@@ -29,85 +31,91 @@ public:
                        bool bAsyncDecode,
                        float fImageSizeScale,
                        const UiSize& rcMaxDestRectSize,
-                       bool bAssertEnabled);
+                       bool bAssertEnabled,
+                       const ImageLoadLimits& loadLimits,
+                       bool* bLimitExceeded = nullptr);
 
 public:
-    /** Get the image width
+    /** 获取图片宽度
     */
     virtual uint32_t GetWidth() const override;
 
-    /** Get the image height
+    /** 获取图片高度
     */
     virtual uint32_t GetHeight() const override;
 
-    /** The width and height scaling ratio of the original image when loaded (1.0f means no scaling)
+    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
     */
     virtual float GetImageSizeScale() const override;
 
-    /** Get the frame count of the image
+    /** 获取图片的帧数
     */
     virtual int32_t GetFrameCount() const override;
 
-    /** Get the number of loop plays
-    * @return Returns the number of loop plays, -1 means play forever
+    /** 获取循环播放的次数
+    * @return 返回循环播放的次数，-1表示一直播放
     */
     virtual int32_t GetLoopCount() const override;
 
-    /** Query whether the image data of a certain frame is ready (in multi-threaded decoding, the frame data is decoded in a background thread)
-    * @param [in] nFrameIndex The index number of the image frame, a subscript value numbered from 0; value range: [0, GetFrameCount())
+    /** 查询是某帧的图片数据是否有准备完成（多线程解码时，帧数据在后台线程解码）
+    * @param [in] nFrameIndex 图片帧的索引号，从0开始编号的下标值，取值范围:[0, GetFrameCount())
     */
     virtual bool IsFrameDataReady(uint32_t nFrameIndex) override;
 
-    /** Get the playback duration of an image frame, in milliseconds
-    * @param [in] nFrameIndex The index number of the image frame, a subscript value numbered from 0; value range: [0, GetFrameCount())
+    /** 获取一个图片帧的播放持续时间，单位为毫秒
+    * @param [in] nFrameIndex 图片帧的索引号，从0开始编号的下标值，取值范围:[0, GetFrameCount())
     */
     virtual int32_t GetFrameDelayMs(uint32_t nFrameIndex) override;
 
-    /** Read one frame of data
-    * @param [in] nFrameIndex The index number of the image frame, a subscript value numbered from 0; value range: [0, GetFrameCount())
-    * @param [in] szDestRectSize The size of the destination area, used for scaling vector images
-    * @param [out] pAnimationFrame Returns the bitmap data of the image of this frame
-    * @return Returns true on success, false on failure
+    /** 读取一帧数据
+    * @param [in] nFrameIndex 图片帧的索引号，从0开始编号的下标值，取值范围:[0, GetFrameCount())
+    * @param [in] szDestRectSize 目标区域的大小，用于矢量图的缩放
+    * @param [out] pAnimationFrame 返回该帧的图片位图数据
+    * @return 成功返回true，失败则返回false
     */
     virtual bool ReadFrameData(int32_t nFrameIndex, const UiSize& szDestRectSize, AnimationFrame* pAnimationFrame) override;
 
 public:
-    /** Whether delayed decoding of the data is enabled
-    * @return Returns true if decoding is needed, false if decoding is not needed
+    /** 是否支持延迟解码数据
+    * @return 返回true表示需要解码，返回false表示不需要解码
     */
     virtual bool IsDelayDecodeEnabled() const override;
 
-    /** Whether the delayed decoding of the image data is finished
-    * @return The delayed decoding operation of the image data has been completed
+    /** 延迟解码图片数据是否完成
+    * @return 延迟解码图片数据操作已经完成
     */
     virtual bool IsDelayDecodeFinished() const override;
 
-    /** Get the image frame index currently finished by delayed decoding (numbered from 0)
+    /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
-    /** Decode the image data with delay (can be called from multiple threads)
-    * @param [in] nMinFrameIndex The minimum frame index to decode up to (frame index, numbered from 0)
-    * @param [in] IsAborted The decode termination test function; returns true to abort, otherwise indicates normal operation
-    * @param [out] bDecodeError Returns true if an image decoding error is encountered
-    * @return Returns true on success, false if decoding fails or is externally aborted
+    /** 设置异步解码的状态（UI线程提交解码任务前置位，解码任务结束时清除）
+    */
+    virtual void SetAsyncDecoding(bool bDecoding) override;
+
+    /** 延迟解码图片数据（可以在多线程中调用）
+    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
+    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
+    * @param [out] bDecodeError 返回true表示遇到图片解码错误
+    * @return 返回true表示成功，返回false表示解码失败或者外部终止
     */
     virtual bool DelayDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) override;
 
-    /** Merge the results of the delayed decoding of the image data
+    /** 合并延迟解码图片数据的结果
     */
     virtual bool MergeDelayDecodeData() override;
 
 private:
-    /** Decode one frame of data
-    * @return Returns the decoded frame data
+    /** 解码一帧数据
+    * @return 返回解码的帧数据
     */
     AnimationFramePtr DecodeImageFrame();
 
 private:
-    /** Private implementation data
+    /** 私有实现数据
     */
     struct TImpl;
     std::unique_ptr<TImpl> m_impl;

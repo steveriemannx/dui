@@ -3,11 +3,11 @@
 
 #include "dui/Core/UiTypes.h"
 
-namespace ui
+namespace ui 
 {
 class DpiManager;
 
-/** Image attributes
+/** 图片属性
 */
 class DUI_API ImageAttribute
 {
@@ -17,35 +17,35 @@ public:
     ImageAttribute(const ImageAttribute&);
     ImageAttribute& operator=(const ImageAttribute&);
 
-    /** Initialize the data members
+    /** 对数据成员进行初始化
     */
     void Init();
 
-    /** Initialize according to the image parameters (first call Init to initialize the member variables, then update some attributes according to the passed-in parameters)
-    * @param [in] strImageString The image parameter string
-    * @param [in] dpi The DPI scaling interface
+    /** 根据图片参数进行初始化(先调用Init初始化成员变量，再按照传入参数进行更新部分属性)
+    * @param [in] strImageString 图片参数字符串
+    * @param [in] dpi DPI缩放接口
     */
     void InitByImageString(const std::string& strImageString, const DpiManager& dpi);
 
-    /** Modify the attribute values according to the image parameters (only the newly set image attributes are updated; the attributes not included are not updated)
-    * @param [in] strImageString The image parameter string
-    * @param [in] dpi The DPI scaling interface
+    /** 根据图片参数修改属性值（仅更新新设置的图片属性, 未包含的属性不进行更新）
+    * @param [in] strImageString 图片参数字符串
+    * @param [in] dpi DPI缩放接口
     */
     void ModifyAttribute(const std::string& strImageString, const DpiManager& dpi);
 
 public:
-    /** Determine whether the rcDest area contains valid values
-    * @param [in] rcDest The area to determine
+    /** 判断rcDest区域是否含有有效值
+    * @param [in] rcDest 需要判断的区域
     */
     static bool HasValidImageRect(const UiRect& rcDest);
 
-    /** Calculate the adaptive drawing area that keeps the aspect ratio
-     * @param nImageWidth The original image width
-     * @param nImageHeight The original image height
-     * @param targetRect The target rectangle area (left, top, right, bottom)
-     * @param hAlign The horizontal alignment (left, center, right)
-     * @param vAlign The vertical alignment (top, center, bottom)
-     * @return The adaptive drawing area (left, top, right, bottom)
+    /** 计算保持比例的自适应绘制区域
+     * @param nImageWidth 原始图片宽度
+     * @param nImageHeight 原始图片高度
+     * @param targetRect 目标矩形区域(left, top, right, bottom)
+     * @param hAlign 横向对齐方式 (left, center, right)
+     * @param vAlign 纵向对齐方式 (top, center, bottom)
+     * @return 自适应后的绘制区域(left, top, right, bottom)
      */
     static UiRect CalculateAdaptiveRect(int32_t nImageWidth, int32_t nImageHeight,
                                         const UiRect& targetRect,
@@ -53,144 +53,147 @@ public:
                                         const std::string& vAlign);
 
 public:
-    /** Get rcSource (without DPI scaling)
+    /** 获取rcSource(未进行DPI缩放)
     */
     UiRect GetImageSourceRect() const;
 
-    /** Get rcCorner (without DPI scaling)
+    /** 获取rcCorner(未进行DPI缩放)
     */
     UiRect GetImageCorner() const;
 
-    /** Whether the rcCorner attribute exists
+    /** 是否含有rcCorner属性
     */
     bool HasImageCorner() const;
 
-    /** Get rcDest (whether to perform DPI scaling according to the configuration)
-    * @param [in] imageWidth The width of the image
-    * @param [in] imageHeight The height of the image
-    * @param [in] dpi The DPI scaling interface
+    /** 获取rcDest(按配置决定是否进行DPI缩放)
+    * @param [in] imageWidth 图像的宽度
+    * @param [in] imageHeight 图像的高度
+    * @param [in] dpi DPI缩放接口
     */
     UiRect GetImageDestRect(int32_t imageWidth, int32_t imageHeight, const DpiManager& dpi) const;
 
-    /** Whether the rcDest attribute exists
+    /** 是否含有rcDest属性
     */
     bool HasDestRect() const;
 
-    /** Get the outer margin of the image attributes
-    * @param [in] dpi The DPI scaling manager
-    * @return Returns the margin data adapted according to the passed-in DPI scaling manager
+    /** 获取图片属性的外边距
+    * @param [in] dpi DPI缩放管理器
+    * @return 返回按照传入DPI缩放管理器适应的内边距数据
     */
     UiMargin GetImageMargin(const DpiManager& dpi) const;
 
-    /** Set the outer margin of the image attributes
-    * @param [in] newMargin The margin to set
-    * @param [in] bNeedDpiScale Whether newMargin needs DPI scaling
-    * @param [in] dpi The DPI manager associated with the newPadding data
+    /** 设置图片属性的外边距
+    * @param [in] newMargin 需要设置的内边距
+    * @param [in] bNeedDpiScale 是否需要对newMargin进行DPI缩放
+    * @param [in] dpi 与newPadding数据关联的DPI管理器
     */
     void SetImageMargin(const UiMargin& neMargin, bool bNeedDpiScale, const DpiManager& dpi);
 
-    /** Determine whether the image is drawn tiled
+    /** 判断图片是否平铺绘制
     */
     bool IsTiledDraw() const;
 
-    /** Get the tiled drawing attributes of the image
+    /** 获取图片平铺绘制的属性
     */
     TiledDrawParam GetTiledDrawParam(const DpiManager& dpi) const;
 
-    /** Whether the assertion error when image loading fails is enabled
+    /** 是否启用图片加载失败时的断言错误
     */
     bool IsAssertEnabled() const;
 
-    /** Get the name of the image (can be used as the unique ID of the image)
+    /** 获取图片的名称（可作为图片的唯一ID）
     */
     std::string GetImageName() const;
 
 public:
-    //Image file attribute string
+    //图片文件属性字符串
     UiString m_sImageString;
 
-    //Image file name, including the relative path, excluding the attributes
+    //图片文件文件名，含相对路径，不包含属性
     UiString m_sImagePath;
 
-    //Image name (a unique string within the control, used to identify the image resource)
+    //图片名称（控件内唯一字符串，用于标识图片资源）
     UiString m_sImageName;
 
-    //Set the image width, can enlarge or shrink the image: pixels or percentage %, e.g., 300, or 30%
+    //设置图片宽度，可以放大或缩小图像：pixels或者百分比%，比如300，或者30%
     UiString m_srcWidth;
 
-    //Set the image height, can enlarge or shrink the image: pixels or percentage %, e.g., 200, or 30%
+    //设置图片高度，可以放大或缩小图像：pixels或者百分比%，比如200，或者30%
     UiString m_srcHeight;
 
-    //The horizontal alignment in the drawing destination area (if the rcDest value is specified, this option is invalid)
+    //在绘制目标区域中横向对齐方式(如果指定了rcDest值，则此选项无效)
     UiString m_hAlign;
 
-    //The vertical alignment in the drawing destination area (if the rcDest value is specified, this option is invalid)
+    //在绘制目标区域中纵向对齐方式(如果指定了rcDest值，则此选项无效)
     UiString m_vAlign;
 
-    //Tiled drawing related parameters
+    //SVG格式的颜色替换参数(支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，现在只要一个svg就够了)
+    UiString m_svgReplaceColors;
+
+    //平铺绘制相关参数
     std::unique_ptr<TiledDrawParam> m_pTiledDrawParam;
 
-    //Opacity (0 - 255)
-    uint8_t m_bFade;
+    //透明度（0 - 255）
+    uint8_t m_nAlpha;
 
-    //Whether DPI adaptation is supported when loading the image, i.e., the image size is scaled according to the DPI ("dpi_scale")
+    //加载图片时是否支持DPI自适应，即按照DPI缩放图片大小（"dpi_scale"）
     bool m_bImageDpiScaleEnabled;
 
-    //Whether the rcDest attribute supports DPI adaptation, i.e., scaling according to the DPI ("dest_scale")
+    //rcDest属性是否支持DPI自适应，即按照DPI缩放（"dest_scale"）
     bool m_bDestDpiScaleEnabled;
 
-    //When drawing in nine-patch mode, the middle part is not drawn (e.g., for window shadows, only the border needs to be drawn, not the middle part, to avoid unnecessary drawing actions)
+    //九宫格绘制时，不绘制中间部分（比如窗口阴影，只需要绘制边框，不需要绘制中间部分，以避免不必要的绘制动作）
     bool m_bWindowShadowMode;
 
-    //Whether to automatically adapt to the destination area (scale the image proportionally)
+    //是否自动适应目标区域（等比例缩放图片）
     bool m_bAdaptiveDestRect;
 
-    //If it is an animation image, whether to auto-play
+    //如果是动画图片，是否自动播放
     bool m_bAutoPlay;
 
-    //Whether the image supports asynchronous loading (i.e., load the image data in a worker thread to avoid the main interface stuttering)
+    //该图片是否支持异步加载（即放在子线程中加载图片数据，避免主界面卡顿）
     bool m_bAsyncLoad;
 
-    //If it is an animation image, the number of plays can be specified
-    //    - 1: Play forever
-    //    0  : No valid play count; use the default value of the image (or the preset value)
-    //    > 0: A specific number of plays; stop playing after reaching the play count
+    //如果是动画图片，可以指定播放次数
+    //    - 1: 表示一直播放
+    //    0  : 表示无有效的播放次数，使用图片的默认值(或者预设值)
+    //    > 0: 具体的播放次数，达到播放次数后，停止播放
     int32_t m_nPlayCount;
 
-    //If it is a PAG file, used to specify the frame rate of the animation, the default is 30.0f
+    //如果是PAG文件，用于指定动画的帧率，默认为30.0f
     float m_fPagMaxFrameRate;
 
-    //If it is an ICO file, used to specify the size of the ICO image to load
+    //如果是ICO文件，用于指定需要加载的ICO图片的大小
     uint32_t m_nIconSize;
 
-    //If it is an ICO file, when displayed as a multi-frame image, the playback time interval of each frame, milliseconds
-    //Only valid when m_bIconAsAnimation is true
+    //如果是ICO文件，当按多帧图片显示时，每帧播放的时间间隔，毫秒
+    //仅当m_bIconAsAnimation为true时有效
     int32_t m_nIconFrameDelayMs;
 
-    //If it is an ICO file, specify whether to load as a multi-frame image (displayed as an animation image)
+    //如果是ICO文件，指定是否按多帧图片加载（按动画图片显示）
     bool m_bIconAsAnimation;
 
-    //Drawable flag: true means drawing is allowed, false means drawing is disabled
+    //可绘制标志：true表示允许绘制，false表示禁止绘制
     bool m_bPaintEnabled;
 
 private:
-    //The code assertion setting when image loading fails (enabled in debug builds, used to diagnose errors during image loading, especially failures caused by incorrect image data)
+    //图片加载失败时，代码断言的设置（debug编译时启用，用于排查图片加载过程中的错误，尤其时图片数据错误导致加载失败的问题）
     bool m_bAssertEnabled;
 
-    //The DPI scaling percentage corresponding to rcMargin
+    //rcMargin对应的DPI缩放百分比
     uint16_t m_rcMarginScale;
 
-    //The position and size of the drawing destination area (relative to the control area, without DPI scaling)
-    UiRect* m_rcDest;
+    //绘制目标区域位置和大小(相对于控件区域的位置, 未进行DPI缩放)
+    std::unique_ptr<UiRect> m_rcDest;
 
-    //The outer margin in the drawing destination area (if the rcDest value is specified, this option is invalid)
-    UiMargin16* m_rcMargin;
+    //在绘制目标区域中的外边距(如果指定了rcDest值，则此选项无效)
+    std::unique_ptr<UiMargin16> m_rcMargin;
 
-    //The position and size of the image source area (without DPI scaling)
-    UiRect* m_rcSource;
+    //图片源区域位置和大小(未进行DPI缩放)
+    std::unique_ptr<UiRect> m_rcSource;
 
-    //The rounded corner attributes (without DPI scaling)
-    UiRect* m_rcCorner;
+    //圆角属性(未进行DPI缩放)
+    std::unique_ptr<UiRect> m_rcCorner;
 };
 
 } // namespace ui

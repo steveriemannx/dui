@@ -32,7 +32,7 @@ bool ImageDecoder_WEBP::CanDecode(const std::string& imageFilePath) const
 
 bool ImageDecoder_WEBP::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    //WEBP format signature
+    //WEBP格式签名
     //std::vector<uint8_t> webpSignature = { 0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50 };
     if (dataLen >= 12 && (data != nullptr) &&
         data[0] == 0x52 && data[1] == 0x49 && data[2] == 0x46 && data[3] == 0x46 &&
@@ -62,16 +62,18 @@ std::unique_ptr<IImage> ImageDecoder_WEBP::LoadImageData(const ImageDecodeParam&
                                    bAsyncDecode,
                                    fImageSizeScale,
                                    rcMaxDestRectSize,
-                                   bAssertEnabled)) {
+                                   bAssertEnabled,
+                                   decodeParam.m_loadLimits,
+                                   &decodeParam.m_bLoadLimitExceeded)) {
         return nullptr;
     }
 
     if (!bLoadAllFrames || (pImageWEBP->GetFrameCount() == 1)) {
-        //Single frame, load as a bitmap image
+        //单帧，加载位图图片
         return Image_Bitmap::MakeImage(pAnimationImage);
     }
     else {
-        //Multi-frame image
+        //多帧图片
         std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
         return pImage;
     }
