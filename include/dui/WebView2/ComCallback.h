@@ -5,7 +5,7 @@
 
 #if defined (DUI_BUILD_FOR_WIN) && defined (DUI_BUILD_FOR_WEBVIEW2)
 
-#include "ComPtr.h"
+#include "dui/WebView2/ComPtr.h"
 
 #include <unknwn.h>
 #include <Shlwapi.h>
@@ -17,44 +17,44 @@
 
 namespace ui
 {
-    // Forward declaration of the smart pointer class (to be used with the previously implemented ComPtr)
+    // 前向声明智能指针类（需配合之前实现的 ComPtr）
     template<typename T> class ComPtr;
 
     // ------------------------------
-    // Extracts the parameter types of the Invoke method in the interface (supports the STDMETHODCALLTYPE calling convention)
+    // 提取接口中 Invoke 方法的参数类型（支持 STDMETHODCALLTYPE 调用约定）
     // ------------------------------
 
-    // Base template: no Invoke method by default
+    // 基础模板：默认无 Invoke 方法
     template <typename TInterface, typename = void>
     struct InvokeTraits {
         static constexpr bool HasInvoke = false;
     };
 
-    // Specialized template: matches an Invoke method with the STDMETHODCALLTYPE (__stdcall) calling convention
+    // 特化模板：匹配带有 STDMETHODCALLTYPE（__stdcall）的 Invoke 方法
     template <typename TInterface>
     struct InvokeTraits<TInterface, std::void_t<decltype(&TInterface::Invoke)>> {
         static constexpr bool HasInvoke = true;
 
-        // Member function supporting the STDMETHODCALLTYPE (__stdcall) calling convention
+        // 支持 STDMETHODCALLTYPE（__stdcall）调用约定的成员函数
         template <typename R, typename... Args>
         static std::tuple<Args...> GetArgs(R(STDMETHODCALLTYPE TInterface::*)(Args...));
 
-        // Extracts the parameter types of the Invoke method
+        // 提取 Invoke 方法的参数类型
         using ArgsTuple = decltype(GetArgs(&TInterface::Invoke));
 
-        // Argument count
+        // 参数数量
         static constexpr size_t ArgCount = std::tuple_size_v<ArgsTuple>;
     };
 
     // ------------------------------
-    // Callback implementation class: specialized by argument count (supports 0-6 arguments)
+    // 回调实现类：按参数数量特化（支持 0-6 个参数）
     // ------------------------------
 
-    // Base template (disabled, must use the specialized version)
+    // 基础模板（禁用，必须使用特化版本）
     template <typename TInterface, const IID& IID_TInterface, typename TCallback, size_t ArgCount>
     class ComCallbackImpl;
 
-    // Specialization: Invoke method with 0 arguments
+    // 特化：0 个参数的 Invoke 方法
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 0> : public TInterface {
     public:
@@ -63,7 +63,7 @@ namespace ui
         }
         virtual ~ComCallbackImpl() = default;
 
-        // IUnknown implementation
+        // IUnknown 实现
         STDMETHOD(QueryInterface)(REFIID riid, void** ppv) override {
             if (riid == IID_IUnknown || riid == IID_TInterface) {
                 *ppv = static_cast<TInterface*>(this);
@@ -86,7 +86,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 0-argument Invoke
+        // 实现 0 参数 Invoke
         STDMETHOD(Invoke)() override {
             return m_callback();
         }
@@ -96,7 +96,7 @@ namespace ui
         LONG m_refCount;
     };
 
-    // Specialization: Invoke method with 1 argument
+    // 特化：1 个参数的 Invoke 方法
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 1> : public TInterface {
     public:
@@ -124,7 +124,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 1-argument Invoke
+        // 实现 1 参数 Invoke
         STDMETHOD(Invoke)(
             typename std::tuple_element_t<0, typename InvokeTraits<TInterface>::ArgsTuple> arg1
             ) override {
@@ -136,7 +136,7 @@ namespace ui
         LONG m_refCount;
     };
 
-    // Specialization: Invoke method with 2 arguments (commonly used by WebView2)
+    // 特化：2 个参数的 Invoke 方法（WebView2 常用）
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 2> : public TInterface {
     public:
@@ -164,7 +164,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 2-argument Invoke
+        // 实现 2 参数 Invoke
         STDMETHOD(Invoke)(
             typename std::tuple_element_t<0, typename InvokeTraits<TInterface>::ArgsTuple> arg1,
             typename std::tuple_element_t<1, typename InvokeTraits<TInterface>::ArgsTuple> arg2
@@ -177,7 +177,7 @@ namespace ui
         LONG m_refCount;
     };
 
-    // Specialization: Invoke method with 3 arguments
+    // 特化：3 个参数的 Invoke 方法
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 3> : public TInterface {
     public:
@@ -205,7 +205,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 3-argument Invoke
+        // 实现 3 参数 Invoke
         STDMETHOD(Invoke)(
             typename std::tuple_element_t<0, typename InvokeTraits<TInterface>::ArgsTuple> arg1,
             typename std::tuple_element_t<1, typename InvokeTraits<TInterface>::ArgsTuple> arg2,
@@ -219,7 +219,7 @@ namespace ui
         LONG m_refCount;
     };
 
-    // Specialization: Invoke method with 4 arguments
+    // 特化：4 个参数的 Invoke 方法
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 4> : public TInterface {
     public:
@@ -247,7 +247,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 4-argument Invoke
+        // 实现 4 参数 Invoke
         STDMETHOD(Invoke)(
             typename std::tuple_element_t<0, typename InvokeTraits<TInterface>::ArgsTuple> arg1,
             typename std::tuple_element_t<1, typename InvokeTraits<TInterface>::ArgsTuple> arg2,
@@ -262,7 +262,7 @@ namespace ui
         LONG m_refCount;
     };
 
-    // Specialization: Invoke method with 5 arguments
+    // 特化：5 个参数的 Invoke 方法
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 5> : public TInterface {
     public:
@@ -290,7 +290,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 5-argument Invoke
+        // 实现 5 参数 Invoke
         STDMETHOD(Invoke)(
             typename std::tuple_element_t<0, typename InvokeTraits<TInterface>::ArgsTuple> arg1,
             typename std::tuple_element_t<1, typename InvokeTraits<TInterface>::ArgsTuple> arg2,
@@ -306,7 +306,7 @@ namespace ui
         LONG m_refCount;
     };
 
-    // Specialization: Invoke method with 6 arguments
+    // 特化：6 个参数的 Invoke 方法
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     class ComCallbackImpl<TInterface, IID_TInterface, TCallback, 6> : public TInterface {
     public:
@@ -334,7 +334,7 @@ namespace ui
             return ref;
         }
 
-        // Implements the 6-argument Invoke
+        // 实现 6 参数 Invoke
         STDMETHOD(Invoke)(
             typename std::tuple_element_t<0, typename InvokeTraits<TInterface>::ArgsTuple> arg1,
             typename std::tuple_element_t<1, typename InvokeTraits<TInterface>::ArgsTuple> arg2,
@@ -352,20 +352,20 @@ namespace ui
     };
 
     // ------------------------------
-    // Factory function: creates a callback instance
+    // 工厂函数：创建回调实例
     // ------------------------------
 
     template <typename TInterface, const IID& IID_TInterface, typename TCallback>
     ComPtr<TInterface> ComCallback(TCallback&& callback) {
-        // Verify that the interface must contain an Invoke method
+        // 验证接口必须包含 Invoke 方法：接口必须定义 STDMETHODCALLTYPE 调用约定的 Invoke 方法
         static_assert(InvokeTraits<TInterface>::HasInvoke,
             "The interface must define an Invoke method with the STDMETHODCALLTYPE calling convention");
 
-        // Verify that the argument count does not exceed 6
+        // 验证参数数量不超过 6 个：Invoke 方法最多支持 6 个参数
         static_assert(InvokeTraits<TInterface>::ArgCount <= 6,
-            "The Invoke method supports at most 6 parameters");
+            "The Invoke method supports up to 6 parameters");
 
-        // Instantiate the implementation class for the corresponding argument count
+        // 实例化对应参数数量的实现类
         using Impl = ComCallbackImpl<
             TInterface,
             IID_TInterface,
@@ -380,7 +380,7 @@ namespace ui
         return spCallback;
     }
 
-    // Version supporting member functions (matches the STDMETHODCALLTYPE calling convention)
+    // 支持成员函数的版本（匹配 STDMETHODCALLTYPE 调用约定）
     template <typename TInterface, const IID& IID_TInterface, typename T, typename... Args>
     ComPtr<TInterface> ComCallback(T* obj, HRESULT(STDMETHODCALLTYPE T::* method)(Args...)) {
         return ComCallback<TInterface, IID_TInterface>(

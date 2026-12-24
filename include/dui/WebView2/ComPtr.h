@@ -10,8 +10,8 @@
 
 namespace ui
 {
-/** Lightweight COM smart pointer that automatically manages the lifetime of COM objects
- *  Automatically manages the reference counting of COM objects to avoid memory leaks
+/** 轻量级COM智能指针，自动管理COM对象的生命周期
+ *  实现了COM对象的引用计数自动管理，避免内存泄漏
  */
 template<typename T>
 class ComPtr
@@ -19,71 +19,71 @@ class ComPtr
 public:
     typedef T Interface;
 
-    /** Default constructor, initializes to a null pointer
+    /** 默认构造函数，初始化为空指针
      */
     ComPtr(): m_pInterface(nullptr) {}
     
-    /** Null pointer constructor
+    /** 空指针构造函数
      */
     ComPtr(std::nullptr_t) : m_pInterface(nullptr) {}
 
-    /** Constructs from a raw COM pointer
-     * @param pInterface Raw COM interface pointer; increments the reference count
+    /** 从原始COM指针构造
+     * @param pInterface 原始COM接口指针，会增加引用计数
      */
     explicit ComPtr(T* pInterface) : m_pInterface(pInterface)
     {
         if (m_pInterface) {
-            m_pInterface->AddRef(); // increment the reference count when taking ownership
+            m_pInterface->AddRef(); // 获取所有权时增加引用计数
         }
     }
 
-    /** Copy constructor
-     * @param other Another ComPtr instance sharing the same COM object
+    /** 拷贝构造函数
+     * @param other 另一个ComPtr实例，共享同一个COM对象
      */
     ComPtr(const ComPtr& other) : m_pInterface(other.m_pInterface)
     {
         if (m_pInterface) {
-            m_pInterface->AddRef(); // increment the reference count on copy
+            m_pInterface->AddRef(); // 拷贝时增加引用计数
         }
     }
 
-    /** Template copy constructor, supports construction from a compatible interface type
-     * @tparam U Source interface type, must be convertible to T
-     * @param other Source ComPtr instance
+    /** 模板拷贝构造函数，支持从兼容接口类型构造
+     * @tparam U 源接口类型，必须能转换为T
+     * @param other 源ComPtr实例
      */
     template<typename U>
     ComPtr(const ComPtr<U>& other) : m_pInterface(other.Get())
     {
         if (m_pInterface) {
-            m_pInterface->AddRef(); // increment the reference count when copying across interface types
+            m_pInterface->AddRef(); // 跨接口类型拷贝时增加引用计数
         }
     }
 
-    /** Move constructor
-     * @param other The ComPtr instance to move from; becomes empty after the move
+    /** 移动构造函数
+     * @param other 被移动的ComPtr实例，移动后变为空
      */
     ComPtr(ComPtr&& other) noexcept : m_pInterface(other.m_pInterface)
     {
-        other.m_pInterface = nullptr; // transfer ownership, set the original pointer to null
+        other.m_pInterface = nullptr; // 转移所有权，原指针置空
     }
 
-    /** Template move constructor, supports moving from a compatible interface type
-     * @tparam U Source interface type, must be convertible to T
-     * @param other The ComPtr instance to move from
+    /** 模板移动构造函数，支持从兼容接口类型移动
+     * @tparam U 源接口类型，必须能转换为T
+     * @param other 被移动的ComPtr实例
      */
     template<typename U>
     ComPtr(ComPtr<U>&& other) noexcept : m_pInterface(other.Detach()) {}
 
-    /** Destructor, automatically releases the held COM object
+    /** 析构函数，自动释放持有的COM对象
      */
     ~ComPtr()
     {
         if (m_pInterface) {
-            m_pInterface->Release(); // decrement the reference count when releasing ownership
+            m_pInterface->Release(); // 释放所有权时减少引用计数
         }
     }
 
-    /** Null pointer assignment operator
+    /** 空指针赋值运算符
      */
     ComPtr& operator=(std::nullptr_t)
     {
@@ -91,33 +91,33 @@ public:
         return *this;
     }
 
-    /** Raw pointer assignment operator
-     * @param pInterface Raw COM interface pointer
+    /** 原始指针赋值运算符
+     * @param pInterface 原始COM接口指针
      */
     ComPtr& operator=(T* pInterface)
     {
         if (m_pInterface != pInterface) {
             ComPtr temp(pInterface);
-            Swap(temp); // use a temporary object for exception-safe assignment
+            Swap(temp); // 使用临时对象实现异常安全的赋值
         }
         return *this;
     }
 
-    /** Copy assignment operator
-     * @param other Another ComPtr instance
+    /** 拷贝赋值运算符
+     * @param other 另一个ComPtr实例
      */
     ComPtr& operator=(const ComPtr& other)
     {
         if (this != &other) {
             ComPtr temp(other);
-            Swap(temp); // use the copy-and-swap technique for exception safety
+            Swap(temp); // 使用拷贝并交换技术实现异常安全
         }
         return *this;
     }
 
-    /** Template copy assignment operator
-     * @tparam U Source interface type
-     * @param other Source ComPtr instance
+    /** 模板拷贝赋值运算符
+     * @tparam U 源接口类型
+     * @param other 源ComPtr实例
      */
     template<typename U>
     ComPtr& operator=(const ComPtr<U>& other)
@@ -127,8 +127,8 @@ public:
         return *this;
     }
 
-    /** Move assignment operator
-     * @param other The ComPtr instance to move from
+    /** 移动赋值运算符
+     * @param other 被移动的ComPtr实例
      */
     ComPtr& operator=(ComPtr&& other) noexcept
     {
@@ -137,9 +137,9 @@ public:
         return *this;
     }
 
-    /** Template move assignment operator
-     * @tparam U Source interface type
-     * @param other The ComPtr instance to move from
+    /** 模板移动赋值运算符
+     * @tparam U 源接口类型
+     * @param other 被移动的ComPtr实例
      */
     template<typename U>
     ComPtr& operator=(ComPtr<U>&& other) noexcept
@@ -149,8 +149,8 @@ public:
         return *this;
     }
 
-    /** Gets the pointer address, used to receive the output of a COM object creation function
-     * @note Calling this method resets the current pointer
+    /** 获取指针地址，用于接收COM对象创建函数的输出
+     * @note 调用此方法会重置当前指针
      */
     T** GetAddressOf()
     {
@@ -158,15 +158,15 @@ public:
         return &m_pInterface;
     }
 
-    /** Gets the const pointer address, for const objects
+    /** 获取常量指针地址，用于const对象
      */
     T* const* GetAddressOf() const
     {
         return &m_pInterface;
     }
 
-    /** Releases the current object and gets the pointer address
-     * @note Calling this method resets the current pointer
+    /** 释放当前对象并获取指针地址
+     * @note 调用此方法会重置当前指针
      */
     T** ReleaseAndGetAddressOf()
     {
@@ -174,8 +174,8 @@ public:
         return &m_pInterface;
     }
 
-    /** Detaches the current pointer, relinquishes ownership without releasing the object
-     * @return The raw COM interface pointer
+    /** 分离当前指针，放弃所有权但不释放对象
+     * @return 原始COM接口指针
      */
     T* Detach()
     {
@@ -184,23 +184,23 @@ public:
         return pInterface;
     }
 
-    /** Resets the pointer to null and releases the held COM object
+    /** 重置指针为空，释放持有的COM对象
      */
     void Reset()
     {
-        ComPtr().Swap(*this); // use a temporary object swap for safe release
+        ComPtr().Swap(*this); // 使用临时对象交换实现安全释放
     }
 
-    /** Resets the pointer to a new value, releasing the original object
-     * @param pInterface New COM interface pointer
+    /** 重置指针为新值，释放原有对象
+     * @param pInterface 新的COM接口指针
      */
     void Reset(T* pInterface)
     {
         ComPtr(pInterface).Swap(*this);
     }
 
-    /** Swaps the contents of two ComPtr instances
-     * @param other The other ComPtr instance to swap with
+    /** 交换两个ComPtr实例的内容
+     * @param other 要交换的另一个ComPtr实例
      */
     void Swap(ComPtr& other) noexcept
     {
@@ -209,15 +209,15 @@ public:
         other.m_pInterface = temp;
     }
 
-    /** Gets the raw COM interface pointer
-     * @return Raw COM interface pointer, may be nullptr
+    /** 获取原始COM接口指针
+     * @return 原始COM接口指针，可能为nullptr
      */
     T* Get() const
     {
         return m_pInterface;
     }
 
-    /** Gets the pointer to the raw COM interface pointer
+    /** 获取原始COM接口指针的指针
     */
     T** operator&() noexcept {
         if (m_pInterface) {
@@ -227,22 +227,22 @@ public:
         return &m_pInterface;
     }
 
-    /** Overloaded arrow operator, provides direct access to COM interface methods
+    /** 重载箭头运算符，直接访问COM接口方法
      */
     T* operator->() const
     {
         return m_pInterface;
     }
 
-    /** Boolean type conversion, for conditional checks
+    /** 布尔类型转换，用于条件判断
      */
     explicit operator bool() const
     {
         return m_pInterface != nullptr;
     }
 
-    /** Equality comparison operator
-     * @tparam U Interface type to compare
+    /** 相等比较运算符
+     * @tparam U 比较的接口类型
      */
     template<typename U>
     bool operator==(const ComPtr<U>& other) const
@@ -250,15 +250,15 @@ public:
         return m_pInterface == other.Get();
     }
 
-    /** Compares with a null pointer
+    /** 与空指针比较
      */
     bool operator==(std::nullptr_t) const
     {
         return m_pInterface == nullptr;
     }
 
-    /** Inequality comparison operator
-     * @tparam U Interface type to compare
+    /** 不等比较运算符
+     * @tparam U 比较的接口类型
      */
     template<typename U>
     bool operator!=(const ComPtr<U>& other) const
@@ -266,17 +266,17 @@ public:
         return !(*this == other);
     }
 
-    /** Compares with a null pointer
+    /** 与空指针比较
      */
     bool operator!=(std::nullptr_t) const
     {
         return !(*this == nullptr);
     }
 
-    /** Queries the interface to obtain another COM interface
-     * @tparam U Target interface type
-     * @param p Output parameter, receives the target interface pointer
-     * @return HRESULT indicating the operation result
+    /** 查询接口，获取另一个COM接口
+     * @tparam U 目标接口类型
+     * @param p 输出参数，接收目标接口指针
+     * @return HRESULT表示操作结果
      */
     template<typename U>
     HRESULT As(ComPtr<U>* p) const
@@ -288,9 +288,9 @@ public:
         return AsIID<U>(__uuidof(U), reinterpret_cast<void**>(p->GetAddressOf()));
     }
 
-    /** Queries the interface to obtain another COM interface
-     * @tparam U Target interface type
-     * @return ComPtr instance containing the target interface
+    /** 查询接口，获取另一个COM接口
+     * @tparam U 目标接口类型
+     * @return 包含目标接口的ComPtr实例
      */
     template<typename U>
     ComPtr<U> As() const
@@ -300,10 +300,10 @@ public:
         return result;
     }
 
-    /** Queries the interface by IID
-     * @param riid IID of the target interface
-     * @param ppvObject Output parameter, receives the target interface pointer
-     * @return HRESULT indicating the operation result
+    /** 根据IID查询接口
+     * @param riid 目标接口的IID
+     * @param ppvObject 输出参数，接收目标接口指针
+     * @return HRESULT表示操作结果
      */
     template<typename U>
     HRESULT AsIID(REFIID riid, void** ppvObject) const
@@ -318,16 +318,16 @@ public:
 
 private:
     template<typename U> friend class ComPtr;
-    T* m_pInterface; // managed COM interface pointer
+    T* m_pInterface; // 管理的COM接口指针
 };
 
-// Helper functions
+// 辅助函数
 
-/** Creates a ComPtr instance from a raw pointer
- * @tparam T Target interface type
- * @tparam U Source interface type
- * @param p Raw COM interface pointer
- * @return A ComPtr instance
+/** 从原始指针创建ComPtr实例
+ * @tparam T 目标接口类型
+ * @tparam U 源接口类型
+ * @param p 原始COM接口指针
+ * @return ComPtr实例
  */
 template<typename T, typename U>
 ComPtr<T> MakeComPtr(U* p)
@@ -335,7 +335,7 @@ ComPtr<T> MakeComPtr(U* p)
     return ComPtr<T>(p);
 }
 
-/** Creates a ComPtr instance
+/** 创建ComPtr实例
 */
 template<typename T>
 ComPtr<T> MakeComPtr()
@@ -347,7 +347,7 @@ ComPtr<T> MakeComPtr()
 }
 
 /**
- * @brief Helper function for comparing a raw pointer with a ComPtr
+ * @brief 原始指针与ComPtr比较的辅助函数
  */
 template<typename T, typename U>
 bool operator==(U* lhs, const ComPtr<T>& rhs)
@@ -355,7 +355,7 @@ bool operator==(U* lhs, const ComPtr<T>& rhs)
     return lhs == rhs.Get();
 }
 
-/** Helper function for comparing a raw pointer with a ComPtr
+/** 原始指针与ComPtr比较的辅助函数
  */
 template<typename T, typename U>
 bool operator!=(U* lhs, const ComPtr<T>& rhs)

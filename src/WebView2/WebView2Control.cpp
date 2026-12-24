@@ -5,6 +5,7 @@
 #include "dui/WebView2/WebView2ControlImpl.h"
 #include "dui/WebView2/WebView2Manager.h"
 #include "dui/Core/GlobalManager.h"
+#include "dui/Core/Window.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Render/IRender.h"
 
@@ -23,27 +24,28 @@ WebView2Control::~WebView2Control()
 
 std::string WebView2Control::GetType() const { return DUI_CTR_WEBVIEW2; }
 
-void WebView2Control::SetAttribute(const std::string& strName, const std::string& strValue)
+void WebView2Control::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "url") {
-        //URL to load during initialization
+        //初始化加载的URL
         SetInitURL(strValue);
     }
     else if (strName == "url_is_local_file") {
-        //Whether the URL loaded during initialization is a local file
-        SetInitUrlIsLocalFile(strValue == "true");
+        //初始化加载的URL是否为本地文件
+        SetInitUrlIsLocalFile(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "devtools_enabled") {
-        //Whether developer tools are allowed to be opened
-        SetAreDevToolsEnabled(strValue == "true");
+        //是否允许打开开发者工具
+        SetAreDevToolsEnabled(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "F12") {
-        //Whether pressing F12 to open developer tools is allowed
-        SetEnableF12(strValue == "true");
+        //是否允许按F12打开开发者工具
+        SetEnableF12(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "F11") {
-        //Whether the F11 shortcut key is allowed (enter fullscreen page / exit fullscreen page)
-        SetEnableF11(strValue == "true");
+        //是否允许F11快捷键(页面全屏/页面退出全屏)
+        SetEnableF11(StringUtil::IsValueTrue(strValue));
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
@@ -91,18 +93,48 @@ std::string WebView2Control::GetInitURL() const
 {
     std::string initUrl = m_initUrl.c_str();
     if (IsInitUrlIsLocalFile() && !initUrl.empty()) {
-        //This URL is a local path
+        //该URL是本地路径
         std::string url = StringUtil::MakeLowerString(initUrl);
         if ((url.find("http://") != 0) && (url.find("https://") != 0) && (url.find("file:///") != 0)) {
-            //When there is an explicit protocol prefix, no conversion is done; otherwise, load it as a resource file relative to the directory of the local exe
-            FilePath webViewHtml = GlobalManager::GetDefaultResourcePath(true);
-            webViewHtml.NormalizeDirectoryPath();
-            webViewHtml += initUrl;
-            webViewHtml.NormalizeFilePath();
+            //有明确的协议前缀时，不做任何转换，否则按照本地exe所在路径的资源文件加载
+            FilePath cefHtml(initUrl);
+            if (cefHtml.IsAbsolutePath() && cefHtml.IsExistsFile()) {
+                //绝对路径, 并且文件存在
+                cefHtml.NormalizeFilePath();
+            }
+            else {
+                //相对路径: 直接拼接
+                cefHtml = GlobalManager::GetResourceRootPath(true);
+                cefHtml.NormalizeDirectoryPath();
+                cefHtml += initUrl;
+                if (!cefHtml.IsExistsFile()) {
+                    //直接拼接的文件不存在，则尝试按规则在资源目录查找
+                    FilePath windowResPath;
+                    if (GetWindow() != nullptr) {
+                        windowResPath = GetWindow()->GetResourcePath();
+                    }
+                    bool bFound = false;
+                    std::vector<FilePath> resFileSearchPathList;
+                    GlobalManager::Instance().Theme().GetResFileSearchPath(windowResPath, resFileSearchPathList);
+                    for (const FilePath& searchPath : resFileSearchPathList) {
+                        cefHtml = searchPath;
+                        cefHtml /= FilePath(initUrl);
+                        if (cefHtml.IsExistsFile()) {
+                            bFound = true;
+                            break;
+                        }
+                    }
+                    if (!bFound) {
+                        cefHtml = FilePath(initUrl);
+                    }
+                }
+            }
             initUrl = "file:///";
-            initUrl += webViewHtml.ToString();
-            StringUtil::ReplaceAll("\\", "/", initUrl);
+            initUrl += cefHtml.ToString();
         }
+    }
+    if (!initUrl.empty()) {
+        StringUtil::ReplaceAll("\\", "/", initUrl);
     }
     return initUrl;
 }
@@ -162,7 +194,7 @@ void WebView2Control::SetWindow(Window* pWindow)
     }
 }
 
-// Implementation of the other member functions, forwarded to the Impl class
+// 其他成员函数实现，转发到Impl类
 bool WebView2Control::InitializeAsync(const std::string& userDataFolder, InitializeCompletedCallback callback)
 {
     HRESULT hr = m_pImpl->InitializeAsync(userDataFolder, callback);
@@ -177,7 +209,7 @@ bool WebView2Control::Navigate(const std::string& url)
         navUrl = "https://" + navUrl;
     }
     if (!IsInitializing() && !IsInitialized()) {
-        //Automatically initialize (using default parameters)
+        //自动初始化（使用默认参数）
         InitializeAsync();
     }
 
@@ -470,7 +502,7 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
         return false;
     }
 
-    // Create a device context
+    // 创建设备上下文
     HDC hdcScreen = ::GetDC(nullptr);
     if (hdcScreen == nullptr) {
         return false;
@@ -488,7 +520,7 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
         return false;
     }
 
-    // Create a bitmap
+    // 创建位图
     HBITMAP hBitmap = ::CreateCompatibleBitmap(hdcWindow, width, height);
     if (hBitmap == nullptr) {
         ::DeleteDC(hdcMemDC);
@@ -499,14 +531,14 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
 
     HGDIOBJ hOldObj = ::SelectObject(hdcMemDC, hBitmap);
 
-    // Copy the screen content to the bitmap
+    // 拷贝屏幕内容到位图
     ::BitBlt(hdcMemDC, 0, 0, width, height, hdcWindow, rect.left, rect.top, SRCCOPY);
     
-    // Get the bitmap information
+    // 获取位图信息
     BITMAPINFOHEADER bi;
     bi.biSize = sizeof(BITMAPINFOHEADER);
     bi.biWidth = width;
-    bi.biHeight = -height;  // positive means bottom-up, negative means top-down
+    bi.biHeight = -height;  // 正数表示从下到上，负数表示从上到下
     bi.biPlanes = 1;
     bi.biBitCount = 32;
     bi.biCompression = BI_RGB;
@@ -520,7 +552,7 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
     bitmap.resize((size_t)width * height * 4);
     int nLines = ::GetDIBits(hdcMemDC, hBitmap, 0, height, bitmap.data(), (BITMAPINFO*)&bi, DIB_RGB_COLORS);
 
-    // Clean up resources
+    // 清理资源
     ::SelectObject(hdcMemDC, hOldObj);
     ::DeleteObject(hBitmap);
     ::DeleteDC(hdcMemDC);
@@ -531,7 +563,7 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
     return nLines == height;
 }
 
-/** Captures the preview image of the web page (only the display area of the control, not the entire web page)
+/** 抓取网页的预览图（仅控件显示区域，并不是整个网页）
 */
 static bool CaptureWindowBitmap_Win32(WebView2Control* pWebView2Control, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {

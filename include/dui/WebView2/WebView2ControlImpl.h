@@ -1,12 +1,12 @@
 #ifndef UI_WEBVIEW2_WEBVIEW2_CONTROL_IMPL_H_
 #define UI_WEBVIEW2_WEBVIEW2_CONTROL_IMPL_H_
 
-#include "WebView2Control.h"
+#include "dui/WebView2/WebView2Control.h"
 
 #if defined (DUI_BUILD_FOR_WIN) && defined (DUI_BUILD_FOR_WEBVIEW2)
 
 #ifdef DUI_COMPILER_MINGW
-    //Use "WebView2Loader.dll"
+    //使用"WebView2Loader.dll"
     #define DUI_USE_WEBVIEW2_LOADER_DLL 1
 #endif
 
@@ -14,8 +14,8 @@ namespace ui {
 
 class Control;
 
-/** Implementation class of WebView2Control (PIMPL pattern)
-    Contains the concrete implementation details of the WebView2 wrapper class, using a purely asynchronous initialization approach
+/** WebView2Control类的实现类（PIMPL模式）
+    包含WebView2封装类的具体实现细节，采用纯异步初始化方式
  */
 class WebView2Control::Impl
 {
@@ -23,55 +23,101 @@ public:
     explicit Impl(Control* pControl);
     ~Impl();
 
-    // Initialization and lifecycle management
+    // 初始化和生命周期管理
     HRESULT InitializeAsync(const std::string& userDataFolder, InitializeCompletedCallback callback);
     void Cleanup();
 
-    // Navigation control
+    // 导航控制
     HRESULT Navigate(const std::string& url);
     HRESULT NavigateBack();
     HRESULT NavigateForward();
     HRESULT Refresh();
     HRESULT Stop();
 
-    // JavaScript interaction
+    // JavaScript交互
     HRESULT ExecuteScript(const std::string& script, std::function<void(const std::string& result, HRESULT hr)> callback);
     HRESULT PostWebMessageAsJson(const std::string& json);
     HRESULT PostWebMessageAsString(const std::string& message);
 
-    // Settings related
+    // 设置相关
+    /** 设置 User-Agent 字符串（为空时使用 WebView2 的默认值）
+    * @param [in] userAgent 要设置的 User-Agent
+    * @return 返回 S_OK 表示成功，否则为错误码
+    */
     HRESULT SetUserAgent(const std::string& userAgent);
+
+    /** 获取当前生效的 User-Agent
+    * @return 返回 User-Agent 字符串
+    */
     std::string GetUserAgent() const;
 
+    /** 设置页面缩放比例
+    * @param [in] zoomFactor 缩放比例（1.0 表示 100%）
+    * @return 返回 S_OK 表示成功，否则为错误码
+    */
     HRESULT SetZoomFactor(double zoomFactor);
+
+    /** 获取页面缩放比例
+    * @return 返回缩放比例（1.0 表示 100%）
+    */
     double GetZoomFactor() const;
 
-    /** Sets whether JavaScript is enabled
+    /** 设置JavaScript是否启用
+    * @param [in] enabled true 表示启用，false 表示禁用
+    * @return 返回 S_OK 表示成功，否则为错误码
     */
     HRESULT SetScriptEnabled(bool enabled);
+
+    /** 是否启用JavaScript
+    * @return 返回 true 表示启用
+    */
     bool IsScriptEnabled() const;
 
-    /** Sets whether web messages are enabled
+    /** 设置Web消息是否启用
+    * @param [in] enabled true 表示启用，false 表示禁用
+    * @return 返回 S_OK 表示成功，否则为错误码
     */
     HRESULT SetWebMessageEnabled(bool enabled);
+
+    /** 是否启用Web消息
+    * @return 返回 true 表示启用
+    */
     bool IsWebMessageEnabled() const;
 
-    /** Whether default script dialogs are enabled
+    /** 是否启用默认脚本对话框
+    * @param [in] enabled true 表示启用，false 表示禁用
+    * @return 返回 S_OK 表示成功，否则为错误码
     */
     HRESULT SetAreDefaultScriptDialogsEnabled(bool enabled);
+
+    /** 是否启用默认脚本对话框
+    * @return 返回 true 表示启用
+    */
     bool AreDefaultScriptDialogsEnabled() const;
 
-    /** Whether the default context menu is allowed
+    /** 是否允许默认的右键菜单
+    * @param [in] enabled true 表示允许，false 表示禁用
+    * @return 返回 S_OK 表示成功，否则为错误码
     */
     HRESULT SetAreDefaultContextMenusEnabled(bool enabled);
+
+    /** 是否允许默认的右键菜单
+    * @return 返回 true 表示允许
+    */
     bool AreDefaultContextMenusEnabled() const;
 
-    /** Whether zoom control is disabled
+    /** 是否禁用缩放控制
+    * @param [in] enabled true 表示启用缩放控制，false 表示禁用
+    * @return 返回 S_OK 表示成功，否则为错误码
     */
     HRESULT SetZoomControlEnabled(bool enabled);
+
+    /** 是否启用缩放控制
+    * @return 返回 true 表示启用
+    */
     bool IsZoomControlEnabled() const;
 
-    // Event registration
+    // 事件注册
     HRESULT SetWebMessageReceivedCallback(WebMessageReceivedCallback callback);
     HRESULT SetNavigationStateChangedCallback(NavigationStateChangedCallback callback);
     HRESULT SetDocumentTitleChangedCallback(DocumentTitleChangedCallback callback);
@@ -80,112 +126,175 @@ public:
     HRESULT SetHistoryChangedCallback(HistoryChangedCallback callback);
     HRESULT SetZoomFactorChangedCallback(ZoomFactorChangedCallback callback);
     void SetFavIconChangedCallback(FavIconChangedCallback callback);
+    void SetAcceleratorKeyPressedCallback(AcceleratorKeyPressedCallback callback);
 
-    // Content management
+    // 内容管理
+    /** 捕获当前网页内容为图片并保存到文件
+    * @param [in] filePath 图片保存路径
+    * @param [in] callback 捕获完成后的回调函数，参数为保存路径与执行结果
+    * @return 返回 S_OK 表示成功发起捕获请求，否则为错误码
+    */
     HRESULT CapturePreview(const std::string& filePath,
                            std::function<void(const std::string& filePath, HRESULT hr)> callback);
 
-    // Accessors
+    // 访问器
+    /** 是否正在初始化
+    * @return 返回 true 表示正在初始化
+    */
     bool IsInitializing() const;
+
+    /** 是否已经初始化完成
+    * @return 返回 true 表示已初始化完成
+    */
     bool IsInitialized() const;
+
+    /** 获取当前页面地址
+    * @return 返回当前页面的 URL
+    */
     std::string GetUrl() const;
+
+    /** 获取当前页面标题
+    * @return 返回当前页面的标题
+    */
     std::string GetTitle() const;
+
+    /** 是否正在导航（加载页面）
+    * @return 返回 true 表示正在导航
+    */
     bool IsNavigating() const;
+
+    /** 是否可以后退
+    * @return 返回 true 表示可以后退
+    */
     bool CanGoBack() const;
+
+    /** 是否可以前进
+    * @return 返回 true 表示可以前进
+    */
     bool CanGoForward() const;
 
-    // Window management
+    // 窗口管理
+    /** 调整 WebView2 控件的显示区域
+    * @param [in] rect 新的显示区域（控件坐标）
+    */
     void Resize(RECT rect);
 
-    //Sets the error code of the last operation
+    //设置最后一次操作的错误码
     void SetLastErrorCode(HRESULT hr);
 
-    //Gets the error code of the last operation
+    //获取最后一次操作的错误码
     HRESULT GetLastErrorCode() const;
 
-    /** Sets the associated window
+    /** 设置关联窗口
     */
     void SetWindow(Window* pWindow);
 
-    /** Sets the visible property
+    /** 设置显示属性
     */
     void SetVisible(bool bVisible);
 
-    /** Sets whether developer tools are enabled
+    /** 设置是否启用开发者工具
     */
     void SetAreDevToolsEnabled(bool bAreDevToolsEnabled);
 
-    /** Gets whether developer tools are enabled
+    /** 获取是否启用开发者工具
     */
     bool AreDevToolsEnabled() const;
 
-    /** Opens the developer tools
+    /** 打开开发者工具
     */
     bool OpenDevToolsWindow();
 
-    /** Downloads the favicon
+    /** 下载网站图标
     */
     bool DownloadFavIconImage();
 
-    /** Sets whether the F12 shortcut key is allowed (developer tools)
+    /** 设置是否允许F12快捷键(开发者工具)
     */
     void SetEnableF12(bool bEnableF12);
 
-    /** Whether the F12 shortcut key is allowed (developer tools)
+    /** 是否允许F12快捷键(开发者工具)
     */
     bool IsEnableF12() const;
 
-    /** Sets whether the F11 shortcut key is allowed (enter fullscreen page / exit fullscreen page)
+    /** 设置是否允许F11快捷键(页面全屏/页面退出全屏)
     */
     void SetEnableF11(bool bEnableF11);
 
-    /** Whether the F11 shortcut key is allowed (enter fullscreen page / exit fullscreen page)
+    /** 是否允许F11快捷键(页面全屏/页面退出全屏)
     */
     bool IsEnableF11() const;
 
 public:
-    /** Gets the ICoreWebView2Environment interface
+    /** 获取ICoreWebView2Environment接口
     */
     ui::ComPtr<ICoreWebView2Environment> GetWebView2Environment() const { return m_spWebView2Environment; }
 
-    /** Gets the ICoreWebView2Controller interface
+    /** 获取ICoreWebView2Controller接口
     */
     ui::ComPtr<ICoreWebView2Controller> GetWebView2Controller() const { return m_spWebView2Controller; }
 
-    /** Gets the ICoreWebView2 interface
+    /** 获取ICoreWebView2接口
     */
     ui::ComPtr<ICoreWebView2> GetWebView2() const { return m_spWebView2; }
 
 private:
 
-    // Initialization flow
+    //初始化流程
+    /** 创建 WebView2 运行环境（封装 ICoreWebView2Environment 的创建接口）
+    * @param [in] browserExecutableFolder WebView2 运行时所在目录，nullptr 表示使用已安装的版本
+    * @param [in] userDataFolder 用户数据目录
+    * @param [in] environmentOptions 运行环境的选项
+    * @param [in] environmentCreatedHandler 环境创建完成后的回调处理器
+    * @return 返回 S_OK 表示成功发起创建请求，否则为错误码
+    */
     HRESULT CallCreateCoreWebView2EnvironmentWithOptions(PCWSTR browserExecutableFolder,
                                                          PCWSTR userDataFolder,
                                                          ICoreWebView2EnvironmentOptions* environmentOptions,
                                                          ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler* environmentCreatedHandler);
 
+    /** 创建 WebView2 运行环境的选项对象（按当前控件的配置填充）
+    * @return 返回运行环境的选项对象
+    */
     ui::ComPtr<ICoreWebView2EnvironmentOptions> CreateCoreWebView2EnvironmentOptionsObj();
 
+    /** 异步创建 WebView2 运行环境
+    * @return 返回 S_OK 表示成功发起创建请求，否则为错误码
+    */
     HRESULT CreateEnvironmentAsync();
+
+    /** 异步创建 WebView2 控制器
+    * @return 返回 S_OK 表示成功发起创建请求，否则为错误码
+    */
     HRESULT CreateControllerAsync();
+
+    /** 初始化 WebView2 的各项设置（JS、右键菜单、缩放、开发者工具等）
+    */
     void InitializeSettings();
-    void InitializeFocusChanged();//Focus change event
-    void InitializeAcceleratorKeyPressed();//Support for the F11/F12/ESC shortcut keys
+
+    /** 初始化焦点变化事件
+    */
+    void InitializeFocusChanged();//焦点变化事件
+    void InitializeAcceleratorKeyPressed();//F11/F12/ESC快捷键的支持
+
+    /** 初始化完成后的统一处理
+    * @param [in] result 初始化的执行结果
+    */
     void OnInitializationCompleted(HRESULT result);
 
-    // Add the new window callback function
+    //添加新窗口回调函数
     void AddNewWindowRequestedCallback();
 
-    // Add the navigation state change event
+    //添加导航状态变化事件
     void AddNavigationStateChangedCallback();
 
 private:
-    // COM objects
+    // COM对象
     ui::ComPtr<ICoreWebView2Environment> m_spWebView2Environment;
     ui::ComPtr<ICoreWebView2Controller> m_spWebView2Controller;
     ui::ComPtr<ICoreWebView2> m_spWebView2;
 
-    // Event tokens
+    // 事件令牌
     EventRegistrationToken m_webMessageReceivedToken = {0};
     EventRegistrationToken m_documentTitleChangedToken = {0};
     EventRegistrationToken m_navigationStartingToken = { 0 };
@@ -197,10 +306,10 @@ private:
     EventRegistrationToken m_faviconChangedToken = { 0 };
     EventRegistrationToken m_gotFocusToken = { 0 };
 
-    // Event token, used internally
+    // 事件令牌，内部使用
     EventRegistrationToken m_myAcceleratorKeyPressedToken = { 0 };
 
-    // Callback functions
+    // 回调函数
     InitializeCompletedCallback m_initializeCompletedCallback = nullptr;
     WebMessageReceivedCallback m_webMessageReceivedCallback = nullptr;
     NavigationStateChangedCallback m_navigationStateChangedCallback = nullptr;
@@ -210,14 +319,15 @@ private:
     HistoryChangedCallback m_historyChangedCallback = nullptr;
     ZoomFactorChangedCallback m_zoomFactorChangedCallback = nullptr;
     FavIconChangedCallback m_favIconChangedCallback = nullptr;
+    AcceleratorKeyPressedCallback m_acceleratorKeyPressedCallback = nullptr;
 
-    // The initial URL
+    //初始化URL
     std::string m_navigateUrl;
 
-    // The URL of the website icon (favicon)
-    std::wstring m_favIconImageUrl;
+    //网站图标的URL
+    std::stringW m_favIconImageUrl;
 
-    // State variables
+    // 状态变量
     Control* m_pControl;
     std::string m_userDataFolder;
     std::string m_userAgent;
@@ -227,39 +337,44 @@ private:
     bool m_bInitialized;
     bool m_bNavigating;
 
-    // Whether developer tools are enabled
+    /** 异步初始化回调的存活标志
+        控件析构时置为false，避免尚未执行的异步回调访问已释放的对象
+    */
+    std::shared_ptr<bool> m_bAlive;
+
+    //是否启用开发者工具
     bool m_bAreDevToolsEnabled;
     bool m_bAreDevToolsEnabledSet;
 
-    // Whether the context menu is enabled
+    //是否启用右键菜单
     bool m_bAreDefaultContextMenusEnabled;
     bool m_bAreDefaultContextMenusEnabledSet;
 
-    // Whether JS dialogs are allowed
+    //是否允许JS对话框
     bool m_bAreDefaultScriptDialogsEnabled;
     bool m_bAreDefaultScriptDialogsEnabledSet;
 
-    // Whether web messages are allowed
+    //是否允许网页消息
     bool m_bWebMessageEnabled;
     bool m_bWebMessageEnabledSet;
 
-    // Whether JS is allowed
+    //是否允许JS
     bool m_bScriptEnabled;
     bool m_bScriptEnabledSet;
 
-    // Whether page zoom is allowed
+    //是否允许页面缩放
     bool m_bZoomControlEnabled;
     bool m_bZoomControlEnabledSet;
 
-    // Whether the F12 shortcut key is allowed (developer tools)
+    //是否允许F12快捷键(开发者工具)
     bool m_bEnableF12;
 
-    // Whether the F11 shortcut key is allowed (page fullscreen / exit page fullscreen)
+    //是否允许F11快捷键(页面全屏/页面退出全屏)
     bool m_bEnableF11;
 
 #ifdef DUI_USE_WEBVIEW2_LOADER_DLL
 private:
-    /** The handle of WebView2Loader.dll
+    /** WebView2Loader.dll 的句柄
     */
     HMODULE m_hWebView2Loader = nullptr;
 #endif

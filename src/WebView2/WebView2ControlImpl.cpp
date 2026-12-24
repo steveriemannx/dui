@@ -28,10 +28,11 @@ namespace ui {
 
 WebView2Control::Impl::Impl(Control* pControl)
     : m_pControl(pControl)
+    , m_lastError(S_OK)
     , m_bInitializing(false)
     , m_bInitialized(false)
     , m_bNavigating(false)
-    , m_lastError(S_OK)
+    , m_bAlive(std::make_shared<bool>(true))
     , m_bAreDevToolsEnabled(true)
     , m_bAreDevToolsEnabledSet(false)
     , m_bAreDefaultContextMenusEnabled(true)
@@ -40,6 +41,8 @@ WebView2Control::Impl::Impl(Control* pControl)
     , m_bAreDefaultScriptDialogsEnabledSet(false)
     , m_bWebMessageEnabled(true)
     , m_bWebMessageEnabledSet(false)
+    , m_bScriptEnabled(true)
+    , m_bScriptEnabledSet(false)
     , m_bZoomControlEnabled(true)
     , m_bZoomControlEnabledSet(false)
     , m_bEnableF12(true)
@@ -52,6 +55,10 @@ WebView2Control::Impl::Impl(Control* pControl)
 
 WebView2Control::Impl::~Impl()
 {
+    if (m_bAlive != nullptr) {
+        //先标记对象已销毁，防止尚未执行的异步初始化回调访问已释放的内存
+        *m_bAlive = false;
+    }
     Cleanup();
 }
 
@@ -64,16 +71,26 @@ HRESULT WebView2Control::Impl::InitializeAsync(const std::string& userDataFolder
         return S_OK;
     }
 
+    ASSERT(m_pControl != nullptr);
     if (m_pControl == nullptr) {
         return E_FAIL;
     }
+    ASSERT(m_pControl->GetWindow() != nullptr);
     if (m_pControl->GetWindow() == nullptr) {
         return E_FAIL;
     }
+    ASSERT(m_pControl->GetWindow()->NativeWnd()->GetHWND() != nullptr);
     if (m_pControl->GetWindow()->NativeWnd()->GetHWND() == nullptr) {
         return E_FAIL;
     }
 
+    //WebView2控件使用原生子窗口显示页面：页面(子窗口)获得键盘焦点后，SDL平台会误认为窗口仍有焦点，
+    //导致点击地址栏等普通控件时，键盘焦点无法从页面切换回该控件(现象是页面与控件双焦点、
+    //地址栏无法输入中文)；开启该开关后，设置普通控件焦点时会把窗口焦点一并设置回来
+    //(设置WebView2控件自身的焦点时，不会与原生子窗口争抢输入焦点)
+    m_pControl->GetWindow()->SetCheckSetWindowFocus(true);
+
+    ASSERT(!m_bInitializing);
     if (m_bInitializing) {
         return E_FAIL;
     }
@@ -81,7 +98,7 @@ HRESULT WebView2Control::Impl::InitializeAsync(const std::string& userDataFolder
     m_userDataFolder = userDataFolder;
     m_initializeCompletedCallback = callback;
 
-    // Start the asynchronous initialization flow
+    // 开始异步初始化流程
     m_bInitializing = true;
     return CreateEnvironmentAsync();
 }
@@ -102,10 +119,11 @@ HRESULT WebView2Control::Impl::CallCreateCoreWebView2EnvironmentWithOptions(PCWS
         runPath.NormalizeDirectoryPath();
         runPath += "WebView2Loader.dll";
         if (runPath.IsExistsFile()) {
-            // NativePath() is UTF-8 and LoadLibraryW wants UTF-16; converted at the boundary.
-            m_hWebView2Loader = ::LoadLibraryW(StringConvert::UTF8ToWString(runPath.NativePath()).c_str());
+            //使用宽字符接口加载DLL，避免路径中包含非Ansi字符时加载失败
+            m_hWebView2Loader = ::LoadLibraryW(runPath.ToStringW().c_str());
         }        
     }
+    ASSERT(m_hWebView2Loader != nullptr);
     if (m_hWebView2Loader == nullptr) {
         return E_FAIL;
     }
@@ -155,16 +173,22 @@ HRESULT WebView2Control::Impl::CreateEnvironmentAsync()
         }
     }
 
-    // Create the WebView2 environment
+    // 创建WebView2环境
     std::wstring browserExecutableFolderW = StringConvert::TToWString(browserExecutableFolder);
     std::wstring userDataFolderW = StringConvert::TToWString(userDataFolder);
+    //捕获存活标志，防止控件提前析构后回调访问已释放的this
+    std::shared_ptr<bool> bAlive = m_bAlive;
     return CallCreateCoreWebView2EnvironmentWithOptions(
         !browserExecutableFolderW.empty() ? browserExecutableFolderW.c_str() : nullptr,
         !userDataFolderW.empty() ? userDataFolderW.c_str() : nullptr,
         spEnvironmentOptions.Get(),
         ui::ComCallback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler,
                         IID_ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
-            [this](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
+            [this, bAlive](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    //控件已销毁，忽略该回调
+                    return S_OK;
+                }
                 ASSERT(m_spWebView2Environment == nullptr);
                 if (SUCCEEDED(result) && (env != nullptr)) {
                     m_spWebView2Environment = env;
@@ -208,18 +232,24 @@ HRESULT WebView2Control::Impl::CreateControllerAsync()
         return hr;
     }
 
-    // Create the WebView2 controller
+    // 创建WebView2控制器
+    //捕获存活标志，防止控件提前析构后回调访问已释放的this
+    std::shared_ptr<bool> bAlive = m_bAlive;
     return m_spWebView2Environment->CreateCoreWebView2Controller(
         hWnd,
         ui::ComCallback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
                         IID_ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
-            [this](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
+            [this, bAlive](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    //控件已销毁，忽略该回调
+                    return S_OK;
+                }
                 ASSERT(m_spWebView2Controller == nullptr);
                 ASSERT(m_spWebView2 == nullptr);
                 bool bInitWebView = false;
                 if (SUCCEEDED(result) && (controller != nullptr)) {
                     m_spWebView2Controller = controller;
-                    // Get the WebView instance - use a synchronous call
+                    // 获取WebView实例 - 使用同步调用
                     ui::ComPtr<ICoreWebView2> webview;
                     HRESULT hr = controller->get_CoreWebView2(&webview);
                     if (SUCCEEDED(hr) && (webview != nullptr)) {
@@ -257,7 +287,7 @@ void WebView2Control::Impl::OnInitializationCompleted(HRESULT result)
         return;
     }
 
-    // Register the event callback functions
+    //注册事件回调函数
     AddNewWindowRequestedCallback();
     AddNavigationStateChangedCallback();
 
@@ -281,16 +311,16 @@ void WebView2Control::Impl::OnInitializationCompleted(HRESULT result)
         SetZoomFactorChangedCallback(m_zoomFactorChangedCallback);
     }
 
-    // Initialize the various options
+    //初始化各个选项
     InitializeSettings();
 
-    // Initialize the focus change response event
+    //初始化焦点变化响应事件
     InitializeFocusChanged();    
 
-    // Initialize the shortcut key events: support for F11/F12
+    //初始化快捷键事件：F11/F12的支持
     InitializeAcceleratorKeyPressed();
 
-    // Initialize the position of the control
+    //初始化控件的位置
     if ((m_pControl != nullptr) && (m_spWebView2Controller != nullptr)) {
         UiRect rc = m_pControl->GetRect();
         UiPadding rcPadding = m_pControl->GetPadding();
@@ -310,7 +340,7 @@ void WebView2Control::Impl::OnInitializationCompleted(HRESULT result)
         SetFavIconChangedCallback(m_favIconChangedCallback);
     }
 
-    // The initial URL; navigate to this URL
+    //初始化的URL，导航到该网址
     if (!m_navigateUrl.empty()) {
         std::wstring url = StringConvert::TToWString(m_navigateUrl);
         m_navigateUrl.clear();
@@ -323,7 +353,7 @@ void WebView2Control::Impl::OnInitializationCompleted(HRESULT result)
     m_bInitializing = false;
     m_bNavigating = false;
 
-    // Call the initialization completed callback
+    // 调用初始化完成回调
     auto callback = std::move(m_initializeCompletedCallback);
     if (callback) {
         callback(result);
@@ -332,6 +362,7 @@ void WebView2Control::Impl::OnInitializationCompleted(HRESULT result)
 
 void WebView2Control::Impl::InitializeSettings()
 {
+    ASSERT(m_spWebView2 != nullptr);
     if (m_spWebView2 == nullptr) {
         return;
     }
@@ -343,7 +374,7 @@ void WebView2Control::Impl::InitializeSettings()
         return;
     }
 
-    // Initialize the settings - a synchronous operation, but wrapped in the asynchronous flow
+    // 初始化设置 - 同步操作，但包装在异步流程中
     if (m_bScriptEnabledSet) {
         hr = settings->put_IsScriptEnabled(m_bScriptEnabled ? TRUE : FALSE);
     }
@@ -416,7 +447,7 @@ void WebView2Control::Impl::InitializeFocusChanged()
             [this](ICoreWebView2Controller* sender, IUnknown* /*args*/) -> HRESULT {
                 ASSERT_UNUSED_VARIABLE(sender == m_spWebView2Controller.Get());
                 ASSERT(GlobalManager::Instance().IsInUIThread());
-                // When the page gains focus, synchronously set the focus of the associated control
+                //页面获取焦点时，同步设置关联控件的焦点
                 if (m_pControl != nullptr) {
                     m_pControl->SetFocus();
                 }
@@ -443,14 +474,15 @@ void WebView2Control::Impl::InitializeAcceleratorKeyPressed()
                 if (pWindow == nullptr) {
                     return S_OK;
                 }
-                // Page shortcut key event: get the virtual key code of the pressed shortcut key
+                // 页面快捷键事件：获取按下的快捷键的虚拟键码
                 COREWEBVIEW2_KEY_EVENT_KIND keyKind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP;
                 args->get_KeyEventKind(&keyKind);
                 UINT32 virtualKey = 0;
                 args->get_VirtualKey(&virtualKey);
 
+                bool bHandled = false;
                 if (keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && virtualKey == VK_ESCAPE) {
-                    //ESC key: exit fullscreen
+                    //ESC键：退出全屏                    
                     if (pWindow->IsWindowFullscreen()) {
                         if (pWindow->GetFullscreenControl() != nullptr) {
                             pWindow->ExitControlFullscreen();
@@ -458,29 +490,41 @@ void WebView2Control::Impl::InitializeAcceleratorKeyPressed()
                         else {
                             pWindow->ExitFullscreen();
                         }
-                        // Prevent WebView2 from passing the event to the web page, so that the web page does not handle it itself
+                        // 阻止WebView2将事件传递给网页，避免网页自己处理
                         args->put_Handled(TRUE);
+                        bHandled = true;
                     }
                 }
                 else if (keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && virtualKey == VK_F11) {
                     if (IsEnableF11()) {
-                        // Prevent WebView2 from passing the event to the web page, so that the web page does not handle it itself
+                        // 阻止WebView2将事件传递给网页，避免网页自己处理
                         args->put_Handled(TRUE);
+                        bHandled = true;
 
-                        // Execute the fullscreen toggle logic
+                        // 执行全屏切换逻辑
                         if (pWindow->IsWindowFullscreen() && (pWindow->GetFullscreenControl() == m_pControl)) {
-                            // Exit page fullscreen
+                            //退出页面全屏
                             pWindow->ExitControlFullscreen();
                         }
                         else if (pWindow->GetFullscreenControl() != m_pControl) {
-                            // Enter the page fullscreen state
+                            //进入页面全屏状态
                             pWindow->SetFullscreenControl(m_pControl);
                         }
                     }
                 }
                 else if (keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && virtualKey == VK_F12) {
                     if (!IsEnableF12()) {
-                        // Set F12 as not supported; intercept the F12 shortcut key
+                        //设置不支持F12，拦截F12快捷键
+                        args->put_Handled(TRUE);
+                        bHandled = true;
+                    }
+                }
+
+                // 转发给宿主注册的快捷键回调（网页有焦点时，宿主窗口收不到按键消息）
+                if ((keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN) && !bHandled &&
+                    (m_acceleratorKeyPressedCallback != nullptr)) {
+                    if (m_acceleratorKeyPressedCallback(virtualKey)) {
+                        // 阻止WebView2将事件传递给网页，避免网页自己处理
                         args->put_Handled(TRUE);
                     }
                 }
@@ -536,6 +580,7 @@ HRESULT WebView2Control::Impl::Stop()
 HRESULT WebView2Control::Impl::ExecuteScript(const std::string& script,
                                              std::function<void(const std::string& result, HRESULT hr)> callback)
 {
+    ASSERT(!script.empty());
     if (script.empty()) {
         return E_INVALIDARG;
     }
@@ -543,7 +588,7 @@ HRESULT WebView2Control::Impl::ExecuteScript(const std::string& script,
         return E_FAIL;
     }
 
-    std::wstring scriptW = StringConvert::TToWString(script);
+    std::stringW scriptW = StringConvert::TToWString(script);
     return m_spWebView2->ExecuteScript(
         scriptW.c_str(),
         ui::ComCallback<ICoreWebView2ExecuteScriptCompletedHandler,
@@ -560,25 +605,27 @@ HRESULT WebView2Control::Impl::ExecuteScript(const std::string& script,
 
 HRESULT WebView2Control::Impl::PostWebMessageAsJson(const std::string& json)
 {
+    ASSERT(!json.empty());
     if (json.empty()) {
         return E_INVALIDARG;
     }
     if (m_spWebView2 == nullptr) {
         return E_FAIL;
     }
-    std::wstring jsonW = StringConvert::TToWString(json);
+    std::stringW jsonW = StringConvert::TToWString(json);
     return m_spWebView2->PostWebMessageAsJson(jsonW.c_str());
 }
 
 HRESULT WebView2Control::Impl::PostWebMessageAsString(const std::string& message)
 {
+    ASSERT(!message.empty());
     if (message.empty()) {
         return E_INVALIDARG;
     }
     if (m_spWebView2 == nullptr) {
         return E_FAIL;
     }
-    std::wstring messageW = StringConvert::TToWString(message);
+    std::stringW messageW = StringConvert::TToWString(message);
     return m_spWebView2->PostWebMessageAsString(messageW.c_str());
 }
 
@@ -605,7 +652,8 @@ HRESULT WebView2Control::Impl::SetUserAgent(const std::string& userAgent)
 std::string WebView2Control::Impl::GetUserAgent() const
 {
     std::string userAgent = m_userAgent;
-    if ((m_spWebView2 != nullptr) && !userAgent.empty()) {
+    //注意：即使本地未设置UserAgent，也需要读取运行时的实际值（WebView2有默认的UserAgent）
+    if (m_spWebView2 != nullptr) {
         ui::ComPtr<ICoreWebView2Settings> settings;
         HRESULT hr = m_spWebView2->get_Settings(&settings);
         if (FAILED(hr) || (settings == nullptr)) {
@@ -868,7 +916,7 @@ void WebView2Control::Impl::AddNavigationStateChangedCallback()
         m_spWebView2->remove_NavigationCompleted(m_navigationCompletedToken);
         m_navigationCompletedToken.value = 0;
     }
-    // Register the navigation starting event
+    //注册导航开始事件
     HRESULT hr = m_spWebView2->add_NavigationStarting(
         ui::ComCallback<ICoreWebView2NavigationStartingEventHandler,
                         IID_ICoreWebView2NavigationStartingEventHandler>(
@@ -884,7 +932,7 @@ void WebView2Control::Impl::AddNavigationStateChangedCallback()
             }).Get(), &m_navigationStartingToken);
     ASSERT_UNUSED_VARIABLE(SUCCEEDED(hr));
     
-    // Register the navigation completed event
+    //注册导航完成事件
     hr = m_spWebView2->add_NavigationCompleted(
         ui::ComCallback<ICoreWebView2NavigationCompletedEventHandler,
                         IID_ICoreWebView2NavigationCompletedEventHandler>(
@@ -1010,19 +1058,21 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
                     args->QueryInterface(IID_ICoreWebView2NewWindowRequestedEventArgs2, (void**)&args2);
                     args->QueryInterface(IID_ICoreWebView2NewWindowRequestedEventArgs3, (void**)&args3);
 
-                    std::string sourceFrameName;
+                    //注意：ICoreWebView2NewWindowRequestedEventArgs2::get_Name返回的是"新窗口的名字"，
+                    //而ICoreWebView2FrameInfo::get_Name返回的是"发起弹窗的框架名字"，两者的含义不能互换
+                    std::string targetFrameName;
                     if (args2 != nullptr) {                        
                         LPWSTR name = nullptr;
                         args2->get_Name(&name);
                         if (name != nullptr) {
-                            sourceFrameName = StringConvert::WStringToT(std::wstring(name));
+                            targetFrameName = StringConvert::WStringToT(std::wstring(name));
                             ::CoTaskMemFree(name);
                             name = nullptr;
                         }
                     }
 
                     std::string sourceUrl;
-                    std::string targetFrameName;
+                    std::string sourceFrameName;
                     if (args3 != nullptr) {
                         ui::ComPtr<ICoreWebView2FrameInfo> frameInfo;
                         args3->get_OriginalSourceFrameInfo(&frameInfo);
@@ -1030,7 +1080,7 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
                             LPWSTR name = nullptr;
                             frameInfo->get_Name(&name);
                             if (name != nullptr) {
-                                targetFrameName = StringConvert::WStringToT(std::wstring(name));
+                                sourceFrameName = StringConvert::WStringToT(std::wstring(name));
                                 ::CoTaskMemFree(name);
                                 name = nullptr;
                             }
@@ -1044,7 +1094,7 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
                         }
                     }
 
-                    // The old API has no TargetFrameName; use an empty string instead
+                    // 旧版API没有TargetFrameName，使用空字符串替代
                     bool bAllow = false;
                     if (m_newWindowRequestedCallback) {
                         bAllow = m_newWindowRequestedCallback(sourceUrl, sourceFrameName,
@@ -1052,24 +1102,24 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
                     }
                     else {
                         if (bUserInitiated) {
-                            // Manual click; allow the popup window
+                            //手动点击，允许弹窗
                             bAllow = true;
                         }
                     }
 
                     if (bAllow) {
-                        // Overwrite the current page (opening a new window or creating a new tab is not supported for now)
+                        //覆盖当前页面(暂时不支持弹出新窗口或者创建新标签)
                         //args->put_NewWindow(m_spWebView2.Get());
                         //args->put_Handled(FALSE);
-                        // The page opened by the above method has no forward/backward history, which does not meet expectations
+                        //上述方法打开的页面，没有前进后退历史，不符合预期
 
-                        // Navigate directly; this preserves the forward/backward history, but cannot support normal interaction with web page scripts (such as window.opener)
-                        std::wstring urlW = StringConvert::TToWString(targetUrl);
+                        //直接导航，这样能够保留前进后退历史，但不能支持网页脚本能正常交互（如window.opener）
+                        std::stringW urlW = StringConvert::TToWString(targetUrl);
                         m_spWebView2->Navigate(urlW.c_str());
                         args->put_Handled(TRUE);
                     }
                     else {
-                        // Intercept the popup window
+                        //拦截弹窗
                         args->put_Handled(TRUE);
                     }                   
                     return S_OK;
@@ -1091,7 +1141,7 @@ HRESULT WebView2Control::Impl::SetHistoryChangedCallback(HistoryChangedCallback 
         m_historyChangedToken.value = 0;
     }
     m_historyChangedCallback = callback;    
-    // If already initialized and there is a callback, register the event
+    // 如果已经初始化且有回调，则注册事件
     if (callback && m_spWebView2) {
         HRESULT hr = m_spWebView2->add_HistoryChanged(
             ui::ComCallback<ICoreWebView2HistoryChangedEventHandler,
@@ -1113,12 +1163,13 @@ HRESULT WebView2Control::Impl::SetHistoryChangedCallback(HistoryChangedCallback 
 
 HRESULT WebView2Control::Impl::SetZoomFactorChangedCallback(ZoomFactorChangedCallback callback)
 {
-    if ((m_zoomFactorChangedToken.value != 0) && (m_spWebView2 != nullptr)) {
-        m_spWebView2->remove_HistoryChanged(m_zoomFactorChangedToken);
+    if ((m_zoomFactorChangedToken.value != 0) && (m_spWebView2Controller != nullptr)) {
+        //缩放比变化事件注册在Controller上，原来误用WebView2的remove_HistoryChanged，导致旧回调无法注销
+        m_spWebView2Controller->remove_ZoomFactorChanged(m_zoomFactorChangedToken);
         m_zoomFactorChangedToken.value = 0;
     }
     m_zoomFactorChangedCallback = callback;
-    // If already initialized and there is a callback, register the event
+    // 如果已经初始化且有回调，则注册事件
     if (callback && m_spWebView2Controller) {
         HRESULT hr = m_spWebView2Controller->add_ZoomFactorChanged(
             ui::ComCallback<ICoreWebView2ZoomFactorChangedEventHandler,
@@ -1146,11 +1197,14 @@ HRESULT WebView2Control::Impl::CapturePreview(const std::string& filePath,
     if (m_spWebView2 == nullptr) {
         return E_FAIL;
     }
+    ASSERT(!filePath.empty());
     if (filePath.empty()) {
         return E_FAIL;
     }
-    std::wstring filePathW = StringConvert::MBCSToUnicode(filePath);
-    // Create the file stream
+    //filePath是std::string，非Unicode编译时为UTF-8编码，Unicode编译时为UTF16编码，
+    //需按内部字符串编码转换为UTF16，不能用MBCSToUnicode（它按本地Ansi编码解释输入）
+    std::stringW filePathW = StringConvert::TToWString(filePath);
+    // 创建文件流
     ui::ComPtr<IStream> stream;
     HRESULT hr = ::SHCreateStreamOnFileEx(filePathW.c_str(),
                                           STGM_CREATE | STGM_WRITE | STGM_SHARE_EXCLUSIVE,
@@ -1162,7 +1216,7 @@ HRESULT WebView2Control::Impl::CapturePreview(const std::string& filePath,
     if (FAILED(hr)) {
         return hr;
     }
-    // Determine the image format based on the extension of the saved file name
+    //根据保存的文件名后缀确定图片格式
     COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT imageFormat;
     std::string ext = FilePath(filePathW).GetFileExtension();
     if (StringUtil::IsEqualNoCase(ext, ".png")) {
@@ -1260,7 +1314,7 @@ void WebView2Control::Impl::Resize(RECT rect)
 
 void WebView2Control::Impl::Cleanup()
 {
-    // Unregister the events
+    // 取消注册事件
     if (m_spWebView2 != nullptr) {
         if (m_webMessageReceivedToken.value) {
             m_spWebView2->remove_WebMessageReceived(m_webMessageReceivedToken);
@@ -1327,7 +1381,7 @@ void WebView2Control::Impl::Cleanup()
         m_spWebView2Controller->Close();
     }
 
-    // Release the COM objects
+    // 释放COM对象
     m_spWebView2 = nullptr;
     m_spWebView2Controller = nullptr;
     m_spWebView2Environment = nullptr;
@@ -1357,9 +1411,11 @@ HRESULT WebView2Control::Impl::GetLastErrorCode() const
 void WebView2Control::Impl::SetWindow(Window* pWindow)
 {
     if (m_spWebView2Controller != nullptr) {
+        ASSERT(pWindow != nullptr);
         if (pWindow == nullptr) {
             return;
         }
+        ASSERT(pWindow->NativeWnd()->GetHWND() != nullptr);
         if (pWindow->NativeWnd()->GetHWND() == nullptr) {
             return;
         }
@@ -1390,17 +1446,17 @@ void WebView2Control::Impl::SetAreDevToolsEnabled(bool bAreDevToolsEnabled)
 
 bool WebView2Control::Impl::AreDevToolsEnabled() const
 {
-    bool bDevToolsEnabled = false;
     if (m_spWebView2 != nullptr) {
         ui::ComPtr<ICoreWebView2Settings> settings;
         if (SUCCEEDED(m_spWebView2->get_Settings(&settings)) && (settings != nullptr)) {
             BOOL areDevToolsEnabled = FALSE;
-            if (SUCCEEDED(settings->get_AreDevToolsEnabled(&areDevToolsEnabled)) && areDevToolsEnabled) {
-                bDevToolsEnabled = true;
+            if (SUCCEEDED(settings->get_AreDevToolsEnabled(&areDevToolsEnabled))) {
+                return areDevToolsEnabled ? true : false;
             }
         }
     }
-    return bDevToolsEnabled;
+    //未初始化（或读取失败）时，返回本地设置的值，与SetAreDevToolsEnabled的语义保持一致
+    return m_bAreDevToolsEnabled;
 }
 
 bool WebView2Control::Impl::OpenDevToolsWindow()
@@ -1413,6 +1469,11 @@ bool WebView2Control::Impl::OpenDevToolsWindow()
         hr = m_spWebView2->OpenDevToolsWindow();
     }
     return SUCCEEDED(hr);
+}
+
+void WebView2Control::Impl::SetAcceleratorKeyPressedCallback(AcceleratorKeyPressedCallback callback)
+{
+    m_acceleratorKeyPressedCallback = callback;
 }
 
 void WebView2Control::Impl::SetFavIconChangedCallback(FavIconChangedCallback callback)
@@ -1468,7 +1529,7 @@ static bool ConvertFavIconImageData(std::vector<uint8_t>& imageFileData, uint32_
     ImageDecoderFactory& imageDecoders = GlobalManager::Instance().ImageDecoders();
     float fImageSizeScale = 1.0f;
     if (nWindowScaleFactor > 0) {
-        // Scale the image size according to the DPI
+        //按DPI缩放图片尺寸
         fImageSizeScale = static_cast<float>(nWindowScaleFactor) / 100.0f;
     }
     ImageDecodeParam decodeParam;
@@ -1476,6 +1537,7 @@ static bool ConvertFavIconImageData(std::vector<uint8_t>& imageFileData, uint32_
     decodeParam.m_fImageSizeScale = fImageSizeScale;
     decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
     decodeParam.m_pFileData->swap(imageFileData);
+    decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
     std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
     if (pBitmap == nullptr) {
         return false;
@@ -1485,19 +1547,18 @@ static bool ConvertFavIconImageData(std::vector<uint8_t>& imageFileData, uint32_
     if ((nWidth < 1) || (nHeight < 1)) {
         return false;
     }
-    void* pBits = pBitmap->LockPixelBits();
+    const void* pBits = pBitmap->GetPixelBits();
     if (pBits == nullptr) {
         return false;
     }
-    size_t nDataSize = nHeight * nWidth * 4;
+    //先转换为size_t，避免两个int相乘时溢出
+    size_t nDataSize = (size_t)nWidth * nHeight * 4;
     imageData.resize(nDataSize);
     memcpy(imageData.data(), pBits, nDataSize);
-    pBitmap->UnLockPixelBits();
-    pBits = 0;
     return true;
 }
 
-// Download the website icon (favicon)
+//下载网站图标
 static bool DownloadFaviconToVector(const wchar_t* url, std::vector<uint8_t>& outData)
 {
     HINTERNET hInternet = ::InternetOpenW(L"FaviconDL", INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
@@ -1543,7 +1604,7 @@ bool WebView2Control::Impl::DownloadFavIconImage()
         nThreadIdentifier = ui::kThreadNetwork;
     }
     GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, m_pControl->ToWeakCallback([this, strUrl]() {
-            // Switch to the child thread to download the icon
+            //转到子线程中，下载图标
             std::vector<uint8_t> iconData;
             if (DownloadFaviconToVector(strUrl.c_str(), iconData)) {
                 uint32_t nWindowScaleFactor = 100;
@@ -1567,7 +1628,7 @@ bool WebView2Control::Impl::DownloadFavIconImage()
                 if ((m_pControl != nullptr) && (m_favIconChangedCallback != nullptr)) {
                     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI,
                         m_pControl->ToWeakCallback([this, nWidth, nHeight, imageData]() {
-                                // Switch to the UI thread to execute the callback function
+                                //转到UI线程执行回调函数
                                 if (m_favIconChangedCallback) {
                                     m_favIconChangedCallback(nWidth, nHeight, imageData);
                                 }
@@ -1575,11 +1636,11 @@ bool WebView2Control::Impl::DownloadFavIconImage()
                 }
             }
             else {
-                // The icon download failed; the callback needs to be invoked
+                //下载图标失败，需要给回调
                 if ((m_pControl != nullptr) && (m_favIconChangedCallback != nullptr)) {
                     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI,
                         m_pControl->ToWeakCallback([this]() {
-                                // Switch to the UI thread to execute the callback function
+                                //转到UI线程执行回调函数
                                 if (m_favIconChangedCallback) {
                                     m_favIconChangedCallback(0, 0, std::vector<uint8_t>());
                                 }
