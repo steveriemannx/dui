@@ -297,11 +297,12 @@ void TimerManager::WorkerThreadProc()
             }
 #endif
             taskGuard.lock();
-            if (m_bRunning && !bRet) {
-                // A failed post cannot be acknowledged by the UI thread.
-                // Clear the pending state so shutdown or a later timer can
-                // make progress instead of waiting forever.
+            if (!bRet) {
+                //消息投递失败：清除挂起标志，避免工作线程永久等待
                 m_bHasPenddingPoll = false;
+            }
+            if (m_bRunning.load(std::memory_order_acquire)) {
+                ASSERT_UNUSED_VARIABLE(bRet);
             }
             if (m_bRunning) {
                 ASSERT_UNUSED_VARIABLE(bRet);

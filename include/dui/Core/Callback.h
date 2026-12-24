@@ -141,10 +141,12 @@ protected:
     mutable std::mutex m_weakFlagMutex;
 };
 
-// WeakCallbackFlag is generally used as a class member variable; for inheritance, use SupportWeakCallback without the Cancel() function
-// Inheritance is prohibited here, mainly due to concern about misuse. When using this class to package multiple callbacks supporting weak semantics,
-// an incorrect call to Cancel() will cancel all callbacks, which may not be what the user wants. In this case, you should use multiple member variables
-// of type WeakCallbackFlag with the Cancel() function, each corresponding to one callback, controlling each callback supporting weak semantics one by one.
+// WeakCallbackFlag 一般作为类成员变量使用，要继承，可使用不带 Cancel() 函数的 SupportWeakCallback
+// 这里禁止继承，主要担心误用。当使用这个类的功能，打包出多个支持 Weak 语义的 Callback 时，一旦错误的调用了 Cancel，
+// 将会取消所有 Callback，这种情况可能不是用户希望的。此时，应该使用多个带有 Cancel() 函数的 WeakCallbackFlag 类型的成员变量，
+// 每个对应一个 Callback，一一对应的控制每个支持 Weak 语义的 Callback。
+/** 支持取消的弱回调标志类（使用 Cancel 后可让所有关联的弱回调立即失效）
+*/
 class DUI_API WeakCallbackFlag final : public SupportWeakCallback
 {
 public:

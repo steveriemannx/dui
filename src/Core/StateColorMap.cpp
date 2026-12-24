@@ -44,6 +44,15 @@ bool StateColorMap::HasStateColor(ControlStateType stateType) const
     return false;
 }
 
+bool StateColorMap::EqualsStateColor(ControlStateType stateType, const std::string& color) const
+{
+    size_t nIndex = (size_t)stateType;
+    if (nIndex < kControlStateCount) {
+        return StringUtil::StringCompare(m_stateColors[nIndex].c_str(), color.c_str()) == 0;
+    }
+    return false;
+}
+
 std::string StateColorMap::GetStateColor(ControlStateType stateType) const
 {
     size_t nIndex = (size_t)stateType;

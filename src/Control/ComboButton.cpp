@@ -291,7 +291,7 @@ void ComboButtonWnd::PreInitWindow()
 {
     BaseClass::PreInitWindow();
     //下拉弹窗统一强制使用CPU渲染后端，避免受全局渲染后端配置影响
-    SetRenderBackendType(RenderBackendType::kRaster_BackendType);
+    SetRenderBackendType(RenderBackendType::kRaster_BackendType, 0, false);
 }
 
 void ComboButtonWnd::OnInitWindow()

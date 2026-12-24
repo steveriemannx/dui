@@ -1,3 +1,4 @@
+#include "dui/Core/Window.h"
 #include "dui/Control/BitmapControl.h"
 #include "dui/Render/IRender.h"
 #include "dui/Core/GlobalManager.h"
@@ -446,15 +447,29 @@ void BitmapControl::Paint(IRender* pRender, const UiRect& rcPaint)
 void BitmapControl::CheckLoadBitmapFile()
 {
     if (!m_bitmapFile.empty() && (m_pBitmap == nullptr)) {
-        //Load the specified image: no optimization when loading image data, only for testing functionality
-        ImageDecodeParam decodeParam;
-        FilePath resPath = ui::GlobalManager::Instance().GetResourcePath();
-        resPath += m_bitmapFile.c_str();
-        decodeParam.m_imageFilePath = resPath;
-        decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
-        decodeParam.m_fImageSizeScale = Dpi().GetDisplayScale();
-        FileUtil::ReadFileData(decodeParam.m_imageFilePath, *decodeParam.m_pFileData);
-        std::shared_ptr<IBitmap> pBitmap = GlobalManager::Instance().ImageDecoders().DecodeImageData(decodeParam);
+        //加载指定的图片: 加载图片数据时无优化，仅供测试功能时使用
+        FilePath bitmapFileFullPath;
+        std::vector<uint8_t> bitmapFileData;
+        const ThemeManager& themeMgr = GlobalManager::Instance().Theme();
+        FilePath windowResPath;
+        if (GetWindow() != nullptr) {
+            windowResPath = GetWindow()->GetResourcePath();
+        }
+        std::shared_ptr<IBitmap> pBitmap;
+        if (themeMgr.GetResFile(FilePath(m_bitmapFile.c_str()), windowResPath, bitmapFileFullPath, bitmapFileData)) {
+            ImageDecodeParam decodeParam;
+            decodeParam.m_imageFilePath = bitmapFileFullPath;
+            decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
+            decodeParam.m_fImageSizeScale = Dpi().GetDisplayScale();
+            decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
+            if (bitmapFileData.empty()) {
+                FileUtil::ReadFileData(decodeParam.m_imageFilePath, *decodeParam.m_pFileData);
+            }
+            else {
+                decodeParam.m_pFileData->swap(bitmapFileData);
+            }            
+            pBitmap = GlobalManager::Instance().ImageDecoders().DecodeImageData(decodeParam);
+        }        
         ASSERT(pBitmap != nullptr);
         if (pBitmap != nullptr) {
             SetBitmapDataWithCopy(pBitmap.get());
