@@ -12,8 +12,16 @@
 
 namespace ui 
 {
- /** A container with a vertical or horizontal scroll bar, so that the container can hold more content
- *   By changing the layout, six subclasses are formed: HScrollBox/VScrollBox/HFlowScrollBox/VFlowScrollBox/HTileScrollBox/VTileScrollBox
+
+class AnimationPlayer;
+
+ /** 带有垂直或水平滚动条的容器，使容器可以容纳更多内容
+ *   通过修改布局，形成 HScrollBox/VScrollBox/HFlowScrollBox/VFlowScrollBox/HTileScrollBox/VTileScrollBox六个子类
+ *
+ *   XML 属性（惯性滚动相关，物理动画总开关关闭时自动失效）：
+ *     inertia_scroll    是否启用惯性滚动：true/false，默认 false
+ *     inertia_friction  惯性滚动的摩擦系数（1/秒），越大停得越快，默认 5.0
+ *     inertia_gain      惯性增益，额外滑行距离相对滚轮距离的比例，默认 0.6
  */
 class DUI_API ScrollBox : public Box
 {
@@ -24,8 +32,9 @@ public:
     ScrollBox& operator=(const ScrollBox& r) = delete;
     virtual ~ScrollBox() override;
 
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
-    virtual void SetAttribute(const std::string& pstrName, const std::string& pstrValue) override;
+    virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void SetPos(UiRect rc) override;
     virtual void HandleEvent(const EventArgs& msg) override;
     virtual bool MouseEnter(const EventArgs& msg) override;
@@ -38,318 +47,380 @@ public:
                                  const UiPoint& scrollPos = UiPoint()) override;
     virtual void ClearImageCache() override;
 
-    /** When the DPI changes, update the control size and layout
-    * @param [in] nOldDpiScale The old DPI scale percentage
-    * @param [in] nNewDpiScale The new DPI scale percentage, consistent with the value of Dpi().GetScale()
+    /** DPI发生变化，更新控件大小和布局
+    * @param [in] nOldDpiScale 旧的DPI缩放百分比
+    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** Get the real offset of the scroll bar, represented by a 32-bit integer value (the virtual table uses the virtual scroll bar position)
-    *   If ScrollVirtualOffset is set, this function subtracts the virtual offset from the scroll bar position;
-    *   If ScrollVirtualOffset is not set, this function returns the same result as UiSize64 GetScrollPos(), but checks whether it is out of bounds;
-    *   This function exists to support virtual tables (VirtualScrollBox) with large amounts of data, avoiding UiRect out-of-bounds issues.
-    *   This function is virtual: a subclass may adjust the returned value for a special hit-test
-    *   rule (for example the horizontal scroll amount counts as 0 when hit-testing frozen columns).
+    /** 获取滚动条的真实偏移量, 以32位整型值表示偏移 (虚表会使用虚拟滚动条位置)
+    *   如果设置了ScrollVirtualOffset，那么这个函数会将滚动条的位置减去这个虚拟偏移；
+    *   如果没有设置ScrollVirtualOffset，那么这个函数返回与UiSize64 GetScrollPos()相同的结果，但会检查是否越界；
+    *   这个函数存在的意义是支持大数据量的虚表（VirtualScrollBox），避免UiRect越界。
+    *   该函数为虚函数：子类可在特定命中口径下调整其返回值（如冻结列命中遍历时，横向滚动量按0计）。
     */
     virtual UiSize GetScrollOffset() const;
 
-    /** Get the scroll offset of the coordinate space that a child control (or one of its
-    *   descendants) belongs to
-    *   Default implementation: returns GetScrollOffset(), i.e. the child control's coordinates are
-    *   converted with the scroll amount of this container;
-    *   a subclass may override it to return a different offset for specific child controls (for
-    *   example the frozen-column area of ListCtrl is always displayed and does not move with
-    *   horizontal scrolling, so the horizontal offset of its inner controls counts as 0; otherwise
-    *   hit-testing is misaligned after horizontal scrolling)
-    * @param [in] pChild The child control whose coordinates are converted (may be a descendant,
-    *             not necessarily a direct child)
-    * @return Returns the scroll offset of the coordinate space that the child control belongs to
+    /** 获取某个子控件（含子孙控件）所属坐标空间的滚动偏移量
+    *   默认实现：返回 GetScrollOffset()，即该子控件按本容器的滚动量进行坐标换算；
+    *   子类可重写，以对特定子控件返回不同的偏移量（例如 ListCtrl 的冻结列区域固定显示、
+    *   不随横向滚动移动，其内部子控件的横向偏移量需要按0计，避免横向滚动后点击判定错位）
+    * @param [in] pChild 待换算坐标的子控件（可能是子孙控件，不一定是直接子控件）
+    * @return 返回该子控件所在坐标空间对应的滚动偏移量
     */
     virtual UiSize GetScrollOffsetForChild(const PlaceHolder* pChild) const;
 
-    /** Notification interface for ScrollOffset value changes
-    * @param [in] oldScrollOffset The old value
-    * @param [in] newScrollOffset The new value
+    /** 获取某个子控件（含子孙控件）所属坐标空间的滚动偏移量（64位版本）
+    *   默认实现：返回 GetScrollOffset64()，即该子控件按本容器的滚动量进行坐标换算；
+    *   重写 GetScrollOffsetForChild 的子类，应同步重写本函数，保证32位与64位两条
+    *   坐标换算路径的口径保持一致（例如 ListCtrl 的冻结列区域横向偏移量按0计）
+    * @param [in] pChild 待换算坐标的子控件（可能是子孙控件，不一定是直接子控件）
+    * @return 返回该子控件所在坐标空间对应的滚动偏移量
+    */
+    virtual UiSize64 GetScrollOffset64ForChild(const PlaceHolder* pChild) const;
+
+    /** 是否为滚动容器（重写PlaceHolder接口，避免高频路径上使用dynamic_cast）
+    */
+    virtual bool IsScrollBox() const override { return true; }
+
+    /** 获取滚动条的真实偏移量, 以64位整型值表示偏移 (虚表会使用虚拟滚动条位置)
+    *   如果设置了ScrollVirtualOffset，那么这个函数会将滚动条的位置减去这个虚拟偏移；
+    *   如果没有设置ScrollVirtualOffset，那么这个函数返回与UiSize64 GetScrollPos()相同的结果，但会检查是否越界；
+    *   这个函数存在的意义是支持大数据量的虚表（VirtualScrollBox），避免UiRect越界。
+    *   该函数为虚函数：子类可在特定命中口径下调整其返回值（如冻结列命中遍历时，横向滚动量按0计）。
+    */
+    virtual UiSize64 GetScrollOffset64() const;
+
+    /** ScrollOffset 值变化通知接口
+    * @param [in] oldScrollOffset 旧值
+    * @param [in] newScrollOffset 新值
     */
     virtual void OnScrollOffsetChanged(const UiSize& /*oldScrollOffset*/, const UiSize& /*newScrollOffset*/) {}
 
-    /** Get the scroll bar position (cx represents the horizontal scroll bar position, cy represents the vertical scroll bar position)
+    /** 获取滚动条位置(cx代表横向滚动条的位置，cy代表纵向滚动条的位置)
      */
     virtual UiSize64 GetScrollPos() const;
 
-    /** Get the scroll bar range (cx represents the horizontal scroll bar range, cy represents the vertical scroll bar range)
+    /** 获取滚动条的范围(cx代表横向滚动条的范围，cy代表纵向滚动条的范围)
      */
     virtual UiSize64 GetScrollRange() const;
 
-    /** Set the scroll bar position
-     * @param[in] szPos The position data to set (cx represents the horizontal scroll bar position, cy represents the vertical scroll bar position)
+    /** 设置滚动条位置
+     * @param[in] szPos 要设置的位置数据(cx代表横向滚动条的位置，cy代表纵向滚动条的位置)
      */
     virtual void SetScrollPos(UiSize64 szPos);
 
-    /** Set the Y-axis coordinate of the scroll bar
-     * @param[in] y The Y-axis coordinate value to set
+    /** 设置滚动条 Y 轴坐标
+     * @param[in] y 要设置的 Y 轴坐标数值
      */
     virtual void SetScrollPosY(int64_t y);
     
-    /** Set the X-axis coordinate of the scroll bar
-     * @param[in] x The X-axis coordinate value to set
+    /** 设置滚动条 X 轴坐标
+     * @param[in] x 要设置的 X 轴坐标数值
      */
     virtual void SetScrollPosX(int64_t x);
     
-    /** Scroll the scroll bar up
-     * @param[in] deltaValue The scroll distance, default is DUI_NOSET_VALUE
+    /** 向上滚动滚动条
+     * @param[in] deltaValue 滚动距离，默认为 DUI_NOSET_VALUE
      */
     virtual void LineUp(int32_t deltaValue = DUI_NOSET_VALUE);
     
-    /** Scroll the scroll bar down
-     * @param[in] deltaValue The scroll distance, default is DUI_NOSET_VALUE
+    /** 向下滚动滚动条
+     * @param[in] deltaValue 滚动距离，默认为 DUI_NOSET_VALUE
      */
     virtual void LineDown(int32_t deltaValue = DUI_NOSET_VALUE);
     
-    /** Scroll the scroll bar left
-     * @param[in] deltaValue The scroll distance, default is DUI_NOSET_VALUE
+    /** 向左滚动滚动条
+     * @param[in] deltaValue 滚动距离，默认为 DUI_NOSET_VALUE
      */
     virtual void LineLeft(int32_t deltaValue = DUI_NOSET_VALUE);
     
-    /** Scroll the scroll bar right
-     * @param[in] deltaValue The scroll distance, default is DUI_NOSET_VALUE
+    /** 向右滚动滚动条
+     * @param[in] deltaValue 滚动距离，默认为 DUI_NOSET_VALUE
      */
     virtual void LineRight(int32_t deltaValue = DUI_NOSET_VALUE);
     
-    /** Scroll up by a page-size distance
+    /** 向上滚动一个页面大小的距离
      */
     virtual void PageUp();
 
-    /** Scroll down by a page-size distance
+    /** 向下滚动一个页面大小的距离
      */
     virtual void PageDown();
 
-    /** Go back to the top of the scroll bar
+    /** 回到滚动条最上方
      */
     virtual void HomeUp();
 
-    /** Scroll to the bottom position
-     * @param[in] arrange Whether to reset the scroll bar position, default is true
+    /** 滚动到最下方位置
+     * @param[in] arrange 是否重置滚动条位置，默认为 true
      */
     virtual void EndDown(bool arrange = true);
 
-    /** Scroll left by a page-size distance
+    /** 向左滚动一个页面大小的距离
      */
     virtual void PageLeft();
 
-    /** Scroll right by a page-size distance
+    /** 向右滚动一个页面大小的距离
      */
     virtual void PageRight();
 
-    /** Scroll to the far left
+    /** 滚动到最左侧
      */
     virtual void HomeLeft();
 
-    /** Scroll to the far right
+    /** 滚动到最右侧
      */
     virtual void EndRight();
 
-    /** Touch scroll up (responds to WM_TOUCH message)
-     * @param[in] deltaValue The scroll distance
+    /** 触摸向上滚动（响应 WM_TOUCH 消息）
+     * @param[in] deltaValue 滚动距离
      */
     virtual void TouchUp(int32_t deltaValue);
 
-    /** Touch scroll down (responds to WM_TOUCH message)
-     * @param[in] deltaValue The scroll distance
+    /** 触摸向下滚动（响应 WM_TOUCH 消息）
+     * @param[in] deltaValue 滚动距离
      */
     virtual void TouchDown(int32_t deltaValue);
 
-    /** Enable the scroll bar
-     * @param[in] bEnableVertical Whether to enable the vertical scroll bar, default is true
-     * @param[in] bEnableHorizontal Whether to enable the horizontal scroll bar, default is true
+    /** 启用滚动条
+     * @param[in] bEnableVertical 是否启用垂直滚动条，默认为 true
+     * @param[in] bEnableHorizontal 是否启用水平滚动条，默认为 false
      */
     virtual void EnableScrollBar(bool bEnableVertical = true, bool bEnableHorizontal = false);
 
-    /** Get the object pointer of the vertical scroll bar
+    /** 获取垂直滚动条对象指针
      */
     ScrollBar* GetVScrollBar() const;
 
-    /** Get the object pointer of the horizontal scroll bar
+    /** 获取水平滚动条对象指针
      */
     ScrollBar* GetHScrollBar() const;
 
-    /** Check whether the vertical scroll bar is valid
+    /** 判断垂直滚动条是否有效
      */
     bool IsVScrollBarValid() const;
 
-    /** Check whether the horizontal scroll bar is valid
+    /** 判断水平滚动条是否有效
      */
     bool IsHScrollBarValid() const;
 
-    /** Whether it is already at the bottom
+    /** 是否已经在底部
      */
     bool IsAtEnd() const;
 
-    /** Whether it is locked to the bottom
+    /** 是否锁定到底部
      */
     bool IsHoldEnd() const;
 
-    /** Set whether the scroll bar is always locked to the bottom position
-     * @param[in] bHoldEnd Set to true to lock, false to not lock
+    /** 设置滚动条是否始终锁定到底部位置
+     * @param[in] bHoldEnd 设置 true 表示锁定，false 为不锁定
      */
     void SetHoldEnd(bool bHoldEnd);
     
-    /** Get the scroll step of the vertical scroll bar
+    /** 获取垂直滚动条滚动步长
      */
     int32_t GetVerScrollUnitPixels() const;
 
-    /** Set the scroll step of the vertical scroll bar
-     * @param [in] nUnitPixels The step to set
-     * @param [in] bNeedDpiScale Whether DPI scaling is needed
+    /** 设置垂直滚动条滚动步长
+     * @param [in] nUnitPixels 要设置的步长
+     * @param [in] bNeedDpiScale 是否需要DPI缩放
      */
     void SetVerScrollUnitPixels(int32_t nUnitPixels, bool bNeedDpiScale);
 
-    /** Get the scroll step of the horizontal scroll bar
+    /** 获取横向滚动条滚动步长
     */
     int32_t GetHorScrollUnitPixels() const;
 
-    /** Set the scroll step of the horizontal scroll bar
-    * @param [in] nUnitPixels The step to set
-    * @param [in] bNeedDpiScale Whether DPI scaling is needed
+    /** 设置横向滚动条滚动步长
+    * @param [in] nUnitPixels 要设置的步长
+    * @param [in] bNeedDpiScale 是否需要DPI缩放
     */
     void SetHorScrollUnitPixels(int32_t nUnitPixels, bool bNeedDpiScale);
 
-    /** Get whether the scroll bar of the container floats above the child controls
-     * @return Returns true if floating, otherwise false
+    /** 是否启用惯性滚动（滚轮滚动结束后按惯性继续滑行一段距离）
+    *   仅在物理动画总开关（PhysicsAnimation::SetEnabled）开启时生效
+    */
+    void SetInertiaScrollEnabled(bool bEnabled);
+
+    /** 是否启用惯性滚动
+    */
+    bool IsInertiaScrollEnabled() const;
+
+    /** 设置惯性滚动参数
+    * @param [in] friction 摩擦系数（1/秒），越大停得越快
+    * @param [in] gain 惯性增益：额外滑行距离相对滚轮滚动距离的比例（0 表示无额外滑行）
+    */
+    void SetInertiaScrollParameters(double friction, double gain);
+
+    /** 获取容器的滚动条是否悬浮在子控件上面
+     * @return 返回 true 表示悬浮在滚动条上，否则为 false
      */
     bool GetScrollBarFloat() const;
 
-    /** Set whether the scroll bar of the container floats above the child controls
-     * @param[in] bScrollBarFloat true means floating, false means not floating over the controls
+    /** 设置容器的滚动条是否悬浮在子控件上面
+     * @param[in] bScrollBarFloat true 表示悬浮在滚动条上，false 表示不悬浮在控件上
      */
     void SetScrollBarFloat(bool bScrollBarFloat);
 
-    /** Get whether the scroll bar of the container is displayed on the left
-     * @return Returns true if on the left, false if on the right
+    /** 获取容器的滚动条是否在左侧显示
+     * @return 返回 true 表示在左侧，false 为右侧
      */
     bool IsVScrollBarAtLeft() const;
 
-    /** Set whether the scroll bar of the container is displayed on the left
-    * @param[in] bAtLeft true means on the left, false means on the right
+    /** 设置容器的滚动条是否在左侧显示
+    * @param[in] bAtLeft true 表示在左侧，false 为右侧
     */
     void SetVScrollBarAtLeft(bool bAtLeft);
 
-    /** Get the outer margin of the scroll bar
+    /** 获取滚动条的外边距
      */
     const UiPadding& GetScrollBarPadding() const;
 
-    /** Set the outer margin of the scroll bar, so that the scroll bar does not occupy the whole container
-     * @param [in] rcScrollBarPadding The margin to set
-     * @param [in] bNeedDpiScale Whether DPI scaling is supported
+    /** 设置滚动条的外边距，可以让滚动条不占满容器
+     * @param [in] rcScrollBarPadding 要设置的边距
+     * @param [in] bNeedDpiScale 是否支持DPI缩放
      */
     void SetScrollBarPadding(UiPadding rcScrollBarPadding, bool bNeedDpiScale);
 
-    /** Listen for the scroll bar position change event
-     * @param [in] callback The callback function notified after a change
-     * @param [in] callbackID The ID corresponding to the callback function (used to remove the callback function)
+    /** 监听滚动条位置变化事件
+     * @param [in] callback 有变化后通知的回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
      */
     void AttachScrollPosChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventScrollPosChanged, callback, callbackID); }
 
 public:
-    /** Get the virtual offset of the scroll bar (cx represents the virtual offset of the horizontal scroll bar, cy represents the virtual offset of the vertical scroll bar)
+    /** 获取滚动条虚拟偏移量(cx代表横向滚动条的虚拟偏移量，cy代表纵向滚动条的虚拟偏移量)
      */
     const UiSize64& GetScrollVirtualOffset() const;
 
-    /** Set the virtual offset of the scroll bar
-     * @param[in] szPos The position data to set (cx represents the horizontal scroll bar position, cy represents the vertical scroll bar position)
+    /** 设置滚动条虚拟偏移量
+     * @param[in] szOffset 要设置的位置数据(cx代表横向滚动条的虚拟偏移量，cy代表纵向滚动条的虚拟偏移量)
      */
     void SetScrollVirtualOffset(const UiSize64& szOffset);
 
-    /** Set the Y-axis virtual offset of the scroll bar
+    /** 设置滚动条 Y 轴虚拟偏移量
      */
     void SetScrollVirtualOffsetY(int64_t yOffset);
 
-    /** Set the X-axis virtual offset of the scroll bar
+    /** 设置滚动条 X 轴虚拟偏移量
      */
     void SetScrollVirtualOffsetX(int64_t xOffset);
 
 protected:
-    /** Adjust/estimate the position and size of the child controls
-     * @param [in] rc Current position information; when called externally, the inner margin does not need to be subtracted
-     * @param [in] bEstimateOnly true means only estimating without adjusting the control position, false means adjusting the control position
-     * @return Returns the required size, including the ScrollBox's own inner margin, excluding the outer margin
+    /** 调整/估算子控件的位置和大小
+     * @param [in] rc 当前位置信息, 外部调用时，不需要剪去内边距
+     * @param [in] bEstimateOnly true表示仅评估不调整控件的位置，false表示调整控件的位置
+     * @return 返回所需尺寸大小, 包含ScrollBox自身的内边距，不包含外边距
      */
     virtual UiSize64 CalcRequiredSize(const UiRect& rc, bool bEstimateOnly);
 
-    /** Set the mouse enabled state event
-    * @param [in] bChanged true means the state has changed, false means the state has not changed
+    /** 设置鼠标可用状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
     */
     virtual void OnSetMouseEnabled(bool bChanged) override;
 
+    /** 当处于ScrollBox中时，是否预先计算实际区域大小，然后再按实际区域大小对子控件进行布局
+     *  对于部分布局，当处于ScrollBox中时，必须按实际区域大小布局，而不是按显示区域布局（影响因素：是否有拉伸类型的子控件，水平和垂直对齐方式）
+     * @return 返回true表示当处于ScrollBox中时，预先计算实际区域大小，然后再按实际区域大小对子控件进行布局
+     *         返回false当处于ScrollBox中时，不需要特殊处理，直接对子控件进行布局
+     */
+    virtual bool IsScrollBoxLayoutByActualAreaSize() const;
+
 private:
-    /** Set the position and size
-    * @param [in] rc The rect range passed in externally
-    * @param [in] bScrollProcess true means an internal recursive call, false means an external call
+    /** 设置位置大小
+    * @param [in] rc外部传入的矩形范围
+    * @param [in] bScrollProcess true表示内部递归调用，false表示外部调用
     */
     void DoSetPos(UiRect rc, bool bScrollProcess);
 
-    /** Set the position and size (internal logic implementation)
-    * @param [in] rc The rect range passed in externally
-    * @param [in] bScrollProcess true means an internal recursive call, false means an external call
+    /** 设置位置大小(内部逻辑实现)
+    * @param [in] rc外部传入的矩形范围
+    * @param [in] bScrollProcess true表示内部递归调用，false表示外部调用
     */
     void SetPosInternally(const UiRect& rc, bool bScrollProcess);
 
-    /** Adjust/estimate the position and size of the child controls
-     * @param [in] rc Current position information; when called externally, the inner margin does not need to be subtracted
-     * @param [in] bEstimateOnly true means only estimating without adjusting the control position, false means adjusting the control position
-     * @return Returns the required size, including the ScrollBox's own inner margin, excluding the outer margin
+    /** 调整/估算子控件的位置和大小
+     * @param [in] rc 当前位置信息, 外部调用时，不需要剪去内边距
+     * @param [in] bEstimateOnly true表示仅评估不调整控件的位置，false表示调整控件的位置
+     * @return 返回所需尺寸大小, 包含ScrollBox自身的内边距，不包含外边距
      */
     UiSize64 DoArrangeChildren(const UiRect& rc, bool bEstimateOnly);
 
-    /** Set the position of the vertical scroll bar
+    /** 设置纵向滚动条的位置
     */
     void ProcessVScrollBar(UiRect rcScrollBarPos, int64_t nScrollRange, bool bShowHScrollBar, bool& bNeedResetPos);
 
-    /** Set the position of the horizontal scroll bar
+    /** 设置横向滚动条的位置
      */
     void ProcessHScrollBar(UiRect rcScrollBarPos, int64_t nScrollRange, bool bShowVScrollBar, bool& bNeedResetPos);
 
-    /** Check whether to show the horizontal scroll bar
+    /** 判断是否显示水平滚动条
     */
     bool NeedShowHScrollBar(UiRect rcBox, int64_t cxRequired,
                             UiRect& rcScrollBarPos, int64_t& nScrollRange) const;
 
-    /** Check whether to show the vertical scroll bar
+    /** 判断是否显示垂直滚动条
     */
     bool NeedShowVScrollBar(UiRect rcBox, int64_t cyRequired,
                             UiRect& rcScrollBarPos, int64_t& nScrollRange) const;
 
+    /** 启动惯性滚动（滚轮滚动后叠加的滑行）
+    * @param [in] nDirection 方向：<0 向上滚动，>0 向下滚动
+    * @param [in] nWheelDistance 本次滚轮滚动的距离（像素），用于计算滑行的初速度
+    */
+    void StartInertiaScroll(int32_t nDirection, int32_t nWheelDistance);
+
+    /** 停止惯性滚动
+    */
+    void StopInertiaScroll();
+
 private:
-    //Vertical scroll bar interface
+    //垂直滚动条接口
     std::unique_ptr<ScrollBar> m_pVScrollBar;
 
-    //Horizontal scroll bar interface
+    //水平滚动条接口
     std::unique_ptr<ScrollBar> m_pHScrollBar;
 
-    //Virtual offset of the scroll bar
+    //滚动条的虚拟偏移量
     UiSize64 m_scrollVirtualOffset;
 
 private:
-    //Outer margin of the scroll bar
+    //滚动条的外边距
     UiPadding m_rcScrollBarPadding;
 
-    //Scroll step of the vertical scroll bar
+    //垂直滚动条滚动步长
     int32_t m_nVScrollUnitPixels;
 
-    //Scroll step of the horizontal scroll bar
+    //水平滚动条滚动步长
     int32_t m_nHScrollUnitPixels;
 
-    //Whether it is locked to the bottom
+    //是否锁定到底部
     bool m_bHoldEnd;
 
-    //Whether the scroll bar of the container floats above the child controls
+    //容器的滚动条是否悬浮在子控件上面
     bool m_bScrollBarFloat;
 
-    //Whether the scroll bar of the container is displayed on the left
+    //容器的滚动条是否在左侧显示
     bool m_bVScrollBarAtLeft;
+
+    //是否启用惯性滚动
+    bool m_bInertiaScroll;
+
+    //惯性滚动的摩擦系数（1/秒）
+    double m_inertiaFriction;
+
+    //惯性增益（额外滑行距离相对滚轮滚动距离的比例）
+    double m_inertiaGain;
+
+    //惯性滚动使用的动画播放器（延迟创建，注册到全局动画调度器）
+    std::unique_ptr<AnimationPlayer> m_pInertiaPlayer;
+
+    //是否正在应用惯性滚动（避免 SetScrollPos 把自身停止）
+    bool m_bInertiaScrolling;
 };
 
-/** ScrollBox with horizontal layout
+/** 横向布局的ScrollBox
 */
 class DUI_API HScrollBox : public ScrollBox
 {
@@ -362,7 +433,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_HSCROLLBOX; }
 };
 
-/** ScrollBox with vertical layout
+/** 纵向布局的ScrollBox
 */
 class DUI_API VScrollBox : public ScrollBox
 {
@@ -375,7 +446,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_VSCROLLBOX; }
 };
 
-/** ScrollBox with horizontal flow layout
+/** 横向流式布局的ScrollBox
 */
 class DUI_API HFlowScrollBox : public ScrollBox
 {
@@ -388,7 +459,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_HFLOW_SCROLLBOX; }
 };
 
-/** ScrollBox with vertical flow layout
+/** 纵向流式布局的ScrollBox
 */
 class DUI_API VFlowScrollBox : public ScrollBox
 {
@@ -401,7 +472,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_VFLOW_SCROLLBOX; }
 };
 
-/** ScrollBox with tile layout (horizontal layout)
+/** 瓦片布局的ScrollBox(横向布局)
 */
 class DUI_API HTileScrollBox : public ScrollBox
 {
@@ -414,7 +485,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_HTILE_SCROLLBOX; }
 };
 
-/** ScrollBox with tile layout (vertical layout)
+/** 瓦片布局的ScrollBox(纵向布局)
 */
 class DUI_API VTileScrollBox : public ScrollBox
 {
