@@ -1,7 +1,7 @@
 #include "dui/Core/ClickThrough.h"
 #include "dui/Core/Window.h"
 
-#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && !defined(DUI_BUILD_FOR_WAYLAND)
+#if defined (DUI_BUILD_FOR_LINUX_LIKE)
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -25,8 +25,8 @@ ClickThrough::~ClickThrough()
 {
 }
 
-// Get the process ID corresponding to the window
-static pid_t GetWindowPID(Display* display, ::Window window)
+// 获取窗口对应的进程ID（仅调试时使用）
+[[maybe_unused]] static pid_t GetWindowPID(Display* display, ::Window window)
 {
     if (!display) {
         return 0;
@@ -114,7 +114,48 @@ static pid_t GetWindowPID(Display* display, ::Window window)
     return title;
 }
 
-// Recursively get the window and all its child windows
+// 获取窗口的父窗口/属主窗口(WM_TRANSIENT_FOR)链，按由近及远排列
+static void GetTransientForChain(Display* display, ::Window window, std::vector<::Window>& parentChain)
+{
+    parentChain.clear();
+    if ((display == nullptr) || (window == None)) {
+        return;
+    }
+    Atom transientFor = XInternAtom(display, "WM_TRANSIENT_FOR", False);
+    if (transientFor == None) {
+        return;
+    }
+    ::Window current = window;
+    //限制最大层数并检测重复，避免异常情况下出现死循环
+    const int32_t kMaxParentCount = 32;
+    while (parentChain.size() < (size_t)kMaxParentCount) {
+        Atom actualType = None;
+        int format = 0;
+        unsigned long numItems = 0;
+        unsigned long bytesAfter = 0;
+        unsigned char* prop = nullptr;
+        if (XGetWindowProperty(display, current, transientFor, 0, 1, False, XA_WINDOW,
+                               &actualType, &format, &numItems, &bytesAfter, &prop) != Success) {
+            break;
+        }
+        if ((prop == nullptr) || (numItems == 0) || (actualType != XA_WINDOW)) {
+            if (prop != nullptr) {
+                XFree(prop);
+            }
+            break;
+        }
+        ::Window parent = *reinterpret_cast<::Window*>(prop);
+        XFree(prop);
+        if ((parent == None) || (parent == current) ||
+            (std::find(parentChain.begin(), parentChain.end(), parent) != parentChain.end())) {
+            break;
+        }
+        parentChain.push_back(parent);
+        current = parent;
+    }
+}
+
+// 递归获取窗口及其所有子窗口
 static void GetAllChildWindows(Display* display, ::Window window, std::vector<::Window>& windows) 
 {
     if ((display == nullptr) || (window == None)) {
@@ -265,10 +306,11 @@ static ::Window FindWindowBelow(Display* display, ::Window window, int rootX, in
     return result;
 }
 
-/** Activate the specified window (raise to front and get focus)
- * @param window  The target window ID
- * @param force   Whether to force activation (ignore the focus policy)
- * @return        1 on success, 0 on failure
+/** 激活指定窗口（提升到前端并获取焦点）
+ * @param display 已经打开的X11连接
+ * @param window  目标窗口ID
+ * @param force   是否强制激活（忽略焦点策略）
+ * @return        成功返回1，失败返回0
  */
 static int ActivateX11Window(Display* display, ::Window window, int force) 
 {
@@ -276,13 +318,7 @@ static int ActivateX11Window(Display* display, ::Window window, int force)
         return 0;
     }
 
-    // RAII resource management
-    struct DisplayCloser {
-        Display* d;
-        ~DisplayCloser() { if(d) ::XCloseDisplay(d); }
-    } closer{display};
-
-    // Get the current window properties
+    // 获取当前窗口属性
     ::XWindowAttributes currentAttrs;
     if (!::XGetWindowAttributes(display, window, &currentAttrs)) {
         return 0;
@@ -319,7 +355,7 @@ static int ActivateX11Window(Display* display, ::Window window, int force)
         prop = nullptr;
     }
     
-    // 1. Use the _NET_ACTIVE_WINDOW protocol (preferred method)
+    // 1. 使用_NET_ACTIVE_WINDOW协议请求窗口管理器激活窗口（优先方法）
     if (supports_netwm) {
         XClientMessageEvent ev;
         memset(&ev, 0, sizeof(ev));
@@ -340,7 +376,7 @@ static int ActivateX11Window(Display* display, ::Window window, int force)
         return 1;
     }
     
-    // 2. Send the WM_TAKE_FOCUS protocol message
+    // 2. 窗口管理器不支持EWMH协议时，回退到Xlib的方式
     if (wm_protocols && wm_take_focus) {
         XClientMessageEvent ev;
         memset(&ev, 0, sizeof(ev));
@@ -353,34 +389,15 @@ static int ActivateX11Window(Display* display, ::Window window, int force)
         
         ::XSendEvent(display, window, False, 0, (XEvent*)&ev);
     }
-    
-    // 3. Use the Xlib low-level functions to raise the window
-    XMapRaised(display, window);
-    XRaiseWindow(display, window);
-    
-    // 4. Set the input focus
+    if (currentAttrs.map_state != IsViewable) {
+        ::XMapRaised(display, window);
+    }
+    ::XRaiseWindow(display, window);
     if (force) {
-        XSetInputFocus(display, window, RevertToParent, CurrentTime);
-    } else {
-        XSetInputFocus(display, window, RevertToPointerRoot, CurrentTime);
+        ::XSetInputFocus(display, window, RevertToParent, CurrentTime);
     }
-    
-    // 5. Handle possible race conditions (retry)
-    for (int i = 0; i < 3; i++) {
-        XFlush(display);
-        usleep(10000);  // Wait 10 milliseconds
-        XMapRaised(display, window);
-    }
-    
-    // Synchronize the requests to ensure all operations are completed
-    XSync(display, False);
-    
-    // Verify whether the window is visible (simple check)
-    XWindowAttributes attrs;
-    if (XGetWindowAttributes(display, window, &attrs) && 
-        (attrs.map_state == IsViewable || attrs.map_state == IsUnmapped)) {
-        //std::cout << "ActivateX11Window: OK" << std::endl;
-        return 1;
+    else {
+        ::XSetInputFocus(display, window, RevertToPointerRoot, CurrentTime);
     }
     ::XSync(display, False);
     return 1;
@@ -393,12 +410,14 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
         return false;
     }
 
-    const char* sessionType = std::getenv("XDG_SESSION_TYPE");
-    // Only X11 desktop environments are supported
-    if (sessionType == nullptr) {        
-        return false;
-    }
-    if ((std::string(sessionType) != "x11") && (std::string(sessionType) != "X11")) {        
+    //只支持X11桌面环境
+    if (!VideoDriverUtil::IsX11Session()) {
+        //Wayland等非X11环境不支持窗口激活，仅输出一次日志，避免反复输出
+        static bool bLoggedOnce = false;
+        if (!bLoggedOnce) {
+            bLoggedOnce = true;
+            LogUtil::OutputLine("ClickThroughWindow: 当前会话为Wayland，阴影区域的点击穿透由窗口输入区域实现，此处不再激活窗口", false);
+        }
         return false;
     }
 
@@ -425,14 +444,9 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
     newAttrs.event_mask = currentAttrs.all_event_masks & ~(ButtonPressMask|ButtonReleaseMask);
     ::XChangeWindowAttributes(display, x11Window, CWEventMask, &newAttrs);
     
-    // Convert the mouse coordinates to root window coordinates
-    int rootX = 0;
-    int rootY = 0;
-    ::Window root = DefaultRootWindow(display);
-    UiPoint ptClient = ptMouse;
-    pWindow->ScreenToClient(ptClient);
-    ::Window dummy = None;
-    XTranslateCoordinates(display, x11Window, root, ptClient.x, ptClient.y, &rootX, &rootY, &dummy);
+    //ptMouse为屏幕坐标，在X11中即根窗口坐标
+    const int rootX = ptMouse.x;
+    const int rootY = ptMouse.y;
 
     // Recursively find the visible window under the mouse position
     ::Window targetWindow = FindWindowBelow(display, x11Window, rootX, rootY);
@@ -454,7 +468,7 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
         }
         int nRet = ActivateX11Window(display, targetWindow, 1);
         if (nRet == 0) {
-            LogUtil::OutputLine(_T("ClickThroughWindow: 激活窗口失败(_NET_ACTIVE_WINDOW)"), false);
+            LogUtil::OutputLine("ClickThroughWindow: 激活窗口失败(_NET_ACTIVE_WINDOW)", false);
         }
         return nRet != 0;
     }
