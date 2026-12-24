@@ -43,6 +43,9 @@ protected:
 public:
     virtual ~TrayIcon();
 
+    /** Whether the platform implementation supports the given tray message type. */
+    static bool IsMessageSupported(TrayIconMessageType msgType);
+
     /** Create a tray icon instance
     * @param [in] pWindow Pointer to the associated window
     * @param [in] iconFilePath Icon file path (*.ico format supported; other formats are also supported, but ICO is recommended)
