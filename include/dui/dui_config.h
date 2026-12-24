@@ -27,6 +27,11 @@
     #if defined(DUI_OS_POLLUXOS)
         #define DUI_BUILD_FOR_POLLUXOS   1
     #endif
+
+// Linux and FreeBSD share most of the native implementation.
+#if defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
+    #define DUI_BUILD_FOR_LINUX_LIKE 1
+#endif
 #else
     //Unsupported system
     #error "Unknown Platform!"
