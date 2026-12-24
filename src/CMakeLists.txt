@@ -51,8 +51,10 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")  # Windows
         set(CEF_LIB_DIR "cef_binary")
     endif()
 elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")  # FreeBSD
-    message(WARNING "CEF is not supported on FreeBSD - building without CEF support")
-    set(CEF_LIB_DIR "")  # Empty or set to a dummy value
+    # No official CEF binary distribution; the www/cef port (or CEF_ROOT) supplies the
+    # headers. Nothing is downloaded under third_party/libcef, so CEF_LIB_DIR stays
+    # empty and CEF_INCLUDE_ROOT_DIR comes from CEF_ROOT in the block below.
+    set(CEF_LIB_DIR "")
 else()
     message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")
 endif()
@@ -136,7 +138,13 @@ if(DUI_ENABLE_WAYLAND)
 endif()
 
 # Conditionally include CEF directory
-if(CEF_LIB_DIR AND NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT MINGW)
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+    if(CEF_ROOT)
+        set(CEF_INCLUDE_ROOT_DIR "${CEF_ROOT}")
+    else()
+        message(STATUS "CEF includes disabled - CEF is not installed (www/cef installs /usr/local/lib/cef; set CEF_ROOT to override)")
+    endif()
+elseif(CEF_LIB_DIR AND NOT MINGW)
     get_filename_component(CEF_INCLUDE_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/../third_party/libcef/${CEF_LIB_DIR}/" ABSOLUTE)
 else()
     message(STATUS "CEF includes disabled - not supported on this platform")
@@ -622,13 +630,12 @@ else()
     message(STATUS "Binding module disabled")
 endif()
 
-# Only include CEF sources on supported platforms (Windows, Linux, macOS)
-# Wayland build excludes CEF; MinGW does not support CEF (see the build scripts)
-if(DUI_ENABLE_WAYLAND)
-    message(STATUS "CEF support disabled (Wayland build)")
-elseif(NOT (DUI_ENABLE_CEF OR DUI_BUILD_CEF_EXAMPLES))
+# Only include CEF sources on supported platforms (Windows, Linux, macOS, FreeBSD)
+# including the Wayland builds (CEF runs its Ozone Wayland platform); MinGW does
+# not support CEF (see the build scripts).
+if(NOT (DUI_ENABLE_CEF OR DUI_BUILD_CEF_EXAMPLES))
     message(STATUS "CEF support disabled")
-elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT MINGW)
+elseif(NOT MINGW AND (NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CEF_ROOT))
     list(APPEND LIBRARY_SOURCES
         ${DUI_SRC_CEF}
         ${DUI_SRC_CEF_INTERNAL}
@@ -646,8 +653,10 @@ elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT MINGW)
     # failed with "include/cef_app.h file not found".
     set(DUI_CEF_COMPILED ON)
     message(STATUS "CEF support enabled (${CMAKE_SYSTEM_NAME})")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+    message(STATUS "CEF support disabled (FreeBSD: no CEF distribution found; install www/cef or set CEF_ROOT)")
 else()
-    message(STATUS "CEF support disabled (FreeBSD is not supported)")
+    message(STATUS "CEF support disabled (MinGW is not supported)")
 endif()
 
 if(DUI_ENABLE_WAYLAND)

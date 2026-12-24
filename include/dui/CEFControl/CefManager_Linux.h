@@ -3,11 +3,11 @@
 
 #include "dui/CEFControl/CefManager.h"
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_CEF)
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_CEF)
 
 namespace ui
 {
-/** CEF component manager (Linux implementation)
+/** CEF component manager (Linux/FreeBSD implementation)
  */
 class CefManager_Linux : public CefManager
 {
@@ -42,6 +42,6 @@ public:
 
 } //namespace ui
 
-#endif //defined (DUI_BUILD_FOR_LINUX/DUI_BUILD_FOR_CEF)
+#endif //defined (DUI_BUILD_FOR_LINUX || DUI_BUILD_FOR_FREEBSD)/DUI_BUILD_FOR_CEF
 
 #endif //UI_CEF_CONTROL_CEF_MANAGER_LINUX_H_

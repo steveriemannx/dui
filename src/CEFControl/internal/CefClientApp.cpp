@@ -6,7 +6,7 @@
 #include "dui/Utils/StringUtil.h"
 #include "dui/Utils/StringConvert.h"
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_WAYLAND)
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
     #include "dui/Core/MessageLoop_Wayland.h"
 #endif
 
@@ -18,14 +18,14 @@
 #include "include/cef_v8.h"
 #pragma warning (pop)
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_WAYLAND)
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
     #include <cstdlib> // for getenv
 #endif
 
 namespace ui
 {
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_WAYLAND)
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
     static bool IsWaylandEnvironment()
     {
         // The following environment variables are usually set in a Wayland environment
@@ -50,6 +50,11 @@ void CefClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, 
 
         // Use the same render process for the same site
         command_line->AppendSwitch("process-per-site");
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
+        // Chromium 151+ presents the Linux first-run "Additional Terms of Service"
+        // dialog by default. A CEF host has no first-run UI to complete it, so skip it.
+        command_line->AppendSwitch("no-first-run");
+#endif
 #if defined(DUI_BUILD_FOR_MACOS)
         // Avoid prompting for Chromium Safe Storage in local development builds.
         command_line->AppendSwitch("use-mock-keychain");
@@ -58,7 +63,7 @@ void CefClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, 
         command_line->AppendSwitch("disable-gpu");
         command_line->AppendSwitch("disable-gpu-compositing");
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_WAYLAND)
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
         // Disable the GPU sandbox; when this option is enabled, the GPU process cannot start properly on the Linux platform
         command_line->AppendSwitch("disable-gpu-sandbox");
 
@@ -85,7 +90,7 @@ void CefClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, 
             }
         }
 
-#endif //DUI_BUILD_FOR_LINUX && DUI_BUILD_FOR_WAYLAND
+#endif //(DUI_BUILD_FOR_LINUX || DUI_BUILD_FOR_FREEBSD) && DUI_BUILD_FOR_WAYLAND
 
         // Enable off-screen rendering
         if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {

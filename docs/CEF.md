@@ -126,3 +126,33 @@ Release
 tests
 ```  
 After compilation, the cmake script copies the dependent files to the target path `*.app/Contents/Frameworks/Chromium Embedded Framework.framework/`.    
+
+## 7. Usage of the CEF control (CefControl) (FreeBSD platform)
+
+FreeBSD has no official CEF binary distribution. The `www/cef` port installs a minimal
+distribution under `/usr/local/lib/cef` (headers in `include/`, runtime files in
+`Release/` and `Resources/`, and the prebuilt `libcef_dll_wrapper` archive). CMake
+discovers it automatically; use `-DCEF_ROOT=<path>` (or the `CEF_ROOT` environment
+variable) for an installation in another location.
+
+### 1. Install the system CEF package
+```
+pkg install cef
+```
+Nothing is downloaded or built on first configure: the port's headers and the
+prebuilt wrapper archive are used directly.
+
+### 2. Build the examples
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDUI_ENABLE_CEF=ON -DDUI_BUILD_CEF_EXAMPLES=ON
+cmake --build build --target cef CefBrowser
+```
+The CEF runtime (`libcef.so`, `icudtl.dat`, `locales`, ...) is staged next to the
+executables as `<build>/bin/cef_binary`, and `BUILD_RPATH` points there. CEF runs on
+its own Ozone platform, selected to match the dui native backend: `wayland` for a
+Wayland build and `x11` for an X11 build. The first-run "Additional Terms of Service"
+dialog introduced by Chromium 151 is skipped with `--no-first-run` by `CefClientApp`.
+
+If `DUI_ENABLE_CEF` is explicitly enabled and no CEF distribution was found, configure
+stops with a message naming `www/cef` and `CEF_ROOT`. With only
+`DUI_BUILD_CEF_EXAMPLES=ON`, the CEF examples are left out instead.

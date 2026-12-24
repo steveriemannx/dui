@@ -28,7 +28,9 @@ set_target_properties(png_static PROPERTIES EXPORT_NAME dui-png)
 add_subdirectory(libwebp)   # target: dui-webp
 
 # libcef 内建：统一从下载的 cef_binary 发行包构建 wrapper（Windows/Mac/Linux 一致；
-# FreeBSD 不编译 CEF；MinGW 不支持 CEF，见构建脚本；CEF 109 分支保留 libcef_win_109）
+# MinGW 不支持 CEF，见构建脚本；CEF 109 分支保留 libcef_win_109）。
+# FreeBSD 没有官方发行包：CEF 来自 www/cef 系统包（见 cmake/dui_common.cmake），
+# wrapper 由该包预编译好，在 DUI_CEF_LIBS 中直接按路径链接，所以这里不建 target。
 if((DUI_ENABLE_CEF OR DUI_BUILD_CEF_EXAMPLES) AND WIN32 AND DUI_CEF_109)
     add_subdirectory(libcef/libcef_win_109)
 elseif((DUI_ENABLE_CEF OR DUI_BUILD_CEF_EXAMPLES) AND ((WIN32 AND NOT MINGW) OR APPLE OR DUI_OS_LINUX))
