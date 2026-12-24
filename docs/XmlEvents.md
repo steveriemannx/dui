@@ -27,7 +27,7 @@ Example 2: in the `examples/render` example program, the following XML snippet d
 ```xml
 <VBox>
     <Label text="Window shadow feature test:" valign="center" margin="12,30,10,0"/>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: default, default shadow" selected="true" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: default, default shadow" selected="true" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={default}" />
     </Option>
     <Option class="checkbox_2" group="shadow_type" text="Shadow type: big, large shadow, square corners (suitable for normal windows)" selected="false" valign="center" margin="30,4,0,2">
@@ -48,10 +48,10 @@ Example 2: in the `examples/render` example program, the following XML snippet d
     <Option class="checkbox_2" group="shadow_type" text="Shadow type: menu_round, small shadow, rounded corners (suitable for popup windows such as menus)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: none, no shadow, with border, square corners" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: none, no shadow, with border, square corners" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={none}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: none_round, no shadow, with border, rounded corners" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: none_round, no shadow, with border, rounded corners" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={none_round}" />
     </Option>
     <Option class="checkbox_2" group="shadow_type" text="Disable the shadow" selected="false" valign="center" margin="30,4,0,2">
@@ -161,11 +161,14 @@ The list of available events is defined in the `InitEventStringMap` function in 
 |kEventCollapse|"Collapse"|"collapse"|
 |kEventZoom|"Zoom"|"zoom"|
 |kEventTextChanged|"TextChanged"|"text_changed"|
+|kEventTextLimit|"TextLimit"|"text_limit"|
 |kEventSelChanged|"SelChanged"|"sel_changed"|
 |kEventReturn|"Return"|"return"|
 |kEventEsc|"Esc"|"esc"|
 |kEventTab|"Tab"|"tab"|
 |kEventLinkClick|"LinkClick"|"link_click"|
+|kEventLinkHover|"LinkHover"|"link_hover"|
+|kEventLinkLeave|"LinkLeave"|"link_leave"|
 |kEventScrollPosChanged|"ScrollPosChanged"|"scroll_pos_changed"|
 |kEventValueChanged|"ValueChanged"|"value_changed"|
 |kEventPosChanged|"PosChanged"|"pos_changed"|
@@ -173,8 +176,10 @@ The list of available events is defined in the `InitEventStringMap` function in 
 |kEventVisibleChanged|"VisibleChanged"|"visible_changed"|
 |kEventStateChanged|"StateChanged"|"state_changed"|
 |kEventSelectColor|"SelectColor"|"select_color"|
+|kEventSplitDragBegin|"SplitDragBegin"|"split_drag_begin"|
 |kEventSplitDraged|"SplitDraged"|"split_draged"|
-|kEventElementFilled|"kEventElementFilled"|"element_filled"|
+|kEventSplitDragEnd|"SplitDragEnd"|"split_drag_end"|
+|kEventElementFilled|"ElementFilled"|"element_filled"|
 |kEventEnterEdit|"EnterEdit"|"enter_edit"|
 |kEventLeaveEdit|"LeaveEdit"|"leave_edit"|
 |kEventDataItemCountChanged|"DataItemCountChanged"|"data_item_count_changed"|
