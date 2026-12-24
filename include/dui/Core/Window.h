@@ -1177,6 +1177,11 @@ private:
     /** 获取阴影操作接口
     */
     Shadow* GetShadow() const;
+public:
+    bool IsUseDefaultShadowAttached() const;
+    void SetUseDefaultShadowAttached(bool bDefault);
+
+private:
 
     /** 处理阴影变化事件相关业务
     */

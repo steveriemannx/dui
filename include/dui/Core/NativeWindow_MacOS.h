@@ -141,6 +141,10 @@ public:
     /** True when the platform provides OS shadows (macOS: yes; Windows: DWM
      *  composition enabled; other platforms: no).
     */
+    bool IsWindowFullscreenSupported() const { return true; }
+    bool IsWindowMaximizable() const { return true; }
+    bool IsSystemShadowEnabled() const { return m_systemShadowType != NativeWindowShadowType::kShadowSystemDisabled; }
+    int32_t GetSystemShadowFrameBorderSize() const { return 0; }
     bool IsSystemShadowSupported() const;
 
     /** Enable/disable the OS-provided shadow (macOS NSWindow / Windows DWM);
@@ -160,7 +164,7 @@ public:
     */
     void ClearWindowRgnForSystemShadow();
 
-    void SetLayeredWindowAlpha(int32_t nAlpha);
+    bool SetLayeredWindowAlpha(int32_t nAlpha);
 
     /** Gets the window opacity (only valid when IsLayeredWindow() is true)
     * @param [in] nAlpha Opacity value [0, 255]. When nAlpha is 0 the window is fully transparent; when nAlpha is 255 the window is fully opaque.
@@ -171,7 +175,7 @@ public:
     * @param [in] nAlpha Opacity value [0, 255]. When nAlpha is 0 the window is fully transparent; when nAlpha is 255 the window is fully opaque.
     *             This parameter is used in the SetLayeredWindowAttributes function (bAlpha).
     */
-    void SetLayeredWindowOpacity(int32_t nAlpha);
+    bool SetLayeredWindowOpacity(int32_t nAlpha);
 
     /** Gets the window opacity (only valid when IsLayeredWindow() is true)
     * @param [in] nAlpha Opacity value [0, 255]. When nAlpha is 0 the window is fully transparent; when nAlpha is 255 the window is fully opaque.
@@ -181,6 +185,7 @@ public:
     /** Sets whether to use the system title bar
     */
     void SetUseSystemCaption(bool bUseSystemCaption);
+    void SetUseSystemCaption(bool bUseSystemCaption, bool /*bApply*/) { SetUseSystemCaption(bUseSystemCaption); }
 
     /** Gets whether the system title bar is used
     */

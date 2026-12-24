@@ -50,6 +50,9 @@ private:
 class DUI_API ColorManager
 {
 public:
+
+    void SetColorThemeDarkMode(bool bDark) { m_bColorThemeDarkMode = bDark; }
+    bool IsColorThemeDarkMode() const { return m_bColorThemeDarkMode; }
     ColorManager();
 
     /** Convert a color value string to an ARGB color class
@@ -126,6 +129,8 @@ private:
     /** The font color in the default normal state
     */
     std::string m_defaultTextColor;
+    bool m_bColorThemeDarkMode = false;
+
 };
 
 } // namespace ui

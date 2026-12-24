@@ -65,6 +65,8 @@ public:
      * (kShadowSystemDefault / DoNotRound / Round / SmallRound).
     */
     static bool IsSystemShadowType(ShadowType nShadowType);
+    bool InitializeShadow();
+    static bool IsShadowTypeNeedWindowRGN(ShadowType nShadowType);
 
     /** Whether the type requires a layered window (self-drawn shadows do;
      *  system shadows and kShadowDrawNone do not).
@@ -75,6 +77,11 @@ public:
      *  platform (layered window -> self-drawn; macOS -> system shadow).
     */
     static ShadowType GetDefaultShadowType(const Window* pWindow);
+    static ShadowType GetDefaultShadowType(bool bSystemShadowSupported);
+    static ShadowType GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported);
+    static bool GetShadowParam(const Window* pWindow, ShadowType& nShadowType,
+                               UiSize& szBorderRound, UiPadding& rcShadowCorner,
+                               std::string& shadowImage, Shadow* pShadowObj = nullptr);
 
     /** Make the type usable on this platform: system types fall back to
      *  self-drawn shadows when the OS shadow is unsupported.
@@ -99,6 +106,8 @@ public:
      @param [in] pWindow The associated window
     */
     explicit Shadow(Window* pWindow);
+    Shadow(Window* pWindow, bool bShadowAttached);
+    Box* DettachShadow();
 
     /** Apply the default shadow type of the current platform
     * The constructor deliberately leaves this to the owner: applying the type calls

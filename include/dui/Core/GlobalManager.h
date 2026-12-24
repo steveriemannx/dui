@@ -174,6 +174,7 @@ public:
      * @return Returns the class attribute value as a string
      */
     std::string GetClassAttributes(const std::string& strClassName) const;
+    std::string GetAliasValue(const std::string& /*strClassName*/) const { return std::string(); }
 
     /** Remove all class attributes from the global attributes
      * @return Returns the draw area object

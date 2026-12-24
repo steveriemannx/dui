@@ -306,6 +306,7 @@ namespace ui
     {
         kControlDropTypeWindows = 0, //Indicates an event from the ControlDropTarget_Windows interface
         kControlDropTypeWayland     = 1, //Indicates an event from the ControlDropTarget_Wayland interface
+        kControlDropTypeSDL         = 2, //Indicates an event from the ControlDropTarget_SDL interface
     };
 
     //Windows platform drop data: for the related values, see the IDropTarget interface declaration
@@ -321,6 +322,18 @@ namespace ui
         std::vector<std::string> m_textList;    //The text content contained in m_pDataObj; each element represents one line
         std::vector<std::string> m_fileList;    //The text content contained in m_pDataObj; each element represents a file path
     };
+    //SDL drag-and-drop data
+    struct ControlDropData_SDL
+    {
+        bool m_bHandled;
+        bool m_bTextData;
+        int32_t m_ptClientX;
+        int32_t m_ptClientY;
+        std::vector<std::string> m_textList;
+        std::string m_source;
+        std::vector<std::string> m_fileList;
+    };
+
 
     //native backend drag-and-drop data
     struct ControlDropData_Wayland

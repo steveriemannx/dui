@@ -2081,4 +2081,24 @@ void WindowBase::OnWindowTextChanged(const std::string& /*strText*/)
 {
 }
 
+void WindowBase::SetShowCaptionTitle(bool bShowCaptionTitle)
+{
+    m_bShowCaptionTitle = bShowCaptionTitle;
+}
+
+bool WindowBase::IsShowCaptionTitle() const
+{
+    return m_bShowCaptionTitle;
+}
+
+void WindowBase::SetCaptionTitleStyle(const std::string& strCaptionTitleStyle)
+{
+    m_strCaptionTitleStyle = strCaptionTitleStyle;
+}
+
+const std::string& WindowBase::GetCaptionTitleStyle() const
+{
+    return m_strCaptionTitleStyle;
+}
+
 } // namespace ui

@@ -1731,4 +1731,19 @@ const std::vector<std::string>& WindowBuilder::GetGlobalFontIdList() const
     return m_globalFontIdList;
 }
 
+bool WindowBuilder::ParseThemeInfo(std::string&, std::string&, std::string&) const
+{
+    return false;
+}
+
+bool WindowBuilder::ParseThemeColor(ColorManager&) const
+{
+    return false;
+}
+
+std::string WindowBuilder::ReadXmlFileData(const FilePath&, const FilePath&) const
+{
+    return std::string();
+}
+
 } // namespace ui

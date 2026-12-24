@@ -2087,12 +2087,13 @@ bool NativeWindow_MacOS::IsLayeredWindow() const
     return m_bIsLayeredWindow;
 }
 
-void NativeWindow_MacOS::SetLayeredWindowAlpha(int32_t nAlpha)
+bool NativeWindow_MacOS::SetLayeredWindowAlpha(int32_t nAlpha)
 {
     m_nLayeredWindowAlpha = (uint8_t)std::clamp(nAlpha, 0, 255);
     if (m_nsWindow != nullptr && m_bWindowShown) {
         [(__bridge NSWindow*)m_nsWindow setAlphaValue:(m_nLayeredWindowAlpha / 255.0f)];
     }
+    return true;
 }
 
 uint8_t NativeWindow_MacOS::GetLayeredWindowAlpha() const
@@ -2100,9 +2101,10 @@ uint8_t NativeWindow_MacOS::GetLayeredWindowAlpha() const
     return m_nLayeredWindowAlpha;
 }
 
-void NativeWindow_MacOS::SetLayeredWindowOpacity(int32_t nAlpha)
+bool NativeWindow_MacOS::SetLayeredWindowOpacity(int32_t nAlpha)
 {
     m_nLayeredWindowOpacity = (uint8_t)std::clamp(nAlpha, 0, 255);
+    return true;
 }
 
 uint8_t NativeWindow_MacOS::GetLayeredWindowOpacity() const

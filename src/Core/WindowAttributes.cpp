@@ -1,9 +1,9 @@
-#include "WindowAttributes.h"
+#include "dui/Core/WindowAttributes.h"
 #include "dui/Core/DpiManager.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Utils/AttributeUtil.h"
 #include "dui/Utils/StringUtil.h"
-#include "dui/third_party/xml/pugixml.hpp"
+#include "third_party/xml/pugixml.hpp"
 
 #include <functional>
 
@@ -337,7 +337,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
     shadow.m_bShadowAttached = (!values.m_bShadowAttachedDefined || values.m_bShadowAttached) && !bUseSystemCaption;
     if (bUseSystemCaption && (!values.m_bShadowAttachedDefined || values.m_bShadowAttached)) {
         AddAttributeWarning(pWarnings, "shadow_attached", "true",
-                            _T("conflicts with use_system_caption=\"true\", shadow is temporarily disabled, "
+                            ("conflicts with use_system_caption=\"true\", shadow is temporarily disabled, "
                                "the configured value is preserved"));
     }
 
@@ -355,7 +355,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
         shadow.m_nShadowType = param.m_bSystemShadowSupported ? ShadowType::kShadowSystemDefault
                                                               : ShadowType::kShadowNone;
         AddAttributeWarning(pWarnings, "shadow_type", "self_drawn",
-                            _T("conflicts with render_backend_type=\"GL\", switched to a supported shadow type, "
+                            ("conflicts with render_backend_type=\"GL\", switched to a supported shadow type, "
                                "the configured value is preserved"));
     }
 
@@ -364,7 +364,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
         Shadow::IsShadowTypeNeedLayeredWindow(shadow.m_nShadowType)) {
         shadow.m_bShadowAttached = false;
         AddAttributeWarning(pWarnings, "shadow_attached", "true",
-                            _T("requires a layered window, shadow is temporarily disabled, "
+                            ("requires a layered window, shadow is temporarily disabled, "
                                "the configured value is preserved"));
     }
 
@@ -406,7 +406,7 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
             bLayered = param.m_bSdlTransparentSupported;
             if (!bLayered) {
                 AddAttributeWarning(pWarnings, "layered_window", "true",
-                                    _T("the current platform or renderer does not support transparent windows, "
+                                    ("the current platform or renderer does not support transparent windows, "
                                        "the configured value is preserved"));
             }
         }
@@ -436,14 +436,14 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
     if (!bSdl && bUseSystemCaption && bLayered) {
         if (values.m_bLayeredWindowDefined && values.m_bLayeredWindow) {
             AddAttributeWarning(pWarnings, "layered_window", "true",
-                                _T("conflicts with use_system_caption=\"true\", layered window is disabled, "
+                                ("conflicts with use_system_caption=\"true\", layered window is disabled, "
                                    "the configured value is preserved"));
         }
         bLayered = false;
     }
     if (!bSdl && param.m_bGlBackendActive && bLayered) {
         AddAttributeWarning(pWarnings, "layered_window", "true",
-                            _T("conflicts with render_backend_type=\"GL\", layered window is disabled, "
+                            ("conflicts with render_backend_type=\"GL\", layered window is disabled, "
                                "the configured value is preserved"));
         bLayered = false;
     }
@@ -512,7 +512,7 @@ RenderBackendAttributes ResolveRenderBackendAttributes(const WindowAttributeValu
         result.m_bDisableVsync = false;
         result.m_bFallbackToRaster = true;
         AddAttributeWarning(pWarnings, "render_backend_type", "GL",
-                            _T("GL backend is not supported in this build/platform, use CPU rendering, "
+                            ("GL backend is not supported in this build/platform, use CPU rendering, "
                                "the configured value is preserved"));
     }
     return result;

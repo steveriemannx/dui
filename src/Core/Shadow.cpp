@@ -208,6 +208,10 @@ private:
     Shadow* m_pShadow;
 };
 
+Shadow::Shadow(Window* pWindow, bool /*bShadowAttached*/) : Shadow(pWindow)
+{
+}
+
 Shadow::Shadow(Window* pWindow):
     m_bShadowAttached(true),
     m_bUseDefaultShadowAttached(true),
@@ -248,6 +252,11 @@ bool Shadow::IsUseDefaultShadowAttached() const
 void Shadow::SetUseDefaultShadowAttached(bool bDefault)
 {
     m_bUseDefaultShadowAttached = bDefault;
+}
+
+Box* Shadow::DettachShadow()
+{
+    return nullptr;
 }
 
 Box* Shadow::AttachShadow(Box* pXmlRoot)
@@ -972,4 +981,55 @@ bool Shadow::IsEnableClickThroughWindow() const
     return m_bEnableClickThroughWindow;
 }
 
+
+bool Shadow::IsShadowTypeNeedWindowRGN(ShadowType nShadowType)
+{
+    return nShadowType == ShadowType::kShadowNone;
+}
+
+bool Shadow::InitializeShadow()
+{
+    return true;
+}
+
+
+ShadowType Shadow::GetDefaultShadowType(bool bSystemShadowSupported)
+{
+    return bSystemShadowSupported ? ShadowType::kShadowSystemDefault : ShadowType::kShadowBigRound;
+}
+
+ShadowType Shadow::GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported)
+{
+    if (!bSystemShadowSupported) {
+        if (nShadowType == ShadowType::kShadowSystemDefault) {
+            nShadowType = ShadowType::kShadowBigRound;
+        }
+        else if ((nShadowType == ShadowType::kShadowSystemDoNotRound) ||
+                 (nShadowType == ShadowType::kShadowSystemRound) ||
+                 (nShadowType == ShadowType::kShadowSystemSmallRound)) {
+            nShadowType = ShadowType::kShadowNone;
+        }
+    }
+    return nShadowType;
+}
+
+bool Shadow::GetShadowParam(const Window*,
+                            ShadowType& nShadowType,
+                            UiSize& szBorderRound,
+                            UiPadding& rcShadowCorner,
+                            std::string& shadowImage,
+                            Shadow* pShadowObj)
+{
+    return GetShadowParam(nShadowType, szBorderRound, rcShadowCorner, shadowImage, pShadowObj);
+}
+
+void Shadow::UpdateShadowInputRegion()
+{
+    if (m_pWindow == nullptr) {
+        return;
+    }
+    INativeWindow* pNativeWindow = m_pWindow;
+    pNativeWindow->OnNativeUpdateShadowInputRegion(m_bShadowAttached && m_bEnableClickThroughWindow);
+    m_pWindow->InvalidateAll();
+}
 } //namespace ui

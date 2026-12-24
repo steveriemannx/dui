@@ -665,7 +665,7 @@ void Window::GetCreateWindowAttributes(WindowCreateAttributes& createAttributes)
 
     //解析出窗口的属性
     if (m_windowBuilder != nullptr) {
-        m_windowBuilder->ParseWindowCreateAttributes(this, createAttributes);
+        m_windowBuilder->ParseWindowCreateAttributes(createAttributes);
     }
 }
 
@@ -3504,12 +3504,26 @@ UiColor Window::GetTextColor(const std::string& strName) const
     if (it == m_compatTextColorMap.end()) {
         return UiColor();
     }
-    return UiColor(it->second);
+    return ColorManager::ConvertToUiColor(it->second);
 }
 
 void Window::RemoveTextColor(const std::string& strName)
 {
     m_compatTextColorMap.erase(strName);
+}
+
+bool Window::IsUseDefaultShadowAttached() const
+{
+    Shadow* pShadow = GetShadow();
+    return (pShadow != nullptr) ? pShadow->IsUseDefaultShadowAttached() : false;
+}
+
+void Window::SetUseDefaultShadowAttached(bool bDefault)
+{
+    Shadow* pShadow = GetShadow();
+    if (pShadow != nullptr) {
+        pShadow->SetUseDefaultShadowAttached(bDefault);
+    }
 }
 
 } // namespace ui

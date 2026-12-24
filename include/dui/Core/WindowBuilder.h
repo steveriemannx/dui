@@ -12,7 +12,9 @@ namespace pugi
 }
 
 namespace ui 
+
 {
+class ColorManager;
 
 class Box;
 class Window;
@@ -93,6 +95,10 @@ public:
     *   (Only parses the attributes needed to create the window; some window attributes can only be specified at creation time and cannot be modified after the window is created, so they must be read out first and passed in as parameters when creating the window)
     */
     bool ParseWindowCreateAttributes(WindowCreateAttributes& createAttributes);
+
+    bool ParseThemeInfo(std::string& themeName, std::string& themeType, std::string& themeStyle) const;
+    bool ParseThemeColor(ColorManager& colorManager) const;
+    std::string ReadXmlFileData(const FilePath& xmlFilePath, const FilePath& windowResPath = FilePath()) const;
 
     /** 获取最近一次解析失败的错误信息（包含文件路径、行号、列号和失败原因）
     *  解析成功时，该信息为空字符串

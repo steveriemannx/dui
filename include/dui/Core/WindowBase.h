@@ -29,6 +29,11 @@ class WindowCreateAttributes;
 class DUI_API WindowBase: public INativeWindow
 {
 public:
+    void SetShowCaptionTitle(bool bShowCaptionTitle);
+    bool IsShowCaptionTitle() const;
+    void SetCaptionTitleStyle(const std::string& strCaptionTitleStyle);
+    const std::string& GetCaptionTitleStyle() const;
+
     WindowBase();
     WindowBase(const WindowBase& r) = delete;
     WindowBase& operator=(const WindowBase& r) = delete;
@@ -1654,6 +1659,9 @@ private:
 
     //窗口初始化时的阴影状态（来自窗口配置XML中解析后的shadow_attached）
     bool m_bInitShadowAttached;
+    bool m_bShowCaptionTitle = true;
+    std::string m_strCaptionTitleStyle;
+
 };
 
 } // namespace ui
