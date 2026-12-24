@@ -2,12 +2,14 @@
 #include "dui/Core/Window.h"
 #include "dui/Core/Keyboard.h"
 #include "dui/Core/WindowCreateParam.h"
+#include "dui/Core/WindowAnchorFollower.h"
+#include "dui/Core/VideoDriverUtil_SDL.h"
 #include "dui/Box/HBox.h"
 
 namespace ui
 {
 
-/** Drop-down list window
+/** 下拉列表窗口
 */
 class ComboButtonWnd: public Window
 {
@@ -15,6 +17,7 @@ class ComboButtonWnd: public Window
 public:
     void InitComboWnd(ComboButton* pOwner, bool bActivated);
     void UpdateComboWnd();
+    virtual void PreInitWindow() override;
     virtual void OnInitWindow() override;
     virtual void OnCloseWindow() override;
     virtual void OnFinalMessage() override;
@@ -22,57 +25,123 @@ public:
 
     virtual LRESULT OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
     virtual LRESULT OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
-    virtual LRESULT OnMouseLButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** Close the drop-down box
-    * @param [in] bCanceled true indicates cancel, otherwise a normal close
+    /** 关闭下拉框
+    * @param [in] bCanceled true表示取消，否则表示正常关闭
     */
     void CloseComboWnd(bool bCanceled);
 
-private:
-    //The associated ComboButton interface
-    ComboButton* m_pOwner = nullptr;
+    /** 宿主控件析构时关闭下拉窗口（不回调宿主，避免访问正在析构的对象）
+    */
+    void CloseComboWndOnOwnerDestroy();
 
-    //Whether it has been closed
+private:
+    /** 计算下拉窗口的显示矩形（屏幕坐标，包含阴影区域）
+    */
+    UiRect GetComboWndRect() const;
+
+    /** 注册宿主窗口的鼠标按下消息（点击下拉窗口外部时，关闭下拉窗口）
+    */
+    void RegisterOwnerWindowMouseEvents();
+
+    /** 注销宿主窗口的鼠标按下消息
+    */
+    void UnregisterOwnerWindowMouseEvents();
+
+    /** 宿主窗口上鼠标按下时的处理函数
+    */
+    bool OnOwnerWindowMouseDown(const EventArgs& args);
+
+private:
+    //关联的宿主控件（弱引用，宿主析构后自动失效）
+    ControlPtrT<ComboButton> m_pOwner;
+
+    //是否已经关闭
     bool m_bIsClosed = false;
+
+    //宿主窗口鼠标按下消息的回调ID
+    EventCallbackID m_ownerMouseDownID = 0;
+
+    //跟随宿主控件的位置变化（宿主窗口移动、所在滚动容器滚动）
+    WindowAnchorFollower m_anchorFollower;
 };
 
 void ComboButtonWnd::InitComboWnd(ComboButton* pOwner, bool bActivated)
 {
+    ASSERT(pOwner != nullptr);
     if (pOwner == nullptr) {
         return;
     }
     m_pOwner = pOwner;
     m_bIsClosed = false;
+
+    //设置下拉框的显示位置和大小：创建时就使用最终位置，避免弹出时出现位置跳变
+    //（macOS(Cocoa)显示窗口时会先按创建时的位置摆放一帧，再应用后续定位）
+    const UiRect rcWnd = GetComboWndRect();
     WindowCreateParam createWndParam;
     createWndParam.m_dwStyle = kWS_POPUP;
-    createWndParam.m_dwExStyle = kWS_EX_LAYERED;
+    if (!rcWnd.IsEmpty()) {
+        createWndParam.m_nX = rcWnd.left;
+        createWndParam.m_nY = rcWnd.top;
+        createWndParam.m_nWidth = rcWnd.Width();
+        createWndParam.m_nHeight = rcWnd.Height();
+    }
     CreateWnd(pOwner->GetWindow(), createWndParam);
+    RegisterOwnerWindowMouseEvents();
     UpdateComboWnd();
     if (bActivated) {
         ShowWindow(ui::kSW_SHOW_NORMAL);
         KeepParentActive();
-        pOwner->SetState(kControlStateHot);
+        pOwner->SetState(kControlStateHovered);
     }
     else {
         ShowWindow(ui::kSW_SHOW_NA);
     }
 
-    //Send an event
+    //跟随宿主控件：窗口移动或滚动容器滚动时，下拉窗口同步更新位置
+    m_anchorFollower.Start(
+        [this]() -> UiRect {
+            ComboButton* pOwner = m_pOwner.get();
+            if ((pOwner == nullptr) || (pOwner->GetWindow() == nullptr)) {
+                return UiRect();
+            }
+            UiRect rcOwner = pOwner->GetPos();
+            UiPoint scrollOffset = pOwner->GetScrollOffsetInScrollBox();
+            rcOwner.Offset(-scrollOffset.x, -scrollOffset.y);
+            pOwner->GetWindow()->ClientToScreen(rcOwner);
+            return rcOwner;
+        },
+        [this]() {
+            if (!m_bIsClosed) {
+                UpdateComboWnd();
+            }
+        });
+
+    //发送一个事件
     pOwner->SendEvent(kEventWindowCreate);
 }
 
 void ComboButtonWnd::UpdateComboWnd()
 {
-    ComboButton* pOwner = m_pOwner;
-    if (pOwner == nullptr) {
+    const UiRect rc = GetComboWndRect();
+    if (rc.IsEmpty()) {
         return;
+    }
+    //Wayland下，弹出窗口的尺寸变化时，内部会通过隐藏并重新显示的方式重建弹出窗口
+    SetPopupWindowPos(rc, kSW_SHOW_NORMAL);
+}
+
+UiRect ComboButtonWnd::GetComboWndRect() const
+{
+    ComboButton* pOwner = m_pOwner.get();
+    if (pOwner == nullptr) {
+        return UiRect();
     }
     ui::Box* pComboBox = pOwner->GetComboBox();
     if (pComboBox == nullptr) {
-        return;
+        return UiRect();
     }
-    //The size of the shadow
+    //阴影的大小
     ui::UiPadding rcPadding;
     if (IsWindow()) {
         rcPadding = GetCurrentShadowCorner();
@@ -85,13 +154,13 @@ void ComboButtonWnd::UpdateComboWnd()
     rcOwner.Offset(-scrollBoxOffset.x, -scrollBoxOffset.y);
 
     UiRect rc = rcOwner;
-    rc.top = rc.bottom + Dpi().GetScaleInt(1);  // The parent window's left and bottom positions are used as the starting point of the popup window
-    rc.bottom = rc.top + szDrop.cy;             // Calculate the popup window height
+    rc.top = rc.bottom + Dpi().GetScaleInt(1);  // 父窗口left、bottom位置作为弹出窗口起点
+    rc.bottom = rc.top + szDrop.cy;             // 计算弹出窗口高度
     if (szDrop.cx > 0) {
-        rc.right = rc.left + szDrop.cx;         // Calculate the popup window width
+        rc.right = rc.left + szDrop.cx;         // 计算弹出窗口宽度
     }
 
-    //If all items in the child container are of the stretch type, there is no need to estimate the size (it would fail and cannot be estimated); display according to the configured size of the drop-down box instead
+    //如果子容器里面的都是拉伸类型，就不需要估算大小（会报错，无法估算），而是按照下拉框的设置大小来显示
     bool bCanEstimateSize = true;
     if (pComboBox->GetFixedHeight().IsStretch() && pComboBox->GetFixedWidth().IsStretch()) {
         size_t nItemCount = pComboBox->GetItemCount();
@@ -128,8 +197,8 @@ void ComboButtonWnd::UpdateComboWnd()
     pOwner->GetWindow()->ClientToScreen(rc);
 
     UiRect rcWork;
-    GetMonitorWorkRect(rcWork);
-    if (rc.bottom > rcWork.bottom || m_pOwner->IsPopupTop()) {
+    pOwner->GetWindow()->GetMonitorWorkRect(rcWork);
+    if (rc.bottom > rcWork.bottom || pOwner->IsPopupTop()) {
         rc.left = rcOwner.left;
         rc.right = rcOwner.right;
         if (szDrop.cx > 0) {
@@ -140,20 +209,23 @@ void ComboButtonWnd::UpdateComboWnd()
         rc.Inflate(rcPadding);
         pOwner->GetWindow()->ClientToScreen(rc);
     }
-    SetWindowPos(InsertAfterWnd(), rc.left, rc.top, rc.Width(), rc.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+    return rc;
 }
 
 void ComboButtonWnd::OnFinalMessage()
 {
-    if (m_pOwner != nullptr) {
-        if (m_pOwner->GetComboBox()->GetWindow() == this) {
-            m_pOwner->GetComboBox()->SetWindow(nullptr);
-            m_pOwner->GetComboBox()->SetParent(nullptr);
+    UnregisterOwnerWindowMouseEvents();
+    m_anchorFollower.Stop();
+    ComboButton* pOwner = m_pOwner.get();
+    if (pOwner != nullptr) {
+        if (pOwner->GetComboBox()->GetWindow() == this) {
+            pOwner->GetComboBox()->SetWindow(nullptr);
+            pOwner->GetComboBox()->SetParent(nullptr);
         }
-        if (m_pOwner->m_pWindow == this) {            
-            m_pOwner->m_pWindow = nullptr;
-            m_pOwner->SetState(kControlStateNormal);
-            m_pOwner->Invalidate();
+        if (pOwner->m_pWindow == this) {            
+            pOwner->m_pWindow = nullptr;
+            pOwner->SetState(kControlStateNormal);
+            pOwner->Invalidate();
         }
     }
     BaseClass::OnFinalMessage();
@@ -172,52 +244,90 @@ void ComboButtonWnd::CloseComboWnd(bool bCanceled)
         return;
     }
     m_bIsClosed = true;
+    UnregisterOwnerWindowMouseEvents();
+    m_anchorFollower.Stop();
     Box* pRootBox = GetRoot();
-    if ((pRootBox != nullptr) && (pRootBox->GetItemCount() > 0)) {
-        m_pOwner->GetComboBox()->SetWindow(nullptr);
-        m_pOwner->GetComboBox()->SetParent(nullptr);
+    ComboButton* pOwner = m_pOwner.get();
+    if ((pOwner != nullptr) && (pRootBox != nullptr) && (pRootBox->GetItemCount() > 0)) {
+        pOwner->GetComboBox()->SetWindow(nullptr);
+        pOwner->GetComboBox()->SetParent(nullptr);
         pRootBox->RemoveAllItems();
     }
-    //Switch the foreground window to the parent window first, to avoid switching to another window after the foreground window is closed
-    ComboButton* pOwner = m_pOwner;
+    //先将前端窗口切换为父窗口，避免前端窗口关闭后，切换到其他窗口
     if ((pOwner != nullptr) && (pOwner->GetWindow() != nullptr)) {
         if (IsWindowForeground()) {
             pOwner->GetWindow()->SetWindowForeground();
         }
     }
     CloseWnd();
-    if (m_pOwner != nullptr) {
-        m_pOwner->OnComboWndClosed(bCanceled);
+    if (pOwner != nullptr) {
+        pOwner->OnComboWndClosed(bCanceled);
     }
+}
+
+void ComboButtonWnd::CloseComboWndOnOwnerDestroy()
+{
+    if (m_bIsClosed) {
+        return;
+    }
+    m_bIsClosed = true;
+    UnregisterOwnerWindowMouseEvents();
+    m_anchorFollower.Stop();
+    Box* pRootBox = GetRoot();
+    ComboButton* pOwner = m_pOwner.get();
+    if (pRootBox != nullptr) {
+        if (pOwner != nullptr) {
+            pOwner->GetComboBox()->SetWindow(nullptr);
+            pOwner->GetComboBox()->SetParent(nullptr);
+        }
+        pRootBox->RemoveAllItems();
+    }
+    //宿主正在析构，后续不再访问宿主
+    m_pOwner.reset();
+    CloseWnd();
+}
+
+void ComboButtonWnd::PreInitWindow()
+{
+    BaseClass::PreInitWindow();
+    //下拉弹窗统一强制使用CPU渲染后端，避免受全局渲染后端配置影响
+    SetRenderBackendType(RenderBackendType::kRaster_BackendType);
 }
 
 void ComboButtonWnd::OnInitWindow()
 {
     BaseClass::OnInitWindow();
-    SetResourcePath(m_pOwner->GetWindow()->GetResourcePath());
-    SetShadowType(m_pOwner->GetComboWndShadowType());
-    // Keep the drop shadow but remove the thin outline drawn around the list.
-    SetShadowBorderSize(0);
+    ComboButton* pOwner = m_pOwner.get();
+    if (pOwner == nullptr) {
+        return;
+    }
+    SetResourcePath(pOwner->GetWindow()->GetResourcePath());
+    SetShadowType(pOwner->GetComboWndShadowType());
 
     Box* pRoot = new Box(this);
     pRoot->SetAutoDestroyChild(false);
-    pRoot->AddItem(m_pOwner->GetComboBox());
+    pRoot->AddItem(pOwner->GetComboBox());
     AttachBox(AttachShadow(pRoot));
 
-    //Update the window position
+    //更新窗口位置
     UpdateComboWnd();
 }
 
 void ComboButtonWnd::OnCloseWindow()
 {
+    m_anchorFollower.Stop();
     Box* pRootBox = GetRoot();
-    if ((pRootBox != nullptr) && (pRootBox->GetItemCount() > 0)) {
-        m_pOwner->GetComboBox()->SetWindow(nullptr);
-        m_pOwner->GetComboBox()->SetParent(nullptr);
+    ComboButton* pOwner = m_pOwner.get();
+    if ((pOwner != nullptr) && (pRootBox != nullptr) && (pRootBox->GetItemCount() > 0)) {
+        pOwner->GetComboBox()->SetWindow(nullptr);
+        pOwner->GetComboBox()->SetParent(nullptr);
         pRootBox->RemoveAllItems();
     }
-    m_pOwner->SetPos(m_pOwner->GetPos());
-    m_pOwner->SetFocus();
+    //宿主控件可能已在下拉窗口关闭完成前被销毁，需判空
+    if ((pOwner != nullptr) && (pOwner->GetWindow() != nullptr) && pOwner->GetWindow()->IsWindow()) {
+        pOwner->SetPos(pOwner->GetPos());
+        pOwner->SetFocus();
+    }
     BaseClass::OnCloseWindow();
 }
 
@@ -225,11 +335,11 @@ LRESULT ComboButtonWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey
 {
     LRESULT lResult = BaseClass::OnKeyDownMsg(vkCode, modifierKey, nativeMsg, bHandled);
     if (vkCode == kVK_ESCAPE) {
-        //Press and hold the ESC key to cancel
+        //按住ESC键，取消
         CloseComboWnd(true);
     }
     else if (vkCode == kVK_RETURN) {
-        //Press the Enter key to close the window normally
+        //按回车键，关闭窗口，正常关闭
         CloseComboWnd(false);
     }
     return lResult;
@@ -238,29 +348,66 @@ LRESULT ComboButtonWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey
 LRESULT ComboButtonWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnKillFocusMsg(pSetFocusWindow, nativeMsg, bHandled);
-    //Lost focus, close the window normally
+    //失去焦点，关闭窗口，正常关闭
     if (pSetFocusWindow != this) {
         CloseComboWnd(false);
     }
     return lResult;
 }
 
-LRESULT ComboButtonWnd::OnMouseLButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
+void ComboButtonWnd::RegisterOwnerWindowMouseEvents()
 {
-    // The popup window includes the drop shadow margin around the actual list.
-    // A click on that margin (for example when the popup overlaps the combo
-    // button after it opens upward) must close the dropdown and must not fall
-    // through to the window behind.
-    if (m_pOwner == nullptr) {
-        bHandled = true;
-        return 0;
+#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+    //Wayland环境下，弹出窗口不会获得键盘焦点(按下ESC键可以关闭下拉列表)，
+    //点击宿主窗口中的其他控件或空白区域时，不会产生窗口失去焦点的事件，导致下拉列表无法自动关闭；
+    //因此这里监听宿主窗口的鼠标按下消息，在点击下拉窗口外部时主动关闭下拉列表
+    WindowBase* pOwnerWindow = GetParentWindow();
+    if ((pOwnerWindow == nullptr) || (pOwnerWindow->NativeWnd() == nullptr) || !VideoDriverUtil::IsWayland()) {
+        return;
     }
-    if (!m_pOwner->GetComboBox()->GetPos().ContainsPt(pt)) {
-        bHandled = true;
-        CloseComboWnd(false);
-        return 0;
+    m_ownerMouseDownID = reinterpret_cast<EventCallbackID>(this);
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    const EventCallback callback = [this, windowFlag](const EventArgs& args) {
+        if (!windowFlag.expired()) {
+            OnOwnerWindowMouseDown(args);
+        }
+        return true;
+        };
+    pOwnerWindow->AttachWindowLButtonDownMsg(callback, m_ownerMouseDownID);
+    pOwnerWindow->AttachWindowRButtonDownMsg(callback, m_ownerMouseDownID);
+    pOwnerWindow->AttachWindowMButtonDownMsg(callback, m_ownerMouseDownID);
+#endif
+}
+
+void ComboButtonWnd::UnregisterOwnerWindowMouseEvents()
+{
+    if (m_ownerMouseDownID == 0) {
+        return;
     }
-    return BaseClass::OnMouseLButtonDownMsg(pt, modifierKey, nativeMsg, bHandled);
+    WindowBase* pOwnerWindow = GetParentWindow();
+    if (pOwnerWindow != nullptr) {
+        pOwnerWindow->DetachWindowEventCallbackByID(m_ownerMouseDownID);
+    }
+    m_ownerMouseDownID = 0;
+}
+
+bool ComboButtonWnd::OnOwnerWindowMouseDown(const EventArgs& args)
+{
+    if (!m_bIsClosed && IsWindow()) {
+        //点击下拉窗口内部的消息不会发送到宿主窗口；下拉窗口阴影区域的鼠标消息是穿透的，
+        //会被转发给宿主窗口，因此需要判断点击位置是否在下拉窗口内
+        UiPoint ptMouse = args.ptMouse;
+        WindowBase* pOwnerWindow = GetParentWindow();
+        if (pOwnerWindow != nullptr) {
+            pOwnerWindow->ClientToScreen(ptMouse);
+        }
+        UiRect rcWindow;
+        GetWindowRect(rcWindow);
+        if (!rcWindow.ContainsPt(ptMouse)) {
+            CloseComboWnd(false);
+        }
+    }
+    return true;
 }
 
 ////////////////////////////////////////////////////////
@@ -275,7 +422,7 @@ ComboButton::ComboButton(Window* pWindow) :
     m_pLabelBottom(nullptr),
     m_pRightButton(nullptr),
     m_bDropListShown(false),
-    m_nShadowType(Shadow::ShadowType::kShadowSystemRound)
+    m_nShadowType(ShadowType::kShadowSmallRound)
 {
     m_pComboBox = new Box(pWindow);
     SetDropBoxSize({0, 150}, true);
@@ -283,6 +430,11 @@ ComboButton::ComboButton(Window* pWindow) :
 
 ComboButton::~ComboButton()
 {
+    //宿主析构时先关闭下拉窗口，避免下拉窗口继续持有即将销毁的下拉容器
+    if (m_pWindow != nullptr) {
+        m_pWindow->CloseComboWndOnOwnerDestroy();
+        m_pWindow = nullptr;
+    }
     if (!IsInited()) {
         if (m_pLeftButton != nullptr) {
             delete m_pLeftButton;
@@ -309,17 +461,18 @@ ComboButton::~ComboButton()
 
 std::string ComboButton::GetType() const { return DUI_CTR_COMBO_BUTTON; }
 
-void ComboButton::SetAttribute(const std::string& strName, const std::string& strValue)
+void ComboButton::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if ((strName == "dropbox_size") || (strName == "dropboxsize") ) {
-        //Set the size of the drop-down list (width and height)
+        //设置下拉列表的大小（宽度和高度）
         UiSize szDropBoxSize;
         AttributeUtil::ParseSizeValue(strValue.c_str(), szDropBoxSize);
         SetDropBoxSize(szDropBoxSize, true);
     }
     else if ((strName == "popup_top") || (strName == "popuptop")) {
-        //Whether the drop-down list pops up upward
-        SetPopupTop(strValue == "true");
+        //下拉列表是否向上弹出
+        SetPopupTop(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "combo_box_class") {
         SetComboBoxClass(strValue);
@@ -357,8 +510,8 @@ void ComboButton::SetAttribute(const std::string& strName, const std::string& st
         SetRightButtonClass(strValue);
     }
     else if (strName == "shadow_type") {
-        //Set the shadow type of the drop-down window
-        Shadow::ShadowType nShadowType = Shadow::ShadowType::kShadowCount;
+        //设置下拉窗口的阴影类型
+        ShadowType nShadowType = ShadowType::kShadowDefault;
         if (Shadow::GetShadowType(strValue, nShadowType)) {
             SetComboWndShadowType(nShadowType);
         }
@@ -368,7 +521,7 @@ void ComboButton::SetAttribute(const std::string& strName, const std::string& st
     }
 }
 
-void ComboButton::SetComboWndShadowType(Shadow::ShadowType nShadowType)
+void ComboButton::SetComboWndShadowType(ShadowType nShadowType)
 {
     m_nShadowType = nShadowType;
     if (m_pWindow != nullptr) {
@@ -376,7 +529,7 @@ void ComboButton::SetComboWndShadowType(Shadow::ShadowType nShadowType)
     }
 }
 
-Shadow::ShadowType ComboButton::GetComboWndShadowType() const
+ShadowType ComboButton::GetComboWndShadowType() const
 {
     return m_nShadowType;
 }
@@ -485,39 +638,22 @@ void ComboButton::SetComboBoxClass(const std::string& classValue)
     }
 }
 
-void ComboButton::ParseAttributeList(const std::string& strList,
-                               std::vector<std::pair<std::string, std::string>>& attributeList) const
-{
-    if (strList.empty()) {
-        return;
-    }
-    std::string strValue = strList;
-    //These are hand-written attributes; curly braces {} are used instead of double quotes, so no escape characters are needed when writing them;
-    StringUtil::ReplaceAll("{", "\"", strValue);
-    StringUtil::ReplaceAll("}", "\"", strValue);
-    if (strValue.find("\"") != std::string::npos) {
-        AttributeUtil::ParseAttributeList(strValue, '\"', attributeList);
-    }
-    else if (strValue.find("\'") != std::string::npos) {
-        AttributeUtil::ParseAttributeList(strValue, '\'', attributeList);
-    }
-}
-
 void ComboButton::SetAttributeList(Control* pControl, const std::string& classValue)
 {
+    ASSERT(pControl != nullptr);
     if (pControl == nullptr) {
         return;
     }
     std::vector<std::pair<std::string, std::string>> attributeList;
-    ParseAttributeList(classValue, attributeList);
+    AttributeUtil::ParseAttributeList(classValue, attributeList);
     if (!attributeList.empty()) {
-        //Set according to the attribute list
+        //按属性列表设置
         for (const auto& attribute : attributeList) {
             pControl->SetAttribute(attribute.first, attribute.second);
         }
     }
     else if(!classValue.empty()) {
-        //Set according to the Class name
+        //按Class名称设置
         pControl->SetClass(classValue);
     }
 }
@@ -527,8 +663,7 @@ void ComboButton::RemoveControl(Control* pControl)
     if (IsInited() && (GetItemCount() > 0)) {
         HBox* pBox = dynamic_cast<HBox*>(GetItemAt(0));
         if (pBox != nullptr) {
-            //Detach it; the caller keeps ownership and destroys it when it is done
-            pBox->ReleaseItem(pControl);
+            pBox->RemoveItem(pControl);
         }
     }
 }
@@ -541,18 +676,23 @@ bool ComboButton::CanPlaceCaptionBar() const
 std::string ComboButton::GetBorderColor(ControlStateType stateType) const
 {
     std::string borderColor;
+    //内部按钮获得键盘焦点时，优先使用聚焦边框色（与编辑框、热键等控件保持一致）
+    if (((m_pLeftButton != nullptr) && m_pLeftButton->IsFocused()) ||
+        ((m_pRightButton != nullptr) && m_pRightButton->IsFocused())) {
+        borderColor = GetFocusedBorderColor();
+    }
     if (borderColor.empty() && (m_pLeftButton != nullptr)) {
-        if (m_pLeftButton->IsFocused() || m_pLeftButton->IsMouseFocused() || m_pLeftButton->IsHotState()) {
-            borderColor = BaseClass::GetBorderColor(kControlStateHot);
+        if (m_pLeftButton->IsFocused() || m_pLeftButton->IsMouseFocused() || m_pLeftButton->IsHoveredState()) {
+            borderColor = BaseClass::GetBorderColor(kControlStateHovered);
         }
     }
     if (borderColor.empty() && (m_pRightButton != nullptr)) {
-        if (m_pRightButton->IsFocused() || m_pRightButton->IsMouseFocused() || m_pRightButton->IsHotState()) {
-            borderColor = BaseClass::GetBorderColor(kControlStateHot);
+        if (m_pRightButton->IsFocused() || m_pRightButton->IsMouseFocused() || m_pRightButton->IsHoveredState()) {
+            borderColor = BaseClass::GetBorderColor(kControlStateHovered);
         }
     }
     if (borderColor.empty() && (m_pWindow != nullptr) && !m_pWindow->IsClosingWnd()) {
-        borderColor = BaseClass::GetBorderColor(kControlStateHot);
+        borderColor = BaseClass::GetBorderColor(kControlStateHovered);
     }
     if (borderColor.empty()) {
         borderColor = BaseClass::GetBorderColor(stateType);
@@ -685,7 +825,7 @@ bool ComboButton::OnRightButtonDown(const EventArgs& /*args*/)
 {
     m_bDropListShown = (m_pWindow != nullptr) ? true : false;
     if (m_pWindow != nullptr) {
-        //If the drop-down box is being displayed, close it when clicked again
+        //如果下拉框是显示状态，则再次点击的时候，关闭
         HideComboList();
     }
     return true;
@@ -693,7 +833,7 @@ bool ComboButton::OnRightButtonDown(const EventArgs& /*args*/)
 
 bool ComboButton::OnRightButtonClicked(const EventArgs& /*args*/)
 {
-    //If the list is being displayed when the mouse button is pressed, do not show the drop-down list after the click
+    //如果鼠标按下的时候，正在显示列表，那么点击后不显示下拉列表
     if (!m_bDropListShown) {        
         ShowComboList();
     }
@@ -719,7 +859,7 @@ bool ComboButton::OnWindowMove(const EventArgs& /*args*/)
 
 void ComboButton::ShowComboList()
 {
-    //Show the drop-down list
+    //显示下拉列表
     if ((m_pWindow == nullptr) || m_pWindow->IsClosingWnd()) {
         m_pWindow = new ComboButtonWnd();
         m_pWindow->InitComboWnd(this, true);
@@ -742,7 +882,7 @@ void ComboButton::UpdateComboList()
 
 bool ComboButton::OnButtonStateChanged(const EventArgs& /*args*/)
 {
-    //Refresh the current control to sync the state
+    //刷新当前控件，同步状态
     Invalidate();
     return true;
 }

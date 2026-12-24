@@ -216,6 +216,9 @@ public:
     */
     bool IsHotState() const;
 
+    /** Compatibility alias for IsHotState(). */
+    bool IsHoveredState() const { return IsHotState(); }
+
     /** Get the image interface used to estimate the control size (width and height)
      */
     virtual Image* GetEstimateImage();
