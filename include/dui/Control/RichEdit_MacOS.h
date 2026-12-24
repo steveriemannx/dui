@@ -761,7 +761,7 @@ public:
 
     /** Adjust the text number value
     */
-    void AdjustTextNumber(int32_t nDelta);
+    virtual void AdjustTextNumber(int32_t nDelta);
 
 public:
     /** Move up one line

@@ -30,6 +30,9 @@ class DUI_API Window : public WindowBase
 {
 public:
 
+    /** Immediately apply any pending layout. */
+    void UpdateLayoutNow();
+
     /** Compatibility: DUI has no theme system, treat as light mode. */
     bool IsColorThemeDarkMode() const { return false; }
 

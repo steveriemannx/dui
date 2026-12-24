@@ -18,6 +18,8 @@ DateTime::DateTime(Window* pWindow):
     m_pDateWindow(nullptr),
     m_pCalendarFlyout(nullptr),
     m_bSuppressCalendarReopen(false),
+    m_firstDayOfWeek(1),
+    m_bShowSeconds(true),
     m_editFormat(EditFormat::kDateCalendar),
     m_dateSeparator('-')
 {
@@ -28,12 +30,20 @@ DateTime::DateTime(Window* pWindow):
     SetAttribute("text_padding", "2,0,0,0");
     SetAttribute("padding", "1,1,1,1");
     SetAttribute("spin_class", "rich_edit_spin_box,rich_edit_spin_btn_up,rich_edit_spin_btn_down");
+
+    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    SetShowFocusedRect(true);
 }
 
 DateTime::~DateTime()
 {
-    //Release any leftover DateTimeWnd object (for example when the control is destroyed before editing ends),
-    //avoiding an object leak and a dangling reference. Deleting nullptr is safe when m_pDateWindow is empty.
+    //控件销毁前先关闭日历浮层，避免浮层回调访问已释放的 this
+    if (m_pCalendarFlyout != nullptr) {
+        m_pCalendarFlyout->Dismiss();
+        m_pCalendarFlyout = nullptr;
+    }
+    //释放可能残留的 DateTimeWnd 对象（例如编辑尚未结束时控件就被销毁），
+    //避免对象泄漏与悬空引用。m_pDateWindow 为空时 delete nullptr 是安全的。
     if (m_pDateWindow != nullptr) {
         DateTimeWnd* pWnd = m_pDateWindow.get();
         m_pDateWindow = nullptr;
@@ -69,12 +79,53 @@ void DateTime::SetAttribute(const std::string& strName, const std::string& strVa
         else if (strValue == "minute_up_down") {
             SetEditFormat(EditFormat::kMinuteUpDown);
         }
+        else if (strValue == "date_time_calendar") {
+            SetEditFormat(EditFormat::kDateTimeCalendar);
+        }
+        else if (strValue == "time_calendar") {
+            SetEditFormat(EditFormat::kTimeCalendar);
+        }
         else {
             ASSERT(0);
         }
     }
     else if (strName == "spin_class") {
         SetSpinClass(strValue);
+    }
+    else if (strName == "min_date") {
+        m_minDate = strValue;
+        if (m_pCalendarFlyout != nullptr) {
+            m_pCalendarFlyout->SetDateLimit(m_minDate.c_str(), m_maxDate.c_str());
+        }
+    }
+    else if (strName == "max_date") {
+        m_maxDate = strValue;
+        if (m_pCalendarFlyout != nullptr) {
+            m_pCalendarFlyout->SetDateLimit(m_minDate.c_str(), m_maxDate.c_str());
+        }
+    }
+    else if (strName == "disabled_dates") {
+        SetDisabledDates(strValue);
+    }
+    else if (strName == "disabled_weekdays") {
+        SetDisabledWeekdays(strValue);
+    }
+    else if (strName == "first_day_of_week") {
+        if ((strValue == "sunday") || (strValue == "0")) {
+            SetFirstDayOfWeek(0);
+        }
+        else if ((strValue == "monday") || (strValue == "1")) {
+            SetFirstDayOfWeek(1);
+        }
+        else {
+            int32_t dayOfWeek = StringUtil::StringToInt32(strValue);
+            if ((dayOfWeek >= 0) && (dayOfWeek <= 6)) {
+                SetFirstDayOfWeek(dayOfWeek);
+            }
+        }
+    }
+    else if (strName == "show_seconds") {
+        SetShowSeconds(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "current_time") {
         //Initialize to the current local time for convenience: there is no need to call InitLocalTime() manually
@@ -310,6 +361,12 @@ std::string DateTime::GetStringFormat() const
         case EditFormat::kMinuteUpDown:
             sFormat = "%H:%M";
             break;
+        case EditFormat::kDateTimeCalendar:
+            sFormat = m_bShowSeconds ? "%Y-%m-%d %H:%M:%S" : "%Y-%m-%d %H:%M";
+            break;
+        case EditFormat::kTimeCalendar:
+            sFormat = m_bShowSeconds ? "%H:%M:%S" : "%H:%M";
+            break;
         default:
             sFormat = "%Y-%m-%d";
             break;
@@ -393,35 +450,15 @@ void DateTime::HandleEvent(const EventArgs& msg)
             //(several SetFocus messages may arrive in a row; the flag is cleared only on KillFocus/MouseButtonDown)
             return;
         }
-        if (GetRect().IsZero() && (GetWindow() != nullptr)) {
-            //Not shown yet: update the window once so the control position is determined before the edit window is shown
-            GetWindow()->UpdateWindow();
+        if (GetWindow() != nullptr) {
+            //控件可能是刚创建并显示的，布局还在挂起状态（分层窗口的UpdateWindow不会触发WM_PAINT）：
+            //此处同步执行一次布局，确保控件位置已经确定，否则编辑窗口/日历浮层会先出现在
+            //错误位置（如窗口左上角），随后再跳到正确位置，出现闪跳现象
+            GetWindow()->UpdateLayoutNow();
         }
         if (IsFocused() && IsEnabled()) {
-            if (GetEditFormat() == EditFormat::kDateCalendar) {
-                //Use the new CalendarFlyout popup
-                m_pCalendarFlyout = new CalendarFlyout(GetWindow());
-                m_pCalendarFlyout->AttachDateSelected([this](WPARAM wParam, LPARAM lParam) {
-                    if (wParam == 0) {
-                        time_t t = (time_t)lParam;
-                        struct tm date = Calendar::TimeTToDate(t);
-                        SetDateTime(date);
-                    }
-                });
-                m_pCalendarFlyout->AttachDateCleared([this]() {
-                    ClearTime();
-                });
-                m_pCalendarFlyout->AttachClosed([this](ui::Flyout::CloseReason) {
-                    m_pCalendarFlyout = nullptr;
-                    //After the flyout closes, focus returning to this control triggers SetFocus, so reopening must be suppressed
-                    m_bSuppressCalendarReopen = true;
-                    return true;
-                });
-                struct tm initDate = IsValidDateTime() ? m_dateTime : Calendar::GetToday();
-                if (!m_pCalendarFlyout->ShowAt(this, initDate, ui::Flyout::Placement::Bottom)) {
-                    //When creation fails, ShowAt has already destroyed the object internally, so clear it to avoid a dangling pointer
-                    m_pCalendarFlyout = nullptr;
-                }
+            if (IsCalendarEditFormat()) {
+                OpenCalendarFlyout();
             }
             else {
                 //Other formats use the unified DateTimeWnd implementation
@@ -449,31 +486,8 @@ void DateTime::HandleEvent(const EventArgs& msg)
         //The user clicked explicitly, so the suppress flag is cleared
         m_bSuppressCalendarReopen = false;
         if (IsFocused() && IsEnabled() && (m_pDateWindow == nullptr) && (m_pCalendarFlyout == nullptr)) {
-            if (GetEditFormat() == EditFormat::kDateCalendar) {
-                //Use the new CalendarFlyout popup
-                m_pCalendarFlyout = new CalendarFlyout(GetWindow());
-                m_pCalendarFlyout->AttachDateSelected([this](WPARAM wParam, LPARAM lParam) {
-                    if (wParam == 0) {
-                        //Single selection mode
-                        time_t t = (time_t)lParam;
-                        struct tm date = Calendar::TimeTToDate(t);
-                        SetDateTime(date);
-                    }
-                });
-                m_pCalendarFlyout->AttachDateCleared([this]() {
-                    ClearTime();
-                });
-                m_pCalendarFlyout->AttachClosed([this](ui::Flyout::CloseReason) {
-                    m_pCalendarFlyout = nullptr;
-                    //The SetFocus triggered by focus restoration after the flyout closes must not reopen it
-                    m_bSuppressCalendarReopen = true;
-                    return true;
-                });
-                struct tm initDate = IsValidDateTime() ? m_dateTime : Calendar::GetToday();
-                if (!m_pCalendarFlyout->ShowAt(this, initDate, ui::Flyout::Placement::Bottom)) {
-                    //When creation fails, ShowAt has already destroyed the object internally, so clear it to avoid a dangling pointer
-                    m_pCalendarFlyout = nullptr;
-                }
+            if (IsCalendarEditFormat()) {
+                OpenCalendarFlyout();
             }
             else {
                 //Other formats use the unified DateTimeWnd implementation
@@ -534,6 +548,174 @@ std::string DateTime::GetSpinClass() const
     return m_spinClass.c_str();
 }
 
+void DateTime::SetDateLimit(const std::string& minDate, const std::string& maxDate)
+{
+    m_minDate = minDate;
+    m_maxDate = maxDate;
+    if (m_pCalendarFlyout != nullptr) {
+        m_pCalendarFlyout->SetDateLimit(minDate, maxDate);
+    }
+}
+
+std::string DateTime::GetMinDate() const
+{
+    return m_minDate.c_str();
+}
+
+std::string DateTime::GetMaxDate() const
+{
+    return m_maxDate.c_str();
+}
+
+void DateTime::SetDisabledDates(const std::string& disabledDates)
+{
+    m_disabledDates = disabledDates;
+    if (m_pCalendarFlyout != nullptr) {
+        m_pCalendarFlyout->SetDisabledDates(disabledDates);
+    }
+}
+
+std::string DateTime::GetDisabledDates() const
+{
+    return m_disabledDates.c_str();
+}
+
+void DateTime::SetDisabledWeekdays(const std::string& disabledWeekdays)
+{
+    m_disabledWeekdays = disabledWeekdays;
+    if (m_pCalendarFlyout != nullptr) {
+        m_pCalendarFlyout->SetDisabledWeekdays(disabledWeekdays);
+    }
+}
+
+std::string DateTime::GetDisabledWeekdays() const
+{
+    return m_disabledWeekdays.c_str();
+}
+
+void DateTime::SetFirstDayOfWeek(int32_t dayOfWeek)
+{
+    if ((dayOfWeek < 0) || (dayOfWeek > 6)) {
+        return;
+    }
+    m_firstDayOfWeek = dayOfWeek;
+    if (m_pCalendarFlyout != nullptr) {
+        m_pCalendarFlyout->SetFirstDayOfWeek(dayOfWeek);
+    }
+}
+
+int32_t DateTime::GetFirstDayOfWeek() const
+{
+    return m_firstDayOfWeek;
+}
+
+void DateTime::SetShowSeconds(bool bShow)
+{
+    if (m_bShowSeconds == bShow) {
+        return;
+    }
+    m_bShowSeconds = bShow;
+    if (!IsInited()) {
+        return;
+    }
+    //显式设置的 format 优先，不受 show_seconds 影响
+    if (!m_sFormat.empty()) {
+        return;
+    }
+    if (IsCalendarTimeFormat()) {
+        //更新显示文本
+        SetText(GetDateTimeString());
+        //触发变化事件
+        SendEvent(kEventValueChanged);
+    }
+}
+
+bool DateTime::IsShowSeconds() const
+{
+    return m_bShowSeconds;
+}
+
+bool DateTime::IsCalendarEditFormat() const
+{
+    const EditFormat editFormat = GetEditFormat();
+    return (editFormat == EditFormat::kDateCalendar) ||
+           (editFormat == EditFormat::kDateTimeCalendar) ||
+           (editFormat == EditFormat::kTimeCalendar);
+}
+
+bool DateTime::IsCalendarTimeFormat() const
+{
+    const EditFormat editFormat = GetEditFormat();
+    return (editFormat == EditFormat::kDateTimeCalendar) ||
+           (editFormat == EditFormat::kTimeCalendar);
+}
+
+void DateTime::OpenCalendarFlyout()
+{
+    CalendarFlyout* pFlyout = new CalendarFlyout(GetWindow());
+    m_pCalendarFlyout = pFlyout;
+    //浮层回调可能晚于控件销毁触发，使用弱标志保护 this
+    std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
+
+    if (IsCalendarTimeFormat()) {
+        //时间模式：日历(可选) + 时:分[:秒]，点"确定"统一提交
+        pFlyout->SetTimeMode(GetEditFormat() == EditFormat::kDateTimeCalendar, m_bShowSeconds);
+        pFlyout->AttachDateTimeSelected([this, weakFlag](const struct tm& dateTime) {
+            if (weakFlag.expired()) {
+                return;
+            }
+            SetDateTime(dateTime);
+        });
+    }
+    else {
+        //旧的 date_calendar：点日期即提交并关闭
+        pFlyout->AttachDateSelected([this, weakFlag](WPARAM wParam, LPARAM lParam) {
+            if (weakFlag.expired()) {
+                return;
+            }
+            if (wParam == 0) {
+                time_t t = (time_t)lParam;
+                struct tm date = Calendar::TimeTToDate(t);
+                SetDateTime(date);
+            }
+        });
+        pFlyout->AttachDateCleared([this, weakFlag]() {
+            if (weakFlag.expired()) {
+                return;
+            }
+            ClearTime();
+        });
+    }
+
+    pFlyout->SetDateLimit(m_minDate.c_str(), m_maxDate.c_str());
+    pFlyout->SetDisabledDates(m_disabledDates.c_str());
+    pFlyout->SetDisabledWeekdays(m_disabledWeekdays.c_str());
+    pFlyout->SetFirstDayOfWeek(m_firstDayOfWeek);
+    pFlyout->AttachClosed([this, weakFlag](ui::Flyout::CloseReason reason) {
+        if (weakFlag.expired()) {
+            return true;
+        }
+        m_pCalendarFlyout = nullptr;
+        //浮层关闭后焦点回落到本控件会触发 SetFocus，需抑制重开
+        m_bSuppressCalendarReopen = true;
+        if (reason == ui::Flyout::CloseReason::kEscape) {
+            //按ESC键关闭：取消编辑
+            SendEvent(kEventEsc);
+        }
+        else if (reason == ui::Flyout::CloseReason::kManual) {
+            //确认关闭（选择日期/时间或点击确定）：应用编辑结果
+            SendEvent(kEventReturn);
+        }
+        return true;
+    });
+
+    struct tm initDate = IsValidDateTime() ? m_dateTime : Calendar::GetToday();
+    if (!pFlyout->ShowAt(this, initDate, ui::Flyout::Placement::Bottom)) {
+        //创建失败时 ShowAt 内部已销毁对象，需置空避免悬空指针
+        m_pCalendarFlyout = nullptr;
+    }
+}
+
 void DateTime::SendEventMsg(const EventArgs& msg)
 {
     if ((msg.GetSender() == this) && (msg.eventType == kEventKillFocus)) {
@@ -548,16 +730,25 @@ void DateTime::SendEventMsg(const EventArgs& msg)
 
 void DateTime::EndEditDateTime()
 {
-    //When editing ends, the DateTimeWnd object must be reset and released:
-    //DateTimeWnd is held only through a weak reference in m_pDateWindow; without resetting it, m_pDateWindow stays non-null and
-    //which makes later clicks hit the "m_pDateWindow != nullptr, return directly" branch in HandleEvent,
+    //编辑结束时，必须复位并释放 DateTimeWnd 对象：
+    //DateTimeWnd 仅在 m_pDateWindow 中通过弱引用被持有，若不复位，m_pDateWindow 将持续非空，
+    //导致后续点击命中 HandleEvent 中的“m_pDateWindow != nullptr 直接返回”分支，
+    //再也无法重新进入编辑（编辑一次后点击再也无法编辑日期）。
+    //派发 kEventKillFocus 前先取走窗口指针并复位成员：监听者可能在事件中销毁本控件，
+    //派发后不能再访问 this 的任何成员。
+    DateTimeWnd* pWnd = m_pDateWindow.get();
+    m_pDateWindow = nullptr;
     SendEvent(kEventKillFocus);
+    delete pWnd;
+}
+
+void DateTime::CancelEditDateTime()
+{
     if (m_pDateWindow != nullptr) {
-        //and editing can never start again (after editing once, clicking can no longer edit the date).
-        DateTimeWnd* pWnd = m_pDateWindow.get();
-        m_pDateWindow = nullptr;
-        delete pWnd;
+        //标记取消：DateTimeWnd 在编辑结束时丢弃编辑结果
+        m_pDateWindow->CancelEdit();
     }
+    m_bSuppressCalendarReopen = true;
 }
 
 UiSize DateTime::EstimateText(UiSize szAvailable)
@@ -580,10 +771,10 @@ UiSize DateTime::EstimateText(UiSize szAvailable)
         size = BaseClass::EstimateText(szAvailable);
     }
 
-    //When spin buttons are supported (spin_class is not empty), reserve the width of the spin-button container,
-    //so a DateTime with width=auto also leaves room for the edit-mode spin buttons in the display state,
-    //avoiding the spin buttons being squeezed or shown incompletely in edit mode.
-    if (GetEditFormat() != EditFormat::kDateCalendar) {
+    //支持 Spin（spin_class 不为空）时，预留 Spin 按钮容器所占的宽度，
+    //使 width 为 auto 的 DateTime 在显示态也能为编辑态的 Spin 留出空间，
+    //避免进入编辑态后 Spin 被挤压或显示不全。
+    if (!IsCalendarEditFormat()) {
         std::string spinClass = GetSpinClass();
         if (!spinClass.empty()) {
             int32_t nSpinWidth = GetSpinBoxWidth(spinClass);
@@ -597,7 +788,7 @@ UiSize DateTime::EstimateText(UiSize szAvailable)
 
 int32_t DateTime::GetSpinBoxWidth(const std::string& spinClass) const
 {
-    //spin_class format: "spin container class, up button class, down button class"; the width of the first segment (the container) is used
+    //spin_class 格式："spin容器class,上按钮class,下按钮class"，取首段（容器）的 width
     std::vector<std::string> classNames = StringUtil::Split(spinClass, ",");
     if (classNames.empty()) {
         return 0;

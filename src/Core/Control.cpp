@@ -4057,6 +4057,15 @@ bool Control::ShouldPaintFocusRect() const
     return IsShowFocusRect() && IsFocused();
 }
 
+bool Control::HasHoveredState()
+{
+    if ((m_pColorMap != nullptr) && m_pColorMap->HasHotColor()) {
+        return true;
+    }
+    return (m_pBorderData != nullptr) && (m_pBorderData->m_pBorderColorMap != nullptr) &&
+           m_pBorderData->m_pBorderColorMap->HasHotColor();
+}
+
 void Control::PaintFocusRect(IRender* pRender)
 {
     if ((pRender != nullptr) && IsShowFocusRect() && IsFocused()) {

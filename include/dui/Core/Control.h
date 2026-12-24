@@ -216,6 +216,9 @@ public:
     */
     bool IsHotState() const;
 
+    /** Whether the control has hover-state color/image resources (compatibility helper). */
+    virtual bool HasHoveredState();
+
     /** Compatibility alias for IsHotState(). */
     bool IsHoveredState() const { return IsHotState(); }
 

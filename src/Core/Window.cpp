@@ -3029,4 +3029,12 @@ void Window::OnDisplayScaleChangedMsg(float /*fNewDisplayScale*/, float /*fNewPi
 {
 }
 
+void Window::UpdateLayoutNow()
+{
+    if (GetRoot() == nullptr) {
+        return;
+    }
+    ArrangeRoot();
+}
+
 } // namespace ui
