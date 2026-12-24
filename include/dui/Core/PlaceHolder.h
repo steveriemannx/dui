@@ -10,7 +10,7 @@ namespace ui
     class Window;
     class DpiManager;
 
-/** Basic wrapper for the position, size, and appearance of a control
+/** 控件的位置、大小、外观形状的基本封装
 */
 class DUI_API PlaceHolder : public SupportWeakCallback
 {
@@ -20,550 +20,598 @@ public:
     PlaceHolder& operator=(const PlaceHolder& r) = delete;
     virtual ~PlaceHolder();
 
-    /** Control type
+    /** 控件类型
     */
     virtual std::string GetType() const;
 
-    /** Get the control name, corresponding to the name attribute in xml
+    /** 获取控件名称，对应 xml 中 name 属性
      */
     std::string GetName() const;
 
-    /** Get the control name, corresponding to the name attribute in xml
-     * @return Returns the control name (UTF8 encoded)
+    /** 获取控件名称，对应 xml 中 name 属性
+     * @return 返回控件名称（UTF8 编码）
      */
     std::string GetUTF8Name() const;
 
-    /** Set the control name; setting it in memory will not write it to the xml
-     * @param [in] strName The name to set
+    /** 设置控件名称，内存中设置不会写入 xml 中
+     * @param [in] strName 要设置的名称
      */
     void SetName(const std::string& strName);
 
-    /** Set the control name; setting it in memory will not write it to the xml (UTF8 encoded)
-     * @param [in] strName The name to set
+    /** 设置控件名称，内存中设置不会写入 xml 中（UTF8 编码）
+     * @param [in] strName 要设置的名称
      */
     void SetUTF8Name(const std::string& strName);
 
-    /** Determine whether the control names are equal
+    /** 判断控件名称是否相等
     */
     bool IsNameEquals(const std::string& name) const;
 
-    /** Determine whether it has a name
+    /** 判断是否有名称
     */
     bool HasName() const;
 
-    /** Get the ancestor container pointer by name
-    * @param [in] strName The name of the ancestor container to get
+    /** 根据名称获取祖先容器指针
+    * @param [in] strName 要获取的祖先容器名称
     */
     Box* GetAncestor(const std::string& strName);
 
-    /** Set the container's owning window
-     * @param [in] pParent The parent container pointer
+    /** 根据名称获取祖先容器指针（const版本）
+    * @param [in] strName 要获取的祖先容器名称
+    */
+    const Box* GetAncestor(const std::string& strName) const;
+
+    /** 设置容器所属窗口
+     * @param [in] pParent 父容器指针
      */
     virtual void SetParent(Box* pParent);
 
-    /** Set the container's owning window
-     * @param [in] pWindow The window pointer
+    /** 设置容器所属窗口
+     * @param [in] pWindow 窗口指针
      */
     virtual void SetWindow(Window* pWindow);
 
-    /** Get the parent container pointer
+    /** 获取父容器指针
     */
     Box* GetParent() const { return m_pParent; }
 
-    /** Get the associated window pointer
-     * @return Returns the pointer to the associated window
+    /** 获取关联的窗口指针
+     * @return 返回关联窗口的指针
      */
     Window* GetWindow() const { return m_pWindow; }
 
-    /** Initialization function (this Init function is called when the control is added to a parent control)
+    /** 初始化函数(当该控件被添加到父控件的时候，调用该Init函数)
      */
     virtual void Init();
 
-    /** Whether it has already been initialized
+    /** 是否已经初始化
     */
     bool IsInited() const;
 
 public:
-    /** Set whether the control is visible
+    /** 设置该控件是否可见
      */
     void SetVisible(bool bVisible);
 
-    /** Determine whether it is visible
+    /** 判断是否可见
      */
     bool IsVisible() const;
 
-    /** Set whether ancestor controls are visible
+    /** 设置祖先控件是否可见
     */
     void SetAncestorVisible(bool bAncestorVisible);
 
-    /**@ Determine whether the ancestors are visible
+    /**@ 判断祖先是否可见
      */
     bool IsAncestorVisible() const;
 
-    /** Set the enabled state of the control
-     * @param [in] bEnable When true, the control is enabled; when false, the control is disabled and unavailable
+    /** 设置控件可用状态
+     * @param [in] bEnable 为 true 时控件可用，为 false 时控件为禁用状态则不可用
      */
     void SetEnabled(bool bEnable);
 
-    /** Check whether the control is enabled
-     * @return The enabled state of the control; returns true if enabled, otherwise false
+    /** 检查控件是否可用
+     * @return 控件可用状态，返回 true 控件可用，否则为 false
      */
     bool IsEnabled() const;
 
-    /** Set the enabled state of ancestor controls
-     * @param [in] bEnable When true, the control is enabled; when false, the control is disabled and unavailable
+    /** 设置祖先控件可用状态
+     * @param [in] bEnable 为 true 时控件可用，为 false 时控件为禁用状态则不可用
      */
     void SetAncestorEnabled(bool bAncestorEnable);
 
-    /** Check whether ancestor controls are enabled
-     * @return The enabled state of the control; returns true if enabled, otherwise false
+    /** 检查祖先控件是否可用
+     * @return 控件可用状态，返回 true 控件可用，否则为 false
      */
     bool IsAncestorEnabled() const;
 
-    /** Set whether the control responds to mouse events
-     * @param [in] bEnable When true, responds to mouse events; when false, does not respond to mouse events
+    /** 设置控件是否响应鼠标事件
+     * @param [in] bEnable 为 true 响应鼠标事件，为 false 时不响应鼠标事件
      */
     void SetMouseEnabled(bool bEnable);
 
-    /** Check whether the control responds to mouse events
-     * @return Returns whether the control responds to mouse events; true responds to mouse events, false does not
+    /** 检查控件是否响应鼠标事件
+     * @return 返回控件是否响应鼠标事件，返回 true 响应鼠标事件，false 为不响应
      */
     bool IsMouseEnabled() const { return m_bMouseEnabled; }
 
-    /** Set whether the control responds to keyboard events
-     * @param [in] bEnable When true, responds to keyboard events; when false, does not respond to keyboard events
+    /** 设置控件是否响应键盘事件
+     * @param [in] bEnable 为 true 响应键盘事件，为 false 时不响应键盘事件
      */
     void SetKeyboardEnabled(bool bEnable);
 
-    /** Check whether the control responds to keyboard events
-     * @return Returns whether the control responds to keyboard events; true responds to keyboard events, false does not respond to keyboard events
+    /** 检查控件是否响应键盘事件
+     * @return 返回控件是否响应键盘事件，返回 true 响应键盘事件，false 不响应键盘事件
      */
     bool IsKeyboardEnabled() const { return m_bKeyboardEnabled; }
 
-    /** Set whether the control is floating
-     * @param [in] bFloat Set to true to float, false to not float
+    /** 设置控件是否浮动
+     * @param [in] bFloat 设置为 true 为浮动，false 为不浮动
      */
     void SetFloat(bool bFloat);
 
-    /** Determine whether the control is in a floating state, corresponding to the float attribute in xml
+    /** 判断控件是否浮动状态，对应 xml 中 float 属性
      */
     bool IsFloat() const { return m_bFloat; }
 
-    /** Get the relative position to the parent control (only valid when the control is a floating control)
-    * @return If the returned cx and cy are both INT32_MIN, the value is invalid; other values are valid
+    /** 获取与父控件的相对位置(仅当控件为浮动控件时有效)
+    * @return 如果返回的cx和cy都是INT32_MIN，表示无效值，其他值表示有效值
     */
     UiSize GetFloatPos() const;
 
-    /** Set whether to keep the floating control's position relative to the parent control unchanged when the parent control's position and size are adjusted
+    /** 设置当父控件位置和大小调整时，是否保持浮动控件相对父控件的位置不变
     */
     void SetKeepFloatPos(bool bKeepFloatPos);
 
-    /** Get whether the floating control's position relative to the parent control is kept unchanged when the parent control's position and size are adjusted
+    /** 获取当父控件位置和大小调整时，是否保持浮动控件相对父控件的位置不变
     */
     bool IsKeepFloatPos() const;
 
 public:
-    /** Get the width and height set for the control; both include padding but not margin
+    /** 获取控件设置的宽度和高度，宽高均包含内边距，但均不包含外边距
     */
     const UiFixedSize& GetFixedSize() const;
 
-    /** Get the set width (includes padding, excludes margin), corresponding to the width attribute in xml; if not set, the default is stretch
+    /** 获取设置的宽度（包含内边距，不包含外边距），对应 xml 中 width 属性; 如果未设置，默认值是拉伸
      */
     const UiFixedInt& GetFixedWidth() const;
 
-    /** Get the fixed height (includes padding, excludes margin), corresponding to the height attribute in xml; if not set, the default is stretch
+    /** 获取固定高度（包含内边距，不包含外边距），对应 xml 中 height 属性; 如果未设置，默认值是拉伸
      */
     const UiFixedInt& GetFixedHeight() const;
 
-    /** Set the width of the control
-     * @param [in] cx The width to set (includes padding, excludes margin)
-     * @param [in] bArrange Whether to re-arrange, defaults to true
-     * @param [in] bNeedDpiScale Whether DPI scaling applies, defaults to true
+    /** 设置控件的宽度
+     * @param [in] cx 要设置的宽度（包含内边距，不包含外边距）
+     * @param [in] bArrange 是否重新排列，默认为 true
+     * @param [in] bNeedDpiScale 兼容 DPI 缩放，默认为 true
      */
     void SetFixedWidth(UiFixedInt cx, bool bArrange, bool bNeedDpiScale);
 
-    /** Set the height of the control
-     * @param [in] cy The fixed height to set (includes padding, excludes margin)
-     * @param [in] bArrange Whether to re-arrange, defaults to true
-     * @param [in] bNeedDpiScale Whether DPI scaling applies, defaults to true
+    /** 设置控件的高度
+     * @param [in] cy 要设置的固定高度（包含内边距，不包含外边距）
+     * @param [in] bArrange 是否重新排列，默认为 true
+     * @param [in] bNeedDpiScale 兼容 DPI 缩放，默认为 true
      */
     void SetFixedHeight(UiFixedInt cy, bool bArrange, bool bNeedDpiScale);
 
 public:
-    /** Determine whether the size needs to be re-evaluated
-    * @param [in] szAvailable The size of the area rectangle when estimating
+    /** 判断是否需要重新评估大小
+    * @param [in] szAvailable 估算时，区域矩形大小
     */
     bool IsReEstimateSize(const UiSize& szAvailable) const;
 
-    /** Set whether the size needs to be re-evaluated
-    * @param [in] bReEstimateSize Whether the size needs to be re-estimated
+    /** 设置是否需要重新评估大小
+    * @param [in] bReEstimateSize 是否需要重新估算
     */
     void SetReEstimateSize(bool bReEstimateSize);
 
-    /** Get the estimated size of the control (length and width), equivalent to the cached value after the EstimateSize function estimation
+    /** 获取控件的已估算大小（长度和宽度），相当于EstimateSize函数估算后的缓存值
     */
     UiEstSize GetEstimateSize() const;
 
-    /** Set the estimated size of the control (length and width), equivalent to the cached value after the EstimateSize function estimation
-    *@param [in] szEstimateSize The estimation result, saved as a cache
-    *@param [in] szAvailable The size of the area rectangle when estimating
+    /** 设置控件的已估算大小（长度和宽度），相当于EstimateSize函数估算后的缓存值
+    *@param [in] szEstimateSize 估算的结果，作为缓存保存下来
+    *@param [in] szAvailable szAvailable 估算时，区域矩形大小
     */
     void SetEstimateSize(const UiEstSize& szEstimateSize, const UiSize& szAvailable);
 
 public:
-    /** Get the minimum width
-    * @return Returns the minimum width (includes padding, excludes margin) (return value >= 0)
+    /** 获取最小宽度
+    * @return 返回最小宽度（包含内边距，不包含外边距）（返回值 >= 0）
     */
     int32_t GetMinWidth() const;
 
-    /**@brief Set the minimum width
-     * @param [in] cx The minimum width to set (includes padding, excludes margin) (value >= 0)
-     * @param [in] bNeedDpiScale Whether DPI adaptation is needed
+    /**@brief 设置最小宽度
+     * @param [in] cx 要设置的最小宽度（包含内边距，不包含外边距）（值 >= 0）
+     * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值大于当前最大宽度，会同步把最大宽度调整为该值，
+     *       从而始终保证最小宽度 <= 最大宽度，设置结果与最小/最大宽度的调用顺序无关
      */
     void SetMinWidth(int32_t cx, bool bNeedDpiScale);
 
-    /** Get the maximum width
-    * @return Returns the maximum width (includes padding, excludes margin) (return value >= 0)
+    /** 获取最大宽度
+    * @return 返回最大宽度（包含内边距，不包含外边距）（返回值 >= 0）
     */
     int32_t GetMaxWidth() const;
 
-    /** Set the maximum width
-     * @param [in] cx The maximum width to set (includes padding, excludes margin) (value >= 0)
-     * @param [in] bNeedDpiScale Whether DPI adaptation is needed
+    /** 设置最大宽度
+     * @param [in] cx 要设置的最大宽度（包含内边距，不包含外边距）（值 >= 0）
+     * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值小于当前最小宽度，会同步把最小宽度调整为该值，
+     *       从而始终保证最小宽度 <= 最大宽度，设置结果与最小/最大宽度的调用顺序无关
      */
     void SetMaxWidth(int32_t cx, bool bNeedDpiScale);
 
-    /** Get the minimum height
-    * @return Returns the minimum height (includes padding, excludes margin) (return value >= 0)
+    /** 获取最小高度
+    * @return 返回最小高度（包含内边距，不包含外边距）（返回值 >= 0）
     */
     int32_t GetMinHeight() const;
 
-    /** Set the minimum height
-     * @param [in] cy The minimum height to set (includes padding, excludes margin) (value >= 0)
-     * @param [in] bNeedDpiScale Whether DPI adaptation is needed
+    /** 设置最小高度
+     * @param [in] cy 要设置的最小高度（包含内边距，不包含外边距）（值 >= 0）
+     * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值大于当前最大高度，会同步把最大高度调整为该值，
+     *       从而始终保证最小高度 <= 最大高度，设置结果与最小/最大高度的调用顺序无关
      */
     void SetMinHeight(int32_t cy, bool bNeedDpiScale);
 
-    /** Get the maximum height
-    * @return Returns the maximum height (includes padding, excludes margin) (return value >= 0)
+    /** 获取最大高度
+    * @return 返回最大高度（包含内边距，不包含外边距）（返回值 >= 0）
     */
     int32_t GetMaxHeight() const;
 
-    /** Set the maximum height
-     * @param[in] cy The maximum height to set (includes padding, excludes margin) (value >= 0)
-     * @param [in] bNeedDpiScale Whether DPI adaptation is needed
+    /** 设置最大高度
+     * @param[in] cy 要设置的最大高度（包含内边距，不包含外边距）（值 >= 0）
+     * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值小于当前最小高度，会同步把最小高度调整为该值，
+     *       从而始终保证最小高度 <= 最大高度，设置结果与最小/最大高度的调用顺序无关
      */
     void SetMaxHeight(int32_t cy, bool bNeedDpiScale);
 
-    /** Get the actual width (includes padding, excludes margin)
+    /** 获取实际宽度（包括内边距，不包括外边距）
      */
     int32_t GetWidth() const { return m_uiRect.Width(); }
 
-    /** Get the actual height (includes padding, excludes margin)
+    /** 获取实际高度（包括内边距，不包括外边距）
      */
     int32_t GetHeight() const { return m_uiRect.Height(); }
 
-    /** Get the horizontal alignment type, see the HorAlignType enum
+    /** 获取水平对齐方式， 参考 HorAlignType 枚举
      */
     HorAlignType GetHorAlignType() const;
 
-    /** Set the horizontal alignment type
-     * @param [in] horAlignType The alignment type to set, see the HorAlignType enum
+    /** 设置水平对齐方式
+     * @param [in] horAlignType 要设置的对齐方式，参考 HorAlignType 枚举
      */
     void SetHorAlignType(HorAlignType horAlignType);
 
-    /** Get the vertical alignment type, see the VerAlignType enum
+    /** 获取垂直对齐方式，参见 VerAlignType 枚举
      */
     VerAlignType GetVerAlignType() const;
 
-    /** Set the vertical alignment type
-     * @param [in] vorAlignType The alignment type to set, see the VerAlignType enum
+    /** 设置垂直对齐方式
+     * @param [in] vorAlignType 要设置的对齐方式，参考 VerAlignType 枚举
      */
     void SetVerAlignType(VerAlignType verAlignType);
 
-    /** Get the margin of the control
+    /** 获取控件的外边距
      */
     UiMargin GetMargin() const;
 
-    /** Set the margin of the control
-     * @param [in] rcMargin The margin information of the control
-     * @param [in] bNeedDpiScale Whether the margin adapts to DPI; false means no DPI adaptation
+    /** 设置控件的外边距
+     * @param [in] rcMargin 控件的外边距信息
+     * @param [in] bNeedDpiScale 是否让外边距根据 DPI 适配，false 不适配 DPI
      */
     void SetMargin(UiMargin rcMargin, bool bNeedDpiScale);
 
-    /** Get the padding
-     * @return Returns the padding on all four sides (the four Rect parameters represent the padding of each side)
+    /** 获取内边距
+     * @return 返回内边距四边的大小（Rect的四个参数分别代表四个边的内边距）
      */
     UiPadding GetPadding() const;
 
-    /** Set the padding
-     * @param [in] rcPadding The padding data
-     * @param [in] bNeedDpiScale Whether to adapt to DPI
+    /** 设置内边距
+     * @param [in] rcPadding 内边距数据
+     * @param [in] bNeedDpiScale 是否根据 DPI 自适应
      */
     void SetPadding(UiPadding rcPadding, bool bNeedDpiScale);
 
-    /** Whether the control itself is allowed to apply padding
-    * @param [in] bEnable true means the control itself also applies padding (Box and Control);
-                          false means the control itself does not apply padding; padding is only used to lay out child controls (in the case of Box)
+    /** 是否允许控件自身运用内边距
+    * @param [in] bEnable true表示控件本身也运用内边距（Box和Control）；
+                          false表示控件本身不运用内边距，内边距仅用于布局子控件（Box的情况）
     */
     void SetEnableControlPadding(bool bEnable);
 
-    /** Determine whether the control itself is allowed to apply padding
-    * @return true means the control itself also applies padding (Box and Control);
-              false means the control itself does not apply padding; padding is only used to lay out child controls (in the case of Box)
+    /** 判断控件自身是否允许运用内边距
+    * @return true表示控件本身也运用内边距（Box和Control）；
+              false表示控件本身不运用内边距，内边距仅用于布局子控件（Box的情况）
     */
     bool IsEnableControlPadding() const;
 
-    /** Get the control's own padding (returns empty if padding is disabled for the control)
-    * @return Returns the padding on all four sides (the four Rect parameters represent the padding of each side)
+    /** 获取控件自身的内边距（如果设置为禁止运用内边距，则返回空）
+    * @return 返回内边距四边的大小（Rect的四个参数分别代表四个边的内边距）
     */
     UiPadding GetControlPadding() const;
 
-    /** Get the control position (subclasses can change the behavior)
-    * @return Returns the rectangular area of the control, including padding and excluding margin
+    /** 获取控件位置（子类可改变行为）
+    * @return 返回控件的矩形区域，包含内边距，不包含外边距
      */
     virtual UiRect GetPos() const { return m_uiRect; }
 
-    /** Set the control position (subclasses can change the behavior)
-     * @param [in] rc The rectangular area to set, including padding and excluding margin
+    /** 设置控件位置（子类可改变行为）
+     * @param [in] rc 要设置的矩形区域信息，包含内边距，不包含外边距
      */
     virtual void SetPos(UiRect rc);
 
-    /** Get the control rectangle (simply returns the m_uiRect value), including padding and excluding margin
+    /** 获取控件矩形区域(单纯返回m_uiRect值)，包含内边距，不包含外边距
     */
     const UiRect& GetRect() const { return m_uiRect; }
 
-    /** Set the control rectangle (simply sets the m_uiRect value), including padding and excluding margin
+    /** 设置控件矩形区域(单纯设置m_uiRect值)，包含内边距，不包含外边距
     */
     void SetRect(const UiRect& rc);
 
-    /** Set the cell merge attribute (how many rows it spans), only effective in GridLayout layout
+    /** 设置单元格合并属性（占几行），仅在GridLayout布局中生效
+    * @param [in] rowSpan 合并的行数，有效范围为[1, 32767]：
+    *                     <= 0 时忽略本次设置（Debug下断言）；> 32767 时按32767存储（Debug下断言）
+    * @note 值发生变化后会触发重新布局
     */
     void SetRowSpan(int32_t rowSpan);
 
-    /** Get the cell merge attribute (how many rows it spans), only effective in GridLayout layout
-    * @return Return value >= 1
+    /** 获取单元格合并属性（占几行），仅在GridLayout布局中生效
+    * @return 返回值 >= 1
     */
     int32_t GetRowSpan() const;
 
-    /** Set the cell merge attribute (how many columns it spans), only effective in GridLayout layout
+    /** 设置单元格合并属性（占几列），仅在GridLayout布局中生效
+    * @param [in] colSpan 合并的列数，有效范围为[1, 32767]：
+    *                     <= 0 时忽略本次设置（Debug下断言）；> 32767 时按32767存储（Debug下断言）
+    * @note 值发生变化后会触发重新布局
     */
     void SetColumnSpan(int32_t colSpan);
 
-    /** Get the cell merge attribute (how many columns it spans), only effective in GridLayout layout
-    * @return Return value >= 1
+    /** 获取单元格合并属性（占几列），仅在GridLayout布局中生效
+    * @return 返回值 >= 1
     */
     int32_t GetColumnSpan() const;
 
-    /** Redraw the control
+    /** 重绘控件
+    * @note 重绘区域按控件的绝对坐标（窗口客户区坐标）计算，内部会减去各层父容器的滚动偏移；
+    *       该区域最终受32位坐标限制，当内容滚动偏移超出int32范围时坐标会失真
     */
     virtual void Invalidate();
 
-    /** Redraw part of the control's area
-    * @param [in] rc The area that needs to be redrawn
+    /** 重绘控件的部分区域
+    * @param [in] rc 需要重绘的区域，使用控件的绝对坐标（窗口客户区坐标），
+    *                不包含父容器的滚动偏移；内部会先与控件的绘制区域（含box-shadow外展）
+    *                取交集，再减去各层父容器的滚动偏移后提交重绘
+    * @note 该区域最终受32位坐标限制，当内容滚动偏移超出int32范围时坐标会失真
+    *       （仅虚拟列表等极端数据量场景才会出现）
     */
     virtual void InvalidateRect(const UiRect& rc);
 
-    /** Get the drawing expansion area of this control including the box-shadow
-    * @return Returns the total area after expanding rc + box-shadow; returns rc if there is no box-shadow
+    /** 获取本控件包含box-shadow的绘制扩展区域
+    * @return 返回rc + box-shadow 扩展后的总区域，如果无box-shadow则返回rc
     */
     virtual UiRect GetBoxShadowExpandedRect(const UiRect& rc) const;
 
-    /** Re-arrange the control layout
+    /** 控件布局重排
      */
     virtual void Arrange();
 
-    /** Have the parent container re-arrange its layout
-     */
+    /** 让父容器进行布局重排
+    *  若控件尚未关联窗口（或窗口无Root），则让父容器重排；没有父容器时调用本控件的ArrangeSelf()。
+    *  本函数只发起重排请求，实际布局在窗口处理布局消息时统一执行。
+    * @note ArrangeSelf()在控件不可见时直接返回，因此调用本函数不代表布局一定已经执行；
+    *       各布局相关的Setter约定在属性值未变化时不调用本函数，以避免无意义的重排与重绘
+    */
     virtual void ArrangeAncestor();
 
-    /** Based on the control attributes, determine whether the layout needs re-arrangement or only a redraw
+    /** 根据控件属性，判断需要重排布局或者只是重绘
     */
     void RelayoutOrRedraw();
 
-    /** Determine whether it has been arranged
+    /** 判断是否已经排列过
      */
     bool IsArranged() const { return m_bIsArranged; }
 
-    /** Set whether it has been arranged
+    /** 设置是否已经排列过
      */
     void SetArranged(bool bArranged);
 
-    /** Set whether to clip the drawing range
-    * @param [in] clip Set to true if clipping is needed, otherwise not needed; see the drawing functions
+    /** 设置是否对绘制范围做剪裁限制
+    * @param [in] clip 设置 true 为需要，否则为不需要，见绘制函数
     */
     void SetClip(bool bClip) { m_bClip = bClip; }
 
-    /** Determine whether the drawing range is clipped
-    * @return Returns true if needed, false if not needed
+    /** 判断是否对绘制范围做剪裁限制
+    * @return 返回 true 为需要，false 为不需要
     */
     bool IsClip() const { return m_bClip; }
 
-    /** Get the outer scroll offset
-     *  Note: subclasses may override this function to adapt to a special coordinate space (for
-     *        example the frozen-column area of ListCtrl is always displayed and does not move with
-     *        horizontal scrolling, so the horizontal offset of its inner controls counts as 0)
+    /** 获取外层滚动偏移(X方向和Y方向)
+     *  说明：子类可重写该函数，以适配特殊的坐标口径（例如 ListCtrl 的冻结列区域固定显示、
+     *        不随横向滚动移动，其内部控件的横向偏移量需要按0计）
      */
     virtual UiPoint GetScrollOffsetInScrollBox() const;
-
-    /** Returns true when this control is a scroll container (avoids RTTI in hot paths). */
-    virtual bool IsScrollBox() const { return false; }
-
-    /** 64-bit version of GetScrollOffsetInScrollBox(); used by large virtual lists. */
     virtual UiSize64 GetScrollOffsetInScrollBox64() const;
 
-    /** Expands $variables in an attribute value. */
-    std::string GetExpandVarStrings(const std::string& varValue) const;
+    /** 当前控件是否为滚动容器（ScrollBox或者其派生类）
+     *  说明：提供该接口用于替代dynamic_cast，避免在绘制、重绘等高频路径上使用RTTI判断
+     */
+    virtual bool IsScrollBox() const { return false; }
 
-    /** Determine whether two controls are equal or have a parent-child or descendant relationship
-     * @param [in] pAncestor A control at the ancestor level
-     * @param [in] pChild A control at the descendant level
-     * @return Returns true if the two controls are equal or have a parent-child or descendant relationship, otherwise false
+    /** 判断两个控件是否相等，是否存在父子或者子孙关系
+     * @param [in] pAncestor 父祖级别的控件
+     * @param [in] pChild 子孙级别的控件
+     * @return 如果两个控件相等，或者存在父子或者子孙关系时返回true，否则返回false
      */
     static bool IsControlRelated(const PlaceHolder* pAncestor, const PlaceHolder* pChild);
 
-    /** Get the DPI manager corresponding to this window
+    /** 获取该窗口对应的DPI管理器
     */
     const DpiManager& Dpi() const;
 
+    /** 设置是否支持变量展开(功能说明，参见ExpandVarStrings函数)
+    * @param [in] bEnableVars true表示支持，false表示不支持
+    */
+    void SetEnableVars(bool bEnableVars);
+
+    /** 获取是否支持变量展开
+    */
+    bool IsEnableVars() const;
+
+    /** 函数功能：如果varValue中有Var定义的变量，替换为对应的值
+     *   用法举例：假设在globle.xml中增加一行变量定义：<Var name="SIZE_ICON_SMALL" value="16"/>
+     *   属性字符串中可以这样使用这个变量：width='${SIZE_ICON_SMALL}'
+     *   使用该函数展开后，变量的取值变成了：width='16'
+     * @param [in,out] varValue 需要展开变量的字符串
+     * @return 返回varValue
+     */
+    std::string& ExpandVarStrings(std::string& varValue) const;
+    std::string GetExpandVarStrings(const std::string& varValue) const;
+
 protected:
-    /** Visibility state (for internal subclasses to override; returns true if visible, false if not visible)
+    /** 可见状态（供内部子类重写可见状态使用, 如果返回true代表可见，返回false表示不可见）
     */
     virtual bool IsVisibleInternal() const { return true; }
 
-    /** Set the visibility state event
-    * @param [in] bChanged true means the state has changed, false means the state has not changed
+    /** 设置可见状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
     */
     virtual void OnSetVisible(bool bChanged) { UNUSED_VARIABLE(bChanged); }
 
-    /** Set the enabled state event
-    * @param [in] bChanged true means the state has changed, false means the state has not changed
+    /** 设置可用状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
     */
     virtual void OnSetEnabled(bool bChanged) { UNUSED_VARIABLE(bChanged); }
 
-    /** Set the mouse-enabled state event
-    * @param [in] bChanged true means the state has changed, false means the state has not changed
+    /** 设置鼠标可用状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
     */
     virtual void OnSetMouseEnabled(bool bChanged) { UNUSED_VARIABLE(bChanged); }
 
-    /** Set the keyboard-enabled state
-    * @param [in] bChanged true means the state has changed, false means the state has not changed
+    /** 设置键盘可用状态
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
     */
     virtual void OnSetKeyboardEnabled(bool bChanged) { UNUSED_VARIABLE(bChanged); }
 
 protected:
-    /** Re-arrange itself
+    /** 让自己重排
+    * @note 控件不可见时直接返回，不标记任何重排状态
     */
     virtual void ArrangeSelf();
 
-    /** Execute the initialization event (when each control is initialized, this function is called, and only once)
-     *  When this function runs, the value of IsInited() is false; if IsInited() is true, it means the OnInit() function was executed again.
+    /** 执行初始化函数的事件（每个控件在初始化时，会调用该函数，并且只调用一次）
+     *  该函数执行时，IsInited()的值为false，如果IsInited()为true，表示OnInit()函数重复执行了。
      */
     virtual void OnInit();
 
 private:
-    /** Ensure the infrequently used data is created
+    /** 确保不常用是数据创建
     */
     void CheckPlaceHolderData();
 
 private:
-    /** Infrequently used data
+    /** 不常用数据
     */
     struct TPlaceHolderData
     {
-        //Constructor
+        //构造函数
         TPlaceHolderData();
 
-        //The relative position to the parent control (only valid when the control is a floating control)
+        //控件名称，用于查找控件等操作
+        UiString m_sName;
+
+        //获取与父控件的相对位置(仅当控件为浮动控件时有效)
         UiSize m_uiFloatPos;
 
-        //The minimum control size
+        //控件大小最小值
         UiSize m_cxyMin;
 
-        //The maximum control size
+        //控件大小最大值
         UiSize m_cxyMax;
 
-        //Cell merge attribute (default spans 1 row), only effective in GridLayout layout
+        //单元格合并属性（默认占1行），仅在GridLayout布局中生效
         int16_t m_rowSpan;
 
-        //Cell merge attribute (default spans 1 column), only effective in GridLayout layout
+        //单元格合并属性（默认占1列），仅在GridLayout布局中生效
         int16_t m_colSpan;
 
-        //Keep the floating control's position relative to the parent control unchanged when the parent control's position and size are adjusted
+        //当父控件位置和大小调整时，保持浮动控件相对父控件的位置不变
         bool m_bKeepFloatPos;
     };
 
 private:
-    //Control name, used for operations such as finding controls
-    UiString m_sName;
-
-    //The associated window object
+    //关联的窗口对象
     Window* m_pWindow;
 
-    //The parent control object
+    //父控件对象
     Box* m_pParent;
 
-    //The position and size of the control
+    //控件位置与大小
     UiRect m_uiRect;
 
-    //The control size set externally
+    //外部设置的控件大小
     UiFixedSize m_cxyFixed;
 
-    //The result of estimating the control size (only used when the width or height of the control is auto)
+    //估算控件大小的结果(仅当控件的宽度或者高度为auto时，才会用到此值)
     std::unique_ptr<UiEstResult> m_pEstResult;
 
-    //Infrequently used data
+    //不常用数据（包含控件名称、浮动位置、大小最小值/最大值、单元格合并属性等）
     std::unique_ptr<TPlaceHolderData> m_pData;
 
-    //The margin attribute of the control (top, bottom, left, right margins); the margin is the space outside m_uiRect and is not included in m_uiRect
+    //控件的外边距属性（上，下，左，右边距），外边距是m_uiRect以外的空间，不包含在m_uiRect以内
     UiMargin16 m_rcMargin;
 
-    //The padding on all four sides (top, bottom, left, right); the padding is the space inside the control rectangle and is included within it
+    //内边距四边的大小（上，下，左，右边距），内边距是控件矩形以内的空间，是包含在控件矩形以内的
     UiPadding16 m_rcPadding;
 
-    //The horizontal alignment type of the control (HorAlignType)
+    //控件水平对齐方式(HorAlignType)
     HorAlignType m_horAlignType;
 
-    //The vertical alignment type of the control (VerAlignType)
+    //控件垂直对齐方式(VerAlignType)
     VerAlignType m_verAlignType;
 
-    //Whether the size needs to be re-evaluated
+    //是否需要重新评估大小
     bool m_bReEstimateSize;
 
-    //Whether the control itself is allowed to set padding
-    //(Original logic: Control itself has no padding, while Box's Layout has padding, so the background image of the Box itself does not apply padding; only child controls apply padding)
-    //This switch defaults to true; the option to turn it off is provided for compatibility with the original logic. For example, the shadow implementation must not enable padding, otherwise the shadow rendering will be abnormal
+    //是否允许控件本身设置内边距
+    //(原来的逻辑：Control自身无内边距，Box的Layout有内边距，所以Box自身的背景图片等是不应用内边距的，只有子控件应用内边距)
+    //此开关默认为true，提供关闭选项是为了兼容原来的逻辑，比如阴影的实现，就不能开启内边距，否则阴影绘制异常
     bool m_bEnableControlPadding;
 
-    //Whether the control is a floating control
+    //控件是否为浮动属性
     bool m_bFloat;
 
-    //Whether the layout needs re-arrangement
+    //是否需要布局重排
     bool m_bIsArranged;
 
-    //Whether to clip the drawing range
+    //是否对绘制范围做剪裁限制
     bool m_bClip;
 
-    //Whether it is visible
+    //是否可见
     bool m_bVisible;
 
-    //Whether the ancestor container is visible
+    //上级容器是否可见
     bool m_bAncestorVisible;
 
-    //The Enable state of the control (when false, it does not respond to input messages such as mouse and keyboard)
+    //控件的Enable状态（当为false的时候，不响应鼠标、键盘等输入消息）
     bool m_bEnabled;
 
-    //The Enable state of the ancestor container
+    //上级容器的Enable状态
     bool m_bAncestorEnabled;
 
-    //The Enable state for mouse messages (when false, mouse messages are not responded to)
+    //鼠标消息的Enable状态（当为false的时候，不响应鼠标消息）
     bool m_bMouseEnabled;
 
-    //The Enable state for keyboard messages (when false, keyboard messages are not responded to)
+    //键盘消息的Enable状态（当为false的时候，不响应键盘消息）
     bool m_bKeyboardEnabled;
 
-    //Whether initialization has been completed
+    //是否已经完成初始化
     bool m_bInited;
+
+    //是否支持变量展开
+    bool m_bEnableVars;
 };
 
 } // namespace ui

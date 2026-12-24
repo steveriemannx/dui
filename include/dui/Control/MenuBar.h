@@ -8,34 +8,43 @@
 
 namespace ui
 {
-/** Top-level menu item data
+/** 顶级菜单项数据
 */
 struct MenuBarItem
 {
-    std::string m_menuItemId;               //ID of this menu item, used in the callback function to identify which menu's command was activated
-    std::string m_menuText;                 //Menu text
-    std::string m_menuTextId;               //Menu text ID, used to support the multilingual version
-    std::string m_menuXmlPath;              //XML path of the menu resource (relative path in the resource directory)
+    std::string m_menuItemId;               //本菜单项的ID，回调函数中会使用，以标识哪个菜单中的命令被激活
+    std::string m_menuText;                 //菜单文本
+    std::string m_menuTextId;               //菜单文本ID，用于支持多语言版
+    std::string m_menuXmlPath;              //菜单资源XML路径(在资源目录的相对路径)
 
-    std::string m_menuTextButtonClass;      //Class name of the Button attribute of the control that displays the menu text; if empty, the default style is used (the "menu_bar_button" attribute in global.xml)
-    std::string m_menuTextButtonAttributes; //Additional attribute list of the Button attribute of the control that displays the menu text; can be empty    
+    std::string m_menuTextButtonClass;      //菜单文本显示控件Button的属性Class名称，若为空表示使用默认风格(global.xml中的"menu_bar_btn"属性)
+    std::string m_menuTextButtonAttributes; //菜单文本显示控件Button的属性附加属性列表，可以为空    
 };
 
-/** Prototype of the callback function for selecting a menu item in the top-level menu: after the menu disappears, it is used to get which menu item the user clicked (activated by mouse click or keyboard Enter)
-* @param [in] menuItemId ID of this menu item, i.e., the m_menuItemId value in MenuBarItem
-* @param [in] menuName Menu name (i.e., the name attribute in XML, which represents the ID of the menu item)
-* @param [in] nMenuLevel Menu level (0 indicates the first-level menu, 1 indicates the second-level menu, ...)
-* @param [in] itemName Name of the menu item, equivalent to the command ID (i.e., the name attribute in XML, which represents the ID of the menu item)
-* @param [in] nItemIndex Index number of the menu item (the index starts from 0)
+/** 顶级菜单选择菜单项的回调函数原型: 在菜单消失后，用于获取用户点击了哪个菜单项(鼠标点击或者键盘回车激活)
+* @param [in] menuItemId 本菜单项的ID，即MenuBarItem里面的m_menuItemId值
+* @param [in] menuName 菜单名称(即XML 中的 name 属性，这代表菜单项的ID)
+* @param [in] nMenuLevel 菜单层级（0表示一级菜单，1表示二级菜单，...）
+* @param [in] itemName 菜单项的名称，相当于命令ID(即XML 中的 name 属性，这代表菜单项的ID)
+* @param [in] nItemIndex 菜单项的索引序号（从0开始的序号）
 */
 typedef std::function<void (const std::string& menuItemId,
                             const std::string& menuName, int32_t nMenuLevel,
                             const std::string& itemName, size_t nItemIndex)> MenuBarItemActivatedEvent;
 
-//Text button on the MenuBar
+/** 当前激活的顶级菜单变化的回调函数原型
+* @param [in] nOldIndex 变化前的激活索引（-1表示没有激活的菜单）
+* @param [in] nNewIndex 变化后的激活索引（-1表示没有激活的菜单）
+*/
+typedef std::function<void (int32_t nOldIndex, int32_t nNewIndex)> MenuBarActiveChangedEvent;
+
+//MenuBar上的文字按钮
 class MenuBarButton;
 
-/** Menu bar
+/** 菜单栏，功能要点如下：
+*  1. 在窗口顶部显示多个顶级菜单按钮，点击后在按钮下方弹出对应的菜单
+*  2. 支持动态添加、插入、移除顶级菜单，并可设置其文本、可见性与可用性
+*  3. 支持鼠标悬停切换菜单，以及 F10/Alt/方向键等键盘操作
 */
 class DUI_API MenuBar: public HBox
 {
@@ -44,19 +53,20 @@ public:
     explicit MenuBar(Window* pWindow);
 
 public:
-    /// Override the parent class interface to provide personalized functionality. For specific method descriptions, please refer to the Control control
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void OnInit() override;
+    virtual void Paint(IRender* pRender, const UiRect& rcPaint) override;
 
 public:
-    /** Add a top-level menu and return its index number
-    * @param [in] menuItemId ID of this menu item, used in the callback function to identify which menu's command was activated
-    * @param [in] menuText Text of the top-level menu
-    * @param [in] menuTextId Text ID of the top-level menu, used to support the multilingual version
-    * @param [in] menuXmlPath Path of the menu XML resource file
-    * @param [in] menuTextButtonClass Class name of the Button attribute of the control that displays the top-level menu text; pass empty to use the default value
-    * @param [in] menuTextButtonAttributes Additional attribute list of the Button attribute of the control that displays the top-level menu text
-    * @return Returns the index number on success, or -1 on failure
+    /** 添加一个顶级菜单，并返回其索引号
+    * @param [in] menuItemId 本菜单项的ID，回调函数中会使用，以标识哪个菜单中的命令被激活
+    * @param [in] menuText 顶级菜单的文本
+    * @param [in] menuTextId 顶级菜单的文本ID, 用于支持多语言版
+    * @param [in] menuXmlPath 菜单XML资源文件路径
+    * @param [in] menuTextButtonClass 顶级菜单文本显示控件Button的属性Class名称，传空表示使用默认值
+    * @param [in] menuTextButtonAttributes 顶级菜单文本显示控件Button的属性附加属性列表
+    * @return 成功返回索引号，失败返回-1
     */
     int32_t AddTopMenu(const std::string& menuItemId,
                        const std::string& menuText,
@@ -65,33 +75,21 @@ public:
                        const std::string& menuTextButtonClass = "",
                        const std::string& menuTextButtonAttributes = "");
 
-    /** Add a top-level menu and return its index number
-    * @param [in] menuBarItem The related data of the top-level menu
-    * @return Returns the index number on success, or -1 on failure
+    /** 添加一个顶级菜单，并返回其索引号
+    * @param [in] menuBarItem 顶级菜单的相关数据
+    * @return 成功返回索引号，失败返回-1
     */
     int32_t AddTopMenu(const MenuBarItem& menuBarItem);
 
-    /** Add a top-level menu (pure-code mode, without an XML template) and return its index number
-    * @param [in] menuItemId ID of this menu item, used in the callback function to identify which menu's command was activated
-    * @param [in] menuText Text of the top-level menu
-    * @param [in] menuBuilder The menu building callback, called when the menu pops up, used to add menu items
-    * @param [in] menuTextButtonClass Class name of the Button attribute of the control that displays the top-level menu text; pass empty to use the default value
-    * @param [in] menuTextButtonAttributes Additional attribute list of the Button attribute of the control that displays the top-level menu text
-    * @return Returns the index number on success, or -1 on failure
-    */
-    int32_t AddTopMenu(const std::string& menuItemId,
-                       const std::string& menuText,
-                       const std::function<void(Menu*)>& menuBuilder,
-                       const std::string& menuTextButtonClass = "",
-                       const std::string& menuTextButtonAttributes = "");
-
-    /** Add a top-level menu at the specified position and return its index number
-    * @param [in] nMenuIndex The specified index number
-    * @param [in] menuText Text of the top-level menu
-    * @param [in] menuXmlPath Path of the menu XML resource file
-    * @param [in] menuTextButtonClass Class name of the Button attribute of the control that displays the top-level menu text; pass empty to use the default value
-    * @param [in] menuTextButtonAttributes Additional attribute list of the Button attribute of the control that displays the top-level menu text
-    * @return Returns the index number on success, or -1 on failure
+    /** 在指定位置添加一个顶级菜单，并返回其索引号
+    * @param [in] nMenuIndex 指定的索引号
+    * @param [in] menuItemId 本菜单项的ID，回调函数中会使用，以标识哪个菜单中的命令被激活
+    * @param [in] menuText 顶级菜单的文本
+    * @param [in] menuTextId 顶级菜单的文本ID, 用于支持多语言版
+    * @param [in] menuXmlPath 菜单XML资源文件路径
+    * @param [in] menuTextButtonClass 顶级菜单文本显示控件Button的属性Class名称，传空表示使用默认值
+    * @param [in] menuTextButtonAttributes 顶级菜单文本显示控件Button的属性附加属性列表
+    * @return 成功返回索引号，失败返回-1
     */
     int32_t InsertTopMenu(int32_t nMenuIndex,
                           const std::string& menuItemId,
@@ -101,111 +99,198 @@ public:
                           const std::string& menuTextButtonClass = "",
                           const std::string& menuTextButtonAttributes = "");
 
-    /** Add a top-level menu at the specified position and return its index number
-    * @param [in] menuBarItem The related data of the top-level menu
-    * @return Returns the index number on success, or -1 on failure
+    /** 在指定位置添加一个顶级菜单，并返回其索引号
+    * @param [in] menuBarItem 顶级菜单的相关数据
+    * @return 成功返回索引号，失败返回-1
     */
     int32_t InsertTopMenu(int32_t nMenuIndex, const MenuBarItem& menuBarItem);
 
-    /** Get the information of the top-level menu with the specified index number
-    * @param [in] nMenuIndex The specified index number
-    * @param [out] menuBarItem The related data of the top-level menu
+    /** 获取指定索引号的顶级菜单信息
+    * @param [in] nMenuIndex 指定的索引号
+    * @param [out] menuBarItem 顶级菜单的相关数据
     */
-    bool GetTopMenu(int32_t nMenuIndex, MenuBarItem& menuBarItem);
+    bool GetTopMenu(int32_t nMenuIndex, MenuBarItem& menuBarItem) const;
 
-    /** Remove a top-level menu according to its index number
+    /** 根据顶级菜单索引号，移除一个顶级菜单
     */
     bool RemoveTopMenu(int32_t nMenuIndex);
 
-    /** Set the currently activated top-level menu (expand its submenus)
+    /** 设置当前激活的顶级菜单（展开其子菜单）
     */
     bool SetActiveTopMenuIndex(int32_t nMenuIndex);
 
-    /** Get the index number of the currently activated top-level menu
+    /** 获取当前激活的顶级菜单索引号
     */
     int32_t GetActiveTopMenuIndex() const;
 
-    /** Register the callback function for menu item activation; after the menu disappears, it is used to get which menu item the user clicked (activated by mouse click or keyboard Enter)
-    * @param [in] callback The callback function
+    /** 注册菜单项激活的回调函数, 在菜单消失后，用于获取用户点击了哪个菜单项(鼠标点击或者键盘回车激活)
+    * @param [in] callback 回调函数
     */
     void AttachMenuBarItemActivated(MenuBarItemActivatedEvent callback);
 
-    /** Clear all callback functions
+    /** 清空所有回调函数
     */
     void ClearMenuBarItemActivated();
 
+    /** 设置指定顶级菜单的文本
+    * @param [in] nMenuIndex 顶级菜单索引号
+    * @param [in] menuText 菜单文本
+    * @param [in] menuTextId 菜单文本ID，用于支持多语言版（非空时优先使用）
+    * @return 成功返回true，失败返回false
+    */
+    bool SetTopMenuText(int32_t nMenuIndex, const std::string& menuText, const std::string& menuTextId = "");
+
+    /** 设置指定顶级菜单是否可用
+    * @param [in] nMenuIndex 顶级菜单索引号
+    * @param [in] bEnable true表示可用，false表示禁用
+    * @return 成功返回true，失败返回false
+    */
+    bool SetTopMenuEnabled(int32_t nMenuIndex, bool bEnable);
+
+    /** 设置指定顶级菜单是否可见
+    * @param [in] nMenuIndex 顶级菜单索引号
+    * @param [in] bVisible true表示可见，false表示隐藏
+    * @return 成功返回true，失败返回false
+    */
+    bool SetTopMenuVisible(int32_t nMenuIndex, bool bVisible);
+
+    /** 关闭当前已展开的菜单
+    */
+    void ClosePopupMenu();
+
+    /** 注册当前激活顶级菜单变化的回调函数
+    * @param [in] callback 回调函数，参数为变化前的索引和变化后的索引（-1表示没有激活的菜单）
+    */
+    void AttachMenuBarActiveChanged(MenuBarActiveChangedEvent callback);
+
+    /** 清空当前激活顶级菜单变化的回调函数
+    */
+    void ClearMenuBarActiveChanged();
+
 private:
-    //Top-level menu item data
+    //顶级菜单项数据
     struct TopMenuData
     {
-        UiString m_menuItemId;               //ID of this menu item, used in the callback function to identify which menu's command was activated
-        UiString m_menuText;                 //Menu text
-        UiString m_menuTextId;               //Menu text ID, used to support the multilingual version
-        UiString m_menuXmlPath;              //XML path of the menu resource
+        UiString m_menuItemId;               //本菜单项的ID，回调函数中会使用，以标识哪个菜单中的命令被激活
+        UiString m_menuText;                 //菜单文本
+        UiString m_menuTextId;               //菜单文本ID，用于支持多语言版
+        UiString m_menuXmlPath;              //菜单资源XML路径
 
-        UiString m_menuTextButtonClass;      //Class name of the Button attribute of the control that displays the menu text
-        UiString m_menuTextButtonAttributes; //Additional attribute list of the Button attribute of the control that displays the menu text
+        UiString m_menuTextButtonClass;      //菜单文本显示控件Button的属性Class名称
+        UiString m_menuTextButtonAttributes; //菜单文本显示控件Button的属性附加属性列表
 
-        std::function<void(Menu*)> m_menuBuilder;    //Pure-code mode: menu building callback; empty means the XML template is used
-
-        size_t m_nItemDataId = Box::InvalidIndex;    //Control ID in the UI container
-        bool m_bMouseEnter = false;                  //Whether it is in the MouseEnter state (used to avoid repeatedly popping up the menu)
+        ControlPtrT<MenuBarButton> m_pButton; //对应的顶级菜单按钮控件
     };
 
 private:
-    //Add the top-level menu to the UI control
-    void AddTopMenuToUI(const TopMenuData& menuData, size_t nInsertItem);
+    //将顶级菜单添加到UI控件（成功返回true）
+    bool AddTopMenuToUI(TopMenuData& menuData, size_t nInsertItem);
 
-    //Remove the top-level menu from the UI control
-    void RemoveTopMenuFromUI(const TopMenuData& menuData);
+    //获取插入顶级菜单时，对应的子控件插入位置
+    size_t GetInsertChildIndex(size_t nMenuIndex) const;
+
+    //从UI控件中移除顶级菜单
+    void RemoveTopMenuFromUI(TopMenuData& menuData);
 
 private:
-    //Mouse events of the top-level menu button
+    //顶级菜单按钮的鼠标事件
     friend class MenuBarButton;
     friend class Menu;
 
+    /** 鼠标进入顶级菜单按钮（用于按需弹出子菜单）
+    * @param [in] pButton 顶级菜单按钮
+    * @param [in] msg 鼠标事件内容
+    */
     void OnMenuMouseEnter(MenuBarButton* pButton, const EventArgs& msg);
-    void OnMenuMouseLeave(MenuBarButton* pButton, const EventArgs& msg);
-    void OnMenuMouseButtonDown(MenuBarButton* pButton, const EventArgs& msg);
-    void OnMenuMouseButtonUp(MenuBarButton* pButton, const EventArgs& msg);
 
-    //Check and display the submenu as needed
+    /** 鼠标离开顶级菜单按钮（用于按需收起子菜单）
+    * @param [in] pButton 顶级菜单按钮
+    * @param [in] msg 鼠标事件内容
+    */
+    void OnMenuMouseLeave(MenuBarButton* pButton, const EventArgs& msg);
+
+    //检查并按需显示子菜单
     void CheckShowPopupMenu(MenuBarButton* pButton);
 
-    //Popup the submenu in the specified top-level menu item
+    //在指定顶级菜单项中，弹出子菜单
     void ShowPopupMenu(MenuBarButton* pButton);
 
-    //Hide the submenu
-    void HidePopupMenu(MenuBarButton* pButton);
+    //收起子菜单（bNotify为false时，不触发激活状态变化事件）
+    void HidePopupMenu(MenuBarButton* pButton, bool bNotify = true);
 
-    //Whether there is currently an active menu
+    //获取指定按钮对应的顶级菜单索引号（未找到返回-1）
+    int32_t GetTopMenuIndex(MenuBarButton* pButton) const;
+
+    //通知当前激活的顶级菜单发生变化
+    void NotifyActiveChanged(int32_t nOldIndex, int32_t nNewIndex);
+
+    //将焦点设置到当前激活的菜单按钮（无激活项时设置到第一个可用按钮）
+    void FocusTopMenuButton();
+
+    //切换菜单栏的键盘焦点状态（F10/Alt按下时调用：未聚焦则聚焦，已聚焦则取消）
+    void ToggleFocusTopMenuButton();
+
+    /** 把键盘焦点移动到相邻的顶级菜单按钮
+    * @param [in] pButton 当前有焦点的顶级菜单按钮
+    * @param [in] bNext true表示向右移动，false表示向左移动
+    * @return 成功移动返回true，到达边界或者无法移动时返回false
+    */
+    bool FocusAdjacentTopMenuButton(MenuBarButton* pButton, bool bNext);
+
+    //取消等待中的悬停切换定时器
+    void CancelHoverTimer();
+
+    //当前弹层是否属于指定的顶级菜单按钮
+    bool IsPopupMenuOf(MenuBarButton* pButton) const;
+
+    //切换指定顶级菜单按钮的弹层（已展开则收起，未展开则弹出）
+    void TogglePopupMenu(MenuBarButton* pButton);
+
+    //当前是否存在激活的菜单
     bool HasActivePopupMenu() const;
 
-    /** A key is pressed on the menu
-    * @param [in] pMenu The menu interface
-    * @param [in] vkCode The virtual key code
-    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kFirstPress, ModifierKey::kAlt
+    /** 在菜单上键盘按下
+    * @param [in] pMenu 菜单接口
+    * @param [in] vkCode 虚拟键盘代码
+    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kFirstPress, ModifierKey::kAlt
     */
     void OnMenuKeyDownMsg(Menu* pMenu, VirtualKeyCode vkCode, uint32_t modifierKey);
 
+protected:
+    /** 设置可见状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
+    */
+    virtual void OnSetVisible(bool bChanged) override;
+
+    /** 设置可用状态事件
+    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
+    */
+    virtual void OnSetEnabled(bool bChanged) override;
+
 private:
-    //Top-level menu item data
+    //顶级菜单项数据
     std::vector<TopMenuData> m_topMenuList;
 
-    //Callback functions for menu item activation
+    //菜单项激活回调函数
     std::vector<MenuBarItemActivatedEvent> m_callbackList;
 
-    //ID value of the top-level menu in the UI
-    size_t m_nItemDataId;
+    //当前激活菜单变化的回调函数
+    std::vector<MenuBarActiveChangedEvent> m_activeChangedList;
 
-    //Interface of the currently active menu
+    //当前激活的菜单接口
     ControlPtrT<Menu> m_pActiveMenu;
 
-    //Whether it is currently in the active state
-    bool m_bActiveState;
+    //等待悬停切换的菜单按钮
+    ControlPtrT<MenuBarButton> m_pHoverButton;
 
-    //Whether the menu item is currently allowed to be displayed when the button is activated
-    bool m_bEnableBtnActive;
+    //等待悬停切换的定时器ID（0表示没有定时器）
+    size_t m_nHoverTimerId = 0;
+
+    //Alt键是否处于按下状态（用于过滤键盘自动重复产生的消息）
+    bool m_bAltKeyDown = false;
+
+    //F10键是否处于按下状态（用于过滤键盘自动重复产生的消息）
+    bool m_bF10KeyDown = false;
 };
 
 } // namespace ui

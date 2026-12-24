@@ -167,6 +167,10 @@ public:
 public:
     /** Stop an internal thread (the 3 threads kThreadWorker/kThreadImage1/kThreadImage2 are started by default internally; they can be stopped if not needed)
     */
+    /** Compatibility: DUI has no variable expansion table, return the input unchanged. */
+    std::string& ExpandVarStrings(std::string& varValue) const { return varValue; }
+    std::string GetExpandVarStrings(const std::string& varValue) const { return varValue; }
+
     /** Get the global image decompression-bomb load limits. */
     const ImageLoadLimits& GetImageLoadLimits() const { return m_imageLoadLimits; }
 

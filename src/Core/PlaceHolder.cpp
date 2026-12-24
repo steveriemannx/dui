@@ -25,9 +25,10 @@ PlaceHolder::PlaceHolder(Window* pWindow) :
     m_bEnableControlPadding(true),
     m_bInited(false),
     m_bReEstimateSize(true),
-    m_pEstResult(nullptr)
+    m_pEstResult(nullptr),
+    m_bEnableVars(true)
 {
-    // The height and width values of the control are set to stretch by default
+    //控件的高度和宽度值，默认设置为拉伸
     m_cxyFixed.cx.SetStretch();
     m_cxyFixed.cy.SetStretch();
 }
@@ -64,6 +65,15 @@ ui::Box* PlaceHolder::GetAncestor(const std::string& strName)
     return pAncestor;
 }
 
+const ui::Box* PlaceHolder::GetAncestor(const std::string& strName) const
+{
+    const Box* pAncestor = GetParent();
+    while ((pAncestor != nullptr) && !pAncestor->IsNameEquals(strName)) {
+        pAncestor = pAncestor->GetParent();
+    }
+    return pAncestor;
+}
+
 std::string PlaceHolder::GetUTF8Name() const
 {
     std::string strOut = StringConvert::TToUTF8(GetName());
@@ -72,22 +82,36 @@ std::string PlaceHolder::GetUTF8Name() const
 
 std::string PlaceHolder::GetName() const
 { 
-    return m_sName.c_str();
+    if (m_pData != nullptr) {
+        return m_pData->m_sName.c_str();
+    }
+    return std::string();
 }
 
 bool PlaceHolder::IsNameEquals(const std::string& name) const
 {
-    return StringUtil::StringCompare(m_sName.c_str(), name.c_str()) == 0;
+    if (m_pData == nullptr) {
+        return name.empty();
+    }
+    return StringUtil::StringCompare(m_pData->m_sName.c_str(), name.c_str()) == 0;
 }
 
 bool PlaceHolder::HasName() const
 {
-    return !m_sName.empty();
+    return (m_pData != nullptr) && !m_pData->m_sName.empty();
 }
 
 void PlaceHolder::SetName(const std::string& strName)
 {
-    m_sName = strName;
+    if (strName.empty()) {
+        //名称为空时，仅清除已有的名称(不创建数据)
+        if (m_pData != nullptr) {
+            m_pData->m_sName.clear();
+        }
+        return;
+    }
+    CheckPlaceHolderData();
+    m_pData->m_sName = strName;
 }
 
 void PlaceHolder::SetUTF8Name(const std::string& strName)
@@ -215,6 +239,7 @@ const UiFixedInt& PlaceHolder::GetFixedWidth() const
 
 void PlaceHolder::SetFixedWidth(UiFixedInt cx, bool bArrange, bool bNeedDpiScale)
 {
+    ASSERT(cx.IsValid());
     if (!cx.IsValid()) {
         return;
     }
@@ -236,6 +261,7 @@ void PlaceHolder::SetFixedWidth(UiFixedInt cx, bool bArrange, bool bNeedDpiScale
 
 void PlaceHolder::SetFixedHeight(UiFixedInt cy, bool bArrange, bool bNeedDpiScale)
 {
+    ASSERT(cy.IsValid());
     if (!cy.IsValid()) {
         return;
     }
@@ -305,11 +331,17 @@ void PlaceHolder::SetMinWidth(int32_t cx, bool bNeedDpiScale)
         Dpi().ScaleInt(cx);
     }
 
-    CheckPlaceHolderData();
-    if (m_pData->m_cxyMin.cx == cx) {
+    if ((GetMinWidth() == cx) && (GetMaxWidth() >= cx)) {
+        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
         return;
     }
+    CheckPlaceHolderData();
     m_pData->m_cxyMin.cx = cx;
+    if (m_pData->m_cxyMax.cx < cx) {
+        //最小宽度超过最大宽度时，两者同步收敛为同一个值：
+        //保证 min <= max 始终成立，且设置结果与 SetMinWidth/SetMaxWidth 的调用顺序无关
+        m_pData->m_cxyMax.cx = cx;
+    }
     if (!m_bFloat) {
         ArrangeAncestor();
     }
@@ -323,11 +355,13 @@ int32_t PlaceHolder::GetMaxWidth() const
     if (m_pData != nullptr) {
         ASSERT(m_pData->m_cxyMax.cx >= 0);
         ASSERT(m_pData->m_cxyMax.cx >= m_pData->m_cxyMin.cx);
-        if (m_pData->m_cxyMax.cx >= m_pData->m_cxyMin.cx) {            
+        if (m_pData->m_cxyMax.cx >= m_pData->m_cxyMin.cx) {
             return m_pData->m_cxyMax.cx;
         }
+        //容错：正常情况下不会出现max < min，仅当内部状态异常时以min为准，避免下游std::clamp的未定义行为
+        return m_pData->m_cxyMin.cx;
     }
-    return INT32_MAX;// Return the default value
+    return INT32_MAX;// 返回默认值
 }
 
 void PlaceHolder::SetMaxWidth(int32_t cx, bool bNeedDpiScale)
@@ -339,12 +373,17 @@ void PlaceHolder::SetMaxWidth(int32_t cx, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScaleInt(cx);
     }
-    CheckPlaceHolderData();
-    if (m_pData->m_cxyMax.cx == cx) {
+    if ((GetMaxWidth() == cx) && (GetMinWidth() <= cx)) {
+        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
         return;
     }
-
+    CheckPlaceHolderData();
     m_pData->m_cxyMax.cx = cx;
+    if (m_pData->m_cxyMin.cx > cx) {
+        //最大宽度小于最小宽度时，两者同步收敛为同一个值：
+        //保证 min <= max 始终成立，且设置结果与 SetMinWidth/SetMaxWidth 的调用顺序无关
+        m_pData->m_cxyMin.cx = cx;
+    }
     if (!m_bFloat) {
         ArrangeAncestor();
     }
@@ -370,11 +409,17 @@ void PlaceHolder::SetMinHeight(int32_t cy, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScaleInt(cy);
     }
-    CheckPlaceHolderData();
-    if (m_pData->m_cxyMin.cy == cy) {
+    if ((GetMinHeight() == cy) && (GetMaxHeight() >= cy)) {
+        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
         return;
     }
+    CheckPlaceHolderData();
     m_pData->m_cxyMin.cy = cy;
+    if (m_pData->m_cxyMax.cy < cy) {
+        //最小高度超过最大高度时，两者同步收敛为同一个值：
+        //保证 min <= max 始终成立，且设置结果与 SetMinHeight/SetMaxHeight 的调用顺序无关
+        m_pData->m_cxyMax.cy = cy;
+    }
     if (!m_bFloat) {
         ArrangeAncestor();
     }
@@ -391,8 +436,10 @@ int32_t PlaceHolder::GetMaxHeight() const
         if (m_pData->m_cxyMax.cy >= m_pData->m_cxyMin.cy) {
             return m_pData->m_cxyMax.cy;
         }
+        //容错：正常情况下不会出现max < min，仅当内部状态异常时以min为准，避免下游std::clamp的未定义行为
+        return m_pData->m_cxyMin.cy;
     }
-    return INT32_MAX; // Return the default value
+    return INT32_MAX; //返回默认值
 }
 
 void PlaceHolder::SetMaxHeight(int32_t cy, bool bNeedDpiScale)
@@ -404,12 +451,17 @@ void PlaceHolder::SetMaxHeight(int32_t cy, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScaleInt(cy);
     }
-    CheckPlaceHolderData();
-    if (m_pData->m_cxyMax.cy == cy) {
+    if ((GetMaxHeight() == cy) && (GetMinHeight() <= cy)) {
+        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
         return;
     }
-
+    CheckPlaceHolderData();
     m_pData->m_cxyMax.cy = cy;
+    if (m_pData->m_cxyMin.cy > cy) {
+        //最大高度小于最小高度时，两者同步收敛为同一个值：
+        //保证 min <= max 始终成立，且设置结果与 SetMinHeight/SetMaxHeight 的调用顺序无关
+        m_pData->m_cxyMin.cy = cy;
+    }
     if (!m_bFloat) {
         ArrangeAncestor();
     }
@@ -466,18 +518,6 @@ void PlaceHolder::SetMargin(UiMargin rcMargin, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScaleMargin(rcMargin);
     }
-    if (rcMargin.left < 0) {
-        rcMargin.left = 0;
-    }
-    if (rcMargin.top < 0) {
-        rcMargin.top = 0;
-    }
-    if (rcMargin.right < 0) {
-        rcMargin.right = 0;
-    }
-    if (rcMargin.bottom < 0) {
-        rcMargin.bottom = 0;
-    }
 
     if (!GetMargin().Equals(rcMargin)) {
         m_rcMargin.left = TruncateToUInt16(rcMargin.left);
@@ -516,7 +556,17 @@ void PlaceHolder::SetPadding(UiPadding rcPadding, bool bNeedDpiScale /*= true*/)
 
 void PlaceHolder::SetEnableControlPadding(bool bEnable)
 {
+    if (m_bEnableControlPadding == bEnable) {
+        return;
+    }
     m_bEnableControlPadding = bEnable;
+    //该属性决定内边距是否应用到内部的子控件，变化后需要重新布局
+    if (!m_bFloat) {
+        ArrangeAncestor();
+    }
+    else {
+        Arrange();
+    }
 }
 
 bool PlaceHolder::IsEnableControlPadding() const
@@ -526,7 +576,7 @@ bool PlaceHolder::IsEnableControlPadding() const
 
 UiPadding PlaceHolder::GetControlPadding() const
 {
-    // When the control itself is prohibited from applying padding, return empty
+    //控件本身禁止应用内边距时，返回空
     UiPadding rcPadding;
     if (IsEnableControlPadding()) {        
         rcPadding = GetPadding();
@@ -565,7 +615,7 @@ void PlaceHolder::ArrangeAncestor()
             parent->ArrangeSelf();
         }
         else {
-            // It means the root has the AutoAdjustSize attribute
+            //说明root具有AutoAdjustSize属性
             m_pWindow->GetRoot()->ArrangeSelf();
         }
     }
@@ -597,10 +647,10 @@ void PlaceHolder::SetArranged(bool bArranged)
 
 void PlaceHolder::SetRect(const UiRect& rc)
 {
-    // All operations that adjust the rectangular area are ultimately set here
+    //所有调整矩形区域的操作，最终都会通过这里设置
     m_uiRect = rc;
     if ((GetParent() != nullptr) && IsFloat()) {
-        // For floating controls, the relative position and size with respect to the parent control need to be recorded
+        //浮动控件，则需要记录和父控件相对位置和大小
         UiRect rcParent = GetParent()->GetRect();
 
         CheckPlaceHolderData();
@@ -618,8 +668,19 @@ void PlaceHolder::SetRowSpan(int32_t rowSpan)
 {
     ASSERT(rowSpan > 0);
     if (rowSpan > 0) {
+        const int32_t nNewSpan = ui::TruncateToInt16(rowSpan);
+        if (GetRowSpan() == nNewSpan) {
+            return;
+        }
         CheckPlaceHolderData();
-        m_pData->m_rowSpan = ui::TruncateToInt16(rowSpan);
+        m_pData->m_rowSpan = ui::TruncateToInt16(nNewSpan);
+        //合并的单元格数量变化后，GridLayout需要重新计算行列尺寸
+        if (!m_bFloat) {
+            ArrangeAncestor();
+        }
+        else {
+            Arrange();
+        }
     }
 }
 
@@ -635,8 +696,19 @@ void PlaceHolder::SetColumnSpan(int32_t colSpan)
 {
     ASSERT(colSpan > 0);
     if (colSpan > 0) {
+        const int32_t nNewSpan = ui::TruncateToInt16(colSpan);
+        if (GetColumnSpan() == nNewSpan) {
+            return;
+        }
         CheckPlaceHolderData();
-        m_pData->m_colSpan = ui::TruncateToInt16(colSpan);
+        m_pData->m_colSpan = ui::TruncateToInt16(nNewSpan);
+        //合并的单元格数量变化后，GridLayout需要重新计算行列尺寸
+        if (!m_bFloat) {
+            ArrangeAncestor();
+        }
+        else {
+            Arrange();
+        }
     }
 }
 
@@ -678,7 +750,7 @@ void PlaceHolder::Invalidate()
         return;
     }
 
-    // If box-shadow is included, its drawing expansion area needs to be included
+    //如果包含box-shadow，则需要包括其绘制外展区域
     UiRect rcInvalidate = GetBoxShadowExpandedRect(GetRect());
     if (!rcInvalidate.IsEmpty()) {
         ui::UiPoint scrollBoxOffset = GetScrollOffsetInScrollBox();
@@ -695,10 +767,10 @@ void PlaceHolder::InvalidateRect(const UiRect& rc)
         return;
     }
 
-    // If box-shadow is included, its drawing expansion area needs to be included
+    //如果包含box-shadow，则需要包括其绘制外展区域
     UiRect rcInvalidate = GetBoxShadowExpandedRect(GetRect());
     if (!rc.IsEmpty()) {
-        // Take the intersection
+        //取交集
         rcInvalidate.Intersect(rc);
     }
     if (!rcInvalidate.IsEmpty()) {
@@ -718,11 +790,11 @@ UiRect PlaceHolder::GetBoxShadowExpandedRect(const UiRect& rc) const
 void PlaceHolder::RelayoutOrRedraw()
 {
     if ((GetFixedWidth().IsAuto()) || (GetFixedHeight().IsAuto())) {
-        // If the width/height of the current control is AUTO, the parent control Box needs to re-arrange the layout (generally called when layout changes may occur); after re-arrangement, a redraw will be performed
+        //如果当前控件的宽高有的是AUTO的，需要父控件Box进行布局重排（一般在可能引起布局变化时调用），布局重排后会进行重绘
         ArrangeAncestor();
     }
     else {
-        // Only redraw
+        //仅仅进行重绘制
         Invalidate();
     }
 }
@@ -732,17 +804,50 @@ UiPoint PlaceHolder::GetScrollOffsetInScrollBox() const
     UiPoint scrollPos;
     Control* parent = GetParent();
     while (parent != nullptr) {
-        ScrollBox* pScrollBox = dynamic_cast<ScrollBox*>(parent);
-        if ((pScrollBox != nullptr) &&
-            (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid())) {
-            // This parent control is a ScrollBox, and the parent control has a horizontal scroll bar or a vertical scroll bar
-            if (IsFloat() && (pScrollBox == GetParent())) {
-                // The current control is floating and the parent control is a ScrollBox; it is not counted in the statistics
+        //注意：此处使用IsScrollBox()判断，避免在重绘、布局等高频路径上使用dynamic_cast(RTTI)带来的性能开销
+        if (parent->IsScrollBox()) {
+            //容错：确认类型判断与实际的继承关系一致，避免static_cast转换到错误的类型（Release版本中该断言不参与编译）
+            ASSERT(dynamic_cast<ScrollBox*>(parent) != nullptr);
+            ScrollBox* pScrollBox = static_cast<ScrollBox*>(parent);
+            if (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid()) {
+                //此父控件是ScrollBox，并且父控件存在横向滚动条或者纵向滚动条
+                if (IsFloat() && (pScrollBox == GetParent())) {
+                    //当前控件是浮动的，父控件是ScrollBox，不计入统计
+                }
+                else {
+                    const UiSize childScrollOffset = pScrollBox->GetScrollOffsetForChild(this);
+                    scrollPos.x += childScrollOffset.cx;
+                    scrollPos.y += childScrollOffset.cy;
+                }
             }
-            else {
-                const UiSize childScrollOffset = pScrollBox->GetScrollOffsetForChild(this);
-                scrollPos.x += childScrollOffset.cx;
-                scrollPos.y += childScrollOffset.cy;
+        }
+        parent = parent->GetParent();
+    }
+    return scrollPos;
+}
+
+UiSize64 PlaceHolder::GetScrollOffsetInScrollBox64() const
+{
+    UiSize64 scrollPos;
+    Control* parent = GetParent();
+    while (parent != nullptr) {
+        //注意：此处使用IsScrollBox()判断，避免在重绘、布局等高频路径上使用dynamic_cast(RTTI)带来的性能开销
+        if (parent->IsScrollBox()) {
+            //容错：确认类型判断与实际的继承关系一致，避免static_cast转换到错误的类型（Release版本中该断言不参与编译）
+            ASSERT(dynamic_cast<ScrollBox*>(parent) != nullptr);
+            ScrollBox* pScrollBox = static_cast<ScrollBox*>(parent);
+            if (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid()) {
+                //此父控件是ScrollBox，并且父控件存在横向滚动条或者纵向滚动条
+                if (IsFloat() && (pScrollBox == GetParent())) {
+                    //当前控件是浮动的，父控件是ScrollBox，不计入统计
+                }
+                else {
+                    //注意：与32位版本保持同一口径，使用GetScrollOffset64ForChild，
+                    //以便ScrollBox子类(如冻结列)重写不同子控件的偏移量
+                    const UiSize64 childScrollOffset = pScrollBox->GetScrollOffset64ForChild(this);
+                    scrollPos.cx += childScrollOffset.cx;
+                    scrollPos.cy += childScrollOffset.cy;
+                }
             }
         }
         parent = parent->GetParent();
@@ -763,30 +868,29 @@ const DpiManager& PlaceHolder::Dpi() const
     return (m_pWindow != nullptr) ? m_pWindow->Dpi() : GlobalManager::Instance().Dpi();
 }
 
-UiSize64 PlaceHolder::GetScrollOffsetInScrollBox64() const
+void PlaceHolder::SetEnableVars(bool bEnableVars)
 {
-    UiSize64 scrollPos;
-    Control* parent = GetParent();
-    while (parent != nullptr) {
-        if (parent->IsScrollBox()) {
-            ScrollBox* pScrollBox = static_cast<ScrollBox*>(parent);
-            if (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid()) {
-                if (!(IsFloat() && (pScrollBox == GetParent()))) {
-                    const UiSize64 childOffset = pScrollBox->GetScrollOffset64ForChild(this);
-                    scrollPos.cx += childOffset.cx;
-                    scrollPos.cy += childOffset.cy;
-                }
-            }
-        }
-        parent = parent->GetParent();
+    m_bEnableVars = bEnableVars;
+}
+
+bool PlaceHolder::IsEnableVars() const
+{
+    return m_bEnableVars;
+}
+
+std::string& PlaceHolder::ExpandVarStrings(std::string& varValue) const
+{
+    if (IsEnableVars()) {
+        GlobalManager::Instance().ExpandVarStrings(varValue);
     }
-    return scrollPos;
+    return varValue;
 }
 
 std::string PlaceHolder::GetExpandVarStrings(const std::string& varValue) const
 {
-    // DUI does not currently have the upstream variable-expansion table;
-    // keep the value unchanged instead of dropping configuration text.
+    if (IsEnableVars()) {
+        return GlobalManager::Instance().GetExpandVarStrings(varValue);
+    }
     return varValue;
 }
 
