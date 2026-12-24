@@ -4052,6 +4052,11 @@ bool Control::ShouldBeRoundRectBorders() const
     return isRoundRect && (m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.left > 0.001f);
 }
 
+bool Control::ShouldPaintFocusRect() const
+{
+    return IsShowFocusRect() && IsFocused();
+}
+
 void Control::PaintFocusRect(IRender* pRender)
 {
     if ((pRender != nullptr) && IsShowFocusRect() && IsFocused()) {

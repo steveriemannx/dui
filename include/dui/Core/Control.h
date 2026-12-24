@@ -482,6 +482,15 @@ public:
     */
     void SetShowFocusRect(bool bShowFocusRect);
 
+    /** Compatibility alias for SetShowFocusRect(). */
+    void SetShowFocusedRect(bool bShowFocusedRect) { SetShowFocusRect(bShowFocusedRect); }
+
+    /** Compatibility alias for IsShowFocusRect(). */
+    bool IsShowFocusedRect() const { return IsShowFocusRect(); }
+
+    /** Whether the focus rectangle should be painted. */
+    virtual bool ShouldPaintFocusRect() const;
+
     /** Set whether to show the focus state (a rectangle made of dashed lines)
     */
     bool IsShowFocusRect() const;

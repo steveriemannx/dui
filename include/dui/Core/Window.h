@@ -29,6 +29,9 @@ class WindowBuilder;
 class DUI_API Window : public WindowBase
 {
 public:
+
+    /** Whether keyboard-input focus cues are visible (compatibility default). */
+    bool IsKeyboardCueVisible() const { return true; }
     Window();
     Window(const Window& r) = delete;
     Window& operator=(const Window& r) = delete;

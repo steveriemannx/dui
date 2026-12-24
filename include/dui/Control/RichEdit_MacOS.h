@@ -297,6 +297,11 @@ public:
      */
     bool IsReadOnly() const;
 
+    bool IsFocusFromTab() const { return m_bFocusFromTab; }
+    virtual void ClearFocusFromTab();
+    void SetClearButtonEnabled(bool bEnabled);
+    bool IsClearButtonEnabled() const { return m_bClearButtonEnabled; }
+
     /** Set the control to the read-only state
      * @param[in] bReadOnly Set true to make the control read-only, false for writable
      */
@@ -1145,6 +1150,8 @@ private:
 #endif
 
     bool m_bReadOnly;           //Whether it is read-only mode
+    bool m_bFocusFromTab = false;
+    bool m_bClearButtonEnabled = false;
     bool m_bPasswordMode;       //Whether it is password mode
     bool m_bShowPassword;       //Whether to show the password
     std::wstring::value_type m_chPasswordChar;   //The password character

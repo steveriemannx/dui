@@ -48,6 +48,7 @@
 #include "dui/Control/TreeGrid.h"
 #include "dui/Control/Popover.h"
 #include "dui/Control/Popconfirm.h"
+#include "dui/Control/UrlBar.h"
 #include "dui/Control/GroupBox.h"
 
 #include "dui/Control/ColorControl.h"
@@ -207,6 +208,7 @@ Control* WindowBuilder::CreateControlByClass(const std::string& strControlClass,
         {DUI_CTR_ICON_CONTROL, [](Window* pWindow) { return new IconControl(pWindow); }},
         {DUI_CTR_BITMAP_CONTROL, [](Window* pWindow) { return new BitmapControl(pWindow); }},
         {DUI_CTR_ADDRESS_BAR, [](Window* pWindow) { return new AddressBar(pWindow); }},
+        {DUI_CTR_URL_BAR, [](Window* pWindow) { return new UrlBar(pWindow); }},
         {DUI_CTR_MENU_BAR, [](Window* pWindow) { return new MenuBar(pWindow); }},
         {DUI_CTR_STATUS_BAR, [](Window* pWindow) { return new StatusBar(pWindow); }},
         {DUI_CTR_TOOL_BAR, [](Window* pWindow) { return new ToolBar(pWindow); }},

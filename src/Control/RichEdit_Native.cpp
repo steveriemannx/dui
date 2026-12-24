@@ -4713,6 +4713,19 @@ void RichEdit::OnInputChar(const EventArgs& msg)
     }
 }
 
+void RichEdit::ClearFocusFromTab()
+{
+    if (m_bFocusFromTab) {
+        m_bFocusFromTab = false;
+        Invalidate();
+    }
+}
+
+void RichEdit::SetClearButtonEnabled(bool bEnabled)
+{
+    m_bClearButtonEnabled = bEnabled;
+}
+
 } // namespace ui
 
 #endif // DUI_BUILD_FOR_WAYLAND || DUI_BUILD_FOR_X11
