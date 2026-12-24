@@ -149,10 +149,10 @@ public:
     */
     TreeNode* FindChildNodeByName(const std::string& name, bool bRecursive) const;
 
-    /** Find a child node by the display text (Text) of the child node
-    * @param [in] name The display text of the child node to find (i.e. the value of LabelTemplate::GetText())
-    * @return Returns the pointer of the matching tree node; if the display text is duplicated, only the first one is returned
-    * @param [in] bRecursive true means recursive search, false means non-recursive search, only searching the first-level child nodes of the current node
+    /** 根据子节点的显示文本(Text)，查找子节点
+    * @param [in] text 被查找的子节点的显示文本（即LabelTemplate::GetText()的值）
+    * @param [in] bRecursive true表示递归查找，false表示不递归查找，只在当前节点的一级子节点查找
+    * @return 返回匹配的树节点指针，如果显示文本有重复的，只返回第一个
     */
     TreeNode* FindChildNodeByText(const std::string& text, bool bRecursive) const;
 
@@ -262,9 +262,9 @@ private:
      */
     std::string GetExpandStateImage(ControlStateType stateType);
 
-    /** Set the image of the expanded state
-     * @param [in] stateType The state of the image to set
-     * @param [in] strImage The image path and attributes
+    /** 设置展开状态的图片
+     * @param [in] stateType 要设置哪种状态下的图片
+     * @param [in] strImage 图片路径和属性
      */
     void SetExpandStateImage(ControlStateType stateType, const std::string& strImage);
 
@@ -274,9 +274,9 @@ private:
      */
     std::string GetCollapseStateImage(ControlStateType stateType);
 
-    /** Set the image of the collapsed state
-     * @param [in] stateType The state of the image to set
-     * @param [in] strImage The image path and attributes
+    /** 设置未展开状态的图片
+     * @param [in] stateType 要设置哪种状态下的图片
+     * @param [in] strImage 图片路径和属性
      */
     void SetCollapseStateImage(ControlStateType stateType, const std::string& strImage);
 

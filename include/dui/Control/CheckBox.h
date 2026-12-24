@@ -433,8 +433,8 @@ void CheckBoxTemplate<InheritType>::SetAttribute(const std::string& strName, con
     else if ((strName == "switch_select") || (strName == "switchselect")) {
         Selected(!IsSelected());
     }
-    else if (strName == "support_check_Mode") {
-        SetSupportCheckMode(strValue == "true");
+    else if ((strName == "support_check_mode") || (strName == "supportcheckmode")) {
+        SetSupportCheckMode(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "auto_check_select") {
         //Set whether a change of the selection state is automatically synced to the check state, keeping the check state consistent with the selection state (Select->Check)
@@ -714,9 +714,11 @@ bool CheckBoxTemplate<InheritType>::PrivateSetSelected(bool bSelected)
         m_bPartSelected = false;
         bChanged = true;
     }
-    if (IsAutoCheckSelect()) {
-        //Automatically sync to the Check variable
-        bChanged = PrivateSetChecked(m_bSelected);
+    if (IsAutoCheckSelect() && (m_bChecked != m_bSelected)) {
+        //自动同步给Check变量（比较目标值，避免与PrivateSetChecked相互递归）
+        if (PrivateSetChecked(m_bSelected)) {
+            bChanged = true;
+        }
     }
     if (bSelectChanged) {
         OnPrivateSetSelected();
@@ -814,9 +816,11 @@ bool CheckBoxTemplate<InheritType>::PrivateSetChecked(bool bChecked)
         m_bPartChecked = false;
         bChanged = true;
     }    
-    if (IsAutoSelectCheck()) {
-        //Automatically sync to the Select variable
-        bChanged = PrivateSetSelected(m_bChecked);
+    if (IsAutoSelectCheck() && (m_bSelected != m_bChecked)) {
+        //自动同步给Select变量（比较目标值，避免与PrivateSetSelected相互递归）
+        if (PrivateSetSelected(m_bChecked)) {
+            bChanged = true;
+        }
     }
     if (bCheckChanged) {
         OnPrivateSetChecked();

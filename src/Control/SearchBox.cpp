@@ -109,13 +109,13 @@ void SearchBox::SetAttribute(const std::string& strName, const std::string& strV
         SetMaxVisible(StringUtil::StringToInt32(strValue));
     }
     else if (strName == "history_enabled") {
-        m_bHistoryEnabled = (strValue == "true");
+        m_bHistoryEnabled = StringUtil::IsValueTrue(strValue);
     }
     else if (strName == "max_history") {
         SetMaxHistory(StringUtil::StringToInt32(strValue));
     }
     else if (strName == "filter_enabled") {
-        m_bFilterEnabled = (strValue == "true");
+        m_bFilterEnabled = StringUtil::IsValueTrue(strValue);
     }
     else if (strName == "min_chars") {
         SetMinChars(StringUtil::StringToInt32(strValue));
@@ -129,7 +129,7 @@ void SearchBox::SetAttribute(const std::string& strName, const std::string& strV
         }
     }
     else if (strName == "ignore_case") {
-        m_bIgnoreCase = (strValue == "true");
+        m_bIgnoreCase = StringUtil::IsValueTrue(strValue);
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
