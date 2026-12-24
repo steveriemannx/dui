@@ -83,10 +83,27 @@ void BrowserBox::InitBrowserBox(const std::string& url)
     // Load the default web page
     std::string html_path = url;
     if (html_path.empty()) {
-        // The resource root already includes the active theme (default/windows11)
-        ui::FilePath resourcePath = ui::GlobalManager::Instance().GetResourcePath();
-        resourcePath.NormalizeDirectoryPath();
-        resourcePath += "cef_browser/cef.html";
+        // The resource root already includes the active theme. Overlay themes (for
+        // example PolluxOS) may not carry the CEF demo page themselves; the rest of
+        // the resources fall back to themes/default, so do the same here instead of
+        // pointing CEF at a file that does not exist.
+        auto resolvePage = [](const ui::FilePath& themeRoot) {
+            ui::FilePath resourcePath = themeRoot;
+            resourcePath.NormalizeDirectoryPath();
+            resourcePath += "cef_browser/cef.html";
+            return resourcePath;
+        };
+        ui::FilePath resourcePath =
+            resolvePage(ui::GlobalManager::Instance().GetResourcePath());
+        if (!resourcePath.IsExistsFile()) {
+            const ui::FilePath& defaultTheme = ui::GlobalManager::Instance().GetThemeDefaultPath();
+            if (!defaultTheme.IsEmpty()) {
+                const ui::FilePath fallback = resolvePage(defaultTheme);
+                if (fallback.IsExistsFile()) {
+                    resourcePath = fallback;
+                }
+            }
+        }
         html_path = resourcePath.ToString();
         html_path = "file:///" + html_path;
     }
@@ -465,4 +482,3 @@ void BrowserBox::OnDownloadFavIconFinished(CefRefPtr<CefBrowser> browser,
         m_pBrowserForm->NotifyFavicon(this, image);
     }
 }
-

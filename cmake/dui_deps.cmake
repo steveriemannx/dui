@@ -810,9 +810,9 @@ function(dui_deps_download_cef)
         endif()
     else()
         # Unsupported platform (e.g. FreeBSD): there is no official CEF binary
-        # distribution. Skip the download instead of failing; the CEF module
-        # stays disabled on such platforms.
-        message(STATUS "CEF auto-download is not supported on this platform; the CEF module is disabled")
+        # distribution. Skip the download instead of failing; on FreeBSD the
+        # www/cef system package is used through CEF_ROOT (see dui_common.cmake).
+        message(STATUS "CEF auto-download is not supported on this platform; on FreeBSD install www/cef or set CEF_ROOT")
         return()
     endif()
 

@@ -25,9 +25,10 @@ add_subdirectory(basic)
 if(DUI_MVVM_AVAILABLE)
     add_subdirectory(Binding)
 endif()
-# CEF is not supported on FreeBSD (no official binary distribution; see src/CMakeLists.txt)
-# nor on MinGW (the MinGW build scripts exclude it)
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT MINGW AND NOT DUI_ENABLE_WAYLAND AND DUI_BUILD_CEF_EXAMPLES)
+# CEF is unavailable on MinGW (the MinGW build scripts exclude it); on FreeBSD it
+# comes from the system www/cef port (CEF_ROOT).
+if(NOT MINGW AND DUI_BUILD_CEF_EXAMPLES
+   AND (NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" OR CEF_ROOT))
     # A space in a path is the one thing bmake cannot be told about. CEF's macOS
     # helper app bundles are named "<name> Helper" -- CEF's own build files write
     # the space in -- and CMake's makefile generator can only write such a path the
@@ -35,7 +36,7 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT MINGW AND NOT DUI_ENABLE_WAY
     # to make <dir>/bin_helper/cef", which names neither of the two real causes.
     # Say it here instead: this is the point the examples are added, and the
     # generator can still be changed. See cmake/dui_build_program.cmake.
-    if(CMAKE_MAKE_PROGRAM MATCHES "bmake")
+    if(APPLE AND CMAKE_MAKE_PROGRAM MATCHES "bmake")
         message(WARNING
             "The CEF examples are enabled, but bmake is driving this build and cannot\n"
             "build them (a CEF helper app on macOS is named \"<name> Helper\", and a\n"

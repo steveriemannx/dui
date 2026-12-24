@@ -916,32 +916,25 @@ if (IsCefOsrImeMode() ){
 
 /** Get the key flags
 */
-static uint32_t GetCefModifiers(Native_Keymod mod)
+static uint32_t GetCefWaylandModifiers(uint32_t modifierKey)
 {
     uint32_t modifiers = 0;
-    if (mod & Native_KMOD_CTRL) {
+    if (modifierKey & ModifierKey::kControl) {
         modifiers |= EVENTFLAG_CONTROL_DOWN;
     }
-    if (mod & Native_KMOD_SHIFT) {
+    if (modifierKey & ModifierKey::kShift) {
         modifiers |= EVENTFLAG_SHIFT_DOWN;
     }
-    if (mod & Native_KMOD_ALT) {
+    if (modifierKey & ModifierKey::kAlt) {
         modifiers |= EVENTFLAG_ALT_DOWN;
-    }
-
-    if (mod & Native_KMOD_CAPS) {
-        modifiers |= EVENTFLAG_CAPS_LOCK_ON;
-    }
-    if (mod & Native_KMOD_NUM) {
-        modifiers |= EVENTFLAG_NUM_LOCK_ON;
     }
     return modifiers;
 }
 
-//Linux platform
+// Wayland backend
 void CefControlOffScreen::SendKeyEvent(const EventArgs& msg, cef_key_event_type_t type)
 {
-if (!IsVisible() || !IsEnabled() ){
+    if (!IsVisible() || !IsEnabled()) {
         return;
     }
     CefRefPtr<CefBrowserHost> host;
@@ -952,44 +945,30 @@ if (!IsVisible() || !IsEnabled() ){
         return;
     }
 
-    Native_EventType eventType = (Native_EventType)msg.wParam;
-    if (type == KEYEVENT_KEYDOWN) {
-        ASSERT(eventType == Native_EVENT_KEY_DOWN);
-        ASSERT(msg.lParam != 0);
-if ((eventType != Native_EVENT_KEY_DOWN) || (msg.lParam == 0) ){
-            return;
-        }
-    }
-    else if (type == KEYEVENT_KEYUP) {
-        ASSERT(eventType == Native_EVENT_KEY_UP);
-        ASSERT(msg.lParam != 0);
-if ((eventType != Native_EVENT_KEY_UP) || (msg.lParam == 0) ){
-            return;
-        }
-    }
-if ((type == KEYEVENT_KEYDOWN) || (type == KEYEVENT_KEYUP) ){
-        Native_KeyboardEvent* key = (Native_KeyboardEvent*)msg.lParam;
+    if ((type == KEYEVENT_KEYDOWN) || (type == KEYEVENT_KEYUP)) {
         CefKeyEvent event;
-        event.type = (type == KEYEVENT_KEYDOWN) ? KEYEVENT_KEYDOWN : KEYEVENT_KEYUP;
-        event.windows_key_code = msg.vkCode;
-        event.native_key_code = key->scancode;
+        event.type = type;
+        event.windows_key_code = static_cast<int>(msg.vkCode);
+        event.native_key_code = static_cast<int>(msg.vkCode);
         event.is_system_key = false;
-        event.modifiers = GetCefModifiers(key->mod);
+        event.modifiers = GetCefWaylandModifiers(msg.modifierKey);
 
         host->SendKeyEvent(event);
     }
     else if (type == KEYEVENT_CHAR) {
-        ASSERT(msg.eventData == Native_EVENT_TEXT_INPUT);
-        ASSERT(msg.vkCode == kVK_None);
-if ((msg.eventData == Native_EVENT_TEXT_INPUT) && (msg.wParam != 0) && (msg.lParam > 0) ){
-            // The currently entered character or string (for example, when entering Chinese, the candidate word is entered at once, unlike the Windows SDK which enters character by character)
-            std::wstring text = (std::wstring::value_type*)msg.wParam;
+        if ((msg.wParam != 0) && (msg.lParam > 0)) {
+            // The currently entered character or string (for example, when entering
+            // Chinese, the candidate word is entered at once, unlike the Windows SDK
+            // which enters character by character). wParam is the wide-string pointer
+            // and lParam its length, as the native backends pass it (see Input_Wayland.cpp).
+            std::wstring text(reinterpret_cast<const std::wstring::value_type*>(msg.wParam),
+                              static_cast<size_t>(msg.lParam));
             CefKeyEvent event;
             event.type = KEYEVENT_CHAR;
-            event.modifiers = GetCefModifiers(Native_GetModState());
+            event.modifiers = GetCefWaylandModifiers(msg.modifierKey);
             size_t nCharCount = text.size();
             for (size_t nCharIndex = 0; nCharIndex < nCharCount; ++nCharIndex) {
-                event.character = text[nCharIndex];
+                event.character = static_cast<char16_t>(text[nCharIndex]);
 
                 //The following values need to be set on the Windows platform
                 event.unmodified_character = event.character;

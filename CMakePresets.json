@@ -49,7 +49,7 @@
       "name": "cef",
       "inherits": "base",
       "displayName": "Release + CEF",
-      "description": "Release build with the CEF browser integration and the cef/CefBrowser examples. CEF is downloaded by cmake/dui_deps.cmake on first configure.",
+      "description": "Release build with the CEF browser integration and the cef/CefBrowser examples. CEF is downloaded by cmake/dui_deps.cmake on first configure (on FreeBSD the system www/cef port is used instead).",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "DUI_ENABLE_CEF": "ON",

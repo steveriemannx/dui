@@ -4,11 +4,12 @@ if(NOT DUI_OS_FREEBSD)
     message(FATAL_ERROR "NOT DUI_OS_FREEBSD!")
 endif()
 
-# Nothing here is per-application: FreeBSD has no CEF (see src/CMakeLists.txt) and the
-# native backend is a single global choice (DUI_ENABLE_WAYLAND), so every usage
-# requirement can travel through the shared dui_app target. The finalize function is
-# still where the target-only properties go, because it runs after the application has
-# created its target.
+# The native backend is a single global choice (DUI_ENABLE_WAYLAND), so its usage
+# requirements travel through the shared dui_app target. CEF is per-application (the
+# cef/CefBrowser examples turn DUI_ENABLE_CEF on in their own scope), so its usage
+# requirements are added in dui_finalize_app_platform() below, as on Linux. The
+# finalize function is also where the target-only properties go, because it runs after
+# the application has created its target.
 
 # ---- Usage requirements: everything an application gets by linking dui::app ----------
 
@@ -110,4 +111,37 @@ function(dui_finalize_app_platform _target)
     set_target_properties("${_target}" PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${DUI_BIN_PATH}"
     )
+
+    # ---- CEF ----------------------------------------------------------------------
+    # Per application: the cef/CefBrowser examples set DUI_ENABLE_CEF in their own scope.
+    # FreeBSD CEF comes from the system www/cef port (see cmake/dui_common.cmake), which
+    # ships the prebuilt libcef_dll_wrapper archive. CEF renders through its own Ozone
+    # platform (X11 or Wayland, matching the dui backend), so it works in both builds.
+    if(DUI_ENABLE_CEF)
+        # One per-application INTERFACE target carries the CEF usage requirements, for
+        # the same link-order reason as in cmake/dui_app_linux.cmake: the wrapper is a
+        # static archive that has to follow the dui archive that references it.
+        add_library("${_target}_cef" INTERFACE)
+        target_link_libraries("${_target}_cef" INTERFACE dui::app ${DUI_CEF_LIBS})
+        target_include_directories("${_target}_cef" INTERFACE ${DUI_CEF_SRC_ROOT_DIR})
+        # "libcef.so" is in ${DUI_CEF_LIBS} as a bare name; the link directory resolves it.
+        target_link_directories("${_target}_cef" INTERFACE "${DUI_CEF_LIB_PATH}")
+        target_link_libraries("${_target}" PRIVATE "${_target}_cef")
+
+        # Stage the CEF runtime (libcef.so, icudtl.dat, locales, ...) next to the
+        # executable, mirroring the Windows/Linux layout: "<exe_dir>/cef_binary".
+        # CefManager::GetCefSetting() looks there at runtime, so the examples work
+        # regardless of the build directory name (no manual copy).
+        set_target_properties("${_target}" PROPERTIES
+                              BUILD_RPATH "\$ORIGIN/cef_binary")
+
+        add_custom_command(TARGET "${_target}" POST_BUILD
+                           COMMAND ${CMAKE_COMMAND} -E copy_directory
+                                   "${DUI_CEF_SRC_ROOT_DIR}/Release"
+                                   "$<TARGET_FILE_DIR:${_target}>/cef_binary"
+                           COMMAND ${CMAKE_COMMAND} -E copy_directory
+                                   "${DUI_CEF_SRC_ROOT_DIR}/Resources"
+                                   "$<TARGET_FILE_DIR:${_target}>/cef_binary"
+                           COMMENT "Copying CEF runtime to the executable directory")
+    endif()
 endfunction()

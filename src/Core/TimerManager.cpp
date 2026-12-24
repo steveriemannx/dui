@@ -248,6 +248,14 @@ void TimerManager::WorkerThreadProc()
                 // There are no more timer tasks to trigger
                 auto nDiffTimeMs = std::chrono::duration_cast<std::chrono::milliseconds>(m_aTimers.top().trigerTime - currentTime);
                 nDetaTimeMs = (uint32_t)nDiffTimeMs.count();
+                if (nDetaTimeMs == 0) {
+                    // The remaining time is positive but under one millisecond;
+                    // duration_cast truncated it to zero.  Without this bump
+                    // the worker skipped the wait, posted a timer message, and
+                    // the UI found no timer due yet -- a tight ~8k/s ping-pong
+                    // during the last millisecond of every timer interval.
+                    nDetaTimeMs = 1;
+                }
             }
 
             if (nDetaTimeMs > 0) {

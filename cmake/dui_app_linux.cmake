@@ -93,7 +93,8 @@ function(dui_finalize_app_platform _target)
 
     # ---- CEF ----------------------------------------------------------------------
     # Per application: the cef/CefBrowser examples set DUI_ENABLE_CEF in their own scope.
-    if(DUI_ENABLE_CEF AND NOT DUI_ENABLE_WAYLAND)
+    # CEF runs its own Ozone platform (X11 or Wayland, matching the dui backend).
+    if(DUI_ENABLE_CEF)
         # One per-application INTERFACE target carries the CEF usage requirements,
         # because the position of these libraries on the link line matters and a library
         # linked straight to the application is emitted in front of the ones dui::app
