@@ -415,6 +415,9 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/SkOffscreenGLContext.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/TextGlyphRun.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/RichTextUtil.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/SkiaTextData.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/DrawSkiaText.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/SkUTF.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes

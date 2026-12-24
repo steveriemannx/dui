@@ -483,6 +483,21 @@ int32_t RichEdit::GetTextLimitLength() const
 {
     return GetLimitText();
 }
+void RichEdit::OnTextLimitExceeded()
+{
+    SendEvent(kEventTextLimit);
+}
+
+bool RichEdit::IsTextReadOnlyMode() const
+{
+    return IsReadOnly();
+}
+
+bool RichEdit::IsTextDisabledMode() const
+{
+    return !IsEnabled();
+}
+
 
 void RichEdit::StopFlashPasswordChar()
 {
@@ -1804,7 +1819,7 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
     //Draw the text
     if (!IsPasswordMode()) {
         //Non-password mode, draw using the drawing cache
-        std::vector<RichTextData> richTextDataList;
+        RichTextDataList richTextDataList;
         GetRichTextForDraw(richTextDataList);
 
         std::shared_ptr<DrawRichTextCache> spDrawRichTextCache = m_pTextData->GetDrawRichTextCache();
@@ -1823,12 +1838,12 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
             rcDrawText.Offset(0, m_pTextData->GetTextRectOfssetY());
             pRender->DrawRichTextCacheData(spDrawRichTextCache, rcDrawText, szScrollOffset, m_pTextData->GetTextRowXOffset(), GetAlpha());
         }
-        else if (!richTextDataList.empty()) {
+        else if (!richTextDataList.IsEmpty()) {
             spDrawRichTextCache.reset();
 
             IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
             ASSERT(pRenderFactory != nullptr);
-            pRender->CreateDrawRichTextCache(rcDrawText, szScrollOffset, pRenderFactory, richTextDataList, spDrawRichTextCache);
+            pRender->CreateDrawRichTextCache(rcDrawText, szScrollOffset, richTextDataList, spDrawRichTextCache);
             ASSERT(spDrawRichTextCache != nullptr);
             if (spDrawRichTextCache != nullptr) {
                 ASSERT(pRender->IsValidDrawRichTextCache(rcDrawText, richTextDataList, spDrawRichTextCache));
@@ -3073,16 +3088,16 @@ uint16_t RichEdit::GetTextStyle() const
     return ui::TruncateToUInt16(uTextStyle);
 }
 
-bool RichEdit::GetRichTextForDraw(std::vector<RichTextData>& richTextDataList) const
+bool RichEdit::GetRichTextForDraw(RichTextDataList& richTextDataList) const
 {
     std::vector<std::wstring_view> textView;
     m_pTextData->GetTextView(textView);
     GetRichTextForDraw(textView, richTextDataList);
-    return !richTextDataList.empty();
+    return !richTextDataList.IsEmpty();
 }
 
 bool RichEdit::GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
-                                  std::vector<RichTextData>& richTextDataList,
+                                  RichTextDataList& richTextDataList,
                                   size_t nStartLine,
                                   const std::vector<size_t>& modifiedLines) const
 {
@@ -3093,7 +3108,7 @@ bool RichEdit::GetRichTextForDraw(const std::vector<std::wstring_view>& textView
             }
         }
     }
-    richTextDataList.clear();
+    richTextDataList.Clear();
     if (textView.empty()) {
         return false;
     }
@@ -3104,26 +3119,28 @@ bool RichEdit::GetRichTextForDraw(const std::vector<std::wstring_view>& textView
         return false;
     }
     RichTextData richTextData;    
-    //Default text attributes
+    richTextData.m_bTextOverflowEllipsis = false;
+    richTextData.m_bCacheFullTextWidth = true;
     richTextData.m_textStyle = GetTextStyle();
-    //Default text color
+    UiColor textColor;
     if (!IsEnabled()) {
-        richTextData.m_textColor = GetUiColor(GetDisabledTextColor());
+        textColor = GetUiColor(GetDisabledTextColor());
     }
     else {
-        richTextData.m_textColor = GetUiColor(GetTextColor());
+        textColor = GetUiColor(GetTextColor());
     }
-    if (richTextData.m_textColor.IsEmpty()) {
-        richTextData.m_textColor = UiColor(UiColors::Black);
+    if (textColor.IsEmpty()) {
+        textColor = UiColor(UiColors::Black);
     }
-    //The font information of the text
-    richTextData.m_pFontInfo.reset(new UiFontEx);
-    richTextData.m_pFontInfo->m_fontName = pFont->FontName();
-    richTextData.m_pFontInfo->m_fontSize = pFont->FontSize();
-    richTextData.m_pFontInfo->m_bBold = pFont->IsBold();
-    richTextData.m_pFontInfo->m_bUnderline = pFont->IsUnderline();
-    richTextData.m_pFontInfo->m_bItalic = pFont->IsItalic();
-    richTextData.m_pFontInfo->m_bStrikeOut = pFont->IsStrikeOut();
+    richTextData.m_nTextColorIndex = richTextDataList.m_attrs.AddColor(textColor);
+    UiFontEx fontInfo;
+    fontInfo.m_fontName = pFont->FontName();
+    fontInfo.m_fontSize = pFont->FontSize();
+    fontInfo.m_bBold = pFont->IsBold();
+    fontInfo.m_bUnderline = pFont->IsUnderline();
+    fontInfo.m_bItalic = pFont->IsItalic();
+    fontInfo.m_bStrikeOut = pFont->IsStrikeOut();
+    richTextData.m_nFontIndex = richTextDataList.m_attrs.AddFont(&fontInfo);
 
     //Row spacing multiplier
     richTextData.m_fRowSpacingMul = GetRowSpacingMul();
@@ -3133,7 +3150,7 @@ bool RichEdit::GetRichTextForDraw(const std::vector<std::wstring_view>& textView
         //Incremental drawing, only draw the changed parts
         size_t nLineIndex = 0;
         const size_t nCount = modifiedLines.size();
-        richTextDataList.reserve(nCount);
+        richTextDataList.Reserve(nCount);
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             nLineIndex = modifiedLines[nIndex];
             ASSERT(nLineIndex < textView.size());
@@ -3141,7 +3158,7 @@ bool RichEdit::GetRichTextForDraw(const std::vector<std::wstring_view>& textView
                 ASSERT(!textView[nLineIndex].empty());
                 if (!textView[nLineIndex].empty()) {
                     richTextData.m_textView = textView[nLineIndex];
-                    richTextDataList.emplace_back(richTextData);
+                    richTextDataList.m_data.emplace_back(richTextData);
                 }
             }
             else {
@@ -3152,16 +3169,16 @@ bool RichEdit::GetRichTextForDraw(const std::vector<std::wstring_view>& textView
     else {
         //Draw everything
         const size_t nCount = textView.size();
-        richTextDataList.reserve(nCount);
+        richTextDataList.Reserve(nCount);
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             ASSERT(!textView[nIndex].empty());
             if (!textView[nIndex].empty()) {
                 richTextData.m_textView = textView[nIndex];
-                richTextDataList.emplace_back(richTextData);
+                richTextDataList.m_data.emplace_back(richTextData);
             }
         }
     }    
-    return !richTextDataList.empty();
+    return !richTextDataList.IsEmpty();
 }
 
 UiRect RichEdit::GetRichTextDrawRect() const

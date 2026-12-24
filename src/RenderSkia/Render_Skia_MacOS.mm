@@ -140,7 +140,7 @@ int32_t Render_Skia_MacOS::GetHeight() const
     return 0;
 }
 
-std::unique_ptr<ui::IRender> Render_Skia_MacOS::Clone()
+std::unique_ptr<ui::IRender> Render_Skia_MacOS::Clone() const
 {
     std::unique_ptr<ui::IRender> pClone = std::make_unique<ui::Render_Skia_MacOS>(m_nsView, m_backendType);
     pClone->Resize(GetWidth(), GetHeight());

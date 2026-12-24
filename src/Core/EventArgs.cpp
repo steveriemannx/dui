@@ -129,6 +129,7 @@ static void InitEventStringMap(std::unordered_map<EventType, std::string>* typeM
         {kEventAutoCompleteSelect, "kEventAutoCompleteSelect", "AutoCompleteSelect", "auto_complete_select"},
         {kEventZoom, "kEventZoom", "Zoom", "zoom"},
         {kEventTextChanged, "kEventTextChanged", "TextChanged", "text_changed"},
+        {kEventTextLimit, "kEventTextLimit", "TextLimit", "text_limit"},
         {kEventSelChanged, "kEventSelChanged", "SelChanged", "sel_changed"},
         {kEventReturn, "kEventReturn", "Return", "return"},
         {kEventEsc, "kEventEsc", "Esc", "esc"},

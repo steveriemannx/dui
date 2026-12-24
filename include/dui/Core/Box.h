@@ -12,6 +12,8 @@ class DUI_API Box : public Control
 {
     typedef Control BaseClass;
 public:
+    using Control::OnLanguageChanged;
+    using Control::OnThemeChanged;
     explicit Box(Window* pWindow, Layout* pLayout = new Layout());
     Box(const Box& r) = delete;
     Box& operator=(const Box& r) = delete;

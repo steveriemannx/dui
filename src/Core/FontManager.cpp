@@ -348,7 +348,8 @@ void FontManager::GetFontNameList(std::vector<std::string>& fontNameList) const
     std::string fontName;
     uint32_t nFontCount = pFontMgr->GetFontCount();
     for (uint32_t nIndex = 0; nIndex < nFontCount; ++nIndex) {
-        if (pFontMgr->GetFontName(nIndex, fontName)) {
+        fontName = pFontMgr->GetFontName(nIndex);
+        if (!fontName.empty()) {
             fontNameList.push_back(fontName);
         }
     }

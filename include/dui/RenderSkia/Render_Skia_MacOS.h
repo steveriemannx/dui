@@ -17,7 +17,7 @@ namespace ui
  *  CPU raster fallback (SkRasterWindowContext_MacOS) - same structure as
  *  Render_Skia_Windows.
  */
-class Render_Skia_MacOS : public Render_Skia
+class Render_Skia_MacOS : public Render_Skia, public IRenderWindow
 {
 public:
     /** Constructor
@@ -48,7 +48,7 @@ public:
 
     /** Clone a new render object
     */
-    virtual std::unique_ptr<IRender> Clone() override;
+    virtual std::unique_ptr<IRender> Clone() const override;
 
     /** Draw and swap to the screen (the Render implementation is already associated with the window); completes synchronously
     * @param [in] pRenderPaint The callback interface needed for UI drawing
@@ -66,15 +66,15 @@ public:
 
     /** Set the window shape to a rounded rectangle (no-op on macOS: windows are naturally shaped)
     */
-    virtual bool SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw) override;
+    virtual bool SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw);
 
     /** Set the window shape to a rectangle (no-op on macOS)
     */
-    virtual bool SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw) override;
+    virtual bool SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw);
 
     /** Clear the window shape setting (no-op on macOS)
     */
-    virtual void ClearWindowRgn(bool bRedraw) override;
+    virtual void ClearWindowRgn(bool bRedraw);
 
 private:
     /** The NSView* hosting the render

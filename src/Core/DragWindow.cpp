@@ -34,7 +34,10 @@ public:
                 destRect.left = destRect.CenterX() - srcRect.Width() / 2;
                 destRect.right = destRect.left + srcRect.Width();
             }
-            pRender->DrawImage(rcPaint, m_pBitmap.get(), destRect, rcCorners, srcRect, rcCorners);
+            ImageDrawParam drawParam;
+            drawParam.rcPaint = rcPaint;
+            drawParam.rcImageBorder = UiMargin(rcCorners.left, rcCorners.top, rcCorners.right, rcCorners.bottom);
+            pRender->DrawImage(m_pBitmap.get(), destRect, srcRect, drawParam);
         }
     }
 

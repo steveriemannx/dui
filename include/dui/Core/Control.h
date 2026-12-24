@@ -929,6 +929,12 @@ public:
     */
     virtual void OnLanguageChanged();
 
+    /** Called after a language change; bRedraw requests a repaint. */
+    virtual void OnLanguageChanged(bool bRedraw);
+
+    /** Called after a theme change; bRedraw requests a repaint. */
+    virtual void OnThemeChanged(bool bRedraw);
+
 public:
     /** Listen for all events of the control
      * @param [in] callback The event handling callback function, please refer to the EventCallback declaration

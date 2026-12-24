@@ -515,6 +515,11 @@ namespace ui
         kEventImageLoad,                //Image load complete event; wParam is a data pointer: ui::ImageDecodeResult*
         kEventImageDecode,              //Image decode complete event; wParam is a data pointer: ui::ImageDecodeResult*
 
+        kEventLinkHover,           //RichText: mouse enters a hyperlink; the URL is in WPARAM
+        kEventLinkLeave,           //RichText: mouse leaves a hyperlink; the URL is in WPARAM
+
+        kEventTextLimit,            //RichEdit: the text input exceeded limit_text and the edit was discarded
+
         kEventLast,                     //The last message of the control
 
         /** Window-related events; these events are not sent to any control, but directly to the application layer

@@ -15,6 +15,7 @@
 #include "dui/Core/IconManager.h"
 #include "dui/Core/WindowManager.h"
 #include "dui/Image/ImageDecoderFactory.h"
+#include "dui/Image/ImageLoadLimit.h"
 
 #include <string>
 #include <vector>
@@ -166,6 +167,9 @@ public:
 public:
     /** Stop an internal thread (the 3 threads kThreadWorker/kThreadImage1/kThreadImage2 are started by default internally; they can be stopped if not needed)
     */
+    /** Get the global image decompression-bomb load limits. */
+    const ImageLoadLimits& GetImageLoadLimits() const { return m_imageLoadLimits; }
+
     /** Select the next available image-decode worker thread (round-robin).
     * @return The thread identifier, or kThreadNone when no image thread is running.
     */
@@ -512,6 +516,9 @@ private:
     /** The thread pool used inside the library
     */
     std::vector <std::shared_ptr<FrameworkThread>> m_threadList;
+
+    /** Global image load limits (decompression-bomb protection) */
+    ImageLoadLimits m_imageLoadLimits;
 
     /** Whether control animations are enabled (e.g. fade in/out animations)
     */

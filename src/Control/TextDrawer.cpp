@@ -81,7 +81,7 @@ UiRect TextDrawer::MeasureString(IRender* pRender,
         m_pRichText->SetEnableRedraw(true);
 
         UiSize szAvailable;
-        szAvailable.cx = measureParam.rectSize;
+        szAvailable.cx = (measureParam.limitWidth > 0) ? measureParam.limitWidth : 0;
         szAvailable.cy = 0;
         UiSize szEstimateSize = m_pRichText->EstimateText(szAvailable);
         rcMessure.right = rcMessure.left + szEstimateSize.cx;

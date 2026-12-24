@@ -774,6 +774,23 @@ void Control::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
     SetReEstimateSize(true);
 }
 
+void Control::OnLanguageChanged(bool bRedraw)
+{
+    if ((GetFixedWidth().IsAuto()) || (GetFixedHeight().IsAuto())) {
+        ArrangeAncestor();
+    }
+    if (bRedraw) {
+        Invalidate();
+    }
+}
+
+void Control::OnThemeChanged(bool bRedraw)
+{
+    if (bRedraw) {
+        Invalidate();
+    }
+}
+
 void Control::OnLanguageChanged()
 {
     RelayoutOrRedraw();
@@ -3467,22 +3484,25 @@ bool Control::PaintImage(IRender* pRender,
 
         // Image alpha property
         uint8_t iFade = (nFade == DUI_NOSET_VALUE) ? newImageAttribute.m_nAlpha : static_cast<uint8_t>(nFade);
+        ImageDrawParam drawParam;
+        drawParam.uFade = iFade;
+        drawParam.rcImageBorder = UiMargin(rcSourceCorners.left, rcSourceCorners.top,
+                                           rcSourceCorners.right, rcSourceCorners.bottom);
+        drawParam.rcPaint = m_rcPaint;
+        TiledDrawParam tiledDrawParam;
         if (pMatrix != nullptr) {
-            // Matrix painting: add assertions for unsupported properties to avoid errors
             ASSERT(newImageAttribute.GetImageCorner().IsEmpty());
             ASSERT(!newImageAttribute.IsTiledDraw());
-            pRender->DrawImageRect(m_rcPaint, pBitmap.get(), rcDest, rcSource, iFade, pMatrix);
+            drawParam.pMatrix = pMatrix;
         }
         else {
-            TiledDrawParam tiledDrawParam;
             if (newImageAttribute.m_pTiledDrawParam != nullptr) {
                 tiledDrawParam = newImageAttribute.GetTiledDrawParam(Dpi());
             }
-            pRender->DrawImage(m_rcPaint, pBitmap.get(), rcDest, rcDestCorners, rcSource, rcSourceCorners,
-                               iFade,
-                               newImageAttribute.IsTiledDraw() ? &tiledDrawParam : nullptr,
-                               newImageAttribute.m_bWindowShadowMode);
+            drawParam.pTiledDrawParam = newImageAttribute.IsTiledDraw() ? &tiledDrawParam : nullptr;
+            drawParam.bWindowShadowMode = newImageAttribute.m_bWindowShadowMode;
         }
+        pRender->DrawImage(pBitmap.get(), rcDest, rcSource, drawParam);
 
         // After painting successfully, remove from the delayed paint list
         GlobalManager::Instance().Image().RemoveDelayPaintData(pImage);

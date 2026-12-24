@@ -1734,7 +1734,10 @@ void NativeWindow_MacOS::PaintWindow(bool bPaintAll)
             renderPaint.m_pOwner = pOwner;
             renderPaint.m_nativeMsg = NativeMsg(0, 0, 0);
             renderPaint.m_bHandled = false;
-            bPaint = pRender->PaintAndSwapBuffers(&renderPaint);
+            ui::IRenderWindow* pRenderWindow = dynamic_cast<ui::IRenderWindow*>(pRender);
+            if (pRenderWindow != nullptr) {
+                bPaint = pRenderWindow->PaintAndSwapBuffers(&renderPaint);
+            }
         }
     }
     m_rcUpdateRect.Clear();

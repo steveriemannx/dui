@@ -850,7 +850,7 @@ protected:
     * @param [in] modifiedLines The line numbers that were modified (used for incremental calculation)
     */
     virtual bool GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
-                                    std::vector<RichTextData>& richTextDataList,
+                                    RichTextDataList& richTextDataList,
                                     size_t nStartLine = (size_t)-1,
                                     const std::vector<size_t>& modifiedLines = std::vector<size_t>()) const override;
 
@@ -886,6 +886,10 @@ protected:
     /** Get the text limit length
     */
     virtual int32_t GetTextLimitLength() const override;
+
+    virtual void OnTextLimitExceeded() override;
+    virtual bool IsTextReadOnlyMode() const override;
+    virtual bool IsTextDisabledMode() const override;
 
     /** Set the enabled state event
     * @param [in] bChanged true means the state has changed, false means the state has not changed
@@ -1040,7 +1044,7 @@ private:
 
     /** Convert the text into a drawable format
     */
-    bool GetRichTextForDraw(std::vector<RichTextData>& richTextDataList) const;
+    bool GetRichTextForDraw(RichTextDataList& richTextDataList) const;
 
     /** Get the text drawing area
     * @param [in] rc The rectangle area of the current control

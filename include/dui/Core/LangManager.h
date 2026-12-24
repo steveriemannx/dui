@@ -41,6 +41,9 @@ public:
      */
     std::string GetStringViaID(const std::string& id);
 
+    /** Compatibility alias for GetStringViaID() (new upstream name). */
+    std::string GetStringByID(const std::string& id) { return GetStringViaID(id); }
+
     /** Returns true if a string with this ID exists in the current language table. */
     bool HasStringByID(const std::string& id) const;
 

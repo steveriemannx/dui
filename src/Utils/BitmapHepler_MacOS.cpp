@@ -26,7 +26,9 @@ IRender* CreateRenderObject(IBitmap* pBitmap)
         return nullptr;
     }
     UiRect rect(0, 0, nWidth, nHeight);
-    pRender->DrawImage(rect, pBitmap, rect, UiRect(), rect, UiRect());
+    ImageDrawParam drawParam;
+    drawParam.rcPaint = rect;
+    pRender->DrawImage(pBitmap, rect, rect, drawParam);
     return pRender;
 }
 
