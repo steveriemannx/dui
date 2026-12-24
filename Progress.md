@@ -229,4 +229,7 @@ Mac/Native RichEdit adaptation.
 CEFControl is now fully up to date as well (commit 5d7e5aa0): the remaining conflicted
 CEF files were merged with DUI-side conflict resolution and the new Control::IsNativeChildWindow
 hook was added; CEF popup scaling and offscreen render creation follow the new Render API.
+Additional increments: Utils TrayIcon::IsMessageSupported (`d86f1e77`), XmlBox preview error
+support + GlobalManager hook (`c7295765`), and the overflow-safe IconManager size computation
+(`71155758`). TabBox remains blocked on the larger TabCtrl rewrite.
 
