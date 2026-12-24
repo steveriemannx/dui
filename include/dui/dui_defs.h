@@ -600,6 +600,13 @@ namespace ui
                                     //                  When wParam is kControlDropTypeWindows, lParam is a pointer to ControlDropData_Windows
                                     //                  When wParam is kControlDropTypeWayland, lParam is a pointer to ControlDropData_Wayland
         kWindowDropLeaveMsg,        //Window drag-and-drop: leave, no parameters
+        kWindowOnInitMsg,
+        kWindowDwmCompositionChangedMsg,
+        kWindowLanguageChangedMsg,
+        kWindowThemeChangedMsg,
+        kWindowActivatedMsg,
+        kWindowDeactivatedMsg,
+
         kWindowMsgEnd               //The end of window messages
     };
 
