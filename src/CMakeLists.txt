@@ -429,6 +429,8 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Control/Rating.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/TreeGrid.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/UrlBarUtil.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Popover.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/Popconfirm.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes

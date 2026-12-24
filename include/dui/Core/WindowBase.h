@@ -294,6 +294,12 @@ public:
     */
     bool MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeight, bool bRepaint);
 
+    /** Set popup window position (DUI simplified port). */
+    bool SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nShowCmd);
+
+    /** Whether this window point is hit-test transparent. */
+    virtual bool IsHitTestTransparent(const UiPoint& /*pt*/) const { return false; }
+
     /** Get the window position information
      * @param [in] bContainShadow Whether to include the shadow; true means include, the default is false, not included
      */

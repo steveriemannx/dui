@@ -522,6 +522,15 @@ bool WindowBase::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeigh
     return m_pNativeWindow->MoveWindow(X, Y, nWidth, nHeight, bRepaint);
 }
 
+bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands /*nShowCmd*/)
+{
+    if (!IsWindow() || rcWindow.IsEmpty()) {
+        return false;
+    }
+    return SetWindowPos(InsertAfterWnd(), rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height(),
+                        kSWP_NOZORDER | kSWP_NOACTIVATE);
+}
+
 UiRect WindowBase::GetWindowPos(bool bContainShadow) const
 {
     ASSERT(IsWindow());

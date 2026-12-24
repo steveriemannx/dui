@@ -46,6 +46,8 @@
 #include "dui/Control/RadioButton.h"
 #include "dui/Control/Rating.h"
 #include "dui/Control/TreeGrid.h"
+#include "dui/Control/Popover.h"
+#include "dui/Control/Popconfirm.h"
 #include "dui/Control/GroupBox.h"
 
 #include "dui/Control/ColorControl.h"
@@ -215,6 +217,9 @@ Control* WindowBuilder::CreateControlByClass(const std::string& strControlClass,
         {DUI_CTR_GROUP_BOX, [](Window* pWindow) { return new GroupBox(pWindow); }},
         {DUI_CTR_GROUP_HBOX, [](Window* pWindow) { return new GroupHBox(pWindow); }},
         {DUI_CTR_GROUP_VBOX, [](Window* pWindow) { return new GroupVBox(pWindow); }},
+
+        {DUI_CTR_POPOVER, [](Window* pWindow) { return new Popover(pWindow); }},
+        {DUI_CTR_POPCONFIRM, [](Window* pWindow) { return new Popconfirm(pWindow); }},
 
         // New controls added by the d93c1a97 upstream sync
         {DUI_CTR_RADIOBUTTON, [](Window* pWindow) { return new RadioButton(pWindow); }},
