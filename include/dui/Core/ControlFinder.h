@@ -9,9 +9,9 @@
 
 namespace ui 
 {
-// Flags for Control::GetControlFlags()
-#define UIFLAG_DEFAULT       0x00000000        // Default state
-#define UIFLAG_TABSTOP       0x00000001        // Whether the control is allowed to get focus when TAB switches focus
+// Control::GetControlFlags() 的标志位
+#define UIFLAG_DEFAULT       0x00000000        // 默认状态
+#define UIFLAG_TABSTOP       0x00000001        // 标识控件是否在收到 TAB 切换焦点时允许设置焦点
 
 // FindControl() 的查找标志位
 #define UIFIND_ALL           0x00000000
@@ -81,10 +81,10 @@ public:
     */
     Box* FindDroppableBox(const UiPoint& pt, uint8_t nDropInId) const;
 
-    /** Find a control by the control name
-     * @param [in] pAncestor A control at the ancestor level
-     * @param [in] strName The control name
-     * @return Returns the control pointer
+    /** 根据控件名称在缓存中查找控件
+     * @param [in] pAncestor 父祖级别的控件
+     * @param [in] strName 控件名称
+     * @return 返回控件指针
      */
     Control* FindControlInCache(Control* pAncestor, const std::string& strName) const;
 
@@ -106,12 +106,12 @@ public:
     */
     void AddControl(Control* pControl);
 
-    /**@brief Recycle the control (a control added through the AddControl function)
-     * @param[in] pControl The control pointer
+    /** 移除控件（删除该控件在名称索引中的记录）
+     * @param[in] pControl 控件指针
      */
     void RemoveControl(Control* pControl);
 
-    /** Clear the state
+    /** 清除状态（清空根节点和控件名称索引）
     */
     void Clear();
 

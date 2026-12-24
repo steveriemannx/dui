@@ -50,8 +50,11 @@ public:
     // Mouse tracking state
     bool m_bMouseTracking;
 
-    // ToolTip information
-    TOOLINFOW m_ToolTip;
+    //Tooltip信息
+    TOOLINFO m_ToolTip;
+
+    //Tooltip显示的文本内容（m_ToolTip.lpszText指向该缓冲区，编码与该接口的A/W版本匹配）
+    StringConvert::DWindowText m_toolTipText;
 
     // ToolTip window
     HWND m_hwndTooltip;
@@ -111,10 +114,9 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
     if (text.empty()) {
         return;
     }
-    // If the length is exceeded, truncate it
-    std::wstring newText;
-    // text is in UTF8 encoding
-    newText = StringConvert::UTF8ToWString(text);
+    //如果超过长度，则截断
+    //注意：使用不带A/W后缀的Win32接口，文本按编译模式转换为该接口期望的编码
+    StringConvert::DWindowText newText = StringConvert::ToWindowText(text);
     if (newText.size() > TOOLTIP_MAX_LEN) {
         newText.resize(TOOLTIP_MAX_LEN);
 #ifndef DUI_UNICODE
@@ -139,13 +141,10 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
         toolTip.uId = (UINT_PTR)hParentWnd;
         StringConvert::DWindowText oldText;
         oldText.resize(TOOLTIP_MAX_LEN + 1);
-        toolTip.lpszText = const_cast<LPWSTR>((LPCWSTR)oldText.c_str());
-        ::SendMessage(m_hwndTooltip, TTM_GETTOOLINFOW, 0, (LPARAM)&toolTip);
-        oldText = std::wstring(oldText.c_str());
-        if (newText == oldText) {
-            // The text content is unchanged; do not set it again
-            return;
-        }
+        toolTip.lpszText = const_cast<LPTSTR>(oldText.c_str());
+        ::SendMessage(m_hwndTooltip, TTM_GETTOOLINFO, 0, (LPARAM)&toolTip);
+        oldText.resize(::_tcslen(oldText.c_str()));
+        bTextChanged = (newText != oldText);
     }
 
     // The module handle where the resource resides
@@ -178,15 +177,11 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
         ::SendMessage(m_hwndTooltip, TTM_SETTOOLINFO, 0, (LPARAM)&m_ToolTip);
         ::SendMessage(m_hwndTooltip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&m_ToolTip);
     }
-    //TTM_TRACKPOSITION expects screen coordinates, while trackPos is in the parent
-    //window's client coordinates (same contract as the macOS implementation, which
-    //converts it the same way): without the conversion the tooltip lands as many
-    //pixels away from the pointer as the window's origin.
-    UiPoint ptTrack = trackPos;
-    if (pParentWnd->NativeWnd() != nullptr) {
-        pParentWnd->NativeWnd()->ClientToScreen(ptTrack);
+    else if (bTextChanged) {
+        //Tooltip已显示且文本发生变化时，更新显示的文本
+        ::SendMessage(m_hwndTooltip, TTM_UPDATETIPTEXT, 0, (LPARAM)&m_ToolTip);
     }
-    ::SendMessage(m_hwndTooltip, TTM_TRACKPOSITION, 0, (LPARAM)(DWORD)MAKELONG(ptTrack.x, ptTrack.y));
+    ::SendMessage(m_hwndTooltip, TTM_TRACKPOSITION, 0, (LPARAM)(DWORD)MAKELONG(trackPos.x, trackPos.y));
     m_hParentWnd = hParentWnd;
 }
 
