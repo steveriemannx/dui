@@ -540,7 +540,7 @@ MeasureStringParam LabelImpl::GetMeasureParam() const
     measureParam.uFormat = m_uTextStyle;
     measureParam.fSpacingMul = m_fSpacingMul;
     measureParam.fSpacingAdd = m_fSpacingAdd;
-    measureParam.fWordSpacing = m_fWordSpacing;
+    measureParam.fLetterSpacing = m_fWordSpacing;
     measureParam.bUseFontHeight = m_bUseFontHeight;
     measureParam.bRotate90ForAscii = m_bRotate90ForAscii;
     return measureParam;
@@ -553,7 +553,7 @@ DrawStringParam LabelImpl::GetDrawParam() const
     drawParam.uFormat = m_uTextStyle;
     drawParam.fSpacingMul = m_fSpacingMul;
     drawParam.fSpacingAdd = m_fSpacingAdd;
-    drawParam.fWordSpacing = m_fWordSpacing;
+    drawParam.fLetterSpacing = m_fWordSpacing;
     drawParam.bUseFontHeight = m_bUseFontHeight;
     drawParam.bRotate90ForAscii = m_bRotate90ForAscii;
     return drawParam;
@@ -621,7 +621,12 @@ void LabelImpl::CheckShowToolTip()
     }
 
     MeasureStringParam measureParam = GetMeasureParam();
-    measureParam.rectSize = rectSize;
+    if (IsVerticalText()) {
+        measureParam.limitHeight = rectSize;
+    }
+    else {
+        measureParam.limitWidth = rectSize;
+    }
     UiRect rcMessure = m_pTextDrawer->MeasureString(pRender, sText, measureParam, GetFontId(), IsRichText(), m_pOwner);
     if (rc.Width() < rcMessure.Width() || rc.Height() < rcMessure.Height()) {
         m_bAutoShowTooltip = true;
@@ -749,7 +754,12 @@ UiSize LabelImpl::OnEstimateTextWith(const std::string& textValue, UiSize szAvai
     }
     
     MeasureStringParam measureParam = GetMeasureParam();
-    measureParam.rectSize = !m_bVerticalText ? nWidth : nHeight;
+    if (m_bVerticalText) {
+        measureParam.limitHeight = nHeight;
+    }
+    else {
+        measureParam.limitWidth = nWidth;
+    }
     UiRect rect = m_pTextDrawer->MeasureString(pRender, textValue, measureParam, GetFontId(), IsRichText(), m_pOwner);
     fixedSize.cx = std::min(rect.Width(), nWidth);
     fixedSize.cx = std::max(fixedSize.cx, 0);

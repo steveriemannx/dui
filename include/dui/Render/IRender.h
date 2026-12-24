@@ -1364,6 +1364,8 @@ struct RichTextRowInfo
     int32_t m_xOffset = 0;
 };
 
+using RichTextRowInfoPtr = SharePtr<RichTextRowInfo>;
+
 /** 物理行的文本数据：共享整篇文本的存储，只记录本行文本在整篇文本中的偏移量
 *   说明：为避免每行都分配一份字符串，行文本统一共享整篇文本的存储；
 *        行文本不保证以'\0'结尾（长度由 RichTextLineInfo::m_nLineTextLen 记录），
@@ -1520,7 +1522,10 @@ enum class RenderBackendType
     *   支持局部绘制（只重绘脏区域），大窗口的小范围动画可降低CPU/GPU占用；
     *   但GPU绘制涉及上下文切换和纹理提交，不一定总优于CPU绘制，请结合实际场景评估。
     */
-    kNativeGL_BackendType = 1
+    kNativeGL_BackendType = 1,
+
+    /** Metal (macOS native GPU backend; retained from the DUI fork). */
+    kMetal_BackendType = 2
 };
 
 /** GL绘制方式下，是否默认禁用垂直同步（true表示禁用，false表示启用）
@@ -1792,6 +1797,34 @@ public:
     * @param [in] rcDest 绘制的目标区域
     */
     virtual void DrawImage(const IBitmap* pBitmap, const UiRect& rcDest) = 0;
+    /** Compatibility overload for the pre-d93c1a97 DUI 4-argument DrawImage form. */
+    void DrawImage(const UiRect& rcPaint, const IBitmap* pBitmap,
+                   const UiRect& rcDest, const UiRect& rcSource) {
+        ImageDrawParam drawParam;
+        drawParam.rcPaint = rcPaint;
+        DrawImage(pBitmap, rcDest, rcSource, drawParam);
+    }
+
+    /** Compatibility overload with the old fade argument. */
+    void DrawImage(const UiRect& rcPaint, const IBitmap* pBitmap,
+                   const UiRect& rcDest, const UiRect& rcSource, uint8_t uFade) {
+        ImageDrawParam drawParam;
+        drawParam.rcPaint = rcPaint;
+        drawParam.uFade = uFade;
+        DrawImage(pBitmap, rcDest, rcSource, drawParam);
+    }
+
+    /** Compatibility wrapper for the pre-d93c1a97 DUI DrawImageRect API. */
+    void DrawImageRect(const UiRect& rcPaint, const IBitmap* pBitmap,
+                       const UiRect& rcDest, const UiRect& rcSource,
+                       uint8_t uFade, const IMatrix* pMatrix) {
+        ImageDrawParam drawParam;
+        drawParam.uFade = uFade;
+        drawParam.pMatrix = pMatrix;
+        drawParam.rcPaint = rcPaint;
+        DrawImage(pBitmap, rcDest, rcSource, drawParam);
+    }
+
 
     /** 绘制图片
     * @param [in] pBitmap 用于绘制的位图接口
@@ -2429,6 +2462,17 @@ public:
                                               int32_t nMsaaSampleCount = 0,
                                               bool bDisableVsync = kDefaultDisableVsync) = 0;
 
+
+    /** Compatibility wrapper for the pre-d93c1a97 DUI API: an offscreen raster render. */
+    IRender* CreateRender(const IRenderDpiPtr& spRenderDpi) {
+        return CreateOffscreenRender(0, 0, spRenderDpi).release();
+    }
+
+    /** Compatibility wrapper for the pre-d93c1a97 DUI API: a window render. */
+    IRender* CreateRender(const IRenderDpiPtr& spRenderDpi, void* platformData,
+                          RenderBackendType backendType = RenderBackendType::kRaster_BackendType) {
+        return CreateWindowRender(spRenderDpi, platformData, backendType);
+    }
     /** 获取字体管理器接口（每个factory共享一个对象）
     */
     virtual IFontMgr* GetFontMgr() const = 0;

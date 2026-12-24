@@ -221,7 +221,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
     UiPadding rcPadding = this->GetControlPadding();
     std::string textValue = this->GetText();//text content
     UiRect drawTextRect;//draw area of the text
-    bool hasClip = false;
+    int32_t nClipState = -1;
     if (!textValue.empty()) {
         MeasureStringParam measureParam;
         measureParam.pFont = this->GetIFontById(this->GetFontId());
@@ -237,8 +237,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         drawTextRect.bottom = std::min(drawTextRect.bottom, nTextBottom);
 
         //Set the clip region to avoid drawing over the text area
-        pRender->SetClip(drawTextRect, false);
-        hasClip = true;
+        nClipState = pRender->ClipRect(drawTextRect, false);
     }
 
     //Draw the border below the text
@@ -288,9 +287,8 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         pRender->DrawRect(UiRectF::MakeFromRect(rc), lineColor, (float)nLineWidth);
     }
 
-    if (hasClip) {
-        //Restore the clip region
-        pRender->ClearClip();
+    if (nClipState != -1) {
+        pRender->RestoreClip(nClipState);
     }    
 }
 

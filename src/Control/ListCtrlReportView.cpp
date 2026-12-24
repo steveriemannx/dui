@@ -934,23 +934,22 @@ void ListCtrlReportView::PaintChild(IRender* pRender, const UiRect& rcPaint)
 
         rcNewPaint.Offset(GetRenderOffset().x, GetRenderOffset().y);
 
-        bool bHasClip = false;
+        int32_t nClipState = -1;
         if (!atTopItems.empty() &&
             (std::find(atTopItems.begin(), atTopItems.end(), pControl) == atTopItems.end())) {
             UiRect rcControlRect = pControl->GetRect();
             UiRect rUnion;
             if (UiRect::Intersect(rUnion, rcTopControls, rcControlRect)) {
                 //There is an intersection, clipping needs to be set to avoid drawing the overlapping region of the pinned-to-top element and other elements
-                pRender->SetClip(rUnion, false);
-                bHasClip = true;
+                nClipState = pRender->ClipRect(rUnion, false);
             }
         }
 
         UiPoint ptOldOrg = pRender->OffsetWindowOrg(ptOffset);
         pControl->AlphaPaint(pRender, rcNewPaint);
         pRender->SetWindowOrg(ptOldOrg);
-        if (bHasClip) {
-            pRender->ClearClip();
+        if (nClipState != -1) {
+            pRender->RestoreClip(nClipState);
         }
     };
 
@@ -1133,7 +1132,7 @@ void ListCtrlReportView::PaintGridLines(IRender* pRender)
 
         for (size_t i = 0; i < xPosList.size(); ++i) {
             int32_t xPos = xPosList[i];
-            bool bHasClip = false;
+            int32_t nClipState = -1;
             if (cellGeometry.bHasFrozen) {
                 UiRect rcClip = viewRect;
                 if (i < cellGeometry.nFrozenCount) {
@@ -1148,16 +1147,15 @@ void ListCtrlReportView::PaintGridLines(IRender* pRender)
                 if (rcClip.left >= rcClip.right) {
                     continue;
                 }
-                pRender->SetClip(rcClip, true);
-                bHasClip = true;
+                nClipState = pRender->ClipRect(rcClip, true);
             }
             //Place the horizontal coordinate at the right side of each sub-item control
             float fXPos = (float)xPos - (float)nColumnLineWidth / 2;
             UiPointF pt1(fXPos, (float)yTop);
             UiPointF pt2(fXPos, (float)viewRect.bottom);
             pRender->DrawLine(pt1, pt2, columnLineColor, (float)nColumnLineWidth);
-            if (bHasClip) {
-                pRender->ClearClip();
+            if (nClipState != -1) {
+                pRender->RestoreClip(nClipState);
             }
         }
     }

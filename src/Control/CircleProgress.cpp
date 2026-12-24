@@ -250,10 +250,12 @@ void CircleProgress::PaintStateImages(IRender* pRender)
     outer.Inflate(-1 * (int32_t)(m_fCircleWidth / 2), -1 * (int32_t)(m_fCircleWidth / 2));
     int inflateValue = Dpi().GetScaleInt(-1);
     outer.Inflate(inflateValue, inflateValue);
+    const UiRectF outerF = UiRectF::MakeFromRect(outer);
+    const UiRectF borderF = UiRectF::MakeFromRect(rcBorder);
 
     //Background arc: both the start angle and the span are configurable (span < 360 means a gapped
     //ring or a dashboard)
-    pRender->DrawArc(outer, fStartAngle, m_fSpanAngle, false, bgPen);
+    pRender->DrawArc(outerF, fStartAngle, m_fSpanAngle, false, bgPen);
 
     //Foreground arc: a rotating arc of fixed length in indeterminate mode, otherwise it sweeps the
     //span according to the progress value
@@ -261,19 +263,19 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         //Rotating arc: the start advances with the rotation angle and the arc length is configurable
         const float fRotateStart = m_fStartAngle + m_fIndeterminateAngle;
         if (m_dwGradientColor.GetARGB() == 0) {
-            pRender->DrawArc(outer, fRotateStart, m_fIndeterminateArc, false, fgPen);
+            pRender->DrawArc(outerF, fRotateStart, m_fIndeterminateArc, false, fgPen);
         }
         else {
-            pRender->DrawArc(outer, fRotateStart, m_fIndeterminateArc, false, fgPen, &m_dwGradientColor, &rcBorder);
+            pRender->DrawArc(outerF, fRotateStart, m_fIndeterminateArc, false, fgPen, &m_dwGradientColor, &borderF);
         }
     }
     else if (m_dwGradientColor.GetARGB() == 0) {
         //No gradient color: fill directly with the foreground color
-        pRender->DrawArc(outer, fStartAngle, fSweepAngle, false, fgPen);
+        pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen);
     }
     else {
         //Use the gradient color
-        pRender->DrawArc(outer, fStartAngle, fSweepAngle, false, fgPen, &m_dwGradientColor, &rcBorder);
+        pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen, &m_dwGradientColor, &borderF);
     }
 
     if (pIndicatorImageInfo != nullptr) {
