@@ -37,6 +37,15 @@
 #include "dui/Control/Timeline.h"
 #include "dui/Control/Stepper.h"
 #include "dui/Control/Split.h"
+#include "dui/Control/Avatar.h"
+#include "dui/Control/Breadcrumb.h"
+#include "dui/Control/Carousel.h"
+#include "dui/Control/CascadingSelect.h"
+#include "dui/Control/ChatMessageList.h"
+#include "dui/Control/Pagination.h"
+#include "dui/Control/RadioButton.h"
+#include "dui/Control/Rating.h"
+#include "dui/Control/TreeGrid.h"
 #include "dui/Control/GroupBox.h"
 
 #include "dui/Control/ColorControl.h"
@@ -206,6 +215,20 @@ Control* WindowBuilder::CreateControlByClass(const std::string& strControlClass,
         {DUI_CTR_GROUP_BOX, [](Window* pWindow) { return new GroupBox(pWindow); }},
         {DUI_CTR_GROUP_HBOX, [](Window* pWindow) { return new GroupHBox(pWindow); }},
         {DUI_CTR_GROUP_VBOX, [](Window* pWindow) { return new GroupVBox(pWindow); }},
+
+        // New controls added by the d93c1a97 upstream sync
+        {DUI_CTR_RADIOBUTTON, [](Window* pWindow) { return new RadioButton(pWindow); }},
+        {DUI_CTR_RADIOBUTTONBOX, [](Window* pWindow) { return new RadioButtonBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTONHBOX, [](Window* pWindow) { return new RadioButtonHBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTONVBOX, [](Window* pWindow) { return new RadioButtonVBox(pWindow); }},
+        {DUI_CTR_AVATAR, [](Window* pWindow) { return new Avatar(pWindow); }},
+        {DUI_CTR_CHATMESSAGELIST, [](Window* pWindow) { return new ChatMessageList(pWindow); }},
+        {DUI_CTR_RATING, [](Window* pWindow) { return new Rating(pWindow); }},
+        {DUI_CTR_CAROUSEL, [](Window* pWindow) { return new Carousel(pWindow); }},
+        {DUI_CTR_PAGINATION, [](Window* pWindow) { return new Pagination(pWindow); }},
+        {DUI_CTR_BREADCRUMB, [](Window* pWindow) { return new Breadcrumb(pWindow); }},
+        {DUI_CTR_CASCADING_SELECT, [](Window* pWindow) { return new CascadingSelect(pWindow); }},
+        {DUI_CTR_TREE_GRID, [](Window* pWindow) { return new TreeGrid(pWindow); }},
 
         {DUI_CTR_PANEL, [](Window* pWindow) { return new Panel(pWindow); }},
         {DUI_CTR_PANEL_HBOX, [](Window* pWindow) { return new PanelHBox(pWindow); }},
