@@ -930,6 +930,9 @@ public:
     virtual void OnLanguageChanged();
 
     /** Called after a language change; bRedraw requests a repaint. */
+    /** Whether this control is a native child window (used by CEF native embedding). */
+    virtual bool IsNativeChildWindow() const { return false; }
+
     virtual void OnLanguageChanged(bool bRedraw);
 
     /** Called after a theme change; bRedraw requests a repaint. */

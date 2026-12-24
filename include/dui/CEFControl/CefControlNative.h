@@ -21,11 +21,16 @@ public:
     explicit CefControlNative(ui::Window* pWindow);
     virtual ~CefControlNative(void) override;
 
+    /// 重写父类方法，请参考父类声明
     virtual void Init() override;
     virtual void SetPos(ui::UiRect rc) override;
     virtual bool OnSetFocus(const EventArgs& msg) override;
     virtual bool OnKillFocus(const EventArgs& msg) override;
     virtual void SetWindow(ui::Window* pWindow) override;
+
+    /** 是否为使用原生子窗口显示内容的控件
+    */
+    virtual bool IsNativeChildWindow() const override { return true; }
 
 protected:
     /** Recreate the Browser object

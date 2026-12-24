@@ -154,7 +154,7 @@ void CefControlOffScreen::ReCreateBrowser()
         // Don't activate the browser window on creation.
         window_info.ex_style |= WS_EX_NOACTIVATE;
     }
-#elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
+#elif defined (DUI_BUILD_FOR_LINUX_LIKE)
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
 if (pWindow->NativeWnd()->IsVideoDriverWayland() ){
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
@@ -226,8 +226,21 @@ if (!rcPaint.IsEmpty() ){
 if (!m_rectPopup.IsEmpty() && m_pCefPopupMemData->IsValid() ){
             // If the popup window position is outside the control range, correct it to be within the control range; only draw the popup window within the control range
             UiRect dcPaint = rect;
-            dcPaint.left += Dpi().GetScaleInt(m_rectPopup.x);
-            dcPaint.top += Dpi().GetScaleInt(m_rectPopup.y);
+            int32_t nPopupOffsetX = m_rectPopup.x;
+            int32_t nPopupOffsetY = m_rectPopup.y;
+#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+            //Wayland下，popup坐标使用设备像素，无需换算
+            const bool bNeedScale = !VideoDriverUtil::IsWayland();
+#else
+            const bool bNeedScale = true;
+#endif
+            if (bNeedScale) {
+                //popup坐标为DIP，需要转换为设备像素
+                nPopupOffsetX = Dpi().GetScaleInt(nPopupOffsetX);
+                nPopupOffsetY = Dpi().GetScaleInt(nPopupOffsetY);
+            }
+            dcPaint.left += nPopupOffsetX;
+            dcPaint.top += nPopupOffsetY;
             dcPaint.right = std::min(dcPaint.left + m_pCefPopupMemData->GetWidth(), rect.right);
             dcPaint.bottom = std::min(dcPaint.top + m_pCefPopupMemData->GetHeight(), rect.bottom);
 if (!rcPaint.IsEmpty() ){
@@ -1515,7 +1528,7 @@ if ((m_pCefMemData == nullptr) || (GetWindow() == nullptr)){
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory != nullptr) {
-        render.reset(pRenderFactory->CreateRender(GetWindow()->GetRenderDpi()));
+        render = pRenderFactory->CreateOffscreenRender(0, 0, GetWindow()->GetRenderDpi());
     }
 if ((render != nullptr) && m_pCefMemData->MakeImageSnapshot(render.get()) ){
         return std::shared_ptr<IBitmap>(render->MakeImageSnapshot());
@@ -1535,7 +1548,8 @@ LRESULT CefControlOffScreen::SendKeyEvent(UINT uMsg, WPARAM wParam, LPARAM lPara
         return 0;
     }
 
-    CefKeyEvent event;
+    //注意：CefKeyEvent的成员没有默认初始化，必须零初始化，避免将未初始化的字段传递给CEF
+    CefKeyEvent event = {};
     event.windows_key_code = static_cast<int>(wParam);
     event.native_key_code = static_cast<int>(lParam);
     event.is_system_key = uMsg == WM_SYSCHAR || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP;
