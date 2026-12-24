@@ -127,6 +127,8 @@ static void InitEventStringMap(std::unordered_map<EventType, std::string>* typeM
         {kEventTagRemoved, "kEventTagRemoved", "TagRemoved", "tag_removed"},
         {kEventTagClick, "kEventTagClick", "TagClick", "tag_click"},
         {kEventAutoCompleteSelect, "kEventAutoCompleteSelect", "AutoCompleteSelect", "auto_complete_select"},
+        {kEventTabClose, "kEventTabClose", "TabClose", "tab_close"},
+        {kEventTabNew, "kEventTabNew", "TabNew", "tab_new"},
         {kEventZoom, "kEventZoom", "Zoom", "zoom"},
         {kEventTextChanged, "kEventTextChanged", "TextChanged", "text_changed"},
         {kEventTextLimit, "kEventTextLimit", "TextLimit", "text_limit"},
@@ -135,6 +137,8 @@ static void InitEventStringMap(std::unordered_map<EventType, std::string>* typeM
         {kEventEsc, "kEventEsc", "Esc", "esc"},
         {kEventTab, "kEventTab", "Tab", "tab"},
         {kEventLinkClick, "kEventLinkClick", "LinkClick", "link_click"},
+        {kEventLinkHover, "kEventLinkHover", "LinkHover", "link_hover"},
+        {kEventLinkLeave, "kEventLinkLeave", "LinkLeave", "link_leave"},
         {kEventScrollPosChanged, "kEventScrollPosChanged", "ScrollPosChanged", "scroll_pos_changed"},
         {kEventValueChanged, "kEventValueChanged", "ValueChanged", "value_changed"},
         {kEventProgressCompleted, "kEventProgressCompleted", "ProgressCompleted", "progress_completed"},
@@ -143,7 +147,9 @@ static void InitEventStringMap(std::unordered_map<EventType, std::string>* typeM
         {kEventVisibleChanged, "kEventVisibleChanged", "VisibleChanged", "visible_changed"},
         {kEventStateChanged, "kEventStateChanged", "StateChanged", "state_changed"},
         {kEventSelectColor, "kEventSelectColor", "SelectColor", "select_color"},
+        {kEventSplitDragBegin, "kEventSplitDragBegin", "SplitDragBegin", "split_drag_begin"},
         {kEventSplitDraged, "kEventSplitDraged", "SplitDraged", "split_draged"},
+        {kEventSplitDragEnd, "kEventSplitDragEnd", "SplitDragEnd", "split_drag_end"},
         {kEventElementFilled, "kEventElementFilled", "ElementFilled", "element_filled"},
         {kEventEnterEdit, "kEventEnterEdit", "EnterEdit", "enter_edit"},
         {kEventLeaveEdit, "kEventLeaveEdit", "LeaveEdit", "leave_edit"},
@@ -153,7 +159,6 @@ static void InitEventStringMap(std::unordered_map<EventType, std::string>* typeM
         {kEventSubItemMouseEnter, "kEventSubItemMouseEnter", "SubItemMouseEnter", "sub_item_mouse_enter"},
         {kEventSubItemMouseLeave, "kEventSubItemMouseLeave", "SubItemMouseLeave", "sub_item_mouse_leave"},
         {kEventReportViewItemFilled, "kEventReportViewItemFilled", "ReportViewItemFilled", "report_view_item_filled"},
-        {kEventReportViewSubItemFilled, "kEventReportViewSubItemFilled", "ReportViewSubItemFilled", "report_view_sub_item_filled"},
         {kEventListViewItemFilled, "kEventListViewItemFilled", "ListViewItemFilled", "list_view_item_filled"},
         {kEventIconViewItemFilled, "kEventIconViewItemFilled", "IconViewItemFilled", "icon_view_item_filled"},
         {kEventViewTypeChanged, "kEventViewTypeChanged", "ViewTypeChanged", "view_type_changed"},
@@ -180,7 +185,15 @@ static void InitEventStringMap(std::unordered_map<EventType, std::string>* typeM
         {kEventImageLoad, "kEventImageLoad", "ImageLoad", "image_load"},
         {kEventImageDecode, "kEventImageDecode", "ImageDecode", "image_decode"},
         {kEventViewModeChanged, "kEventViewModeChanged", "ViewModeChanged", "view_mode_changed"},
-        {kEventDisplayDateChanged, "kEventDisplayDateChanged", "DisplayDateChanged", "display_date_changed"}
+        {kEventDisplayDateChanged, "kEventDisplayDateChanged", "DisplayDateChanged", "display_date_changed"},
+        {kEventTreeGridCheckChanged, "kEventTreeGridCheckChanged", "TreeGridCheckChanged", "tree_grid_check_changed"},
+        {kEventPopoverOpenChanged, "kEventPopoverOpenChanged", "PopoverOpenChanged", "popover_open_changed"},
+        {kEventPopconfirmConfirm, "kEventPopconfirmConfirm", "PopconfirmConfirm", "popconfirm_confirm"},
+        {kEventPopconfirmCancel, "kEventPopconfirmCancel", "PopconfirmCancel", "popconfirm_cancel"},
+        {kEventUrlChanged, "kEventUrlChanged", "UrlChanged", "url_changed"},
+        {kEventUrlCancel, "kEventUrlCancel", "UrlCancel", "url_cancel"},
+        {kEventUrlBarIconClick, "kEventUrlBarIconClick", "UrlBarIconClick", "url_bar_icon_click"},
+        {kEventUrlBarFavoriteClick, "kEventUrlBarFavoriteClick", "UrlBarFavoriteClick", "url_bar_favorite_click"}
     };
 
     for (const EventTypeString& typeString : eventTypeStringList) {

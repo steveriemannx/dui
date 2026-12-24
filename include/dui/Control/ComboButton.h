@@ -204,7 +204,7 @@ private:
     bool OnButtonStateChanged(const EventArgs& args);
 
 private:
-    /** The window interface of the drop-down list
+    /** 下拉列表的窗口接口（弱引用，窗口销毁后自动失效）
     */
     ControlPtrT<ComboButtonWnd> m_pWindow;
 

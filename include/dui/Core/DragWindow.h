@@ -8,7 +8,9 @@
 
 namespace ui
 {
-/** The window displayed during dragging
+class DpiManager;
+
+/** 拖动过程中显示的窗口
 */
 class DUI_API DragWindow : public WindowImplBase
 {

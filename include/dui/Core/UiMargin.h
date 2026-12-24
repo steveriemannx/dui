@@ -23,7 +23,8 @@ public:
         right = nRight;
         bottom = nBottom;
     }
-    /** Clear to zero
+
+    /** 清零
     */
     void Clear()
     {

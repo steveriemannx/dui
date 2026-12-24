@@ -8,24 +8,14 @@ namespace ui
 {
 class IBitmap;
 
-/** Control for displaying bitmap data, suitable for displaying memory-based bitmap data, and supports various image resource attributes
- *  The data format of the bitmap is a 32-bit bitmap (processed externally):
- *    Windows platform is BGRA: struct BGRA { uint8_t b, g, r, a; };
- *    Non-Windows platform is RGBA: struct RGBA { uint8_t r, g, b, a; };
- *  The alpha type of the bitmap is kPremul_SkAlphaType (pre-multiplied externally)
- *  Thread model:
- *     (1) For functions related to bitmap data operations: multi-threaded is supported, bitmap data can be operated on in worker threads, and bitmap drawing is performed on the UI thread
- *     (2) For functions not related to bitmap data operations: can only be called on the UI thread, multi-threading is not supported
- */
-
-/** Control for displaying bitmap data, suitable for displaying memory-based bitmap data, and supports various image resource attributes
- *  The data format of the bitmap is a 32-bit bitmap (processed externally):
- *    Windows platform is BGRA: struct BGRA { uint8_t b, g, r, a; };
- *    Non-Windows platform is RGBA: struct RGBA { uint8_t r, g, b, a; };
- *  The alpha type of the bitmap is kPremul_SkAlphaType (pre-multiplied externally)
- *  Thread model:
- *     (1) For functions related to bitmap data operations: multi-threaded is supported, bitmap data can be operated on in worker threads, and bitmap drawing is performed on the UI thread
- *     (2) For functions not related to bitmap data operations: can only be called on the UI thread, multi-threading is not supported
+/** 用于显示位图数据的控件，适合显示基于内存的位图数据，并且支持图片资源的各种属性
+ *  位图的数据格式为32位的位图(外部处理)：
+ *    Windows平台为BGRA: struct BGRA { uint8_t b, g, r, a; };
+ *    非Windows平台RGBA: struct RGBA { uint8_t r, g, b, a; };
+ *  位图的Alpha类型为预乘（AlphaType::kPremul，外部预乘）
+ *  线程模型：
+ *     （1）对于位图数据操作相关的函数：支持多线程，可以在子线程中操作位图数据，位图的绘制是在UI线程中进行的
+ *     （2）对于非位图数据操作相关的函数：只能在UI线程中调用，不支持多线程
  */
 class DUI_API BitmapControl : public Box
 {

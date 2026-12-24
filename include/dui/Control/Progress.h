@@ -144,7 +144,7 @@ public:
     */
     bool IsShowPercent() const { return m_bShowPercent; }
 
-    /** Set whether the value change animation is enabled (disabled by default)
+    /** 设置是否启用值变化动画（默认开启）
     */
     void SetAnimationEnabled(bool bEnabled);
 

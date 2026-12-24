@@ -7,12 +7,12 @@ namespace ui
 {
 class IBitmap;
 
-/** A control for displaying icons, suitable for small icon image resources; its functionality is relatively simple
- *  The bitmap data format is a 32-bit bitmap (processed externally):
- *    Windows platform: BGRA: struct BGRA { uint8_t b, g, r, a; };
- *    Non-Windows platforms: RGBA: struct RGBA { uint8_t r, g, b, a; };
- *  The bitmap alpha type is kPremul_SkAlphaType (externally premultiplied)
- *  Thread model: single-threaded, can only be used on the UI thread
+/** 用于显示图标的控件，适合小图标类的图片资源显示，功能较简单
+ *  位图的数据格式为32位的位图(外部处理)：
+ *    Windows平台为BGRA: struct BGRA { uint8_t b, g, r, a; };
+ *    非Windows平台RGBA: struct RGBA { uint8_t r, g, b, a; };
+ *  位图的Alpha类型为预乘（AlphaType::kPremul，外部预乘）
+ *  线程模型：单线程，只能在UI线程中使用
  */
 class DUI_API IconControl : public Control
 {

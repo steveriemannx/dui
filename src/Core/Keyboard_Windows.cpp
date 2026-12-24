@@ -50,11 +50,9 @@ std::string Keyboard::GetKeyName(VirtualKeyCode nVirtKey, bool fExtended)
         nScanCode |= 0x100; // Add extended bit
     }
 
-    // wchar_t rather than TCHAR: the string model is UTF-8 everywhere now, and the key
-    // name comes back from the W API, so it is converted once on the way out.
-    wchar_t szStr[MAX_PATH] = { 0 };
-    ::GetKeyNameTextW(nScanCode << 16, szStr, MAX_PATH);
-    return StringConvert::WStringToUTF8(szStr);
+    TCHAR szStr[MAX_PATH] = { 0 };
+    ::GetKeyNameText((LONG)(nScanCode << 16), szStr, MAX_PATH);
+    return std::string(szStr);
 }
 
 } // namespace ui

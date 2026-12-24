@@ -46,7 +46,7 @@ private:
     */
     Control* m_pControl;
 
-    /** Mapping table of states to color values
+    /** 状态与颜色值的映射表（状态数量固定为kControlStateCount，使用内置数组，避免额外的堆分配）
     */
     UiString m_stateColors[kControlStateCount];
 };
