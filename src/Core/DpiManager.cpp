@@ -254,6 +254,20 @@ uint32_t DpiManager::GetUnscaleInt(uint32_t nValue) const
     return nValue;
 }
 
+int32_t DpiManager::GetDipSizeFromClientSize(int32_t clientSize) const
+{
+    ClientSizeToWindowSize(clientSize);
+    UnscaleInt(clientSize);
+    return clientSize;
+}
+
+UiSize DpiManager::GetDipSizeFromClientSize(UiSize clientSize) const
+{
+    clientSize.cx = GetDipSizeFromClientSize(clientSize.cx);
+    clientSize.cy = GetDipSizeFromClientSize(clientSize.cy);
+    return clientSize;
+}
+
 float DpiManager::GetScaleFloat(int32_t nValue) const
 {
     return std::round((nValue * m_nScaleFactor) / 100.0f);

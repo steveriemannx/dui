@@ -35,7 +35,11 @@ void ColorControl::PaintBkImage(IRender* pRender)
     IMatrix* pMatrix = nullptr;
 
     if (pBitmap != nullptr) {
-        pRender->DrawImageRect(rcPaint, pBitmap, rcDest, rcSource, uFade, pMatrix);
+        ImageDrawParam drawParam;
+        drawParam.uFade = uFade;
+        drawParam.pMatrix = pMatrix;
+        drawParam.rcPaint = rcPaint;
+        pRender->DrawImage(pBitmap, rcDest, rcSource, drawParam);
     }
 
     //Draw the indicator of the selected position
@@ -142,8 +146,8 @@ IBitmap* ColorControl::GetColorBitmap(const UiRect& rect)
         void* pPixelBits = m_spBitmap->LockPixelBits();
         if (pPixelBits != nullptr) {
             uint32_t* pData = (uint32_t*)pPixelBits;
-            double satStep = 1.0 / (nHeight - 1); //The increment of sat for each additional row
-            double sat = 1.0;//The first value is 1.0
+            double satStep = (nHeight > 1) ? (1.0 / (nHeight - 1)) : 0.0; //每增加一行，sat的增量值
+            double sat = 1.0;//第一个数值是1.0
             for (int32_t nRow = 0; nRow < nHeight; ++nRow) {                    
                 ColorConvert::HSV_HUE(pData, nWidth, sat, 1.0);
                 pData += nWidth;
@@ -202,13 +206,14 @@ void ColorControl::OnSelectPosChanged(const UiRect& rect, const UiPoint& pt)
     //}
     ////
 
-    if (m_spBitmap != nullptr) {
+    if ((m_spBitmap != nullptr) &&
+        ((int32_t)m_spBitmap->GetWidth() == nWidth) &&
+        ((int32_t)m_spBitmap->GetHeight() == nHeight)) {
         int32_t nRow = m_lastPt.y - rect.top;
         int32_t nColumn = m_lastPt.x - rect.left;
         int32_t colorXY = nWidth * nRow + nColumn; //The coordinate position of the point of the color
         ASSERT(colorXY < nWidth * nHeight);
-        void* pPixelBits = m_spBitmap->LockPixelBits();
-        uint32_t* pData = (uint32_t*)pPixelBits;
+        const uint32_t* pData = (const uint32_t*)m_spBitmap->GetPixelBits();
         if (pData != nullptr) {
             uint32_t colorValue = pData[colorXY];
             UiColor newColor = UiColor(colorValue);

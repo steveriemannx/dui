@@ -86,6 +86,10 @@ public:
     void SetMaxVisible(int32_t nMaxVisible);
     int32_t GetMaxVisible() const;
 
+    /** Number of leading characters to highlight in suggestion text. */
+    void SetHighlightChars(int32_t nChars);
+    int32_t GetHighlightChars() const;
+
     /** Listens for the suggestion select event (mouse click/keyboard Enter)
     */
     void AttachItemSelect(const ItemSelectEvent& callback);
@@ -125,6 +129,9 @@ private:
     /** Maximum number of visible rows
     */
     int32_t m_nMaxVisible;
+
+    /** Number of leading characters to highlight */
+    int32_t m_nHighlightChars;
 
     /** Flyout width (DIP)
     */

@@ -81,7 +81,11 @@ void ColorSlider::PaintBkImage(IRender* pRender)
     }
 
     if (pBitmap != nullptr) {
-        pRender->DrawImageRect(rcPaint, pBitmap, rcDest, rcSource, uFade, pMatrix);
+        ImageDrawParam drawParam;
+        drawParam.uFade = uFade;
+        drawParam.pMatrix = pMatrix;
+        drawParam.rcPaint = rcPaint;
+        pRender->DrawImage(pBitmap, rcDest, rcSource, drawParam);
     }        
 }
 

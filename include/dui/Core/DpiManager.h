@@ -189,6 +189,10 @@ public:
     int32_t GetUnscaleInt(int32_t nValue) const;
     uint32_t GetUnscaleInt(uint32_t nValue) const;
 
+    /** Convert a client-area size (physical pixels) to DIP size. */
+    int32_t GetDipSizeFromClientSize(int32_t clientSize) const;
+    UiSize GetDipSizeFromClientSize(UiSize clientSize) const;
+
 public:
     /** MulDiv function wrapper
     * @return Returns -1 if nDenominator is 0; otherwise returns the result of nNumber * nNumerator / nDenominator, ensuring the intermediate result does not overflow and the result is rounded

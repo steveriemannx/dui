@@ -49,6 +49,7 @@ private:
 AutoCompleteFlyout::AutoCompleteFlyout(Window* pParentWindow) :
     Flyout(pParentWindow),
     m_nSelectedIndex(Box::InvalidIndex),
+    m_nHighlightChars(0),
     m_nMaxVisible(8),
     m_nWidthDip(200),
     m_nGapDip(4),
@@ -81,8 +82,7 @@ bool AutoCompleteFlyout::ShowAt(Control* pAnchor, const std::vector<UiString>& i
     //Embedded skin XML: the Window size is the client size without the shadow, the framework adds the shadow automatically
     //The initial size follows the current number of suggestion rows; later text changes adjust the height in place through UpdateItems, without recreating the window
     std::string sXml = StringUtil::Printf(
-        "<Window size=\"%d,%d\" caption=\"0,0,0,0\" use_system_caption=\"false\" "
-        "shadow_type=\"default\" shadow_attached=\"true\" layered_window=\"true\" size_box=\"0,0,0,0\">"
+        "<Window class=\"popup_window\" size=\"%d,%d\">"
         "<VBox class=\"auto_complete_flyout\" name=\"auto_complete_content\" width=\"%d\" height=\"%d\">"
         "<VListBox class=\"auto_complete_list\" name=\"auto_complete_list\" "
         "width=\"stretch\" height=\"stretch\"/>"
@@ -192,11 +192,27 @@ void AutoCompleteFlyout::RebuildList()
         return;
     }
     m_pList->RemoveAllItems();
+    const size_t nHighlightChars = (m_nHighlightChars > 0) ? static_cast<size_t>(m_nHighlightChars) : 0;
     for (const UiString& text : m_items) {
-        ListBoxItem* pItem = new ListBoxItem(this);
+        ListBoxItemH* pItem = new ListBoxItemH(this);
         pItem->SetClass("auto_complete_item");
-        pItem->SetText(text.c_str());
         pItem->SetFixedHeight(UiFixedInt(GetItemHeight()), true, true);
+        const std::string strText = text.c_str();
+        if ((nHighlightChars > 0) && (nHighlightChars < strText.size())) {
+            //拆分匹配前缀与剩余文本，匹配前缀使用强调色显示
+            Label* pMatchLabel = new Label(this);
+            pMatchLabel->SetClass("auto_complete_item_match");
+            pMatchLabel->SetText(strText.substr(0, nHighlightChars));
+            Label* pTextLabel = new Label(this);
+            pTextLabel->SetClass("auto_complete_item_text");
+            pTextLabel->SetText(strText.substr(nHighlightChars));
+            pTextLabel->SetFixedWidth(UiFixedInt::MakeStretch(), false, false);
+            pItem->AddItem(pMatchLabel);
+            pItem->AddItem(pTextLabel);
+        }
+        else {
+            pItem->SetText(text.c_str());
+        }
         m_pList->AddItem(pItem);
     }
     if (m_nSelectedIndex < m_items.size()) {
@@ -259,6 +275,16 @@ void AutoCompleteFlyout::SetMaxVisible(int32_t nMaxVisible)
 int32_t AutoCompleteFlyout::GetMaxVisible() const
 {
     return m_nMaxVisible;
+}
+
+void AutoCompleteFlyout::SetHighlightChars(int32_t nChars)
+{
+    m_nHighlightChars = std::max(nChars, 0);
+}
+
+int32_t AutoCompleteFlyout::GetHighlightChars() const
+{
+    return m_nHighlightChars;
 }
 
 void AutoCompleteFlyout::AttachItemSelect(const ItemSelectEvent& callback)
@@ -333,7 +359,7 @@ void AutoComplete::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "ignore_case") {
-        m_bIgnoreCase = (strValue2 == "true");
+        m_bIgnoreCase = StringUtil::IsValueTrue(strValue2);
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
@@ -585,12 +611,7 @@ void AutoComplete::OpenPopup()
     Window* pOwnerWindow = GetWindow();
     //GetPos returns physical pixels after layout, while the size embedded into the XML is DIP, so it is converted back with the current DPI
     if (pOwnerWindow != nullptr) {
-        if (pOwnerWindow->Dpi().HasPixelDensity()) {
-            pOwnerWindow->Dpi().ClientSizeToWindowSize(nWidth);
-        }
-        else {
-            nWidth = pOwnerWindow->Dpi().GetUnscaleWindowSize(nWidth);
-        }
+        nWidth = pOwnerWindow->Dpi().GetDipSizeFromClientSize(nWidth);
     }
 
     AutoCompleteFlyout* pFlyout = new AutoCompleteFlyout(GetWindow());
