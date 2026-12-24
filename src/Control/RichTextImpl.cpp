@@ -931,13 +931,8 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
         }
         FilePath imageFileFullPath;
         std::vector<uint8_t> imageFileData;
-        imageFileFullPath = FilePath(textSlice.m_imageSrc.c_str());
-        if (!imageFileFullPath.IsAbsolutePath()) {
-            FilePath resPath = windowResPath;
-            resPath.JoinFilePath(FilePath(textSlice.m_imageSrc.c_str()));
-            imageFileFullPath = resPath;
-        }
-        if (imageFileFullPath.IsExistsFile()) {
+        const ThemeManager& themeMgr = GlobalManager::Instance().Theme();
+        if (themeMgr.GetResFile(FilePath(textSlice.m_imageSrc.c_str()), windowResPath, imageFileFullPath, imageFileData)) {
             ImageDecodeParam decodeParam;
             decodeParam.m_imageFilePath = imageFileFullPath;
             decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
