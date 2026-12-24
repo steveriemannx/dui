@@ -167,5 +167,18 @@ void IPAddress::OnKillFocusEvent(RichEdit* pRichEdit, Control* pNewFocus)
     SendEvent(kEventKillFocus);
 }
 
+bool IPAddress::IsFocused() const
+{
+    if (BaseClass::IsFocused()) {
+        return true;
+    }
+    for (RichEdit* pRichEdit : m_editList) {
+        if ((pRichEdit != nullptr) && pRichEdit->IsFocused()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 }//namespace ui
 
