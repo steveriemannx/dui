@@ -655,7 +655,7 @@ bool WindowBuilder::ParseWindowCreateAttributes(WindowCreateAttributes& createAt
     else if (rcShadowCorner.IsEmpty()){
         UiSize szBorderRound;
         std::string shadowImage;
-        Shadow::GetShadowParam(nShadowType, szBorderRound, rcShadowCorner, shadowImage);
+        Shadow::GetShadowParam(nullptr, nShadowType, szBorderRound, rcShadowCorner, shadowImage);
     }
     createAttributes.m_rcShadowCorner = rcShadowCorner;
 

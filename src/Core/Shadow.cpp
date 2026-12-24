@@ -6,6 +6,10 @@
 #include "dui/Render/IRender.h"
 #include "dui/Render/AutoClip.h"
 
+#ifdef DUI_BUILD_FOR_WIN
+    #include <VersionHelpers.h>
+#endif
+
 namespace ui 
 {
 
@@ -17,12 +21,12 @@ public:
         Box(pWindow),
         m_pShadow(pShadow)
     {
-        // Disable the control's own padding, otherwise the shadow cannot be drawn
+        //关闭控件自身的内边距，否则阴影绘制不出来
         SetEnableControlPadding(false);
     }
     virtual std::string GetType() const override { return "ShadowBox"; }
 
-    // Draw the child controls inside the container
+    //绘制容器内的子控件
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) override
     {
         UiRect rcTemp;
@@ -35,7 +39,7 @@ public:
         }
         UiRect rcRect = GetRect();
         rcRect.Deflate(rcPadding);
-        // Set the client area clip region to avoid covering the shadow
+        //设置客户区剪辑区域，避免覆盖阴影
         AutoClip rectClip(pRender, rcRect, true);
 
         UiSize borderRound;
@@ -51,17 +55,17 @@ public:
         if (rcPadding.IsEmpty()) {
             bRoundClip = false;
         }
-        // Set the rounded client area clip region to avoid covering the shadow
+        //设置圆角客户区剪辑区域，避免覆盖阴影
         AutoClip roundClip(pRender, rcRect, fRoundWidth, fRoundHeight, bRoundClip);
 
-        // Draw the child controls
+        //绘制子控件
         BaseClass::PaintChild(pRender, rcPaint);
     }
 
-    /** Calculate the control size (width and height)
-        If an image is set and either width or height is set to auto, the final size will be calculated based on the image size and the text size
-     *  @param [in] szAvailable The available size, excluding the inner padding and the outer margin
-     *  @return The estimated size of the control, including the inner padding (Box), excluding the outer margin
+    /** 计算控件大小(宽和高)
+        如果设置了图片并设置 width 或 height 任意一项为 auto，将根据图片大小和文本大小来计算最终大小
+     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
+     *  @return 控件的估算大小，包含内边距(Box)，不包含外边距
      */
     virtual UiEstSize EstimateSize(UiSize szAvailable) override
     {
@@ -71,7 +75,7 @@ public:
             return returnEstSize;
         }
 
-        // The size of the child controls, including the inner padding, but excluding the outer margin; it includes the size of the shadow itself (i.e. the inner padding of the Box)
+        //子控件的大小，包含内边距，但不包含外边距; 包含了阴影本身的大小（即Box的内边距）
         UiSize64 layoutSize = GetLayout()->EstimateLayoutSize(m_items, szAvailable);
         UiSize sizeByChild(ui::TruncateToInt32(layoutSize.cx), ui::TruncateToInt32(layoutSize.cy));
 
@@ -119,7 +123,7 @@ public:
                     UiPadding rcRealCorner = m_pShadow->GetShadowCorner();
                     pWindow->Dpi().ScalePadding(rcRealCorner);
 
-                    // When the window is snapped to the edge, the shadow needs to be stretched to the window edge
+                    //窗口贴边时，阴影需要拉伸到窗口边缘
                     if (rcShadowCorner.top == 0) {
                         destRect.top -= rcRealCorner.top;
                     }
@@ -136,18 +140,18 @@ public:
                 PaintImage(pRender, pBkImage, "", DUI_NOSET_VALUE, nullptr, &destRect);
             }
 
-            // Draw the border
+            //绘制边框
             if (m_pShadow != nullptr) {
                 Box* pXmlRoot = m_pShadow->GetAttachedXmlRoot();
-                int32_t nShadowBorderSize = m_pShadow->GetShadowBorderSize();  // Border size (with the rectangle of the XmlRoot Box as the center line, one pixel on each side of the center line)
-                std::string shadowBorderColor = m_pShadow->GetShadowBorderColor(); // Border color (close to the default window border color of Win11)
+                int32_t nShadowBorderSize = m_pShadow->GetShadowBorderSize();  //边框大小(以XmlRoot Box的矩形为中心线，中心线两侧各一个像素)
+                std::string shadowBorderColor = m_pShadow->GetShadowBorderColor(); //边框颜色（和Win11默认的窗口边框颜色接近）
                 UiColor dwBorderColor;
                 if (!shadowBorderColor.empty() && (nShadowBorderSize > 0)) {
                     dwBorderColor = GetUiColor(shadowBorderColor);
                 }
                 if ((pXmlRoot != nullptr) && (nShadowBorderSize > 0) && !dwBorderColor.IsEmpty()) {                 
                     float fBorderSize = Dpi().GetScaleFloat(nShadowBorderSize);
-                    const UiSize borderRound = m_pShadow->GetShadowBorderRound();   // Corner radius size
+                    const UiSize borderRound = m_pShadow->GetShadowBorderRound();   //圆角大小
 
                     float rx = Dpi().GetScaleFloat(borderRound.cx);
                     float ry = Dpi().GetScaleFloat(borderRound.cy);
@@ -156,7 +160,7 @@ public:
                     if (!rcPos.IsEmpty()) {
                         UiRectF rcRoot((float)rcPos.left, (float)rcPos.top, (float)rcPos.right, (float)rcPos.bottom);
 
-                        if ((borderRound.cy > 0) && (borderRound.cy > 0)) {
+                        if ((borderRound.cx > 0) && (borderRound.cy > 0)) {
                             pRender->DrawRoundRect(rcRoot, rx, ry, dwBorderColor, fBorderSize);
                         }
                         else {
@@ -168,12 +172,12 @@ public:
         }
     }
 
-    /** Mouse click event, implementing the mouse click-through functionality
+    /** 鼠标点击事件, 实现鼠标穿透功能
     */
     void OnMouseDown(UiPoint ptMouse)
     {
         UiPoint pt = ptMouse;
-        // Determine whether the click is on the shadow
+        //判断是否在阴影上
         if ((m_pShadow == nullptr) || !m_pShadow->IsShadowAttached()) {
             return;
         }
@@ -183,7 +187,7 @@ public:
         }
         UiRect rcRoot = pXmlRoot->GetPos();
         if (rcRoot.ContainsPt(pt)) {
-            // The mouse is not on the shadow
+            //鼠标不在阴影上
             return;
         }
 
@@ -191,8 +195,8 @@ public:
         OnMouseClickShadow(pt);
     }
 
-    /** Mouse click on the shadow
-    * @param [in] ptMouse The point clicked by the mouse (screen coordinates)
+    /** 鼠标点击在阴影上
+    * @param [in] ptMouse 鼠标点击的点（屏幕坐标）
     */
     void OnMouseClickShadow(UiPoint ptMouse) const
     {
@@ -204,21 +208,19 @@ public:
     }
 
 private:
-    // The associated shadow control
+    //关联的阴影控件
     Shadow* m_pShadow;
 };
 
-Shadow::Shadow(Window* pWindow, bool /*bShadowAttached*/) : Shadow(pWindow)
+Shadow::Shadow(Window* pWindow) : Shadow(pWindow, true)
 {
 }
 
-Shadow::Shadow(Window* pWindow):
-    m_bShadowAttached(true),
-    m_bUseDefaultShadowAttached(true),
-    m_isMaximized(false),
+Shadow::Shadow(Window* pWindow, bool bShadowAttached):
+    m_bShadowAttached(bShadowAttached),
+    m_bWindowMaximized(false),
     m_pShadowBox(nullptr),
     m_pWindow(pWindow),
-    m_nShadowType(ShadowType::kShadowDrawDefault),
     m_bEnableClickThroughWindow(true),
     m_bEnableShadowSnap(true),
     m_bLeftSnap(false),
@@ -226,157 +228,91 @@ Shadow::Shadow(Window* pWindow):
     m_bRightSnap(false),
     m_bBottomSnap(false),
     m_nShadowBorderSize(2),
-    m_shadowBorderColor("#FFA3A3A3")
+    m_shadowBorderColor(""),
+    m_bShadowInited(false)
 {
-    //The default shadow type is applied by InitDefaultShadowType, not here: see the
-    //declaration for why the constructor must not touch the window.
-}
-
-void Shadow::InitDefaultShadowType()
-{
-#if defined(DUI_BUILD_FOR_MACOS)
-    //macOS native: the OS provides the window shadow (rounded corners + system
-    //drop shadow). The self-drawn shadow relies on window transparency, which
-    //does not composite with the legacy GL surface (renders as a black box).
-    SetShadowType(Shadow::ShadowType::kShadowSystemDefault);
-#else
-    SetShadowType(Shadow::ShadowType::kShadowDrawDefault);
-#endif
-}
-
-bool Shadow::IsUseDefaultShadowAttached() const
-{
-    return m_bUseDefaultShadowAttached;
-}
-
-void Shadow::SetUseDefaultShadowAttached(bool bDefault)
-{
-    m_bUseDefaultShadowAttached = bDefault;
-}
-
-Box* Shadow::DettachShadow()
-{
-    return nullptr;
-}
-
-Box* Shadow::AttachShadow(Box* pXmlRoot)
-{
-    if (!m_bShadowAttached) {
-        return pXmlRoot;
+    //默认阴影边框的颜色
+    ASSERT(m_pWindow != nullptr);
+    const std::string borderWindow = "border_window";
+    if (!GlobalManager::Instance().Color().GetColor(borderWindow).IsEmpty()) {
+        m_shadowBorderColor = borderWindow;
     }
-    //System shadows are provided by the OS (macOS NSWindow / Windows DWM):
-    //no self-drawn ShadowBox is needed (matches the reference nim_duilib).
-    if (IsSystemShadowEnabled()) {
-        return pXmlRoot;
-    }
-    if (m_pShadowBox != nullptr) {
-        return pXmlRoot;
-    }
-
-    if (pXmlRoot == nullptr) {
-        return nullptr;
-    }
-
-    m_pShadowBox = new ShadowBox(pXmlRoot->GetWindow(), this);
-    m_pShadowBox->SetMouseEnabled(false);    // The shadow container does not receive mouse messages
-    m_pShadowBox->SetNoFocus();              // The shadow container does not get the focus
-    m_pShadowBox->SetKeyboardEnabled(false); // The shadow container does not receive keyboard messages
-    m_pShadowBox->AddItem(pXmlRoot);
-    DoAttachShadow(m_pShadowBox, pXmlRoot, true, m_isMaximized);
-    return m_pShadowBox;
-}
-
-Box* Shadow::GetShadowBox() const
-{
-    return m_pShadowBox;
-}
-
-Box* Shadow::GetAttachedXmlRoot() const
-{
-    Box* pShadowRoot = GetShadowBox();
-    if (pShadowRoot == nullptr) {
-        return nullptr;
-    }
-    Box* pXmlRoot = nullptr;
-    if (pShadowRoot->GetItemCount() > 0) {
-        pXmlRoot = dynamic_cast<Box*>(pShadowRoot->GetItemAt(0));
-    }
-    return pXmlRoot;
-}
-
-bool Shadow::HasShadowBox() const
-{
-    return m_pShadowBox != nullptr;
-}
-
-void Shadow::DoAttachShadow(Box* pNewRoot, Box* pOrgRoot, bool bNewAttach, bool isMaximized) const
-{
-    // Implementation logic: update as needed
-    if ((pNewRoot == nullptr) || (pOrgRoot == nullptr)) {
-        return;
-    }
-    const UiPadding rcShadowCorner = GetCurrentShadowCorner();
-    if (bNewAttach && !isMaximized) {
-        // Attach and the window is not in the maximized state
-        pNewRoot->SetPadding(rcShadowCorner, false);
-    }
-    else {
-        // When detaching or when the window is in the maximized state
-        pNewRoot->SetPadding(UiPadding(0, 0, 0, 0), false);
-    }
-    if (pOrgRoot->GetFixedWidth().IsInt32()) {
-        int32_t rootWidth = pOrgRoot->GetFixedWidth().GetInt32();
-        if (bNewAttach) {
-            rootWidth += (rcShadowCorner.left + rcShadowCorner.right);
+    if (m_shadowBorderColor.empty()) {
+        //若无配置，则设置默认值
+        if ((m_pWindow != nullptr) && m_pWindow->IsColorThemeDarkMode()) {
+            //深色主题
+            m_shadowBorderColor = "#FF444444";
         }
-        pNewRoot->SetFixedWidth(UiFixedInt(rootWidth), true, false);
+        else {
+            //浅色主题
+            m_shadowBorderColor = "#FFB5B5B5";
+        }
     }
-    else {
-        pNewRoot->SetFixedWidth(pOrgRoot->GetFixedWidth(), true, false);
-    }
-    if (pOrgRoot->GetFixedHeight().IsInt32()) {
-        int32_t rootHeight = pOrgRoot->GetFixedHeight().GetInt32();
-        if (bNewAttach) {
-            rootHeight += (rcShadowCorner.top + rcShadowCorner.bottom);
-        }       
-        pNewRoot->SetFixedHeight(UiFixedInt(rootHeight), true, false);
-    }
-    else {
-        pNewRoot->SetFixedHeight(pOrgRoot->GetFixedHeight(), true, false);
-    }
-    pNewRoot->SetBkImage(bNewAttach ? m_shadowImage : std::string());
+
+    //设置默认的阴影类型
+    m_nShadowType = ShadowType::kShadowDefault;
 }
 
 void Shadow::SetShadowAttached(bool bShadowAttached)
 {
+    ASSERT(m_pWindow->GetFullscreenControl() == nullptr);
+    if (m_pWindow->GetFullscreenControl() != nullptr) {
+        return;
+    }
+    if (m_nShadowType == ShadowType::kShadowDefault) {
+        m_nShadowType = GetDefaultShadowType(m_pWindow);
+    }
+    if (m_bShadowInited && (m_bShadowAttached == bShadowAttached)) {
+        //阴影状态未变化：直接返回，避免重复执行阴影初始化（减少开销）
+        return;
+    }
     m_bShadowAttached = bShadowAttached;
-    // After being set externally, update to a non-default value
-    m_bUseDefaultShadowAttached = false;
     OnShadowAttached(GetShadowType());
 }
 
 bool Shadow::IsShadowAttached() const
-{ 
+{
     return m_bShadowAttached;
 }
 
-bool Shadow::IsSystemShadowType(ShadowType nShadowType)
+bool Shadow::InitializeShadow()
 {
-    return (nShadowType == ShadowType::kShadowSystemDefault) ||
-           (nShadowType == ShadowType::kShadowSystemDoNotRound) ||
-           (nShadowType == ShadowType::kShadowSystemRound) ||
-           (nShadowType == ShadowType::kShadowSystemSmallRound);
+    if (m_bShadowInited) {
+        //已经初始化过，无需重复执行
+        return false;
+    }
+    if (m_nShadowType == ShadowType::kShadowDefault) {
+        m_nShadowType = GetDefaultShadowType(m_pWindow);
+    }
+    OnShadowAttached(GetShadowType());
+    return true;
 }
 
-bool Shadow::IsShadowTypeNeedLayeredWindow(ShadowType nShadowType)
+void Shadow::SetShadowType(ShadowType nShadowType)
 {
-    if (IsSystemShadowType(nShadowType)) {
-        return false;
+    ASSERT(m_pWindow->GetFullscreenControl() == nullptr);
+    if (m_pWindow->GetFullscreenControl() != nullptr) {
+        return;
     }
-    if (nShadowType == ShadowType::kShadowDrawNone) {
-        return false;
+    nShadowType = GetSupportedShadowType(m_pWindow, nShadowType);
+
+    bool bShadowAttached = m_bShadowAttached;
+    if (!m_pWindow->IsUseSystemCaption()) {
+        //如果未启用系统标题栏，则自动开启阴影
+        bShadowAttached = true;
     }
-    return true;
+    if (m_bShadowInited && (m_nShadowType == nShadowType) && (m_bShadowAttached == bShadowAttached)) {
+        //阴影类型和阴影状态均未变化：直接返回，避免重复执行阴影初始化（减少开销）
+        return;
+    }
+    m_nShadowType = nShadowType;
+    m_bShadowAttached = bShadowAttached;
+    OnShadowAttached(GetShadowType());
+}
+
+ShadowType Shadow::GetShadowType() const
+{
+    return m_nShadowType;
 }
 
 bool Shadow::IsSystemShadowEnabled() const
@@ -386,176 +322,268 @@ bool Shadow::IsSystemShadowEnabled() const
 
 bool Shadow::IsSystemShadowEnabled(ShadowType nShadowType) const
 {
-    return IsSystemShadowType(nShadowType);
+    return (nShadowType == ShadowType::kShadowSystemDefault) ||
+           (nShadowType == ShadowType::kShadowSystemDoNotRound) ||
+           (nShadowType == ShadowType::kShadowSystemRound) ||
+           (nShadowType == ShadowType::kShadowSystemSmallRound);
 }
 
-Shadow::ShadowType Shadow::GetDefaultShadowType(const Window* pWindow)
+void Shadow::OnShadowAttached(ShadowType nShadowType)
 {
-#if defined(DUI_BUILD_FOR_MACOS)
-    //macOS native: always prefer the OS-provided shadow. The self-drawn shadow
-    //relies on window transparency, which does not composite with the legacy
-    //GL surface (the shadow area renders black).
-    return ShadowType::kShadowSystemDefault;
-#elif defined(DUI_BUILD_FOR_LINUX) && defined(DUI_BUILD_FOR_WAYLAND)
-    // Prefer an application-drawn shadow on Linux Wayland by default.
-    return ShadowType::kShadowDrawBigRound;
-#else
-    if (pWindow != nullptr) {
-        if (pWindow->IsLayeredWindow()) {
-            //Layered window: self-drawn shadow with rounded corners
-            return ShadowType::kShadowDrawBigRound;
-        }
-        else if (pWindow->NativeWnd()->IsSystemShadowSupported()) {
-            //The platform supports OS-provided shadows
-            return ShadowType::kShadowSystemDefault;
+    UiSize szBorderRound;
+    UiPadding rcShadowCorner;
+    std::string shadowImage;
+    if (GetShadowParam(m_pWindow, nShadowType, szBorderRound, rcShadowCorner, shadowImage, this)) {
+        //用户自定义类型：不覆盖原值，以用户设置的为准
+        if (nShadowType != ShadowType::kShadowCustom) {
+            SetShadowCorner(rcShadowCorner);
+            SetShadowBorderRound(szBorderRound);
+            SetShadowImage(shadowImage);
         }
     }
-#ifdef DUI_BUILD_FOR_WIN
-    if (pWindow != nullptr && pWindow->NativeWnd()->IsSystemShadowSupported()) {
-        return ShadowType::kShadowSystemDefault;
-    }
-    return ShadowType::kShadowDrawBigRound;
-#elif defined(DUI_BUILD_FOR_MACOS)
-    //macOS supports OS-provided shadows
-    return ShadowType::kShadowSystemDefault;
-#else
-    //Other platforms: self-drawn shadow with rounded corners
-    return ShadowType::kShadowDrawBigRound;
-#endif
-#endif
-}
+    UpdateShadow();
 
-Shadow::ShadowType Shadow::GetSupportedShadowType(const Window* pWindow, ShadowType nShadowType)
-{
-    if (nShadowType == ShadowType::kShadowDrawDefault) {
-        nShadowType = GetDefaultShadowType(pWindow);
-    }
-    if (pWindow == nullptr) {
-        return nShadowType;
-    }
-    if (!pWindow->NativeWnd()->IsSystemShadowSupported()) {
-        //OS shadows unsupported: fall back to self-drawn shadows
-        if (IsSystemShadowType(nShadowType)) {
-            if (nShadowType == ShadowType::kShadowSystemDefault) {
-                nShadowType = ShadowType::kShadowDrawBigRound;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
-                nShadowType = ShadowType::kShadowDrawNone;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemRound) {
-                nShadowType = ShadowType::kShadowDrawBigRound;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
-                nShadowType = ShadowType::kShadowDrawSmallRound;
-            }
+    if (m_pWindow->NativeWnd()->IsSystemShadowSupported() &&
+        IsShadowAttached() && IsSystemShadowEnabled(nShadowType)) {
+        //使用系统阴影
+        NativeWindowShadowType nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
+        if (nShadowType == ShadowType::kShadowSystemDefault) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
         }
-    }
-#if defined (DUI_BUILD_FOR_MACOS)
-    else if (nShadowType == ShadowType::kShadowSystemDefault) {
-        nShadowType = ShadowType::kShadowSystemRound;
-    }
-    else if ((nShadowType == ShadowType::kShadowDrawBig) ||
-             (nShadowType == ShadowType::kShadowDrawBigRound) ||
-             (nShadowType == ShadowType::kShadowDrawSmall) ||
-             (nShadowType == ShadowType::kShadowDrawSmallRound) ||
-             (nShadowType == ShadowType::kShadowDrawMenu) ||
-             (nShadowType == ShadowType::kShadowDrawMenuRound)) {
-        //macOS: self-drawn shadows rely on per-pixel window transparency, which
-        //does not composite (the shadow margin renders black, see
-        //GetDefaultShadowType). Remap these types to the OS-provided shadow.
-        if ((nShadowType == ShadowType::kShadowDrawBig) ||
-            (nShadowType == ShadowType::kShadowDrawBigRound)) {
-            nShadowType = ShadowType::kShadowSystemDefault;
+        else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemDoNotRound;
         }
-        else {
-            nShadowType = ShadowType::kShadowSystemSmallRound;
+        else if (nShadowType == ShadowType::kShadowSystemRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemRound;
         }
-    }
-#endif
-    return nShadowType;
-}
-
-void Shadow::SetShadowType(Shadow::ShadowType nShadowType)
-{
-#if defined(DUI_BUILD_FOR_LINUX)
-    if (nShadowType == ShadowType::kShadowSystemDefault ||
-        nShadowType == ShadowType::kShadowSystemRound) {
-        nShadowType = ShadowType::kShadowDrawBigRound;
-    }
-    else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
-        nShadowType = ShadowType::kShadowDrawSmallRound;
-    }
-    else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
-        nShadowType = ShadowType::kShadowDrawNone;
-    }
-#endif
-    ASSERT(nShadowType >= Shadow::ShadowType::kShadowFirst);
-    ASSERT(nShadowType < Shadow::ShadowType::kShadowCount);
-    if ((nShadowType >= Shadow::ShadowType::kShadowFirst) &&
-        (nShadowType < Shadow::ShadowType::kShadowCount)) {
-        m_nShadowType = nShadowType;
+        else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemSmallRound;
+        }
+        if (m_pWindow->NativeWnd()->SetSystemShadowType(nativeShadowType)) {
+            //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+            m_pWindow->NativeWnd()->ClearWindowRgn(true);
+        }
     }
     else {
-        return;
+#ifdef DUI_BUILD_FOR_MACOS
+        //MacOS系统中，如果使用系统标题栏，需要开启系统阴影(必须使用直角阴影，否则客户区周围都是圆角)，否则也不显示阴影
+        if (m_pWindow->IsUseSystemCaption()) {
+            m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDoNotRound);
+            //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+            m_pWindow->NativeWnd()->ClearWindowRgn(true);
+        }
+        else {
+            m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
+        }
+#else
+        //不使用系统阴影时，必须清除系统阴影的设置（窗口样式变化后，可能残留之前的设置）
+        m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
+#endif
     }
-
-    // Enable the shadow
-    m_bShadowAttached = true;
-
-    // After being set externally, update to a non-default value
-    m_bUseDefaultShadowAttached = false;
-
-    OnShadowAttached(GetShadowType());
+    //标记阴影状态已经初始化（后续重复设置相同状态时，不再执行本函数）
+    m_bShadowInited = true;
 }
 
-Shadow::ShadowType Shadow::GetShadowType() const
+void Shadow::UpdateShadow()
 {
-    return m_nShadowType;
+    //如果已经调用了AttachShadow，需要进行些处理
+    if (m_pShadowBox != nullptr) {
+        Box* pXmlRoot = nullptr;
+        if (m_pShadowBox->GetItemCount() > 0) {
+            pXmlRoot = dynamic_cast<Box*>(m_pShadowBox->GetItemAt(0));
+        }
+        DoAttachShadow(m_pShadowBox.get(), pXmlRoot, m_bShadowAttached, m_bWindowMaximized);
+
+        //刷新，重绘        
+        UiRect rcShadow = m_pShadowBox->GetPos();
+        if (!rcShadow.IsEmpty()) {
+            m_pShadowBox->SetPos(rcShadow);
+        }
+        m_pShadowBox->ArrangeAncestor();
+        m_pWindow->InvalidateAll();
+    }
+    UpdateShadowInputRegion();
+}
+
+void Shadow::DoAttachShadow(Box* pShadowBox, Box* pXmlRoot, bool bShadowAttached, bool bWindowMaximized) const
+{
+    //实现逻辑：按需更新
+    ASSERT((pShadowBox != nullptr) && (pXmlRoot != nullptr));
+    if ((pShadowBox == nullptr) || (pXmlRoot == nullptr)) {
+        return;
+    }
+    const UiPadding rcShadowCorner = GetCurrentShadowCorner();
+    if (bShadowAttached && !bWindowMaximized) {
+        //Attach并且不是窗口最大化状态
+        pShadowBox->SetPadding(rcShadowCorner, false);
+    }
+    else {
+        //Detach或者窗口为最大化状态时
+        pShadowBox->SetPadding(UiPadding(0, 0, 0, 0), false);
+    }
+    if (pXmlRoot->GetFixedWidth().IsInt32()) {
+        int32_t rootWidth = pXmlRoot->GetFixedWidth().GetInt32();
+        if (bShadowAttached) {
+            rootWidth += (rcShadowCorner.left + rcShadowCorner.right);
+        }
+        pShadowBox->SetFixedWidth(UiFixedInt(rootWidth), true, false);
+    }
+    else {
+        pShadowBox->SetFixedWidth(pXmlRoot->GetFixedWidth(), true, false);
+    }
+    if (pXmlRoot->GetFixedHeight().IsInt32()) {
+        int32_t rootHeight = pXmlRoot->GetFixedHeight().GetInt32();
+        if (bShadowAttached) {
+            rootHeight += (rcShadowCorner.top + rcShadowCorner.bottom);
+        }
+        pShadowBox->SetFixedHeight(UiFixedInt(rootHeight), true, false);
+    }
+    else {
+        pShadowBox->SetFixedHeight(pXmlRoot->GetFixedHeight(), true, false);
+    }
+    pShadowBox->SetBkImage(bShadowAttached ? m_shadowImage : std::string());
+}
+
+Box* Shadow::AttachShadow(Box* pXmlRoot)
+{
+    ASSERT(m_pShadowBox == nullptr);
+    if (m_pShadowBox != nullptr) {
+        return pXmlRoot;
+    }
+    m_pXmlRootBox = pXmlRoot;
+    if (!m_bShadowAttached) {
+        return pXmlRoot;
+    }
+    if (pXmlRoot == nullptr) {
+        return nullptr;
+    }
+
+    m_pShadowBox = new ShadowBox(pXmlRoot->GetWindow(), this);
+    m_pShadowBox->SetMouseEnabled(false);    //阴影容器不接收鼠标消息
+    m_pShadowBox->SetNoFocus();              //阴影容器不获取焦点
+    m_pShadowBox->SetKeyboardEnabled(false); //阴影容器不接收键盘消息
+    m_pShadowBox->AddItem(pXmlRoot);
+    DoAttachShadow(m_pShadowBox.get(), pXmlRoot, true, m_bWindowMaximized);
+    return m_pShadowBox.get();
+}
+
+Box* Shadow::DettachShadow()
+{
+    ASSERT(m_pShadowBox != nullptr);
+    if (m_pShadowBox == nullptr) {
+        return nullptr;
+    }
+    Box* pXmlRoot = nullptr;
+    if (m_pShadowBox->GetItemCount() > 0) {
+        pXmlRoot = dynamic_cast<Box*>(m_pShadowBox->GetItemAt(0));
+    }
+    ASSERT(pXmlRoot != nullptr);
+    if (pXmlRoot == nullptr) {
+        return nullptr;
+    }
+    ASSERT(m_pXmlRootBox == pXmlRoot);
+    if (m_pXmlRootBox != pXmlRoot) {
+        return nullptr;
+    }    
+    m_pXmlRootBox.reset();
+    m_pShadowBox->SetAutoDestroyChild(false);
+    m_pShadowBox->RemoveItem(pXmlRoot);
+    delete m_pShadowBox.get();
+    m_pShadowBox = nullptr;
+    return pXmlRoot;
+}
+
+Box* Shadow::GetShadowBox() const
+{
+    return m_pShadowBox.get();
+}
+
+Box* Shadow::GetAttachedXmlRoot() const
+{
+#ifdef _DEBUG
+    Box* pShadowRoot = GetShadowBox();
+    if (pShadowRoot == nullptr) {
+        return nullptr;
+    }
+    Box* pXmlRoot = nullptr;
+    if (pShadowRoot->GetItemCount() > 0) {
+        pXmlRoot = dynamic_cast<Box*>(pShadowRoot->GetItemAt(0));
+    }
+    ASSERT(pXmlRoot == m_pXmlRootBox.get());
+#endif
+    return m_pXmlRootBox.get();
+}
+
+bool Shadow::HasShadowBox() const
+{
+    return m_pShadowBox != nullptr;
+}
+
+std::string Shadow::GetShadowTypeName(ShadowType nShadowType)
+{
+    switch (nShadowType) {
+    case ui::ShadowType::kShadowDefault:            return "default";
+    case ui::ShadowType::kShadowBig:                return "big";
+    case ui::ShadowType::kShadowBigRound:           return "big_round";
+    case ui::ShadowType::kShadowSmall:              return "small";
+    case ui::ShadowType::kShadowSmallRound:         return "small_round";
+    case ui::ShadowType::kShadowMenu:               return "menu";
+    case ui::ShadowType::kShadowMenuRound:          return "menu_round";
+    case ui::ShadowType::kShadowNone:               return "none";
+    case ui::ShadowType::kShadowNoneRound:          return "none_round";
+    case ui::ShadowType::kShadowSystemDefault:      return "system_default";
+    case ui::ShadowType::kShadowSystemDoNotRound:   return "system_not_round";
+    case ui::ShadowType::kShadowSystemRound:        return "system_round";
+    case ui::ShadowType::kShadowSystemSmallRound:   return "system_small_round";
+    default:
+        break;
+    }
+    return std::string();
 }
 
 bool Shadow::GetShadowType(const std::string& typeString, ShadowType& nShadowType)
 {
-    if (typeString == "draw_big") {
-        nShadowType = Shadow::ShadowType::kShadowDrawBig;
+    if (typeString == "big") {
+        nShadowType = ShadowType::kShadowBig;
     }
-    else if (typeString == "draw_big_round") {
-        nShadowType = Shadow::ShadowType::kShadowDrawBigRound;
+    else if (typeString == "big_round") {
+        nShadowType = ShadowType::kShadowBigRound;
     }
-    else if (typeString == "draw_small") {
-        nShadowType = Shadow::ShadowType::kShadowDrawSmall;
+    else if (typeString == "small") {
+        nShadowType = ShadowType::kShadowSmall;
     }
-    else if (typeString == "draw_small_round") {
-        nShadowType = Shadow::ShadowType::kShadowDrawSmallRound;
+    else if (typeString == "small_round") {
+        nShadowType = ShadowType::kShadowSmallRound;
     }
-    else if (typeString == "draw_menu") {
-        nShadowType = Shadow::ShadowType::kShadowDrawMenu;
+    else if (typeString == "menu") {
+        nShadowType = ShadowType::kShadowMenu;
     }
-    else if (typeString == "draw_menu_round") {
-        nShadowType = Shadow::ShadowType::kShadowDrawMenuRound;
+    else if (typeString == "menu_round") {
+        nShadowType = ShadowType::kShadowMenuRound;
     }
-    else if (typeString == "draw_none") {
-        nShadowType = Shadow::ShadowType::kShadowDrawNone;
+    else if (typeString == "none") {
+        nShadowType = ShadowType::kShadowNone;
     }
-    else if (typeString == "draw_none_round") {
-        nShadowType = Shadow::ShadowType::kShadowDrawNoneRound;
+    else if (typeString == "none_round") {
+        nShadowType = ShadowType::kShadowNoneRound;
     }
-    else if (typeString == "draw_custom") {
-        nShadowType = Shadow::ShadowType::kShadowDrawCustom;
+    else if (typeString == "custom") {
+        nShadowType = ShadowType::kShadowCustom;
     }
-    else if (typeString == "draw_default") {
-        nShadowType = Shadow::ShadowType::kShadowDrawDefault;
+    else if (typeString == "default") {
+        nShadowType = ShadowType::kShadowDefault;
     }
     else if (typeString == "system_default") {
-        nShadowType = Shadow::ShadowType::kShadowSystemDefault;
+        nShadowType = ShadowType::kShadowSystemDefault;
     }
     else if (typeString == "system_not_round") {
-        nShadowType = Shadow::ShadowType::kShadowSystemDoNotRound;
+        nShadowType = ShadowType::kShadowSystemDoNotRound;
     }
     else if (typeString == "system_round") {
-        nShadowType = Shadow::ShadowType::kShadowSystemRound;
+        nShadowType = ShadowType::kShadowSystemRound;
     }
     else if (typeString == "system_small_round") {
-        nShadowType = Shadow::ShadowType::kShadowSystemSmallRound;
+        nShadowType = ShadowType::kShadowSystemSmallRound;
     }
     else {
         ASSERT(0);
@@ -564,86 +592,233 @@ bool Shadow::GetShadowType(const std::string& typeString, ShadowType& nShadowTyp
     return true;
 }
 
-bool Shadow::GetShadowParam(ShadowType nShadowType,
+ShadowType Shadow::GetDefaultShadowType(bool bSystemShadowSupported)
+{
+    if (bSystemShadowSupported) {
+        //该窗口支持系统阴影
+        return ShadowType::kShadowSystemDefault;
+    }
+    //系统不支持系统阴影：使用自绘默认阴影（圆角）
+    return ShadowType::kShadowBigRound;
+}
+
+ShadowType Shadow::GetDefaultShadowType(const Window* pWindow)
+{
+    if (pWindow != nullptr) {
+        //窗口相关的默认阴影类型，统一由不依赖窗口对象的实现推导
+        return GetDefaultShadowType(pWindow->NativeWnd()->IsSystemShadowSupported());
+    }
+    //未关联窗口的情况
+#if defined (DUI_BUILD_FOR_WIN)
+    //Windows系统：DWM合成已开启时默认使用系统阴影
+#if defined (DUI_BUILD_FOR_SDL)
+    const bool bSystemShadowSupported = NativeWindow_SDL::IsSystemShadowSupportedBySystem();
+#else
+    const bool bSystemShadowSupported = NativeWindow_Windows::IsSystemShadowSupportedBySystem();
+#endif
+    return bSystemShadowSupported ? ShadowType::kShadowSystemDefault : ShadowType::kShadowBigRound;
+#elif defined (DUI_BUILD_FOR_MACOS)
+    //macOS：支持系统阴影
+    return ShadowType::kShadowSystemDefault;
+#else
+    //其他平台：默认为自绘阴影，圆角
+    return ShadowType::kShadowBigRound;
+#endif
+}
+
+ShadowType Shadow::GetSupportedShadowType(const Window* pWindow, ShadowType nShadowType)
+{
+    if (nShadowType == ShadowType::kShadowDefault) {
+        nShadowType = GetDefaultShadowType(pWindow);
+    }
+    if (pWindow == nullptr) {
+        //未关联窗口时，无法判断系统阴影的支持情况，直接返回推导的阴影类型
+        return nShadowType;
+    }
+    return GetSupportedShadowType(nShadowType, pWindow->NativeWnd()->IsSystemShadowSupported());
+}
+
+ShadowType Shadow::GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported)
+{
+    if (!bSystemShadowSupported) {
+        //当不支持系统阴影时，自动选择自绘阴影
+#ifdef DUI_BUILD_FOR_WIN
+        //只有Win7系统会到这个流程，Win8开始，DWM默认都是开启的，且无法关闭
+        if (Shadow::IsSystemShadowType(nShadowType)) {
+            nShadowType = ShadowType::kShadowNone;
+        }
+#else
+        if (nShadowType == ShadowType::kShadowSystemDefault) {
+            nShadowType = ShadowType::kShadowBigRound;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
+            nShadowType = ShadowType::kShadowNone;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemRound) {
+            nShadowType = ShadowType::kShadowBigRound;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
+            nShadowType = ShadowType::kShadowSmallRound;
+        }
+#endif
+    }
+//    else {
+//        if ((nShadowType == ShadowType::kShadowSystemDefault) ||
+//            (nShadowType == ShadowType::kShadowSystemDoNotRound)) {
+//            //这两个值时，窗口不能是分层窗口，否则会变成无阴影的状态(SDL实现在Windows平台未使用分层窗口属性)
+//#ifndef DUI_BUILD_FOR_SDL
+//            ASSERT(!pWindow->IsLayeredWindow());
+//            if (pWindow->IsLayeredWindow()) {
+//                nShadowType = ShadowType::kShadowSystemRound;
+//            }
+//#endif
+//        }
+//    }
+    return nShadowType;
+}
+
+bool Shadow::IsSystemShadowType(ShadowType nShadowType)
+{
+    bool bRet = false;
+    if ((nShadowType == ShadowType::kShadowSystemDefault) ||
+        (nShadowType == ShadowType::kShadowSystemDoNotRound) ||
+        (nShadowType == ShadowType::kShadowSystemRound) ||
+        (nShadowType == ShadowType::kShadowSystemSmallRound)) {
+        bRet = true;
+    }
+    return bRet;
+}
+
+bool Shadow::IsShadowTypeNeedLayeredWindow(ShadowType nShadowType)
+{
+    if (IsSystemShadowType(nShadowType)) {
+        return false;
+    }
+    if (nShadowType == ShadowType::kShadowNone) {
+        return false;
+    }
+    return true;
+}
+
+bool Shadow::IsShadowTypeNeedWindowRGN(ShadowType nShadowType)
+{
+    if (nShadowType == ShadowType::kShadowNone) {
+        return true;
+    }
+    return false;
+}
+
+bool Shadow::GetShadowParam(const Window* pWindow,
+                            ShadowType& nShadowType,
                             UiSize& szBorderRound,
                             UiPadding& rcShadowCorner,
                             std::string& shadowImage,
                             Shadow* pShadowObj)
 {
+    nShadowType = GetSupportedShadowType(pWindow, nShadowType);
+    if (nShadowType == ShadowType::kShadowDefault) {
+        nShadowType = GetDefaultShadowType(pWindow);
+    }
     bool bRet = false;
-    if (nShadowType == Shadow::ShadowType::kShadowDrawBig) {
+    //阴影边缘的颜色，与窗口边框的颜色保持一致
+    std::string svgReplaceColors;
+    if ((pShadowObj != nullptr) && !pShadowObj->GetShadowBorderColor().empty()) {
+        svgReplaceColors = StringUtil::Printf("svg_replace_colors='#B5B5B5|%s'", pShadowObj->GetShadowBorderColor().c_str());
+    }
+    if (nShadowType == ShadowType::kShadowBig) {
         bRet = true;
         szBorderRound = UiSize(0, 0);
         rcShadowCorner = UiPadding(30, 30, 34, 36);
-        shadowImage = StringUtil::Printf("file='public/shadow/shadow_big.svg' window_shadow_mode='true' corner='%d,%d,%d,%d'",
+        shadowImage = StringUtil::Printf("file='%s/shadow/shadow_big.svg' window_shadow_mode='true' corner='%d,%d,%d,%d' %s",
+                                             DUI_PUBLIC_RES_DIR,
                                              rcShadowCorner.left + szBorderRound.cx,
                                              rcShadowCorner.top + szBorderRound.cx,
                                              rcShadowCorner.right + szBorderRound.cx,
-                                             rcShadowCorner.bottom + szBorderRound.cx);
+                                             rcShadowCorner.bottom + szBorderRound.cx,
+                                             svgReplaceColors.c_str());
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawBigRound) {
+    else if (nShadowType == ShadowType::kShadowBigRound) {
         bRet = true;
         szBorderRound = UiSize(6, 6);
         rcShadowCorner = UiPadding(30, 30, 34, 36);
-        shadowImage = StringUtil::Printf("file='public/shadow/shadow_big_round.svg' window_shadow_mode='true' corner='%d,%d,%d,%d'",
+        shadowImage = StringUtil::Printf("file='%s/shadow/shadow_big_round.svg' window_shadow_mode='true' corner='%d,%d,%d,%d' %s",
+                                         DUI_PUBLIC_RES_DIR,
                                          rcShadowCorner.left + szBorderRound.cx,
                                          rcShadowCorner.top + szBorderRound.cx,
                                          rcShadowCorner.right + szBorderRound.cx,
-                                         rcShadowCorner.bottom + szBorderRound.cx);
+                                         rcShadowCorner.bottom + szBorderRound.cx,
+                                         svgReplaceColors.c_str());
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawSmall) {
+    else if (nShadowType == ShadowType::kShadowSmall) {
         bRet = true;
         szBorderRound = UiSize(0, 0);
         rcShadowCorner = UiPadding(24, 24, 28, 30);
-        shadowImage = StringUtil::Printf("file='public/shadow/shadow_small.svg' window_shadow_mode='true' corner='%d,%d,%d,%d'",
+        shadowImage = StringUtil::Printf("file='%s/shadow/shadow_small.svg' window_shadow_mode='true' corner='%d,%d,%d,%d' %s",
+                                             DUI_PUBLIC_RES_DIR,
                                              rcShadowCorner.left + szBorderRound.cx,
                                              rcShadowCorner.top + szBorderRound.cx,
                                              rcShadowCorner.right + szBorderRound.cx,
-                                             rcShadowCorner.bottom + szBorderRound.cx);
+                                             rcShadowCorner.bottom + szBorderRound.cx,
+                                             svgReplaceColors.c_str());
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawSmallRound) {
+    else if (nShadowType == ShadowType::kShadowSmallRound) {
         bRet = true;
         szBorderRound = UiSize(6, 6);
         rcShadowCorner = UiPadding(24, 24, 28, 30);
-        shadowImage = StringUtil::Printf("file='public/shadow/shadow_small_round.svg' window_shadow_mode='true' corner='%d,%d,%d,%d'",
+        shadowImage = StringUtil::Printf("file='%s/shadow/shadow_small_round.svg' window_shadow_mode='true' corner='%d,%d,%d,%d' %s",
+                                         DUI_PUBLIC_RES_DIR,
                                          rcShadowCorner.left + szBorderRound.cx,
                                          rcShadowCorner.top + szBorderRound.cx,
                                          rcShadowCorner.right + szBorderRound.cx,
-                                         rcShadowCorner.bottom + szBorderRound.cx);
+                                         rcShadowCorner.bottom + szBorderRound.cx,
+                                         svgReplaceColors.c_str());
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawMenu) {
+    else if (nShadowType == ShadowType::kShadowMenu) {
         bRet = true;
         szBorderRound = UiSize(0, 0);
         rcShadowCorner = UiPadding(24, 24, 28, 30);
-        shadowImage = StringUtil::Printf("file='public/shadow/shadow_menu.svg' window_shadow_mode='true' corner='%d,%d,%d,%d'",
+        shadowImage = StringUtil::Printf("file='%s/shadow/shadow_menu.svg' window_shadow_mode='true' corner='%d,%d,%d,%d' %s",
+                                             DUI_PUBLIC_RES_DIR,
                                              rcShadowCorner.left + szBorderRound.cx,
                                              rcShadowCorner.top + szBorderRound.cx,
                                              rcShadowCorner.right + szBorderRound.cx,
-                                             rcShadowCorner.bottom + szBorderRound.cx);
+                                             rcShadowCorner.bottom + szBorderRound.cx,
+                                             svgReplaceColors.c_str());
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawMenuRound) {
+    else if (nShadowType == ShadowType::kShadowMenuRound) {
         bRet = true;
         szBorderRound = UiSize(6, 6);
         rcShadowCorner = UiPadding(24, 24, 28, 30);
-        shadowImage = StringUtil::Printf("file='public/shadow/shadow_menu_round.svg' window_shadow_mode='true' corner='%d,%d,%d,%d'",
+        shadowImage = StringUtil::Printf("file='%s/shadow/shadow_menu_round.svg' window_shadow_mode='true' corner='%d,%d,%d,%d' %s",
+                                         DUI_PUBLIC_RES_DIR,
                                          rcShadowCorner.left + szBorderRound.cx,
                                          rcShadowCorner.top + szBorderRound.cx,
                                          rcShadowCorner.right + szBorderRound.cx,
-                                         rcShadowCorner.bottom + szBorderRound.cx);
+                                         rcShadowCorner.bottom + szBorderRound.cx,
+                                         svgReplaceColors.c_str());
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawNone) {
+    else if (nShadowType == ShadowType::kShadowNone) {
         bRet = true;
         szBorderRound = UiSize(0, 0);
-        rcShadowCorner = UiPadding(0, 0, 0, 0);// Set one pixel to accommodate the border line (see the following code)
+        rcShadowCorner = UiPadding(0, 0, 0, 0);//设置一个像素，容纳边线（参考后续代码）
         shadowImage.clear();
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawNoneRound) {
+    else if (nShadowType == ShadowType::kShadowNoneRound) {
         bRet = true;
         szBorderRound = UiSize(6, 6);
-        rcShadowCorner = UiPadding(0, 0, 0, 0);// Set one pixel to accommodate the border line (see the following code)
+        rcShadowCorner = UiPadding(0, 0, 0, 0);//设置一个像素，容纳边线（参考后续代码）
         shadowImage.clear();
     }
-    else if (nShadowType == Shadow::ShadowType::kShadowDrawCustom) {
+    else if (nShadowType == ShadowType::kShadowCustom) {
+        bRet = true;
+        szBorderRound = UiSize(0, 0);
+        rcShadowCorner = UiPadding(0, 0, 0, 0);
+        shadowImage.clear();
+    }
+    else if ((nShadowType == ShadowType::kShadowSystemDefault)    ||
+             (nShadowType == ShadowType::kShadowSystemDoNotRound) ||
+             (nShadowType == ShadowType::kShadowSystemRound)      ||
+             (nShadowType == ShadowType::kShadowSystemSmallRound) ) {
         bRet = true;
         szBorderRound = UiSize(0, 0);
         rcShadowCorner = UiPadding(0, 0, 0, 0);
@@ -655,107 +830,30 @@ bool Shadow::GetShadowParam(ShadowType nShadowType,
         shadowImage.clear();
     }
 
-    if ((pShadowObj != nullptr) && ((nShadowType == Shadow::ShadowType::kShadowDrawNone) ||
-                                    (nShadowType == Shadow::ShadowType::kShadowDrawNoneRound))) {
+    if ((pShadowObj != nullptr) && ((nShadowType == ShadowType::kShadowNone) ||
+                                    (nShadowType == ShadowType::kShadowNoneRound))) {
         int32_t nShadowBorderSize = pShadowObj->GetShadowBorderSize();
         if (pShadowObj->GetShadowBorderColor().empty()) {
             nShadowBorderSize = 0;
         }
         if (nShadowBorderSize > 0) {
-            nShadowBorderSize /= 2; // Take half of the border line
+            nShadowBorderSize /= 2; //取边线的一半
             if (nShadowBorderSize < 1) {
                 nShadowBorderSize = 1;
             }
-            rcShadowCorner = UiPadding(nShadowBorderSize, nShadowBorderSize, nShadowBorderSize, nShadowBorderSize);// Border line width
+            rcShadowCorner = UiPadding(nShadowBorderSize, nShadowBorderSize, nShadowBorderSize, nShadowBorderSize);//边线宽度
         }
         else {
-            rcShadowCorner = UiPadding(0, 0, 0, 0);// Disable the border line
+            rcShadowCorner = UiPadding(0, 0, 0, 0);//禁止边线
         }
     }
     return bRet;
 }
 
-void Shadow::OnShadowAttached(Shadow::ShadowType nShadowType)
-{
-    UiSize szBorderRound;
-    UiPadding rcShadowCorner;
-    std::string shadowImage;
-    if (GetShadowParam(nShadowType, szBorderRound, rcShadowCorner, shadowImage, this)) {
-        // User-defined type: do not overwrite the original values; the user-set values take precedence
-        if (nShadowType != Shadow::ShadowType::kShadowDrawCustom) {
-            SetShadowCorner(rcShadowCorner);
-            SetShadowBorderRound(szBorderRound);
-            SetShadowImage(shadowImage);
-        }
-    }
-    else if (IsSystemShadowType(nShadowType)) {
-        //OS-provided shadow: discard self-drawn shadow parameters that were set
-        //previously (e.g. the XML declared "menu_round" and the platform remapped
-        //it to a system shadow), otherwise the stale corner padding keeps an
-        //empty margin around the window content.
-        SetShadowCorner(UiPadding(0, 0, 0, 0));
-        SetShadowBorderRound(UiSize(0, 0));
-        SetShadowImage(std::string());
-    }
-    //Self-drawn shadows need per-pixel transparency (layered window) so the
-    //shadow margin shows the desktop behind it instead of an opaque window color.
-    if ((m_pWindow != nullptr) && IsShadowAttached() &&
-        IsShadowTypeNeedLayeredWindow(nShadowType) && !m_pWindow->IsLayeredWindow()) {
-        m_pWindow->SetLayeredWindow(true, false);
-    }
-    UpdateShadow();
-
-    //OS-provided shadows: forward the type to the native window (macOS
-    //NSWindow / Windows DWM). Self-drawn types disable the OS shadow.
-    if ((m_pWindow != nullptr) && (m_pWindow->NativeWnd() != nullptr) &&
-        m_pWindow->NativeWnd()->IsSystemShadowSupported()) {
-        if (IsShadowAttached() && IsSystemShadowEnabled(nShadowType)) {
-            ui::NativeWindowShadowType nativeShadowType =
-                ui::NativeWindowShadowType::kShadowSystemDefault;
-            if (nShadowType == Shadow::ShadowType::kShadowSystemDefault) {
-                nativeShadowType = ui::NativeWindowShadowType::kShadowSystemDefault;
-            }
-            else if (nShadowType == Shadow::ShadowType::kShadowSystemDoNotRound) {
-                nativeShadowType = ui::NativeWindowShadowType::kShadowSystemDoNotRound;
-            }
-            else if (nShadowType == Shadow::ShadowType::kShadowSystemRound) {
-                nativeShadowType = ui::NativeWindowShadowType::kShadowSystemRound;
-            }
-            else if (nShadowType == Shadow::ShadowType::kShadowSystemSmallRound) {
-                nativeShadowType = ui::NativeWindowShadowType::kShadowSystemSmallRound;
-            }
-            m_pWindow->NativeWnd()->SetSystemShadowType(nativeShadowType);
-        }
-        else {
-            m_pWindow->NativeWnd()->SetSystemShadowType(
-                ui::NativeWindowShadowType::kShadowSystemDisabled);
-        }
-    }
-}
-
-void Shadow::UpdateShadow()
-{
-    // If AttachShadow has already been called, some processing is needed
-    if (m_pShadowBox != nullptr) {
-        Box* pOrgRoot = nullptr;
-        if (m_pShadowBox->GetItemCount() > 0) {
-            pOrgRoot = dynamic_cast<Box*>(m_pShadowBox->GetItemAt(0));
-        }
-        DoAttachShadow(m_pShadowBox, pOrgRoot, m_bShadowAttached, m_isMaximized);
-
-        // Refresh and redraw
-        m_pShadowBox->ArrangeAncestor();
-        UiRect rcShadow = m_pShadowBox->GetPos();
-        if (!rcShadow.IsEmpty()) {
-            m_pShadowBox->SetPos(rcShadow);
-        }        
-    }
-}
-
 void Shadow::SetShadowImage(const std::string& shadowImage)
 {
     if (shadowImage != m_shadowImage) {
-        // The shadow image has changed
+        //阴影图片发生变化
         m_shadowImage = shadowImage;
         UpdateShadow();
     }
@@ -805,13 +903,9 @@ UiPadding Shadow::GetShadowCorner() const
 
 UiPadding Shadow::GetCurrentShadowCorner() const
 {
-    if (m_bShadowAttached && !m_isMaximized) {
+    if (m_bShadowAttached && !m_bWindowMaximized) {
         UiPadding rcShadowCorner = m_rcShadowCorner;
-        ASSERT(m_pWindow != nullptr);
-        if (m_pWindow != nullptr) {
-            m_pWindow->Dpi().ScalePadding(rcShadowCorner);
-        }
-
+        m_pWindow->Dpi().ScalePadding(rcShadowCorner);
         if (m_bLeftSnap) {
             rcShadowCorner.left = 0;
         }
@@ -844,9 +938,9 @@ UiSize Shadow::GetShadowBorderRound() const
     return m_szBorderRound;
 }
 
-void Shadow::MaximizedOrRestored(bool isMaximized)
+void Shadow::MaximizedOrRestored(bool bWindowMaximized)
 {
-    m_isMaximized = isMaximized;
+    m_bWindowMaximized = bWindowMaximized;
     if (!m_bShadowAttached) {
         return;
     }
@@ -854,11 +948,12 @@ void Shadow::MaximizedOrRestored(bool isMaximized)
         UiPadding rcShadowCorner = GetCurrentShadowCorner();
         m_pShadowBox->SetPadding(rcShadowCorner, false);
     }
+    UpdateShadowInputRegion();
 }
 
 void Shadow::ClearImageCache()
 {
-    if (m_pShadowBox) {
+    if (m_pShadowBox != nullptr) {
         m_pShadowBox->ClearImageCache();
     }    
 }
@@ -868,12 +963,13 @@ void Shadow::ChangeDpiScale(const DpiManager& dpi, uint32_t /*nOldDpiScale*/, ui
     if (!dpi.CheckDisplayScaleFactor(nNewDpiScale)) {
         return;
     }
-    // Update the shadow image (trigger image reloading, adapting to the image responsive to the DPI value according to the DPI)
+    //更新阴影图片(触发图片重新加载，根据DPI适应响应DPI值的图片)
     std::string shadowImage = GetShadowImage();
     if (!shadowImage.empty()) {
         SetShadowImage("");
         SetShadowImage(shadowImage);
     }
+    UpdateShadowInputRegion();
 }
 
 void Shadow::SetWindowPosSnap(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap)
@@ -886,7 +982,7 @@ void Shadow::SetWindowPosSnap(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bo
             m_bRightSnap = bRightSnap;
             m_bBottomSnap = bBottomSnap;
 
-            // Update the attributes
+            //更新属性
             UpdateWindowPosSnap();
         }
     }
@@ -898,7 +994,7 @@ void Shadow::SetWindowPosSnap(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bo
             m_bRightSnap = 0;
             m_bBottomSnap = 0;
 
-            // Update the attributes
+            //更新属性
             UpdateWindowPosSnap();
         }
     }
@@ -920,9 +1016,7 @@ void Shadow::UpdateWindowPosSnap()
         UiPadding rcShadowCorner = GetCurrentShadowCorner();
         if(!rcShadowCorner.Equals(m_pShadowBox->GetPadding())) {
             m_pShadowBox->SetPadding(rcShadowCorner, false);
-            if (m_pWindow != nullptr) {
-                m_pWindow->InvalidateAll();
-            }
+            m_pWindow->InvalidateAll();
         }        
     }
 }
@@ -930,15 +1024,24 @@ void Shadow::UpdateWindowPosSnap()
 void Shadow::CheckMouseClickOnShadow(EventType eventType, const UiPoint& pt)
 {
     if ((eventType != kEventMouseButtonDown) && (eventType != kEventMouseRButtonDown)) {
-        // Only handle the mouse left button down and right button down events
+        //只处理鼠标左键按下和右键按下事件
         return;
     }
     if (!IsEnableClickThroughWindow()) {
         return;
     }
-    Shadow::ShadowType shadowType = GetShadowType();
-    if ((shadowType == Shadow::ShadowType::kShadowDrawNone) || (shadowType == Shadow::ShadowType::kShadowDrawNoneRound)) {
-        // No-shadow mode
+    if (m_pWindow->IsWindowMaximized() || m_pWindow->IsWindowFullscreen()) {
+        //窗口全屏或者最大化模式
+        return;
+    }
+
+    ShadowType shadowType = GetShadowType();
+    if ((shadowType == ShadowType::kShadowNone) || (shadowType == ShadowType::kShadowNoneRound)) {
+        //无阴影模式
+        return;
+    }
+    if (IsSystemShadowType(shadowType)) {
+        //系统阴影模式
         return;
     }
 
@@ -955,25 +1058,30 @@ void Shadow::CheckMouseClickOnShadow(EventType eventType, const UiPoint& pt)
         return;
     }
 
-    UiPadding rcShadowCorner = GetShadowCorner();
+    //使用当前阴影边距(已包含DPI缩放和贴边状态)，与窗口实际布局保持一致：
+    //否则窗口贴边后布局已经变化，但判定仍使用原始边距，会把窗口内容误判为阴影区域
+    UiPadding rcShadowCorner = GetCurrentShadowCorner();
     if ((rcShadowCorner.left <= 1) && (rcShadowCorner.top <= 1) && (rcShadowCorner.right <= 1) && (rcShadowCorner.bottom <= 1)) {
-        // No shadow currently
+        //当前无阴影
         return;
     }
-    pShadowBox->Dpi().ScalePadding(rcShadowCorner);
     rcShadowBox.Deflate(rcShadowCorner);
     if (rcShadowBox.ContainsPt(pt)) {
-        // The mouse is not within the shadow area
+        //鼠标不在阴影范围内
         return;
     }
 
-    // The mouse is confirmed to have clicked on the shadow; handle the shadow click-through logic
+    //鼠标确认点击在阴影上，处理阴影穿透逻辑
     pShadowBox->OnMouseDown(pt);
 }
 
 void Shadow::SetEnableClickThroughWindow(bool bEnable)
 {
+    if (m_bEnableClickThroughWindow == bEnable) {
+        return;
+    }
     m_bEnableClickThroughWindow = bEnable;
+    UpdateShadowInputRegion();
 }
 
 bool Shadow::IsEnableClickThroughWindow() const
@@ -981,55 +1089,18 @@ bool Shadow::IsEnableClickThroughWindow() const
     return m_bEnableClickThroughWindow;
 }
 
-
-bool Shadow::IsShadowTypeNeedWindowRGN(ShadowType nShadowType)
-{
-    return nShadowType == ShadowType::kShadowNone;
-}
-
-bool Shadow::InitializeShadow()
-{
-    return true;
-}
-
-
-ShadowType Shadow::GetDefaultShadowType(bool bSystemShadowSupported)
-{
-    return bSystemShadowSupported ? ShadowType::kShadowSystemDefault : ShadowType::kShadowBigRound;
-}
-
-ShadowType Shadow::GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported)
-{
-    if (!bSystemShadowSupported) {
-        if (nShadowType == ShadowType::kShadowSystemDefault) {
-            nShadowType = ShadowType::kShadowBigRound;
-        }
-        else if ((nShadowType == ShadowType::kShadowSystemDoNotRound) ||
-                 (nShadowType == ShadowType::kShadowSystemRound) ||
-                 (nShadowType == ShadowType::kShadowSystemSmallRound)) {
-            nShadowType = ShadowType::kShadowNone;
-        }
-    }
-    return nShadowType;
-}
-
-bool Shadow::GetShadowParam(const Window*,
-                            ShadowType& nShadowType,
-                            UiSize& szBorderRound,
-                            UiPadding& rcShadowCorner,
-                            std::string& shadowImage,
-                            Shadow* pShadowObj)
-{
-    return GetShadowParam(nShadowType, szBorderRound, rcShadowCorner, shadowImage, pShadowObj);
-}
-
 void Shadow::UpdateShadowInputRegion()
 {
     if (m_pWindow == nullptr) {
         return;
     }
+    //仅在"已附加自绘阴影"且"启用点击穿透"时，才把阴影区域从输入区域中排除
     INativeWindow* pNativeWindow = m_pWindow;
     pNativeWindow->OnNativeUpdateShadowInputRegion(m_bShadowAttached && m_bEnableClickThroughWindow);
+
+    //输入区域的修改在surface下一次提交时生效(由SDL在显示一帧时提交)，
+    //这里主动触发重绘，使输入区域的修改及时生效
     m_pWindow->InvalidateAll();
 }
+
 } //namespace ui
