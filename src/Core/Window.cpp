@@ -7,71 +7,307 @@
 #include "dui/Core/ToolTip.h"
 #include "dui/Core/Keyboard.h"
 #include "dui/Core/WindowMessage.h"
+#include "dui/Core/WindowRoot.h"
 #include "dui/Render/IRender.h"
 #include "dui/Render/AutoClip.h"
 #include "dui/Utils/PerformanceUtil.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Utils/AttributeUtil.h"
-#include "dui/Utils/StringConvert.h"
+#include "dui/Utils/LogUtil.h"
 
 namespace ui
 {
 Window::Window() :
-    m_pRoot(nullptr),
     m_pFocus(nullptr),
     m_pEventHover(nullptr),
     m_pEventToolTip(nullptr),
     m_pEventClick(nullptr),
     m_pEventKey(nullptr),
-    m_rcAlphaFix(0, 0, 0, 0),
     m_bFirstLayout(false),
     m_bInitLayout(false),
     m_bIsArranged(false),
-    m_bCenterPendingAfterAutoSize(false),
     m_bPostQuitMsgWhenClosed(false),
-#if defined(DUI_BUILD_FOR_MACOS)
-    m_renderBackendType(RenderBackendType::kNativeGL_BackendType),
-#else
     m_renderBackendType(RenderBackendType::kRaster_BackendType),
-#endif
+    m_nMsaaSampleCount(0),
+    m_bDisableVsync(kDefaultDisableVsync),
     m_bWindowAttributesApplied(false),
+    m_bWindowInitFinished(false),
+    m_bDeferShadowUpdate(false),
+    m_bShadowUpdatePending(false),
     m_bCheckSetWindowFocus(false),
-    m_bControlFullscreen(false)
+    m_savedShadowType(ShadowType::kShadowDefault),
+    m_bShadowTypeSaved(false),
+    m_bRequestedAttributesValid(false),
+    m_bApplyingResolvedAttributes(false)
 {
     m_toolTip = std::make_unique<ToolTip>();
+    m_windowRoot = std::make_unique<WindowRoot>(this);
+    m_windowRoot->SetControlFinder(&m_controlFinder);
 }
 
 Window::~Window()
 {
     ASSERT(!IsWindow());
     ClearWindow();
+    m_windowRoot.reset();
+    m_windowBuilder.reset();
+    m_pColorManager.reset();
 }
 
 void Window::SetAttribute(const std::string& strName, const std::string& strValue)
 {
-    if (strName == "shadow_type") {
-        //Sets the shadow type of the window
-        Shadow::ShadowType nShadowType = Shadow::ShadowType::kShadowCount;
+    //属性名称的匹配与XML解析保持一致：不区分大小写，并支持历史别名
+    if (StringUtil::IsEqualNoCase(strName, "use_system_caption")) {
+        //是否使用操作系统默认的标题栏
+        SetUseSystemCaption(StringUtil::IsValueTrue(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_attached") ||
+             StringUtil::IsEqualNoCase(strName, "shadowattached")) {
+        //是否开启阴影
+        SetShadowAttached(StringUtil::IsValueTrue(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_type")) {
+        //设置窗口的阴影类型
+        ShadowType nShadowType = ShadowType::kShadowDefault;
         if (Shadow::GetShadowType(strValue, nShadowType)) {
             SetShadowType(nShadowType);
         }
     }
-    else if (strName == "shadow_attached") {
-        //Whether the shadow is enabled
-        SetShadowAttached(strValue == "true");
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_image")) {
+        //阴影图片
+        SetShadowImage(strValue);
     }
-    else if (strName == "drag_drop") {
-        //Whether drag-and-drop is allowed
-        SetEnableDragDrop(strValue == "true");
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_corner")) {
+        //阴影九宫格属性
+        UiPadding rcShadowCorner;
+        AttributeUtil::ParsePaddingValue(strValue.c_str(), rcShadowCorner);
+        SetShadowCorner(rcShadowCorner);
     }
-    else if (strName == "layered_window") {
-        //Whether it is a layered window
-        SetLayeredWindow(strValue == "true", true);
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_border_round")) {
+        //阴影的圆角大小
+        UiSize szShadowBorderRound;
+        AttributeUtil::ParseSizeValue(strValue.c_str(), szShadowBorderRound);
+        SetShadowBorderRound(szShadowBorderRound);
     }
-    else if (strName == "layered_window_alpha") {
-        //The opacity of the layered window
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_border_size")) {
+        //阴影的边框大小
+        SetShadowBorderSize(StringUtil::StringToInt32(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_border_color")) {
+        //阴影的边框颜色
+        SetShadowBorderColor(strValue);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "shadow_snap")) {
+        //阴影是否支持窗口贴边操作
+        SetEnableShadowSnap(StringUtil::IsValueTrue(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "size_box") ||
+             StringUtil::IsEqualNoCase(strName, "sizebox")) {
+        //窗口四边可拉伸范围
+        UiRect rcSizeBox;
+        AttributeUtil::ParseRectValue(strValue.c_str(), rcSizeBox, false);
+        SetSizeBox(rcSizeBox, true);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "caption")) {
+        //标题栏区域
+        UiRect rcCaption;
+        AttributeUtil::ParseRectValue(strValue.c_str(), rcCaption);
+        SetCaptionRect(rcCaption, true);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "snap_layout_menu")) {
+        //是否启用贴边布局菜单
+        SetEnableSnapLayoutMenu(StringUtil::IsValueTrue(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "sys_menu")) {
+        //是否启用系统菜单
+        SetEnableSysMenu(StringUtil::IsValueTrue(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "sys_menu_rect")) {
+        //系统菜单区域
+        UiRect rcSysMenuRect;
+        AttributeUtil::ParseRectValue(strValue.c_str(), rcSysMenuRect);
+        SetSysMenuRect(rcSysMenuRect, true);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "round_corner") ||
+             StringUtil::IsEqualNoCase(strName, "roundcorner")) {
+        //窗口圆角大小
+        UiSize szRoundCorner;
+        AttributeUtil::ParseSizeValue(strValue.c_str(), szRoundCorner);
+        SetRoundCorner(szRoundCorner.cx, szRoundCorner.cy);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "icon")) {
+        //窗口图标
+        SetWindowIcon(strValue);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "text")) {
+        //窗口标题文本
+        SetText(strValue);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "text_id") ||
+             StringUtil::IsEqualNoCase(strName, "textid")) {
+        //窗口标题的文本ID（多语言）
+        SetTextId(strValue);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "min_size") ||
+             StringUtil::IsEqualNoCase(strName, "mininfo")) {
+        //窗口最小大小
+        UiSize szMinSize;
+        AttributeUtil::ParseSizeValue(strValue.c_str(), szMinSize);
+        SetWindowMinimumSize(szMinSize, true);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "max_size") ||
+             StringUtil::IsEqualNoCase(strName, "maxinfo")) {
+        //窗口最大大小
+        UiSize szMaxSize;
+        AttributeUtil::ParseSizeValue(strValue.c_str(), szMaxSize);
+        SetWindowMaximumSize(szMaxSize, true);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "layered_window") ||
+             StringUtil::IsEqualNoCase(strName, "layeredwindow")) {
+        //是否为分层窗口
+        SetLayeredWindow(StringUtil::IsValueTrue(strValue), true);
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "alpha") ||
+             StringUtil::IsEqualNoCase(strName, "layered_window_alpha")) {
+        //分层窗口的透明度, 该值在UpdateLayeredWindow函数中作为参数使用
         SetLayeredWindowAlpha(StringUtil::StringToInt32(strValue));
     }
+    else if (StringUtil::IsEqualNoCase(strName, "opacity") ||
+             StringUtil::IsEqualNoCase(strName, "layered_window_opacity")) {
+        //分层窗口的透明度, 该值在SetLayeredWindowAttributes函数中作为参数使用
+        SetLayeredWindowOpacity(StringUtil::StringToInt32(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "drag_drop")) {
+        //是否允许拖放操作
+        SetEnableDragDrop(StringUtil::IsValueTrue(strValue));
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "render_backend_type")) {
+        //渲染引擎的绘制方式（窗口运行过程中可以实时切换）
+        RenderBackendType backendType = RenderBackendType::kRaster_BackendType;
+        if (StringUtil::IsEqualNoCase(strValue, "GL") || StringUtil::IsEqualNoCase(strValue, "GPU")) {
+            backendType = RenderBackendType::kNativeGL_BackendType;
+        }
+        else if (StringUtil::IsEqualNoCase(strValue, "CPU")) {
+            backendType = RenderBackendType::kRaster_BackendType;
+        }
+        else {
+            ASSERT(0);
+        }
+        SetRenderBackendType(backendType, m_nMsaaSampleCount, m_bDisableVsync);
+        if (m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes) {
+            m_requestedAttributes.m_renderBackendType = backendType;
+            m_requestedAttributes.m_bRenderBackendTypeDefined = true;
+        }
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "vsync")) {
+        //是否启用垂直同步（窗口运行过程中可以实时切换，仅GL绘制方式有效）
+        const bool bVsync = StringUtil::IsValueTrue(strValue);
+        ApplyRenderBackendType(GetRenderBackendType(), m_nMsaaSampleCount, !bVsync);
+        if (m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes) {
+            m_requestedAttributes.m_bVsync = bVsync;
+            m_requestedAttributes.m_bVsyncDefined = true;
+        }
+    }
+    else if (StringUtil::IsEqualNoCase(strName, "msaa")) {
+        //MSAA采样数（窗口运行过程中可以实时切换，仅GL绘制方式有效）
+        int32_t nMsaaSampleCount = StringUtil::StringToInt32(strValue);
+        if (nMsaaSampleCount < 0) {
+            nMsaaSampleCount = 0;
+        }
+        ApplyRenderBackendType(GetRenderBackendType(), nMsaaSampleCount, m_bDisableVsync);
+        if (m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes) {
+            m_requestedAttributes.m_nMsaaSampleCount = nMsaaSampleCount;
+            m_requestedAttributes.m_bMsaaDefined = true;
+        }
+    }
+}
+
+void Window::SetRequestedWindowAttributes(const WindowAttributeValues& values)
+{
+    m_requestedAttributes = values;
+    m_bRequestedAttributesValid = true;
+}
+
+const WindowAttributeValues& Window::GetRequestedWindowAttributes() const
+{
+    return m_requestedAttributes;
+}
+
+void Window::OnRequestedUseSystemCaptionChanged(bool bUseSystemCaption)
+{
+    if (!m_bRequestedAttributesValid || m_bApplyingResolvedAttributes) {
+        return;
+    }
+    m_requestedAttributes.m_bUseSystemCaption = bUseSystemCaption;
+    m_requestedAttributes.m_bUseSystemCaptionDefined = true;
+}
+
+void Window::OnRequestedLayeredWindowChanged(bool bIsLayeredWindow)
+{
+    if (!m_bRequestedAttributesValid || m_bApplyingResolvedAttributes) {
+        return;
+    }
+    m_requestedAttributes.m_bLayeredWindow = bIsLayeredWindow;
+    m_requestedAttributes.m_bLayeredWindowDefined = true;
+}
+
+void Window::OnRequestedLayeredWindowAlphaChanged(int32_t nAlpha)
+{
+    if (!m_bRequestedAttributesValid || m_bApplyingResolvedAttributes) {
+        return;
+    }
+    m_requestedAttributes.m_nAlpha = nAlpha;
+    m_requestedAttributes.m_bAlphaDefined = true;
+}
+
+void Window::OnRequestedLayeredWindowOpacityChanged(int32_t nOpacity)
+{
+    if (!m_bRequestedAttributesValid || m_bApplyingResolvedAttributes) {
+        return;
+    }
+    m_requestedAttributes.m_nOpacity = nOpacity;
+    m_requestedAttributes.m_bOpacityDefined = true;
+}
+
+void Window::RestoreRequestedWindowAttributes()
+{
+    if (!m_bRequestedAttributesValid) {
+        return;
+    }
+    ShadowResolveParam param;
+    param.m_bSystemShadowSupported = NativeWnd()->IsSystemShadowSupported();
+    param.m_bGlBackendActive = (GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType);
+    param.m_bLayeredWindow = IsLayeredWindow();
+
+    m_bApplyingResolvedAttributes = true;
+
+    //先恢复分层窗口与透明度：阴影Resolve依赖分层窗口的有效状态，
+    //如果先恢复阴影，会使用切换前的旧分层状态，导致标题栏关闭后自绘阴影无法恢复
+    const LayeredWindowAttributes layered = ResolveLayeredWindowAttributes(m_requestedAttributes, param, nullptr);
+    if (layered.m_bIsLayeredWindowDefined &&
+        (layered.m_bIsLayeredWindow != IsLayeredWindow())) {
+        SetLayeredWindowForConfig(layered.m_bIsLayeredWindow, true);
+    }
+    if (layered.m_bAlphaDefined) {
+        SetLayeredWindowAlpha(layered.m_nAlpha);
+    }
+    if (layered.m_bOpacityDefined) {
+        //SDL下opacity不依赖透明窗口；Windows下Resolve已保证只在分层窗口有效时才标记为Defined
+        SetLayeredWindowOpacity(layered.m_nOpacity);
+    }
+
+    //再按更新后的分层窗口状态恢复阴影的开关（阴影类型由GL切换逻辑负责恢复）
+    param.m_bLayeredWindow = IsLayeredWindow();
+    const ShadowAttributes shadow = ResolveShadowAttributes(m_requestedAttributes, param, nullptr);
+    if (IsShadowAttached() != shadow.m_bShadowAttached) {
+        SetShadowAttached(shadow.m_bShadowAttached);
+    }
+    if (GetShadowType() != shadow.m_nShadowType) {
+        //恢复阴影类型：GL切换到CPU后，默认阴影类型需要按当前分层窗口状态重新解析
+        ApplyShadowType(shadow.m_nShadowType);
+    }
+
+    m_bApplyingResolvedAttributes = false;
 }
 
 void Window::SetEnableDragDrop(bool bEnable)
@@ -105,17 +341,12 @@ void Window::SetClass(const std::string& strClass)
 
 void Window::ApplyAttributeList(const std::string& strList)
 {
-    //The attribute list is parsed first, then applied
+    //属性列表，先解析，然后再应用
     if (strList.empty()) {
         return;
     }
     std::vector<std::pair<std::string, std::string>> attributeList;
-    if (strList.find('\"') != std::string::npos) {
-        AttributeUtil::ParseAttributeList(strList, '\"', attributeList);
-    }
-    else if (strList.find('\'') != std::string::npos) {
-        AttributeUtil::ParseAttributeList(strList, '\'', attributeList);
-    }
+    AttributeUtil::ParseAttributeList(strList, attributeList);
     for (const auto& attribute : attributeList) {
         SetAttribute(attribute.first, attribute.second);
     }
@@ -132,34 +363,223 @@ Window* Window::GetParentWindow() const
     }
 }
 
-bool Window::SetRenderBackendType(RenderBackendType backendType)
+bool Window::SetRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount, bool bDisableVsync)
 {
-#if (defined (DUI_BUILD_FOR_WIN)) || defined (DUI_BUILD_FOR_MACOS)
-    //Windows native and macOS native both support the GPU (GL) backend
-    m_renderBackendType = backendType;
-#else
-    backendType = RenderBackendType::kRaster_BackendType;
-    m_renderBackendType = backendType;
-#endif
-    if (!IsWindow()) {
-        return false;
+    const bool bRet = ApplyRenderBackendType(backendType, nMsaaSampleCount, bDisableVsync);
+    if (bRet && m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes) {
+        //运行时显式切换：更新请求值，保证后续Resolve不会恢复旧值
+        m_requestedAttributes.m_renderBackendType = backendType;
+        m_requestedAttributes.m_bRenderBackendTypeDefined = true;
+        m_requestedAttributes.m_nMsaaSampleCount = (nMsaaSampleCount >= 0) ? nMsaaSampleCount : 0;
+        m_requestedAttributes.m_bMsaaDefined = true;
+        m_requestedAttributes.m_bVsync = !bDisableVsync;
+        m_requestedAttributes.m_bVsyncDefined = true;
     }
+    return bRet;
+}
+
+bool Window::ApplyRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount, bool bDisableVsync)
+{
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    //Windows平台且非SDL构建模式：支持GPU/GL绘制
+#else
+    //SDL构建模式和非Windows平台不支持GL绘制方式：强制使用CPU绘制
+    backendType = RenderBackendType::kRaster_BackendType;
+    nMsaaSampleCount = 0;
+    bDisableVsync = false;
+#endif
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    if ((backendType == RenderBackendType::kNativeGL_BackendType) && IsWindow() && IsLayeredWindow()) {
+        //GL绘制方式不支持分层窗口：先尝试关闭分层窗口属性（阴影会在切换为系统阴影后不再需要分层窗口）
+        if (!OnRequestSetLayeredWindow(false, false)) {
+            //分层窗口属性由应用层显式设置，无法关闭：降级为CPU绘制，否则窗口内容无法显示
+            backendType = RenderBackendType::kRaster_BackendType;
+            nMsaaSampleCount = 0;
+            bDisableVsync = false;
+            LogUtil::OutputLine("Window: OpenGL does not support layered windows, fall back to CPU rendering");
+        }
+    }
+#endif
+    if (nMsaaSampleCount < 0) {
+        nMsaaSampleCount = 0;
+    }
+    //判断是否需要重建Render对象（窗口运行过程中实时切换）
+    bool bRecreate = false;
+    if (m_render != nullptr) {
+        const RenderBackendType currentType = m_render->GetRenderBackendType();
+        if (currentType != backendType) {
+            bRecreate = true;
+        }
+        else if (currentType == RenderBackendType::kNativeGL_BackendType) {
+            //MSAA采样数和垂直同步只在GL绘制方式下生效
+            bRecreate = (m_nMsaaSampleCount != nMsaaSampleCount) || (m_bDisableVsync != bDisableVsync);
+        }
+    }
+    m_renderBackendType = backendType;
+    m_nMsaaSampleCount = nMsaaSampleCount;
+    m_bDisableVsync = bDisableVsync;
+
+    ASSERT(IsWindow());
+    if (!IsWindow()) {
+        //窗口尚未创建：只记录配置，等创建Render对象时生效
+        return true;
+    }
+
+    if (bRecreate) {
+        //销毁旧的Render对象（GPU绘制时会同时销毁OpenGL上下文），然后按新配置重建
+        m_render.reset();
+    }
+
     bool bRet = false;
     if (m_render == nullptr) {
-        //Initialize on the first call
-        IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
+        GlobalManager& globalManager = GlobalManager::Instance();
+        IRenderFactory* pRenderFactory = globalManager.GetRenderFactory();
         ASSERT(pRenderFactory != nullptr);
         if (pRenderFactory != nullptr) {
-            m_render.reset(pRenderFactory->CreateRender(GetRenderDpi(), GetWindowHandle(), m_renderBackendType));
-            bRet = (m_render != nullptr) ? true : false;
+            m_render.reset(pRenderFactory->CreateWindowRender(GetRenderDpi(), GetWindowHandle(), m_renderBackendType,
+                                                              m_nMsaaSampleCount, m_bDisableVsync));
+            bRet = (m_render != nullptr);
+            if (!bRet && (m_renderBackendType != RenderBackendType::kRaster_BackendType)) {
+                //GPU绘制创建失败时，回退为CPU绘制
+                m_renderBackendType = RenderBackendType::kRaster_BackendType;
+                m_nMsaaSampleCount = 0;
+                m_bDisableVsync = false;
+                m_render.reset(pRenderFactory->CreateWindowRender(GetRenderDpi(), GetWindowHandle(), m_renderBackendType,
+                                                                  m_nMsaaSampleCount, m_bDisableVsync));
+                bRet = (m_render != nullptr);
+            }
         }
     }
     else {
-        ASSERT(m_render->GetRenderBackendType() == backendType);
-        bRet = (m_render->GetRenderBackendType() == backendType) ? true : false;
+        //配置未变化，无需重建
+        bRet = true;
+    }
+    if (bRet) {
+        //以Render对象实际使用的后端为准：GPU绘制创建失败时，内部可能已经回退为CPU绘制，
+        //如果不更新记录的状态，后续再次设置相同属性时会反复触发Render重建
+        const RenderBackendType actualType = m_render->GetRenderBackendType();
+        if (actualType != m_renderBackendType) {
+            m_renderBackendType = actualType;
+            if (actualType != RenderBackendType::kNativeGL_BackendType) {
+                m_nMsaaSampleCount = 0;
+                m_bDisableVsync = false;
+            }
+        }
+    }
+    if (bRet && bRecreate) {
+        //运行过程中切换渲染后端后：同步Render大小并重绘窗口
+        ResizeRenderToClientSize();
+
+        //重建后，需要更新窗口属性
+        OnWindowRenderCreated();
+
+        //重回窗口
+        InvalidateAll();
+    }
+    else if (m_render != nullptr) {
+        //Render创建后，需要更新窗口属性
+        OnWindowRenderCreated();
+    }
+    if (bRet && bRecreate && m_bWindowInitFinished) {
+        //后端切换后，按请求值恢复被冲突关闭的分层窗口、透明度与阴影属性
+        RestoreRequestedWindowAttributes();
     }
     ASSERT(bRet);
     return bRet;
+}
+
+void Window::OnWindowRenderCreated()
+{
+    if (m_render == nullptr) {
+        return;
+    }
+    if (m_render->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType) {
+        //GL后端不支持分层窗口：关闭分层窗口属性（内容无法通过UpdateLayeredWindow提交）
+        if (IsLayeredWindow()) {
+            OnRequestSetLayeredWindow(false, true);
+        }
+        //GL后端不支持自绘阴影：切换到可用的阴影类型（系统阴影，或者无阴影）
+        ApplyGLShadowType();
+    }
+    else {
+        //CPU绘制方式：恢复切换到GL绘制前保存的阴影属性，避免来回切换时显示异常
+        RestoreShadowType();
+    }
+}
+
+ShadowType Window::GetGLShadowType(ShadowType nShadowType) const
+{
+    if (nShadowType == ShadowType::kShadowDefault) {
+        nShadowType = Shadow::GetDefaultShadowType(this);
+    }
+    if (IsSystemShadowSupported()) {
+        //窗口支持系统阴影：系统阴影、无阴影可以直接使用
+        if (Shadow::IsSystemShadowType(nShadowType) || (nShadowType == ShadowType::kShadowNone)) {
+            return nShadowType;
+        }
+#if defined (DUI_BUILD_FOR_WIN)
+        //Windows系统可以通过设置RGN实现圆角窗口，保持该阴影类型
+        if (nShadowType == ShadowType::kShadowNoneRound) {
+            return nShadowType;
+        }
+#endif
+        //其他阴影类型：切换到默认的系统阴影
+        return ShadowType::kShadowSystemDefault;
+    }
+    //窗口不支持系统阴影：GL无法绘制自绘阴影，关闭阴影
+    return ShadowType::kShadowNone;
+}
+
+void Window::ApplyGLShadowType()
+{
+    Shadow* pShadow = GetShadow();
+    if ((pShadow == nullptr) || !pShadow->IsShadowAttached()) {
+        //阴影未开启时，无需处理
+        return;
+    }
+    if (IsUseSystemCaption()) {
+        //使用系统工具栏时，阴影默认是关闭的，无需处理
+        return;
+    }
+    IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
+    if ((pRender == nullptr) || (pRender->GetRenderBackendType() != RenderBackendType::kNativeGL_BackendType)) {
+        return;
+    }
+    ShadowType nShadowType = GetShadowType();
+    if (nShadowType == ShadowType::kShadowDefault) {
+        nShadowType = Shadow::GetDefaultShadowType(this);
+    }
+    const ShadowType nNewShadowType = GetGLShadowType(nShadowType);
+    if (nNewShadowType == nShadowType) {
+        //当前阴影类型在GL绘制方式下可以直接使用，无需切换
+        return;
+    }
+    if (!m_bShadowTypeSaved) {
+        //保存原来的阴影属性，切换回CPU绘制方式时恢复
+        m_savedShadowType = nShadowType;
+        m_bShadowTypeSaved = true;
+    }
+    ApplyShadowType(nNewShadowType);
+}
+
+void Window::RestoreShadowType()
+{
+    if (!m_bShadowTypeSaved) {
+        return;
+    }
+    Shadow* pShadow = GetShadow();
+    if ((pShadow == nullptr) || !pShadow->IsShadowAttached()) {
+        //阴影未开启时，无需恢复
+        m_savedShadowType = ShadowType::kShadowDefault;
+        m_bShadowTypeSaved = false;
+        return;
+    }
+    const ShadowType nShadowType = m_savedShadowType;
+    m_savedShadowType = ShadowType::kShadowDefault;
+    m_bShadowTypeSaved = false;
+    if (nShadowType != GetShadowType()) {
+        ApplyShadowType(nShadowType);
+    }
 }
 
 RenderBackendType Window::GetRenderBackendType() const
@@ -171,6 +591,16 @@ RenderBackendType Window::GetRenderBackendType() const
     return backendType;
 }
 
+int32_t Window::GetRenderMsaaSampleCount() const
+{
+    return m_nMsaaSampleCount;
+}
+
+bool Window::IsRenderDisableVsync() const
+{
+    return m_bDisableVsync;
+}
+
 bool Window::SetWindowIcon(const std::string& iconFilePath)
 {
     if (iconFilePath.empty()) {
@@ -178,21 +608,22 @@ bool Window::SetWindowIcon(const std::string& iconFilePath)
     }
     bool bRet = false;
     FilePath iconFullPath = GlobalManager::Instance().GetExistsResFullPath(GetResourcePath(), GetXmlPath(), FilePath(iconFilePath));
+    ASSERT(!iconFullPath.IsEmpty());
     if (iconFullPath.IsEmpty()) {
         return false;
     }
-    if (GlobalManager::Instance().MemoryResources().IsOpen() &&
-        GlobalManager::Instance().MemoryResources().IsDataExist(iconFullPath)) {
-        //Use embedded resources
+    if (GlobalManager::Instance().Zip().IsUseZip() &&
+        GlobalManager::Instance().Zip().IsZipResExist(iconFullPath)) {
+        //使用压缩包
         std::vector<uint8_t> fileData;
-        GlobalManager::Instance().MemoryResources().GetData(iconFullPath, fileData);
+        GlobalManager::Instance().Zip().GetZipData(iconFullPath, fileData);
         ASSERT(!fileData.empty());
         if (!fileData.empty()) {
             bRet = WindowBase::SetWindowIcon(fileData, iconFilePath);
         }
     }
     else {
-        //Use local files
+        //使用本地文件
         if (iconFullPath.IsExistsFile()) {
             bRet = WindowBase::SetWindowIcon(iconFullPath);
         }
@@ -201,11 +632,6 @@ bool Window::SetWindowIcon(const std::string& iconFilePath)
         }
     }
     return bRet;
-}
-
-bool Window::SetWindowIcon(const char* iconFilePath)
-{
-    return SetWindowIcon(ui::StringConvert::UTF8ToT(iconFilePath ? iconFilePath : ""));
 }
 
 void Window::InitSkin(const std::string& skinFolder, const std::string& skinFile)
@@ -232,14 +658,14 @@ Control* Window::CreateControl(const std::string& /*strClass*/)
 
 void Window::GetCreateWindowAttributes(WindowCreateAttributes& createAttributes)
 {
-    //Parses the XML file associated with the window
+    //解析窗口关联的XML文件
     if (m_windowBuilder == nullptr) {
         ParseWindowXml();
     }
 
-    //Parses the window attributes
+    //解析出窗口的属性
     if (m_windowBuilder != nullptr) {
-        m_windowBuilder->ParseWindowCreateAttributes(createAttributes);
+        m_windowBuilder->ParseWindowCreateAttributes(this, createAttributes);
     }
 }
 
@@ -251,38 +677,31 @@ void Window::ParseWindowXml()
         return;
     }
 
-    //Absolute paths are not supported for resource paths
+    //资源路径不支持绝对路径
+    ASSERT(!skinFolder.IsAbsolutePath());
     if (skinFolder.IsAbsolutePath()) {
         return;
     }
 
-    //Saves the resource path
+    //保存资源所在路径
     SetResourcePath(skinFolder);
     SetXmlPath(FilePath());
 
-    if (xmlFile.empty()) {
-        //Pure-code window (no layout XML): the control tree is built in code.
-        //Keep the skin folder as the window's resource path so that image
-        //paths relative to the skin folder can still be resolved, and do not
-        //attempt to parse an XML file (the parse would fail and clear the
-        //resource path, breaking those relative image paths).
-        return;
-    }
-
-    //The path of the XML file; it should be a relative path    
+    //XML文件所在路径，应是相对路径    
     std::string skinXmlFileData;
     FilePath skinXmlFilePath;
     if (!xmlFile.empty() && xmlFile.front() == '<') {
-        //The returned content is the XML file content, not a file path
+        //返回的内容是XML文件内容，而不是文件路径        
         skinXmlFileData = std::move(xmlFile);
     }
     else {
         const FilePath xmlFilePath(xmlFile);
+        ASSERT(!xmlFilePath.IsAbsolutePath());
         if (xmlFilePath.IsAbsolutePath()) {
             return;
         }
 
-        //Saves the path of the XML file
+        //保存XML文件所在路径
         size_t nPos = xmlFile.find_last_of("/\\");
         if (nPos != std::string::npos) {
             std::string xmlPath = xmlFile.substr(0, nPos);
@@ -292,7 +711,7 @@ void Window::ParseWindowXml()
         }
         skinXmlFilePath = xmlFilePath;
     }
-    //Parses the XML file
+    //解析XML文件
     bool bRet = false;
     m_windowBuilder = std::make_unique<WindowBuilder>();
     if (!skinXmlFileData.empty()) {
@@ -314,42 +733,17 @@ void Window::PreInitWindow()
     if (!IsWindow()) {
         return;
     }
-    //Reinitialize the shadow attachment value based on whether the window is a layered window (true for a layered window, otherwise false)
-    if (m_shadow != nullptr) {
-        return;
-    }
-
-    //Creates the window shadow
-    m_shadow = std::make_unique<Shadow>(this);
-    //Only now is the shadow reachable through GetShadow(), which the callbacks it
-    //triggers on the window (OnLayeredWindowChanged, OnWindowPosSnapped) rely on.
-    m_shadow->InitDefaultShadowType();
-#if defined(DUI_BUILD_FOR_POLLUXOS)
-    //The PolluxDesk compositor draws the drop shadow around client-decorated
-    //windows, so dui must not draw a second one: the two shadows leave a white
-    //shadow margin between them. XML windows get this rule from
-    //WindowBuilder::ParseWindowCreateAttributes and ParseWindowAttributes; a
-    //code-built window has no attributes to carry it, and this is where its
-    //shadow is turned on by InitDefaultShadowType().
-    m_shadow->SetShadowAttached(false);
-#endif
-    if (m_shadow->IsUseDefaultShadowAttached()) {
-#if defined(DUI_BUILD_FOR_MACOS)
-        // macOS provides the shadow through NSWindow even for non-layered
-        // borderless popups. Do not detach it based on the layered flag: that
-        // would produce an enable -> disable -> enable sequence during popup
-        // creation and visibly flicker.
-        m_shadow->SetShadowAttached(!IsChildWindow() && !IsUseSystemCaption());
-#else
-        m_shadow->SetShadowAttached(IsLayeredWindow());
-#endif
-        m_shadow->SetUseDefaultShadowAttached(true);
-    }
-
-    //Adds to the global manager
+    //添加到全局管理器
+    ASSERT(!GlobalManager::Instance().Windows().HasWindow(this));
     GlobalManager::Instance().Windows().AddWindow(this);
 
-    //Parses the XML file associated with the window
+    ASSERT(m_windowRoot != nullptr);
+    if (m_windowRoot == nullptr) {
+        return;
+    }
+    //阴影的默认状态：XML中未禁用阴影，且不使用系统标题栏时，默认开启阴影
+    m_windowRoot->CreateShadow(IsInitShadowAttached() && !IsUseSystemCaption());
+    //解析窗口关联的XML文件
     if (m_windowBuilder == nullptr) {
         ParseWindowXml();
     }
@@ -357,84 +751,89 @@ void Window::PreInitWindow()
     Box* pRoot = nullptr;
     if (m_windowBuilder != nullptr) {
         auto callback = UiBind(&Window::CreateControl, this, std::placeholders::_1);
+        //初始化期间延迟阴影相关状态的刷新，避免多次重复处理RGN/层窗口
+        m_bDeferShadowUpdate = true;
         Control* pControl = m_windowBuilder->CreateControls(this, callback);
+        m_bDeferShadowUpdate = false;
+        if (pControl == nullptr) {
+            // XML 解析或控件创建失败，记录并中止初始化
+            ASSERT(!"Window::PreInitWindow: failed to create controls from XML");
+            return;
+        }
         pRoot = m_windowBuilder->ToBox(pControl);
         ASSERT(pRoot != nullptr);
+        if (pRoot == nullptr) {
+            // 根控件不是 Box 类型（XML 顶层必须为 Box）
+            ASSERT(!"Window::PreInitWindow: root control is not a Box type");
+            delete pControl;
+            return;
+        }
     }
 
     if (pRoot != nullptr) {
-        //Associates the window shadow
+        //关联窗口附加阴影
         pRoot = AttachShadow(pRoot);
 
-        if (IsUseSystemCaption()) {
-            //When using the system title bar, disable the shadow
-            SetShadowAttached(false);
-        }
-
-        //Associates the Root object
+        //关联Root对象
         AttachBox(pRoot);
 
-        //Updates the custom-drawn title bar state
+        //更新自绘制标题栏状态（使用系统标题栏时，阴影在OnUseSystemCaptionBarChanged中统一关闭）
         OnUseSystemCaptionBarChanged();
+    }
+
+    //初始化期间延迟的阴影状态刷新：统一执行一次
+    if (m_bShadowUpdatePending) {
+        m_bShadowUpdatePending = false;
+        ProcessWindowShadowTypeChanged();
+    }
+
+    //创建渲染接口
+    if (m_render == nullptr) {
+        //统一走SetRenderBackendType，保证GL创建失败时回退到CPU绘制，并同步实际的渲染后端状态
+        SetRenderBackendType(m_renderBackendType, m_nMsaaSampleCount, m_bDisableVsync);
+    }
+    ASSERT(m_render != nullptr);
+
+    //根据XML的size属性，初始化窗口大小（窗口创建时已按相同规则设置过，尺寸相同时不再重复设置）
+    if ((m_szInitSize.cx > 0) && (m_szInitSize.cy > 0)) {
+        UiRect rcWindow;
+        GetWindowRect(rcWindow);
+        if ((rcWindow.Width() != m_szInitSize.cx) || (rcWindow.Height() != m_szInitSize.cy)) {
+            Resize(m_szInitSize.cx, m_szInitSize.cy, true, false);
+        }
+    }
+
+    //保证阴影状态已经初始化：窗口初次显示前Shadow::OnShadowAttached必须执行一次，否则阴影相关流程会出现异常
+    Shadow* pShadow = GetShadow();
+    if ((pShadow != nullptr) && pShadow->InitializeShadow()) {
+        //阴影状态发生变化，需要同步窗口RGN等属性
+        ProcessWindowShadowTypeChanged();
     }
 }
 
 void Window::PostInitWindow()
 {
-    //Creates the rendering interface
-    if (m_render == nullptr) {
-        IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
-        ASSERT(pRenderFactory != nullptr);
-        if (pRenderFactory != nullptr) {
-            m_render.reset(pRenderFactory->CreateRender(GetRenderDpi(), GetWindowHandle(), m_renderBackendType));
-        }
-    }
-    ASSERT(m_render != nullptr);
-
-    //Initialize the window size according to the size attribute in the XML
-    if ((m_szInitSize.cx > 0) && (m_szInitSize.cy > 0)) {
-        //Native backends may already have applied the parsed XML size during
-        //window creation. Avoid submitting the same frame a second time: on
-        //macOS that can trigger another compositor/layout pass during startup.
-        UiRect rcWindow;
-        GetWindowRect(rcWindow);
-        if ((rcWindow.Width() != m_szInitSize.cx) ||
-            (rcWindow.Height() != m_szInitSize.cy)) {
-            Resize(m_szInitSize.cx, m_szInitSize.cy, true, false);
-        }
-    }
-
-    //Check whether the window size needs to be set according to the auto type of the root node (e.g., menus use this)
+    //检测是否需要根据root节点的auto类型设置窗口大小（比如菜单等有此种用法）
     if (AutoResizeWindow(false)) {
-        //After resizing, the window needs to be centered again
+        //调整大小后，需要再次进行窗口居中
         if (NativeWnd()->NeedCenterWindowAfterCreated()) {
             CenterWindow();
         }
     }
-    else if (NativeWnd()->NeedCenterWindowAfterCreated()) {
-        if (GetRoot() == nullptr) {
-            //Pure-code windows build their control tree in OnInitWindow (called
-            //after PostInitWindow); defer centering until PreparePaint fits the
-            //final window size via AutoResizeWindow
-            m_bCenterPendingAfterAutoSize = true;
-        }
-        else {
-            //Center with the final size (XML <Window size> may have been applied by
-            //the Resize above); centering at creation used the default fallback size.
-            CenterWindow();
-        }
-    }
 
-    //After creation, the Render size stays in sync with the client area size
+    //创建后，Render大小与客户区大小同步
     ResizeRenderToClientSize();
+
+    //窗口初始化完成
+    m_bWindowInitFinished = true;
 }
 
 void Window::PreCloseWindow()
 {
-    ClearStatus();
+    ClearInputStatus();
     OnPreCloseWindow();
 
-    //Destroys the ToolTip window
+    //销毁Tooltp窗口
     if (m_toolTip != nullptr) {
         m_toolTip->DestroyToolTip();
     }
@@ -450,11 +849,11 @@ void Window::PostCloseWindow()
 
 void Window::FinalMessage()
 {
-    //Cleans up resources in reverse order
+    //按倒序清理资源
     ClearWindow();
     ClearWindowBase();
 
-    //Calls back the Final interface
+    //回调Final接口
     OnFinalMessage();
 }
 
@@ -467,127 +866,53 @@ void Window::OnFinalMessage()
 
 void Window::ClearWindow()
 {
-    //The window is going away: nothing can be deferred any more, so the pending
-    //controls are destroyed here rather than at the next safe point
-    FlushPendingDelete();
-
-    //Recycles the control
+    //回收控件
     GlobalManager::Instance().Windows().RemoveWindow(this);
     ReapObjects(GetRoot());
 
     m_controlFinder.Clear();
     m_toolTip.reset();
-    m_shadow.reset();
     m_render.reset();
-
-    Box* pRoot = m_pRoot.get();
-    m_pRoot.reset();
-    if (pRoot != nullptr) {
-        delete pRoot;
-        pRoot = nullptr;
-    }
+    m_windowRoot->Clear();
 
     RemoveAllClass();
     RemoveAllOptionGroups();
+
+    //窗口销毁后，请求值失效（避免后续重新初始化时使用过期配置）
+    m_requestedAttributes = WindowAttributeValues();
+    m_bRequestedAttributesValid = false;
+    m_bApplyingResolvedAttributes = false;
 }
 
 bool Window::AttachBox(Box* pRoot)
 {
-    // Pure-code windows (no layout XML) build the control tree in the derived
-    // class's OnInitWindow, so PreInitWindow could not associate the shadow
-    // (there was no root control yet). Associate it on the first AttachBox;
-    // Shadow::AttachShadow is idempotent and returns the shadow-wrapped root.
-    if ((m_shadow != nullptr) && (m_shadow->GetShadowBox() == nullptr)) {
-        pRoot = AttachShadow(pRoot);
-    }
     ASSERT(IsWindow());
-    SetFocusControl(nullptr); //Sets the state related to m_pFocus
+    SetFocusControl(nullptr); //设置m_pFocus相关的状态
     m_pEventKey = nullptr;
     m_pEventHover = nullptr;
     m_pEventToolTip = nullptr;
     m_pEventClick = nullptr;
-    // Remove the existing control-tree. We might have gotten inside this function as
-    // a result of an event fired or similar, so we cannot just delete the objects and
-    // pull the internal memory of the calling code. We'll delay the cleanup.
-    if ((m_pRoot != nullptr) && (pRoot != m_pRoot)) {
-        Box* pOldRoot = m_pRoot.get();
-        m_pRoot.reset();
-        if (pOldRoot != nullptr) {
-            RequestDeleteControl(pOldRoot);
-        }
-    }
-    // Set the dialog root element
-    m_pRoot = pRoot;
-    m_controlFinder.SetRoot(pRoot);
-    // Go ahead...
+    m_windowRoot->AttachBox(pRoot);
+    m_controlFinder.SetRoot(m_windowRoot->GetRoot());
     m_bIsArranged = true;
     m_bFirstLayout = false;
     m_bInitLayout = false;
-    // Initiate all control
-    return InitControls(m_pRoot.get());
+    return InitControls(m_windowRoot->GetRoot());
 }
 
 Box* Window::GetRoot() const
 {
-    return m_pRoot.get();
-}
-
-void Window::RequestDeleteControl(Control* pControl)
-{
-    if (pControl == nullptr) {
-        return;
-    }
-    if (pControl == m_pRoot.get()) {
-        //The root container belongs to the window: AttachBox replaces it, ClearWindow
-        //destroys it. Deleting it from here would leave the window without a root.
-        ASSERT(0);
-        return;
-    }
-    if (std::find(m_pendingDelete.begin(), m_pendingDelete.end(), pControl) != m_pendingDelete.end()) {
-        //Already pending: it is destroyed exactly once
-        return;
-    }
-    m_pendingDelete.push_back(pControl);
-}
-
-void Window::FlushPendingDelete()
-{
-    if (m_pendingDelete.empty()) {
-        return;
-    }
-    //Take the list over first: destroying a control can destroy the controls below it
-    //(and lets them request a deferred deletion of their own).
-    std::vector<Control*> pendingDelete;
-    pendingDelete.swap(m_pendingDelete);
-    for (Control* pControl : pendingDelete) {
-        if (pControl == nullptr) {
-            continue;
-        }
-        Box* pParent = pControl->GetParent();
-        if (pParent != nullptr) {
-            //Detach it first: a control destroyed while it is still listed in a
-            //container's item list would leave a dangling pointer behind
-            pParent->ReleaseItem(pControl);
-        }
-        delete pControl;
-    }
+    return m_windowRoot->GetRoot();
 }
 
 Box* Window::GetXmlRoot() const
 {
-    Box* pXmlRoot = nullptr;
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pXmlRoot = pShadow->GetAttachedXmlRoot();
-    }
-    if (pXmlRoot == nullptr) {
-        pXmlRoot = m_pRoot.get();
-    }
-    return pXmlRoot;
+    return m_windowRoot->GetXmlRoot();
 }
 
 bool Window::InitControls(Control* pControl)
 {
+    ASSERT(pControl != nullptr);
     if (pControl == nullptr) {
         return false;
     }
@@ -609,21 +934,21 @@ void Window::ReapObjects(Control* pControl)
     }
     if (pControl == m_pEventToolTip) {
         m_pEventToolTip = nullptr;
-    }    
+    }
     if (pControl == m_pEventClick) {
         m_pEventClick = nullptr;
     }
     bool bFocusChanged = false;
     if (pControl == m_pFocus) {
         bFocusChanged = (m_pFocus != nullptr) ? true : false;
-        m_pFocus = nullptr;        
+        m_pFocus = nullptr;
     }
     if (!IsClosingWnd()) {
         m_controlFinder.RemoveControl(pControl);
         if (bFocusChanged) {
             OnFocusControlChanged();
         }
-    }    
+    }
 }
 
 void Window::SetResourcePath(const FilePath& strPath)
@@ -653,7 +978,7 @@ void Window::AddClass(const std::string& strClassName, const std::string& strCon
     ASSERT(!strClassName.empty());
     ASSERT(!strControlAttrList.empty());
 #ifdef _DEBUG
-    //Check: avoid accidental modification
+    //检查：避免误修改
     auto iter = m_defaultAttrHash.find(strClassName);
     if (iter != m_defaultAttrHash.end()) {
         ASSERT(iter->second == strControlAttrList);
@@ -686,24 +1011,137 @@ void Window::RemoveAllClass()
     m_defaultAttrHash.clear();
 }
 
-void Window::AddTextColor(const std::string& strName, const std::string& strValue)
+void Window::AddThemeColor(const std::string& strName, const std::string& strValue)
 {
     m_colorMap.AddColor(strName, strValue);
 }
 
-void Window::AddTextColor(const std::string& strName, UiColor argb)
+void Window::AddThemeColor(const std::string& strName, UiColor argb)
 {
     m_colorMap.AddColor(strName, argb);
 }
 
-UiColor Window::GetTextColor(const std::string& strName) const
-{
-    return m_colorMap.GetColor(strName);
-}
-
-void Window::RemoveTextColor(const std::string& strName)
+void Window::RemoveThemeColor(const std::string& strName)
 {
     m_colorMap.RemoveColor(strName);
+}
+
+UiColor Window::GetThemeColor(const std::string& strName) const
+{
+    UiColor color = m_colorMap.GetColor(strName);
+    if (color.IsEmpty() && (m_pColorManager != nullptr)) {
+        //使用窗口自身的主题颜色管理器
+        color = m_pColorManager->GetColor(strName);
+    }
+    return color;
+}
+
+bool Window::OpenColorTheme(const FilePath& themePath)
+{
+    ASSERT(!themePath.IsEmpty());
+    if (themePath.IsEmpty()) {
+        return false;
+    }
+    FilePath globalXmlFileName = FilePath(GlobalManager::Instance().Theme().GetGlobalXmlFileName());
+    ASSERT(!globalXmlFileName.IsEmpty());
+    if (globalXmlFileName.IsEmpty()) {
+        return false;
+    }
+
+    FilePath themeFullPath = GlobalManager::Instance().Theme().GetThemeRootPath();
+    themeFullPath /= themePath;
+    themeFullPath /= globalXmlFileName;
+
+    WindowBuilder windowBuilder;
+    std::string xmlFileData = windowBuilder.ReadXmlFileData(themeFullPath);
+    ASSERT(!xmlFileData.empty());
+    if (xmlFileData.empty()) {
+        return false;
+    }
+    return OpenColorThemeData(xmlFileData);
+}
+
+bool Window::OpenColorThemeData(const std::string& themeXmlFileData)
+{
+    ASSERT(!themeXmlFileData.empty());
+    if (themeXmlFileData.empty()) {
+        return false;
+    }
+    m_colorThemeXmlData.clear();
+    std::vector<unsigned char> xmlFileData;
+    xmlFileData.resize(themeXmlFileData.size());
+    memcpy(xmlFileData.data(), themeXmlFileData.data(), xmlFileData.size());
+
+    WindowBuilder globalbuilder;
+    if (!globalbuilder.ParseXmlData(xmlFileData)) {
+        ASSERT(!"ParseXmlFile failed!");
+        return false;
+    }
+
+    //初始化主题数据
+    std::string themeName;
+    std::string themeType;
+    std::string themeStyle;
+    globalbuilder.ParseThemeInfo(themeName, themeType, themeStyle);
+    ASSERT(!themeName.empty() && !themeType.empty() && !themeStyle.empty());
+    if (themeName.empty() || themeType.empty() || themeStyle.empty()) {
+        return false;
+    }
+
+    //颜色主题
+    ThemeType readThemeType = GlobalManager::Instance().Theme().GetThemeTypeValue(themeType);
+    ASSERT((readThemeType == ThemeType::kColor) || (readThemeType == ThemeType::kCombined));
+    if ((readThemeType != ThemeType::kColor) &&
+        (readThemeType != ThemeType::kCombined)) {
+        return false;
+    }
+
+    ThemeStyle readThemeStyle = GlobalManager::Instance().Theme().GetThemeStyleValue(themeStyle);
+    m_pColorManager = std::make_unique<ColorManager>();
+    globalbuilder.ParseThemeColor(*m_pColorManager);
+    m_pColorManager->SetColorThemeDarkMode(readThemeStyle == ThemeStyle::kDark);
+
+    //私有颜色主题设置成功：保存原始XML数据，供弹出子窗口（如Flyout）继承
+    m_colorThemeXmlData = themeXmlFileData;
+
+    //主题变化后：广播主题变化事件、通知控件树重新应用主题并重绘
+    NotifyThemeChanged();
+    return true;
+}
+
+void Window::CloseColorTheme()
+{
+    m_pColorManager.reset();
+    m_colorThemeXmlData.clear();
+    //主题变化后：广播主题变化事件、通知控件树重新应用主题并重绘
+    NotifyThemeChanged();
+}
+
+const std::string& Window::GetColorThemeXmlData() const
+{
+    return m_colorThemeXmlData;
+}
+
+bool Window::IsColorThemeDarkMode() const
+{
+    if (m_pColorManager != nullptr) {
+        return m_pColorManager->IsColorThemeDarkMode();
+    }
+    else {
+        return GlobalManager::Instance().Theme().GetCurrentThemeStyle() == ThemeStyle::kDark;
+    }
+}
+
+const std::string& Window::GetDefaultDisabledTextColor()
+{
+    ColorManager& colorManager = (m_pColorManager != nullptr) ? *m_pColorManager : GlobalManager::Instance().Color();
+    return colorManager.GetDefaultDisabledTextColor();
+}
+
+const std::string& Window::GetDefaultTextColor()
+{
+    ColorManager& colorManager = (m_pColorManager != nullptr) ? *m_pColorManager : GlobalManager::Instance().Color();
+    return colorManager.GetDefaultTextColor();
 }
 
 bool Window::AddOptionGroup(const std::string& strGroupName, Control* pControl)
@@ -826,7 +1264,7 @@ bool Window::IsKeyDown(const EventArgs& msg, ModifierKey modifierKey) const
     default:
         break;
     }
-    //By default, obtained from the keyboard state
+    //默认从键盘状态获取
     if (modifierKey == ModifierKey::kControl) {
         return Keyboard::IsKeyDown(kVK_CONTROL);
     }
@@ -844,47 +1282,78 @@ bool Window::IsKeyDown(const EventArgs& msg, ModifierKey modifierKey) const
 
 void Window::ClearImageCache()
 {
-    Control* pRoot = nullptr;
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pRoot = pShadow->GetShadowBox();
-    }
-    if (pRoot) {
-        pRoot->ClearImageCache();
-    }
-    else if (m_pRoot != nullptr) {
-        m_pRoot->ClearImageCache();
-    }
+    m_windowRoot->ClearImageCache();
 }
 
 void Window::OnUseSystemCaptionBarChanged()
 {
+    //运行过程中切换系统标题栏：按请求值重新Resolve，关闭或恢复阴影、分层窗口与透明度
+    if (m_bWindowInitFinished && m_bRequestedAttributesValid) {
+        RestoreRequestedWindowAttributes();
+        return;
+    }
     if (IsUseSystemCaption()) {
-        //Disables the shadow
-        SetShadowAttached(false);
+        //使用系统标题栏时，阴影必须关闭
+        if (IsShadowAttached()) {
+            SetShadowAttached(false);
+        }
+    }
+    else {
+        //窗口创建过程中，阴影状态以XML配置为准，避免重复设置阴影（减少开销）
+        if (!IsShadowAttached() && m_bWindowInitFinished) {
+            SetShadowAttached(true);
+        }
     }
 }
 
 void Window::OnLayeredWindowChanged()
 {
-    //Reinitialize the shadow attachment value based on whether the window is a layered window (true for a layered window, otherwise false)
-    Shadow* pShadow = GetShadow();
-    if ((pShadow != nullptr) && pShadow->IsUseDefaultShadowAttached()) {
-        pShadow->SetShadowAttached(IsLayeredWindow());
-        pShadow->SetUseDefaultShadowAttached(true);
+    //外部显式设置分层窗口属性时，不联动修改阴影属性：此时仅分层窗口状态变化，阴影的请求值与有效值都保持不变
+    //内部分层窗口状态变化时，按请求值重新判断自绘阴影是否可用（只调整有效值，请求值保留）
+    if (m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes && IsWindow() && !IsLayeredWindowSetByUser()) {
+        ShadowResolveParam param;
+        param.m_bSystemShadowSupported = NativeWnd()->IsSystemShadowSupported();
+        param.m_bGlBackendActive = (GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType);
+        param.m_bLayeredWindow = IsLayeredWindow();
+        m_bApplyingResolvedAttributes = true;
+        const ShadowAttributes shadow = ResolveShadowAttributes(m_requestedAttributes, param, nullptr);
+        if (IsShadowAttached() != shadow.m_bShadowAttached) {
+            SetShadowAttached(shadow.m_bShadowAttached);
+        }
+        m_bApplyingResolvedAttributes = false;
     }
     InvalidateAll();
 }
 
 void Window::InvalidateAll()
 {
-    UiRect rcClient;
-    GetClientRect(rcClient);
-    Invalidate(rcClient);
+    if (IsWindow()) {
+        UiRect rcClient;
+        GetClientRect(rcClient);
+        if (!rcClient.IsEmpty()) {
+            Invalidate(rcClient);
+        }
+    }
+}
+
+void Window::UpdateKeyboardCue(bool bFromKeyboard)
+{
+    if (m_bKeyboardCueVisible == bFromKeyboard) {
+        return;
+    }
+    m_bKeyboardCueVisible = bFromKeyboard;
+    //键盘焦点提示(如焦点框)的显示状态发生变化，需要重绘
+    InvalidateAll();
 }
 
 void Window::OnWindowAlphaChanged()
 {
+    InvalidateAll();
+}
+
+void Window::OnWindowActiveChanged(bool /*bActive*/)
+{
+    //窗口激活状态变化：整窗重绘一次（激活切换是低频事件）
     InvalidateAll();
 }
 
@@ -902,20 +1371,12 @@ void Window::OnWindowDisplayScaleChanged(uint32_t /*nOldScaleFactor*/, uint32_t 
 
 void Window::GetShadowCorner(UiPadding& rcShadow) const
 {
-    rcShadow.Clear();
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        rcShadow = pShadow->GetShadowCorner();
-    }
+    rcShadow = m_windowRoot->GetShadowCorner();
 }
 
 void Window::GetCurrentShadowCorner(UiPadding& rcShadow) const
 {
-    rcShadow.Clear();
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        rcShadow = pShadow->GetCurrentShadowCorner();
-    }
+    rcShadow = m_windowRoot->GetCurrentShadowCorner();
 }
 
 bool Window::IsPtInCaptionBarControl(const UiPoint& pt) const
@@ -939,212 +1400,230 @@ bool Window::IsPtInMaximizeRestoreButton(const UiPoint& /*pt*/) const
     return false;
 }
 
-const UiRect& Window::GetAlphaFixCorner() const
+bool Window::NeedSetWindowRgn()
 {
-    return m_rcAlphaFix;
+    if (!WindowBase::NeedSetWindowRgn()) {
+        return false;
+    }
+    if (IsShadowAttached()) {
+        ShadowType shadowType = GetShadowType();
+        if (Shadow::IsShadowTypeNeedWindowRGN(shadowType)) {
+            return true;//需要设置RGN
+        }
+        if (!IsLayeredWindow() && (GetShadowType() == ShadowType::kShadowNoneRound)) {
+            //该类型的阴影，有圆角，需要通过设置RGN来保持窗口圆角
+            UiSize szCorner = GetWindowRgnRoundCorner();
+            if (!szCorner.IsEmpty()) {
+                return true;
+            }
+        }
+
+    }
+    return false;
 }
 
-void Window::SetAlphaFixCorner(const UiRect& rc, bool bNeedDpiScale)
+UiSize Window::GetWindowRgnRoundCorner() const
 {
-    ASSERT((rc.left >= 0) && (rc.top >= 0) && (rc.right >= 0) && (rc.bottom >= 0));
-    if ((rc.left >= 0) && (rc.top >= 0) && (rc.right >= 0) && (rc.bottom >= 0)) {
-        m_rcAlphaFix = rc;
-        if (bNeedDpiScale) {
-            Dpi().ScaleRect(m_rcAlphaFix);
-        }
+    UiSize szCorner = WindowBase::GetWindowRgnRoundCorner();
+#if defined (DUI_BUILD_FOR_WIN) 
+    if (szCorner.IsEmpty() && !IsLayeredWindow() && (GetShadowType() == ShadowType::kShadowNoneRound)) {
+        //该类型的阴影，有圆角，需要通过设置RGN来保持窗口圆角
+        szCorner = GetShadowBorderRound();
     }
+#endif
+    return szCorner;
+}
+
+void Window::UpdateLayeredWindowStyleEx(bool bRedraw)
+{
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    bool bNeedLayeredWindow = false;
+    if (IsShadowAttached()) {
+        ShadowType shadowType = GetShadowType();
+        if (shadowType == ShadowType::kShadowDefault) {
+            shadowType = Shadow::GetDefaultShadowType(this);
+        }
+        bNeedLayeredWindow = Shadow::IsShadowTypeNeedLayeredWindow(shadowType);
+    }
+    //透明度/不透明度也要求分层窗口：不能因阴影的内部自动调整而关闭分层窗口
+    if ((GetLayeredWindowAlpha() < 255) || (GetLayeredWindowOpacity() < 255)) {
+        bNeedLayeredWindow = true;
+    }
+    //请求值显式开启分层窗口时，以请求值为准（系统标题栏、GL后端的强制互斥规则在下面处理）
+    if (m_bRequestedAttributesValid &&
+        m_requestedAttributes.m_bLayeredWindowDefined && m_requestedAttributes.m_bLayeredWindow) {
+        bNeedLayeredWindow = true;
+    }
+    //系统标题栏与GL后端不允许分层窗口：高优先级规则关闭有效值
+    if (IsUseSystemCaption()) {
+        bNeedLayeredWindow = false;
+    }
+    IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
+    if ((pRender != nullptr) && (pRender->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType)) {
+        bNeedLayeredWindow = false;
+    }
+    if (IsLayeredWindow() != bNeedLayeredWindow) {
+        OnRequestSetLayeredWindow(bNeedLayeredWindow, bRedraw);
+    }
+#else
+    (void)bRedraw;
+#endif
 }
 
 Box* Window::AttachShadow(Box* pRoot)
 {
-    //Attaches the shadow to the window
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        return pShadow->AttachShadow(pRoot);
-    }
-    else {
-        return pRoot;
-    }
+    return m_windowRoot->AttachShadow(pRoot);
 }
 
 void Window::SetShadowAttached(bool bShadowAttached)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowAttached(bShadowAttached);
-        OnWindowShadowTypeChanged();
+    ASSERT(!m_windowRoot->IsControlFullscreen());
+    if (m_windowRoot->IsControlFullscreen()) {
+        return;
+    }
+    if (m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes) {
+        m_requestedAttributes.m_bShadowAttached = bShadowAttached;
+        m_requestedAttributes.m_bShadowAttachedDefined = true;
+    }
+    if (!m_bApplyingResolvedAttributes) {
+        //应用层显式切换阴影开关时，阴影对分层窗口的依赖优先于此前的分层窗口设置
+        ResetLayeredWindowSetByUser();
+    }
+    m_windowRoot->SetShadowAttached(bShadowAttached);
+
+    ProcessWindowShadowTypeChanged();
+
+    if (bShadowAttached) {
+        //GL绘制方式不支持自绘阴影：开启阴影后，需要切换到可用的阴影类型
+        ApplyGLShadowType();
     }
 }
 
-void Window::SetShadowType(Shadow::ShadowType nShadowType)
+void Window::SetShadowType(ShadowType nShadowType)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowType(nShadowType);
-        //Repaint the window, otherwise drawing glitches occur
-        InvalidateAll();
-        OnWindowShadowTypeChanged();
+    ASSERT(!m_windowRoot->IsControlFullscreen());
+    if (m_windowRoot->IsControlFullscreen()) {
+        return;
     }
+    if (m_bRequestedAttributesValid && !m_bApplyingResolvedAttributes) {
+        m_requestedAttributes.m_nShadowType = nShadowType;
+        m_requestedAttributes.m_bShadowTypeDefined = true;
+    }
+    if (!m_bApplyingResolvedAttributes) {
+        //应用层显式切换阴影类型时，阴影对分层窗口的依赖优先于此前的分层窗口设置
+        ResetLayeredWindowSetByUser();
+    }
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
+    if ((pRender != nullptr) && (pRender->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType) &&
+        !IsUseSystemCaption()) {
+        ShadowType nAppShadowType = nShadowType;
+        if (nAppShadowType == ShadowType::kShadowDefault) {
+            nAppShadowType = Shadow::GetDefaultShadowType(this);
+        }
+        //记录应用层期望的阴影类型，切换回CPU绘制方式时恢复，避免来回切换时显示异常
+        m_savedShadowType = nAppShadowType;
+        m_bShadowTypeSaved = true;
+        //GL后端不支持自绘阴影，替换为可用的阴影类型，避免无法显示
+        nShadowType = GetGLShadowType(nAppShadowType);
+    }
+#endif
+    ApplyShadowType(nShadowType);
 }
 
-Shadow::ShadowType Window::GetShadowType() const
+void Window::ApplyShadowType(ShadowType nShadowType)
 {
-    Shadow::ShadowType nShadowType = Shadow::ShadowType::kShadowDrawDefault;
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        nShadowType = pShadow->GetShadowType();
+    m_windowRoot->SetShadowType(nShadowType);
+
+    ProcessWindowShadowTypeChanged();
+}
+
+void Window::ProcessWindowShadowTypeChanged()
+{
+    if (m_bDeferShadowUpdate) {
+        //初始化期间：合并多次阴影状态变化，等窗口初始化时统一处理一次
+        m_bShadowUpdatePending = true;
+        return;
     }
-    return nShadowType;
+    m_bShadowUpdatePending = false;
+    UpdateWindowRGN(true); //处理RGN
+    UpdateLayeredWindowStyleEx(true); //更新窗口的分层窗口属性
+    OnWindowShadowTypeChanged();
+}
+
+ShadowType Window::GetShadowType() const
+{
+    return m_windowRoot->GetShadowType();
 }
 
 std::string Window::GetShadowImage() const
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        return pShadow->GetShadowImage();
-    }
-    else {
-        return std::string();
-    }
+    return m_windowRoot->GetShadowImage();
 }
 
 void Window::SetShadowImage(const std::string& shadowImage)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowImage(shadowImage);
-    }
+    m_windowRoot->SetShadowImage(shadowImage);
 }
 
 void Window::SetShadowBorderSize(int32_t nShadowBorderSize)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowBorderSize(nShadowBorderSize);
-    }
+    m_windowRoot->SetShadowBorderSize(nShadowBorderSize);
 }
 
 int32_t Window::GetShadowBorderSize() const
 {
-    Shadow* pShadow = GetShadow();
-    int32_t nShadowBorderSize = 0;    
-    if (pShadow != nullptr) {
-        nShadowBorderSize = pShadow->GetShadowBorderSize();
-    }
-    return nShadowBorderSize;
+    return m_windowRoot->GetShadowBorderSize();
 }
 
 void Window::SetShadowBorderColor(const std::string& shadowBorderColor)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowBorderColor(shadowBorderColor);
-    }
+    m_windowRoot->SetShadowBorderColor(shadowBorderColor);
 }
 
 std::string Window::GetShadowBorderColor() const
 {
-    Shadow* pShadow = GetShadow();
-    std::string shadowBorderColor;
-    if (pShadow != nullptr) {
-        shadowBorderColor = pShadow->GetShadowBorderColor();
-    }
-    return shadowBorderColor;
+    return m_windowRoot->GetShadowBorderColor();
 }
 
 UiPadding Window::GetCurrentShadowCorner() const
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        return pShadow->GetCurrentShadowCorner();
-    }
-    else {
-        return UiPadding();
-    }
+    return m_windowRoot->GetCurrentShadowCorner();
 }
 
 bool Window::IsShadowAttached() const
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        return pShadow->IsShadowAttached();
-    }
-    else {
-        return false;
-    }
-}
-
-bool Window::IsUseDefaultShadowAttached() const
-{
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        return pShadow->IsUseDefaultShadowAttached();
-    } 
-    else {
-        return false;
-    }    
-}
-
-void Window::SetUseDefaultShadowAttached(bool bDefault)
-{
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetUseDefaultShadowAttached(bDefault);
-    }
+    return m_windowRoot->IsShadowAttached();
 }
 
 UiPadding Window::GetShadowCorner() const
 {
-    UiPadding rcShadowCorner;
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        rcShadowCorner = pShadow->GetShadowCorner();
-    }
-    return rcShadowCorner;
+    return m_windowRoot->GetShadowCorner();
 }
 
 void Window::SetShadowCorner(const UiPadding& rcShadowCorner)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowCorner(rcShadowCorner);
-    }
+    m_windowRoot->SetShadowCorner(rcShadowCorner);
 }
 
 void Window::SetShadowBorderRound(UiSize szBorderRound)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetShadowBorderRound(szBorderRound);
-    }
+    m_windowRoot->SetShadowBorderRound(szBorderRound);
 }
 
 void Window::SetEnableShadowSnap(bool bEnable)
 {
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetEnableShadowSnap(bEnable);
-    }
+    m_windowRoot->SetEnableShadowSnap(bEnable);
 }
 
 bool Window::IsEnableShadowSnap() const
 {
-    bool bRet = false;
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        bRet = pShadow->IsEnableShadowSnap();
-    }
-    return bRet;
+    return m_windowRoot->IsEnableShadowSnap();
 }
 
 UiSize Window::GetShadowBorderRound() const
 {
-    UiSize szBorderRound;
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        szBorderRound = pShadow->GetShadowBorderRound();
-    }
-    return szBorderRound;
+    return m_windowRoot->GetShadowBorderRound();
 }
 
 void Window::SetInitSize(int cx, int cy)
@@ -1169,17 +1648,10 @@ void Window::OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleF
     }
     WindowBase::OnDisplayScaleChanged(nOldScaleFactor, nNewScaleFactor);
 
-    //Window shadow
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->ChangeDpiScale(Dpi(), nOldScaleFactor, nNewScaleFactor);
-    }
-
-    //Updates the DPI-related attributes of the window itself
-    m_rcAlphaFix = Dpi().GetScaleRect(m_rcAlphaFix, nOldScaleFactor);
+    //更新窗口自身的DPI关联属性
     m_renderOffset = Dpi().GetScalePoint(m_renderOffset, nOldScaleFactor);
 
-    //Updates the layout and the DPI-related attributes of controls
+    //更新布局和控件的DPI关联属性
     SetArrange(true);
 
     Box* pRoot = GetRoot();
@@ -1188,14 +1660,14 @@ void Window::OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleF
         pRoot->Arrange();
         Invalidate(pRoot->GetPos());
     }
+
+    //窗口阴影(需要放到最后，因为内部可能会用到阴影的大小等信息)
+    m_windowRoot->ChangeDpiScale(Dpi(), nOldScaleFactor, nNewScaleFactor);
 }
 
 LRESULT Window::OnWindowMessage(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, bool& bHandled)
 {
     bHandled = false;
-    //Top of the message loop: no control-tree walk is in progress here, so this is the
-    //safe point at which controls whose destruction was deferred are destroyed
-    FlushPendingDelete();
     return 0;
 }
 
@@ -1217,28 +1689,39 @@ LRESULT Window::OnSizeMsg(WindowSizeType sizeType, const UiSize& /*newWindowSize
     bHandled = false;
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
 
-    //Resize the Render to match the client area size
+    //调整Render的大小, 与客户区大小保持一致
     ResizeRenderToClientSize();
 
-    //Update shadow padding and maximized margins before arranging the root.
-    //Otherwise restore lays out with the maximized padding and leaves a blank ring.
-    if (sizeType == WindowSizeType::kSIZE_MAXIMIZED) {
-        ProcessWindowMaximized();
-    }
-    else if (sizeType == WindowSizeType::kSIZE_RESTORED) {
-        ProcessWindowRestored();
-    }
     Box* pRoot = GetRoot();
     if (pRoot != nullptr) {
         pRoot->Arrange();
     }
-    if (m_pFocus != nullptr) {        
+    if (sizeType == WindowSizeType::kSIZE_MAXIMIZED) {
+        //最大化
+        m_windowRoot->ProcessWindowMaximized();
+    }
+    else if (sizeType == WindowSizeType::kSIZE_RESTORED) {
+        //还原
+        m_windowRoot->ProcessWindowRestored();
+    }
+    else {
+        //大小变化
+        m_windowRoot->ProcessWindowResized();
+    }
+
+    //窗口大小变化后，更新阴影区域的鼠标输入区域(Wayland平台使用：实现阴影点击穿透)
+    Shadow* pShadow = GetShadow();
+    if (pShadow != nullptr) {
+        pShadow->UpdateShadowInputRegion();
+    }
+
+    if (windowFlag.expired()) {
+        return 0;
+    }
+    if (m_pFocus != nullptr) {
         EventArgs msgData;
         msgData.eventData = (int32_t)sizeType;
         m_pFocus->SendEvent(kEventWindowSize, msgData);
-        if (windowFlag.expired()) {
-            return 0;
-        }
     }
     return 0;
 }
@@ -1247,7 +1730,7 @@ LRESULT Window::OnMoveMsg(const UiPoint& ptTopLeft, const NativeMsg& /*nativeMsg
 {
     bHandled = false;
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
-    if (m_pFocus != nullptr) {        
+    if (m_pFocus != nullptr) {
         EventArgs msgData;
         msgData.ptMouse = ptTopLeft;
         m_pFocus->SendEvent(kEventWindowMove, msgData);
@@ -1255,7 +1738,7 @@ LRESULT Window::OnMoveMsg(const UiPoint& ptTopLeft, const NativeMsg& /*nativeMsg
             return 0;
         }
     }
-    //If the window overflows the screen, the entire window must be drawn to prevent the content outside the window from failing to draw when it moves into the screen
+    //如果窗口溢出屏幕，需要绘制整个窗口，避免溢出窗口外部的内容移入屏幕时无法正常绘制
     UiRect rcWindow;
     GetWindowRect(rcWindow);
     UiRect rcMonitor;
@@ -1290,7 +1773,7 @@ bool Window::ResizeRenderToClientSize() const
         else {
             bRet = true;
         }
-    } 
+    }
     return bRet;
 }
 
@@ -1306,17 +1789,17 @@ bool Window::OnPreparePaint()
     if (IsWindowMinimized() || (GetRoot() == nullptr)) {
         return false;
     }
-    //Updates the state and creates the Render, etc.
+    //更新状态，并创建Render等
     if (!PreparePaint(true)) {
         return false;
     }
 
-    //Callback for completing the interface layout initialization (called before the first draw)
+    //完成界面布局的初始化的回调函数(在第一次绘制前调用)
     if (!m_bInitLayout) {
         m_bInitLayout = true;
         OnInitLayout();
 
-        //Further check whether the layout needs to be updated
+        //进一步检查布局是否需要更新
         PreparePaint(true);
     }
     return true;
@@ -1324,45 +1807,151 @@ bool Window::OnPreparePaint()
 
 LRESULT Window::OnPaintMsg(const UiRect& rcPaint, const NativeMsg& /*nativeMsg*/, bool& bHandled)
 {
-    //Top of the render pass: nothing of the control tree is being walked yet, so the
-    //controls whose destruction was deferred are destroyed here as well as on dispatch
-    FlushPendingDelete();
-    PerformanceStat statPerformance("PaintWindow, Window::OnPaintMsg");
+#if DUI_PERFORMANCE_STAT_ENABLED
+    //性能统计
+    static size_t statNameHash = 0;
+    if (statNameHash == 0) {
+        std::string statName = "PaintWindow 1, Window::OnPaintMsg";
+        statNameHash = std::hash<std::string>{}(statName);
+        PerformanceUtilHelper::Instance().AddStat(statName);
+    }
+    PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
     bHandled = false;
     if (!IsWindowFirstShown()) {
-        //On the first draw, draw the full area (to avoid the incomplete display when the initial window is partially off-screen and then dragged to the center of the screen)
+        //首次绘制的时候，需要完整绘制（避免初始窗口部分在屏幕外时，然后拖动窗口到屏幕中间时，界面显示不完整的问题）
         UiRect rc;
         GetClientRect(rc);
         bHandled = Paint(rc);
     }
     else {
-        //On non-first draws, only paint the dirty region
+        //非首次绘制时，只绘制脏区域
         bHandled = Paint(rcPaint);
+    }
+
+    //程序启动时间统计，统计到首次绘制完成
+    static bool bStartupEnd = false;
+    if (!bStartupEnd) {
+        bStartupEnd = true;
+        PerformanceUtilHelper::Instance().EndStat("Application Startup"); //程序启动时间统计
     }
     return 0;
 }
-
 bool Window::Paint(const UiRect& rcPaint)
 {
     GlobalManager::Instance().AssertUIThread();
     IRender* pRender = GetRender();
+    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return false;
     }
 
-    //Before drawing, remove the alpha channel
-    if (IsLayeredWindow()) {
-        PerformanceStat statPerformance("PaintWindow, Window::Paint ClearAlpha");
-        pRender->ClearAlpha(rcPaint);
+#if defined (DUI_BUILD_FOR_WIN) && !defined(DUI_RICH_EDIT_DRAW_OPT)
+    bool bNeedClearAlpha = true;  //Windows，使用系统RichEdit自身的绘制时，必须执行背景清零，否则文字显示会出现异常
+#else
+    bool bNeedClearAlpha = false; //默认不需要清零，窗口阴影自己负责清零
+#endif
+    if (!bNeedClearAlpha) {
+        //动态检测是否需要做背景清零（按根容器的背景色是否设置了Alpha值，按跟容器是否设置了Alpha值）
+        Box* pXmlRoot = GetXmlRoot();
+        if (pXmlRoot->IsAlpha()) {
+            bNeedClearAlpha = true;
+        }
+        else {
+            UiColor bkColorValue;
+            std::string bkColor = pXmlRoot->GetBkColor();
+            if (!bkColor.empty()) {
+                bkColorValue = pXmlRoot->GetUiColor(bkColor);
+            }
+            if (bkColorValue.GetAlpha() != 255) {
+                bNeedClearAlpha = true;
+            }
+        }
     }
 
-    // Draw
+    if (!rcPaint.IsEmpty() && bNeedClearAlpha) {
+#if DUI_PERFORMANCE_STAT_ENABLED
+        //性能统计
+        static size_t statNameHash = 0;
+        if (statNameHash == 0) {
+            std::string statName = "PaintWindow 2, Window::Paint ClearAlpha(Full)";
+            statNameHash = std::hash<std::string>{}(statName);
+            PerformanceUtilHelper::Instance().AddStat(statName);
+        }
+        PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
+        //背景清零
+        pRender->ClearAlpha(rcPaint);
+    }
+    else if (IsShadowAttached()) {
+        //仅对阴影部分清零，其他区域不清零
+        const UiPadding rcShadowCorner = GetCurrentShadowCorner();
+        if (!rcShadowCorner.IsEmpty()) {
+#if DUI_PERFORMANCE_STAT_ENABLED
+            //性能统计
+            static size_t statNameHash = 0;
+            if (statNameHash == 0) {
+                std::string statName = "PaintWindow 2, Window::Paint ClearAlpha(Shadow)";
+                statNameHash = std::hash<std::string>{}(statName);
+                PerformanceUtilHelper::Instance().AddStat(statName);
+            }
+            PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
+            const UiSize szShadowBorderRound = GetShadowBorderRound();
+            UiRect rcClient;
+            GetClientRect(rcClient);
+            if (!rcClient.IsEmpty()) {
+                UiRect rcShadow;
+
+                //上方阴影区域
+                rcShadow = rcClient;
+                rcShadow.bottom = rcClient.top + rcShadowCorner.top + szShadowBorderRound.cy;
+                UiRect rcClearRect;
+                if (UiRect::Intersect(rcClearRect, rcShadow, rcPaint)) {
+                    pRender->ClearAlpha(rcClearRect);
+                }
+                //下方阴影区域
+                rcShadow = rcClient;
+                rcShadow.top = rcClient.bottom - rcShadowCorner.bottom - szShadowBorderRound.cy;
+                if (UiRect::Intersect(rcClearRect, rcShadow, rcPaint)) {
+                    pRender->ClearAlpha(rcClearRect);
+                }
+                //左侧阴影区域
+                rcShadow = rcClient;
+                rcShadow.right = rcClient.left + rcShadowCorner.left + szShadowBorderRound.cx;
+                if (UiRect::Intersect(rcClearRect, rcShadow, rcPaint)) {
+                    pRender->ClearAlpha(rcClearRect);
+                }
+                //右侧阴影区域
+                rcShadow = rcClient;
+                rcShadow.left = rcShadow.right - rcShadowCorner.right - szShadowBorderRound.cx;
+                if (UiRect::Intersect(rcClearRect, rcShadow, rcPaint)) {
+                    pRender->ClearAlpha(rcClearRect);
+                }
+            }
+        }
+    }
+
+    // 绘制
     Box* pRoot = GetRoot();
     if (pRoot == nullptr) {
         return false;
     }
     if (pRoot->IsVisible()) {
-        PerformanceStat statPerformance("PaintWindow, Window::Paint Paint/PaintChild");
+#if DUI_PERFORMANCE_STAT_ENABLED
+        //性能统计
+        static size_t statNameHash = 0;
+        if (statNameHash == 0) {
+            std::string statName = "PaintWindow 3, Window::Paint AlphaPaint(Root Box)";
+            statNameHash = std::hash<std::string>{}(statName);
+            PerformanceUtilHelper::Instance().AddStat(statName);
+        }
+        PerformanceUtilFast statPerformance(statNameHash);
+#endif //  DUI_PERFORMANCE_STAT_ENABLED
+
         AutoClip rectClip(pRender, rcPaint, true);
         UiPoint ptOldWindOrg = pRender->OffsetWindowOrg(m_renderOffset);
         pRoot->AlphaPaint(pRender, rcPaint);
@@ -1377,67 +1966,84 @@ bool Window::Paint(const UiRect& rcPaint)
     }
 
 #if defined (DUI_BUILD_FOR_WIN) && !defined(DUI_RICH_EDIT_DRAW_OPT)
-    //Before drawing, repair the alpha channel
-    if (IsLayeredWindow()) {
-        PerformanceStat statPerformance("PaintWindow, Window::Paint RestoreAlpha");
-        Shadow* pShadow = GetShadow();
-        if ((pShadow != nullptr) && pShadow->IsShadowAttached() &&
+    //开始绘制前，进行alpha通道修复
+    if (!rcPaint.IsEmpty()) {
+        PerformanceUtil statPerformance("PaintWindow 4, Window::Paint RestoreAlpha");
+        Shadow* pShadow = m_windowRoot->GetShadow();
+        if ((pShadow != nullptr) && IsShadowAttached() && !Shadow::IsSystemShadowType(GetShadowType()) &&
             (m_renderOffset.x == 0) && (m_renderOffset.y == 0)) {
-            //Remedies the alpha channel being 0 caused by GDI drawing
+            //补救由于Gdi绘制造成的alpha通道为0
             UiRect rcNewPaint = rcPaint;
             rcNewPaint.Intersect(pRoot->GetPosWithoutPadding());
             UiPadding rcRootPadding = pRoot->GetPadding();
 
-            //Consider the corner radius
+            //考虑圆角
             rcRootPadding.left += 1;
             rcRootPadding.top += 1;
             rcRootPadding.right += 1;
             rcRootPadding.bottom += 1;
-            pRender->RestoreAlpha(rcNewPaint, rcRootPadding);//Currently only the RichEdit drawing on Windows makes the window transparent, so this repair is needed
+            pRender->RestoreAlpha(rcNewPaint, rcRootPadding);//目前只有Windows的RichEdit绘制导致窗体透明，所以才需要恢复
         }
         else {
-            UiRect rcAlphaFixCorner = GetAlphaFixCorner();
-            if ((rcAlphaFixCorner.left > 0) || (rcAlphaFixCorner.top > 0) ||
-                (rcAlphaFixCorner.right > 0) || (rcAlphaFixCorner.bottom > 0)) {
-                UiRect rcNewPaint = rcPaint;
-                UiRect rcRootPaddingPos = pRoot->GetPosWithoutPadding();
-                rcRootPaddingPos.Deflate(rcAlphaFixCorner.left, rcAlphaFixCorner.top,
-                                         rcAlphaFixCorner.right, rcAlphaFixCorner.bottom);
-                rcNewPaint.Intersect(rcRootPaddingPos);
-                UiPadding rcRootPadding;
-                pRender->RestoreAlpha(rcNewPaint, rcRootPadding);//Currently only the RichEdit drawing on Windows makes the window transparent, so this repair is needed
-            }
+            UiRect rcNewPaint = rcPaint;
+            UiRect rcRootPaddingPos = pRoot->GetPosWithoutPadding();
+            rcNewPaint.Intersect(rcRootPaddingPos);
+            UiPadding rcRootPadding;
+            pRender->RestoreAlpha(rcNewPaint, rcRootPadding);//目前只有Windows的RichEdit绘制导致窗体透明，所以才需要恢复
         }
     }
 #endif
     return true;
 }
 
+std::shared_ptr<IBitmap> Window::Snapshot()
+{
+    GlobalManager::Instance().AssertUIThread();
+    if (!IsWindow()) {
+        return nullptr;
+    }
+    Box* pRoot = GetRoot();
+    if (pRoot == nullptr) {
+        return nullptr;
+    }
+    UiRect rcClient;
+    GetClientRect(rcClient);
+    if (rcClient.IsEmpty()) {
+        return nullptr;
+    }
+    IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
+    ASSERT(pRenderFactory != nullptr);
+    if (pRenderFactory == nullptr) {
+        return nullptr;
+    }
+    std::unique_ptr<IRender> pRender = pRenderFactory->CreateOffscreenRender(
+        (uint32_t)rcClient.Width(), (uint32_t)rcClient.Height(), GetRenderDpi());
+    if (pRender == nullptr) {
+        return nullptr;
+    }
+    //快照背景保持透明，仅保留窗口内容
+    pRender->Clear(UiColor());
+    if (pRoot->IsVisible()) {
+        AutoClip rectClip(pRender.get(), rcClient, true);
+        const UiPoint ptOldWindowOrg = pRender->OffsetWindowOrg(m_renderOffset);
+        pRoot->AlphaPaint(pRender.get(), rcClient);
+        pRender->SetWindowOrg(ptOldWindowOrg);
+    }
+    return std::shared_ptr<IBitmap>(pRender->MakeImageSnapshot());
+}
+
 LRESULT Window::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const NativeMsg& /*nativeMsg*/, bool& bHandled)
 {
     bHandled = false;
-    //When gaining focus, if there is no focus control, disable the input method
+    //获得焦点时，如果无焦点控件，则关闭输入法
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
     ControlPtr pFocus = m_pFocus;
-    if (pFocus != nullptr) {
+    if ((pFocus != nullptr) && pFocus->IsEnabled()) {
         pFocus->SendEvent(kEventWindowSetFocus);
 
-        //Re-activate the control focus (but do not restore the Hot state, to avoid abnormal display states of controls such as buttons)
+        //重新激活控件焦点（不改变控件的Hovered状态，焦点视觉由焦点框表达）
         if (!windowFlag.expired() && (pFocus == m_pFocus)) {
             pFocus->SendEvent(kEventSetFocus);
-        }
-        if (!windowFlag.expired() && (pFocus == m_pFocus)) {
-            UiPoint pt;
-            GetCursorPos(pt);
-            ScreenToClient(pt);
-            if (pFocus->IsPointInWithScrollOffset(pt)) {
-                //The mouse is still within the control range, keep the hot state
-                pFocus->SetState(kControlStateHot);
-            }
-            else {
-                //The mouse is no longer within the control range, restore the Normal state
-                pFocus->SetState(kControlStateNormal);
-            }
         }
     }
     else {
@@ -1446,14 +2052,25 @@ LRESULT Window::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const NativeMsg&
     return 0;
 }
 
-LRESULT Window::OnKillFocusMsg(WindowBase* /*pSetFocusWindow*/, const NativeMsg& /*nativeMsg*/, bool& bHandled)
+LRESULT Window::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& /*nativeMsg*/, bool& bHandled)
 {
     bHandled = false;
+    //焦点转移给本窗口的“不抢焦点”子窗口（例如自动完成浮层）时，不属于真正的失焦：
+    //该窗口不接收键盘输入，键盘输入仍应继续进入本窗口获得焦点的控件；
+    //若按失焦处理，输入框会失焦并关闭依赖焦点的浮层，导致点击浮层中的候选项无响应。
+    if ((pSetFocusWindow != nullptr) && (pSetFocusWindow->GetParentWindow() == this)) {
+        Window* pSetFocusWnd = dynamic_cast<Window*>(pSetFocusWindow);
+        if ((pSetFocusWnd != nullptr) && pSetFocusWnd->NativeWnd()->IsWindowNoActivate()) {
+            //标记为已处理：不再广播窗口级的"失去焦点"事件（该事件用于处理多焦点问题）
+            bHandled = true;
+            return 0;
+        }
+    }
     ControlPtr pEventClick = m_pEventClick;
     if (!Keyboard::IsKeyDown(VirtualKeyCode::kVK_LBUTTON) &&
         !Keyboard::IsKeyDown(VirtualKeyCode::kVK_RBUTTON) &&
         !Keyboard::IsKeyDown(VirtualKeyCode::kVK_MBUTTON)) {
-        //Clear only when no mouse button is pressed; otherwise it should be cleared when the mouse button is released, to avoid affecting the click function in the non-focus state
+        //只有鼠标按键未按下时清空，否则应该在鼠标弹起时清楚，避免影响非焦点状态时的点击功能
         m_pEventClick = nullptr;
     }
 
@@ -1486,11 +2103,12 @@ LRESULT Window::OnImeSetContextMsg(const NativeMsg& nativeMsg, bool& bHandled)
     return 0;
 }
 
-LRESULT Window::OnImeStartCompositionMsg(const NativeMsg& /*nativeMsg*/, bool& bHandled)
+LRESULT Window::OnImeStartCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled)
 {
     bHandled = false;
     if (m_pFocus != nullptr) {
-        m_pFocus->SendEvent(kEventImeStartComposition);
+        //wParam: 组合文本的地址，lParam: 字符数量（SDL下首个组合字符也随该事件送达）
+        m_pFocus->SendEvent(kEventImeStartComposition, nativeMsg.wParam, nativeMsg.lParam);
         if ((m_pFocus != nullptr) && m_pFocus->IsCefOsrImeMode()) {
             bHandled = true;
         }
@@ -1536,17 +2154,18 @@ LRESULT Window::OnSetCursorMsg(const NativeMsg& /*nativeMsg*/, bool& bHandled)
     SetLastMousePos(pt);
     Control* pControl = FindControl(pt);
     if (pControl != nullptr) {
-        //Return value to be confirmed: if the application handles this message, it should return TRUE to stop further processing or FALSE to continue.
+        //返回值待确认：如果应用程序处理了此消息，它应返回 TRUE 以停止进一步处理或 FALSE 以继续。
         std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+        std::weak_ptr<WeakFlag> controlFlag = pControl->GetWeakFlag();
         EventArgs msgData;
         msgData.ptMouse = pt;
         pControl->SendEvent(kEventSetCursor, msgData);
         bHandled = true;
-        if (windowFlag.expired()) {
+        if (windowFlag.expired() || controlFlag.expired()) {
             return 0;
         }
         else if (pControl->IsCefOSR()) {
-            //In offscreen rendering mode, the system must handle cursor messages, otherwise the cursor misbehaves
+            //离屏渲染模式下，需要让系统处理光标消息，否则光标会出现异常现象
             bHandled = false;
         }
     }
@@ -1562,7 +2181,7 @@ LRESULT Window::OnContextMenuMsg(const UiPoint& pt, const NativeMsg& /*nativeMsg
         SetLastMousePos(pt);
         Control* pControl = FindContextMenuControl(&pt);
         if (pControl != nullptr) {
-            Control* ptControl = FindControl(pt);//the control at the current click point
+            Control* ptControl = FindControl(pt);//当前点击点所在的控件
             std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
             EventArgs msgData;
             msgData.ptMouse = pt;
@@ -1574,9 +2193,19 @@ LRESULT Window::OnContextMenuMsg(const UiPoint& pt, const NativeMsg& /*nativeMsg
         }
     }
     else {
-        //If the user pressed SHIFT+F10, the context menu position is -1, -1, 
-        //The application should display the context menu at the location of the current selection (not at (xPos, yPos)).
-        Control* pControl = FindContextMenuControl(nullptr);
+        //如果用户键入 SHIFT+F10，则上下文菜单为 -1, -1，
+        //应用程序应在当前所选内容的位置（而不是 (xPos、yPos) ）显示上下文菜单。
+        Control* pControl = nullptr;
+        Control* pFocusControl = GetFocusControl();
+        if (pFocusControl != nullptr) {
+            //优先匹配当前焦点控件
+            if (pFocusControl->IsContextMenuUsed() && pFocusControl->IsEnabled() && pFocusControl->IsVisible()) {
+                pControl = pFocusControl;
+            }
+        }
+        if (pControl == nullptr) {
+            pControl = FindContextMenuControl(nullptr);
+        }
         if (pControl != nullptr) {
             std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
             EventArgs msgData;
@@ -1593,17 +2222,19 @@ LRESULT Window::OnContextMenuMsg(const UiPoint& pt, const NativeMsg& /*nativeMsg
 
 LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
+    //键盘操作：显示焦点框等键盘焦点提示（Windows原生行为）
+    UpdateKeyboardCue(true);
 #ifdef _DEBUG
     if (modifierKey & ModifierKey::kAlt) {
         if (vkCode != kVK_MENU) {
             ASSERT(Keyboard::IsKeyDown(kVK_MENU));
-        }        
+        }
     }
 #endif
     bHandled = false;
     LRESULT lResult = 0;
     if (modifierKey & ModifierKey::kAlt) {
-        //Contains the modifier key: Alt
+        //含有组合按键: Alt
         m_pEventKey = m_pFocus;
         if (m_pEventKey != nullptr) {
             std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
@@ -1621,7 +2252,7 @@ LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const 
     }
 
     if ((vkCode == kVK_ESCAPE) && IsWindowFullscreen()) {
-        //Exit fullscreen when ESC is pressed
+        //按ESC键时，退出全屏
         if (GetFullscreenControl() != nullptr) {
             ExitControlFullscreen();
         }
@@ -1639,12 +2270,12 @@ LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const 
                 bMsgHandled = false;
             }
             else {
-                //Switches the focus control via the TAB key
+                //通过TAB键切换焦点控件
                 SetNextTabControl(!Keyboard::IsKeyDown(kVK_SHIFT));
                 bMsgHandled = true;
             }
         }
-        if(!bMsgHandled) {
+        if (!bMsgHandled) {
             m_pEventKey = m_pFocus;
             std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
             EventArgs msgData;
@@ -1738,9 +2369,7 @@ LRESULT Window::OnHotKeyMsg(int32_t /*hotkeyId*/, VirtualKeyCode /*vkCode*/, uin
         ASSERT(Keyboard::IsKeyDown(kVK_LWIN) || Keyboard::IsKeyDown(kVK_RWIN));
     }
 #endif
-    ASSERT_UNUSED_VARIABLE(modifierKey);
-
-    //To be added (needs confirmation; it should probably be added to the window)
+    (void)modifierKey;
     bHandled = false;
     return 0;
 }
@@ -1783,18 +2412,14 @@ LRESULT Window::OnMouseMoveMsg(const UiPoint& pt, uint32_t modifierKey, bool bFr
     }
 #endif
 
-    //Whether the ToolTip has to be evaluated (not for NC messages, because handling
-    //them triggers WM_MOUSEMOVE, which affects the flow)
+    //是否需要处理ToolTip(如果是NC消息，不处理，因为处理后会导致触发WM_MOUSEMOVE消息，影响流程)
     bool bProcessToolTip = !bFromNC;
 
     bHandled = false;
     LRESULT lResult = 0;
-    //The mouse-leave tracking has to be (re-)armed for non-client moves as well: the
-    //caption bar is reported as non-client, so a pointer that leaves the window that
-    //way (e.g. moving up or right off the caption buttons, which are client controls)
-    //would otherwise never produce a WM_MOUSELEAVE and the hover of the last control
-    //would stay behind.
-    m_toolTip->SetMouseTracking(this, true);
+    if (bProcessToolTip) {
+        m_toolTip->SetMouseTracking(this, true);
+    }
     SetLastMousePos(pt);
 
     // Do not move the focus to the new control when the mouse is pressed
@@ -1808,61 +2433,34 @@ LRESULT Window::OnMouseMoveMsg(const UiPoint& pt, uint32_t modifierKey, bool bFr
         return lResult;
     }
 
-    //Dynamic display of the fullscreen button
-    if (m_bControlFullscreen) {
-        ProcessFullscreenButtonMouseMove(pt);
-    }
+    //全屏按钮的动态显示
+    m_windowRoot->ProcessFullscreenButtonMouseMove(pt);
 
     EventArgs msgData;
     msgData.modifierKey = modifierKey;
     msgData.ptMouse = pt;
     msgData.wParam = nativeMsg.wParam;
     msgData.lParam = nativeMsg.lParam;
-    if (m_pEventClick != nullptr) {        
+    if (m_pEventClick != nullptr) {
         m_pEventClick->SendEvent(kEventMouseMove, msgData);
     }
     else if (m_pEventHover != nullptr) {
         m_pEventHover->SendEvent(kEventMouseMove, msgData);
-    }    
+    }
     return lResult;
 }
 
 
-bool Window::IsPtInResizeBorder(const UiPoint& pt) const
-{
-    //The resize border is drawn inside the window (the client area covers the whole
-    //window), but the system reports it as a non-client hit (HTTOP/HTLEFT/...). A
-    //pointer there is resizing the window, not hovering whatever control it overlaps.
-    if (IsWindowMaximized()) {
-        return false;
-    }
-    const UiRect& rcSizeBox = GetSizeBox();
-    if ((rcSizeBox.left <= 0) && (rcSizeBox.top <= 0) && (rcSizeBox.right <= 0) && (rcSizeBox.bottom <= 0)) {
-        return false;
-    }
-    UiRect rcClient;
-    GetClientRect(rcClient);
-    const UiPadding rcShadow = GetCurrentShadowCorner();
-    rcClient.Deflate(rcShadow);
-    if ((pt.x < rcClient.left) || (pt.x > rcClient.right) || (pt.y < rcClient.top) || (pt.y > rcClient.bottom)) {
-        return false;
-    }
-    return (pt.x < (rcClient.left + rcSizeBox.left)) ||
-           (pt.x > (rcClient.right - rcSizeBox.right)) ||
-           (pt.y < (rcClient.top + rcSizeBox.top)) ||
-           (pt.y > (rcClient.bottom - rcSizeBox.bottom));
-}
-
 bool Window::HandleMouseEnterLeave(const UiPoint& pt, uint32_t modifierKey, bool bHideToolTip)
 {
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
-    ControlPtr pNewHover = IsPtInResizeBorder(pt) ? ControlPtr() : ControlPtr(FindControl(pt));
-    //Set the new Hover control (the m_pEventHover value must be set first, otherwise the Enter/Leave mouse message handling logic in Control::HandleEvent conflicts)
+    ControlPtr pNewHover = ControlPtr(FindControl(pt));
+    //设置为新的Hover控件（必须先设置m_pEventHover的值，否则在Control::HandleEvent函数中，对鼠标消息Enter/Leave消息处理逻辑有冲突）
     ControlPtr pOldHover = m_pEventHover;
     m_pEventHover = pNewHover;
 
     ControlPtr pNewToolTip = ControlPtr(FindToolTipControl(pt));
-    //Sets the new ToolTip control
+    //设置为新的ToolTip控件
     ControlPtr pOldToolTip = m_pEventToolTip;
     m_pEventToolTip = pNewToolTip;
     if ((pNewToolTip != pOldToolTip) && (pOldToolTip != nullptr)) {
@@ -1872,7 +2470,7 @@ bool Window::HandleMouseEnterLeave(const UiPoint& pt, uint32_t modifierKey, bool
     }
 
     if ((pNewHover != pOldHover) && (pOldHover != nullptr)) {
-        //The control in the Hover state changed; the Tooltip of the previous Hover control should disappear
+        //Hover状态的控件发生变化，原来Hover控件的Tooltip应消失
         EventArgs msgData;
         msgData.modifierKey = modifierKey;
         msgData.ptMouse = pt;
@@ -1881,6 +2479,7 @@ bool Window::HandleMouseEnterLeave(const UiPoint& pt, uint32_t modifierKey, bool
             return false;
         }
     }
+    ASSERT(pNewHover == m_pEventHover);
     if (pNewHover != m_pEventHover) {
         return false;
     }
@@ -1912,14 +2511,14 @@ LRESULT Window::OnMouseHoverMsg(const UiPoint& pt, uint32_t modifierKey, const N
     LRESULT lResult = 0;
     m_toolTip->SetMouseTracking(this, false);
     if (IsCaptured()) {
-        //If in Capture state, do not show the ToolTip
+        //如果处于Capture状态，不显示ToolTip
         return lResult;
     }
     Control* pNewHover = FindControl(pt);
     if (pNewHover == nullptr) {
         return lResult;
     }
-    std::weak_ptr<WeakFlag> hoverFlag = pNewHover->GetWeakFlag();
+    std::weak_ptr<WeakFlag> hoveredFlag = pNewHover->GetWeakFlag();
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
     EventArgs msgData;
     msgData.modifierKey = modifierKey;
@@ -1927,15 +2526,15 @@ LRESULT Window::OnMouseHoverMsg(const UiPoint& pt, uint32_t modifierKey, const N
     msgData.wParam = nativeMsg.wParam;
     msgData.lParam = nativeMsg.lParam;
     pNewHover->SendEvent(kEventMouseHover, msgData);
-    if (hoverFlag.expired() || windowFlag.expired()) {
+    if (hoveredFlag.expired() || windowFlag.expired()) {
         return lResult;
     }
 
-    //The control showing the ToolTip
+    //显示ToolTip的控件
     ControlPtr pOldToolTip = m_pEventToolTip;
     Control* pNewToolTip = FindToolTipControl(pt);
     if ((pNewToolTip != nullptr) && (pOldToolTip == pNewToolTip)) {
-        //Check and show the ToolTip info on demand
+        //检查按需显示ToolTip信息    
         UiRect rect = pNewToolTip->GetPos();
         uint32_t maxWidth = pNewToolTip->GetToolTipWidth();
         std::string toolTipText = pNewToolTip->GetToolTipText();
@@ -1947,18 +2546,6 @@ LRESULT Window::OnMouseHoverMsg(const UiPoint& pt, uint32_t modifierKey, const N
 LRESULT Window::OnMouseLeaveMsg(const NativeMsg& /*nativeMsg*/, bool& bHandled)
 {
     bHandled = false;
-    //The pointer can still be on this window when WM_MOUSELEAVE arrives: a popup that
-    //belongs to it (the ToolTip window, the Windows 11 snap-layout flyout, ...) taking
-    //the mouse posts the leave although the pointer never left the window. Acting on it
-    //would drop the highlight of the control under the pointer, so the hover (and the
-    //ToolTip) is only cleared when the pointer really has left the window.
-    UiPoint ptCursor;
-    GetCursorPos(ptCursor);
-    UiRect rcWindow;
-    GetWindowRect(rcWindow);
-    if (rcWindow.ContainsPt(ptCursor)) {
-        return 0;
-    }
     m_toolTip->HideToolTip();
     m_toolTip->ClearMouseTracking();
     return 0;
@@ -1966,6 +2553,8 @@ LRESULT Window::OnMouseLeaveMsg(const NativeMsg& /*nativeMsg*/, bool& bHandled)
 
 LRESULT Window::OnMouseLButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
+    //鼠标操作：隐藏焦点框等键盘焦点提示（Windows原生行为）
+    UpdateKeyboardCue(false);
 #ifdef _DEBUG
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
@@ -2014,6 +2603,8 @@ LRESULT Window::OnMouseLButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey
 
 LRESULT Window::OnMouseRButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
+    //鼠标操作：隐藏焦点框等键盘焦点提示（Windows原生行为）
+    UpdateKeyboardCue(false);
 #ifdef _DEBUG
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
@@ -2062,6 +2653,8 @@ LRESULT Window::OnMouseRButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey
 
 LRESULT Window::OnMouseMButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
+    //鼠标操作：隐藏焦点框等键盘焦点提示（Windows原生行为）
+    UpdateKeyboardCue(false);
 #ifdef _DEBUG
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
@@ -2131,12 +2724,12 @@ void Window::OnWindowCreateMsg(bool /*bDoModal*/, const NativeMsg& /*nativeMsg*/
 void Window::OnWindowPosSnapped(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap)
 {
     if (IsWindowMaximized() || IsWindowMinimized()) {
-        //Do nothing when the window is maximized or minimized
+        //窗口最大化或者最小化时，不处理
         return;
     }
     UiRect rcSizeBox = GetSizeBox();
 
-    //No window border; do not handle
+    //没有窗口边框，不处理
     if (rcSizeBox.left <= 0) {
         bLeftSnap = false;
     }
@@ -2149,10 +2742,7 @@ void Window::OnWindowPosSnapped(bool bLeftSnap, bool bRightSnap, bool bTopSnap, 
     if (rcSizeBox.bottom <= 0) {
         bBottomSnap = false;
     }
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->SetWindowPosSnap(bLeftSnap, bRightSnap, bTopSnap, bBottomSnap);
-    }
+    m_windowRoot->SetWindowPosSnap(bLeftSnap, bRightSnap, bTopSnap, bBottomSnap);
 }
 
 void Window::OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMsg& nativeMsg, uint32_t modifierKey)
@@ -2165,18 +2755,18 @@ void Window::OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMs
            eventType == kEventMouseMDoubleClick);
 
     const bool bWindowFocused = IsWindowFocused();
-    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();    
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
     if ((eventType == kEventMouseButtonDown) || (eventType == kEventMouseMButtonDown) || (eventType == kEventMouseRButtonDown)) {
         SetCapture();
         if (windowFlag.expired()) {
             return;
         }
     }
-    Shadow* pShadow = GetShadow();
     SetLastMousePos(pt);
     Control* pControl = FindControl(pt);
+    std::weak_ptr<WeakFlag> controlFlag;
     if (pControl != nullptr) {
-        std::weak_ptr<WeakFlag> controlFlag = pControl->GetWeakFlag();
+        controlFlag = pControl->GetWeakFlag();
         std::weak_ptr<WeakFlag> clickFlag;
         if (m_pEventClick != nullptr) {
             clickFlag = m_pEventClick->GetWeakFlag();
@@ -2212,12 +2802,34 @@ void Window::OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMs
             }
         }
     }
-    else if (!IsUseSystemCaption() && (pShadow != nullptr) && IsShadowAttached()) {
-        //Check whether the click is on the window shadow area (allows mouse clicks on the shadow to pass through to the window behind)
-        pShadow->CheckMouseClickOnShadow(eventType, pt);
+    else if (!IsUseSystemCaption()) {
+        //检查是否点击在窗口空白区域(实现鼠标点击阴影，穿透到后面窗口的功能)
+        Shadow* pShadow = m_windowRoot->GetShadow();
+        if ((pShadow != nullptr) && IsShadowAttached()) {
+            if (IsPtInBlankArea(pt) && OnShadowAreaMouseDown(pt)) {
+                //点击在窗口的空白区域(自绘阴影等)，且窗口已处理(例如关闭弹层)：
+                //不再执行点击穿透，也不再执行后续的焦点处理，
+                //避免把点击传递给后面的窗口，导致前台窗口被切换
+                return;
+            }
+            pShadow->CheckMouseClickOnShadow(eventType, pt);
+        }
     }
-    if (!bWindowFocused && !windowFlag.expired()) {
-        //Ensure the clicked window has input focus (solves the problem in CEF window mode where the input focus cannot switch from the page to the address bar)
+    //是否需要把键盘焦点设置到当前窗口：
+    //1) 点击时窗口本来没有焦点，需要重新获取输入焦点；
+    //2) 窗口内有CEF等原生子窗口模式的控件时，子窗口(如CEF页面)可能已获得键盘焦点，
+    //   而SDL平台的IsWindowFocused()判断不正确(它依据GetForegroundWindow判断，仍认为窗口有焦点)，
+    //   此时点击普通控件(如地址栏)，需要把键盘焦点从原生子窗口切换回当前窗口，
+    //   否则会出现"页面与界面控件双焦点、地址栏无法输入中文"的问题。
+    //不需要抢焦点的窗口（浮层Popup等WS_EX_NOACTIVATE窗口）不获取原生输入焦点：
+    //否则会从父窗口/编辑框抢走焦点，导致浮层展开期间无法继续输入
+    const bool bNoActivateWindow = NativeWnd()->IsWindowNoActivate();
+    bool bNeedSetWindowFocus = !bWindowFocused && !bNoActivateWindow;
+    if (!bNeedSetWindowFocus && !bNoActivateWindow && (pControl != nullptr) && !controlFlag.expired() && IsCheckSetWindowFocus() && !pControl->IsNativeChildWindow()) {
+        bNeedSetWindowFocus = true;
+    }
+    if (bNeedSetWindowFocus && !windowFlag.expired()) {
+        //确保被点击的窗口有输入焦点(解决CEF窗口模式下，输入焦点无法从页面切换到地址栏的问题)
         CheckSetWindowFocus();
     }
 }
@@ -2248,7 +2860,7 @@ void Window::OnButtonUp(EventType eventType, const UiPoint& pt, const NativeMsg&
     }
 }
 
-void Window::ClearStatus()
+void Window::ClearInputStatus()
 {
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
     m_pEventToolTip = nullptr;
@@ -2258,7 +2870,7 @@ void Window::ClearStatus()
             return;
         }
         m_pEventHover = nullptr;
-    }    
+    }
     if (m_pEventClick != nullptr) {
         m_pEventClick->SendEvent(kEventMouseLeave);
         if (windowFlag.expired()) {
@@ -2296,17 +2908,17 @@ void Window::SetFocusControl(Control* pControl)
     std::weak_ptr<WeakFlag> controlFlag;
     if (pControl != nullptr) {
         controlFlag = pControl->GetWeakFlag();
-    }    
+    }
     ControlPtr pOldFocus = m_pFocus;
     if (pOldFocus != nullptr) {
         m_pFocus = nullptr;
-        //WPARAM is the interface of the new focus control
+        //WPARAM 是新的焦点控件接口        
         pOldFocus->SendEvent(kEventKillFocus, (WPARAM)pControl);
         if (windowFlag.expired()) {
             return;
-        }        
-        if ((pControl != nullptr) && controlFlag.expired()){
-            //The control has been destroyed
+        }
+        if ((pControl != nullptr) && controlFlag.expired()) {
+            //该控件已经销毁
             OnFocusControlChanged();
             return;
         }
@@ -2314,20 +2926,20 @@ void Window::SetFocusControl(Control* pControl)
     if ((pControl != nullptr) && pControl->IsVisible() && pControl->IsEnabled()) {
         ASSERT(pControl->GetWindow() == this);
 
-        //Sets the control as the focus control
+        //设置控件为焦点控件
         m_pFocus = pControl;
         m_pFocus->SendEvent(kEventSetFocus);
         if (windowFlag.expired()) {
             return;
-        }        
+        }
     }
     if (!windowFlag.expired() && (pOldFocus != m_pFocus)) {
         OnFocusControlChanged();
     }
 
     if (!windowFlag.expired() && (pControl != nullptr) && !controlFlag.expired()) {
-        //Ensure the window has focus (but controls in CEF child window mode do not compete with the child window for focus)
-        if (IsCheckSetWindowFocus() && !pControl->IsCefNative()) {
+        //确保窗口有焦点(但CEF 子窗口模式的控件，不与子窗口争焦点)
+        if (IsCheckSetWindowFocus() && !pControl->IsNativeChildWindow()) {
             CheckSetWindowFocus();
             if (windowFlag.expired()) {
                 return;
@@ -2354,14 +2966,14 @@ void Window::KillFocusControl()
         if (!windowFlag.expired()) {
             m_pFocus = nullptr;
             OnFocusControlChanged();
-        }        
+        }
     }
 }
 
 void Window::OnFocusControlChanged()
 {
     if (IsWindowFocused() && (m_pFocus == nullptr)) {
-        //When there is no focus control, disable the input method
+        //无焦点控件时，关闭输入法
         NativeWnd()->SetImeOpenStatus(false);
     }
 }
@@ -2370,7 +2982,7 @@ Window* Window::WindowFromPoint(const UiPoint& pt, bool bIgnoreChildWindow)
 {
     WindowBase* pWindow = WindowBaseFromPoint(pt, bIgnoreChildWindow);
     if (!GlobalManager::Instance().Windows().HasWindowBase(pWindow)) {
-        //Do not use windows that do not belong to this process, to avoid crashes with cross-process windows
+        //不是本进程窗口时，不使用，避免跨进程的窗口时导致崩溃
         pWindow = nullptr;
     }
     if (pWindow != nullptr) {
@@ -2381,7 +2993,7 @@ Window* Window::WindowFromPoint(const UiPoint& pt, bool bIgnoreChildWindow)
 
 void Window::UpdateToolTip()
 {
-    //Hide the existing one; it will be updated when shown again
+    //隐藏现有的，等待重新显示即会更新
     m_toolTip->HideToolTip();
     m_toolTip->ClearMouseTracking();
 }
@@ -2415,7 +3027,10 @@ bool Window::SetNextTabControl(bool bForward)
         }
     }
     if (pControl != nullptr) {
+        //标记本次焦点切换来自TAB键，供编辑框等控件区分焦点来源
+        m_bTabFocusChange = true;
         SetFocusControl(pControl);
+        m_bTabFocusChange = false;
     }
     return true;
 }
@@ -2430,26 +3045,38 @@ void Window::PostQuitMsgWhenClosed(bool bPostQuitMsg)
     m_bPostQuitMsgWhenClosed = bPostQuitMsg;
 }
 
+bool Window::IsRenderCreated() const
+{
+    return m_render != nullptr;
+}
+
 ui::IRender* Window::GetRender() const
 {
-    //Assertion here: when the business flow reaches this point, the render must have been created, otherwise there are logic problems (e.g., estimating the control size and automatically setting the ToolTip width will be abnormal)
+    //这里加断言：业务流程调用到此处，render必须是已经创建完成的，否则逻辑有问题（比如估算控件大小，自动设置ToolTip宽度等功能均会有异常）
     ASSERT(m_render != nullptr);
     ResizeRenderToClientSize();
     return m_render.get();
 }
 
-class RenderWindowDpi: public IRenderDpi
+ui::IRenderWindow* Window::GetRenderWindow() const
+{
+    ASSERT(m_render != nullptr);
+    ResizeRenderToClientSize();
+    return m_render.get();
+}
+
+class RenderWindowDpi : public IRenderDpi
 {
 public:
-    explicit RenderWindowDpi(Window* pWindow): m_pWindow(pWindow)
+    explicit RenderWindowDpi(Window* pWindow) : m_pWindow(pWindow)
     {
         m_windowFlag = pWindow->GetWeakFlag();
     }
     virtual ~RenderWindowDpi() override {}
 
-    /** Scales an integer according to the UI scale
-    * @param[in] iValue An integer
-    * @return int The scaled value
+    /** 根据界面缩放比来缩放整数
+    * @param[in] iValue 整数
+    * @return int 缩放后的值
     */
     virtual int32_t GetScaleInt(int32_t iValue) const override
     {
@@ -2457,9 +3084,9 @@ public:
         return dpi.GetScaleInt(iValue);
     }
 
-    /** Scales an integer according to the UI scale
-    * @param [in] fValue A floating point number
-    * @return The scaled value
+    /** 根据界面缩放比来缩放整数
+    * @param [in] fValue 浮点数
+    * @return 缩放后的值
     */
     virtual float GetScaleFloat(float fValue) const override
     {
@@ -2491,14 +3118,14 @@ bool Window::IsWindowAttributesApplied() const
 void Window::OnShowWindow(bool bShow)
 {
     if (bShow && !m_bFirstLayout && (GetRoot() != nullptr)) {
-        //First display
+        //首次显示
         PreparePaint(false);
     }
 }
 
 bool Window::PreparePaint(bool bArrange)
 {
-    //When estimating the control size, the Render needs width and height data, so it must be initialized with Resize
+    //在估算控件大小的时候，需要Render有宽高等数据，所以需要进行Resize初始化
     bool bRet = ResizeRenderToClientSize();
     Box* pRoot = GetRoot();
     if (pRoot == nullptr) {
@@ -2507,26 +3134,19 @@ bool Window::PreparePaint(bool bArrange)
 
     bool bUpdated = false;
     if (m_bIsArranged && pRoot->IsArranged()) {
-        //If the width and height configured on the root are auto type, automatically adjust the window size
-        bool bAutoResized = AutoResizeWindow(true);
+        //如果root配置的宽度和高度是auto类型的，自动调整窗口大小
+        AutoResizeWindow(true);
         bUpdated = true;
-        if (bAutoResized && m_bCenterPendingAfterAutoSize) {
-            //The deferred initial centering: center with the final window size
-            m_bCenterPendingAfterAutoSize = false;
-            if (NativeWnd()->NeedCenterWindowAfterCreated()) {
-                CenterWindow();
-            }
-        }
     }
 
-    //Lays out the control
+    //对控件进行布局
     if (bArrange) {
         ArrangeRoot();
         bUpdated = true;
     }
 
     if (bUpdated) {
-        //Operations such as resizing the window may occur during this period; they need to be synchronized
+        //期间可能会有修改窗口大小等操作，需要同步
         bRet = ResizeRenderToClientSize();
     }
     return bRet;
@@ -2540,7 +3160,7 @@ bool Window::AutoResizeWindow(bool bRepaint)
     }
     bool bResized = false;
     if ((pRoot != nullptr) && (!pRoot->GetFixedWidth().IsStretch() || !pRoot->GetFixedHeight().IsStretch())) {
-        //Container-related attributes: if either the width or the height is not a stretch type, automatically adjust the window size according to the container size
+        //跟容器属性：如果宽度或者高度有不是拉伸类型的，根据跟容器的大小自动修改窗口大小
         UiSize maxSize(999999, 999999);
         const UiEstSize estSize = pRoot->EstimateSize(maxSize);
         if (!estSize.cx.IsStretch() || !estSize.cy.IsStretch()) {
@@ -2549,7 +3169,7 @@ bool Window::AutoResizeWindow(bool bRepaint)
             newSize.cy = std::clamp(newSize.cy, pRoot->GetMinHeight(), pRoot->GetMaxHeight());
 
             if (Dpi().HasPixelDensity()) {
-                //Converts to the window size
+                //转换为窗口大小
                 newSize.cx = (int32_t)std::round(newSize.cx / Dpi().GetPixelDensity());
                 newSize.cy = (int32_t)std::round(newSize.cy / Dpi().GetPixelDensity());
             }
@@ -2562,7 +3182,7 @@ bool Window::AutoResizeWindow(bool bRepaint)
             if (estSize.cy.IsStretch()) {
                 newSize.cy = rcWindow.Height();
             }
-            //The window height and width must not be set to 0 (note: not supported internally by native backend)
+            //窗口的高度和宽度禁止设置为0（备注：SDL内部不支持）
             newSize.cx = std::max(newSize.cx, 1);
             newSize.cy = std::max(newSize.cy, 1);
             if ((rcWindow.Width() != newSize.cx) || (rcWindow.Height() != newSize.cy)) {
@@ -2577,6 +3197,30 @@ bool Window::AutoResizeWindow(bool bRepaint)
     return bResized;
 }
 
+void Window::UpdateLayoutNow()
+{
+    if (GetRoot() == nullptr) {
+        return;
+    }
+    //执行挂起的布局：仅当有控件请求重新布局时才会真正重排，无请求时立即返回
+    ArrangeRoot();
+}
+
+void Window::UpdateWindowSizeAndLayout()
+{
+    if (GetRoot() == nullptr) {
+        return;
+    }
+    //在估算控件大小的时候，需要Render有宽高等数据，所以需要进行Resize初始化
+    ResizeRenderToClientSize();
+    //如果root配置的宽度和高度是auto类型的，根据内容调整窗口大小
+    AutoResizeWindow(false);
+    //执行挂起的控件布局（此时窗口大小已确定，布局结果的尺寸与窗口大小一致）
+    ArrangeRoot();
+    //期间可能修改了窗口大小，需要同步Render的大小
+    ResizeRenderToClientSize();
+}
+
 void Window::ArrangeRoot()
 {
     UiRect rcClient;
@@ -2588,14 +3232,20 @@ void Window::ArrangeRoot()
     if (pRoot == nullptr) {
         return;
     }
+
+    //允许Root设置Margin
+    UiRect rcRoot = rcClient;
+    UiMargin rcRootMargin = pRoot->GetMargin();
+    rcRoot.Deflate(rcRootMargin);
+
     if (m_bIsArranged) {
         m_bIsArranged = false;
-        if (pRoot->IsArranged() || (pRoot->GetPos() != rcClient)) {
-            //Re-arrange the layout of all controls
-            pRoot->SetPos(rcClient);
+        if (pRoot->IsArranged() || (pRoot->GetPos() != rcRoot)) {
+            //所有控件的布局全部重排
+            pRoot->SetPos(rcRoot);
         }
         else {
-            //Only re-arrange the layout of the controls that have updates
+            //仅对有更新的控件的布局全部重排
             Control* pControl = pRoot->FindControl(ControlFinder::FindControlFromUpdate, nullptr, UIFIND_VISIBLE | UIFIND_ME_FIRST);
             while (pControl != nullptr) {
                 pControl->SetPos(pControl->GetPos());
@@ -2608,9 +3258,9 @@ void Window::ArrangeRoot()
             OnFirstLayout();
         }
     }
-    else if (pRoot->GetPos() != rcClient) {
-        //Re-arrange the layout of all controls
-        pRoot->SetPos(rcClient);
+    else if (pRoot->GetPos() != rcRoot) {
+        //所有控件的布局全部重排
+        pRoot->SetPos(rcRoot);
     }
 }
 
@@ -2663,11 +3313,11 @@ Control* Window::FindToolTipControl(const UiPoint& pt) const
     if (GetRoot() == nullptr) {
         return nullptr;
     }
-    Control* pControl = m_controlFinder.FindToolTipControl(pt);    
+    Control* pControl = m_controlFinder.FindToolTipControl(pt);
     if (pControl != nullptr) {
         Window* pWindow = pControl->GetWindow();
         if (pWindow != this) {
-            //ASSERT(0); for menus, this situation occurs when a submenu pops up
+            //ASSERT(0); 对于菜单，在弹出子菜单时，会遇到此情况
             pControl = nullptr;
         }
     }
@@ -2711,298 +3361,34 @@ Control* Window::FindSubControlByName(Control* pParent, const std::string& strNa
 
 Shadow* Window::GetShadow() const
 {
-    ASSERT(m_shadow != nullptr);
-    if (m_bControlFullscreen) {
-        //When a control is fullscreen, shadow-related operations are disabled
-        FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-        if (pFullscreenBox != nullptr) {
-            return nullptr;
-        }
-    }
-    return m_shadow.get();
+    return m_windowRoot->GetShadow();
 }
 
 void Window::NotifyWindowEnterFullscreen()
 {
-    //The window entered fullscreen
-    ProcessWindowEnterFullscreen();
+    //全屏时，需要还原最大化时设置的外边距
+    m_windowRoot->ProcessWindowEnterFullscreen();
 }
 
 void Window::NotifyWindowExitFullscreen()
 {
-    //The window exited fullscreen
-    ProcessWindowExitFullscreen();
-}
-
-void Window::ProcessWindowMaximized()
-{
-    if (!IsUseSystemCaption() && !IsWindowFullscreen()) {
-        //When maximized, save and set the container margin in the fullscreen state
-        SetWindowMaximizedMargin();        
-    }
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->MaximizedOrRestored(true);
-    }
-}
-
-void Window::ProcessWindowRestored()
-{
-    Shadow* pShadow = GetShadow();
-    if (pShadow != nullptr) {
-        pShadow->MaximizedOrRestored(false);
-    }
-    //Restore the outer margin when restoring
-    RestoreWindowMaximizedMargin();
-}
-
-void Window::SetWindowMaximizedMargin()
-{
-    FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-    if (pFullscreenBox != nullptr) {
-        return;
-    }
-    UiRect rcWindow;
-    GetWindowRect(rcWindow);
-    UiRect rcClientRect;
-    GetClientRect(rcClientRect);
-    int32_t cxClient = rcClientRect.Width();
-    int32_t cyClient = rcClientRect.Height();
-    if (Dpi().HasPixelDensity()) {
-        Dpi().UnscaleInt(cxClient);
-        Dpi().UnscaleInt(cyClient);
-        Dpi().ScaleWindowSize(cxClient);
-        Dpi().ScaleWindowSize(cyClient);
-    }
-    if ((cxClient == rcWindow.Width()) && (cyClient == rcWindow.Height())) {
-        //In fullscreen, set the outer margin to prevent client area content from overflowing the screen
-        UiRect rcWork;
-        GetMonitorWorkRect(rcWork);
-
-        UiMargin rcFullscreenMargin;
-        if (rcWindow.left < rcWork.left) {
-            rcFullscreenMargin.left = rcWork.left - rcWindow.left;
-        }
-        if (rcWindow.top < rcWork.top) {
-            rcFullscreenMargin.top = rcWork.top - rcWindow.top;
-        }
-        if (rcWindow.right > rcWork.right) {
-            rcFullscreenMargin.right = rcWindow.right - rcWork.right;
-        }
-        if (rcWindow.bottom > rcWork.bottom) {
-            rcFullscreenMargin.bottom = rcWindow.bottom - rcWork.bottom;
-        }
-        if (Dpi().HasPixelDensity()) {
-            rcFullscreenMargin.left = (int32_t)std::round(rcFullscreenMargin.left * Dpi().GetPixelDensity());
-            rcFullscreenMargin.top = (int32_t)std::round(rcFullscreenMargin.top * Dpi().GetPixelDensity());
-            rcFullscreenMargin.right = (int32_t)std::round(rcFullscreenMargin.right * Dpi().GetPixelDensity());
-            rcFullscreenMargin.bottom = (int32_t)std::round(rcFullscreenMargin.bottom * Dpi().GetPixelDensity());
-        }
-        bool bHasShadowBox = false;
-        Box* pXmlRoot = GetXmlRoot();
-        Shadow* pShadow = GetShadow();
-        if ((pShadow != nullptr) && pShadow->HasShadowBox()) {
-            bHasShadowBox = true;
-        }
-        if (pXmlRoot != nullptr) {
-            if (bHasShadowBox) {
-                //The shadowed Box
-                UiMargin rcMargin = pXmlRoot->GetMargin();
-                rcMargin.left += (rcFullscreenMargin.left - m_rcWindowMaximizedMargin.left);
-                rcMargin.top += (rcFullscreenMargin.top - m_rcWindowMaximizedMargin.top);
-                rcMargin.right += (rcFullscreenMargin.right - m_rcWindowMaximizedMargin.right);
-                rcMargin.bottom += (rcFullscreenMargin.bottom - m_rcWindowMaximizedMargin.bottom);
-                m_rcWindowMaximizedMargin = rcFullscreenMargin;
-                pXmlRoot->SetMargin(rcMargin, false);
-            }
-            else {
-                //The non-shadowed Box
-                UiPadding rcPadding = pXmlRoot->GetPadding();
-                rcPadding.left += (rcFullscreenMargin.left - m_rcWindowMaximizedMargin.left);
-                rcPadding.top += (rcFullscreenMargin.top - m_rcWindowMaximizedMargin.top);
-                rcPadding.right += (rcFullscreenMargin.right - m_rcWindowMaximizedMargin.right);
-                rcPadding.bottom += (rcFullscreenMargin.bottom - m_rcWindowMaximizedMargin.bottom);
-                m_rcWindowMaximizedMargin = rcFullscreenMargin;
-                pXmlRoot->SetPadding(rcPadding, false);
-            }
-        }
-    }
-}
-
-void Window::RestoreWindowMaximizedMargin()
-{
-    FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-    if (pFullscreenBox != nullptr) {
-        return;
-    }
-    if (!m_rcWindowMaximizedMargin.IsEmpty()) {
-        bool bHasShadowBox = false;
-        Box* pXmlRoot = GetXmlRoot();
-        Shadow* pShadow = GetShadow();
-        if ((pShadow != nullptr) && pShadow->HasShadowBox()) {
-            bHasShadowBox = true;
-        }
-        if (pXmlRoot != nullptr) {
-            if (bHasShadowBox) {
-                //The shadowed Box
-                UiMargin rcMargin = pXmlRoot->GetMargin();
-                rcMargin.left -= m_rcWindowMaximizedMargin.left;
-                rcMargin.top -= m_rcWindowMaximizedMargin.top;
-                rcMargin.right -= m_rcWindowMaximizedMargin.right;
-                rcMargin.bottom -= m_rcWindowMaximizedMargin.right;
-                pXmlRoot->SetMargin(rcMargin, false);
-            }
-            else {
-                //The non-shadowed Box
-                UiPadding rcPadding = pXmlRoot->GetPadding();
-                rcPadding.left -= m_rcWindowMaximizedMargin.left;
-                rcPadding.top -= m_rcWindowMaximizedMargin.top;
-                rcPadding.right -= m_rcWindowMaximizedMargin.right;
-                rcPadding.bottom -= m_rcWindowMaximizedMargin.right;
-                pXmlRoot->SetPadding(rcPadding, false);
-            }
-        }
-        m_rcWindowMaximizedMargin.Clear();
-    }
-}
-
-void Window::ProcessWindowEnterFullscreen()
-{
-    //When fullscreen, the margin set during maximization needs to be restored
-    RestoreWindowMaximizedMargin();
-}
-
-void Window::ProcessWindowExitFullscreen()
-{
-    FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-    if (pFullscreenBox != nullptr) {
-        //Exit the control fullscreen state
-        m_pRoot = pFullscreenBox->GetOldRoot();
-        ASSERT(m_pRoot != nullptr);
-        m_controlFinder.SetRoot(m_pRoot.get());
-        pFullscreenBox->ExitControlFullscreen();
-        if (m_pRoot != nullptr) {
-            m_pRoot->SetVisible(true);
-            //The restored root was hidden while the fullscreen control was active;
-            //Arrange it again so controls (and native child windows) return to
-            //their pre-fullscreen cells even when the native window size does not
-            //change (e.g. exiting a control-fullscreen while the window itself
-            //remains fullscreen).
-            m_pRoot->Arrange();
-            //ArrangeRoot actually applies the layout (SetPos on controls) right
-            //away; just marking controls arranged is not enough to move the
-            //native child windows back out of the fullscreen layer.
-            ArrangeRoot();
-        }
-        delete pFullscreenBox;
-        pFullscreenBox = nullptr;
-    }
-    m_bControlFullscreen = false;
-}
-
-void Window::ProcessFullscreenButtonMouseMove(const UiPoint& pt)
-{
-    FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-    if (pFullscreenBox != nullptr) {
-        pFullscreenBox->ProcessFullscreenButtonMouseMove(pt);
-    }
+    //窗口退出全屏状态
+    m_windowRoot->ProcessWindowExitFullscreen();
 }
 
 bool Window::SetFullscreenControl(Control* pFullscreenControl, const std::string& exitButtonClass)
 {
-    if (pFullscreenControl == nullptr) {
-        return false;
-    }
-    if (m_pRoot == nullptr) {
-        return false;
-    }
-    if (m_pRoot.get() == pFullscreenControl) {
-        return false;
-    }
-
-    bool bRet = false;
-    FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-    if (pFullscreenBox != nullptr) {
-        //Already in the control fullscreen state
-        if (pFullscreenBox->GetFullscreenControl() == pFullscreenControl) {
-            return true;
-        }
-        ASSERT(m_bControlFullscreen);
-        ASSERT(IsWindowFullscreen());
-        ASSERT(m_pRoot == pFullscreenBox);
-        ASSERT(m_controlFinder.GetRoot() == pFullscreenBox);
-        if (m_bControlFullscreen && IsWindowFullscreen() &&
-            (m_pRoot == pFullscreenBox) && (m_controlFinder.GetRoot() == pFullscreenBox)) {
-            //Only switch the fullscreen control without changing the fullscreen state
-            if (pFullscreenBox->UpdateControlFullscreen(pFullscreenControl, exitButtonClass)) {
-                //Resets the control state
-                ClearStatus();
-
-                //Sets the focus
-                pFullscreenControl->SetFocus();
-                bRet = true;
-            }
-        }
-    }
-    else {
-        //Was not in the control fullscreen state
-        pFullscreenBox = new FullscreenBox(this);
-        if (pFullscreenBox->EnterControlFullscreen(m_pRoot.get(), pFullscreenControl, exitButtonClass)) {
-            //Successfully entered the control fullscreen state
-            m_controlFinder.SetRoot(pFullscreenBox);
-            m_pRoot = pFullscreenBox;
-            m_bControlFullscreen = true;
-
-            //The window enters the fullscreen state
-            this->EnterFullscreen();
-
-            //Resets the control state
-            ClearStatus();
-
-            //Sets the focus
-            pFullscreenControl->SetFocus();
-            bRet = true;
-        }
-        else {
-            delete pFullscreenBox;
-            pFullscreenBox = nullptr;
-        }
-    }    
-    return bRet;
+    return m_windowRoot->SetFullscreenControl(pFullscreenControl, exitButtonClass);
 }
 
 void Window::ExitControlFullscreen()
 {
-    if (!m_bControlFullscreen) {
-        //No control is fullscreen; this is not a request to exit the whole
-        //window's native fullscreen state.
-        return;
-    }
-
-    FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-    if (pFullscreenBox != nullptr) {
-        //Exits the control fullscreen
-        bool bWindowOldFullscreen = pFullscreenBox->IsWindowOldFullscreen();
-        ProcessWindowExitFullscreen();
-        if (bWindowOldFullscreen) {
-            //The window was already fullscreen, no need to exit the window fullscreen state
-            return;
-        }
-    }
-
-    //Exits the window fullscreen
-    ExitFullscreen();
+    m_windowRoot->ExitControlFullscreen();
 }
 
 Control* Window::GetFullscreenControl() const
 {
-    if (m_bControlFullscreen) {
-        FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
-        if (pFullscreenBox != nullptr) {
-            return pFullscreenBox->GetFullscreenControl();
-        }
-    }
-    return nullptr;
+    return m_windowRoot->GetFullscreenControl();
 }
 
 void Window::OnDropEnterMsg(ControlDropType /*dropType*/, void* /*pDropData*/)
@@ -3029,22 +3415,101 @@ void Window::OnDisplayScaleChangedMsg(float /*fNewDisplayScale*/, float /*fNewPi
 {
 }
 
-void Window::UpdateLayoutNow()
+void Window::OnDwmCompositionChangedMsg(bool bDwmCompositionEnabled)
 {
-    if (GetRoot() == nullptr) {
+    if (!bDwmCompositionEnabled && IsShadowAttached()) {
+        //关闭DWM后（仅Window 7能关闭，Win 8 开始已经无法关闭DWM服务）
+        ShadowType shadowType = GetShadowType();
+        if (shadowType == ShadowType::kShadowDefault) {
+            shadowType = Shadow::GetDefaultShadowType(this);
+        }
+        if (Shadow::IsSystemShadowType(shadowType)) {
+            //自动切换到可用的阴影类型
+            SetShadowType(ShadowType::kShadowNone);
+        }
+    }
+}
+
+void Window::NotifyLanguageChanged()
+{
+    //支持多语言时，TextId优先：更新窗口标题栏文本
+    if (!GetTextId().empty()) {
+        SetTextId(GetTextId());
+    }
+
+    //通知全部控件重新应用语言资源，并重新布局
+    Box* pBox = GetRoot();
+    if (pBox != nullptr) {
+        pBox->OnLanguageChanged(false);
+        pBox->SetPos(pBox->GetPos());
+    }
+
+    //通知窗口自身（子类可重写），并发送语言变化事件
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    if (OnLanguageChanged() && !windowFlag.expired()) {
+        SendWindowEvent(kWindowLanguageChangedMsg);
+    }
+
+    //语言变化后，重绘界面
+    if (!windowFlag.expired()) {
+        InvalidateAll();
+    }
+}
+
+void Window::NotifyThemeChanged()
+{
+    //通知全部控件重新应用主题，并重新布局
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    Box* pBox = GetRoot();
+    if (pBox != nullptr) {
+        pBox->OnThemeChanged(false);
+        pBox->SetPos(pBox->GetPos());
+    }
+    if (windowFlag.expired()) {
         return;
     }
-    ArrangeRoot();
+
+    //通知窗口自身（子类可重写），并发送主题变化事件
+
+    if (OnThemeChanged() && !windowFlag.expired()) {
+        SendWindowEvent(kWindowThemeChangedMsg);
+    }
+    //主题变化后，重绘界面
+    if (!windowFlag.expired()) {
+        InvalidateAll();
+    }
 }
 
-const std::string& Window::GetDefaultDisabledTextColor()
+bool Window::OnLanguageChanged()
 {
-    return GlobalManager::Instance().Color().GetDefaultDisabledTextColor();
+    return true;
+}
+bool Window::OnThemeChanged()
+{
+    return true;
 }
 
-const std::string& Window::GetDefaultTextColor()
+void Window::SetAlphaFixCorner(const UiRect& /*rc*/, bool /*bNeedDpiScale*/)
 {
-    return GlobalManager::Instance().Color().GetDefaultTextColor();
+}
+
+void Window::AddTextColor(const std::string& strName, const std::string& strValue)
+{
+    m_compatTextColorMap[strName] = strValue;
+}
+
+UiColor Window::GetTextColor(const std::string& strName) const
+{
+    auto it = m_compatTextColorMap.find(strName);
+    if (it == m_compatTextColorMap.end()) {
+        return UiColor();
+    }
+    return UiColor(it->second);
+}
+
+void Window::RemoveTextColor(const std::string& strName)
+{
+    m_compatTextColorMap.erase(strName);
 }
 
 } // namespace ui

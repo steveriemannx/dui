@@ -75,7 +75,7 @@ inline void ApplyWindowAttrs(Window* window, std::initializer_list<UiAttr> attrs
             else if (StringUtil::IsEqualNoCase(value, "Metal")) {
                 backend = RenderBackendType::kMetal_BackendType;
             }
-            window->SetRenderBackendType(backend);
+            window->SetRenderBackendType(backend, 0, kDefaultDisableVsync);
         }
         else if (name == "min_size" || name == "mininfo") {
             UiSize size;

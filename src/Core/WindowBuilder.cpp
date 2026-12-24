@@ -781,11 +781,9 @@ void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node&
         }
         else if (strName == "show_caption_title") {
             knownNames.insert(strName);
-            pWindow->SetShowCaptionTitle(strValue == "true");
         }
         else if (strName == "caption_title_style") {
             knownNames.insert(strName);
-            pWindow->SetCaptionTitleStyle(strValue);
         }
     }
     //Whether the size configured for the window includes the shadow

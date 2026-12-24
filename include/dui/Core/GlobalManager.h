@@ -22,6 +22,7 @@
 #include <map>
 #include <thread>
 
+#include "dui/Core/ThemeManager.h"
 namespace ui 
 
 
@@ -185,6 +186,9 @@ public:
     /** Compatibility: DUI has no variable expansion table, return the input unchanged. */
     std::string& ExpandVarStrings(std::string& varValue) const { return varValue; }
     std::string GetExpandVarStrings(const std::string& varValue) const { return varValue; }
+
+    ThemeManager& Theme() { return m_themeManager; }
+    const ThemeManager& Theme() const { return m_themeManager; }
 
     ZipManager& Zip() { return m_zipManager; }
     const ZipManager& Zip() const { return m_zipManager; }
@@ -552,6 +556,8 @@ private:
     */
     bool m_bAnimationEnabled;
     ZipManager m_zipManager;
+
+    ThemeManager m_themeManager;
 
 };
 

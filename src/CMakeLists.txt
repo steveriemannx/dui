@@ -432,6 +432,8 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Control/Popover.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/Popconfirm.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/UrlBar.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Core/WindowAttributes.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Core/WindowRoot.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes

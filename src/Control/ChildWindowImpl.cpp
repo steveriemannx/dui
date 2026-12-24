@@ -8,6 +8,16 @@
 #include "dui/Render/IRender.h"
 #endif
 
+#if defined (DUI_BUILD_FOR_WAYLAND)
+#include "dui/Core/NativeWindow_Wayland.h"
+#elif defined (DUI_BUILD_FOR_X11)
+#include "dui/Core/NativeWindow_X11.h"
+#elif defined (DUI_BUILD_FOR_WIN)
+#include "dui/Core/NativeWindow_Windows.h"
+#elif defined (DUI_BUILD_FOR_MACOS)
+#include "dui/Core/NativeWindow_MacOS.h"
+#endif
+
 namespace ui
 {
 
