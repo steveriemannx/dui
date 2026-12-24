@@ -80,6 +80,8 @@ void GridLayout::ChangeDpiScale(const DpiManager& dpiManager, uint32_t nOldDpiSc
     int32_t nGridHeight = GetGridHeight();
     nGridHeight = dpiManager.GetScaleInt(nGridHeight, nOldDpiScale);
     SetGridHeight(nGridHeight, false);
+    //子控件间距也需要按DPI缩放（基类中处理）
+    BaseClass::ChangeDpiScale(dpiManager, nOldDpiScale);
 }
 
 int32_t GridLayout::GetRows() const
@@ -186,6 +188,7 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
     }
     // Pre-processing: filter out all visible, non-floating controls
     std::vector<Control*> visibleControls;
+    visibleControls.reserve(items.size());
     for (auto pControl : items) {
         if ((pControl != nullptr) && pControl->IsVisible() && !pControl->IsFloat()) {
             visibleControls.push_back(pControl);
@@ -194,10 +197,12 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
     if (visibleControls.empty()) {
         // No visible controls; adjust the layout of the child controls (floating controls), then return directly
         if (!bEstimateOnly) {
+            UiRect rcFloat = rc;
+            DeflatePadding(rcFloat); //浮动控件的位置相对于内容区域（不含内边距）
             for (auto pControl : items) {
                 if ((pControl != nullptr) && pControl->IsVisible() && pControl->IsFloat()) {
-                    // Floating control (the container's own alignment does not apply)
-                    SetFloatPos(pControl, rc);
+                    //浮动控件（容器本身的对齐方式不生效）
+                    SetFloatPos(pControl, rcFloat);
                 }
             }
         }
@@ -230,7 +235,8 @@ UiSize64 GridLayout::ArrangeChildInternal(const std::vector<Control*>& items, Ui
 
     // Mark the occupied cells (handles merging)
     std::vector<std::vector<bool>> cellOccupied(actualRows, std::vector<bool>(actualCols, false));
-    std::unordered_map<Control*, UiRect> ctrlCellRects; // Merged cell rect corresponding to each control
+    std::unordered_map<Control*, UiRect> ctrlCellRects; // 控件对应的合并后单元格区域
+    ctrlCellRects.reserve(visibleControls.size());
     if (!CalcMergedCellRects(visibleControls, actualRows, actualCols, colWidths, rowHeights, cellOccupied, ctrlCellRects)) {
         ASSERT(!"CalcMergedCellRects failed!");
         return UiSize64(); // Cell merge conflict; return an invalid size

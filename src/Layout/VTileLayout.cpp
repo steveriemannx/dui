@@ -518,6 +518,10 @@ UiSize64 VTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
             columnWidths[colIndex] = std::max(tileWidth, columnWidths[colIndex]);
         }
     }
+    //最后一行正好排满时会多出一个空行（高度为0），需要去掉，避免多计算一个行间距
+    if ((rowHeights.size() > 1) && (rowHeights.back() == 0)) {
+        rowHeights.pop_back();
+    }
 
     // Since the padding has already been removed, it must be added back when calculating the width and height
     UiPadding rcPadding;

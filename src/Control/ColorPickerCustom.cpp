@@ -266,8 +266,8 @@ void ColorPickerCustom::InitHSV(const ColorUI& colorUI, int32_t maxValue, Change
                         pColorSlider->SetValue(nValue);
                     }
                 }
-                //The input box text changed, trigger the RGB color change event
-                OnRGBChanged(reason);
+                //输入框文本变化，触发HSV颜色变化事件
+                OnHSVChanged(reason);
                 return true;
             });
     }
@@ -324,8 +324,8 @@ void ColorPickerCustom::InitHSL(const ColorUI& colorUI, int32_t maxValue, Change
                         pColorSlider->SetValue(nValue);
                     }
                 }
-                //The input box text changed, trigger the RGB color change event
-                OnRGBChanged(reason);
+                //输入框文本变化，触发HSL颜色变化事件
+                OnHSLChanged(reason);
                 return true;
             });
     }

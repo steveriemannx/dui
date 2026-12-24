@@ -22,7 +22,7 @@ Progress::Progress(Window* pWindow) :
     m_nMarqueeElapsed(50), // for 1s 25fps,will use 20fps default
     m_nMarqueePos(0),
     m_fDisplayValue(0),
-    m_bAnimationEnabled(false),
+    m_bAnimationEnabled(true),
     m_nAnimationDuration(300),
     m_easingAnimation(EaseOutQuad),
     m_strAnimationEasing("EaseOutQuad"),
@@ -250,8 +250,13 @@ void Progress::SetValue(double fValue)
         UpdatePercentText();
     }
 
-    //Send the value changed event
+    //事件为同步派发，回调中可能销毁本控件，之后不可再访问成员
+    std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
+    //发送值变化事件
     SendValueChangedEvent(fValue, fOldValue);
+    if (weakFlag.expired()) {
+        return;
+    }
 
     //Completion event: fired once when crossing from "not completed" to the "completion end point"
     //(max when increasing, min when counting down)
@@ -259,6 +264,9 @@ void Progress::SetValue(double fValue)
     const bool bCompleted = m_bReverse ? (fValue <= m_nMinValue) : (fValue >= m_nMaxValue);
     if (bCompleted && !bOldCompleted) {
         SendEvent(kEventProgressCompleted, 0, 0);
+        if (weakFlag.expired()) {
+            return;
+        }
     }
 
     Invalidate();
@@ -627,11 +635,14 @@ int32_t Progress::GetMarqueeElapsed() const
 
 void Progress::SetMarqueeElapsed(int32_t nMarqueeElapsed)
 {
-    if (!IsMarquee() || nMarqueeElapsed == m_nMarqueeElapsed) {
+    if (nMarqueeElapsed == m_nMarqueeElapsed) {
         return;
     }
-
+    //先保存配置值：属性可能写在 marquee 之前，此时定时器尚未启动
     m_nMarqueeElapsed = nMarqueeElapsed;
+    if (!IsMarquee()) {
+        return;
+    }
     m_timer.Cancel();
 
     auto playCallback = UiBind(&Progress::Play, this);

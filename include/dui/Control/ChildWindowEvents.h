@@ -10,7 +10,7 @@ namespace ui
 {
 /** Event interface of the child window
  */
-class DUI_API ChildWindowEvents: public virtual SupportWeakCallback
+class DUI_API ChildWindowEvents: public SupportWeakCallback
 {
 public:
     virtual ~ChildWindowEvents() = default;

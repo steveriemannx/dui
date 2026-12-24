@@ -50,8 +50,12 @@ bool FilterCombo::OnEditTextChanged(const ui::EventArgs& /*args*/)
     std::string editText = GetText();
     //Convert to lowercase so that the comparison is case-insensitive
     editText = StringUtil::MakeLowerString(editText);
-    ShowComboList();
+    //先过滤列表，再显示下拉窗口：
+    //过滤后列表项数量会变化，下拉窗口的高度也随之变化；
+    //Wayland下弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整尺寸不会生效，
+    //因此必须在显示前完成过滤，使下拉窗口以正确的高度创建。
     FilterComboList(editText);
+    ShowComboList();
     return true;
 }
 

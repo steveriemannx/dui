@@ -45,6 +45,12 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> /*object
     (void)browserId;
     (void)frameId;
 
+    //参数个数校验：后续逻辑至少需要访问arguments[0]和arguments[1]，参数不足时直接返回，避免越界访问
+    if (arguments.size() < 2) {
+        exception = "Invalid arguments.";
+        return false;
+    }
+
     if (name == "call") {
         // Calls without an argument list are allowed; the second argument is the callback
         // If an argument list is passed, the callback is the third argument
@@ -54,7 +60,7 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> /*object
         if (arguments[0]->IsString() && arguments[1]->IsFunction()) {
             callback = arguments[1];
         }
-        else if (arguments[0]->IsString() && arguments[1]->IsString() && arguments[2]->IsFunction()) {
+        else if ((arguments.size() >= 3) && arguments[0]->IsString() && arguments[1]->IsString() && arguments[2]->IsFunction()) {
             params = arguments[1]->GetStringValue();
             callback = arguments[2];
         }

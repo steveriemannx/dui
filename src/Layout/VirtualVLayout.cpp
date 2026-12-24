@@ -184,6 +184,10 @@ int64_t VirtualVLayout::GetElementsHeight(UiRect /*rc*/, size_t nCount) const
         ASSERT(0);
         return (int64_t)szItem.cy + GetChildMarginY();
     }
+    if (nCount == 0) {
+        //没有数据项时，总高度为0（避免下面计算出现负数）
+        return 0;
+    }
 
     int64_t rows = nCount;
     int64_t iChildMargin = 0;
@@ -440,7 +444,8 @@ void VirtualVLayout::EnsureVisible(UiRect rc, size_t iIndex, bool bToTop) const
     int64_t nNewPos = 0;
 
     if (bToTop) {
-        nNewPos = GetElementsHeight(rc, iIndex);
+        //把目标项滚动到最上方：与"向上"分支一致，需按 iIndex+1 计算边界
+        nNewPos = GetElementsHeight(rc, iIndex + 1);
         if (nNewPos >= elementHeight) {
             nNewPos -= elementHeight;
         }

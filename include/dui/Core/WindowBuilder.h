@@ -94,6 +94,11 @@ public:
     */
     bool ParseWindowCreateAttributes(WindowCreateAttributes& createAttributes);
 
+    /** 获取最近一次解析失败的错误信息（包含文件路径、行号、列号和失败原因）
+    *  解析成功时，该信息为空字符串
+    */
+    const std::string& GetLastError() const;
+
 public:
     /** Parse the window attributes (attribute names are stored in the Map keys, and attribute values are stored in the attribute values)
     */
@@ -192,6 +197,10 @@ private:
     /** The path of the XML file currently being parsed
     */
     FilePath m_xmlFilePath;
+
+    /** 最近一次解析失败的错误信息（为空字符串表示解析成功）
+    */
+    std::string m_lastError;
 
 private:
     /** The list of Class attributes added under the window during this parsing

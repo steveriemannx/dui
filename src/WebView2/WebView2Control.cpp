@@ -374,6 +374,11 @@ void WebView2Control::SetFavIconChangedCallback(FavIconChangedCallback callback)
     m_pImpl->SetFavIconChangedCallback(callback);
 }
 
+void WebView2Control::SetAcceleratorKeyPressedCallback(AcceleratorKeyPressedCallback callback)
+{
+    m_pImpl->SetAcceleratorKeyPressedCallback(callback);
+}
+
 bool WebView2Control::CapturePreview(const std::string& filePath,
     std::function<void(const std::string& filePath, HRESULT hr)> callback)
 {
@@ -511,9 +516,9 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
     bi.biClrUsed = 0;
     bi.biClrImportant = 0;
 
-    // Allocate memory and get the bitmap data
-    bitmap.resize(width * height * 4);
-    ::GetDIBits(hdcMemDC, hBitmap, 0, height, bitmap.data(), (BITMAPINFO*)&bi, DIB_RGB_COLORS);
+    // 分配内存并获取位图数据（先转换为size_t，避免三个int相乘时溢出）
+    bitmap.resize((size_t)width * height * 4);
+    int nLines = ::GetDIBits(hdcMemDC, hBitmap, 0, height, bitmap.data(), (BITMAPINFO*)&bi, DIB_RGB_COLORS);
 
     // Clean up resources
     ::SelectObject(hdcMemDC, hOldObj);
@@ -522,7 +527,8 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
     ::ReleaseDC(nullptr, hdcScreen);
     ::ReleaseDC(hwnd, hdcWindow);
 
-    return true;
+    //GetDIBits失败时返回0，避免把未填充的图像数据当作有效结果
+    return nLines == height;
 }
 
 /** Captures the preview image of the web page (only the display area of the control, not the entire web page)
@@ -562,7 +568,10 @@ static bool CaptureWindowBitmap_Win32(WebView2Control* pWebView2Control, std::ve
     ::GetWindowRect(hParentWnd, &rcWindow);
 
     RECT rcValidWebView2Control = { 0, 0, 0, 0 };
-    ::IntersectRect(&rcValidWebView2Control, &rcScreenWebView2Control, &rcWindow);
+    if (!::IntersectRect(&rcValidWebView2Control, &rcScreenWebView2Control, &rcWindow)) {
+        //控件完全位于父窗口之外（例如被滚动出可见区域），无需抓取
+        return false;
+    }
 
     HWND hDesktopWnd = ::GetDesktopWindow();
     if (!::IsWindow(hDesktopWnd)) {
@@ -572,9 +581,19 @@ static bool CaptureWindowBitmap_Win32(WebView2Control* pWebView2Control, std::ve
     ::GetWindowRect(hDesktopWnd, &rcDesktop);
 
     RECT rcWebView2Control = { 0, 0, 0, 0 };
-    ::IntersectRect(&rcWebView2Control, &rcScreenWebView2Control, &rcDesktop);
+    if (!::IntersectRect(&rcWebView2Control, &rcValidWebView2Control, &rcDesktop)) {
+        return false;
+    }
 
-    ::ScreenToClient(hDesktopWnd, (LPPOINT)&rcWebView2Control);
+    //注意：ScreenToClient只转换一个点，这里分别转换左上角和右下角
+    POINT ptTopLeft = { rcWebView2Control.left, rcWebView2Control.top };
+    POINT ptBottomRight = { rcWebView2Control.right, rcWebView2Control.bottom };
+    ::ScreenToClient(hDesktopWnd, &ptTopLeft);
+    ::ScreenToClient(hDesktopWnd, &ptBottomRight);
+    rcWebView2Control.left = ptTopLeft.x;
+    rcWebView2Control.top = ptTopLeft.y;
+    rcWebView2Control.right = ptBottomRight.x;
+    rcWebView2Control.bottom = ptBottomRight.y;
     return CaptureWindowBitmap_Win32(hDesktopWnd, rcWebView2Control, bitmap, width, height);
 }
 
@@ -584,7 +603,7 @@ std::shared_ptr<IBitmap> WebView2Control::MakeImageSnapshot()
     int32_t width = 0;
     int32_t height = 0;
     bool bRet = CaptureWindowBitmap_Win32(this, bitmap, width, height);
-    if (bRet && (width > 0) && (height > 0) && ((int32_t)bitmap.size() == (width * height * 4))) {
+    if (bRet && (width > 0) && (height > 0) && (bitmap.size() == ((size_t)width * height * 4))) {
         std::shared_ptr<IBitmap> spBitmap;
         IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
         ASSERT(pRenderFactory != nullptr);

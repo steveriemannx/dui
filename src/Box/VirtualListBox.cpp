@@ -582,6 +582,10 @@ void VirtualListBox::Refresh(bool bSync)
         size_t n = nNewItemCount - nItemCount;
         for (size_t i = 0; i < n; ++i) {
             Control* pControl = CreateElement();
+            if (pControl == nullptr) {
+                //创建失败时不再继续添加，避免容器中出现空指针
+                break;
+            }
             AddItem(pControl);
         }
     }
@@ -605,6 +609,7 @@ void VirtualListBox::GetDisplayElements(std::vector<size_t>& collection) const
     }
 
 #ifdef _DEBUG
+    //校验布局计算出的可见元素与界面控件绑定的元素索引是否一致
     std::vector<size_t> collection2;
     size_t nItemCount = GetItemCount();
     for (size_t nItemIndex = 0; nItemIndex < nItemCount; ++nItemIndex) {
@@ -612,9 +617,16 @@ void VirtualListBox::GetDisplayElements(std::vector<size_t>& collection) const
         IListBoxItem* pListBoxItem = dynamic_cast<IListBoxItem*>(pControl);
         if (pListBoxItem != nullptr) {
             size_t iElementIndex = pListBoxItem->GetElementIndex();
-            ASSERT(iElementIndex != Box::InvalidIndex);
+            if (iElementIndex == Box::InvalidIndex) {
+                //数据已经全部显示时，末尾的控件不绑定数据，无需校验
+                continue;
+            }
             collection2.push_back(iElementIndex);
         }
+    }
+    if (collection2.size() > collection.size()) {
+        //控件数量可能多于可见元素数量（多出的控件用于显示部分可见的行），多出的控件不参与校验
+        collection2.resize(collection.size());
     }
     ASSERT(collection2 == collection);
 #endif
@@ -1079,7 +1091,7 @@ void VirtualListBox::CalcTileElementRectH(size_t nElemenetIndex, const UiSize& s
 bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, int64_t bottom)
 {
     ASSERT((top <= bottom) && (left <= right));
-    if ((top > bottom) && (left > right)) {
+    if ((top > bottom) || (left > right)) {
         return false;
     }
     VirtualListBoxElement* pDataProvider = GetDataProvider();
@@ -1154,6 +1166,10 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
             childMarginX = 0;
         }
         int64_t nStartIndex = ((int64_t)left / ((int64_t)szItem.cx + childMarginX)) * nRows;
+        if (nStartIndex < 0) {
+            //坐标为负时，避免转换为size_t后变成一个极大值
+            nStartIndex = 0;
+        }
         const size_t nCount = GetElementCount();
         for (size_t nElemenetIndex = (size_t)nStartIndex; nElemenetIndex < nCount; ++nElemenetIndex) {
             CalcTileElementRectH(nElemenetIndex, szItem, nRows, childMarginX, childMarginY,
@@ -1189,6 +1205,10 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
             childMarginY = 0;
         }
         int64_t nStartIndex = ((int64_t)top / ((int64_t)szItem.cy + childMarginY)) * nColumns;
+        if (nStartIndex < 0) {
+            //坐标为负时，避免转换为size_t后变成一个极大值
+            nStartIndex = 0;
+        }
         const size_t nCount = GetElementCount();
         for (size_t nElemenetIndex = (size_t)nStartIndex; nElemenetIndex < nCount; ++nElemenetIndex) {
             CalcTileElementRectV(nElemenetIndex, szItem, nColumns, childMarginX, childMarginY,
@@ -1364,7 +1384,8 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
 {
     ASSERT(msg.eventType == kEventKeyDown);
     bool bHandled = false;
-    bool bCtrlADown = (msg.eventType == kEventKeyDown) && ((msg.vkCode == 'A') || (msg.vkCode == 'a'));
+    bool bCtrlADown = Keyboard::IsKeyDown(kVK_CONTROL) && (msg.eventType == kEventKeyDown) &&
+                      ((msg.vkCode == 'A') || (msg.vkCode == 'a'));
     if (bCtrlADown) {
         //Ctrl + A select all operation
         bHandled = true;

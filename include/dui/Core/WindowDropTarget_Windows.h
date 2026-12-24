@@ -27,6 +27,8 @@ public:
                                                      /* [iid_is][out] */ _COM_Outptr_ void __RPC_FAR* __RPC_FAR* ppvObject) override;
     virtual ULONG STDMETHODCALLTYPE AddRef(void) override;
 
+    /** 释放引用计数（IUnknown 接口）
+    */
     virtual ULONG STDMETHODCALLTYPE Release(void) override;
 
     // IDropTarget interface
@@ -41,6 +43,8 @@ public:
 
     virtual HRESULT STDMETHODCALLTYPE DragLeave(void) override;
 
+    /** 执行拖放操作（IDropTarget 接口）
+    */
     virtual HRESULT STDMETHODCALLTYPE Drop( /* [unique][in] */ __RPC__in_opt IDataObject* pDataObj,
                                             /* [in] */ DWORD grfKeyState,
                                             /* [in] */ POINTL pt,

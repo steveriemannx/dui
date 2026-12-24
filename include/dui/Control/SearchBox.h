@@ -84,6 +84,7 @@ public:
     SearchBox& operator=(const SearchBox& r) = delete;
     virtual ~SearchBox() override;
 
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
@@ -110,6 +111,9 @@ public:
      * @note The debounce also applies to text changes caused by a programmatic SetSearchText.
      */
     void SetDebounceInterval(size_t nIntervalMs);
+
+    /** 获取防抖间隔（毫秒）
+    */
     size_t GetDebounceInterval() const { return m_nDebounceIntervalMs; }
 
     /** @name Suggestion data source
@@ -132,6 +136,7 @@ public:
     /** Clears the suggestion data source
     */
     void ClearCandidates();
+
     ///@}
 
     /** @name Suggestion display parameters
@@ -140,6 +145,9 @@ public:
     /** Sets the maximum number of visible suggestion rows in the drop-down (a scroll bar appears beyond it)
      */
     void SetMaxVisible(int32_t nMaxVisible);
+
+    /** 获取下拉最多可见候选行数
+     */
     int32_t GetMaxVisible() const;
 
     /** Sets whether the suggestions are filtered by the typed text (default true)
@@ -147,22 +155,35 @@ public:
      *   shown (no input filtering)
      */
     void SetFilterEnabled(bool bEnabled);
+
+    /** 是否按输入文本过滤候选
+     */
     bool IsFilterEnabled() const;
 
     /** Sets the minimum number of typed characters that triggers filtering (default 1)
      */
     void SetMinChars(int32_t nMinChars);
+
+    /** 获取过滤触发的最少输入字符数
+     */
     int32_t GetMinChars() const;
 
     /** Sets the filtering match mode (prefix / contains), prefix by default
      */
     void SetMatchMode(AutoCompleteMatchMode matchMode);
+
+    /** 获取过滤匹配模式
+     */
     AutoCompleteMatchMode GetMatchMode() const;
 
     /** Sets whether filtering ignores the character case (default true)
      */
     void SetIgnoreCase(bool bIgnoreCase);
+
+    /** 过滤时是否忽略大小写
+     */
     bool IsIgnoreCase() const;
+
     ///@}
 
     /** @name Search history
@@ -174,11 +195,17 @@ public:
     /** Sets whether the search history is recorded and shown
      */
     void SetHistoryEnabled(bool bEnabled);
+
+    /** 是否记录并展示搜索历史
+     */
     bool IsHistoryEnabled() const;
 
     /** Sets the maximum number of search history entries (the oldest entries are dropped beyond it)
      */
     void SetMaxHistory(int32_t nMax);
+
+    /** 获取搜索历史最多保留条数
+     */
     int32_t GetMaxHistory() const;
 
     /** Gets the search history (the most recently used first)

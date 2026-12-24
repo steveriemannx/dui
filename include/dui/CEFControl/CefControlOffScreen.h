@@ -57,6 +57,9 @@ protected:
     /** Recreate the Browser control
     */
     virtual void ReCreateBrowser() override;
+
+    /** 输入法组合文本的范围变化通知（CefRenderHandler 接口，在 CEF 的 UI 线程中调用）
+    */
     virtual void OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> browser, const CefRange& selected_range, const std::vector<CefRect>& character_bounds) override;
 
     /** The focused element has changed (called on the main thread)
@@ -83,6 +86,7 @@ protected:
     virtual bool MouseLeave(const EventArgs& msg) override;
     virtual bool MouseWheel(const EventArgs& msg) override;
 
+    //鼠标按键消息（返回true：表示消息已处理；返回false：则表示消息未处理，需转发给父控件）
     virtual bool ButtonDown(const EventArgs& msg) override;
     virtual bool ButtonUp(const EventArgs& msg) override;
     virtual bool ButtonDoubleClick(const EventArgs& msg) override;
@@ -113,8 +117,19 @@ protected:
     virtual void OnGotFocus() override;
 
 private:
+    /** 把鼠标按下消息转发给 CEF 浏览器（转换为 CEF 鼠标按下事件）
+    * @param [in] msg 鼠标消息
+    */
     void SendButtonDownEvent(const EventArgs& msg);
+
+    /** 把鼠标抬起消息转发给 CEF 浏览器（转换为 CEF 鼠标抬起事件）
+    * @param [in] msg 鼠标消息
+    */
     void SendButtonUpEvent(const EventArgs& msg);
+
+    /** 把鼠标双击消息转发给 CEF 浏览器（转换为 CEF 鼠标双击事件）
+    * @param [in] msg 鼠标消息
+    */
     void SendButtonDoubleClickEvent(const EventArgs& msg);
 
     /** @brief Convert a normal mouse message to a CEF-recognizable mouse message

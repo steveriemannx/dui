@@ -10,6 +10,11 @@
 #include "dui/Core/Window.h"
 #include "dui/Core/Box.h"
 
+#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_LINUX_LIKE)
+    #include <SDL3/SDL.h>
+    #include "dui/Core/VideoDriverUtil_SDL.h"
+#endif
+
 #if defined (DUI_BUILD_FOR_WIN)
     #include "dui/CEFControl/CefManager_Windows.h"
 #elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
@@ -79,6 +84,8 @@ CefManager* CefManager::GetInstance()
     static CefManager_MacOS self;
     return &self;
 #else
+    //FreeBSD 不支持 CEF 控件（DUI_BUILD_FOR_CEF 未定义），
+    //整个文件已被上方 #ifdef 排除，此分支不可达
     ASSERT(0);
     return nullptr;
 #endif
@@ -158,6 +165,16 @@ bool CefManager::Initialize(bool bEnableOffScreenRendering,
     }
     m_appName = appName;
     m_cefSettingCallback = callback;
+#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_LINUX_LIKE)
+    if (!bEnableOffScreenRendering) {
+        //Wayland下没有X11窗口，而CEF的真窗口(子窗口)模式在Linux下只支持嵌入X11窗口，
+        //此时CEF会通过XWayland创建独立的顶层窗口，其大小和位置不受程序控制，
+        //因此在Wayland下自动切换为离屏渲染模式
+        if (VideoDriverUtil::IsWayland()) {
+            bEnableOffScreenRendering = true;
+        }
+    }
+#endif
     m_bEnableOffScreenRendering = bEnableOffScreenRendering;
 
     //Add the callback function for creating window CEF controls
@@ -322,7 +339,10 @@ void CefManager::GetCefSetting(CefSettings& settings)
             filePath.Swap(runPath);
             filePath.NormalizeDirectoryPath();
         }
-        appDataRootDir = filePath.NativePath();
+        //注意：必须用ToString()（编码跟随std::string），不能用NativePathA()：
+        //非Unicode编译时NativePathA()返回本地Ansi编码的字符串，而CEF要求UTF-8编码的路径，
+        //否则含中文等字符的缓存目录会变成乱码，且创建目录会失败
+        appDataRootDir = filePath.ToString();
         if (!appDataRootDir.empty() && !filePath.IsExistsDirectory()) {
             FilePathUtil::CreateDirectories(appDataRootDir);
         }

@@ -17,7 +17,7 @@
 #if defined(DUI_BUILD_FOR_WIN)
     //Windows: wchar_t is 2 bytes (UTF-16)
     #define WCHAR_T_IS_UTF16
-#elif defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
+#elif defined(DUI_BUILD_FOR_LINUX_LIKE) || defined(DUI_BUILD_FOR_MACOS)
     #if defined(__GNUC__)
         #if defined(__WCHAR_MAX__)
             #if (__WCHAR_MAX__ == 0x7fffffff || __WCHAR_MAX__ == 0xffffffff)

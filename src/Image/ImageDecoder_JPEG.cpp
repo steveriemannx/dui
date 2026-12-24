@@ -3,6 +3,7 @@
 #include "dui/Image/Image_Bitmap.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Utils/StringUtil.h"
+#include <cstring>
 
 #ifdef DUI_IMAGE_SUPPORT_JPEG_TURBO
 
@@ -23,35 +24,20 @@ std::string ImageDecoder_JPEG::GetFormatName() const
 
 bool ImageDecoder_JPEG::CanDecode(const std::string& imageFilePath) const
 {
-    std::string fileExtentions = "JPG;JPEG;JPE;JIF;JFIF;JFI";
     std::string fileExt = FilePathUtil::GetFileExtension(imageFilePath);
     StringUtil::MakeUpperString(fileExt);
-
-    std::list<std::string> fileExtList = StringUtil::Split(fileExtentions, ";");
-    for (std::string& ext : fileExtList) {
-        StringUtil::MakeUpperString(ext);
-        if (fileExt == ext) {
-            return true;
-        }
-    }    
-    return false;
+    return (fileExt == "JPG") || (fileExt == "JPEG") || (fileExt == "JPE") ||
+           (fileExt == "JIF") || (fileExt == "JFIF") || (fileExt == "JFI");
 }
 
 bool ImageDecoder_JPEG::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    //JPEG format signature
-    std::vector<uint8_t> jpegSignature = { 0xFF, 0xD8, 0xFF };
-    bool bJPEG = false;
-    if ((dataLen > jpegSignature.size()) && (data != nullptr)) {
-        bJPEG = true;
-        for (size_t i = 0; i < jpegSignature.size(); ++i) {
-            if (data[i] != jpegSignature[i]) {
-                bJPEG = false;
-                break;
-            }
-        }
+    //JPEG格式签名
+    static const uint8_t jpegSignature[] = { 0xFF, 0xD8, 0xFF };
+    if ((data == nullptr) || (dataLen < sizeof(jpegSignature))) {
+        return false;
     }
-    return bJPEG;
+    return memcmp(data, jpegSignature, sizeof(jpegSignature)) == 0;
 }
 
 std::unique_ptr<IImage> ImageDecoder_JPEG::LoadImageData(const ImageDecodeParam& decodeParam)
@@ -72,7 +58,9 @@ std::unique_ptr<IImage> ImageDecoder_JPEG::LoadImageData(const ImageDecodeParam&
                                   fImageSizeScale,
                                   bAsyncDecode,
                                   rcMaxDestRectSize,
-                                  bAssertEnabled)) {
+                                  bAssertEnabled,
+                                  decodeParam.m_loadLimits,
+                                  &decodeParam.m_bLoadLimitExceeded)) {
         return Image_Bitmap::MakeImage(pImage);
     }
     return nullptr;

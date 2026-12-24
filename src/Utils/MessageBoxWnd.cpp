@@ -81,7 +81,7 @@ void MessageBoxWnd::OnInitWindow()
 {
     BaseClass::OnInitWindow();
 
-    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl("msg_title"));
+    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl("title_bar_title"));
     if (m_pTitleLabel != nullptr) {
         if (m_bTextId) {
             m_pTitleLabel->SetTextId(m_title);
@@ -270,12 +270,12 @@ void MessageBoxWnd::InitButtons()
             pButton->SetText(*item.pText);
         }        
         if (item.result == nDefaultResult) {
-            //The default button uses the blue highlighted style
-            pButton->SetClass("btn_global_blue_80x30");
+            //默认按钮使用蓝色高亮样式
+            pButton->SetClass("btn_global_icon_primary");
             pDefaultButton = pButton;
         }
         else {
-            pButton->SetClass("btn_global_white_80x30");
+            pButton->SetClass("btn_global_icon_secondary");
         }
 
         //Note: the pointers inside item point to stack variables of InitButtons, so item itself must not

@@ -22,7 +22,7 @@ bool SystemUtil::OpenUrl(const std::string& url)
 bool SystemUtil::ShowMessageBox(const Window* pWindow, const std::string& content, const std::string& title)
 {
     HWND hWnd = (pWindow != nullptr) ? pWindow->NativeWnd()->GetHWND() : nullptr;
-    ::MessageBoxW(hWnd, StringConvert::TToWString(content).c_str(), StringConvert::TToWString(title).c_str(), MB_OK);
+    ::MessageBox(hWnd, StringConvert::ToWindowText(content).c_str(), StringConvert::ToWindowText(title).c_str(), MB_OK);
     return true;
 }
 

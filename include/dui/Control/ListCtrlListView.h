@@ -23,6 +23,7 @@ public:
     explicit ListCtrlListView(Window* pWindow);
     virtual ~ListCtrlListView() override;
 
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override { return "ListCtrlListView"; }
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void HandleEvent(const EventArgs& msg) override;

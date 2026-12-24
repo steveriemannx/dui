@@ -17,24 +17,26 @@ namespace ui
 */
 enum ThreadIdentifier
 {
-    //Invalid thread identifier
-    kThreadNone     = -1,
+    //无效线程标识号
+    kThreadNone     = -1,   
 
-    //The following are thread identifiers used internally by the library
-    kThreadUI       = 0,    //The UI thread
-    kThreadWorker   = 1,    //The worker thread (used internally, for time-consuming business processing)
-    kThreadNetwork  = 2,    //The worker thread (used internally, for network related business processing)
-    kThreadImage1   = 3,    //The worker thread (used internally, for image decoding and related business processing)
-    kThreadImage2   = 4,    //The worker thread (used internally, for image decoding and related business processing)
+    //以下为库内部使用的线程标识符
+    kThreadUI       = 0,    //UI线程
+    kThreadWorker   = 1,    //工作线程(内部使用，用该线程处理比较耗时的业务)
+    kThreadNetwork  = 2,    //工作线程(内部使用，用该线程处理网络相关的业务)
+    kThreadImage1   = 3,    //工作线程(内部使用，用该线程处理图片解码等相关业务)
+    kThreadImage2   = 4,    //工作线程(内部使用，用该线程处理图片解码等相关业务)
+    kThreadImage3   = 5,    //工作线程(内部使用，用该线程处理图片解码等相关业务)
+    kThreadImage4   = 6,    //工作线程(内部使用，用该线程处理图片解码等相关业务)
 
-    //The following are custom thread identifiers for the user application layer
-    kThreadUser     = 100   //The starting identifier of user-defined threads (identifiers below this value are used internally)
-                            //If the application layer creates more threads, increment the identifier after this value
+    //以下为用户应用层自定义线程标识符
+    kThreadUser     = 100   //用户自定义线程的起始标识号（低于此值的线程标识标识号内部使用）
+                            //如果应用层创建更多线程时，可在此标识号后递增标识号
 };
 
 /** The framework thread
 */
-class DUI_API FrameworkThread : public virtual SupportWeakCallback
+class DUI_API FrameworkThread : public SupportWeakCallback
 {
 public:
     /** Construct the thread object with the thread name and thread identifier ID
@@ -42,7 +44,7 @@ public:
     * @param [in] nThreadIdentifier The thread identifier ID, needed for cross-thread communication
     */
     FrameworkThread(const std::string& threadName, int32_t nThreadIdentifier);
-    virtual ~FrameworkThread() override;
+    virtual ~FrameworkThread();
     FrameworkThread(const FrameworkThread&) = delete;
     FrameworkThread& operator = (const FrameworkThread&) = delete;
 
