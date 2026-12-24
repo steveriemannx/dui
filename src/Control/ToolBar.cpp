@@ -11,7 +11,7 @@ namespace ui
 
 namespace
 {
-/** Escapes the XML special characters of the text, used to generate the XML text of the flyout dynamically
+/** 将文本中的 XML 特殊字符转义，用于动态生成浮层的 XML 文本
 */
 std::string EscapeXmlText(const std::string& strText)
 {
@@ -30,7 +30,7 @@ std::string EscapeXmlText(const std::string& strText)
     return strResult;
 }
 
-//Fixed size of the flyout list items (DPI logical values, scaled automatically by the XML)
+//浮层列表项的固定尺寸（DPI 逻辑值，XML 中会自动按 DPI 缩放）
 constexpr int32_t kOverflowFlyoutWidthDip = 180;
 constexpr int32_t kOverflowFlyoutItemHeightDip = 30;
 constexpr int32_t kOverflowFlyoutPaddingDip = 4;
@@ -53,11 +53,9 @@ std::string ToolBar::GetType() const { return DUI_CTR_TOOL_BAR; }
 
 void ToolBar::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
-    //dui does not support variable expansion in attribute values, so the value is used as is
-    const std::string& strValue = strValue2;
+    std::string strValue = GetExpandVarStrings(strValue2);
     if ((strName == "overflow") || (strName == "overflow_enabled") || (strName == "overflowenabled")) {
-        //dui has no StringUtil::IsValueTrue; booleans are compared against "true", as in the other dui controls
-        SetOverflowEnabled(strValue == "true");
+        SetOverflowEnabled(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "overflow_button_class") || (strName == "overflowbuttonclass")) {
         SetOverflowButtonClass(strValue);
@@ -67,6 +65,16 @@ void ToolBar::SetAttribute(const std::string& strName, const std::string& strVal
     }
     else if ((strName == "overflow_button_text") || (strName == "overflowbuttontext")) {
         SetOverflowButtonText(strValue);
+    }
+    else if ((strName == "tool_class") || (strName == "toolclass")) {
+        SetToolClass(strValue);
+    }
+    else if ((strName == "tool_checkbox_class") || (strName == "toolcheck_box_class") ||
+             (strName == "toolcheckboxclass")) {
+        SetToolCheckBoxClass(strValue);
+    }
+    else if ((strName == "tool_separator_class") || (strName == "toolseparatorclass")) {
+        SetToolSeparatorClass(strValue);
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
@@ -85,12 +93,505 @@ void ToolBar::ClearOverflowItemActivated()
     m_callbackList.clear();
 }
 
+void ToolBar::AttachToolItemClick(ToolItemClickEvent callback)
+{
+    if (callback != nullptr) {
+        m_toolClickCallbacks.push_back(callback);
+    }
+}
+
+void ToolBar::ClearToolItemClick()
+{
+    m_toolClickCallbacks.clear();
+}
+
+void ToolBar::AttachToolItemCheckedChanged(ToolItemCheckedChangedEvent callback)
+{
+    if (callback != nullptr) {
+        m_toolCheckedCallbacks.push_back(callback);
+    }
+}
+
+void ToolBar::ClearToolItemCheckedChanged()
+{
+    m_toolCheckedCallbacks.clear();
+}
+
+void ToolBar::SetToolClass(const std::string& strClass)
+{
+    m_toolClass = strClass;
+}
+
+std::string ToolBar::GetToolClass() const
+{
+    return m_toolClass.c_str();
+}
+
+void ToolBar::SetToolCheckBoxClass(const std::string& strClass)
+{
+    m_toolCheckBoxClass = strClass;
+}
+
+std::string ToolBar::GetToolCheckBoxClass() const
+{
+    return m_toolCheckBoxClass.c_str();
+}
+
+void ToolBar::SetToolSeparatorClass(const std::string& strClass)
+{
+    m_toolSeparatorClass = strClass;
+}
+
+std::string ToolBar::GetToolSeparatorClass() const
+{
+    return m_toolSeparatorClass.c_str();
+}
+
+bool ToolBar::AddItem(Control* pControl)
+{
+    if (!BaseClass::AddItem(pControl)) {
+        return false;
+    }
+    BindToolEvents(pControl);
+    return true;
+}
+
+bool ToolBar::AddItemAt(Control* pControl, size_t iIndex)
+{
+    if (!BaseClass::AddItemAt(pControl, iIndex)) {
+        return false;
+    }
+    BindToolEvents(pControl);
+    return true;
+}
+
+Button* ToolBar::AddToolButton(const std::string& strName, const std::string& strText,
+                               const std::string& strClass, bool bTextId)
+{
+    Window* pWindow = GetWindow();
+    if (pWindow == nullptr) {
+        return nullptr;
+    }
+    Button* pButton = new Button(pWindow);
+    const std::string strFinalClass = strClass.empty() ? std::string(m_toolClass.c_str()) : strClass;
+    if (!strFinalClass.empty()) {
+        pButton->SetClass(strFinalClass);
+    }
+    if (bTextId) {
+        pButton->SetTextId(strText);
+    }
+    else {
+        pButton->SetText(strText);
+    }
+    if (!AddTool(pButton, strName)) {
+        delete pButton;
+        return nullptr;
+    }
+    return pButton;
+}
+
+CheckBox* ToolBar::AddToolCheckBox(const std::string& strName, const std::string& strText,
+                                   bool bChecked, const std::string& strClass, bool bTextId)
+{
+    Window* pWindow = GetWindow();
+    if (pWindow == nullptr) {
+        return nullptr;
+    }
+    CheckBox* pCheckBox = new CheckBox(pWindow);
+    std::string strFinalClass = strClass;
+    if (strFinalClass.empty()) {
+        strFinalClass = m_toolCheckBoxClass.c_str();
+    }
+    if (strFinalClass.empty()) {
+        strFinalClass = m_toolClass.c_str();
+    }
+    if (!strFinalClass.empty()) {
+        pCheckBox->SetClass(strFinalClass);
+    }
+    if (bTextId) {
+        pCheckBox->SetTextId(strText);
+    }
+    else {
+        pCheckBox->SetText(strText);
+    }
+    if (!AddTool(pCheckBox, strName)) {
+        delete pCheckBox;
+        return nullptr;
+    }
+    pCheckBox->Selected(bChecked, false);
+    return pCheckBox;
+}
+
+Line* ToolBar::AddToolSeparator(const std::string& strName, const std::string& strClass)
+{
+    Window* pWindow = GetWindow();
+    if (pWindow == nullptr) {
+        return nullptr;
+    }
+    Line* pLine = new Line(pWindow);
+    pLine->SetLineVertical(true);
+    const std::string strFinalClass = strClass.empty() ? std::string(m_toolSeparatorClass.c_str()) : strClass;
+    if (!strFinalClass.empty()) {
+        pLine->SetClass(strFinalClass);
+    }
+    if (!AddTool(pLine, strName)) {
+        delete pLine;
+        return nullptr;
+    }
+    return pLine;
+}
+
+bool ToolBar::AddTool(Control* pControl, const std::string& strName)
+{
+    return InsertTool(GetToolCount(), pControl, strName);
+}
+
+bool ToolBar::InsertTool(size_t nIndex, Control* pControl, const std::string& strName)
+{
+    Window* pWindow = GetWindow();
+    if ((pControl == nullptr) || (pWindow == nullptr)) {
+        return false;
+    }
+    if (IsChildControl(pControl)) {
+        //已经是本容器的子控件，不重复添加
+        return false;
+    }
+
+    std::string strFinalName = strName;
+    if (strFinalName.empty()) {
+        strFinalName = pControl->GetName();
+    }
+    if (strFinalName.empty()) {
+        strFinalName = MakeToolName();
+    }
+    else if (!IsToolNameAvailable(strFinalName)) {
+        return false;
+    }
+    if (!pControl->GetName().empty() && (pControl->GetName() != strFinalName)) {
+        //控件已有其它名称时，不覆盖调用方设置
+        return false;
+    }
+    pControl->SetName(strFinalName);
+
+    //把工具项索引换算为实际的子项索引（跳过内部的"更多"按钮）
+    size_t nItemIndex = GetItemCount();
+    if (nIndex < GetToolCount()) {
+        size_t nToolIndex = 0;
+        for (size_t i = 0; i < GetItemCount(); ++i) {
+            if (GetItemAt(i) == m_pOverflowButton.get()) {
+                continue;
+            }
+            if (nToolIndex == nIndex) {
+                nItemIndex = i;
+                break;
+            }
+            ++nToolIndex;
+        }
+    }
+
+    bool bOk = false;
+    if (nItemIndex >= GetItemCount()) {
+        bOk = AddItem(pControl);
+    }
+    else {
+        bOk = AddItemAt(pControl, nItemIndex);
+    }
+    if (bOk) {
+        Invalidate();
+    }
+    return bOk;
+}
+
+size_t ToolBar::GetToolCount() const
+{
+    size_t nCount = 0;
+    const size_t nItemCount = GetItemCount();
+    for (size_t i = 0; i < nItemCount; ++i) {
+        if (GetItemAt(i) != m_pOverflowButton.get()) {
+            ++nCount;
+        }
+    }
+    return nCount;
+}
+
+Control* ToolBar::GetToolAt(size_t nIndex) const
+{
+    size_t nToolIndex = 0;
+    const size_t nItemCount = GetItemCount();
+    for (size_t i = 0; i < nItemCount; ++i) {
+        Control* pItem = GetItemAt(i);
+        if (pItem == m_pOverflowButton.get()) {
+            continue;
+        }
+        if (nToolIndex == nIndex) {
+            return pItem;
+        }
+        ++nToolIndex;
+    }
+    return nullptr;
+}
+
+Control* ToolBar::FindTool(const std::string& strName) const
+{
+    if (strName.empty()) {
+        return nullptr;
+    }
+    const size_t nItemCount = GetItemCount();
+    for (size_t i = 0; i < nItemCount; ++i) {
+        Control* pItem = GetItemAt(i);
+        if ((pItem != nullptr) && (pItem != m_pOverflowButton.get()) &&
+            (pItem->GetName() == strName)) {
+            return pItem;
+        }
+    }
+    return nullptr;
+}
+
+size_t ToolBar::GetToolIndex(const std::string& strName) const
+{
+    if (strName.empty()) {
+        return Box::InvalidIndex;
+    }
+    size_t nToolIndex = 0;
+    const size_t nItemCount = GetItemCount();
+    for (size_t i = 0; i < nItemCount; ++i) {
+        Control* pItem = GetItemAt(i);
+        if (pItem == m_pOverflowButton.get()) {
+            continue;
+        }
+        if ((pItem != nullptr) && (pItem->GetName() == strName)) {
+            return nToolIndex;
+        }
+        ++nToolIndex;
+    }
+    return Box::InvalidIndex;
+}
+
+bool ToolBar::HasTool(const std::string& strName) const
+{
+    return FindTool(strName) != nullptr;
+}
+
+bool ToolBar::RemoveTool(const std::string& strName)
+{
+    Control* pControl = FindTool(strName);
+    if (pControl == nullptr) {
+        return false;
+    }
+    return RemoveToolAt(GetToolIndex(strName));
+}
+
+bool ToolBar::RemoveToolAt(size_t nIndex)
+{
+    Control* pControl = GetToolAt(nIndex);
+    if (pControl == nullptr) {
+        return false;
+    }
+    //RemoveItem 在 AutoDestroyChild 为 true 时会销毁控件，不能重复 delete
+    const bool bAutoDestroyChild = IsAutoDestroyChild();
+    ForgetHiddenItem(pControl);
+    auto iter = std::find(m_boundToolItems.begin(), m_boundToolItems.end(), pControl);
+    if (iter != m_boundToolItems.end()) {
+        m_boundToolItems.erase(iter);
+    }
+    if (!RemoveItem(pControl)) {
+        return false;
+    }
+    if (!bAutoDestroyChild) {
+        delete pControl;
+    }
+    Invalidate();
+    return true;
+}
+
+void ToolBar::RemoveAllTools()
+{
+    for (size_t nIndex = GetToolCount(); nIndex > 0; --nIndex) {
+        RemoveToolAt(nIndex - 1);
+    }
+}
+
+bool ToolBar::SetToolChecked(const std::string& strName, bool bChecked, bool bTriggerEvent)
+{
+    CheckBox* pCheckBox = dynamic_cast<CheckBox*>(FindTool(strName));
+    if (pCheckBox == nullptr) {
+        return false;
+    }
+    if (pCheckBox->IsSelected() == bChecked) {
+        return true;
+    }
+    //不触发 Select/UnSelect 事件，避免被误判为点击；需要时单独派发勾选变化回调
+    pCheckBox->Selected(bChecked, false);
+    if (bTriggerEvent) {
+        FireToolItemCheckedChanged(strName, bChecked);
+    }
+    return true;
+}
+
+bool ToolBar::IsToolChecked(const std::string& strName) const
+{
+    const CheckBox* pCheckBox = dynamic_cast<const CheckBox*>(FindTool(strName));
+    if (pCheckBox == nullptr) {
+        return false;
+    }
+    return pCheckBox->IsSelected();
+}
+
+bool ToolBar::SetToolEnabled(const std::string& strName, bool bEnabled)
+{
+    Control* pControl = FindTool(strName);
+    if (pControl == nullptr) {
+        return false;
+    }
+    pControl->SetEnabled(bEnabled);
+    return true;
+}
+
+bool ToolBar::IsToolEnabled(const std::string& strName) const
+{
+    Control* pControl = FindTool(strName);
+    if (pControl == nullptr) {
+        return false;
+    }
+    return pControl->IsEnabled();
+}
+
+bool ToolBar::SetToolVisible(const std::string& strName, bool bVisible)
+{
+    Control* pControl = FindTool(strName);
+    if (pControl == nullptr) {
+        return false;
+    }
+    if (!bVisible) {
+        //应用层主动隐藏时，从自动收纳列表移除，避免宽度恢复后被错误地重新显示
+        ForgetHiddenItem(pControl);
+    }
+    pControl->SetVisible(bVisible);
+    return true;
+}
+
+bool ToolBar::IsToolVisible(const std::string& strName) const
+{
+    Control* pControl = FindTool(strName);
+    if (pControl == nullptr) {
+        return false;
+    }
+    return pControl->IsVisible();
+}
+
+void ToolBar::FireToolItemClick(const std::string& itemName)
+{
+    std::vector<ToolItemClickEvent> callbackList(m_toolClickCallbacks);
+    for (const ToolItemClickEvent& callback : callbackList) {
+        if (callback != nullptr) {
+            callback(itemName);
+        }
+    }
+}
+
+void ToolBar::FireToolItemCheckedChanged(const std::string& itemName, bool bChecked)
+{
+    std::vector<ToolItemCheckedChangedEvent> callbackList(m_toolCheckedCallbacks);
+    for (const ToolItemCheckedChangedEvent& callback : callbackList) {
+        if (callback != nullptr) {
+            callback(itemName, bChecked);
+        }
+    }
+}
+
+void ToolBar::ActivateTool(Control* pControl)
+{
+    if ((pControl == nullptr) || (pControl == m_pOverflowButton.get())) {
+        return;
+    }
+    if (!IsChildControl(pControl) || !pControl->IsEnabled() || !pControl->IsVisible()) {
+        return;
+    }
+    CheckBox* pCheckBox = dynamic_cast<CheckBox*>(pControl);
+    if (pCheckBox != nullptr) {
+        //切换选中态：会触发 kEventSelect/kEventUnSelect，由绑定的事件派发点击与勾选回调
+        pCheckBox->Selected(!pCheckBox->IsSelected(), true);
+    }
+    else {
+        FireToolItemClick(pControl->GetName().c_str());
+    }
+}
+
+void ToolBar::BindToolEvents(Control* pControl)
+{
+    if ((pControl == nullptr) || (pControl == m_pOverflowButton.get())) {
+        return;
+    }
+    if (ContainsItem(m_boundToolItems, pControl)) {
+        return;
+    }
+    if (dynamic_cast<Button*>(pControl) == nullptr) {
+        return;
+    }
+    m_boundToolItems.push_back(pControl);
+
+    const std::weak_ptr<WeakFlag> toolbarFlag = GetWeakFlag();
+    const std::string strItemName = pControl->GetName().c_str();
+    Button* pButton = dynamic_cast<Button*>(pControl);
+    if (pButton != nullptr) {
+        pButton->AttachClick([this, toolbarFlag, strItemName](const EventArgs& /*args*/) {
+            if (!toolbarFlag.expired()) {
+                FireToolItemClick(strItemName);
+            }
+            return true;
+            });
+    }
+    CheckBox* pCheckBox = dynamic_cast<CheckBox*>(pControl);
+    if (pCheckBox != nullptr) {
+        pCheckBox->AttachSelect([this, toolbarFlag, strItemName](const EventArgs& /*args*/) {
+            if (!toolbarFlag.expired()) {
+                FireToolItemClick(strItemName);
+                FireToolItemCheckedChanged(strItemName, true);
+            }
+            return true;
+            });
+        pCheckBox->AttachUnSelect([this, toolbarFlag, strItemName](const EventArgs& /*args*/) {
+            if (!toolbarFlag.expired()) {
+                FireToolItemClick(strItemName);
+                FireToolItemCheckedChanged(strItemName, false);
+            }
+            return true;
+            });
+    }
+}
+
+std::string ToolBar::MakeToolName() const
+{
+    for (int32_t nIndex = 1; ; ++nIndex) {
+        std::string strName = "tool_" + StringUtil::Int32ToString(nIndex);
+        if (FindTool(strName) == nullptr) {
+            return strName;
+        }
+    }
+}
+
+bool ToolBar::IsToolNameAvailable(const std::string& strName) const
+{
+    if (strName.empty()) {
+        return true;
+    }
+    return FindTool(strName) == nullptr;
+}
+
+void ToolBar::ForgetHiddenItem(Control* pControl)
+{
+    auto iter = std::find(m_hiddenItems.begin(), m_hiddenItems.end(), pControl);
+    if (iter != m_hiddenItems.end()) {
+        m_hiddenItems.erase(iter);
+    }
+}
+
 void ToolBar::SetOverflowEnabled(bool bEnabled)
 {
     if (m_bOverflowEnabled != bEnabled) {
         m_bOverflowEnabled = bEnabled;
         if (!bEnabled) {
-            //When the overflow handling is turned off, all items hidden automatically are shown again
+            //关闭溢出收纳时，恢复所有被自动隐藏的项
             for (Control* pItem : m_hiddenItems) {
                 if (IsChildControl(pItem)) {
                     pItem->SetVisible(true);
@@ -221,7 +722,7 @@ void ToolBar::CreateOverflowButton()
         ShowOverflowFlyout();
         return true;
         });
-    if (AddItem(pButton)) {
+    if (BaseClass::AddItem(pButton)) {
         m_pOverflowButton = pButton;
     }
     else {
@@ -247,9 +748,15 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
 {
     Control* pButton = m_pOverflowButton.get();
     if (pButton == nullptr) {
-        //When the "more" button has not been created, lay out as an ordinary container
+        //未创建"更多"按钮时，按普通容器布局
         BaseClass::SetPos(rc);
         return;
+    }
+
+    //确保"更多"按钮始终位于末尾（后续动态添加工具项时可能把它挤到中间）
+    const size_t nOverflowIndex = GetItemIndex(pButton);
+    if ((nOverflowIndex != Box::InvalidIndex) && ((nOverflowIndex + 1) != GetItemCount())) {
+        SetItemIndex(pButton, GetItemCount() - 1);
     }
 
     const UiPadding padding = GetPadding();
@@ -257,8 +764,7 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
     const int32_t nContentRight = rc.right - padding.right;
     const int32_t nAvailable = nContentRight - nContentLeft;
 
-    //Collect the child controls that take part in the layout (excluding the "more" button, floating controls and the
-    //controls hidden by the application)
+    //收集参与布局的子控件（排除"更多"按钮、浮动控件以及由应用层隐藏的控件）
     std::vector<Control*> items;
     bool bHasStretch = false;
     if (nAvailable > 0) {
@@ -270,11 +776,11 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
             }
             const bool bAutoHidden = ContainsItem(m_hiddenItems, pItem);
             if (!pItem->IsVisible() && !bAutoHidden) {
-                //Controls hidden by the application do not take part in the overflow handling
+                //应用层隐藏的控件，不参与溢出收纳
                 continue;
             }
             if (pItem->EstimateSize(UiSize(nAvailable, rc.Height())).cx.IsStretch()) {
-                //No overflow handling when a stretch child control exists
+                //存在拉伸子控件时不做溢出收纳
                 bHasStretch = true;
                 break;
             }
@@ -282,11 +788,10 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
         }
     }
 
-    //Compute the items that should be collected (accumulate the widths from the first item on and start collecting once
-    //the available width is exceeded)
+    //计算期望被收纳的项（从前往后累计宽度，超出可用宽度后开始收纳）
     std::vector<Control*> desiredHidden;
     if ((nAvailable > 0) && !bHasStretch && !items.empty()) {
-        //Width taken by the "more" button
+        //"更多"按钮占用的宽度
         int32_t nButtonWidth = 0;
         if (m_nOverflowButtonWidth > 0) {
             nButtonWidth = Dpi().GetScaleInt(m_nOverflowButtonWidth);
@@ -320,8 +825,7 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
     }
     const bool bNeedOverflow = !desiredHidden.empty();
 
-    //Change the visibility of the child controls only when the collected state changed, so the layout is not triggered
-    //over and over again
+    //仅在收纳状态发生变化时修改子控件可见性，避免反复触发布局
     bool bChanged = (desiredHidden.size() != m_hiddenItems.size());
     if (!bChanged) {
         for (size_t nIndex = 0; nIndex < desiredHidden.size(); ++nIndex) {
@@ -349,11 +853,11 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
         pButton->SetVisible(bNeedOverflow);
     }
 
-    //Apply the layout
+    //应用布局
     BaseClass::SetPos(rc);
 
     if (bNeedOverflow) {
-        //Align the "more" button to the right end of the content area
+        //将"更多"按钮对齐到内容区右端
         UiRect rcButton = pButton->GetRect();
         int32_t nWidth = rcButton.Width();
         if (nWidth <= 0) {
@@ -376,14 +880,14 @@ void ToolBar::ShowOverflowFlyout()
         return;
     }
 
-    //Clicking the same anchor again closes the flyout that is already open
+    //同一锚点再次点击：关闭已经打开的浮层
     Flyout* pActive = Flyout::GetActiveFlyout();
     if ((pActive != nullptr) && (pActive->GetAnchor() == pButton)) {
         pActive->Dismiss();
         return;
     }
 
-    //Collect the names and display texts of the collected items
+    //收集被收纳项的名称与显示文本
     std::vector<std::string> itemNames;
     std::vector<std::string> itemTexts;
     for (Control* pItem : m_hiddenItems) {
@@ -408,7 +912,7 @@ void ToolBar::ShowOverflowFlyout()
         return;
     }
 
-    //Generate the flyout content dynamically (XML text)
+    //动态生成浮层内容（XML 文本）
     const int32_t nWidthDip = kOverflowFlyoutWidthDip;
     const int32_t nItemHeightDip = kOverflowFlyoutItemHeightDip;
     const int32_t nPaddingDip = kOverflowFlyoutPaddingDip;
@@ -420,9 +924,8 @@ void ToolBar::ShowOverflowFlyout()
     xml += StringUtil::Int32ToString(nWidthDip);
     xml += ",";
     xml += StringUtil::Int32ToString(nHeightDip);
-    xml += "\" caption=\"0,0,0,0\" use_system_caption=\"false\"";
-    xml += " shadow_type=\"default\" shadow_attached=\"true\"";
-    xml += " layered_window=\"true\" size_box=\"0,0,0,0\"";
+    xml += "\"";
+    xml += " class=\"popup_window\"";
     xml += " icon=\"public/caption/logo.ico\">";
     xml += "<VBox bkcolor=\"bg_menu\" width=\"";
     xml += StringUtil::Int32ToString(nWidthDip);
@@ -451,11 +954,11 @@ void ToolBar::ShowOverflowFlyout()
     Flyout* pFlyout = new Flyout(pWindow);
     pFlyout->SetSkinFolder(pWindow->GetResourcePath().ToString());
     if (!pFlyout->ShowAt(pButton, xml, Flyout::Placement::BottomEnd)) {
-        //When the creation fails, ShowAt has already destroyed the object
+        //创建失败时，ShowAt 内部已销毁对象
         return;
     }
 
-    //Bind the click event of every list item
+    //绑定各个列表项的点击事件
     std::weak_ptr<WeakFlag> toolbarFlag = GetWeakFlag();
     for (size_t nIndex = 0; nIndex < itemNames.size(); ++nIndex) {
         std::string strItemControlName = "ovf_" + StringUtil::Int32ToString((int32_t)nIndex);
@@ -466,6 +969,8 @@ void ToolBar::ShowOverflowFlyout()
         std::string strItemName = itemNames[nIndex];
         pItemButton->AttachClick([this, toolbarFlag, strItemName, pFlyout](const EventArgs& /*args*/) {
             if (!toolbarFlag.expired()) {
+                //与直接点击工具项走同一套回调：勾选类会切换选中态并派发勾选变化
+                ActivateTool(FindTool(strItemName));
                 FireOverflowItemActivated(strItemName);
             }
             pFlyout->Dismiss();
