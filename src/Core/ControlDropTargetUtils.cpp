@@ -62,8 +62,8 @@ void ControlDropTargetUtils::RemoveUnsupportedFiles(std::vector<std::string>& fi
 
 bool ControlDropTargetUtils::IsSameFileType(const std::string& ext1, const std::string& ext2)
 {
-#if !defined (DUI_BUILD_FOR_LINUX) && !defined (DUI_BUILD_FOR_FREEBSD)
-    // Windows/MacOS file names are case-insensitive; Linux/FreeBSD are case-sensitive
+#if !defined (DUI_BUILD_FOR_LINUX_LIKE)
+    //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
     return StringUtil::IsEqualNoCase(ext1.c_str(), ext2.c_str());
 #else
     return ext1 == ext2;

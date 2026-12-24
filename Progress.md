@@ -193,3 +193,26 @@ The upstream project advanced by 244 commits between the fork point and commit
 Deliberately not ported (dui does not have the upstream subsystem): the color-theme engine
 (ThemeManager/ThemeGenerator, `ThemeColor`/`Var` nodes, `themes/color_light|color_dark`), the
 `WindowRoot` refactor and the SDL backend (dui uses native X11/Wayland/macOS backends).
+
+### Upstream sync: nim_duilib 9363b00e -> d93c1a97 (in progress)
+
+nim_duilib's main branch advanced by 848 commits to `d93c1a972ec9e840135734934c5ff4d98c201321`
+(2026-12-13). The port is being done in main-branch increments so every step stays buildable:
+
+- safe three-way merge subset: 91 files (`9babd653`)
+- Animation module (`f6d3cd94`)
+- Layout module (`536c2fd3`)
+- WebView2 module (`52bf70a7`)
+- Utils subset plus DUI compatibility helpers (`1e1e63ca`)
+- Box subset plus Core clip/PlaceHolder compatibility (`7f31cc1b`)
+- Image module plus IBitmap/async-decode compatibility (`a4c663e1`)
+- CEF subset (`eec4cfc2`)
+
+
+Post-restart safe increments: Core drop-target charset/storage fixes (`18ed5fa8`),
+Control Button/HyperLink updates (`b2a84238`), and Render AutoClip copy-deletion fix
+(`f0bd09c3`).
+
+Still being ported: remaining Core, Control, Render/RenderSkia changes, the TabBox/XmlBox and
+CEF native-input parts, and the matching resources, examples and documentation. The README
+Upstream Baseline line intentionally remains at `9363b00e` until the port is complete.
