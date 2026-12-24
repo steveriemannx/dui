@@ -217,6 +217,7 @@ public:
     bool IsHotState() const;
     bool IsWindowActive() const;
     std::string GetInactiveTextColor(ControlStateType stateType) const;
+    std::string GetInactiveStateColor(ControlStateType stateType) const;
 
     /** Whether the control has hover-state color/image resources (compatibility helper). */
     virtual bool HasHoveredState();

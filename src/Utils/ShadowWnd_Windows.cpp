@@ -47,7 +47,7 @@ bool ShadowWndBase::Create(Window* window)
 {
     m_pWindow = window;
     WindowCreateParam createParam;
-    createParam.m_dwExStyle = kWS_EX_TRANSPARENT | kWS_EX_LAYERED | kWS_EX_TOOLWINDOW | kWS_EX_NOACTIVATE;
+    createParam.m_dwExStyle = kWS_EX_TRANSPARENT | kWS_EX_TOOLWINDOW | kWS_EX_NOACTIVATE;
     createParam.m_className = "ShadowWnd";
     return Window::CreateWnd(nullptr, createParam);
 }

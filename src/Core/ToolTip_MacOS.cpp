@@ -231,7 +231,7 @@ void ToolTip::TImpl::ShowToolTip(WindowBase* pParentWnd,
         createParam.m_nWidth = pParentWnd->Dpi().GetScaleWindowSize(200); // The width and height are adjusted automatically after the text is set
         createParam.m_nHeight = pParentWnd->Dpi().GetScaleWindowSize(80);
         createParam.m_dwStyle = kWS_POPUPWINDOW;
-        createParam.m_dwExStyle = kWS_EX_NOACTIVATE | kWS_EX_TRANSPARENT | kWS_EX_LAYERED | kWS_EX_TOOLTIP_WINDOW;
+        createParam.m_dwExStyle = kWS_EX_NOACTIVATE | kWS_EX_TRANSPARENT | kWS_EX_TOOLTIP_WINDOW;
         m_pTooltipWnd->CreateWnd(pParentWnd, createParam);
     }
 

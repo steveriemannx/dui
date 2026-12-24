@@ -827,4 +827,19 @@ void ColorPicker::OnPickColorFromScreen()
         });
 }
 
+
+LRESULT ColorPicker::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
+{
+    if (vkCode == kVK_ESCAPE) {
+        CloseWnd(kWindowCloseCancel);
+        bHandled = true;
+        return 0;
+    }
+    if (vkCode == kVK_RETURN) {
+        CloseWnd(kWindowCloseOK);
+        bHandled = true;
+        return 0;
+    }
+    return BaseClass::OnKeyDownMsg(vkCode, modifierKey, nativeMsg, bHandled);
+}
 } // namespace ui

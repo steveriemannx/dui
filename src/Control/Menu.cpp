@@ -257,7 +257,7 @@ void Menu::ShowMenu(const std::string& xml, const UiPoint& point, MenuPopupPosTy
     Menu::GetMenuObserver().AddReceiver(this);
     WindowCreateParam createWndParam;
     createWndParam.m_dwStyle = kWS_POPUP;
-    createWndParam.m_dwExStyle = kWS_EX_TOPMOST | kWS_EX_LAYERED;
+    createWndParam.m_dwExStyle = kWS_EX_TOPMOST;
     if (m_pParentWindow == nullptr) {
         //When the parent window is empty, set the ToolWindow attribute to avoid appearing in the taskbar
         createWndParam.m_dwExStyle |= kWS_EX_TOOLWINDOW;

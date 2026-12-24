@@ -4068,6 +4068,11 @@ std::string Control::GetInactiveTextColor(ControlStateType /*stateType*/) const
     return std::string();
 }
 
+std::string Control::GetInactiveStateColor(ControlStateType /*stateType*/) const
+{
+    return std::string();
+}
+
 bool Control::HasHoveredState()
 {
     if ((m_pColorMap != nullptr) && m_pColorMap->HasHotColor()) {

@@ -21,22 +21,22 @@ enum WindowClassStyle : uint32_t
 */
 enum WindowStyle : uint32_t
 {
-    kWS_OVERLAPPED      = 0x00000000L, //The window is an overlapped window; overlapped windows have a title bar and a border
-    kWS_POPUP           = 0x80000000L, //The window is a pop-up window
-    kWS_VISIBLE         = 0x10000000L, //The window is initially visible
-    kWS_DISABLED        = 0x08000000L, //The window is initially disabled; a disabled window cannot receive input from the user
-    kWS_CAPTION         = 0x00C00000L, /* kWS_BORDER | kWS_DLGFRAME */ //The window has a title bar (includes the kWS_BORDER style).
-    kWS_BORDER          = 0x00800000L, //The window has a thin-line border
-    kWS_DLGFRAME        = 0x00400000L, //The window has a border of the style typically used with dialog boxes.
-    kWS_THICKFRAME      = 0x00040000L, //The window has a sizing border
-    kWS_MINIMIZEBOX     = 0x00020000L, //The window has a maximize button. The WS_SYSMENU style must be specified.
-    kWS_MAXIMIZEBOX     = 0x00010000L, //The window has a minimize button. The WS_SYSMENU style must be specified.
-    kWS_SYSMENU	        = 0x00080000L, //The window has a window menu on its title bar. The WS_CAPTION style must also be specified.
+    kWS_OVERLAPPED      = 0x00000000L, //窗口是重叠的窗口, 重叠的窗口带有标题栏和边框
+    kWS_POPUP           = 0x80000000L, //窗口是弹出窗口（菜单、浮层、列表框、拖出窗口等使用）
+    kWS_VISIBLE         = 0x10000000L, //该窗口最初是可见的
+    kWS_DISABLED        = 0x08000000L, //窗口最初处于禁用状态, 已禁用的窗口无法接收用户的输入
+    kWS_CAPTION         = 0x00C00000L, /* kWS_BORDER | kWS_DLGFRAME */ //窗口具有标题栏，(包含 kWS_BORDER 样式) 。
+    kWS_BORDER          = 0x00800000L, //窗口具有细线边框
+    kWS_DLGFRAME        = 0x00400000L, //窗口具有通常与对话框一起使用的样式的边框。
+    kWS_THICKFRAME      = 0x00040000L, //窗口具有调整大小边框
+    kWS_MINIMIZEBOX     = 0x00020000L, //窗口有一个“最大化”按钮。必须指定 WS_SYSMENU 样式。
+    kWS_MAXIMIZEBOX     = 0x00010000L, //窗口有一个最小化按钮。必须指定 WS_SYSMENU 样式。
+    kWS_SYSMENU	        = 0x00080000L, //窗口的标题栏上有一个窗口菜单。 还必须指定 WS_CAPTION 样式。
 
-    //An overlapped window with a title bar, a sizing border, a window menu, and minimize and maximize buttons.
+    //重叠窗口，窗口具有标题栏、调整边框大小、窗口菜单以及最小化和最大化按钮。
     kWS_OVERLAPPEDWINDOW    = (kWS_OVERLAPPED |  kWS_CAPTION |  kWS_SYSMENU |  kWS_THICKFRAME |  kWS_MINIMIZEBOX | kWS_MAXIMIZEBOX),
-    //A pop-up window
-    kWS_POPUPWINDOW         = (kWS_POPUP | kWS_BORDER | kWS_SYSMENU)
+    //弹出窗口（该属性支持系统阴影，如果仅使用kWS_POPUP属性，是不能支持系统阴影的，但菜单、浮层、列表框、拖出窗口等不使用系统阴影，因而不使用此属性）
+    kWS_POPUPWINDOW         = (kWS_POPUP | kWS_BORDER | kWS_SYSMENU | kWS_THICKFRAME)
 };
 
 /** Window extended styles
@@ -44,13 +44,15 @@ enum WindowStyle : uint32_t
 */
 enum WindowExStyle : uint32_t
 {
-    kWS_EX_TOPMOST        = 0x00000008L, //The window should be placed above all non-topmost windows and should stay above them even when the window is deactivated.
-    kWS_EX_ACCEPTFILES    = 0x00000010L, //The window accepts drag and drop files
-    kWS_EX_TRANSPARENT    = 0x00000020L, //The window is displayed as transparent
-    kWS_EX_TOOLTIP_WINDOW = 0x00000040L, //The window is intended to be used as a ToolTip window (only used with native backend)
-    kWS_EX_TOOLWINDOW     = 0x00000080L, //The window is intended to be used as a floating toolbar. A tool window has a title bar shorter than a normal title bar and a window title drawn with a smaller font. A tool window does not appear in the taskbar or in the dialog displayed when the user presses Alt+TAB. If a tool window has a system menu, its icon is not displayed on the title bar.
-    kWS_EX_LAYERED        = 0x00080000L, //The window is a layered window
-    kWS_EX_NOACTIVATE     = 0x08000000L  //A top-level window created with this style does not become the foreground window when the user clicks it. The system does not bring this window to the foreground when the user minimizes or closes the foreground window.
+    kWS_EX_TOPMOST        = 0x00000008L, //窗口应放置在所有非最顶部窗口的上方，并且应保持在窗口上方，即使窗口已停用也是如此。 
+    kWS_EX_ACCEPTFILES    = 0x00000010L, //窗口接受拖放文件
+    kWS_EX_TRANSPARENT    = 0x00000020L, //该窗口显示为透明
+    kWS_EX_TOOLTIP_WINDOW = 0x00000040L, //该窗口旨在用作Tooltip窗口（仅当SDL时使用）
+    kWS_EX_TOOLWINDOW     = 0x00000080L, //该窗口旨在用作浮动工具栏。 工具窗口具有短于普通标题栏的标题栏和使用较小的字体绘制的窗口标题。 工具窗口不会显示在任务栏中，也不会显示在用户按 Alt+TAB 时显示的对话框中。 如果工具窗口具有系统菜单，则其图标不会显示在标题栏上。 
+    //注意：不再提供 kWS_EX_LAYERED 常量。
+    //分层窗口属性由窗口内部根据 layered_window、阴影、透明度等配置自动推导；
+    //请勿通过 m_dwExStyle 设置 WS_EX_LAYERED，迁移旧代码时直接删除该标记位即可。
+    kWS_EX_NOACTIVATE     = 0x08000000L  //用户单击时，使用此样式创建的顶级窗口不会成为前台窗口。 当用户最小化或关闭前台窗口时，系统不会将此窗口带到前台。
 };
 
 /** Default value flags for the window position and size
@@ -96,7 +98,9 @@ public:
     */
     uint32_t m_dwStyle;
 
-    /** Window extended style (optional parameter; if not provided, the default value is used). Refer to the definition above: enum WindowExStyle
+    /** 窗口扩展风格（可选参数，如不填写则使用默认值）, 参考上方定义：enum WindowExStyle
+    * @note 不要通过该字段设置 kWS_EX_LAYERED：该位不参与分层窗口决策，创建窗口时会被忽略。
+    *       分层窗口由窗口内部根据配置自动推导，无需手动设置。
     */
     uint32_t m_dwExStyle;
 
