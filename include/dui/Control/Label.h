@@ -8,7 +8,7 @@
 
 namespace ui
 {
-/** Label control (template), used to display text
+/** 标签控件（模板），用于显示文本
 */
 template<typename T = Control>
 class LabelTemplate : public T, public LabelOwner
@@ -18,267 +18,260 @@ public:
     explicit LabelTemplate(Window* pWindow);
     virtual ~LabelTemplate() override;
 
-    /// Override the parent class methods to provide customized functionality; refer to the parent class declarations
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void SetPos(UiRect rc) override;
     virtual void SetWindow(Window* pWindow) override;
     virtual void PaintText(IRender* pRender) override;
-    virtual bool HasHotState() override;
+    virtual bool HasHoveredState() override;
     virtual std::string GetToolTipText() const override;
-    using BaseClass::OnLanguageChanged;
-    virtual void OnLanguageChanged() override;
+    virtual void OnLanguageChanged(bool bRedraw) override;
+    virtual void OnThemeChanged(bool bRedraw) override;
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** Calculate the size of the text area (width and height)
-     *  @param [in] szAvailable The available size, excluding padding and margins
-     *  @return The estimated text size of the control, including padding (Box), excluding margins
+    /** 计算文本区域大小（宽和高）
+     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
+     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
      */
     virtual UiSize EstimateText(UiSize szAvailable) override;
 
-    /** Calculate the size of the text area (width and height) using the specified text
-     *  (for subclasses that provide a sample text when their own text is empty, so that
-     *  an "auto" sized control does not collapse)
-     *  @param [in] textValue The text content used for the estimation
-     *  @param [in] szAvailable The available size, excluding padding and margins
-     *  @return The estimated text size of the control, including padding (Box), excluding margins
+    /** 使用指定的文本内容进行文本尺寸估算（供子类在文本为空时提供示例文本使用，避免 auto 尺寸塌陷）
+     *  @param [in] textValue 用于估算的文本内容
+     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
+     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
      */
     UiSize EstimateTextWith(const std::string& textValue, UiSize szAvailable);
 
 public:
-    /** Get the text content
+    /** 获取文本内容
     */
     virtual std::string GetText() const override;
 
-    /** Set the text content
-    * @param [in] strText The text content
+    /** 设置文本内容
+    * @param [in] strText 文本内容
     */
     virtual void SetText(const std::string& strText) override;
 
-    /** Get the text content ID (supports multiple languages)
+    /** 获取文本内容ID（支持多语言）
     */
     virtual std::string GetTextId() const override;
 
-    /** Set the text content ID (supports multiple languages)
-    * @param [in] strTextId The ID of the text content
+    /** 设置文本内容ID（支持多语言）
+    * @param [in] strTextId 文本内容的ID
     */
     virtual void SetTextId(const std::string& strTextId) override;
 
-    /** Get the text content (UTF8 format)
+    /** 获取文本内容（UTF8格式）
     */
     std::string GetUTF8Text() const;
 
-    /** Set the text content (UTF8 format)
-    * @param [in] strText The text content in UTF8 format
+    /** 设置文本内容（UTF8格式）
+    * @param [in] strText UTF8格式的文本内容
     */
     void SetUTF8Text(const std::string& strText);
 
-    /** Get the text content ID (UTF8 format)
+    /** 获取文本内容ID（UTF8格式）
     */
     std::string GetUTF8TextId() const;
 
-    /** Set the text content ID (UTF8 format)
+    /** 设置文本内容ID（UTF8格式）
     */
     void SetUTF8TextId(const std::string& strTextId);
 
-    /** Set whether the text content is RichText
-     * @param [in] bRichText Indicates whether RichText mode is supported; the set text content can be in RichText format
-     *             Example: "a simple <b>window</b><br/>with a <u>title bar</u> and <u>regular buttons</u>, <b>bold, <font color='#FF0000'>red font</font></b>"
-     *             Note: In RichText mode, the following features are not supported:
-     *                  (1) Justified alignment is not supported
-     *                  (2) The vertical_text attribute is not supported (nor other vertical text related attributes)
-     *                  (3) The end_ellipsis attribute is not supported
-     *                  (4) The path_ellipsis attribute is not supported
-     *                  (5) The auto_tooltip attribute is not supported
-     *                  (6) The word_spacing attribute is not supported
+    /** 设置文本内容是否为RichText
+     * @param [in] bRichText 表示支持RichText模式，设置的文本内容可以是RichText格式
+     *             示例："一个简单<b>窗口</b><br/>带有<u>标题栏</u>和<u>常规按钮</u>，<b>粗体，<font color='#FF0000'>红色字体</font></b>"
+     *             备注：RichText模式下，不支持如下功能：
+     *                  （1）不支持path_ellipsis属性
+     *                  （2）不支持vertical_text属性（也不支持纵向文本相关属性）
      */
     void SetRichText(bool bRichText);
 
-    /** Get whether the text content is RichText
+    /** 获取文本内容是否为RichText
     */
     bool IsRichText() const;
 
-    /** Check whether the text is equal
+    /** 判断文本是否相等
     */
     bool IsTextEquals(const std::string& text) const;
 
 public:
-    /** Restore the default text style
-    * @param [in] bRedraw true means redraw, false means no redraw
+    /** 恢复默认的文本样式
+    * @param [in] bRedraw true表示重绘，false表示不重绘
     */
     void SetDefaultTextStyle(bool bRedraw);
 
-    /** Set the text style
-     * @param [in] uStyle The style to set
-     * @param [in] bRedraw true means redraw, false means no redraw
+    /** 设置文本样式
+     * @param [in] uStyle 要设置的样式
+     * @param [in] bRedraw true表示重绘，false表示不重绘
      */
     void SetTextStyle(uint32_t uStyle, bool bRedraw);
 
-    /** Get the text style
-     * @return The text style
+    /** 获取文本样式
+     * @return 返回文本样式
      */
     uint32_t GetTextStyle() const;
 
-    /** Get the text color in the specified state
-     * @param [in] stateType The state flag to get
-     * @return The text color in the specified state
+    /** 获取指定状态下的文本颜色
+     * @param [in] stateType 要获取的状态标志
+     * @return 返回指定状态下的文本颜色
      */
     std::string GetStateTextColor(ControlStateType stateType) const;
 
-    /** Set the text color in the specified state
-     * @param [in] stateType The state flag to set
-     * @param [in] dwTextColor The state color string to set; the value must exist in global.xml
-     * @return None
+    /** 设置指定状态下的文本颜色
+     * @param [in] stateType 要设置的状态标志
+     * @param [in] dwTextColor 要设置的状态颜色字符串，该值必须在 global.xml 中存在
+     * @return 无
      */
     void SetStateTextColor(ControlStateType stateType, const std::string& dwTextColor);
 
-    /** Get the actually rendered text color in the specified state
-     * @param [in] buttonStateType The state for which to get the color
-     * @param [out] stateType The state actually rendered
-     * @return The color string, defined in global.xml
+    /** 获取指定状态下的实际被渲染文本颜色
+     * @param [in] buttonStateType 要获取何种状态下的颜色
+     * @param [out] stateType 实际被渲染的状态
+     * @return 返回颜色字符串，该值在 global.xml 中定义
      */
     std::string GetPaintStateTextColor(ControlStateType buttonStateType, ControlStateType& stateType);
 
-    /** Get the current font ID
-     * @return The font ID, identified in global.xml
+    /** 获取当前字体ID
+     * @return 返回字体ID，该字体ID在 global.xml 中标识
      */
     std::string GetFontId() const;
 
-    /** Set the current font ID
-     * @param[in] strFontId The font ID to set; the font ID must exist in global.xml
+    /** 设置当前字体ID
+     * @param[in] strFontId 要设置的字体ID，该字体ID必须在 global.xml 中存在
      */
     void SetFontId(const std::string& strFontId);
 
-    /** Get the text padding
-     * @return The text padding information
+    /** 获取文字内边距
+     * @return 返回文字的内边距信息
      */
     UiPadding GetTextPadding() const;
 
-    /** Set the text padding information
-     * @param [in] padding The padding information
-     * @param [in] bNeedDpiScale Whether DPI scaling is supported
+    /** 设置文字内边距信息
+     * @param [in] padding 内边距信息
+     * @param [in] bNeedDpiScale 是否支持DPI缩放
      */
     void SetTextPadding(UiPadding padding, bool bNeedDpiScale);
 
-    /** Check whether it is single-line mode
-     * @return Returns true for single-line mode, otherwise false
+    /** 判断是否是单行模式
+     * @return 返回 true 表示单行模式，否则为 false
      */
     bool IsSingleLine() const;
 
-    /** Set to single-line input mode
-     * @param [in] bSingleLine true for single-line mode, otherwise false
+    /** 设置为单行文本模式
+     * @param [in] bSingleLine 为 true 时为单行模式，否则为 false
      */
     void SetSingleLine(bool bSingleLine);
 
-    /** Set whether the tooltip text shown when the mouse hovers over the control is displayed only when the ellipsis appears
-    * @param [in] bAutoShow true means show only when the ellipsis appears, false means no control
+    /** 设置鼠标悬浮到控件显示的提示文本是否省略号出现时才显示
+    * @param [in] bAutoShow true 省略号出现才显示 false 不做任何控制
     */
     void SetAutoToolTip(bool bAutoShow);
 
-    /** Get whether the tooltip text shown when the mouse hovers over the control is displayed only when the ellipsis appears
+    /** 获取鼠标悬浮到控件显示的提示文本是否省略号出现时才显示
     */
     bool IsAutoToolTip() const;
 
-    /** Set whether to replace newline characters (replace the string "\\n" with the newline character "\n", so the two characters in parentheses (\n) can be used in XML as newline characters, thereby supporting multi-line text)
-    * @param [in] bReplaceNewline true means replace, false means no replacement
+    /** 设置是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
+    * @param [in] bReplaceNewline true表示替换，false表示不替换
     */
     void SetReplaceNewline(bool bReplaceNewline);
 
-    /** Get whether to replace newline characters (replace the string "\\n" with the newline character "\n", so the two characters in parentheses (\n) can be used in XML as newline characters, thereby supporting multi-line text)
-    * @return true means replace, false means no replacement
+    /** 获取是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
+    * @return true表示替换，false表示不替换
     */
     bool IsReplaceNewline() const;
 
-    /** Set the line spacing (valid for both horizontal and vertical text)
-     *  After setting, the actual line spacing is: font size * mul + add
-     * @param [in] mul The line spacing multiplier, a ratio of the font size (the default is usually 1.0, i.e., 100% of the font size), used to adjust the line spacing proportionally
-     * @param [in] add The line spacing additional amount, a fixed additional pixel value (the default is usually 0), used to add a fixed offset (pixels) on top of the proportional adjustment
-     * @param [in] bNeedDpiScale Whether DPI scaling is supported
+    /** 设置行间距(横向文本和纵向文本均有效)
+     *  设置后，实际的行间距为：字体大小 * mul + add
+     * @param [in] mul 行间距的倍数, 是字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距。
+     * @param [in] add 行间距附加量, 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移(像素)
+     * @param [in] bNeedDpiScale 是否支持DPI缩放
      */
     void SetLineSpacing(float mul, float add, bool bNeedDpiScale);
 
-    /** Get the line spacing (valid for both horizontal and vertical text)
-     * @param [out] mul Returns the line spacing multiplier
-     * @param [out] add Returns the line spacing additional amount (pixels, already DPI scaled)
+    /** 获取行间距(横向文本和纵向文本均有效)
+     * @param [out] mul 返回行间距的倍数
+     * @param [out] add 返回行间距附加量(像素, 已经完成DPI缩放)
      */
     void GetLineSpacing(float* mul, float* add) const;
 
-    /** Set the spacing between two adjacent characters (pixels)
+    /** 设置两个相邻的字符之间的间隔（像素）
     */
     void SetWordSpacing(float fWordSpacing, bool bNeedDpiScale);
 
-    /** Set the spacing between two adjacent characters (pixels, already DPI scaled)
+    /** 设置两个相邻的字符之间的间隔（像素, 已经完成DPI缩放）
     */
     float GetWordSpacing() const;
 
 public:
-    /** Set the text direction: true for vertical text, false for horizontal text
-     *    Horizontal text: from left to right, from top to bottom
-     *    Vertical text: from top to bottom, from right to left
+    /** 设置文本方向：true为纵向文本，false为横向文本
+     *    横向文本：从左到右，从上到下
+     *    纵向文本：从上到下，从右到左
      */
     void SetVerticalText(bool bVerticalText);
 
-    /** Get the text direction
-    @return true for vertical text, false for horizontal text
+    /** 获取文本方向
+    @return true为纵向文本，false为横向文本
     */
     bool IsVerticalText() const;
 
-    /** Set whether, when drawing text vertically, the character spacing uses the font's default height instead of each character's actual height (all fonts are displayed at equal height)
+    /** 当纵向绘制文本时，设置字间距使用该字体的默认高度，而不是每个字的实际高度（显示时所有字体等高）
     */
     void SetUseFontHeight(bool bUseFontHeight);
 
-    /** Get whether, when drawing text vertically, the character spacing uses the font's default height instead of each character's actual height (all fonts are displayed at equal height)
+    /** 获取当纵向绘制文本时，字间距使用该字体的默认高度，而不是每个字的实际高度（显示时所有字体等高）
     */
     bool IsUseFontHeight() const;
 
-    /** Set whether, when drawing text vertically, characters such as letters and digits are displayed rotated 90 degrees clockwise
+    /** 设置当纵向绘制文本时，对于字母、数字等字符，顺时针旋转90度显示
     */
     void SetRotate90ForAscii(bool bRotate90ForAscii);
 
-    /** Get whether, when drawing text vertically, characters such as letters and digits are displayed rotated 90 degrees clockwise
+    /** 获取当纵向绘制文本时，对于字母、数字等字符，顺时针旋转90度显示
     */
     bool IsRotate90ForAscii() const;
 
 public:
-    /** Get the current parameters for measuring drawn text
-    * @return The currently set parameters, excluding the value of the rectSize field
+    /** 获取当前评估绘制文字的参数
+    * @return 返回当前设置的参数，不含limitWidth/limitHeight字段的值
     */
     MeasureStringParam GetMeasureParam() const;
 
-    /** Get the current parameters for drawing text
-    * @return The currently set parameters, excluding the values of the textRect/dwTextColor/uFade fields
+    /** 获取当前绘制文字的参数
+    * @return 返回当前设置的参数，不含textRect/dwTextColor/uFade字段的值
     */
     DrawStringParam GetDrawParam() const;
 
-    /** Helper function to get the valid text style, keeping the supported styles, including alignment, etc. (see the DrawStringFormat definition for details)
-    * @param [in] nTextFormat The text style
-    * @return The supported text style flags
+    /** 辅助函数，获取正确的文本风格，保留支持的风格，包括对齐方式等（详情参见DrawStringFormat定义）
+    * @param [in] nTextFormat 文本风格
+    * @return 返回支持的文本风格标志位
     */
     static uint32_t GetValidTextStyle(uint32_t nTextFormat);
 
 protected:
-    /** Implementation function for drawing text
-    * @param [in] rc The actual drawing area, excluding padding (the caller must clip out the padding)
-    * @param [in] pRender The render interface
+    /** 绘制文字的实现函数
+    * @param [in] rc 实际绘制区域，不包含内边距（需由调用方剪去内边距）
+    * @param [in] pRender 渲染接口
     */
     void DoPaintText(const UiRect& rc, IRender* pRender);
 
 private:
-    //Internal implementation of the functionality
-    std::unique_ptr<LabelImpl> m_impl;
+    //功能内部实现（内嵌成员：与控件在同一块内存中，避免额外的堆分配并提高访问性能）
+    LabelImpl m_impl;
 };
 
 template<typename T>
 LabelTemplate<T>::LabelTemplate(Window* pWindow) :
-    T(pWindow)
+    T(pWindow),
+    m_impl(this)
 {
-    m_impl = std::make_unique<LabelImpl>(this);
 }
 
 template<typename T>
 LabelTemplate<T>::~LabelTemplate()
 {
-    m_impl.reset();
 }
 
 template<typename T>
@@ -294,9 +287,10 @@ template<>
 inline std::string LabelTemplate<VBox>::GetType() const { return DUI_CTR_LABELVBOX; }
 
 template<typename T>
-void LabelTemplate<T>::SetAttribute(const std::string& strName, const std::string& strValue)
+void LabelTemplate<T>::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
-    if (!m_impl->OnSetAttribute(strName, strValue)) {
+    std::string strValue = this->GetExpandVarStrings(strValue2);
+    if (!m_impl.OnSetAttribute(strName, strValue)) {
         BaseClass::SetAttribute(strName, strValue);
     }
 }
@@ -307,7 +301,7 @@ void LabelTemplate<T>::SetWindow(Window* pWindow)
     Window* pOldWindow = this->GetWindow();
     BaseClass::SetWindow(pWindow);
     if (pOldWindow != pWindow) {
-        m_impl->OnWindowChanged();
+        m_impl.OnWindowChanged();
     }
 }
 
@@ -317,17 +311,26 @@ void LabelTemplate<T>::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiSca
     if (!this->Dpi().CheckDisplayScaleFactor(nNewDpiScale)) {
         return;
     }
-    m_impl->OnDpiScaleChanged(nOldDpiScale, nNewDpiScale);
+    m_impl.OnDpiScaleChanged(nOldDpiScale, nNewDpiScale);
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
 }
 
 template<typename T>
-void LabelTemplate<T>::OnLanguageChanged()
+void LabelTemplate<T>::OnLanguageChanged(bool bRedraw)
 {
-    BaseClass::OnLanguageChanged();
-    //The language has changed, so the string length may have changed; the layout needs to be recalculated and the ToolTip data updated
+    BaseClass::OnLanguageChanged(bRedraw);
+    //先更新文本缓存与ToolTip数据，再重新布局：
+    //重新布局时会重新测量文本，若缓存未失效，自动宽高会按旧语言的文本计算
+    m_impl.OnLanguageChanged();
     this->RelayoutOrRedraw();
-    m_impl->OnLanguageChanged();
+}
+
+template<typename T>
+void LabelTemplate<T>::OnThemeChanged(bool bRedraw)
+{
+    BaseClass::OnThemeChanged(bRedraw);
+    //RichText模式下的文本颜色在解析时生成，主题变化后需要使解析缓存失效
+    m_impl.OnThemeChanged();
 }
 
 template<typename T>
@@ -339,104 +342,104 @@ uint32_t LabelTemplate<T>::GetValidTextStyle(uint32_t nTextFormat)
 template<typename T>
 void LabelTemplate<T>::SetAutoToolTip(bool bAutoShow)
 {
-    m_impl->SetAutoShowToolTipEnabled(bAutoShow);
+    m_impl.SetAutoShowToolTipEnabled(bAutoShow);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsAutoToolTip() const
 {
-    return m_impl->IsAutoShowToolTipEnabled();
+    return m_impl.IsAutoShowToolTipEnabled();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetReplaceNewline(bool bReplaceNewline)
 {
-    m_impl->SetReplaceNewline(bReplaceNewline);
+    m_impl.SetReplaceNewline(bReplaceNewline);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsReplaceNewline() const
 {
-    return m_impl->IsReplaceNewline();
+    return m_impl.IsReplaceNewline();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetVerticalText(bool bVerticalText)
 {
-    m_impl->SetVerticalText(bVerticalText);
+    m_impl.SetVerticalText(bVerticalText);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsVerticalText() const
 {
-    return m_impl->IsVerticalText();
+    return m_impl.IsVerticalText();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetLineSpacing(float mul, float add, bool bNeedDpiScale)
 {
-    m_impl->SetLineSpacing(mul, add, bNeedDpiScale);
+    m_impl.SetLineSpacing(mul, add, bNeedDpiScale);
 }
 
 template<typename T>
 void LabelTemplate<T>::GetLineSpacing(float* mul, float* add) const
 {
-    m_impl->GetLineSpacing(mul, add);
+    m_impl.GetLineSpacing(mul, add);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetWordSpacing(float fWordSpacing, bool bNeedDpiScale)
 {
-    m_impl->SetWordSpacing(fWordSpacing, bNeedDpiScale);
+    m_impl.SetWordSpacing(fWordSpacing, bNeedDpiScale);
 }
 
 template<typename T>
 float LabelTemplate<T>::GetWordSpacing() const
 {
-    return m_impl->GetWordSpacing();
+    return m_impl.GetWordSpacing();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetUseFontHeight(bool bUseFontHeight)
 {
-    m_impl->SetUseFontHeight(bUseFontHeight);
+    m_impl.SetUseFontHeight(bUseFontHeight);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsUseFontHeight() const
 {
-    return m_impl->IsUseFontHeight();
+    return m_impl.IsUseFontHeight();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetRotate90ForAscii(bool bRotate90ForAscii)
 {
-    m_impl->SetRotate90ForAscii(bRotate90ForAscii);
+    m_impl.SetRotate90ForAscii(bRotate90ForAscii);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsRotate90ForAscii() const
 {
-    return m_impl->IsRotate90ForAscii();
+    return m_impl.IsRotate90ForAscii();
 }
 
 template<typename T>
 MeasureStringParam LabelTemplate<T>::GetMeasureParam() const
 {
-    return m_impl->GetMeasureParam();
+    return m_impl.GetMeasureParam();
 }
 
 template<typename T>
 DrawStringParam LabelTemplate<T>::GetDrawParam() const
 {
-    return m_impl->GetDrawParam();
+    return m_impl.GetDrawParam();
 }
 
 template<typename T /*= Control*/>
 void ui::LabelTemplate<T>::SetPos(UiRect rc)
 {
     BaseClass::SetPos(rc);
-    m_impl->CheckShowToolTip();
+    m_impl.CheckShowToolTip();
 }
 
 template<typename T>
@@ -444,7 +447,7 @@ std::string LabelTemplate<T>::GetToolTipText() const
 {
     std::string toolTip = BaseClass::GetToolTipText();
     if (toolTip.empty()) {
-        toolTip = m_impl->GetAutoToolTipText();
+        toolTip = m_impl.GetAutoToolTipText();
     }
     return toolTip;
 }
@@ -452,172 +455,172 @@ std::string LabelTemplate<T>::GetToolTipText() const
 template<typename T>
 std::string LabelTemplate<T>::GetText() const
 {
-    return m_impl->GetText();
+    return m_impl.GetText();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetText(const std::string& strText)
 {
-    m_impl->SetText(strText);
+    m_impl.SetText(strText);
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetTextId() const
 {
-    return m_impl->GetTextId();
+    return m_impl.GetTextId();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetTextId(const std::string& strTextId)
 {
-    m_impl->SetTextId(strTextId);
+    m_impl.SetTextId(strTextId);
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetUTF8Text() const
 {
-    return m_impl->GetUTF8Text();
+    return m_impl.GetUTF8Text();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetUTF8Text(const std::string& strText)
 {
-    m_impl->SetUTF8Text(strText);
+    m_impl.SetUTF8Text(strText);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetUTF8TextId(const std::string& strTextId)
 {
-    m_impl->SetUTF8TextId(strTextId);
+    m_impl.SetUTF8TextId(strTextId);
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetUTF8TextId() const
 {
-    return m_impl->GetUTF8TextId();
+    return m_impl.GetUTF8TextId();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetRichText(bool bRichText)
 {
-    m_impl->SetRichText(bRichText);
+    m_impl.SetRichText(bRichText);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsRichText() const
 {
-    return m_impl->IsRichText();
+    return m_impl.IsRichText();
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsTextEquals(const std::string& text) const
 {
-    return m_impl->IsTextEquals(text);
+    return m_impl.IsTextEquals(text);
 }
 
 template<typename T>
-bool LabelTemplate<T>::HasHotState()
+bool LabelTemplate<T>::HasHoveredState()
 {
-    if (BaseClass::HasHotState()) {
+    if (BaseClass::HasHoveredState()) {
         return true;
     }
-    return m_impl->HasHotColorState();
+    return m_impl.HasHoveredStateColor();
 }
 
 template<typename T>
 UiSize LabelTemplate<T>::EstimateText(UiSize szAvailable)
 {
-    return m_impl->OnEstimateText(szAvailable);
+    return m_impl.OnEstimateText(szAvailable);
 }
 
 template<typename T>
 UiSize LabelTemplate<T>::EstimateTextWith(const std::string& textValue, UiSize szAvailable)
 {
-    return m_impl->OnEstimateTextWith(textValue, szAvailable);
+    return m_impl.OnEstimateTextWith(textValue, szAvailable);
 }
 
 template<typename T>
 void LabelTemplate<T>::PaintText(IRender* pRender)
 {
-    m_impl->OnPaintText(pRender);
+    m_impl.OnPaintText(pRender);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetTextStyle(uint32_t uStyle, bool bRedraw)
 {
-    m_impl->SetTextStyle(uStyle, bRedraw);
+    m_impl.SetTextStyle(uStyle, bRedraw);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetDefaultTextStyle(bool bRedraw)
 {
-    m_impl->SetDefaultTextStyle(bRedraw);
+    m_impl.SetDefaultTextStyle(bRedraw);
 }
 
 template<typename T>
 uint32_t LabelTemplate<T>::GetTextStyle() const
 {
-    return m_impl->GetTextStyle();
+    return m_impl.GetTextStyle();
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetStateTextColor(ControlStateType stateType) const
 {
-    return m_impl->GetStateTextColor(stateType);
+    return m_impl.GetStateTextColor(stateType);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetStateTextColor(ControlStateType stateType, const std::string& dwTextColor)
 {
-    m_impl->SetStateTextColor(stateType, dwTextColor);
+    m_impl.SetStateTextColor(stateType, dwTextColor);
 }
 
 template<typename T /*= Control*/>
 std::string ui::LabelTemplate<T>::GetPaintStateTextColor(ControlStateType buttonStateType, ControlStateType& stateType)
 {
-    return m_impl->GetPaintStateTextColor(buttonStateType, stateType);
+    return m_impl.GetPaintStateTextColor(buttonStateType, stateType);
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetFontId() const
 {
-    return m_impl->GetFontId();
+    return m_impl.GetFontId();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetFontId(const std::string& strFontId)
 {
-    m_impl->SetFontId(strFontId);
+    m_impl.SetFontId(strFontId);
 }
 
 template<typename T>
 UiPadding LabelTemplate<T>::GetTextPadding() const
 {
-    return m_impl->GetTextPadding();
+    return m_impl.GetTextPadding();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetTextPadding(UiPadding padding, bool bNeedDpiScale)
 {
-    m_impl->SetTextPadding(padding, bNeedDpiScale);   
+    m_impl.SetTextPadding(padding, bNeedDpiScale);   
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsSingleLine() const
 {
-    return m_impl->IsSingleLine();
+    return m_impl.IsSingleLine();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetSingleLine(bool bSingleLine)
 {
-    m_impl->SetSingleLine(bSingleLine);
+    m_impl.SetSingleLine(bSingleLine);
 }
 
 template<typename T>
 void LabelTemplate<T>::DoPaintText(const UiRect& rc, IRender* pRender)
 {
-    m_impl->DoPaintText(rc, pRender);
+    m_impl.DoPaintText(rc, pRender);
 }
 
 typedef LabelTemplate<Control> Label;

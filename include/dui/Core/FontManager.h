@@ -25,6 +25,8 @@ struct FontSizeInfo
 class DUI_API FontManager
 {
 public:
+
+    uint32_t GetCacheVersion() const { return m_nCacheVersion; }
     FontManager();
     ~FontManager();
     FontManager(const FontManager&) = delete;
@@ -131,6 +133,8 @@ private:
     /** Whether the default font family list has been initialized
     */
     bool m_bDefaultFontInited;
+    uint32_t m_nCacheVersion = 0;
+
 };
 
 }

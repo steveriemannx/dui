@@ -3037,4 +3037,14 @@ void Window::UpdateLayoutNow()
     ArrangeRoot();
 }
 
+const std::string& Window::GetDefaultDisabledTextColor()
+{
+    return GlobalManager::Instance().Color().GetDefaultDisabledTextColor();
+}
+
+const std::string& Window::GetDefaultTextColor()
+{
+    return GlobalManager::Instance().Color().GetDefaultTextColor();
+}
+
 } // namespace ui

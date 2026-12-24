@@ -215,6 +215,8 @@ public:
     /** Whether currently in the Hot state (this state has more business logic)
     */
     bool IsHotState() const;
+    bool IsWindowActive() const;
+    std::string GetInactiveTextColor(ControlStateType stateType) const;
 
     /** Whether the control has hover-state color/image resources (compatibility helper). */
     virtual bool HasHoveredState();
@@ -874,6 +876,11 @@ public:
     * @param [in] bFadeHot true means set the animation, false means clear the animation
     */
     void SetFadeHot(bool bFadeHot);
+
+    void SetFadeHovered(bool bFadeHovered) { SetFadeHot(bFadeHovered); }
+    void SetFadeHoveredFrameIntervalMillSeconds(int32_t v) { SetFadeHotFrameIntervalMillSeconds(v); }
+    void SetFadeHoveredTotalMillSeconds(int32_t v) { SetFadeHotTotalMillSeconds(v); }
+    void SetFadeHoveredEasingFunctionType(EasingFunctionType v) { SetFadeHotEasingFunctionType(v); }
 
     /** Set the timer interval of the Hot state animation playback (milliseconds) (corresponding animation type: kAnimationHot)
     * @param [in] frameIntervalMillSeconds The timer interval of the animation playback (milliseconds)

@@ -27,6 +27,8 @@ public:
     /** Whether it contains the color of the Hot state
     */
     bool HasHotColor() const;
+    bool HasHoveredColor() const { return HasHotColor(); }
+    bool EqualsStateColor(ControlStateType stateType, const std::string& color) const { return GetStateColor(stateType) == color; }
 
     /** Whether it contains the specified color value
     */

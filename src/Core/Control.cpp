@@ -4057,6 +4057,17 @@ bool Control::ShouldPaintFocusRect() const
     return IsShowFocusRect() && IsFocused();
 }
 
+bool Control::IsWindowActive() const
+{
+    Window* pWindow = GetWindow();
+    return (pWindow == nullptr) ? true : pWindow->IsWindowFocused();
+}
+
+std::string Control::GetInactiveTextColor(ControlStateType /*stateType*/) const
+{
+    return std::string();
+}
+
 bool Control::HasHoveredState()
 {
     if ((m_pColorMap != nullptr) && m_pColorMap->HasHotColor()) {

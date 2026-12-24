@@ -30,6 +30,9 @@ class DUI_API Window : public WindowBase
 {
 public:
 
+    const std::string& GetDefaultDisabledTextColor();
+    const std::string& GetDefaultTextColor();
+
     /** Immediately apply any pending layout. */
     void UpdateLayoutNow();
 
