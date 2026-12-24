@@ -1,4 +1,4 @@
-#include "include/dui/CEFControl/internal/CefClientApp.h"
+#include "dui/CEFControl/internal/CefClientApp.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -6,9 +6,8 @@
 #include "dui/Utils/StringUtil.h"
 #include "dui/Utils/StringConvert.h"
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_SDL)
-    #include "dui/Core/MessageLoop_SDL.h"
-    #include "dui/Core/VideoDriverUtil_SDL.h"
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
+    #include "dui/Core/MessageLoop_Wayland.h"
 #endif
 
 #pragma warning (push)
@@ -19,8 +18,24 @@
 #include "include/cef_v8.h"
 #pragma warning (pop)
 
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
+    #include <cstdlib> // for getenv
+#endif
+
 namespace ui
 {
+
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
+    static bool IsWaylandEnvironment()
+    {
+        // The following environment variables are usually set in a Wayland environment
+        const char* waylandDisplay = getenv("WAYLAND_DISPLAY");
+        const char* xdgSessionType = getenv("XDG_SESSION_TYPE");
+
+        return (waylandDisplay != nullptr && *waylandDisplay != '\0') ||
+               (xdgSessionType != nullptr && strcmp(xdgSessionType, "wayland") == 0);
+    }
+#endif
 
 CefClientApp::CefClientApp()
 {
@@ -33,29 +48,40 @@ void CefClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, 
     // Pass additional command-line flags to the browser process.
     if (process_type.empty()) {
 
-        //同一个域下的使用同一个渲染进程
+        // Use the same render process for the same site
         command_line->AppendSwitch("process-per-site");
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
+        // Chromium 151+ presents the Linux first-run "Additional Terms of Service"
+        // dialog by default. A CEF host has no first-run UI to complete it, so skip it.
+        command_line->AppendSwitch("no-first-run");
+#endif
+#if defined(DUI_BUILD_FOR_MACOS)
+        // Avoid prompting for Chromium Safe Storage in local development builds.
+        command_line->AppendSwitch("use-mock-keychain");
+        command_line->AppendSwitchWithValue("password-store", "basic");
+#endif
         command_line->AppendSwitch("disable-gpu");
         command_line->AppendSwitch("disable-gpu-compositing");
 
-#if defined (DUI_BUILD_FOR_LINUX) && defined (DUI_BUILD_FOR_SDL)
-        //关闭GPU的sandbox，该选项开启时，Linux平台会导致GPU进程无法正常启动
+#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_WAYLAND)
+        // Disable the GPU sandbox; when this option is enabled, the GPU process cannot start properly on the Linux platform
         command_line->AppendSwitch("disable-gpu-sandbox");
 
-        //CEF的后端渲染模式，需要与SDL保持一致，否则子窗口模式无法正常工作
-        if (VideoDriverUtil::IsWayland()) {
-            // 强制指定 Ozone 平台为 Wayland（禁用 X11）
+        std::string currentVideoDriver = StringUtil::MakeLowerString(MessageLoop_Wayland::GetCurrentVideoDriverName());
+        // The backend rendering mode of CEF must stay consistent with native backend, otherwise the child window mode will not work properly
+        if (currentVideoDriver == "wayland") {
+            // Force the Ozone platform to Wayland (disable X11)
             command_line->AppendSwitchWithValue("ozone-platform", "wayland");
         }
-        else if (VideoDriverUtil::IsX11()) {
-            // 强制指定 Ozone 平台为 X11（禁用 Wayland）
+        else if (currentVideoDriver == "x11") {
+            // Force the Ozone platform to X11 (disable Wayland)
             command_line->AppendSwitchWithValue("ozone-platform", "x11");
         }
-
-        if (VideoDriverUtil::IsWaylandSession() && VideoDriverUtil::IsX11()) {
-            //XWayland环境，修复CEF页面DPI自适应功能失效的问题
+     
+        if (IsWaylandEnvironment() && (currentVideoDriver == "x11")) {
+            // XWayland environment: fix the issue where the DPI adaptation feature of the CEF page fails
             std::string dpiFactor;
-            float scale = MessageLoop_SDL::GetPrimaryDisplayContentScale();
+            float scale = MessageLoop_Wayland::GetPrimaryDisplayContentScale();
             if (scale > 0.001f) {
                 dpiFactor = StringUtil::Printf("%.02f", scale);
             }
@@ -64,25 +90,25 @@ void CefClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, 
             }
         }
 
-#endif //DUI_BUILD_FOR_LINUX && DUI_BUILD_FOR_SDL
+#endif //(DUI_BUILD_FOR_LINUX || DUI_BUILD_FOR_FREEBSD) && DUI_BUILD_FOR_WAYLAND
 
-        // 开启离屏渲染
+        // Enable off-screen rendering
         if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
             command_line->AppendSwitch("disable-surfaces");
             command_line->AppendSwitch("enable-begin-frame-scheduling");
         }
 
-        //添加额外的参数（应用层配置）
+        // Add extra parameters (application-layer configuration)
         const std::vector<std::pair<std::string, std::string>>& cefSwitchWithValues = CefManager::GetInstance()->GetSwitchWithValues();
         if (!cefSwitchWithValues.empty()) {
             for (const std::pair<std::string, std::string>& switchWithValue : cefSwitchWithValues) {
                 if (switchWithValue.first.empty()) {
-                    std::stringA value = StringConvert::TToUTF8(switchWithValue.second);
+                    std::string value = StringConvert::TToUTF8(switchWithValue.second);
                     command_line->AppendSwitch(value.c_str());
                 }
                 else {
-                    std::stringA name = StringConvert::TToUTF8(switchWithValue.first);
-                    std::stringA value = StringConvert::TToUTF8(switchWithValue.second);
+                    std::string name = StringConvert::TToUTF8(switchWithValue.first);
+                    std::string value = StringConvert::TToUTF8(switchWithValue.second);
                     command_line->AppendSwitchWithValue(name.c_str(), value.c_str());
                 }
             }

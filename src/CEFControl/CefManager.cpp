@@ -1,4 +1,4 @@
-#include "include/dui/CEFControl/CefManager.h"
+#include "dui/CEFControl/CefManager.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -16,11 +16,11 @@
 #endif
 
 #if defined (DUI_BUILD_FOR_WIN)
-    #include "CefManager_Windows.h"
-#elif defined (DUI_BUILD_FOR_LINUX)
-    #include "CefManager_Linux.h"
+    #include "dui/CEFControl/CefManager_Windows.h"
+#elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
+    #include "dui/CEFControl/CefManager_Linux.h"
 #elif defined (DUI_BUILD_FOR_MACOS)
-    #include "CefManager_MacOS.h"
+    #include "dui/CEFControl/CefManager_MacOS.h"
 #endif
 
 #pragma warning (push)
@@ -32,8 +32,8 @@
 
 namespace ui
 {
-//创建CEF控件的回调函数
-static Control* DuilibCreateCefControl(const std::string& className)
+//Callback function for creating CEF controls
+static Control* DuiCreateCefControl(const std::string& className)
 {
     Control* pControl = nullptr;
     if (className == "CefControl") {
@@ -47,7 +47,7 @@ static Control* DuilibCreateCefControl(const std::string& className)
     return pControl;
 }
 
-//单位：毫秒
+//Unit: milliseconds
 #define CEF_DO_MESSAGE_LOOP_WORK_DELAY_MS 60
 
 ///////////////////////////////////////////////////////////////////////////////////
@@ -77,7 +77,7 @@ CefManager* CefManager::GetInstance()
 #if defined (DUI_BUILD_FOR_WIN)
     static CefManager_Windows self;
     return &self;
-#elif defined (DUI_BUILD_FOR_LINUX)
+#elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
     static CefManager_Linux self;
     return &self;
 #elif defined (DUI_BUILD_FOR_MACOS)
@@ -129,16 +129,10 @@ void CefManager::SetCefLanguage(const std::string& lang)
 
 std::string CefManager::GetCefLanguage() const
 {
-    //程序启动时，决定页面的语言，不可修改
-    static std::string language = m_lang;
-    if (language.empty()) {
-        //获取当前的默认语言: 如"zh-CN"、"en-US"等
-        language = GlobalManager::GetTextById(DUI_LANGUAGE_NAME);
-        if (!language.empty()) {
-            StringUtil::ReplaceAll("_", "-", language);
-        }
+    if (!m_lang.empty()) {
+        return m_lang;
     }
-    return language;
+    return "zh-CN";
 }
 
 void CefManager::SetLogSeverity(cef_log_severity_t log_severity)
@@ -183,8 +177,8 @@ bool CefManager::Initialize(bool bEnableOffScreenRendering,
 #endif
     m_bEnableOffScreenRendering = bEnableOffScreenRendering;
 
-    //添加窗口CEF控件的回调函数
-    GlobalManager::Instance().AddCreateControlCallback(DuilibCreateCefControl);
+    //Add the callback function for creating window CEF controls
+    GlobalManager::Instance().AddCreateControlCallback(DuiCreateCefControl);
     m_bCefInit = true;
     return true;
 }
@@ -280,7 +274,7 @@ void CefManager::PostQuitMessage(int32_t nExitCode)
     m_nExitCode = nExitCode;
     bool bForceExit = false;
 #ifdef DUI_BUILD_FOR_MACOS
-    //解决MacOS下，子窗口模式退出时进程残留问题（未调用CefBrowserHandler::OnBeforeClose函数，原因未查明）
+    //Fix the process residue problem on MacOS when exiting in child window mode (CefBrowserHandler::OnBeforeClose is not called; the reason is unknown)
     if (!m_bExiting) {
         m_bExiting = true;
         m_exitTime = std::chrono::steady_clock::now();
@@ -288,33 +282,33 @@ void CefManager::PostQuitMessage(int32_t nExitCode)
     else {
         auto waitSeconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_exitTime);
         if (waitSeconds.count() > 15) {
-            //等待超过15秒，则强制退出
+            //Force exit if the wait exceeds 15 seconds
             bForceExit = true;
         }
     }
 #endif
 
-    // 当我们需要结束进程时，千万不要直接调用::PostQuitMessage，这是可能还有浏览器对象没有销毁
-    // 应该等所有浏览器对象都销毁后再调用::PostQuitMessage
+    // When we need to end the process, never call ::PostQuitMessage directly, because there may still be browser objects that have not been destroyed
+    // We should wait until all browser objects are destroyed before calling ::PostQuitMessage
     if (bForceExit || (m_browserCount <= 0)) {
         if (IsMultiThreadedMessageLoop()) {
             if (m_bCefMessageLoopEmpty) {
-                //启用CEF消息循环：退出主线程的消息循环
+                //CEF message loop enabled: exit the main thread message loop
                 GlobalManager::Instance().Thread().PostTask(kThreadUI, [nExitCode]() {
                         NativeWindow::PostQuitMsg(nExitCode);
                     });
             }
             CefPostTask(TID_UI, base::BindOnce([]() {
-                //响应后，标记消息队列为空(当CEF消息循环中有待处理的事项时，直接退出主线程消息循环会有偶发崩溃问题)
+                //After responding, mark the message queue as empty (if there are pending items in the CEF message loop, exiting the main thread message loop directly may cause occasional crashes)
                 CefManager::GetInstance()->m_bCefMessageLoopEmpty = true;
-                //未启用CEF消息循环：直接退出主线程的消息循环
+                //CEF message loop not enabled: exit the main thread message loop directly
                 GlobalManager::Instance().Thread().PostTask(kThreadUI, []() {
                     NativeWindow::PostQuitMsg(CefManager::GetInstance()->m_nExitCode);
                     });
                 }));
         }
         else {
-            //未启用CEF消息循环：直接退出主线程的消息循环
+            //CEF message loop not enabled: exit the main thread message loop directly
             GlobalManager::Instance().Thread().PostTask(kThreadUI, [nExitCode]() {
                     NativeWindow::PostQuitMsg(nExitCode);
                 });
@@ -355,43 +349,53 @@ void CefManager::GetCefSetting(CefSettings& settings)
     }
     settings.no_sandbox = true;
 
-    //设置localstorage，不要在路径末尾加"\\"，否则运行时会报错
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
+    // The Linux/FreeBSD CEF library is linked from its Release directory, while the
+    // application stages runtime resources beside the executable.
+    FilePath resourcePath = FilePathUtil::GetCurrentModuleDirectory();
+    resourcePath += "cef_binary";
+    FilePath localePath = FilePathUtil::JoinFilePath(resourcePath, FilePath("locales"));
+    CefString(&settings.resources_dir_path) = resourcePath.NativePath();
+    CefString(&settings.locales_dir_path) = localePath.NativePath();
+#endif
+
+    //Set localstorage; do not add "\\" at the end of the path, otherwise an error will be reported at runtime
     if (!appDataRootDir.empty()) {
         const std::string cachePath = appDataRootDir + "CefLocalStorage";
         CefString(&settings.cache_path) = cachePath;
-        CefString(&settings.root_cache_path) = appDataRootDir;
+        CefString(&settings.root_cache_path) = cachePath;
     }
 
-    //设置日志级别
+    //Set the log severity level
     settings.log_severity = GetLogSeverity();
 
-    // 设置debug log文件位置
+    // Set the debug log file location
     if (settings.log_severity != cef_log_severity_t::LOGSEVERITY_DISABLE) {
         CefString(&settings.log_file) = appDataRootDir + "cef.log";
     }
 
-    // cef2623、2526版本debug模式:在使用multi_threaded_message_loop时退出程序会触发中断
-    // 加入disable-extensions参数可以修复这个问题，但是会导致一些页面打开时报错
-    // 开启Cef多线程消息循环，兼容nbase库消息循环
+    // cef2623/2526 debug mode: exiting the program while using multi_threaded_message_loop triggers a breakpoint
+    // Adding the disable-extensions argument fixes this problem, but causes errors when opening some pages
+    // Enable the Cef multi-threaded message loop, compatible with the nbase message loop
     settings.multi_threaded_message_loop = IsMultiThreadedMessageLoop();
 
-    // 开启离屏渲染
+    // Enable off-screen rendering
     settings.windowless_rendering_enabled = IsEnableOffScreenRendering();
 
-    //设置默认语言为简体中文
+    //Set the default language to Simplified Chinese
     CefString(&settings.locale) = GetCefLanguage();
 
-    //给应用层回调，提供修改的机会
+    //Call the application-layer callback to provide a chance to modify the settings
     if (m_cefSettingCallback) {
         bool bMultiThreadedMessageLoop = settings.multi_threaded_message_loop;
         m_cefSettingCallback(settings);
 
-        //恢复不允许修改的值
+        //Restore the values that are not allowed to be modified
         settings.multi_threaded_message_loop = bMultiThreadedMessageLoop;
     }
 
     if (!settings.multi_threaded_message_loop) {
-        //需要启用外部调用CEF消息循环模式
+        //The external CEF message loop mode needs to be enabled
         settings.external_message_pump = true;
     }
     else {
@@ -405,7 +409,7 @@ void CefManager::ScheduleCefDoMessageLoopWork()
     if (!IsMultiThreadedMessageLoop()) {
         int32_t delayMs = GetCefDoMessageLoopWorkDelayMs();
         GlobalManager::Instance().Thread().PostRepeatedTask(ui::kThreadUI, []() {
-                // 执行单次 CEF 消息处理
+                // Execute a single CEF message processing
                 if (ui::CefManager::GetInstance()->IsCefInited()) {
                     CefDoMessageLoopWork();
                 }
@@ -431,7 +435,7 @@ namespace {
     // These flags must match the Chromium values.
     const char kProcessType[] = "type";
     const char kRendererProcess[] = "renderer";
-#if defined(DUI_BUILD_FOR_LINUX)
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
     const char kZygoteProcess[] = "zygote";
 #endif
 
@@ -448,7 +452,7 @@ CefManager::ProcessType CefManager::GetProcessType(CefRefPtr<CefCommandLine> com
     if (processType == kRendererProcess) {
         return RendererProcess;
     }
-#if defined(DUI_BUILD_FOR_LINUX)
+#if defined(DUI_BUILD_FOR_LINUX) || defined(DUI_BUILD_FOR_FREEBSD)
     else if (processType == kZygoteProcess) {
         return ZygoteProcess;
     }
