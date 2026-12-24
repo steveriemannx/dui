@@ -108,6 +108,14 @@ struct DirectoryTreeImpl::TImpl
 
     /** 共享的"计算机"图标(小图标)
     */
+    uint32_t m_nLargeFolderIconID = 0;
+
+    /** 文件图标缓存（Key: 大小前缀 + 小写扩展名）
+    */
+    uint32_t m_nSmallFolderIconID = 0;
+
+    /** 共享的"计算机"图标(小图标)
+    */
     uint32_t m_nMyComputerIconID = 0;
 
     /** 文件图标缓存（Key: 大小前缀 + 小写扩展名）

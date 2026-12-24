@@ -45,6 +45,7 @@ Calendar::Calendar(Window* pWindow):
     m_bHasHover(false),
     m_bHasMinDate(false),
     m_bHasMaxDate(false),
+    m_disabledWeekdaysMask(0),
     m_bCellsDirty(true),
     m_bTodayValid(false),
     m_focusDate{0},
@@ -97,6 +98,14 @@ void Calendar::SetAttribute(const std::string& strName, const std::string& strVa
             m_bHasMaxDate = true;
             m_bCellsDirty = true;   // The selectable range changed, bDisabled must be recomputed
         }
+    }
+    else if (strName == "disabled_dates") {
+        //属性语义为替换，避免重复设置导致禁用日期累加（与 SetDisabledDates 保持一致）
+        ClearDisabledDates();
+        AddDisabledDates(strValue);
+    }
+    else if (strName == "disabled_weekdays") {
+        SetDisabledWeekdays(strValue);
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
@@ -211,8 +220,106 @@ void Calendar::SetDateLimit(const std::string& minDate, const std::string& maxDa
 {
     m_bHasMinDate = ParseDateString(minDate, m_minDate);
     m_bHasMaxDate = ParseDateString(maxDate, m_maxDate);
-    m_bCellsDirty = true;   // The selectable range changed, bDisabled must be recomputed
+    if (m_bHasMinDate && m_bHasMaxDate && IsDateLess(m_maxDate, m_minDate)) {
+        //容错：起止顺序颠倒时会交换，否则所有日期都会被置灰且键盘焦点无法收敛
+        std::swap(m_minDate, m_maxDate);
+    }
+    m_bCellsDirty = true;   //可选范围变化，需重算格子的 bDisabled
     Invalidate();
+}
+
+void Calendar::AddDisabledDate(const std::string& date)
+{
+    struct tm day = {0, };
+    if (!ParseDateString(date, day)) {
+        return;
+    }
+    m_disabledDateRanges.emplace_back(day, day);
+    m_bCellsDirty = true;   //禁用日期变化，需重算格子的 bDisabled
+    Invalidate();
+}
+
+void Calendar::AddDisabledDateRange(const std::string& start, const std::string& end)
+{
+    struct tm startDate = {0, };
+    struct tm endDate = {0, };
+    if (!ParseDateString(start, startDate) || !ParseDateString(end, endDate)) {
+        return;
+    }
+    if (IsDateLess(endDate, startDate)) {
+        std::swap(startDate, endDate);
+    }
+    m_disabledDateRanges.emplace_back(startDate, endDate);
+    m_bCellsDirty = true;
+    Invalidate();
+}
+
+void Calendar::AddDisabledDates(const std::string& disabledDates)
+{
+    if (disabledDates.empty()) {
+        return;
+    }
+    //多个项用 ',' 或 ';' 分隔；每项为单日或 start~end 闭区间
+    std::vector<std::string> items = StringUtil::Split(disabledDates, ",;");
+    for (std::string item : items) {
+        StringUtil::Trim(item);
+        if (item.empty()) {
+            continue;
+        }
+        std::vector<std::string> range = StringUtil::Split(item, "~");
+        if (range.size() >= 2) {
+            std::string start = range.front();
+            std::string end = range.back();
+            StringUtil::Trim(start);
+            StringUtil::Trim(end);
+            AddDisabledDateRange(start, end);
+        }
+        else {
+            AddDisabledDate(item);
+        }
+    }
+}
+
+void Calendar::ClearDisabledDates()
+{
+    if (m_disabledDateRanges.empty()) {
+        return;
+    }
+    m_disabledDateRanges.clear();
+    m_bCellsDirty = true;
+    Invalidate();
+}
+
+void Calendar::SetDisabledWeekdays(const std::string& disabledWeekdays)
+{
+    const uint32_t mask = ParseDisabledWeekdays(disabledWeekdays);
+    if (m_disabledWeekdaysMask != mask) {
+        m_disabledWeekdaysMask = mask;
+        m_bCellsDirty = true;
+        Invalidate();
+    }
+}
+
+void Calendar::ClearDisabledWeekdays()
+{
+    if (m_disabledWeekdaysMask != 0) {
+        m_disabledWeekdaysMask = 0;
+        m_bCellsDirty = true;
+        Invalidate();
+    }
+}
+
+bool Calendar::IsDateDisabled(const struct tm& date) const
+{
+    if (IsCalendarWeekdayDisabled(m_disabledWeekdaysMask, date.tm_wday)) {
+        return true;
+    }
+    for (const auto& range : m_disabledDateRanges) {
+        if (IsDateInRange(date, range.first, range.second)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void Calendar::RefreshToday()
@@ -468,6 +575,9 @@ void Calendar::SelectFocusedDay(const EventArgs& msg)
     if (m_bHasMaxDate && IsDateLess(m_maxDate, m_focusDate)) {
         return;
     }
+    if (IsDateDisabled(m_focusDate)) {
+        return;
+    }
     if (m_mode == Mode::kSingle) {
         SetDate(m_focusDate);
         // SetDate fires kEventValueChanged, which may close the flyout synchronously and destroy this control, so check for expiry before accessing this
@@ -518,6 +628,35 @@ void Calendar::ClampFocusToLimits(struct tm& date)
     }
     if (m_bHasMaxDate && IsDateLess(m_maxDate, date)) {
         date = m_maxDate;
+    }
+    if (!IsDateDisabled(date)) {
+        return;
+    }
+
+    //命中业务禁用日期时，先向后、再向前寻找最近可用日（最多跨 366 天，避免死循环）
+    struct tm candidate = date;
+    for (int32_t i = 0; i < 366; ++i) {
+        candidate.tm_mday += 1;
+        NormalizeTm(candidate);
+        if (m_bHasMaxDate && IsDateLess(m_maxDate, candidate)) {
+            break;
+        }
+        if (!IsDateDisabled(candidate)) {
+            date = candidate;
+            return;
+        }
+    }
+    candidate = date;
+    for (int32_t i = 0; i < 366; ++i) {
+        candidate.tm_mday -= 1;
+        NormalizeTm(candidate);
+        if (m_bHasMinDate && IsDateLess(candidate, m_minDate)) {
+            break;
+        }
+        if (!IsDateDisabled(candidate)) {
+            date = candidate;
+            return;
+        }
     }
 }
 
@@ -799,7 +938,12 @@ void Calendar::GetMonthCells(int32_t year, int32_t month, std::vector<DayCell>& 
     ::localtime_r(&t, &gridStart);
 #endif
 
-    // Fill 42 days
+    //网格几何：与绘制路径一致（扣除内边距与星期标题行），命中测试与绘制共用同一份矩形
+    const UiRect gridRect = GetMonthGridRect();
+    const int32_t cellWidth = gridRect.Width() / kDaysPerWeek;
+    const int32_t cellHeight = gridRect.Height() / kWeeksPerMonth;
+
+    //填充42天
     for (int32_t i = 0; i < kDaysPerPage; ++i) {
         struct tm day = gridStart;
         day.tm_mday = gridStart.tm_mday + i;
@@ -824,7 +968,15 @@ void Calendar::GetMonthCells(int32_t year, int32_t month, std::vector<DayCell>& 
         cell.bHovered = false;
         cell.bDisabled = false;
 
-        // Check whether it is selected
+        //单元格矩形（控件尺寸过小时 cellWidth/cellHeight 为 0，矩形为空，命中测试自然落空）
+        const int32_t col = i % kDaysPerWeek;
+        const int32_t row = i / kDaysPerWeek;
+        cell.rect.left = gridRect.left + col * cellWidth;
+        cell.rect.right = cell.rect.left + cellWidth;
+        cell.rect.top = gridRect.top + row * cellHeight;
+        cell.rect.bottom = cell.rect.top + cellHeight;
+
+        //检查是否选中
         if (m_bHasSelectedDate && IsSameDay(day, m_selectedDate)) {
             cell.bSelected = true;
         }
@@ -855,9 +1007,22 @@ void Calendar::GetMonthCells(int32_t year, int32_t month, std::vector<DayCell>& 
         if (m_bHasMaxDate && IsDateLess(m_maxDate, day)) {
             cell.bDisabled = true;
         }
+        //业务禁用的日期（单日或区间）同样不可选
+        if (!cell.bDisabled && IsDateDisabled(day)) {
+            cell.bDisabled = true;
+        }
 
         cells.push_back(cell);
     }
+}
+
+UiRect Calendar::GetMonthGridRect() const
+{
+    UiRect rect = GetRect();
+    rect.Deflate(GetControlPadding());
+    //与 Paint 中的星期标题行高度保持一致
+    rect.top += Dpi().GetScaleInt(24);
+    return rect;
 }
 
 bool Calendar::HitTestDay(const UiPoint& pt, DayCell& cell) const
@@ -865,15 +1030,29 @@ bool Calendar::HitTestDay(const UiPoint& pt, DayCell& cell) const
     if (m_viewMode != 0) {
         return false;
     }
-    // Lazy recomputation: both m_cells and m_bCellsDirty are mutable, so the cache can be refreshed inside a const method;
-    // it no longer depends on the "Paint first, then hit test" call order (a change of construction order cannot break clicking)
-    if (m_bCellsDirty) {
+    //惰性重算：m_cells/m_bCellsDirty 均为 mutable，const 方法内可直接刷新缓存，
+    //不再依赖「先 Paint 后命中测试」的调用顺序（构造顺序变化也不会导致点击失灵）
+    if (m_bCellsDirty || (m_cells.size() != (size_t)kDaysPerPage)) {
         GetMonthCells(m_displayYear, m_displayMonth, m_cells);
         m_bCellsDirty = false;
     }
-    for (const auto& c : m_cells) {
-        if (c.rect.ContainsPt(pt)) {
-            cell = c;
+    //命中矩形按当前控件几何实时计算，避免控件尺寸变化后缓存矩形失效
+    const UiRect gridRect = GetMonthGridRect();
+    const int32_t cellWidth = gridRect.Width() / kDaysPerWeek;
+    const int32_t cellHeight = gridRect.Height() / kWeeksPerMonth;
+    if ((cellWidth <= 0) || (cellHeight <= 0)) {
+        return false;
+    }
+    for (size_t i = 0; i < m_cells.size(); ++i) {
+        const int32_t col = (int32_t)(i % kDaysPerWeek);
+        const int32_t row = (int32_t)(i / kDaysPerWeek);
+        UiRect cellRect(gridRect.left + col * cellWidth,
+                        gridRect.top + row * cellHeight,
+                        gridRect.left + (col + 1) * cellWidth,
+                        gridRect.top + (row + 1) * cellHeight);
+        if (cellRect.ContainsPt(pt)) {
+            cell = m_cells[i];
+            cell.rect = cellRect;
             return true;
         }
     }
@@ -921,7 +1100,8 @@ void Calendar::DrawWeekdayHeader(IRender* pRender, const UiRect& rect, IFont* pF
         return;
     }
     int32_t cellWidth = rect.Width() / kDaysPerWeek;
-    UiColor textColor = GetUiColor("text_muted");
+    //星期标题使用灰色（text_disabled 在浅色/深色主题下分别为中灰/浅灰），与正文日期形成层次
+    UiColor textColor = GetUiColor("text_disabled");
     if (textColor.IsEmpty()) {
         textColor = UiColor(0xFF888888);
     }
@@ -995,7 +1175,7 @@ std::string Calendar::GetMonthText(int32_t month) const
     return strText;
 }
 
-void Calendar::DrawMonthView(IRender* pRender, const UiRect& rect)
+void Calendar::DrawMonthView(IRender* pRender, const UiRect& /*rect*/)
 {
     // Recompute the cells unconditionally: bSelected/bHovered/bInRange/bDisabled and the other states change at any time with SetDate/hovering,
     // so if this were changed to "recompute only when m_bCellsDirty is set", every setter that changes these states would have to remember to mark it dirty,
@@ -1003,22 +1183,11 @@ void Calendar::DrawMonthView(IRender* pRender, const UiRect& rect)
     GetMonthCells(m_displayYear, m_displayMonth, m_cells);
     m_bCellsDirty = false;
 
-    int32_t cellWidth = rect.Width() / kDaysPerWeek;
-    int32_t cellHeight = rect.Height() / kWeeksPerMonth;
-
     IFont* pFont = GetIFontById("system_regular_14");
 
     for (size_t i = 0; i < m_cells.size(); ++i) {
-        DayCell& cell = m_cells[i];
-        int32_t row = (int32_t)(i / kDaysPerWeek);
-        int32_t col = (int32_t)(i % kDaysPerWeek);
-
-        cell.rect.left = rect.left + col * cellWidth;
-        cell.rect.right = cell.rect.left + cellWidth;
-        cell.rect.top = rect.top + row * cellHeight;
-        cell.rect.bottom = cell.rect.top + cellHeight;
-
-        DrawDayCell(pRender, cell, pFont);
+        //单元格矩形已在 GetMonthCells 中按当前控件几何计算，这里直接复用，保证与命中测试一致
+        DrawDayCell(pRender, m_cells[i], pFont);
     }
 }
 
@@ -1063,7 +1232,13 @@ void Calendar::DrawDayCell(IRender* pRender, const DayCell& cell, IFont* pFont)
         borderWidth = 1.0f;
     }
     else if (!cell.bCurrentMonth) {
-        textColor = GetUiColor("text_muted");
+        //非本月的日期使用更淡的颜色，与本月日期形成层次（参考 Ant Design 日期面板）
+        textColor = GetUiColor("text_disabled");
+        if (!textColor.IsEmpty()) {
+            //在禁用色的基础上降低不透明度，使非本月日期比星期标题更淡
+            textColor = UiColor(static_cast<uint8_t>(textColor.GetA() / 2),
+                                textColor.GetR(), textColor.GetG(), textColor.GetB());
+        }
     }
     else {
         textColor = GetUiColor("text_default");
@@ -1335,8 +1510,12 @@ bool Calendar::ButtonDown(const EventArgs& msg)
     else if (m_viewMode == 1) {
         // Year view: clicking a month enters the month view
         UiRect rect = GetRect();
+        rect.Deflate(GetControlPadding());
         int32_t cellWidth = rect.Width() / kYearGridCols;
         int32_t cellHeight = rect.Height() / kYearGridRows;
+        if ((cellWidth <= 0) || (cellHeight <= 0) || !rect.ContainsPt(msg.ptMouse)) {
+            return bRet;
+        }
         int32_t col = (msg.ptMouse.x - rect.left) / cellWidth;
         int32_t row = (msg.ptMouse.y - rect.top) / cellHeight;
         if (col >= 0 && col < kYearGridCols && row >= 0 && row < kYearGridRows) {
@@ -1350,8 +1529,12 @@ bool Calendar::ButtonDown(const EventArgs& msg)
     else {
         // Ten-year view: clicking a year enters the year view
         UiRect rect = GetRect();
+        rect.Deflate(GetControlPadding());
         int32_t cellWidth = rect.Width() / kYearGridCols;
         int32_t cellHeight = rect.Height() / kYearGridRows;
+        if ((cellWidth <= 0) || (cellHeight <= 0) || !rect.ContainsPt(msg.ptMouse)) {
+            return bRet;
+        }
         int32_t col = (msg.ptMouse.x - rect.left) / cellWidth;
         int32_t row = (msg.ptMouse.y - rect.top) / cellHeight;
         if (col >= 0 && col < kYearGridCols && row >= 0 && row < kYearGridRows) {
@@ -1519,101 +1702,5 @@ struct tm Calendar::GetToday()
 #endif
     return today;
 }
-
-void Calendar::AddDisabledDate(const std::string& date)
-{
-    struct tm day = {0, };
-    if (!ParseDateString(date, day)) {
-        return;
-    }
-    m_disabledDateRanges.emplace_back(day, day);
-    m_bCellsDirty = true;   //禁用日期变化，需重算格子的 bDisabled
-    Invalidate();
-}
-
-void Calendar::AddDisabledDateRange(const std::string& start, const std::string& end)
-{
-    struct tm startDate = {0, };
-    struct tm endDate = {0, };
-    if (!ParseDateString(start, startDate) || !ParseDateString(end, endDate)) {
-        return;
-    }
-    if (IsDateLess(endDate, startDate)) {
-        std::swap(startDate, endDate);
-    }
-    m_disabledDateRanges.emplace_back(startDate, endDate);
-    m_bCellsDirty = true;
-    Invalidate();
-}
-
-void Calendar::AddDisabledDates(const std::string& disabledDates)
-{
-    if (disabledDates.empty()) {
-        return;
-    }
-    //多个项用 ',' 或 ';' 分隔；每项为单日或 start~end 闭区间
-    std::vector<std::string> items = StringUtil::Split(disabledDates, (",;"));
-    for (std::string item : items) {
-        StringUtil::Trim(item);
-        if (item.empty()) {
-            continue;
-        }
-        std::vector<std::string> range = StringUtil::Split(item, ("~"));
-        if (range.size() >= 2) {
-            std::string start = range.front();
-            std::string end = range.back();
-            StringUtil::Trim(start);
-            StringUtil::Trim(end);
-            AddDisabledDateRange(start, end);
-        }
-        else {
-            AddDisabledDate(item);
-        }
-    }
-}
-
-void Calendar::ClearDisabledDates()
-{
-    if (m_disabledDateRanges.empty()) {
-        return;
-    }
-    m_disabledDateRanges.clear();
-    m_bCellsDirty = true;
-    Invalidate();
-}
-
-void Calendar::SetDisabledWeekdays(const std::string& disabledWeekdays)
-{
-    const uint32_t mask = ParseDisabledWeekdays(disabledWeekdays);
-    if (m_disabledWeekdaysMask != mask) {
-        m_disabledWeekdaysMask = mask;
-        m_bCellsDirty = true;
-        Invalidate();
-    }
-}
-
-void Calendar::ClearDisabledWeekdays()
-{
-    if (m_disabledWeekdaysMask != 0) {
-        m_disabledWeekdaysMask = 0;
-        m_bCellsDirty = true;
-        Invalidate();
-    }
-}
-
-bool Calendar::IsDateDisabled(const struct tm& date) const
-{
-    if (IsCalendarWeekdayDisabled(m_disabledWeekdaysMask, date.tm_wday)) {
-        return true;
-    }
-    for (const auto& range : m_disabledDateRanges) {
-        if (IsDateInRange(date, range.first, range.second)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-
 
 } // namespace ui

@@ -28,14 +28,9 @@ namespace
 */
 bool IsMouseButtonDownAny()
 {
-#if defined (DUI_BUILD_FOR_SDL)
-    const SDL_MouseButtonFlags nButtonState = SDL_GetGlobalMouseState(nullptr, nullptr);
-    return (nButtonState & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK | SDL_BUTTON_MMASK)) != 0;
-#else
-    return ((Keyboard::IsKeyDown(kVK_LBUTTON) |
-             Keyboard::IsKeyDown(kVK_RBUTTON) |
-             Keyboard::IsKeyDown(kVK_MBUTTON)) & 0x8000) != 0;
-#endif
+    return Keyboard::IsKeyDown(kVK_LBUTTON) ||
+           Keyboard::IsKeyDown(kVK_RBUTTON) ||
+           Keyboard::IsKeyDown(kVK_MBUTTON);
 }
 
 /** 判断 Esc 键是否处于按下状态（轮询使用，跨平台）
@@ -236,6 +231,23 @@ bool Flyout::ShowAt(Control* pAnchor, const std::string& xmlFile, Placement plac
         delete this;
         return false;
     }
+
+    //计算锚点位置
+    PositionAroundAnchor();
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    if (m_bNoFocus && bParentWasForeground && (m_pParentWindow != nullptr)) {
+        //浮层窗口的创建过程可能使浮层成为前台窗口并抢走键盘焦点：
+        //浮层不应持有键盘焦点，立即把前台状态与输入焦点恢复给父窗口
+        //（仅Windows平台：SDL实现创建窗口时不抢前台与输入焦点）
+        const HWND hFlyout = (HWND)GetWindowHandle();
+        if ((::GetForegroundWindow() == hFlyout) || (::GetFocus() == hFlyout)) {
+            m_pParentWindow->SetWindowForeground();
+            m_pParentWindow->SetWindowFocus();
+        }
+    }
+#endif
+    //记录锚点的初始屏幕矩形，供跟随锚点时检测位移
+    GetAnchorScreenRect(m_rcAnchorScreenLast);
 
     //计算锚点位置
     PositionAroundAnchor();
@@ -981,8 +993,8 @@ void Flyout::StartDetectTimer()
 
 #if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
     //以当前按键状态为初始值，避免触发浮层的那次点击在抬起前被误判为新的外部按下
-    m_bPointerDownLast = (Keyboard::IsKeyDown(kVK_LBUTTON) & 0x8000) != 0;
-    m_bEscapeDownLast = (Keyboard::IsKeyDown(kVK_ESCAPE) & 0x8000) != 0;
+    m_bPointerDownLast = (::GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    m_bEscapeDownLast = (::GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
 #else
     //SDL 模式：同样以当前按键状态为初始值（避免触发浮层的那次点击被误判）
     m_bPointerDownLast = IsMouseButtonDownAny();
