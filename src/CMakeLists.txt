@@ -403,6 +403,9 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Utils/TrayIcon_MacOS.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Utils/TrayIcon_Windows.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Utils/WinImplBase.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Animation/AnimationScheduler.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Animation/PhysicsAnimation.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Animation/PopupAnimation.cpp"
 )
 
 # X11 native backend. Appended when DUI_ENABLE_WAYLAND is off -- which includes

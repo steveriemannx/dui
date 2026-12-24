@@ -1,63 +1,63 @@
 #include "dui/Animation/EasingFunctions.h"
-#include <map>
+#include <cstddef>
 #include <cmath>
 
 ////////////////////////////////////////////////////////////////
-//Reference for easing effects: https://easings.net/
+//效果参考：https://easings.net/
 
 namespace ui
 {
-// Define the PI constant (if not defined by the system)
+// 定义PI常量（如果系统未定义）
 #ifndef PI
 #define PI 3.14159265358979323846
 #endif
 
 /**
- * @brief Linear easing function (floating-point version, normalized output)
- * @param t Normalized time (0=start, 1=end); the function clamps it to 0~1 internally
- * @return double The eased value (0~1, identical to the input t)
+ * @brief 线性缓动函数（浮点版，归一化输出）
+ * @param t 归一化时间（0=开始，1=结束），函数内部会自动钳位到0~1
+ * @return double 缓动后的值（0~1，与输入t完全一致）
  */
 static double easeLinear(double t)
 {
-    // Boundary protection: ensure t is within 0~1 to avoid out-of-range values
+    // 边界保护：确保t在0~1范围内，避免越界
     t = std::fmax(0.0, std::fmin(1.0, t));
-    return t; // Core of linear easing: output = input
+    return t; // 线性缓动核心：输出=输入
 }
 
 /**
-* @brief Sine ease-in: starts slow, gradually accelerates
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 正弦缓入：起始慢，逐渐加速
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInSine(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    return 1.0 - cos(t * PI / 2.0); // Standard formula: 1 - cos(πt/2)
+    return 1.0 - cos(t * PI / 2.0); // 标准公式：1 - cos(πt/2)
 }
 
 /**
-* @brief Sine ease-out: starts fast, gradually decelerates
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 正弦缓出：起始快，逐渐减速
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutSine(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    return sin(t * PI / 2.0); // Standard formula: sin(πt/2), the original t is not modified
+    return sin(t * PI / 2.0); // 标准公式：sin(πt/2)，无需修改原t
 }
 
 /**
-* @brief Sine ease-in-out: slow at start, fast in the middle, slow at the end
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 正弦缓入缓出：起始慢、中间快、结尾慢
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutSine(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    return -0.5 * (cos(PI * t) - 1.0); // Standard formula: -0.5*(cos(πt)-1)
+    return -0.5 * (cos(PI * t) - 1.0); // 标准公式：-0.5*(cos(πt)-1)
 }
 
 /**
-* @brief Quadratic ease-in (t²)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 二次缓入（t²）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInQuad(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -65,9 +65,9 @@ static double easeInQuad(double t) {
 }
 
 /**
-* @brief Quadratic ease-out (t*(2-t))
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 二次缓出（t*(2-t)）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutQuad(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -75,9 +75,9 @@ static double easeOutQuad(double t) {
 }
 
 /**
-* @brief Quadratic ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 二次缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutQuad(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -85,15 +85,17 @@ static double easeInOutQuad(double t) {
         return 2.0 * t * t;
     }
     else {
-        t -= 0.5;
-        return 1.0 - 2.0 * t * t; // Standard formula, to avoid exceeding the 0~1 range
+        // 标准公式：1 - 2*(1-t)²
+        // 原实现误用 (t-0.5)，会在 t=0.5 处从 0.5 跳变为 1.0，导致动画出现跳帧
+        const double temp = 1.0 - t;
+        return 1.0 - 2.0 * temp * temp;
     }
 }
 
 /**
-* @brief Cubic ease-in (t³)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 三次缓入（t³）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInCubic(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -101,36 +103,36 @@ static double easeInCubic(double t) {
 }
 
 /**
-* @brief Cubic ease-out (1+(t-1)³)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 三次缓出（1+(t-1)³）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutCubic(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    double temp = t - 1.0; // Temporary variable, the original t is not modified
+    double temp = t - 1.0; // 临时变量，不修改原t
     return 1.0 + temp * temp * temp;
 }
 
 /**
-* @brief Cubic ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 三次缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutCubic(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
     if (t < 0.5) {
-        return 4.0 * t * t * t; // First half: 4t³
+        return 4.0 * t * t * t; // 前半段：4t³
     }
     else {
-        double temp = 2.0 * t - 2.0; // Temporary variable, the original t is not modified
-        return 1.0 + 0.5 * temp * temp * temp; // Second half: 1 - 4(1-t)³
+        double temp = 2.0 * t - 2.0; // 临时变量，不修改原t
+        return 1.0 + 0.5 * temp * temp * temp; // 后半段：1 - 4(1-t)³
     }
 }
 
 /**
-* @brief Quartic ease-in (t⁴)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 四次缓入（t⁴）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInQuart(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -139,21 +141,21 @@ static double easeInQuart(double t) {
 }
 
 /**
-* @brief Quartic ease-out (1-(t-1)⁴)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 四次缓出（1-(t-1)⁴）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutQuart(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    double temp = t - 1.0; // Temporary variable, the original t is not modified
+    double temp = t - 1.0; // 临时变量，不修改原t
     temp *= temp;
     return 1.0 - temp * temp;
 }
 
 /**
-* @brief Quartic ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 四次缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutQuart(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -170,9 +172,9 @@ static double easeInOutQuart(double t) {
 }
 
 /**
-* @brief Quintic ease-in (t⁵)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 五次缓入（t⁵）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInQuint(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -181,21 +183,21 @@ static double easeInQuint(double t) {
 }
 
 /**
-* @brief Quintic ease-out (1+(t-1)⁵)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 五次缓出（1+(t-1)⁵）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutQuint(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    double temp = t - 1.0; // Temporary variable, the original t is not modified
+    double temp = t - 1.0; // 临时变量，不修改原t
     double temp2 = temp * temp;
     return 1.0 + temp * temp2 * temp2;
 }
 
 /**
-* @brief Quintic ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 五次缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutQuint(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -212,9 +214,9 @@ static double easeInOutQuint(double t) {
 }
 
 /**
-* @brief Exponential ease-in ((2^(8t)-1)/255)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 指数缓入（(2^(8t)-1)/255）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInExpo(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -222,9 +224,9 @@ static double easeInExpo(double t) {
 }
 
 /**
-* @brief Exponential ease-out (1-2^(-8t))
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 指数缓出（1-2^(-8t)）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutExpo(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -232,9 +234,9 @@ static double easeOutExpo(double t) {
 }
 
 /**
-* @brief Exponential ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 指数缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutExpo(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -250,9 +252,9 @@ static double easeInOutExpo(double t) {
 }
 
 /**
-* @brief Circular ease-in (1-sqrt(1-t²))
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 圆形缓入（1-sqrt(1-t²)）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInCirc(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -260,9 +262,9 @@ static double easeInCirc(double t) {
 }
 
 /**
-* @brief Circular ease-out (sqrt(1-(t-1)²))
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 圆形缓出（sqrt(1-(t-1)²)）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutCirc(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -271,9 +273,9 @@ static double easeOutCirc(double t) {
 }
 
 /**
-* @brief Circular ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 圆形缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutCirc(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -288,21 +290,21 @@ static double easeInOutCirc(double t) {
 }
 
 /**
-* @brief Back ease-in (moves backward first, then forward)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (may briefly be <0)
+* @brief 回退缓入（先反向再前进）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（可能短暂<0）
 */
 static double easeInBack(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    const double c1 = 1.70158; // Classic back coefficient
+    const double c1 = 1.70158; // 经典回退系数
     const double c3 = c1 + 1.0;
     return c3 * t * t * t - c1 * t * t;
 }
 
 /**
-* @brief Back ease-out (overshoots the target, then springs back)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (may briefly be >1)
+* @brief 回退缓出（超过目标再回弹）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（可能短暂>1）
 */
 static double easeOutBack(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -313,14 +315,14 @@ static double easeOutBack(double t) {
 }
 
 /**
-* @brief Back ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (may briefly exceed 0~1)
+* @brief 回退缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（可能短暂超出0~1）
 */
 static double easeInOutBack(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
     const double c1 = 1.70158;
-    const double c2 = c1 * 1.525; // Ease-in-out coefficient
+    const double c2 = c1 * 1.525; // 缓入缓出系数
     if (t < 0.5) {
         double temp = 2.0 * t;
         return 0.5 * (temp * temp * ((c2 + 1.0) * temp - c2));
@@ -332,13 +334,13 @@ static double easeInOutBack(double t) {
 }
 
 /**
-* @brief Elastic ease-in (simulates elastic stretching)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (may oscillate)
+* @brief 弹性缓入（模拟弹性拉伸）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（可能有波动）
 */
 static double easeInElastic(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    const double c4 = (2.0 * PI) / 3.0; // Elastic coefficient
+    const double c4 = (2.0 * PI) / 3.0; // 弹性系数
     if (t == 0.0 || t == 1.0) {
         return t;
     }
@@ -346,9 +348,9 @@ static double easeInElastic(double t) {
 }
 
 /**
-* @brief Elastic ease-out (simulates elastic rebound)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (may oscillate)
+* @brief 弹性缓出（模拟弹性回弹）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（可能有波动）
 */
 static double easeOutElastic(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -360,9 +362,9 @@ static double easeOutElastic(double t) {
 }
 
 /**
-* @brief Elastic ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (may oscillate)
+* @brief 弹性缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（可能有波动）
 */
 static double easeInOutElastic(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -379,14 +381,14 @@ static double easeInOutElastic(double t) {
 }
 
 /**
-* @brief Bounce ease-out (simulates a bouncing rise)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 回弹缓出（模拟弹跳上升）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeOutBounce(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    const double n1 = 7.5625; // Bounce coefficient
-    const double d1 = 2.75;    // Bounce divisor
+    const double n1 = 7.5625; // 回弹系数
+    const double d1 = 2.75;    // 回弹除数
     if (t < 1.0 / d1) {
         return n1 * t * t;
     }
@@ -405,19 +407,19 @@ static double easeOutBounce(double t) {
 }
 
 /**
-* @brief Bounce ease-in (simulates a bouncing landing)
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 回弹缓入（模拟弹跳落地）
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInBounce(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
-    return 1.0 - easeOutBounce(1.0 - t); // Reuses the ease-out logic, implemented in reverse
+    return 1.0 - easeOutBounce(1.0 - t); // 复用缓出逻辑，反向实现
 }
 
 /**
-* @brief Bounce ease-in-out
-* @param t Normalized time (0~1)
-* @return The transformed easing value (0~1)
+* @brief 回弹缓入缓出
+* @param t 归一化时间（0~1）
+* @return 变换后的缓动值（0~1）
 */
 static double easeInOutBounce(double t) {
     t = std::fmax(0.0, std::fmin(1.0, t));
@@ -430,102 +432,113 @@ static double easeInOutBounce(double t) {
 }
 
 /**
- * @brief Get the easing function pointer according to the enum value
- * @param function The easing function enum value
- * @return The pointer of the corresponding easing function, or nullptr if not found
+ * @brief 根据枚举值获取缓动函数指针
+ * @param function 缓动函数枚举值
+ * @return 对应缓动函数指针，未找到则返回nullptr
  */
 EasingFunction EasingFunctions::GetEasingFunction(EasingFunctionType function)
 {
-    // Static map: initialized only once, for better performance
-    static std::map<EasingFunctionType, EasingFunction> easingFunctions;
-    if (easingFunctions.empty()) {
-        // Initialize the mapping between the enum values and the functions
-        easingFunctions.insert(std::make_pair(EaseLinear,        easeLinear));
-        easingFunctions.insert(std::make_pair(EaseInSine,        easeInSine));
-        easingFunctions.insert(std::make_pair(EaseOutSine,       easeOutSine));
-        easingFunctions.insert(std::make_pair(EaseInOutSine,     easeInOutSine));
-        easingFunctions.insert(std::make_pair(EaseInQuad,        easeInQuad));
-        easingFunctions.insert(std::make_pair(EaseOutQuad,       easeOutQuad));
-        easingFunctions.insert(std::make_pair(EaseInOutQuad,     easeInOutQuad));
-        easingFunctions.insert(std::make_pair(EaseInCubic,       easeInCubic));
-        easingFunctions.insert(std::make_pair(EaseOutCubic,      easeOutCubic));
-        easingFunctions.insert(std::make_pair(EaseInOutCubic,    easeInOutCubic));
-        easingFunctions.insert(std::make_pair(EaseInQuart,       easeInQuart));
-        easingFunctions.insert(std::make_pair(EaseOutQuart,      easeOutQuart));
-        easingFunctions.insert(std::make_pair(EaseInOutQuart,    easeInOutQuart));
-        easingFunctions.insert(std::make_pair(EaseInQuint,       easeInQuint));
-        easingFunctions.insert(std::make_pair(EaseOutQuint,      easeOutQuint));
-        easingFunctions.insert(std::make_pair(EaseInOutQuint,    easeInOutQuint));
-        easingFunctions.insert(std::make_pair(EaseInExpo,        easeInExpo));
-        easingFunctions.insert(std::make_pair(EaseOutExpo,       easeOutExpo));
-        easingFunctions.insert(std::make_pair(EaseInOutExpo,     easeInOutExpo));
-        easingFunctions.insert(std::make_pair(EaseInCirc,        easeInCirc));
-        easingFunctions.insert(std::make_pair(EaseOutCirc,       easeOutCirc));
-        easingFunctions.insert(std::make_pair(EaseInOutCirc,     easeInOutCirc));
-        easingFunctions.insert(std::make_pair(EaseInBack,        easeInBack));
-        easingFunctions.insert(std::make_pair(EaseOutBack,       easeOutBack));
-        easingFunctions.insert(std::make_pair(EaseInOutBack,     easeInOutBack));
-        easingFunctions.insert(std::make_pair(EaseInElastic,     easeInElastic));
-        easingFunctions.insert(std::make_pair(EaseOutElastic,    easeOutElastic));
-        easingFunctions.insert(std::make_pair(EaseInOutElastic,  easeInOutElastic));
-        easingFunctions.insert(std::make_pair(EaseInBounce,      easeInBounce));
-        easingFunctions.insert(std::make_pair(EaseOutBounce,     easeOutBounce));
-        easingFunctions.insert(std::make_pair(EaseInOutBounce,   easeInOutBounce));
+    // 静态常量数组：下标与 EasingFunctionType 的枚举值一一对应
+    // 相比 std::map 查找更快，且静态初始化是线程安全的（避免多线程懒初始化时的竞争）
+    static const EasingFunction s_easingFunctionList[] =
+    {
+        easeLinear,         // EaseLinear
+        easeInSine,         // EaseInSine
+        easeOutSine,        // EaseOutSine
+        easeInOutSine,      // EaseInOutSine
+        easeInQuad,         // EaseInQuad
+        easeOutQuad,        // EaseOutQuad
+        easeInOutQuad,      // EaseInOutQuad
+        easeInCubic,        // EaseInCubic
+        easeOutCubic,       // EaseOutCubic
+        easeInOutCubic,     // EaseInOutCubic
+        easeInQuart,        // EaseInQuart
+        easeOutQuart,       // EaseOutQuart
+        easeInOutQuart,     // EaseInOutQuart
+        easeInQuint,        // EaseInQuint
+        easeOutQuint,       // EaseOutQuint
+        easeInOutQuint,     // EaseInOutQuint
+        easeInExpo,         // EaseInExpo
+        easeOutExpo,        // EaseOutExpo
+        easeInOutExpo,      // EaseInOutExpo
+        easeInCirc,         // EaseInCirc
+        easeOutCirc,        // EaseOutCirc
+        easeInOutCirc,      // EaseInOutCirc
+        easeInBack,         // EaseInBack
+        easeOutBack,        // EaseOutBack
+        easeInOutBack,      // EaseInOutBack
+        easeInElastic,      // EaseInElastic
+        easeOutElastic,     // EaseOutElastic
+        easeInOutElastic,   // EaseInOutElastic
+        easeInBounce,       // EaseInBounce
+        easeOutBounce,      // EaseOutBounce
+        easeInOutBounce,    // EaseInOutBounce
+    };
+    constexpr size_t nFunctionCount = sizeof(s_easingFunctionList) / sizeof(s_easingFunctionList[0]);
+    const size_t nIndex = static_cast<size_t>(function);
+    if (nIndex < nFunctionCount) {
+        return s_easingFunctionList[nIndex];
     }
-
-    // Look up the corresponding function
-    auto it = easingFunctions.find(function);
-    return it == easingFunctions.end() ? nullptr : it->second;
+    return nullptr;
 }
 
 EasingFunctionType EasingFunctions::GetEasingFunctionType(std::string easingFunctionName)
 {
-    // Static map: initialized only once, for better performance
-    static std::map<std::string, EasingFunctionType> easingFunctions;
-    if (easingFunctions.empty()) {
-        // Initialize the mapping between the enum values and the functions
-        easingFunctions.insert(std::make_pair("EaseLinear", EaseLinear));
-        easingFunctions.insert(std::make_pair("EaseInSine", EaseInSine));
-        easingFunctions.insert(std::make_pair("EaseOutSine", EaseOutSine));
-        easingFunctions.insert(std::make_pair("EaseInOutSine", EaseInOutSine));
-        easingFunctions.insert(std::make_pair("EaseInQuad", EaseInQuad));
-        easingFunctions.insert(std::make_pair("EaseOutQuad", EaseOutQuad));
-        easingFunctions.insert(std::make_pair("EaseInOutQuad", EaseInOutQuad));
-        easingFunctions.insert(std::make_pair("EaseInCubic", EaseInCubic));
-        easingFunctions.insert(std::make_pair("EaseOutCubic", EaseOutCubic));
-        easingFunctions.insert(std::make_pair("EaseInOutCubic", EaseInOutCubic));
-        easingFunctions.insert(std::make_pair("EaseInQuart", EaseInQuart));
-        easingFunctions.insert(std::make_pair("EaseOutQuart", EaseOutQuart));
-        easingFunctions.insert(std::make_pair("EaseInOutQuart", EaseInOutQuart));
-        easingFunctions.insert(std::make_pair("EaseInQuint", EaseInQuint));
-        easingFunctions.insert(std::make_pair("EaseOutQuint", EaseOutQuint));
-        easingFunctions.insert(std::make_pair("EaseInOutQuint", EaseInOutQuint));
-        easingFunctions.insert(std::make_pair("EaseInExpo", EaseInExpo));
-        easingFunctions.insert(std::make_pair("EaseOutExpo", EaseOutExpo));
-        easingFunctions.insert(std::make_pair("EaseInOutExpo", EaseInOutExpo));
-        easingFunctions.insert(std::make_pair("EaseInCirc", EaseInCirc));
-        easingFunctions.insert(std::make_pair("EaseOutCirc", EaseOutCirc));
-        easingFunctions.insert(std::make_pair("EaseInOutCirc", EaseInOutCirc));
-        easingFunctions.insert(std::make_pair("EaseInBack", EaseInBack));
-        easingFunctions.insert(std::make_pair("EaseOutBack", EaseOutBack));
-        easingFunctions.insert(std::make_pair("EaseInOutBack", EaseInOutBack));
-        easingFunctions.insert(std::make_pair("EaseInElastic", EaseInElastic));
-        easingFunctions.insert(std::make_pair("EaseOutElastic", EaseOutElastic));
-        easingFunctions.insert(std::make_pair("EaseInOutElastic", EaseInOutElastic));
-        easingFunctions.insert(std::make_pair("EaseInBounce", EaseInBounce));
-        easingFunctions.insert(std::make_pair("EaseOutBounce", EaseOutBounce));
-        easingFunctions.insert(std::make_pair("EaseInOutBounce", EaseInOutBounce));
-    }
+    /** 缓动函数的名称与类型的对应表
+    */
+    struct TEasingName
+    {
+        const std::string::value_type* szName; //缓动函数的名称
+        EasingFunctionType functionType;   //缓动函数的类型
+    };
+    // 静态常量数组：线程安全，且不需要动态分配内存
+    static const TEasingName s_easingNameList[] =
+    {
+        { "EaseLinear",         EaseLinear },
+        { "EaseInSine",         EaseInSine },
+        { "EaseOutSine",        EaseOutSine },
+        { "EaseInOutSine",      EaseInOutSine },
+        { "EaseInQuad",         EaseInQuad },
+        { "EaseOutQuad",        EaseOutQuad },
+        { "EaseInOutQuad",      EaseInOutQuad },
+        { "EaseInCubic",        EaseInCubic },
+        { "EaseOutCubic",       EaseOutCubic },
+        { "EaseInOutCubic",     EaseInOutCubic },
+        { "EaseInQuart",        EaseInQuart },
+        { "EaseOutQuart",       EaseOutQuart },
+        { "EaseInOutQuart",     EaseInOutQuart },
+        { "EaseInQuint",        EaseInQuint },
+        { "EaseOutQuint",       EaseOutQuint },
+        { "EaseInOutQuint",     EaseInOutQuint },
+        { "EaseInExpo",         EaseInExpo },
+        { "EaseOutExpo",        EaseOutExpo },
+        { "EaseInOutExpo",      EaseInOutExpo },
+        { "EaseInCirc",         EaseInCirc },
+        { "EaseOutCirc",        EaseOutCirc },
+        { "EaseInOutCirc",      EaseInOutCirc },
+        { "EaseInBack",         EaseInBack },
+        { "EaseOutBack",        EaseOutBack },
+        { "EaseInOutBack",      EaseInOutBack },
+        { "EaseInElastic",      EaseInElastic },
+        { "EaseOutElastic",     EaseOutElastic },
+        { "EaseInOutElastic",   EaseInOutElastic },
+        { "EaseInBounce",       EaseInBounce },
+        { "EaseOutBounce",      EaseOutBounce },
+        { "EaseInOutBounce",    EaseInOutBounce },
+    };
 
     if (!easingFunctionName.empty()) {
         if ((easingFunctionName[0] >= 'a') && (easingFunctionName[0] <= 'z')) {
-            //Convert the first character to uppercase (the first character of the passed-in parameter may be lowercase)
+            //首字母转换为大写(允许传入参数的首字母为小写)
             easingFunctionName[0] = easingFunctionName[0] - ('a' - 'A');
         }
     }
-    // Look up the corresponding function
-    auto it = easingFunctions.find(easingFunctionName);
-    return it == easingFunctions.end() ? EaseLinear : it->second;
+    for (const TEasingName& easingName : s_easingNameList) {
+        if (easingFunctionName == easingName.szName) {
+            return easingName.functionType;
+        }
+    }
+    return EaseLinear;
 }
 
 EasingFunctions::EasingFunctions(int32_t nStartValue, int32_t nEndValue, int32_t nFrameCount, EasingFunctionType easingFunctionType) :
@@ -534,6 +547,7 @@ EasingFunctions::EasingFunctions(int32_t nStartValue, int32_t nEndValue, int32_t
     m_nFrameCount(nFrameCount)
 {
     m_easingFunction = GetEasingFunction(easingFunctionType);
+    ASSERT(m_easingFunction != nullptr);
     if (m_easingFunction == nullptr) {
         m_easingFunction = easeLinear;
     }
@@ -548,33 +562,33 @@ EasingFunctions::~EasingFunctions()
 
 }
 
-/** Easing interpolation function: eliminates floating-point precision errors, with optional precision truncation
- * @details The core function is to map the normalized time t in the 0~1 range to the numeric range [start, end] through the easing function.
- *          Key optimization: when t=1, the end value is forcibly returned, completely eliminating the precision errors caused by floating-point arithmetic.
+/** 缓动插值函数：消除浮点数精度误差，支持可选的精度截断
+ * @details 核心功能是将0~1范围内的归一化时间t，通过缓动函数映射到[start, end]的数值范围，
+ *          关键优化点：t=1时强制返回end值，彻底消除浮点数运算带来的精度误差。
  *
- * @param start The start value of the interpolation (e.g., initial coordinate, initial opacity, initial volume, etc.)
- * @param end The target value of the interpolation (e.g., target coordinate, target opacity, target volume, etc.)
- * @param t The normalized time value, theoretically in the 0~1 range (0=interpolation start, 1=interpolation end); the function clamps it to 0~1 internally
- * @param func The easing function pointer, an optional parameter (default nullptr); when provided, the specified easing effect is used, otherwise linear interpolation is used
- * @return double The final value after interpolation, without floating-point precision errors (when t=1, end is returned accurately)
+ * @param start 插值的起始数值（如初始坐标、初始透明度、初始音量等）
+ * @param end 插值的目标数值（如目标坐标、目标透明度、目标音量等）
+ * @param t 归一化时间值，范围理论上为0~1（0=插值开始，1=插值结束），函数内部会自动钳位到0~1
+ * @param func 缓动函数指针，可选参数（默认nullptr），传入时使用指定缓动效果，未传入时使用线性插值
+ * @return double 插值后的最终数值，无浮点数精度误差（t=1时精准返回end）
  */
 static double InterpolateFunction(double start, double end, double t, EasingFunction func = nullptr)
 {
-    // Boundary clamping: ensure t is always within 0~1 to avoid out-of-range results
+    // 边界钳位：确保t始终在0~1范围内，避免越界导致非预期结果
     t = (t < 0) ? 0 : (t > 1.0) ? 1.0 : t;
 
     double result = 0.0;
     if (!func) {
-        // Without an easing function, use linear interpolation
+        // 无缓动函数时，使用线性插值
         result = start + (end - start) * t;
     }
     else {
-        // With an easing function, first compute the eased t value, then map it to the [start, end] range
+        // 有缓动函数时，先计算缓动后的t值，再映射到[start, end]范围
         double easedT = func(t);
         result = start + (end - start) * easedT;
     }
 
-    // Key optimization: when t=1, forcibly return the target value, eliminating all precision errors accumulated by floating-point arithmetic
+    // 关键优化：t=1时强制返回目标值，消除所有浮点数运算累积的精度误差
     if (t >= 1.0) {
         result = end;
     }
@@ -586,26 +600,34 @@ static double InterpolateFunction(double start, double end, double t, EasingFunc
 
 int32_t EasingFunctions::GetEasingValue(int32_t nCurrentFrame) const
 {
-    int32_t nEasingValue = m_nEndValue;
     ASSERT(nCurrentFrame >= 0);
-    if (nCurrentFrame < 0) {
-        return nEasingValue;
+    if (nCurrentFrame <= 0) {
+        //帧序号小于等于0时，取起始值
+        return m_nStartValue;
     }
-    if (nCurrentFrame >= m_nFrameCount) {
-        return nEasingValue;
+    if ((nCurrentFrame >= m_nFrameCount) || (m_nFrameCount <= 0)) {
+        return m_nEndValue;
     }
-    if ((m_nEndValue == m_nStartValue) || (m_nFrameCount <= 0)) {
-        return nEasingValue;
-    }
+    //转为播放进度，复用亚帧精度的计算逻辑
+    return GetEasingValue(static_cast<double>(nCurrentFrame) / static_cast<double>(m_nFrameCount));
+}
 
-    double start = static_cast<double>(m_nStartValue);
-    double end = static_cast<double>(m_nEndValue);
-    double t = static_cast<double>(nCurrentFrame) / static_cast<double>(m_nFrameCount);
-    double fValue = InterpolateFunction(start, end, t, m_easingFunction);
-    if (!std::isnan(fValue) && !std::isinf(fValue)) {
-        nEasingValue = static_cast<int32_t>(std::round(fValue));
+int32_t EasingFunctions::GetEasingValue(double progress) const
+{
+    if (progress <= 0.0) {
+        return m_nStartValue;
     }
-    return nEasingValue;
+    if ((progress >= 1.0) || (m_nEndValue == m_nStartValue)) {
+        return m_nEndValue;
+    }
+    const double fValue = InterpolateFunction(static_cast<double>(m_nStartValue),
+                                              static_cast<double>(m_nEndValue),
+                                              progress,
+                                              m_easingFunction);
+    if (std::isnan(fValue) || std::isinf(fValue)) {
+        return m_nEndValue;
+    }
+    return static_cast<int32_t>(std::round(fValue));
 }
 
 int32_t EasingFunctions::GetStartValue() const
