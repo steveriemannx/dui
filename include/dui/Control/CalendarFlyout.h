@@ -12,44 +12,17 @@ namespace ui
 {
 
 class Calendar;
-
-/** Calendar title button: draws a "down arrow" (a vector triangle) on top of Button, replacing the font-dependent downward triangle character.
- *
- *  Background: the original implementation appended the "down small triangle" character (U+25BE) to the title text to indicate "can drill up". That geometric-shape character is missing
- *        from the default fonts on some platforms (Linux/macOS/FreeBSD, etc.), so it was rendered as a tofu box or blank, which looked like a display error.
- *        Drawing it as a vector (IRender + IPath) makes rendering consistent on all platforms and independent of the font coverage.
- *
- *  Behaviour: the arrow is drawn only while the button is enabled (month/year view: the title can drill up); in the ten-year view the button is disabled and no arrow is drawn,
- *        which matches the meaning of "already the coarsest level, nothing left to drill up to". The arrow color follows the current state color of the button text (normal/hovered/pushed).
- */
-class DUI_API CalendarTitleButton : public Button
-{
-    typedef Button BaseClass;
-public:
-    explicit CalendarTitleButton(Window* pWindow) : Button(pWindow) {}
-    CalendarTitleButton(const CalendarTitleButton&) = delete;
-    CalendarTitleButton& operator=(const CalendarTitleButton&) = delete;
-    virtual ~CalendarTitleButton() override = default;
-
-    /** Custom painting: paint the button itself first (background/border/text), then draw the down arrow in the area reserved on its right
-     */
-    virtual void Paint(IRender* pRender, const UiRect& rcPaint) override;
-
-private:
-    /** Resolve the arrow color: it matches the current state color of the button text (falling back normal -> hovered -> pushed)
-     */
-    UiColor GetArrowColor() const;
-};
+class SpinBox;
 
 /** Calendar previous/next month navigation button: draws a vector chevron (left/right) itself, replacing the font-dependent single guillemet characters.
  *
- *  Background: the original implementation used text="&#x2039;" / "&#x203A;" (single left/right guillemets) as the navigation arrows. These two characters belong to the "General Punctuation" block;
- *        although their coverage is better than that of the fixed geometric-shape character (U+25BE), they still depend on the runtime font providing the corresponding glyph, and in environments
- *        where the font is missing or the fallback chain does not reach them they can also turn into tofu boxes. Drawing them as a vector (IRender + IPath) gives the same origin as the
- *        down arrow of the title, consistent rendering on all platforms, independence from the font coverage, and a uniform visual style for the three indicators (left/down/right).
+ *  背景：原实现用 text="&#x2039;"(‹) / "&#x203A;"(›) 作为导航箭头。这两枚字符属"通用标点"区块，
+ *        依赖运行字体有对应字形；在字体缺失或回退链不达的环境下可能变豆腐块。
+ *        改为矢量绘制（IRender + IPath）后，全平台一致、字体内存无关。
  *
- *  Behaviour: the icon color follows the current state color of the button text (normal/hovered/pushed); the direction is specified by the direction attribute of the XML
- *        (left = previous month, right = next month), and a missing value is treated as left. The navigation buttons are always enabled during the lifetime of the flyout, so they are always drawn.
+ *  行为：图标颜色跟随按钮文本当前状态色（普通/悬停/按下）；方向由 XML 的 direction 属性指定
+ *        （left=上一月，right=下一月，left_year/right_year=上一年/下一年，双 chevron）。
+ *        导航按钮在浮层生命周期内始终可用，故始终绘制。
  */
 class DUI_API CalendarNavButton : public Button
 {
@@ -57,8 +30,10 @@ class DUI_API CalendarNavButton : public Button
 public:
     enum class Direction
     {
-        kLeft,  // Previous month
-        kRight, // Next month
+        kLeft,      // 上一月：‹
+        kRight,     // 下一月：›
+        kLeftYear,  // 上一年：«
+        kRightYear, // 下一年：»
     };
 
     explicit CalendarNavButton(Window* pWindow) : Button(pWindow), m_direction(Direction::kLeft) {}
@@ -149,10 +124,45 @@ public:
     */
     void SetDateLimit(const std::string& minDate, const std::string& maxDate);
 
-    /** Callback type of the date selection event (fired before closing automatically after a date/range is selected)
-    * @param [in] wParam 0 = single mode, 1 = range mode
-    * @param [in] lParam In single mode, the time_t value of the selected date; meaningless in range mode.
-    * @note This callback only applies to single mode; use DateSelectedExEvent for range mode (it can read the complete 64-bit start and end values).
+    /** 设置时间选择模式（必须在 ShowAt 之前调用）
+    * @param [in] bShowCalendar true=日历+时间；false=仅时间选择（无日历）
+    * @param [in] bShowSeconds true=显示秒列；false=仅时:分
+    */
+    void SetTimeMode(bool bShowCalendar, bool bShowSeconds);
+
+    /** 设置业务禁用日期
+    * @param [in] disabledDates 列表文本，多个项用 ',' 或 ';' 分隔；
+    *            每项为 yyyy-mm-dd 或 yyyy-mm-dd~yyyy-mm-dd；非法项忽略
+    */
+    void SetDisabledDates(const std::string& disabledDates);
+
+    /** 清空业务禁用日期
+    */
+    void ClearDisabledDates();
+
+    /** 设置每周禁用的星期
+    * @param [in] disabledWeekdays 列表文本，多个项用 ',' 或 ';' 分隔；
+    *            每项为 sunday/sun/0 ... saturday/sat/6（0=周日）
+    */
+    void SetDisabledWeekdays(const std::string& disabledWeekdays);
+
+    /** 清空每周禁用的星期
+    */
+    void ClearDisabledWeekdays();
+
+    /** 日期时间选择完成事件回调类型（时间模式下点击"确定"时触发）
+    * @param [in] dateTime 完整日期时间（已归一化）
+    */
+    typedef std::function<void(const struct tm& dateTime)> DateTimeSelectedEvent;
+
+    /** 监听日期时间选择完成事件
+    */
+    void AttachDateTimeSelected(const DateTimeSelectedEvent& callback);
+
+    /** 日期选择完成事件回调类型（选择日期/范围后自动关闭前触发）
+    * @param [in] wParam 0=单选模式，1=范围模式
+    * @param [in] lParam 单选模式时为选中日期的 time_t 值；范围模式时无意义。
+    * @note 该回调仅适用于单选模式；范围模式请改用 DateSelectedExEvent（可读取完整 64 位起止值）。
     */
     typedef std::function<void(WPARAM wParam, LPARAM lParam)> DateSelectedEvent;
 
@@ -180,9 +190,10 @@ public:
     void AttachDateCleared(const DateClearedEvent& callback);
 
 public:
-    // WindowImplBase interface
-    // Note: do not override GetSkinFolder/GetSkinFile - the Flyout base class implementation returns m_skinFolder (the resource path of the parent window)
-    // and m_xml (the inline XML passed to ShowAt); overriding them with an empty value makes loading the window XML fail and the window be destroyed right after creation
+    //WindowImplBase 接口
+    //注意：不要重写 GetSkinFolder/GetSkinFile——Flyout 基类实现返回 m_skinFolder（父窗口资源路径）
+    //和 m_xml（ShowAt 传入的内嵌 XML），重写为空会导致窗口 XML 加载失败、创建被销毁
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual void OnInitWindow() override;
 
     /** Keyboard navigation: intercept the arrow keys/PgUp/PgDn/Enter/Space and forward them to the inner Calendar;
@@ -195,7 +206,23 @@ private:
     */
     void InitControls();
 
-    /** Update the title text (according to the current view mode)
+    /** 按当前模式生成浮层 XML（日历/日历+时间/仅时间）
+    */
+    std::string BuildXml() const;
+
+    /** 组合当前选择的完整日期时间（已归一化）
+    */
+    struct tm ComposeValue() const;
+
+    /** 确定按钮点击
+    */
+    void OnOkClicked();
+
+    /** 取消按钮点击
+    */
+    void OnCancelClicked();
+
+    /** 更新标题文本（根据当前视图模式）
     */
     void UpdateTitle();
 
@@ -207,7 +234,15 @@ private:
     */
     void OnNextClicked();
 
-    /** Title click (switches the view mode)
+    /** 上一年点击处理（月视图下按年切换）
+    */
+    void OnPrevYearClicked();
+
+    /** 下一年点击处理（月视图下按年切换）
+    */
+    void OnNextYearClicked();
+
+    /** 标题点击（切换视图模式）
     */
     void OnTitleClicked();
 
@@ -256,10 +291,33 @@ private:
     std::string m_minDate;
     std::string m_maxDate;
 
-    /** Inner control pointers
+    /** 业务禁用日期列表文本
+    */
+    std::string m_disabledDates;
+
+    /** 每周禁用的星期列表文本
+    */
+    std::string m_disabledWeekdays;
+
+    /** 时间选择模式：是否显示时间/是否显示日历/是否显示秒
+    */
+    bool m_bTimeMode;
+    bool m_bShowCalendar;
+    bool m_bShowSeconds;
+
+    /** 内部控件指针
     */
     Button* m_pTitleBtn;
+    Control* m_pPrevYearBtn;
+    Control* m_pNextYearBtn;
     Control* m_pCalendar;
+    SpinBox* m_pHourSpin;
+    SpinBox* m_pMinSpin;
+    SpinBox* m_pSecSpin;
+
+    /** 日期时间选择完成回调（时间模式）
+    */
+    std::vector<DateTimeSelectedEvent> m_dateTimeSelectedCallbacks;
 
     /** Date selection callback (old two-parameter version)
     */

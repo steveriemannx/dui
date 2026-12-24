@@ -1,4 +1,5 @@
 #include "dui/Control/Calendar.h"
+#include "dui/Control/CalendarWeekdayUtil.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/Window.h"
 #include "dui/Core/Keycode.h"
@@ -1518,5 +1519,101 @@ struct tm Calendar::GetToday()
 #endif
     return today;
 }
+
+void Calendar::AddDisabledDate(const std::string& date)
+{
+    struct tm day = {0, };
+    if (!ParseDateString(date, day)) {
+        return;
+    }
+    m_disabledDateRanges.emplace_back(day, day);
+    m_bCellsDirty = true;   //禁用日期变化，需重算格子的 bDisabled
+    Invalidate();
+}
+
+void Calendar::AddDisabledDateRange(const std::string& start, const std::string& end)
+{
+    struct tm startDate = {0, };
+    struct tm endDate = {0, };
+    if (!ParseDateString(start, startDate) || !ParseDateString(end, endDate)) {
+        return;
+    }
+    if (IsDateLess(endDate, startDate)) {
+        std::swap(startDate, endDate);
+    }
+    m_disabledDateRanges.emplace_back(startDate, endDate);
+    m_bCellsDirty = true;
+    Invalidate();
+}
+
+void Calendar::AddDisabledDates(const std::string& disabledDates)
+{
+    if (disabledDates.empty()) {
+        return;
+    }
+    //多个项用 ',' 或 ';' 分隔；每项为单日或 start~end 闭区间
+    std::vector<std::string> items = StringUtil::Split(disabledDates, (",;"));
+    for (std::string item : items) {
+        StringUtil::Trim(item);
+        if (item.empty()) {
+            continue;
+        }
+        std::vector<std::string> range = StringUtil::Split(item, ("~"));
+        if (range.size() >= 2) {
+            std::string start = range.front();
+            std::string end = range.back();
+            StringUtil::Trim(start);
+            StringUtil::Trim(end);
+            AddDisabledDateRange(start, end);
+        }
+        else {
+            AddDisabledDate(item);
+        }
+    }
+}
+
+void Calendar::ClearDisabledDates()
+{
+    if (m_disabledDateRanges.empty()) {
+        return;
+    }
+    m_disabledDateRanges.clear();
+    m_bCellsDirty = true;
+    Invalidate();
+}
+
+void Calendar::SetDisabledWeekdays(const std::string& disabledWeekdays)
+{
+    const uint32_t mask = ParseDisabledWeekdays(disabledWeekdays);
+    if (m_disabledWeekdaysMask != mask) {
+        m_disabledWeekdaysMask = mask;
+        m_bCellsDirty = true;
+        Invalidate();
+    }
+}
+
+void Calendar::ClearDisabledWeekdays()
+{
+    if (m_disabledWeekdaysMask != 0) {
+        m_disabledWeekdaysMask = 0;
+        m_bCellsDirty = true;
+        Invalidate();
+    }
+}
+
+bool Calendar::IsDateDisabled(const struct tm& date) const
+{
+    if (IsCalendarWeekdayDisabled(m_disabledWeekdaysMask, date.tm_wday)) {
+        return true;
+    }
+    for (const auto& range : m_disabledDateRanges) {
+        if (IsDateInRange(date, range.first, range.second)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 
 } // namespace ui
