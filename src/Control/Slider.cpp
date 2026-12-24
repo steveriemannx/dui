@@ -28,7 +28,15 @@ Slider::Slider(Window* pWindow) :
     m_tickLabelCallback()
 {
     SetTextStyle(TEXT_SINGLELINE | TEXT_HCENTER, false);
-    m_nTickLength = 4;   //Default tick mark length (the raw value before scaling)
+    m_nTickLength = 4;   //刻度线默认长度（未缩放原始值）
+
+    //滑块拖动需要即时响应，默认关闭值变化动画（Progress 默认开启）
+    SetAnimationEnabled(false);
+
+    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    SetShowFocusedRect(true);
+    //交互控件默认纳入TAB键焦点循环
+    SetTabStop(true);
 }
 
 std::string Slider::GetType() const { return DUI_CTR_SLIDER; }
@@ -388,13 +396,13 @@ void Slider::SetAttribute(const std::string& strName, const std::string& strValu
         SetProgressBarPadding(rcPadding, true);
     }
     else if ((strName == "click_to_jump") || (strName == "clicktojump")) {
-        SetClickToJump(strValue == "true");
+        SetClickToJump(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "page_step") || (strName == "pagestep")) {
         SetPageStep(StringUtil::StringToInt32(strValue));
     }
     else if ((strName == "show_ticks") || (strName == "showticks")) {
-        SetShowTicks(strValue == "true");
+        SetShowTicks(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "tick_count") || (strName == "tickcount")) {
         SetTickCount(StringUtil::StringToInt32(strValue));
@@ -420,7 +428,7 @@ void Slider::SetAttribute(const std::string& strName, const std::string& strValu
         }
     }
     else if ((strName == "show_tick_labels") || (strName == "showticklabels")) {
-        SetShowTickLabels(strValue == "true");
+        SetShowTickLabels(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "tick_label_interval") || (strName == "ticklabelinterval")) {
         SetTickLabelInterval(StringUtil::StringToInt32(strValue));
