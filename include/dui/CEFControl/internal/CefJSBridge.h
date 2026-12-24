@@ -8,130 +8,145 @@
 namespace ui
 {
 
+// JS 端回调函数表：key 为回调 ID，value 为执行上下文与回调函数
 typedef std::map<int/* js_callback_id*/, std::pair<CefRefPtr<CefV8Context>/* context*/, CefRefPtr<CefV8Value>/* callback*/>> RenderCallbackMap;
+
+// C++ 端回调函数表：key 为回调 ID，value 为回调函数
 typedef std::map<int/* cpp_callback_id*/, CallJsFunctionCallback/* callback*/> BrowserCallbackMap;
 
+/** JS 与 C++ 相互调用的桥接类
+*   在 Render 进程中管理 JS 回调函数与已注册的 C++ 函数，
+*   在 Browser 进程中管理 C++ 回调函数与已注册的 JS 函数。
+*/
 class CefJSBridge
 {
 public:
     CefJSBridge();
     ~CefJSBridge();
 
-// in render process
+// Render进程中使用
 public:
-    /** Execute an already registered C++ method
-     * param [in] function_name the name of the function to call
-     * param [in] params the JSON-format parameters passed to the function
-     * param [in] callback the result callback function invoked after execution completes
-     * return Returns true if the execution request was initiated successfully (this does not mean the execution itself succeeded; that depends on the callback); returns false if the registered callback function ID already exists
+    /** 执行已经注册好的 C++ 方法
+     * @param [in] function_name 要调用的函数名称
+     * @param [in] params 调用该函数传递的 json 格式参数
+     * @param [in] callback 执行完成后的结果回调函数
+     * @return 返回 true 表示发起执行请求成功（并不代表一定执行成功，具体看回调），
+     *         返回 false 可能是注册的回调函数 ID 已经存在
      */
     bool CallCppFunction(const CefString& function_name, const CefString& params, CefRefPtr<CefV8Value> callback);
 
-    /**
-     * Removes the specified callback function by checking the context environment (this method is triggered on page refresh)
-     * param [in] frame the current running frame
+    /** 通过判断上下文环境移除指定回调函数（页面刷新会触发该方法）
+     * @param [in] frame 当前运行框架
      */
     void RemoveCallbackFuncWithFrame(CefRefPtr<CefFrame> frame);
 
-    /** Execute the specified callback function by ID
-     * param [in] js_callback_id the ID of the callback function
-     * param [in] has_error whether there is an error, corresponding to the first argument of the callback function
-     * param [in] json_string the JSON string data returned when there is no error, corresponding to the second argument of the callback function
-     * return Returns true if the callback function was executed successfully; returns false if the callback function does not exist or its required execution context no longer exists
+    /** 根据 ID 执行指定回调函数
+     * @param [in] js_callback_id 回调函数的 ID
+     * @param [in] has_error 是否有错误，对应回调函数第一个参数
+     * @param [in] json_result 如果没有错误则返回指定的 json string 格式的数据，对应回调函数第二个参数
+     * @return 返回 true 表示成功执行了回调函数；返回 false 表示回调函数不存在，
+     *         或者回调函数所需的执行上下文环境已经不存在
      */
     bool ExecuteJSCallbackFunc(int js_callback_id, bool has_error, const CefString& json_result);
 
-    /** Register a persistent JS function for C++ to call
-     * param [in] function_name the function name, provided as a string for C++ to call directly; the name must not be duplicated
-     * param [in] context the execution context of the function
-     * param [in] function the function body
-     * param [in] replace whether to replace the function if one with the same name already exists; defaults to false
-     * return When replace is true, returns true on successful replacement and false on unexpected behavior. When replace is false, returns true on successful registration and false if a function with the same name has already been registered.
+    /** 注册一个持久的 JS 函数提供 C++ 调用
+     * @param [in] function_name 函数名称，字符串形式提供 C++ 直接调用，名称不能重复
+     * @param [in] function 函数体
+     * @param [in] replace 若已经存在该名称的函数是否替换，默认否
+     * @return replace 为 true 的情况下，返回 true 是替换成功，返回 false 为不可预见行为；
+     *         replace 为 false 的情况下返回 true 表示注册成功，返回 false 是同名函数已经注册过了
      */
     bool RegisterJSFunc(const CefString& function_name, CefRefPtr<CefV8Value> function, bool replace = false);
 
-    /** Unregister a persistent JS function
-     * param [in] function_name the function name
-     * param [in] frame the frame under which the related functions are to be unregistered
+    /** 反注册一个持久的 JS 函数
+     * @param [in] function_name 函数名称
+     * @param [in] frame 要取消注册哪个框架下的相关函数
      */
     void UnRegisterJSFunc(const CefString& function_name, CefRefPtr<CefFrame> frame);
 
-    /** Unregister one or more persistent JS functions by execution context
-    * param [in] frame the frame to which the current run belongs
-    */
+    /** 根据执行上下文反注册一个或多个持久的 JS 函数
+     * @param [in] frame 当前运行所属框架
+     */
     void UnRegisterJSFuncWithFrame(CefRefPtr<CefFrame> frame);
 
-    /** Execute a specific JS function by name
-     * param [in] function_name    the function name
-     * param [in] json_params    the JSON-format parameters to pass
-     * param [in] frame            the frame in which to execute the JS function
-     * param [in] cpp_callback_id    the ID of the C++ callback function to invoke after execution completes
-     * return Returns true if a JS function was executed successfully; returns false if the function to execute does not exist or its execution context is no longer valid
+    /** 根据名称执行某个具体的 JS 函数
+     * @param [in] function_name 函数名称
+     * @param [in] json_params 要传递的 json 格式的参数
+     * @param [in] frame 执行哪个框架下的 JS 函数
+     * @param [in] cpp_callback_id 执行完成后要回调的 C++ 回调函数 ID
+     * @return 返回 true 表示成功执行某个 JS 函数；返回 false 表示要执行的函数不存在，
+     *         或者该函数的运行上下文已经无效
      */
     bool ExecuteJSFunc(const CefString& function_name, const CefString& json_params, CefRefPtr<CefFrame> frame, int cpp_callback_id);
 
-// in browser process
+// Browser进程中使用
 public:
-    /** Execute an already registered JS method
-     * param [in] js_function_name the name of the JS function to call
-     * param [in] params the JSON-format parameters passed when calling the JS method
-     * param [in] frame the frame in which the JS code is called
-     * param [in] callback the callback function that receives the data returned by the JS method
-     * return Returns true if the command to execute the JS function was initiated successfully; returns false if the same callback id already exists
+    /** 执行已经注册好的 JS 方法
+     * @param [in] js_function_name 要调用的 JS 函数名称
+     * @param [in] params 调用 JS 方法传递的 json 格式参数
+     * @param [in] frame 调用哪个框架下的 JS 代码
+     * @param [in] callback 调用 JS 方法后返回数据的回调函数
+     * @return 返回 true 表示发起执行 JS 函数命令成功，返回 false 是相同的 callback id 已经存在
      */
     bool CallJSFunction(const CefString& js_function_name, const CefString& params, CefRefPtr<CefFrame> frame, CallJsFunctionCallback callback);
 
-    /** Execute the specified callback function by ID
-     * param [in] cpp_callback_id the id of the callback function
-     * param [in] json_string the returned JSON-format data
-     * return Returns true on success, false on failure; the callback may not exist
+    /** 根据 ID 执行指定回调函数
+     * @param [in] cpp_callback_id callback 函数的 id
+     * @param [in] json_string 返回的 json 格式数据
+     * @return 返回 true 执行成功，false 为执行失败，可能回调不存在
      */
     bool ExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string);
 
-    /** Register a persistent C++ function for the JS side to call
-     * param[in] function_name the name of the function to be called from JS
-     * param[in] function the function body
-     * param[in] replace whether to replace a function body with the same name; defaults to not replacing
-     * return When replace is true, returns true on successful registration or replacement and false on unexpected behavior. When replace is false, returns true on successful registration and false if the function name has already been registered
+    /** 注册一个持久的 C++ 函数提供 JS 端调用
+     * @param [in] function_name 要提供 JS 调用的函数名字
+     * @param [in] function 函数体
+     * @param [in] browser 浏览器对象
+     * @param [in] replace 是否替换相同名称的函数体，默认不替换
+     * @return replace 为 true 的情况下，返回 true 表示注册或者替换成功，false 是不可预知行为；
+     *         replace 为 false 的情况下返回 true 表示注册成功，返回 false 表示函数名已经注册
      */
     bool RegisterCppFunc(const CefString& function_name, CppFunction function, CefRefPtr<CefBrowser> browser, bool  replace = false);
 
-    /** Unregister a persistent C++ function
-     * param[in] function_name    the name of the function to unregister
+    /** 反注册一个持久的 C++ 函数
+     * @param [in] function_name 要反注册的函数名称
+     * @param [in] browser 浏览器对象
      */
     void UnRegisterCppFunc(const CefString& function_name, CefRefPtr<CefBrowser> browser);
 
-    /** Execute an already registered C++ method (called when an execution request from the JS side is received)
-     * param [in] function_name the name of the function to execute
-     * param [in] params the parameters carried
-     * param [in] js_callback_id the callback function ID required to call back to the JS side
-     * param [in] browser the browser instance handle
-     * return Returns true on success; returns false on failure, possibly because the function name does not exist
+    /** 执行一个已经注册好的 C++ 方法（接受到 JS 端执行请求时被调用）
+     * @param [in] function_name 要执行的函数名称
+     * @param [in] params 携带的参数
+     * @param [in] js_callback_id 回调 JS 端所需的回调函数 ID
+     * @param [in] browser browser 实例句柄
+     * @param [in] frame 发起调用的 JS 框架
+     * @return 返回 true 表示执行成功；返回 false 表示执行失败，函数名可能不存在
      */
     bool ExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame);
 
 public:
-    /** Convert a 64-bit integer value to a CefString
+    /** 将64位整型值转换为CefString
+    * @param [in] nValue 要转换的整数
+    * @return 返回转换后的字符串
     */
     static CefString Int64ToCefString(int64_t nValue);
 
 private:
-    // Index counter for JS-side callback functions
+    // JS 端回调函数的索引计数
     uint32_t m_jsCallbackId = 0;
      
-    // Index counter for C++-side callback functions
+    // C++ 端回调函数的索引计数
     uint32_t m_cppCallbackId = 0;
 
-    // Map of JS-side callback functions
+    // JS 端回调函数的对列表
     RenderCallbackMap m_renderCallbackMap;
     
-    // Map of C++-side callback functions
+    // C++ 端回调函数的对列表
     BrowserCallbackMap m_browserCallbackMap;
 
-    // Stores the list of persistent functions registered on the JS side
+    // 保存 JS 端已经注册的持久函数列表
     RenderRegisteredFunctions m_renderRegisteredFunctions; 
     
-    // Stores the list of persistent functions registered on the C++ side
+    // 保存 C++ 端已经注册的持久函数列表
     BrowserRegisteredFunctions m_browserRegisteredFunctions;
 };
 

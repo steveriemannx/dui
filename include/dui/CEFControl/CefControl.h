@@ -15,7 +15,7 @@ class CefJSBridge;
 class CefBrowserHandler;
 class IBitmap;
 
-/**@brief Wraps the CEF browser object as a dui control base class
+/**@brief 封装Cef浏览器对象为dui控件基类
  * @copyright (c) 2016, NetEase Inc. All rights reserved
  * @author Redrain
  * @date 2019/3/20
@@ -44,427 +44,427 @@ public:
     virtual ~CefControl() override;
 
 public:
-    /** Loads a URL
-    * @param [in] url The website URL
+    /** 加载一个地址
+    * @param [in] url 网站地址
     */
     void LoadURL(const CefString& url);
 
-    /** Goes back
+    /** 后退
     */
     void GoBack();
 
-    /** Goes forward
+    /** 前进
     */
     void GoForward();
 
-    /** Checks whether it can go back
-    * @return Returns true if it can, false otherwise
+    /** 判断是否可以后退
+    * @return 返回 true 表示可以，false 表示不可以
     */
     bool CanGoBack();
 
-    /** Checks whether it can go forward
-    * @return Returns true if it can, false otherwise
+    /** 判断是否可以前进
+    * @return 返回 true 表示可以，false 表示不可以
     */
     bool CanGoForward();
 
-    /** Refreshes
+    /** 刷新
     */
     void Refresh();
 
-    /** Stops loading
+    /** 停止加载
     */
     void StopLoad();
 
-    /** Whether it is loading
-    * @return Returns true if loading, otherwise false
+    /** 是否加载中
+    * @return 返回 true 表示加载中，否则为 false
     */
     bool IsLoading();
 
-    /** Starts a download task
-    * @param[in] url The address of the file to download
+    /** 开始一个下载任务
+    * @param[in] url 要下载的文件地址
     */
     void StartDownload(const CefString& url);
 
-    /** Sets the page zoom level
-    * @param[in] zoom_level The zoom value
+    /** 设置页面缩放比例
+    * @param[in] zoom_level 比例值
     */
     void SetZoomLevel(float zoom_level);
 
-    /** Gets the window handle that the browser object belongs to
-    * @return The window handle
+    /** 获取浏览器对象所属的窗体句柄
+    * @return 窗口句柄
     */
     CefWindowHandle GetCefWindowHandle() const;
 
-    /** Gets the page URL
-    * @return Returns the URL
+    /** 获取页面 URL
+    * @return 返回 URL 地址
     */
     CefString GetURL();
 
-    /** Gets the URL in UTF8 format
-    * @return Returns the URL
+    /** 获取 UTF8 格式 URL
+    * @return 返回 URL 地址
     */
     std::string GetUTF8URL();
 
-    /** Gets the address before the # in the URL
-    * @param[in] url The complete address to process
-    * @return Returns the extracted address
+    /** 获取网址 # 号前的地址
+    * @param[in] url 要获取的完整地址
+    * @return 返回截取后的地址
     */
     CefString GetMainURL(const CefString& url);
 
-    /** Registers a C++ method for the frontend to call
-    * @param[in] function_name The method name
-    * @param[in] function The method function body
-    * @param[in] global_function Whether it is a global method
-    * @return Returns true if registration succeeded, false if it may already be registered
+    /** 注册一个 C++ 方法提供前端调用
+    * @param[in] function_name 方法名称
+    * @param[in] function 方法函数体
+    * @param[in] global_function 是否是一个全局方法
+    * @return 返回 true 表示注册成功，false 可能已经注册
     */
     bool RegisterCppFunc(const std::string& function_name, CppFunction function, bool global_function = false);
 
-    /** Unregisters a C++ method
-    * @param[in] function_name The method name
+    /** 反注册一个 C++ 方法
+    * @param[in] function_name 方法名称
     */
     void UnRegisterCppFunc(const std::string& function_name);
 
-    /** Calls a method already registered by the frontend
-    * @param[in] js_function_name The method name provided by the frontend
-    * @param[in] params The parameters passed in JSON string format
-    * @param[in] callback The callback function invoked after the frontend completes execution
-    * @param[in] frame_name The name of the frame whose methods are to be called; the main frame is used by default
-    * @return Returns true on a successful call, false on failure; the method may not exist
+    /** 调用一个前端已经注册好的方法
+    * @param[in] js_function_name 前端提供的方法名
+    * @param[in] params 传递 JSON 字符串格式的参数
+    * @param[in] callback 前端执行完成后的回调函数
+    * @param[in] frame_name 要调用哪个名称 frame 下的方法，默认使用主 frame
+    * @return 返回 true 表示成功调用，false 表示调用失败，方法可能不存在
     */
     bool CallJSFunction(const std::string& js_function_name, const std::string& params, CallJsFunctionCallback callback, const std::string& frame_name = "");
 
-    /** Calls a method already registered by the frontend
-    * @param[in] js_function_name The method name provided by the frontend
-    * @param[in] params The parameters passed in JSON string format
-    * @param[in] callback The callback function invoked after the frontend completes execution
-    * @param[in] frame_id The ID of the frame whose methods are to be called; the main frame is used by default
-    * @return Returns true on a successful call, false on failure; the method may not exist
+    /** 调用一个前端已经注册好的方法
+    * @param[in] js_function_name 前端提供的方法名
+    * @param[in] params 传递 JSON 字符串格式的参数
+    * @param[in] callback 前端执行完成后的回调函数
+    * @param[in] frame_id 要调用哪个 ID frame 下的方法，默认使用主 frame
+    * @return 返回 true 表示成功调用，false 表示调用失败，方法可能不存在
     */
     bool CallJSFunction(const std::string& js_function_name, const std::string& params, ui::CallJsFunctionCallback callback, const CefString& frame_id);
 
-    /** Repairs the browser object (if the Browser object has not been created, it will be recreated)
+    /** 修复浏览器对象（如果Browser对象未创建，则重新创建Browser对象）
     */
     virtual void RepairBrowser();
 
-    /** Closes all Browser objects
+    /** 关闭所有的Browser对象
     */
     virtual void CloseAllBrowsers();
 
-    /** Saves the web page as an image, with the image size the same as the control size
+    /** 将网页保存为一张图片, 图片大小与控件大小相同
     */
     virtual std::shared_ptr<IBitmap> MakeImageSnapshot();
 
-    /** Handles the host window close event
+    /** 关联窗口关闭事件
     */
     virtual void OnHostWindowClosed();
 
 public:
 
-    /** Sets the control associated with the developer tools (once set, the developer tools content is displayed in this control; if nullptr, the developer tools are shown in a pop-up window)
-    *   This setting only takes effect in off-screen rendering mode; in non-off-screen rendering mode, this parameter is ignored
+    /** 设置开发者工具关联的控件(设置后，开发者的内容就显示在这个控件中；如果为nullptr，则开发者工具显示为弹出式窗口)
+    *   仅当离屏渲染时，此参数设置才会生效；不是离屏渲染时，该参数被忽略
     */
     void SetDevToolsView(CefControl* pDevToolsView);
 
-    /** Opens the developer tools
-    * @return Returns true on success, false on failure
+    /** 打开开发者工具
+    * @return 成功返回 true，失败返回 false
     */
     bool AttachDevTools();
 
-    /** Closes the developer tools
+    /** 关闭开发者工具
     */
     void DettachDevTools();
 
-    /** Checks whether the developer tools are open
-    * @return Returns true if attached, false if not attached
+    /** 判断是否打开开发者工具
+    * @return 返回 true 表示已经绑定，false 为未绑定
     */
     bool IsAttachedDevTools() const;
 
-    /** Clears the DevTools attachment flag and triggers events as needed
+    /** 清除DevTools绑定标志，并按需触发事件
     */
     void ResetDevToolAttachedState();
 
-    /** Sets whether the F12 shortcut key (developer tools) is allowed
+    /** 设置是否允许F12快捷键(开发者工具)
     */
     void SetEnableF12(bool bEnableF12);
 
-    /** Whether the F12 shortcut key (developer tools) is allowed
+    /** 是否允许F12快捷键(开发者工具)
     */
     bool IsEnableF12() const;
 
-    /** Sets whether the F11 shortcut key (page fullscreen/page exit fullscreen) is allowed
+    /** 设置是否允许F11快捷键(页面全屏/页面退出全屏)
     */
     void SetEnableF11(bool bEnableF11);
 
-    /** Whether the F11 shortcut key (page fullscreen/page exit fullscreen) is allowed
+    /** 是否允许F11快捷键(页面全屏/页面退出全屏)
     */
     bool IsEnableF11() const;
 
-    /** Sets whether to download the website FavIcon
-    * @param [in] bDownload true to download, false not to download
+    /** 设置是否下载网站的FavIcon图标
+    * @param [in] bDownload true表示下载，false表示不下载
     */
     void SetDownloadFaviconImage(bool bDownload);
 
-    /** Whether to download the website FavIcon
+    /** 是否下载网站的FavIcon图标
     */
     bool IsDownloadFaviconImage() const;
 
-    /** Sets the initially loaded URL (only effective when called before the control is initialized)
+    /** 设置初始加载的URL(仅在控件初始化前调用有效)
     */
     void SetInitURL(const std::string& url);
 
-    /** Gets the initially loaded URL
+    /** 获取初始加载的URL
     */
     std::string GetInitURL() const;
 
-    /** Sets whether the initially loaded URL is a local file
+    /** 设置初始加载的URL是否为本地文件
     */
     void SetInitUrlIsLocalFile(bool bUrlIsLocalFile);
 
-    /** Gets whether the initially loaded URL is a local file
+    /** 获取初始加载的URL是否为本地文件
     */
     bool IsInitUrlIsLocalFile() const;
 
 public:
-    /** Binds a callback function to listen for the right-click menu opening (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforeContextMenuEvent declaration
+    /** 绑定一个回调函数用于监听右键菜单弹出（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforeContextMenuEvent 声明
     */
     void AttachBeforeContextMenu(const OnBeforeContextMenuEvent& callback){ m_pfnBeforeContextMenu = callback; }
 
-    /** Binds a callback function to listen for which right-click menu item is selected (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnContextMenuCommandEvent declaration
+    /** 绑定一个回调函数用于监听选择了哪个右键菜单（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnContextMenuCommandEvent 声明
     */
     void AttachContextMenuCommand(const OnContextMenuCommandEvent& callback){ m_pfnContextMenuCommand = callback; }
 
-    /** Binds a callback function to listen for the right-click menu being dismissed (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnContextMenuDismissedEvent declaration
+    /** 绑定一个回调函数用于监听右键菜单消失（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnContextMenuDismissedEvent 声明
     */
     void AttachContextMenuDismissed(const OnContextMenuDismissedEvent& callback) { m_pfnContextMenuDismissed = callback; }
 
-    /** Binds a callback function to listen for page title changes (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnTitleChangeEvent declaration
+    /** 绑定一个回调函数用于监听页面 Title 改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnTitleChangeEvent 声明
     */
     void AttachTitleChange(const OnTitleChangeEvent& callback){ m_pfnTitleChange = callback; }
 
-    /** Binds a callback function to listen for changes to the frame URL in the page (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnUrlChangeEvent declaration
+    /** 绑定一个回调函数用于监听页面中 frame URL 地址改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnUrlChangeEvent 声明
     */
     void AttachUrlChange(const OnUrlChangeEvent& callback){ m_pfnUrlChange = callback; }
 
-    /** Binds a callback function to listen for changes to the main page URL (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnMainUrlChangeEvent declaration
+    /** 绑定一个回调函数用于监听主页面 URL 地址改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnMainUrlChangeEvent 声明
     */
     void AttachMainUrlChange(OnMainUrlChangeEvent callback){ m_pfnMainUrlChange = callback; }
 
-    /** Binds a callback function to listen for changes to the main page FaviconURL (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnFaviconURLChangeEvent declaration
+    /** 绑定一个回调函数用于监听主页面 FaviconURL 地址改变（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnFaviconURLChangeEvent 声明
     */
     void AttachFaviconURLChange(OnFaviconURLChangeEvent callback) { m_pfnFaviconURLChange = callback; }
 
-    /** Binds a callback function to listen for changes to the page fullscreen state (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnFullscreenModeChangeEvent declaration
+    /** 绑定一个回调函数用于监听页面的全屏状态改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnFullscreenModeChangeEvent 声明
     */
     void AttachFullscreenModeChange(OnFullscreenModeChangeEvent callback) { m_pfnFullscreenModeChange = callback; }
 
-    /** Binds a callback function to listen for changes to the page status message (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnStatusMessageEvent declaration
+    /** 绑定一个回调函数用于监听页面的状态信息改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnStatusMessageEvent 声明
     */
     void AttachStatusMessage(OnStatusMessageEvent callback) { m_pfnStatusMessage = callback; }
 
-    /** Binds a callback function to listen for changes to the page loading progress (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnLoadingProgressChangeEvent declaration
+    /** 绑定一个回调函数用于监听页面的加载进度改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnLoadingProgressChangeEvent 声明
     */
     void AttachLoadingProgressChange(OnLoadingProgressChangeEvent callback) { m_pfnLoadingProgressChange = callback; }
 
-    /** Binds a callback function to listen for changes to the page media access status (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnMediaAccessChangeEvent declaration
+    /** 绑定一个回调函数用于监听页面的多媒体访问情况改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnMediaAccessChangeEvent 声明
     */
     void AttachMediaAccessChange(OnMediaAccessChangeEvent callback) { m_pfnMediaAccessChange = callback; }
 
-    /** Binds a callback function to listen for page drag operations (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnDragEnterEvent declaration
+    /** 绑定一个回调函数用于监听页面的拖动操作（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnDragEnterEvent 声明
     */
     void AttachDragEnter(OnDragEnterEvent callback) { m_pfnDragEnter = callback; }
 
-    /** Binds a callback function to listen for changes to the page draggable regions (the callback is invoked on the main thread's UI thread)
-    * @param [in] callback A callback function; refer to the OnDraggableRegionsChangedEvent declaration
+    /** 绑定一个回调函数用于监听页面的可拖动区域变化（回调函数的调用线程：主线程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnDraggableRegionsChangedEvent 声明
     */
     void AttachDraggableRegionsChanged(OnDraggableRegionsChangedEvent callback) { m_pfnDraggableRegionsChanged = callback; }
 
-    /** Binds a callback function to listen for notifications of a pop-up window opening (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforePopupEvent declaration
+    /** 绑定一个回调函数用于监听一个弹出窗口弹出的通知（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforePopupEvent 声明
     */
     void AttachBeforePopup(const OnBeforePopupEvent& callback){ m_pfnBeforePopup = callback; }
 
-    /** Binds a callback function to listen for notifications of a pop-up window being aborted (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforePopupAbortedEvent declaration
+    /** 绑定一个回调函数用于监听一个弹出窗口失败的通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforePopupAbortedEvent 声明
     */
     void AttachBeforePopupAborted(const OnBeforePopupAbortedEvent& callback) { m_pfnBeforePopupAborted = callback; }
 
-    /** Binds a callback function to listen for page resource loading events (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforeResourceLoadEvent declaration
+    /** 绑定一个回调函数用于监听页面资源加载事件（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforeResourceLoadEvent 声明
     */
     void AttachBeforeResourceLoad(const OnBeforeResourceLoadEvent& callback) { m_pfnBeforeResourceLoad = callback; }
 
-    /** Binds a callback function to listen for page resource loading redirect events (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnResourceRedirectEvent declaration
+    /** 绑定一个回调函数用于监听页面资源加载重定向事件（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnResourceRedirectEvent 声明
     */
     void AttachResourceRedirect(const OnResourceRedirectEvent& callback) { m_pfnResourceRedirect = callback; }
 
-    /** Binds a callback function to listen for page resource loading response events (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnResourceResponseEvent declaration
+    /** 绑定一个回调函数用于监听页面资源加载收到回应事件（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnResourceResponseEvent 声明
     */
     void AttachResourceResponse(const OnResourceResponseEvent& callback) { m_pfnResourceResponse = callback; }
 
-    /** Binds a callback function to listen for page resource loading complete events (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnResourceLoadCompleteEvent declaration
+    /** 绑定一个回调函数用于监听页面资源加载完成事件（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnResourceLoadCompleteEvent 声明
     */
     void AttachResourceLoadComplete(const OnResourceLoadCompleteEvent& callback) { m_pfnResourceLoadComplete = callback; }
 
-    /** Binds a callback function to listen for an unknown Protocol (the callback is invoked on the CEF's UI thread)
-    * @param[in] callback A callback function; refer to the OnProtocolExecutionEvent declaration
+    /** 绑定一个回调函数用于监听一个未知的 Protocol（回调函数的调用线程：CEF的UI线程）
+    * @param[in] callback 一个回调函数，参考 OnProtocolExecutionEvent 声明
     */
     void AttachProtocolExecution(const OnProtocolExecutionEvent& callback) { m_pfnProtocolExecution = callback; }
 
-    /** Binds a callback function to listen for changes to the page loading state (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnLoadingStateChangeEvent declaration
+    /** 绑定一个回调函数用于监听页面加载状态改变（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnLoadingStateChangeEvent 声明
     */
     void AttachLoadingStateChange(const OnLoadingStateChangeEvent& callback){ m_pfnLoadingStateChange = callback; }
 
-    /** Binds a callback function to listen for notifications that the page has started loading (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnLoadStartEvent declaration
+    /** 绑定一个回调函数用于监听页面开始加载通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnLoadStartEvent 声明
     */
     void AttachLoadStart(const OnLoadStartEvent& callback){ m_pfnLoadStart = callback; }
 
-    /** Binds a callback function to listen for notifications that the page has finished loading (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnLoadEndEvent declaration
+    /** 绑定一个回调函数用于监听页面加载完毕通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnLoadEndEvent 声明
     */
     void AttachLoadEnd(const OnLoadEndEvent& callback){ m_pfnLoadEnd = callback; }
 
-    /** Binds a callback function to listen for page loading error notifications (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnLoadErrorEvent declaration
+    /** 绑定一个回调函数用于监听界面加载错误通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnLoadErrorEvent 声明
     */
     void AttachLoadError(const OnLoadErrorEvent& callback){ m_pfnLoadError = callback; }
 
-    /** Binds a callback function to listen for developer tools state change notifications (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnDevToolAttachedStateChangeEvent declaration
+    /** 绑定一个回调函数用于监听开发者工具状态改变通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnDevToolAttachedStateChangeEvent 声明
     */
     void AttachDevToolAttachedStateChange(const OnDevToolAttachedStateChangeEvent& callback){ m_pfnDevToolVisibleChange = callback; };
 
-    /** Binds a callback function to listen for notifications that a new browser instance has been created (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnAfterCreatedEvent declaration
+    /** 绑定一个回调函数用于监听一个新的浏览器实例创建完毕通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnAfterCreatedEvent 声明
     */
     void AttachAfterCreated(const OnAfterCreatedEvent& callback){ m_pfnAfterCreated = callback; }
 
-    /** Binds a callback function to listen for notifications before a browser instance closes (the callback is invoked on the main process's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforeCloseEvent declaration
+    /** 绑定一个回调函数用于监听一个浏览器实例关闭前的通知（回调函数的调用线程：主进程的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforeCloseEvent 声明
     */
     void AttachBeforeClose(const OnBeforeCloseEvent& callback) { m_pfnBeforeClose = callback; }
 
-    /** Binds a callback function to listen for browser instance loading notifications (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforeBrowseEvent declaration
+    /** 绑定一个回调函数用于监听一个浏览器实例加载通知（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforeBrowseEvent 声明
     */
     void AttachBeforeBrowse(const OnBeforeBrowseEvent& callback) { m_pfnBeforeBrowse = callback; }
 
-    /** Binds a callback function to listen for notifications of whether a download task can be executed (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnCanDownloadEvent declaration
+    /** 绑定一个回调函数用于监听一个是否可执行下载任务的通知（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnCanDownloadEvent 声明
     */
     void AttachCanDownload(const OnCanDownloadEvent& callback) { m_pfnCanDownload = callback; }
 
-    /** Binds a callback function to listen for notifications before a download task starts (the callback is invoked on the CEF's UI thread)
-    * @param [in] callback A callback function; refer to the OnBeforeDownloadEvent declaration
+    /** 绑定一个回调函数用于监听一个下载任务开始之前的通知（回调函数的调用线程：CEF的UI线程）
+    * @param [in] callback 一个回调函数，参考 OnBeforeDownloadEvent 声明
     */
     void AttachBeforeDownload(const OnBeforeDownloadEvent& callback) { m_pfnBeforeDownload = callback; }
 
-    /** Binds a callback function to listen for task state change notifications during download (the callback is invoked on the CEF's UI thread)
-    * @param[in] callback A callback function; refer to the OnDownloadUpdatedEvent declaration
+    /** 绑定一个回调函数用于监听下载过程中任务的状态改变通知（回调函数的调用线程：CEF的UI线程）
+    * @param[in] callback 一个回调函数，参考 OnDownloadUpdatedEvent 声明
     */
     void AttachDownloadUpdated(const OnDownloadUpdatedEvent& callback) { m_pfnDownloadUpdated = callback; }
 
-    /** Binds a callback function to listen for notifications of opening a file from a dialog (the callback is invoked on the CEF's UI thread)
-    * @param[in] callback A callback function; refer to the OnFileDialogEvent declaration
+    /** 绑定一个回调函数用于监听一个从对话框中打开文件的通知（回调函数的调用线程：CEF的UI线程）
+    * @param[in] callback 一个回调函数，参考 OnFileDialogEvent 声明
     */
     void AttachFileDialog(const OnFileDialogEvent& callback) { m_pfnFileDialog = callback; }
 
-    /** Binds a callback function to listen for notifications that the document in the main frame has finished loading (the callback is invoked on the main thread's UI thread)
-    * @param[in] callback A callback function; refer to the OnDocumentAvailableInMainFrameEvent declaration
+    /** 绑定一个回调函数用于监听一个主框架的文档加载完成的通知（回调函数的调用线程：主线程的UI线程）
+    * @param[in] callback 一个回调函数，参考 OnDocumentAvailableInMainFrameEvent 声明
     */
     void AttachDocumentAvailableInMainFrame(const OnDocumentAvailableInMainFrameEvent& callback) { m_pfnDocumentAvailableInMainFrame = callback; }
 
-    /** Binds a callback function to listen for notifications that the website icon download has completed (the callback is invoked on the main thread's UI thread)
-    * @param[in] callback A callback function; refer to the OnDownloadFavIconFinishedEvent declaration
+    /** 绑定一个回调函数用于监听网站图标下载完成的通知（回调函数的调用线程：主线程的UI线程）
+    * @param[in] callback 一个回调函数，参考 OnDownloadFavIconFinishedEvent 声明
     */
     void AttachDownloadFavIconFinished(const OnDownloadFavIconFinishedEvent& callback) { m_pfnDownloadFavIconFinished = callback; }
 
 public:
-    /** Sets the callback interface for CEF control events
-        (1) If this callback interface is set, the above AttachXXX event callback functions need not be used; either one can be used, but the two are mutually exclusive, with AttachXXX having higher priority)
-        (2) For the callback functions in the interface, if the corresponding AttachXXX event callback function is also set, then AttachXXX has higher priority and the function corresponding to pCefControlEventHandler will not be called
-    * @param [in] pCefControlEventHandler The callback interface for CEF control events
+    /** 设置CEF控件事件的回调接口
+        （1）如果设置此回调接口，那么可以不使用上述的AttachXXX事件回调函数，二者可以取其一使用，但功能互斥，AttachXXX为高优先级）
+        （2）对于接口中的回调函数，如果同时设置了对应的AttachXXX事件回调函数，那么AttachXXX为高优先级，pCefControlEventHandler对应的函数不会被回调
+    * @param [in] pCefControlEventHandler CEF控件事件的回调接口
     */
     void SetCefEventHandler(CefControlEvent* pCefControlEventHandler);
 
-    /** Gets the callback interface for CEF control events
+    /** 获取CEF控件事件的回调接口
     */
     CefControlEvent* GetCefEventHandler() const;
 
-    /** Gets the CEF Browser object
+    /** 获取CEF的Browser对象
     */
     CefRefPtr<CefBrowser> GetCefBrowser();
 
-    /** Gets the CEF BrowserHost object
+    /** 获取CEF的BrowserHost对象
     */
     CefRefPtr<CefBrowserHost> GetCefBrowserHost();
 
-    /** Re-downloads the website FavIcon
+    /** 重新下载网站的FavIcon
     */
     bool ReDownloadFavIcon();
 
 public:
-    /** Gets the control type
+    /** 获取控件类型
     */
     virtual std::string GetType() const override;
 
-    /** Sets the specified control attribute
+    /** 设置控件指定属性
      */
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
 protected:
-    /** Re-creates the Browser object
+    /** 重新创建Browser对象
     */
     virtual void ReCreateBrowser() = 0;
 
-    /** Closes all Browser objects
+    /** 关闭所有的Browser对象
     */
     void DoCloseAllBrowsers(bool bForceClose);
 
-    /** Gets the drop target interface
-    * @return Returns the drop target interface; if nullptr is returned, drag-and-drop is not supported
+    /** 获取拖放接口
+    * @return 返回拖放目标接口，如果返回nullptr表示不支持拖放操作
     */
     virtual ControlDropTarget_Windows* GetControlDropTarget() override;
 
 protected:
-    /** CefRenderHandler interface, called on a non-UI thread
-    *   When the browser rendering data changes, this interface is triggered; the rendering data is then saved to the memory DC,
-        and the window is notified to refresh the control. In the control's Paint function, the bitmap in the memory DC is drawn onto the window,
-        thereby drawing the off-screen rendering data onto the window
+    /** CefRenderHandler接口, 在非UI线程中被调用
+    *   当浏览器渲染数据变化时，会触发此接口，此时把渲染数据保存到内存dc
+        并且通知窗体刷新控件，在控件的Paint函数里把内存dc的位图画到窗体上
+        由此实现离屏渲染数据画到窗体上
     */
     virtual void OnPaint(CefRefPtr<CefBrowser> browser, CefRenderHandler::PaintElementType type,
                          const CefRenderHandler::RectList& dirtyRects, const void* buffer,
-                         int width, int height) override;//CefRenderHandler interface
-    virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) override;//CefRenderHandler interface
-    virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) override;//CefRenderHandler interface
+                         int width, int height) override;//CefRenderHandler接口
+    virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) override;//CefRenderHandler接口
+    virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) override;//CefRenderHandler接口
     virtual void OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> browser, const CefRange& selected_range, const std::vector<CefRect>& character_bounds) override;
 
-    //CefContextMenuHandler interface, called on a non-UI thread
+    //CefContextMenuHandler接口, 在非UI线程中被调用
     virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) override;
 
-    //CefContextMenuHandler interface, called on a non-UI thread
+    //CefContextMenuHandler接口, 在非UI线程中被调用
     virtual bool OnContextMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params,
                                       int command_id, CefContextMenuHandler::EventFlags event_flags) override;
-    //CefContextMenuHandler interface, called on a non-UI thread
+    //CefContextMenuHandler接口, 在非UI线程中被调用
     virtual void OnContextMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
 
-    //CefDisplayHandler interface
+    //CefDisplayHandler接口
     virtual void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) override;
     virtual void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) override;
     virtual void OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) override;
@@ -473,11 +473,11 @@ protected:
     virtual void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
     virtual void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
 
-    //Implementation of the CefDragHandler interface
+    //CefDragHandler接口的实现
     virtual bool OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, CefDragHandler::DragOperationsMask mask) override;
     virtual void OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion>& regions) override;
 
-    //CefLoadHandler interface
+    //CefLoadHandler接口
     virtual void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) override;
     virtual void OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, cef_transition_type_t transition_type) override;
     virtual void OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) override;
@@ -486,10 +486,10 @@ protected:
                              const CefString& errorText,
                              const CefString& failedUrl) override;
 
-    //CefLifeSpanHandler interface, called on a non-UI thread
+    //CefLifeSpanHandler接口, 在非UI线程中被调用
     virtual bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
                                CefRefPtr<CefFrame> frame,
-                               int popup_id,//only exists in CEF 133 and later versions
+                               int popup_id,//仅在CEF 133及以上版本存在
                                const CefString& target_url,
                                const CefString& target_frame_name,
                                CefLifeSpanHandler::WindowOpenDisposition target_disposition,
@@ -504,10 +504,10 @@ protected:
     virtual void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
     virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 
-    //CefRequestHandler interface, called on a non-UI thread
+    //CefRequestHandler接口, 在非UI线程中被调用
     virtual bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool user_gesture, bool is_redirect) override;
 
-    //CefResourceRequestHandler interface, called on a non-UI thread
+    //CefResourceRequestHandler接口, 在非UI线程中被调用
     virtual cef_return_value_t OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser,
                                                     CefRefPtr<CefFrame> frame,
                                                     CefRefPtr<CefRequest> request,
@@ -532,14 +532,14 @@ protected:
                                      CefRefPtr<CefRequest> request,
                                      bool& allow_os_execution) override;
 
-    //CefRequestHandler interface
+    //CefRequestHandler接口
     virtual void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser,
                                            CefRequestHandler::TerminationStatus status,
                                            int error_code,
                                            CefString error_string) override;
     virtual void OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) override;
 
-    //CefDownloadHandler interface, file download related
+    //CefDownloadHandler接口 文件下载相关
     virtual bool OnCanDownload(CefRefPtr<CefBrowser> browser,
                                const CefString& url,
                                const CefString& request_method) override;
@@ -551,7 +551,7 @@ protected:
                                    CefRefPtr<CefDownloadItem> download_item,
                                    CefRefPtr<CefDownloadItemCallback> callback) override;
 
-    //CefDialogHandler interface, open file Dialog
+    //CefDialogHandler接口, 打开文件 Dialog
     virtual bool OnFileDialog(CefRefPtr<CefBrowser> browser,
                               CefBrowserHost::FileDialogMode mode,
                               const CefString& title,
@@ -561,7 +561,7 @@ protected:
                               const std::vector<CefString>& accept_descriptions,
                               CefRefPtr<CefFileDialogCallback> callback) override;
 
-    //CefKeyboardHandler interface
+    //CefKeyboardHandler接口
     virtual bool OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
                                const CefKeyEvent& event,
                                CefEventHandle os_event,
@@ -571,28 +571,28 @@ protected:
                             CefEventHandle os_event) override;
 
 protected:
-    /** Converts client-area coordinates to control coordinates
+    /** 客户区坐标转换为控件坐标
     */
     virtual void ClientToControl(UiPoint& pt) override;
 
-    /** Updates the position of the CEF control window (child window mode)
+    /** 更新CEF控件窗口的位置（子窗口模式）
     */
     virtual void UpdateCefWindowPos() override;
 
-    /** Executes a C++ function (JS-C++ interaction)
+    /** 执行C++函数（JS 与 C++ 交互的功能）
     */
     virtual bool OnExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
 
-    /** Executes a C++ callback function (JS-C++ interaction)
+    /** 执行C++回调函数（JS 与 C++ 交互的功能）
     */
     virtual bool OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string) override;
 
-    /** Checks whether the following callback function exists (to reduce messages sent to the UI thread and improve efficiency)
-    * @param [in] nCallbackID The ID of the callback function; see the enum type definition
+    /** 检查是否存在如下回调函数（用以减少向UI线程发消息，以提高效率）
+    * @param [in] nCallbackID 回调函数的ID，参见枚举类型定义
     */
     virtual bool IsCallbackExists(CefCallbackID nCallbackID) override;
 
-    /** The focused element has changed (called on the main thread)
+    /** 焦点元素发生变化（在主线程中调用）
     */
     virtual void OnFocusedNodeChanged(CefRefPtr<CefBrowser> browser,
                                       CefRefPtr<CefFrame> frame,
@@ -601,11 +601,11 @@ protected:
                                       bool bEditable,
                                       const CefRect& nodeRect) override;
 
-    /** Sets the cursor (only valid in off-screen rendering mode)
+    /** 设置光标(仅离屏渲染模式有效)
     */
     virtual void OnCursorChange(cef_cursor_type_t type) override;
 
-    /** Gets the associated CEF control interface
+    /** 获取关联的CEF控件接口
     */
     virtual Control* GetCefControl() override;
 
@@ -620,40 +620,40 @@ protected:
                                          CefRefPtr<CefImage> image);
 
 protected:
-    /** Sets the developer tools attachment flag
-    * @param [in] bAttachedDevTools Attach/detach the developer tools
-    * @param [in] bPopup Whether the developer tools are in pop-up window mode
+    /** 设置打开开发者工具标志
+    * @param [in] bAttachedDevTools 打开/关闭关联开发者工具
+    * @param [in] bPopup 开发者工具是否为弹出式窗口模式
     */
     void SetAttachedDevTools(bool bAttachedDevTools, bool bPopup);
 
-    /** The visibility of the developer tools has changed; triggers the interface callback (ensures the callback runs on the main process's UI thread)
+    /** 开发者工具的可见性发生变化, 触发接口回调（确保在主进程的UI线程回调）
     */
     void OnDevToolVisibleChanged(bool bAttachedDevTools, bool bPopup);
 
 protected:
-    /** The CEF browser object associated with the control
+    /** 控件关联的CEF浏览器对象
     */
     CefRefPtr<CefBrowserHandler> m_pBrowserHandler;
 
-    /** JS functionality management interface
+    /** JS 功能管理接口
     */
     std::shared_ptr<CefJSBridge> m_jsBridge;
 
 private:
 
-    /** The initially loaded URL
+    /** 初始化加载的网址
     */
     UiString m_initUrl;
 
-    /** Whether the initially loaded URL is a local file
+    /** 设置初始加载的URL是否为本地文件
     */
     bool m_bUrlIsLocalFile;
 
-    /** The URL of the current main frame
+    /** 当前主Frame的URL
     */
     UiString m_url;
 
-    // Saves the thread that the code receiving JS calls to CPP functions belongs to; when a JS callback is triggered later, the callback is dispatched to that thread
+    // 保存接收到 JS 调用 CPP 函数的代码所属线程，以后触发 JS 回调时把回调转到那个线程
     int32_t m_jsCallbackThreadId = -1;
 
     OnBeforeContextMenuEvent        m_pfnBeforeContextMenu = nullptr;
@@ -691,33 +691,33 @@ private:
     OnDragEnterEvent                    m_pfnDragEnter = nullptr;
     OnDraggableRegionsChangedEvent      m_pfnDraggableRegionsChanged = nullptr;
 
-    /** The event callback interface for CEF controls
+    /** CEF控件的事件回调接口
     */
     CefControlEvent* m_pCefControlEventHandler = nullptr;
 
 private:
-    //Whether the developer tools are displayed
+    //开发者工具是否显示
     bool m_bAttachedDevTools;
 
-    //Whether the developer tools are in pop-up window mode
+    //开发者工具是否为弹出窗口模式
     bool m_bDevToolsPopup;
 
-    //The control associated with the developer tools
+    //开发者工具关联的控件
     CefControl* m_pDevToolsView;
 
-    //The lifecycle of the control associated with the developer tools
+    //开发者工具关联的控件的生命周期
     std::weak_ptr<WeakFlag> m_pDevToolsViewFlag;
 
-    //Whether the F12 shortcut key (developer tools) is allowed
+    //是否允许F12快捷键(开发者工具)
     bool m_bEnableF12;
 
-    //Whether the F11 shortcut key (page fullscreen/page exit fullscreen) is allowed
+    //是否允许F11快捷键(页面全屏/页面退出全屏)
     bool m_bEnableF11;
 
-    //Whether to download the website FavIcon
+    //是否下载网站的FavIcon图标
     bool m_bDownloadFaviconImage;
 
-    //The URL of the website FavIcon
+    //网站FavIcon图标的URL
     CefString m_favIconUrl;
 };
 } //namespace ui

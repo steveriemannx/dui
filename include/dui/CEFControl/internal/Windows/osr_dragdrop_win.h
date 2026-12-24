@@ -75,7 +75,7 @@ class DropTargetWin : public IDropTarget {
                                  POINTL cursor_position,
                                  DWORD* effect) override;
 
-  // Manage the lifetime with shared_ptr instead of ComPtr
+  // 用shared_ptr管理生命周期，不用ComPtr
   DEFAULT_QUERY_INTERFACE(IDropTarget)
   virtual ULONG __stdcall AddRef() override { return 1; }
   virtual ULONG __stdcall Release() override { return 1; }

@@ -1,4 +1,4 @@
-/** @brief Implements the CefClient interface, handles events and messages issued by the Cef browser object, and exchanges data with the upper-level control
+/** @brief 实现CefClient接口，处理Cef浏览器对象发出的各个事件和消息，并与上层控件进行数据交互
   * @copyright (c) 2016, NetEase Inc. All rights reserved
   * @author Redrain
   * @date 2016/7/19
@@ -33,7 +33,7 @@ class ControlDropTarget_Windows;
 
 #ifdef DUI_BUILD_FOR_WIN
 
-//DropTarget implementation for the Windows platform
+//Windows平台的DropTarget实现
 class CefOsrDropTarget;
 
 #endif
@@ -66,15 +66,17 @@ public:
 
 public:
 
-    /** Sets the window to which the Cef browser object belongs
+    /** 设置Cef浏览器对象所属的窗口
     */
     void SetHostWindow(ui::Window* window);
 
-    // Set the delegate class pointer; some events of the browser object will be handled by the object pointed to by this pointer
-    // When the object pointed to by the pointer does not need to handle events, nullptr should be passed as the parameter
+    // 设置委托类指针，浏览器对象的一些事件会交给此指针对象来处理
+    // 当指针所指的对象不需要处理事件时，应该给参数传入nullptr
     void SetHandlerDelegate(CefBrowserHandlerDelegate* handler);
 
-    // Set the size of the Cef rendering content
+    /** 设置Cef渲染内容的大小
+    * @param [in] rc 渲染内容的矩形（控件坐标）
+    */
     void SetViewRect(const UiRect& rc);
 
     /** 获取Cef渲染内容的大小
@@ -97,26 +99,30 @@ public:
     */
     CefWindowHandle GetCefWindowHandle();
 
-    // Add a task to the queue; after the Browser object is created successfully, the tasks will be triggered in sequence
-    // For example, after creating the Browser, call LoadUrl to load a web page, but the Browser may not have been created successfully yet, so add the LoadUrl task to the queue
+    /** 添加一个任务到队列中，当Browser对象创建成功后，会依次触发这些任务
+    *   比如创建Browser后调用LoadUrl加载网页，但这时Browser很可能还没有创建成功，
+    *   此时可以把LoadUrl任务添加到队列，等Browser创建完成后再执行
+    * @param [in] cb 要在 Browser 创建后执行的任务
+    * @return 返回可用于取消该任务的回调对象
+    */
      CefUnregisterCallback AddAfterCreateTask(const ui::StdClosure& cb);
 
-     /** Close all Browser objects
+     /** 关闭所有的Browser对象
      */
      void CloseAllBrowsers(bool bForceClose);
 
-     /** Set whether the associated window has been closed
+     /** 设置关联窗口是否已经关闭
      */
      void SetHostWindowClosed(bool bHostWindowClosed);
 
-     /** Get the drag-and-drop interface
-    * @return Returns the drag-and-drop target interface; returning nullptr means drag-and-drop is not supported
+     /** 获取拖放接口
+    * @return 返回拖放目标接口，如果返回nullptr表示不支持拖放操作
     */
      ControlDropTarget_Windows* GetControlDropTarget();
 
 public:
     
-    // Implementation of the CefClient interface
+    // CefClient的接口实现
     virtual CefRefPtr<CefAudioHandler> GetAudioHandler() override { return nullptr; }
     virtual CefRefPtr<CefCommandHandler> GetCommandHandler() override { return nullptr; }
     virtual CefRefPtr<CefFindHandler> GetFindHandler() override { return nullptr; }    
@@ -142,9 +148,9 @@ public:
                                           CefProcessId source_process,
                                           CefRefPtr<CefProcessMessage> message) override;
 
-    // Implementation of the CefLifeSpanHandler interface
+    // CefLifeSpanHandler接口的实现
 #if CEF_VERSION_MAJOR > 109
-    //CEF newer versions
+    //CEF 高版本
     virtual bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
                                CefRefPtr<CefFrame> frame,
                                int popup_id,
@@ -166,7 +172,7 @@ public:
                                        CefRefPtr<CefDictionaryValue>& extra_info,
                                        bool* use_default_window) override;
 #else
-    //CEF 109 version
+    //CEF 109版本
     virtual bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
                                CefRefPtr<CefFrame> frame,
                                const CefString& target_url,
@@ -184,7 +190,7 @@ public:
     virtual bool DoClose(CefRefPtr<CefBrowser> browser) override;
     virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 
-    // Implementation of the CefRenderHandler interface
+    // CefRenderHandler接口的实现
     virtual CefRefPtr<CefAccessibilityHandler> GetAccessibilityHandler() override;
     virtual bool GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
     virtual void GetViewRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
@@ -194,10 +200,10 @@ public:
     virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) override;
     virtual void OnPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const void* buffer, int width, int height) override;
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109 version
+    //CEF 109版本
     virtual void OnAcceleratedPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, void* shared_handle) override;
 #else
-    //CEF newer versions
+    //CEF 高版本
     virtual void OnAcceleratedPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const CefAcceleratedPaintInfo& info) override;
 #endif
     virtual void GetTouchHandleSize(CefRefPtr<CefBrowser> browser, cef_horizontal_alignment_t orientation, CefSize& size) override;
@@ -209,13 +215,13 @@ public:
     virtual void OnTextSelectionChanged(CefRefPtr<CefBrowser> browser, const CefString& selected_text, const CefRange& selected_range) override;
     virtual void OnVirtualKeyboardRequested(CefRefPtr<CefBrowser> browser, TextInputMode input_mode) override;
 
-    // Implementation of the OsrDragEvents interface
+    // OsrDragEvents接口的实现
     virtual CefBrowserHost::DragOperationsMask OnDragEnter( CefRefPtr<CefDragData> drag_data, CefMouseEvent ev, CefBrowserHost::DragOperationsMask effect) override;
     virtual CefBrowserHost::DragOperationsMask OnDragOver(CefMouseEvent ev, CefBrowserHost::DragOperationsMask effect) override;
     virtual void OnDragLeave() override;
     virtual CefBrowserHost::DragOperationsMask OnDrop(CefMouseEvent ev, CefBrowserHost::DragOperationsMask effect) override;
 
-    // Implementation of the CefContextMenuHandler interface
+    // CefContextMenuHandler接口的实现
     virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> browser,
                                      CefRefPtr<CefFrame> frame,
                                      CefRefPtr<CefContextMenuParams> params,
@@ -245,7 +251,7 @@ public:
     virtual void OnQuickMenuDismissed(CefRefPtr<CefBrowser> browser,
                                       CefRefPtr<CefFrame> frame) override;
 
-    // Implementation of the CefDisplayHandler interface
+    // CefDisplayHandler接口的实现
     virtual void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) override;
     virtual void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) override;
     virtual void OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) override;
@@ -262,17 +268,17 @@ public:
     virtual bool OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) override;
     virtual void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
 
-    //Implementation of the CefDragHandler interface
+    //CefDragHandler接口的实现
     virtual bool OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, CefDragHandler::DragOperationsMask mask) override;
     virtual void OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion>& regions) override;
 
-    // Implementation of the CefLoadHandler interface
+    // CefLoadHandler接口的实现
     virtual void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) override;
     virtual void OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, TransitionType transition_type) override;
     virtual void OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) override;
     virtual void OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, ErrorCode errorCode, const CefString& errorText, const CefString& failedUrl) override;
 
-    // Implementation of the CefJSDialogHandler interface
+    // CefJSDialogHandler接口的实现
     virtual bool OnJSDialog(CefRefPtr<CefBrowser> browser,
                             const CefString& origin_url,
                             JSDialogType dialog_type,
@@ -287,11 +293,11 @@ public:
     virtual void OnResetDialogState(CefRefPtr<CefBrowser> browser) override;
     virtual void OnDialogClosed(CefRefPtr<CefBrowser> browser) override;
 
-    //Implementation of the CefKeyboardHandler interface
+    //CefKeyboardHandler接口的实现
     virtual bool OnPreKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event, bool* is_keyboard_shortcut) override;
     virtual bool OnKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent& event, CefEventHandle os_event) override;
 
-    // Implementation of the CefRequestHandler interface
+    // CefRequestHandler接口的实现
     virtual bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
                                 CefRefPtr<CefFrame> frame,
                                 CefRefPtr<CefRequest> request,
@@ -332,7 +338,7 @@ public:
     virtual void OnRenderViewReady(CefRefPtr<CefBrowser> browser) override;
 
 #if CEF_VERSION_MAJOR > 109
-    //CEF newer versions
+    //CEF 高版本
     virtual bool OnRenderProcessUnresponsive(CefRefPtr<CefBrowser> browser,
                                              CefRefPtr<CefUnresponsiveProcessCallback> callback) override;
     virtual void OnRenderProcessResponsive(CefRefPtr<CefBrowser> browser) override;
@@ -342,13 +348,13 @@ public:
                                            int error_code,
                                            const CefString& error_string) override;
 #else
-    //CEF 109 version
+    //CEF 109版本
     virtual void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, TerminationStatus status) override;
 #endif
 
     virtual void OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) override;
 
-    //Implementation of the CefResourceRequestHandler interface
+    //CefResourceRequestHandler接口的实现
     virtual CefRefPtr<CefCookieAccessFilter> GetCookieAccessFilter(CefRefPtr<CefBrowser> browser,
                                                                    CefRefPtr<CefFrame> frame,
                                                                    CefRefPtr<CefRequest> request) override;
@@ -383,7 +389,7 @@ public:
                                      CefRefPtr<CefRequest> request,
                                      bool& allow_os_execution) override;
 
-    //Implementation of the CefCookieAccessFilter interface
+    //CefCookieAccessFilter接口的实现
     virtual bool CanSendCookie(CefRefPtr<CefBrowser> browser,
                                CefRefPtr<CefFrame> frame,
                                CefRefPtr<CefRequest> request,
@@ -394,18 +400,18 @@ public:
                                CefRefPtr<CefResponse> response,
                                const CefCookie& cookie) override;
 
-    // Implementation of the CefDownloadHandler interface
+    // CefDownloadHandler接口的实现
     virtual bool CanDownload(CefRefPtr<CefBrowser> browser,
                              const CefString& url,
                              const CefString& request_method) override;
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109 version
+    //CEF 109版本
     virtual void OnBeforeDownload(CefRefPtr<CefBrowser> browser,
                                   CefRefPtr<CefDownloadItem> download_item,
                                   const CefString& suggested_name,
                                   CefRefPtr<CefBeforeDownloadCallback> callback) override;
 #else
-    //CEF newer versions
+    //CEF 高版本
     virtual bool OnBeforeDownload(CefRefPtr<CefBrowser> browser,
                                   CefRefPtr<CefDownloadItem> download_item,
                                   const CefString& suggested_name,
@@ -415,9 +421,9 @@ public:
                                    CefRefPtr<CefDownloadItem> download_item,
                                    CefRefPtr<CefDownloadItemCallback> callback) override;
 
-    // Implementation of the CefDialogHandler interface
+    // CefDialogHandler接口的实现
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109 version
+    //CEF 109版本
     virtual bool OnFileDialog(CefRefPtr<CefBrowser> browser,
                               FileDialogMode mode,
                               const CefString& title,
@@ -425,7 +431,7 @@ public:
                               const std::vector<CefString>& accept_filters,
                               CefRefPtr<CefFileDialogCallback> callback) override;
 #else
-    //CEF newer versions
+    //CEF 高版本
     virtual bool OnFileDialog(CefRefPtr<CefBrowser> browser,
                               FileDialogMode mode,
                               const CefString& title,
@@ -436,7 +442,7 @@ public:
                               CefRefPtr<CefFileDialogCallback> callback) override;
 #endif
 
-    //Interfaces related to CefFocusHandler
+    //CefFocusHandler 相关接口
     virtual void OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) override;
     virtual bool OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) override;
     virtual void OnGotFocus(CefRefPtr<CefBrowser> browser) override;
@@ -483,16 +489,16 @@ private:
     void DoDragDrop(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> drag_data, CefRenderHandler::DragOperationsMask allowed_ops, int x, int y);
 #endif
 
-    /** Register the DragDrop interface
+    /** 注册DragDrop接口
     */
     void RegisterDropTarget();
 
-    /** Unregister the DragDrop interface
+    /** 注销DragDrop接口
     */
     void UnregisterDropTarget();
 
 private:
-    /** Mutex for synchronizing data across threads
+    /** 数据多线程同步锁
     */
     std::mutex m_dataMutex;
 
@@ -503,7 +509,8 @@ private:
 
     //浏览器事件的处理委托接口
     CefBrowserHandlerDelegate* m_pHandlerDelegate;
-    //Position of the control
+
+    //控件的位置
     UiRect m_rcCefControl;
 
     //Browser对象创建后要执行的任务列表
@@ -512,7 +519,7 @@ private:
     //当前拖动操作的拖动类型
     CefRenderHandler::DragOperation m_currentDragOperation;
 
-    //Whether the associated window has been closed
+    //关联窗口是否已经关闭
     std::atomic<bool> m_bHostWindowClosed;
 
 #ifdef DUI_BUILD_FOR_WIN

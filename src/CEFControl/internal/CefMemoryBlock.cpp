@@ -1,4 +1,4 @@
-#include "dui/CEFControl/internal/CefMemoryBlock.h"
+#include "include/dui/CEFControl/internal/CefMemoryBlock.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -37,7 +37,7 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
     }
 
     if ((m_nWidth != width) || (m_nHeight != height) || (m_pBits == nullptr)) {
-        // Needs to be re-initialized
+        //需重新初始化
         if (m_pBits != nullptr) {
             delete[] m_pBits;
             m_pBits = nullptr;
@@ -48,7 +48,7 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
         m_nHeight = height;
         bDirtyRectValid = false;
     }
-    // Copy the data
+    //复制数据
     if (m_pBits != nullptr) {
         if (!bDirtyRectValid || dirtyRectList.empty() || dirtyRectList[0] == UiRect(0, 0, width, height)) {
             //完整绘制
@@ -56,7 +56,7 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
             memcpy(m_pBits, buffer, (size_t)width * height * sizeof(uint32_t));
         }
         else {
-            // Incremental rendering: only draw the dirty regions
+            //增量绘制：只绘制脏区域
             uint32_t* pBmpBits = (uint32_t*)m_pBits;
             const uint32_t* pSrcBits = (const uint32_t*)buffer;
             size_t offset = 0;
@@ -87,7 +87,7 @@ void CefMemoryBlock::Clear()
 void CefMemoryBlock::PaintData(IRender* pRender,const UiRect& rc)
 {
     std::lock_guard<std::mutex> threadGuard(m_memMutex);
-    // Using the interface that writes data directly gives the best performance
+    //通过直接写入数据的接口，性能最佳
     if ((GetWidth() <= 0) || (GetHeight() <= 0) || rc.IsEmpty()) {
         return;
     }
@@ -99,13 +99,15 @@ void CefMemoryBlock::PaintData(IRender* pRender,const UiRect& rc)
     if (!rcMemory.IsEmpty() && IsValid()) {
         bool bRet = false;
         if ((rc.Width() == GetWidth()) && (rc.Height() == GetHeight())) {
-            // The target region is the same size as the image data; write directly
-            bRet = pRender->WritePixels(GetBits(), GetWidth() * GetHeight() * sizeof(uint32_t), rcMemory);
+            //目标区域与图像数据的大小相同，直接写入
+            //注意：GetWidth() * GetHeight() * sizeof(uint32_t) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+            bRet = pRender->WritePixels(GetBits(), (size_t)GetWidth() * GetHeight() * sizeof(uint32_t), rcMemory);
         }
         else {
-            const UiRect& rcPaint = rc;//the actual dirty region (avoid drawing out of bounds, because WritePixels ignores Clip, which would cause out-of-bounds drawing and cover other controls)
-            bRet = pRender->WritePixels(GetBits(), GetWidth() * GetHeight() * sizeof(uint32_t), rcMemory, rcPaint);
-        }        
+            const UiRect& rcPaint = rc;//实际的脏区域（避免绘制越界，因为WritePixels函数会忽略Clip，导致越界绘制，覆盖其他控件）
+            //注意：GetWidth() * GetHeight() * sizeof(uint32_t) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+            bRet = pRender->WritePixels(GetBits(), (size_t)GetWidth() * GetHeight() * sizeof(uint32_t), rcMemory, rcPaint);
+        }
         ASSERT_UNUSED_VARIABLE(bRet);
     }
 }

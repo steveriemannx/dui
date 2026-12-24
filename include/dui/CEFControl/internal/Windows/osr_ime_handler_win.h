@@ -94,7 +94,7 @@ class OsrImeHandlerWin {
   // 更新输入法窗口的位置
   void MoveImeWindow();
 
-  // Get the associated window
+  //获取关联的窗口
   HWND GetHandlerHWND() const { return hwnd_; }
 
  private:

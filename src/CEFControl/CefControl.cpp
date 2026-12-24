@@ -1,4 +1,4 @@
-#include "dui/CEFControl/CefControl.h"
+#include "include/dui/CEFControl/CefControl.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -23,10 +23,10 @@ CefControl::CefControl(ui::Window* pWindow):
     m_bDownloadFaviconImage(false),
     m_bUrlIsLocalFile(false)
 {
-    //Drag-and-drop is enabled by default
+    //默认开启拖放操作
     BaseClass::SetEnableDragDrop(true);
 
-    //Whether the F11 and F12 shortcuts are enabled by default
+    //默认F11和F12快捷键是否开启
     m_bEnableF11 = CefManager::GetInstance()->IsEnableF11();
     m_bEnableF12 = CefManager::GetInstance()->IsEnableF12();
 }
@@ -37,27 +37,28 @@ CefControl::~CefControl(void)
 
 std::string CefControl::GetType() const { return DUI_CTR_CEF; }
 
-void CefControl::SetAttribute(const std::string& strName, const std::string& strValue)
+void CefControl::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
+    std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "url") {
-        //The URL to load on initialization
+        //初始化加载的URL
         SetInitURL(strValue);
     }
     else if (strName == "url_is_local_file") {
-        //Whether the URL loaded on initialization is a local file
-        SetInitUrlIsLocalFile(strValue == "true");
+        //初始化加载的URL是否为本地文件
+        SetInitUrlIsLocalFile(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "F12") {
-        //Whether F12 is allowed to open the developer tools
-        SetEnableF12(strValue == "true");
+        //是否允许按F12打开开发者工具
+        SetEnableF12(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "F11") {
-        //Whether the F11 shortcut is allowed (page fullscreen/exit page fullscreen)
-        SetEnableF11(strValue == "true");
+        //是否允许F11快捷键(页面全屏/页面退出全屏)
+        SetEnableF11(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "download_favicon_image") {
-        //Whether to download the website's favicon
-        SetDownloadFaviconImage(strValue == "true");
+        //是否下载网站的FavIcon图标
+        SetDownloadFaviconImage(StringUtil::IsValueTrue(strValue));
     }
     else {
         BaseClass::SetAttribute(strName, strValue);
@@ -69,13 +70,13 @@ void CefControl::LoadURL(const CefString& url)
     if (url.empty()) {
         return;
     }
-    //This function must be called on the main thread; if called from another thread, forward it to the main thread for execution
+    //该函数必须在主线程执行, 如果在其他线程中调用，则转发到主线程执行
     if (!GlobalManager::Instance().IsInUIThread()) {
         GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefControl::LoadURL, this, url));
         return;
     }
 
-    //Execute this function on the main thread
+    //在主线程中执行该函数
     if ((m_pBrowserHandler != nullptr) && (m_pBrowserHandler->GetBrowser() != nullptr)) {
         CefRefPtr<CefFrame> frame = m_pBrowserHandler->GetBrowser()->GetMainFrame();
         ASSERT(frame != nullptr);
@@ -221,10 +222,10 @@ bool CefControl::CallJSFunction(const std::string& js_function_name, const std::
         }
         else {
 #if CEF_VERSION_MAJOR <= 109
-            //CEF 109 version
+            //CEF 109版本
             frame = m_pBrowserHandler->GetBrowser()->GetFrame(frame_name);
 #else
-            //CEF newer versions
+            //CEF 高版本
             frame = m_pBrowserHandler->GetBrowser()->GetFrameByName(frame_name);
 #endif
         }
@@ -247,10 +248,10 @@ bool CefControl::CallJSFunction(const std::string& js_function_name, const std::
         }
         else {
 #if CEF_VERSION_MAJOR <= 109
-            //CEF 109 version
+            //CEF 109版本
             frame = m_pBrowserHandler->GetBrowser()->GetFrame(StringUtil::StringToInt64(frame_id.c_str()));
 #else
-            //CEF newer versions
+            //CEF 高版本
             frame = m_pBrowserHandler->GetBrowser()->GetFrameByIdentifier(frame_id);
 #endif
         }
@@ -322,7 +323,7 @@ void CefControl::OnHostWindowClosed()
     if (m_pBrowserHandler != nullptr) {
         m_pBrowserHandler->SetHostWindowClosed(true);
     }
-    //Yield one CPU time slice to let the CEF UI thread run
+    //释放一次CPU时间片，让CEF UI线程执行
     std::this_thread::sleep_for(std::chrono::microseconds(1));
 }
 
@@ -338,7 +339,7 @@ void CefControl::ResetDevToolAttachedState()
 void CefControl::SetDevToolsView(CefControl* pDevToolsView)
 {
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        //Off-screen rendering mode
+        //离屏渲染模式
         m_pDevToolsView = pDevToolsView;
         m_pDevToolsViewFlag.reset();
         if (pDevToolsView != nullptr) {
@@ -347,7 +348,7 @@ void CefControl::SetDevToolsView(CefControl* pDevToolsView)
         }        
     }
     else {
-        //Child window mode
+        //子窗口模式
         m_pDevToolsView = nullptr;
         m_pDevToolsViewFlag.reset();
     }
@@ -392,19 +393,49 @@ std::string CefControl::GetInitURL() const
 {
     std::string initUrl = m_initUrl.c_str();
     if (IsInitUrlIsLocalFile() && !initUrl.empty()) {
-        //This URL is a local path
+        //该URL是本地路径
         std::string url = StringUtil::MakeLowerString(initUrl);
         if ((url.find("http://") != 0) && (url.find("https://") != 0) && (url.find("file:///") != 0)) {
-            //If there is an explicit protocol prefix, do not convert it; otherwise load the resource file from the local exe's directory
-            FilePath cefHtml = GlobalManager::GetDefaultResourcePath(true);
-            cefHtml.NormalizeDirectoryPath();
-            cefHtml += initUrl;            
-            cefHtml.NormalizeFilePath();
+            //有明确的协议前缀时，不做任何转换，否则按照本地exe所在路径的资源文件加载
+            FilePath cefHtml(initUrl);
+            if (cefHtml.IsAbsolutePath() && cefHtml.IsExistsFile()) {
+                //绝对路径, 并且文件存在
+                cefHtml.NormalizeFilePath();
+            }
+            else {
+                //相对路径: 直接拼接
+                cefHtml = GlobalManager::GetResourceRootPath(true);
+                cefHtml.NormalizeDirectoryPath();
+                cefHtml += initUrl;
+                if (!cefHtml.IsExistsFile()) {
+                    //直接拼接的文件不存在，则尝试按规则在资源目录查找
+                    FilePath windowResPath;
+                    if (GetWindow() != nullptr) {
+                        windowResPath = GetWindow()->GetResourcePath();
+                    }
+                    bool bFound = false;
+                    std::vector<FilePath> resFileSearchPathList;
+                    GlobalManager::Instance().Theme().GetResFileSearchPath(windowResPath, resFileSearchPathList);
+                    for (const FilePath& searchPath : resFileSearchPathList) {
+                        cefHtml = searchPath;
+                        cefHtml /= FilePath(initUrl);
+                        if (cefHtml.IsExistsFile()) {
+                            bFound = true;
+                            break;
+                        }
+                    }
+                    if (!bFound) {
+                        cefHtml = FilePath(initUrl);
+                    }
+                }
+            }            
             initUrl = "file:///";
             initUrl += cefHtml.ToString();
-            StringUtil::ReplaceAll("\\", "/", initUrl);
         }
     }
+    if (!initUrl.empty()) {
+        StringUtil::ReplaceAll("\\", "/", initUrl);
+    }    
     return initUrl;
 }
 
@@ -430,7 +461,7 @@ public:
     }
     virtual ~DevToolBrowserHandler() override
     {
-        //Post a notification after the window closes
+        //窗口关闭后，发出一个通知
         if (!m_pCefControlFlag.expired() && (m_pCefControl != nullptr)) {
             CefControl* pCefControl = m_pCefControl;
             ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, pCefControl->ToWeakCallback([pCefControl]() {
@@ -442,7 +473,7 @@ public:
     }
 
 private:
-    //The associated CEF control interface
+    //关联的CEF控件接口
     CefControl* m_pCefControl;
     std::weak_ptr<WeakFlag> m_pCefControlFlag;
 };
@@ -467,9 +498,9 @@ bool CefControl::AttachDevTools()
     }
     else {
 #if CEF_VERSION_MAJOR > 109
-        bool bPopup = true;  //CEF 133 only supports showing the developer tools in a popup window
+        bool bPopup = true;  //CEF 133 只支持弹出式的窗口显示开发者工具
 #else
-        bool bPopup = false; //CEF 109 supports embedding the developer tools in a Browser control for display
+        bool bPopup = false; //CEF 109 支持将开发者工具内嵌在一个Browser控件中显示
 #endif
 
         CefWindowInfo windowInfo;
@@ -487,7 +518,7 @@ bool CefControl::AttachDevTools()
             }
 
             if (viewBrowserHost != nullptr) {
-                //Embedded in a Browser object for display
+                //内嵌在一个Browser对象中显示
 #ifdef DUI_BUILD_FOR_WIN
                 ASSERT(viewBrowserHost->GetWindowHandle() != nullptr);
                 windowInfo.SetAsWindowless(viewBrowserHost->GetWindowHandle());
@@ -496,7 +527,7 @@ bool CefControl::AttachDevTools()
                 SetAttachedDevTools(true, false);
             }
             else {
-                //Show in a popup window
+                //弹出式窗口显示
 #ifdef DUI_BUILD_FOR_WIN
                 windowInfo.SetAsPopup(nullptr, "cef_devtools");
 #endif
@@ -545,7 +576,7 @@ void CefControl::OnDevToolVisibleChanged(bool bAttachedDevTools, bool bPopup)
 {
     if (m_pfnDevToolVisibleChange != nullptr) {
         if (CefCurrentlyOn(TID_UI)) {
-            //Currently on CEF's UI thread, forward to the main process's UI thread
+            //当前在CEF的UI线程, 转接到主进程的UI线程
             GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefControl::OnDevToolVisibleChanged, this, bAttachedDevTools, bPopup));
         }
         else {
@@ -673,7 +704,7 @@ void CefControl::OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::ve
 {
     GlobalManager::Instance().AssertUIThread();    
     if (m_bDownloadFaviconImage && !icon_urls.empty() && (browser != nullptr) && (browser->GetHost() != nullptr)) {
-        //Download the website icon
+        //下载网站图标
         for (const CefString& iconUrl : icon_urls) {
             if (!iconUrl.empty()) {
                 browser->GetHost()->DownloadImage(iconUrl, true, 32, false, new CefControlDownloadImageCallback(this));
@@ -1069,7 +1100,7 @@ bool CefControl::OnPreKeyEvent(CefRefPtr<CefBrowser> /*browser*/,
     if (event.type == KEYEVENT_RAWKEYDOWN) {
         if (event.windows_key_code == kVK_F12) {
             if (m_bEnableF12) {
-                //Press F12 to show the developer tools
+                //按F12，显示开发者工具
                 if (IsAttachedDevTools()) {
                     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefControl::DettachDevTools, this));
                 }
@@ -1077,14 +1108,14 @@ bool CefControl::OnPreKeyEvent(CefRefPtr<CefBrowser> /*browser*/,
                     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefControl::AttachDevTools, this));
                 }
             }
-            //Intercept this shortcut
+            //拦截该快捷键
             return true;
         }
         else if (event.windows_key_code == kVK_ESCAPE) {
-            //ESC key exits fullscreen
+            //ESC键退出全屏
             Window* pWindow = GetWindow();
             if ((pWindow != nullptr) && pWindow->IsWindowFullscreen()) {
-                //Exit fullscreen and intercept this shortcut (posted to the UI thread for execution)
+                //退出全屏，并且拦截该快捷键(投递到UI线程执行)
                 auto flag = GetWeakFlag();
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [this, flag]() {
                     if (!flag.expired()) {
@@ -1103,10 +1134,10 @@ bool CefControl::OnPreKeyEvent(CefRefPtr<CefBrowser> /*browser*/,
             }
         }
         else if (m_bEnableF11 && (event.windows_key_code == kVK_F11)) {
-            //F11 handles page fullscreen and exiting page fullscreen
+            //F11功能处理页面全屏和退出页面全屏
             Window* pWindow = GetWindow();
             if ((pWindow != nullptr) && pWindow->IsWindowFullscreen() && (pWindow->GetFullscreenControl() == this)) {
-                //Exit page fullscreen and intercept this shortcut (posted to the UI thread for execution)
+                //退出页面全屏，并且拦截该快捷键(投递到UI线程执行)
                 auto flag = GetWeakFlag();
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [this, flag]() {
                     if (!flag.expired()) {
@@ -1119,7 +1150,7 @@ bool CefControl::OnPreKeyEvent(CefRefPtr<CefBrowser> /*browser*/,
                 return true;
             }
             else if ((pWindow != nullptr) && (pWindow->GetFullscreenControl() != this)) {
-                //Press F11 to enter page fullscreen and intercept this shortcut (posted to the UI thread for execution)
+                //按F11，进入页面全屏状态，并且拦截该快捷键(投递到UI线程执行)
                 auto flag = GetWeakFlag();
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [this, flag]() {
                     if (!flag.expired()) {
@@ -1174,7 +1205,7 @@ CefRefPtr<CefBrowserHost> CefControl::GetCefBrowserHost()
 bool CefControl::IsCallbackExists(CefCallbackID nCallbackID)
 {
     if (m_pCefControlEventHandler != nullptr) {
-        //This interface receives all callbacks
+        //该接口会接收所有的回调函数
         return true;
     }
     switch (nCallbackID) {

@@ -1,4 +1,4 @@
-/** @brief Implements the CefClient interface, handles events and messages issued by the Cef browser object, and exchanges data with the upper-level control
+/** @brief 实现CefClient接口，处理Cef浏览器对象发出的各个事件和消息，并与上层控件进行数据交互
   * @copyright (c) 2016, NetEase Inc. All rights reserved
   * @author Redrain
   * @date 2016/7/19
@@ -21,35 +21,37 @@ namespace ui
 {
 enum class CefCallbackID;
 
-/** The message delegate interface of CefBrowserHandler; the CefBrowserHandler class handles most events of the Cef browser object
-*  Some event interfaces that need to interact with the upper layer are encapsulated in this class, and CefBrowserHandler passes these events to the delegate interface
-*  This interface can be extended according to requirements
+/** CefBrowserHandler的消息委托类接口，CefBrowserHandler类会处理多数Cef浏览器对象的事件
+*  其中一些需要与上层交互的事件接口封装到此类中，CefBrowserHandler把这些事件传递到委托接口中
+*  可以根据需求来扩展此接口
+*  注意：这里对SupportWeakCallback使用非虚继承，因为PlaceHolder已改为非虚继承该基类；
+*       CefControl同时继承Control与本接口，二者的弱回调标志相互独立（生命周期一致，功能等价）
 */
-class DUI_API CefBrowserHandlerDelegate : public virtual SupportWeakCallback
+class DUI_API CefBrowserHandlerDelegate : public SupportWeakCallback
 {
 public:
-    /** The CefRenderHandler interface, called on a non-UI thread
-    *   When the browser rendering data changes, this interface is triggered; at this time, save the rendering data to the memory DC
-        and notify the window to refresh the control; in the control's Paint function, draw the bitmap of the memory DC onto the window
-        In this way, the off-screen rendered data is drawn onto the window
+    /** CefRenderHandler接口, 在非UI线程中被调用
+    *   当浏览器渲染数据变化时，会触发此接口，此时把渲染数据保存到内存dc
+        并且通知窗体刷新控件，在控件的Paint函数里把内存dc的位图画到窗体上
+        由此实现离屏渲染数据画到窗体上
     */
     virtual void OnPaint(CefRefPtr<CefBrowser> browser, CefRenderHandler::PaintElementType type,
                          const CefRenderHandler::RectList& dirtyRects, const void* buffer,
-                         int width, int height) = 0;//The CefRenderHandler interface
-    virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) = 0;//The CefRenderHandler interface
-    virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) = 0;//The CefRenderHandler interface
+                         int width, int height) = 0;//CefRenderHandler接口
+    virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) = 0;//CefRenderHandler接口
+    virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) = 0;//CefRenderHandler接口
     virtual void OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> browser, const CefRange& selected_range, const std::vector<CefRect>& character_bounds) = 0;
 
-    //The CefContextMenuHandler interface, called on a non-UI thread
+    //CefContextMenuHandler接口, 在非UI线程中被调用
     virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) = 0;
 
-    //The CefContextMenuHandler interface, called on a non-UI thread
+    //CefContextMenuHandler接口, 在非UI线程中被调用
     virtual bool OnContextMenuCommand(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params,
                                       int command_id, CefContextMenuHandler::EventFlags event_flags) = 0;
-    //The CefContextMenuHandler interface, called on a non-UI thread
+    //CefContextMenuHandler接口, 在非UI线程中被调用
     virtual void OnContextMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) = 0;
 
-    //The CefDisplayHandler interface
+    //CefDisplayHandler接口
     virtual void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) = 0;
     virtual void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) = 0;
     virtual void OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) = 0;
@@ -58,7 +60,7 @@ public:
     virtual void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) = 0;
     virtual void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) = 0;
 
-    //The CefLoadHandler interface
+    //CefLoadHandler接口
     virtual void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) = 0;
     virtual void OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, cef_transition_type_t transition_type) = 0;
     virtual void OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) = 0;
@@ -67,10 +69,10 @@ public:
                              const CefString& errorText,
                              const CefString& failedUrl) = 0;
 
-    //The CefLifeSpanHandler interface, called on a non-UI thread
+    //CefLifeSpanHandler接口, 在非UI线程中被调用
     virtual bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
                                CefRefPtr<CefFrame> frame,
-                               int popup_id,//Only exists in CEF 133 and above
+                               int popup_id,//仅在CEF 133及以上版本存在
                                const CefString& target_url,
                                const CefString& target_frame_name,
                                CefLifeSpanHandler::WindowOpenDisposition target_disposition,
@@ -81,14 +83,14 @@ public:
                                CefBrowserSettings& settings,
                                CefRefPtr<CefDictionaryValue>& extra_info,
                                bool* no_javascript_access) = 0;
-    virtual void OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popup_id) = 0;//Only exists in CEF 133 and above
+    virtual void OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popup_id) = 0;//仅在CEF 133及以上版本存在
     virtual void OnAfterCreated(CefRefPtr<CefBrowser> browser) = 0;
     virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) = 0;
 
-    //The CefRequestHandler interface, called on a non-UI thread
+    //CefRequestHandler接口, 在非UI线程中被调用
     virtual bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool user_gesture, bool is_redirect) = 0;
 
-    //The CefResourceRequestHandler interface, called on a non-UI thread
+    //CefResourceRequestHandler接口, 在非UI线程中被调用
     virtual cef_return_value_t OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser,
                                                     CefRefPtr<CefFrame> frame,
                                                     CefRefPtr<CefRequest> request,
@@ -113,14 +115,14 @@ public:
                                      CefRefPtr<CefRequest> request,
                                      bool& allow_os_execution) = 0;
 
-    //CefRequestHandler interface
+    //CefRequestHandler接口
     virtual void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser,
                                            CefRequestHandler::TerminationStatus status,
                                            int error_code,
                                            CefString error_string) = 0;
     virtual void OnDocumentAvailableInMainFrame(CefRefPtr<CefBrowser> browser) = 0;
 
-    //CefDownloadHandler interface, related to file downloads
+    //CefDownloadHandler接口 文件下载相关
     virtual bool OnCanDownload(CefRefPtr<CefBrowser> browser,
                                const CefString& url,
                                const CefString& request_method) = 0;
@@ -132,7 +134,7 @@ public:
                                    CefRefPtr<CefDownloadItem> download_item,
                                    CefRefPtr<CefDownloadItemCallback> callback) = 0;
 
-    //CefDialogHandler interface, opens the file dialog
+    //CefDialogHandler接口, 打开文件 Dialog
     virtual bool OnFileDialog(CefRefPtr<CefBrowser> browser,
                               CefBrowserHost::FileDialogMode mode,
                               const CefString& title,
@@ -142,7 +144,7 @@ public:
                               const std::vector<CefString>& accept_descriptions,
                               CefRefPtr<CefFileDialogCallback> callback)  = 0;
 
-    //CefKeyboardHandler interface
+    //CefKeyboardHandler接口
     virtual bool OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
                                const CefKeyEvent& event,
                                CefEventHandle os_event,
@@ -151,33 +153,33 @@ public:
                             const CefKeyEvent& event,
                             CefEventHandle os_event) = 0 ;
 
-    //CefDragHandler interface
+    //CefDragHandler接口
     virtual bool OnDragEnter(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> dragData, CefDragHandler::DragOperationsMask mask) = 0;
     virtual void OnDraggableRegionsChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const std::vector<CefDraggableRegion>& regions) = 0;
 
 public:
-    /** Convert client area coordinates to control coordinates
+    /** 客户区坐标转换为控件坐标
     */
     virtual void ClientToControl(UiPoint& pt) = 0;
 
-    /** Update the position of the CEF control window (child window mode)
+    /** 更新CEF控件窗口的位置（子窗口模式）
     */
     virtual void UpdateCefWindowPos() = 0;
 
-    /** Execute a C++ function (the JS and C++ interaction functionality)
+    /** 执行C++函数（JS 与 C++ 交互的功能）
     */
     virtual bool OnExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) = 0;
 
-    /** Execute a C++ callback function (the JS and C++ interaction functionality)
+    /** 执行C++回调函数（JS 与 C++ 交互的功能）
     */
     virtual bool OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string) = 0;
 
-    /** Check whether the following callback function exists (to reduce messages sent to the UI thread, improving efficiency)
-    * @param [in] nCallbackID The ID of the callback function; see the enum type definition
+    /** 检查是否存在如下回调函数（用以减少向UI线程发消息，以提高效率）
+    * @param [in] nCallbackID 回调函数的ID，参见枚举类型定义
     */
     virtual bool IsCallbackExists(CefCallbackID nCallbackID) = 0;
 
-    /** The focused element has changed (called on the main thread)
+    /** 焦点元素发生变化（在主线程中调用）
     */
     virtual void OnFocusedNodeChanged(CefRefPtr<CefBrowser> browser,
                                       CefRefPtr<CefFrame> frame,
@@ -186,20 +188,20 @@ public:
                                       bool bEditable,
                                       const CefRect& nodeRect) = 0;
 
-    /** Set the cursor (only valid in off-screen rendering mode, and only when using native backend)
+    /** 设置光标(仅离屏渲染模式有效，仅使用SDL时有效)
     */
     virtual void OnCursorChange(cef_cursor_type_t type) = 0;
 
-    /** The page has gained focus
+    /** 页面获得了焦点
     */
     virtual void OnGotFocus() = 0;
 
-    /** Get the interface of the associated CEF control
+    /** 获取关联的CEF控件接口
     */
     virtual Control* GetCefControl() = 0;
 };
 
-/** The ID of the callback function
+/** 回调函数的ID
 */
 enum class CefCallbackID
 {

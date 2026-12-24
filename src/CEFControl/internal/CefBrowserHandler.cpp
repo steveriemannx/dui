@@ -1,4 +1,4 @@
-#include "dui/CEFControl/internal/CefBrowserHandler.h"
+#include "include/dui/CEFControl/internal/CefBrowserHandler.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -61,12 +61,12 @@ void CefBrowserHandler::SetHandlerDelegate(CefBrowserHandlerDelegate* handler)
 {
     GlobalManager::Instance().AssertUIThread();
     if (m_pHandlerDelegate != nullptr) {
-        // Unregister the DragDrop interface
+        //注销DragDrop接口
         UnregisterDropTarget();
     }
     m_pHandlerDelegate = handler;
     if (m_pHandlerDelegate != nullptr) {
-        // Register the DragDrop interface
+        //注册DragDrop接口
         RegisterDropTarget();
     }
 }
@@ -76,7 +76,7 @@ void CefBrowserHandler::RegisterDropTarget()
     GlobalManager::Instance().AssertUIThread();
 #ifdef DUI_BUILD_FOR_WIN
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        // Off-screen rendering mode
+        //离屏渲染模式
         if ((m_pHandlerDelegate != nullptr) && (m_pDropTarget == nullptr)) {
             HWND hWnd = nullptr;
             Control* pCefControl = m_pHandlerDelegate->GetCefControl();
@@ -120,7 +120,7 @@ void CefBrowserHandler::SetViewRect(const UiRect& rc)
         std::lock_guard<std::mutex> threadGuard(m_dataMutex);
         m_rcCefControl = rc;
     }
-    // Call the WasResized interface. After the call, CefBrowserHandler will call the GetViewRect interface to obtain the new position of the browser object
+    // 调用WasResized接口，调用后，CefBrowserHandler会调用GetViewRect接口来获取浏览器对象新的位置
     CefRefPtr<CefBrowserHost> pCefBrowserHost = GetBrowserHost();
     if (pCefBrowserHost != nullptr) {
         pCefBrowserHost->WasResized();
@@ -174,7 +174,7 @@ bool CefBrowserHandler::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
     if (m_bHostWindowClosed) {
         return false;
     }
-    // Handle messages sent from the render process
+    // 处理render进程发来的消息
     std::string message_name = message->GetName();
     CefRefPtr<CefListValue> args = message->GetArgumentList();
     if (args == nullptr) {
@@ -238,17 +238,17 @@ bool CefBrowserHandler::DoOnBeforePopup(CefRefPtr<CefBrowser> browser,
                                         CefRefPtr<CefDictionaryValue>& extra_info,
                                         bool* no_javascript_access)
 {
-    // Let the new link open in the original browser object
+    //让新的链接在原浏览器对象中打开
     if (m_pHandlerDelegate && !m_bHostWindowClosed) {
         //返回true表示取消CEF创建新窗口（由业务在控件内加载新链接），返回false表示允许CEF创建新窗口
         return m_pHandlerDelegate->OnBeforePopup(browser, frame, popup_id, target_url, target_frame_name, target_disposition, user_gesture, popupFeatures, windowInfo, client, settings, extra_info, no_javascript_access);
     }
-    // By default, popup windows are prohibited
+    // 默认禁止弹出popup窗口
     return true;
 }
 
 #if CEF_VERSION_MAJOR > 109
-//CEF newer versions
+//CEF 高版本
 // CefLifeSpanHandler methods
 bool CefBrowserHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
                                       CefRefPtr<CefFrame> frame,
@@ -322,8 +322,8 @@ void CefBrowserHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser)
     }
     else {
         std::lock_guard<std::mutex> threadGuard(m_dataMutex);
-        // This window handle can be obtained on the TID_UI thread immediately, but it can no longer be obtained when the call is transferred to the main thread (there is a delay).
-        auto hWndowHandle = browser->GetHost()->GetWindowHandle();//when the browser is dev tools, this returns nullptr, otherwise it is a non-null value
+        //这个窗口句柄在TID_UI线程可以第一时间获取到，但转到主线程调用时，就获取不到了（有延迟）。
+        auto hWndowHandle = browser->GetHost()->GetWindowHandle();//当browser为dev tools 时，此处返回nullptr，其他情况为非nullptr值
         if (m_browserList.empty()) {
             m_hCefWindowHandle = hWndowHandle;
             m_browser = browser;
@@ -353,7 +353,7 @@ void CefBrowserHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser)
 
     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, browser](){
         if (m_pHandlerDelegate != nullptr) {
-            // In windowed mode, after the browser is created, let the upper layer update its own position; because in the asynchronous state, the Cef window may not have been created yet when the upper layer updates the position
+            // 有窗模式下，浏览器创建完毕后，让上层更新一下自己的位置；因为在异步状态下，上层更新位置时可能Cef窗口还没有创建出来
             m_pHandlerDelegate->UpdateCefWindowPos();
         }
 
@@ -380,7 +380,7 @@ void CefBrowserHandler::CloseAllBrowsers(bool bForceClose)
                 cefBrowserHostList.push_back(spCefBrowserHost);
             }
         }
-        // When there are multiple browsers, close them in reverse order
+        //当有多个Browser时，按倒序关闭
         if (!cefBrowserHostList.empty()) {
             std::reverse(cefBrowserHostList.begin(), cefBrowserHostList.end());
         }
@@ -440,7 +440,7 @@ CefRefPtr<CefAccessibilityHandler> CefBrowserHandler::GetAccessibilityHandler()
 bool CefBrowserHandler::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
-    rect = { 0, 0, 1, 1 }; //Avoid returning 0, which would trigger a DCHECK error inside CEF
+    rect = { 0, 0, 1, 1 }; //避免返回0，导致CEF内部触发DCHECK错误
     if (m_bHostWindowClosed) {        
         return false;
     }
@@ -449,7 +449,7 @@ bool CefBrowserHandler::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect
         return false;
     }
 #ifdef DUI_BUILD_FOR_WIN
-    //Windows platform
+    //Windows平台
     RECT window_rect = { 0 };
     HWND root_window = GetAncestor(spWindow->NativeWnd()->GetHWND(), GA_ROOT);
     if (::GetWindowRect(root_window, &window_rect)) {
@@ -461,7 +461,7 @@ bool CefBrowserHandler::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect
         rect = CefRect(rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height());
     }
 #else
-    //Other platforms
+    //其他平台
     UiRect rcWindow;
     spWindow->GetWindowRect(rcWindow);
     rect = CefRect(rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height());
@@ -478,7 +478,7 @@ bool CefBrowserHandler::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect
 void CefBrowserHandler::GetViewRect(CefRefPtr<CefBrowser> browser, CefRect& rect)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
-    rect = { 0, 0, 1, 1 }; //Avoid returning 0, which would trigger a DCHECK error inside CEF
+    rect = { 0, 0, 1, 1 }; //避免返回0，导致CEF内部触发DCHECK错误
     if (m_bHostWindowClosed) {
         return;
     }
@@ -530,7 +530,7 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
         spWindow->Dpi().ScaleInt(screen_pt.x);
         spWindow->Dpi().ScaleInt(screen_pt.y);
     }
-    // Convert the page coordinates to window client area coordinates, otherwise the position of the context menu popped up by the page is incorrect
+    //将页面坐标转换为窗口客户区坐标，否则页面弹出的右键菜单位置不正确
     UiRect rect_cef_control;
     {
         std::lock_guard<std::mutex> threadGuard(m_dataMutex);
@@ -538,15 +538,16 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
     }
     screen_pt.x = screen_pt.x + rect_cef_control.left;
     screen_pt.y = screen_pt.y + rect_cef_control.top;
-#if defined (DUI_BUILD_FOR_WIN)  || defined (DUI_BUILD_FOR_MACOS) 
-    //Windows/MacOS: need to convert to screen coordinates; the Linux platform does not
+#if defined (DUI_BUILD_FOR_WIN)  || defined (DUI_BUILD_FOR_MACOS)
+    // Windows/MacOS：需要转换为屏幕坐标，
+    // Linux环境不需要转换为屏幕坐标（包括X11和Wayland环境），否则页面右键菜单位置不正确
     spWindow->ClientToScreen(screen_pt);
 #endif
     screenX = screen_pt.x;
     screenY = screen_pt.y;
 
 #if defined (DUI_BUILD_FOR_MACOS)
-    //MacOS: screen coordinates have the bottom-left corner of the screen as the origin, so conversion is required
+    //MacOS: 屏幕坐标是以屏幕左下角为原点的，需要进行转换
     UiRect rcMonitor;
     spWindow->GetMonitorRect(rcMonitor);
     screenY = rcMonitor.Height() - screenY;
@@ -557,7 +558,7 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
 bool CefBrowserHandler::GetScreenInfo(CefRefPtr<CefBrowser> browser, CefScreenInfo& screen_info)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
-    // Only in off-screen rendering mode is the DPI scale factor handled
+    //只有离屏渲染模式下，才处理DPI缩放因子
     if (!CefManager::GetInstance()->IsEnableOffScreenRendering()) {
         return false;
     }
@@ -631,12 +632,12 @@ void CefBrowserHandler::OnPaint(CefRefPtr<CefBrowser> browser,
     }
 }
 #if CEF_VERSION_MAJOR <= 109
-//CEF 109 version
+//CEF 109版本
 void CefBrowserHandler::OnAcceleratedPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, void* shared_handle)
 {
 }
 #else
-//CEF newer versions
+//CEF 高版本
 void CefBrowserHandler::OnAcceleratedPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, const RectList& dirtyRects, const CefAcceleratedPaintInfo& info)
 {
 }
@@ -660,7 +661,7 @@ void CefBrowserHandler::OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> brows
                                                      const CefRange& selected_range,
                                                      const RectList& character_bounds)
 {
-    // This function only has callback events in OSR mode
+    //此函数只有OSR模式会有回调事件
     if (m_pHandlerDelegate && !m_bHostWindowClosed) {
         m_pHandlerDelegate->OnImeCompositionRangeChanged(browser, selected_range, character_bounds);
     }
@@ -684,7 +685,7 @@ bool CefBrowserHandler::StartDragging(CefRefPtr<CefBrowser> browser,
         return false;
     }
     ASSERT(CefCurrentlyOn(TID_UI));
-    // Function: drag-and-drop inside the web page starts (this interface is only called in off-screen rendering mode)
+    //函数功能：网页内部的拖拽开始（只有离屏渲染模式才会调用该接口）
     if (!CefManager::GetInstance()->IsEnableOffScreenRendering()) {
         return false;
     }
@@ -697,7 +698,7 @@ bool CefBrowserHandler::StartDragging(CefRefPtr<CefBrowser> browser,
         return false;
     }
     
-    // Switch to the UI thread and perform the DoDragDrop operation
+    //转到UI线程，执行DoDragDrop操作
     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefBrowserHandler::DoDragDrop, this, browser, drag_data, allowed_ops, x, y));
     return true;
 #else
@@ -831,7 +832,7 @@ void CefBrowserHandler::OnBeforeContextMenu(CefRefPtr<CefBrowser> browser,
         // Customize the context menu...
         if ((params->GetTypeFlags() & (CM_TYPEFLAG_PAGE | CM_TYPEFLAG_FRAME)) != 0) {
             if (model->GetCount() > 0) {
-                // Disable the context menu
+                // 禁止右键菜单
                 model->Clear();
             }
         }
@@ -953,18 +954,18 @@ bool CefBrowserHandler::OnCursorChange(CefRefPtr<CefBrowser> browser,
         return false;
     }
     if (!CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        // In child window mode, the cursor does not need to be set, otherwise the cursor will be abnormal
+        //子窗口模式，不需要设置光标，否则光标异常
         return false;
     }
     else {
-        // Off-screen rendering mode: the cursor needs to be set        
-#ifdef DUI_BUILD_FOR_WAYLAND
-        // Since native backend does not expose cursor setting events internally, the native backend cursor must be set proactively to ensure the cursor is correct (native backend internally sets the cursor, which overrides the cursor set here)
+        //离屏渲染模式：需要设置光标        
+#ifdef DUI_BUILD_FOR_SDL
+        //由于SDL内部，未开放设置光标事件，所以需要主动设置SDL的光标，才能保证光标正确（SDL内部会设置光标，覆盖此处的光标）
         if (m_pHandlerDelegate && !m_bHostWindowClosed) {
             GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefBrowserHandlerDelegate::OnCursorChange, m_pHandlerDelegate, type));
         }
 #else
-        // In non-native backend mode, the cursor must be set proactively
+        //非SDL模式下，需要主动设置光标
         SetCefWindowCursor(GetCefWindowHandle(), cursor);
 #endif
         return true;
@@ -1038,7 +1039,7 @@ bool CefBrowserHandler::OnJSDialog(CefRefPtr<CefBrowser> /*browser*/,
         suppress_message = true;
         return false;
     }
-    // Prevent the JS dialog from popping up in release mode
+    // release时阻止弹出js对话框
     (void)suppress_message;
 #ifndef _DEBUG
     suppress_message = true;
@@ -1148,7 +1149,7 @@ void CefBrowserHandler::OnRenderViewReady(CefRefPtr<CefBrowser> browser)
 }
 
 #if CEF_VERSION_MAJOR > 109
-//CEF newer versions
+//CEF 高版本
 bool CefBrowserHandler::OnRenderProcessUnresponsive(CefRefPtr<CefBrowser> browser,
                                                     CefRefPtr<CefUnresponsiveProcessCallback> callback)
 {
@@ -1292,7 +1293,7 @@ bool CefBrowserHandler::CanDownload(CefRefPtr<CefBrowser> browser,
 }
 
 #if CEF_VERSION_MAJOR <= 109
-//CEF 109 version
+//CEF 109版本
 void CefBrowserHandler::OnBeforeDownload(CefRefPtr<CefBrowser> browser,
                                          CefRefPtr<CefDownloadItem> download_item,
                                          const CefString& suggested_name,
@@ -1303,7 +1304,7 @@ void CefBrowserHandler::OnBeforeDownload(CefRefPtr<CefBrowser> browser,
     }
 }
 #else
-//CEF newer versions
+//CEF 高版本
 bool CefBrowserHandler::OnBeforeDownload(CefRefPtr<CefBrowser> browser,
                                          CefRefPtr<CefDownloadItem> download_item,
                                          const CefString& suggested_name,
@@ -1326,7 +1327,7 @@ void CefBrowserHandler::OnDownloadUpdated(CefRefPtr<CefBrowser> browser,
 }
 
 #if CEF_VERSION_MAJOR <= 109
-//CEF 109 version
+//CEF 109版本
 bool CefBrowserHandler::OnFileDialog(CefRefPtr<CefBrowser> browser,
                                      FileDialogMode mode,
                                      const CefString& title,
@@ -1340,7 +1341,7 @@ bool CefBrowserHandler::OnFileDialog(CefRefPtr<CefBrowser> browser,
     return false;
 }
 #else
-//CEF newer versions
+//CEF 高版本
 bool CefBrowserHandler::OnFileDialog(CefRefPtr<CefBrowser> browser,
                                      FileDialogMode mode,
                                      const CefString& title,

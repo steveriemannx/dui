@@ -1,4 +1,4 @@
-#include "dui/CEFControl/internal/CefRegisteredFunctions.h"
+#include "include/dui/CEFControl/internal/CefRegisteredFunctions.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -9,6 +9,7 @@ namespace ui
 bool RenderRegisteredFunctions::AddJsFunction(const CefString& function_name, const CefString& frame_id,
                                               const CefRefPtr<CefV8Value>& function, bool enable_replace)
 {
+    ASSERT(!function_name.empty() && !frame_id.empty() && (function != nullptr));
     if (function_name.empty() || frame_id.empty() || (function == nullptr)) {
         return false;
     }
@@ -16,16 +17,16 @@ bool RenderRegisteredFunctions::AddJsFunction(const CefString& function_name, co
     FrameFunctionMap& frameFunctionMap = m_renderJsFunctionMap[function_name];
     auto iter = frameFunctionMap.find(frame_id);
     if (iter != frameFunctionMap.end()) {
-        // Already exists
+        //已经存在
         if (enable_replace) {
-            frameFunctionMap[frame_id] = function; // Overwrite is allowed
+            frameFunctionMap[frame_id] = function; //允许覆盖
         }
         else {
-            bRet = false;//Overwriting is not allowed
+            bRet = false;//不允许覆盖
         }
     }
     else {
-        // Does not exist, add it
+        //不存在, 添加
         frameFunctionMap[frame_id] = function;
     }
     return bRet;
@@ -88,13 +89,15 @@ void RenderRegisteredFunctions::RemoveJsFunctionByFrameId(const CefString& frame
 
 void RenderRegisteredFunctions::RemoveJsFunctionByFrame(CefRefPtr<CefFrame> frame)
 {
+    ASSERT(frame != nullptr);
     if (frame == nullptr) {
         return;
     }
 
-    // Each render and browser process has its own exclusive instance of this class, rather than a singleton
-    // So the browser obtained here is globally unique, and all frames and contexts can be obtained through this browser
+    // 由于本类中每一个 render 和 browser 进程都独享一份实例，而不是单例模式
+    // 所以这里获取的 browser 都是全局唯一的，可以根据这个 browser 获取所有 frame 和 context
     auto browser = frame->GetBrowser();
+    ASSERT(browser != nullptr);
     if (browser == nullptr) {
         return;
     }
@@ -108,11 +111,11 @@ void RenderRegisteredFunctions::RemoveJsFunctionByFrame(CefRefPtr<CefFrame> fram
             FrameFunctionMap& frameFunctionMap = iter->second;            
             for (auto pos = frameFunctionMap.begin(); pos != frameFunctionMap.end();) {
 #if CEF_VERSION_MAJOR <= 109
-                //CEF 109 version
+                //CEF 109版本
                 int64 identifier = StringUtil::StringToInt64(pos->first.c_str());
                 auto child_frame = browser->GetFrame(identifier);
 #else
-                //CEF newer versions
+                //CEF 高版本
                 auto child_frame = browser->GetFrameByIdentifier(pos->first);
 #endif
                 if (child_frame.get() && (child_frame->GetV8Context() != nullptr) && child_frame->GetV8Context()->IsSame(frameContext)) {
@@ -142,6 +145,7 @@ void RenderRegisteredFunctions::ClearAllJsFunctions()
 bool BrowserRegisteredFunctions::AddCppFunction(const CefString& function_name, int64_t browser_id,
                                                 CppFunction function, bool enable_replace)
 {
+    ASSERT(!function_name.empty() && (function != nullptr));
     if (function_name.empty() || (function == nullptr)) {
         return false;
     }
@@ -149,16 +153,16 @@ bool BrowserRegisteredFunctions::AddCppFunction(const CefString& function_name, 
     BrowserFunctionMap& browserFunctionMap = m_browserCppFunctionMap[function_name];
     auto iter = browserFunctionMap.find(browser_id);
     if (iter != browserFunctionMap.end()) {
-        // Already exists
+        //已经存在
         if (enable_replace) {
-            browserFunctionMap[browser_id] = function; // Overwrite is allowed
+            browserFunctionMap[browser_id] = function; //允许覆盖
         }
         else {
-            bRet = false;//Overwriting is not allowed
+            bRet = false;//不允许覆盖
         }
     }
     else {
-        // Does not exist, add it
+        //不存在, 添加
         browserFunctionMap[browser_id] = function;
     }
     return bRet;

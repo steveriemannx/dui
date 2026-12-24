@@ -1,4 +1,4 @@
-/**@brief Define a JsHandler class for interaction between C++ and JS
+/**@brief 定义一个C++与JS进行交互的JsHandler类
  * @copyright (c) 2016, NetEase Inc. All rights reserved
  * @author Redrain
  * @date 2016/7/19

@@ -1,45 +1,10 @@
-#include "dui/CEFControl/CefWindowUtils.h"
+#include "include/dui/CEFControl/CefWindowUtils.h"
 #include "dui/Core/Window.h"
 
-#if (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_CEF)
+#if defined (DUI_BUILD_FOR_LINUX_LIKE) && defined (DUI_BUILD_FOR_CEF)
 //Linux/FreeBSD OS
 
-#if defined (DUI_BUILD_FOR_WAYLAND)
-
-namespace ui
-{
-// Wayland has no native child windows: CEF cannot embed a browser into a Wayland
-// surface (its OSR mode never reaches these helpers). Keep the translation unit
-// linkable without X11 in a Wayland build; the X11 implementation follows below.
-void SetCefWindowPos(CefWindowHandle, CefControl*)
-{
-}
-
-void SetCefWindowVisible(CefWindowHandle, CefControl*)
-{
-}
-
-void SetCefWindowParent(CefWindowHandle, CefControl*)
-{
-}
-
-bool CaptureCefWindowBitmap(CefWindowHandle, std::vector<uint8_t>&, int32_t&, int32_t&)
-{
-    return false;
-}
-
-void SetCefWindowCursor(CefWindowHandle, CefCursorHandle)
-{
-}
-
-void RemoveCefWindowFromParent(CefWindowHandle)
-{
-}
-
-} //namespace ui
-
-#else
-
+#include "dui/Core/VideoDriverUtil_SDL.h"
 #include "include/cef_task.h"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -47,25 +12,25 @@ void RemoveCefWindowFromParent(CefWindowHandle)
 
 namespace ui
 {
-//Check whether the window is valid
+//判断窗口是否有效
 static bool IsX11WindowValid(Display* display, ::Window window)
 {
     if (!display || window == None) {
         return false;
     }
-    // Save the old error handler
+    // 保存旧的错误处理器
     XErrorHandler old_handler = XSetErrorHandler([](Display*, XErrorEvent*) { return 0; });
     
-    // Try to get the window attributes
+    // 尝试获取窗口属性
     XWindowAttributes attrs;        
     Status status = XGetWindowAttributes(display, window, &attrs);
     
-    // Restore the old error handler
+    // 恢复旧的错误处理器
     XSetErrorHandler(old_handler);
-    return (status != 0);  // 1 means valid, 0 means invalid
+    return (status != 0);  // 返回1有效，0无效
 }
 
-//Set the parent window of the X window
+//设置X窗口的父窗口
 class SetX11WindowParentWindowTask : public CefTask
 {
     IMPLEMENT_REFCOUNTING(SetX11WindowParentWindowTask);
@@ -106,7 +71,7 @@ private:
     std::weak_ptr<WeakFlag> m_pCefControlFlag;
 };
 
-//Set the X11 window to be shown or hidden
+//设置X11窗口的显示或者隐藏
 class SetX11WindowVisibleTask : public CefTask
 {
     IMPLEMENT_REFCOUNTING(SetX11WindowVisibleTask);
@@ -143,7 +108,7 @@ private:
     std::weak_ptr<WeakFlag> m_pCefControlFlag;
 };
 
-//Set the position and size of the X11 window
+//设置X11窗口的位置和大小
 class SetX11WindowPosTask : public CefTask
 {
     IMPLEMENT_REFCOUNTING(SetX11WindowPosTask);
@@ -157,7 +122,7 @@ public:
     virtual void Execute() override
     {
         if (m_pCefControlFlag.expired() || (m_pCefControl == nullptr) || !m_pCefControl->IsVisible()) {
-            //No need to set it when the window is hidden; setting it would cause the program to crash
+            //窗口隐藏的时候，不需要设置；如果设置的话，会导致程序崩溃
             return;
         }
         CefWindowHandle cefWindow = m_pCefControl->GetCefWindowHandle();
@@ -199,7 +164,7 @@ void SetCefWindowVisible(CefWindowHandle cefWindow, CefControl* pCefControl)
     if (pWindow == nullptr) {
         return;
     }
-    //Need to adjust on the CEF UI thread
+    //需要在CEF的UI线程调整
     CefPostTask(TID_UI, new SetX11WindowVisibleTask(pCefControl));
 }
 
@@ -212,20 +177,15 @@ void SetCefWindowParent(CefWindowHandle cefWindow, CefControl* pCefControl)
     if (pWindow == nullptr) {
         return;
     }
-    //Need to adjust on the CEF UI thread
+    //需要在CEF的UI线程调整
     CefPostTask(TID_UI, new SetX11WindowParentWindowTask(pCefControl));
 }
 
 bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
-    // Check the X11 environment more robustly
-    const char* sessionType = std::getenv("XDG_SESSION_TYPE");
-    if (!sessionType || (std::string(sessionType) != "x11" && std::string(sessionType) != "X11")) {
-        // Try a secondary check using the DISPLAY environment variable
-        const char* displayEnv = std::getenv("DISPLAY");
-        if (!displayEnv || !*displayEnv) {
-            return false;
-        }
+    // 检查X11环境更加健壮：会话类型不是X11时，用DISPLAY环境变量兜底判断
+    if (!VideoDriverUtil::IsX11Session(true)) {
+        return false;
     }
 
     XDisplay* display = cef_get_xdisplay();
@@ -234,7 +194,7 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
     }
     ::Window x11Window = cefWindow;
 
-    // Get the window size
+    // 获取窗口尺寸
     ::XWindowAttributes gwa;
     if (!::XGetWindowAttributes(display, x11Window, &gwa)) {
         return false;
@@ -245,26 +205,26 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
         return false;
     }
 
-    // Get the window contents
+    // 获取窗口内容
     XImage* image = XGetImage(display, x11Window, 0, 0, width, height, AllPlanes, ZPixmap);
     if (!image) {
         return false;
     }
 
-    // RAII manages the XImage resource
+    // RAII管理XImage资源
     struct ImageDestroyer {
         XImage* img;
         ~ImageDestroyer() { if (img) XDestroyImage(img); }
     } imgDestroyer{ image };
 
-    // Allocate memory and copy the pixel data
-    bitmap.resize(width * height * 4);
+    //分配内存并复制像素数据（先转换为 size_t，避免 width * height * 4 在 int 范围内溢出）
+    bitmap.resize((size_t)width * height * 4);
 
-    // Use a safer pixel format conversion
+    // 使用更安全的像素格式转换
     bool isRgbOrder = (image->red_mask == 0xFF0000);
     bool isBgrOrder = (image->blue_mask == 0xFF0000);
 
-    // Use XGetPixel as a safe way to obtain pixels
+    // 使用XGetPixel作为安全的像素获取方式
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             unsigned long pixel = XGetPixel(image, x, y);
@@ -281,7 +241,7 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
                 b = (pixel >> 16) & 0xFF;
             }
             else {
-                // Cannot determine the order; use grayscale
+                // 无法确定顺序，使用灰度
                 r = g = b = (pixel * 255) / ((1 << image->bits_per_pixel) - 1);
             }
 
@@ -298,17 +258,17 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
 
 bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
-    // Save the old error handler
+    // 保存旧的错误处理器
     XErrorHandler old_handler = XSetErrorHandler([](Display*, XErrorEvent*) { return 0; });
     bool bRet = DoCaptureCefWindowBitmap(cefWindow, bitmap, width, height);
-    // Restore the old error handler
+    // 恢复旧的错误处理器
     XSetErrorHandler(old_handler);
     return bRet;
 }
 
 void SetCefWindowCursor(CefWindowHandle cefWindow, CefCursorHandle cursor)
 {
-     //// This function is not needed for now, so it has been commented out
+     //// 该函数暂时用不到，注释掉了
      //if ((cefWindow == 0) || (cursor == 0)) {
      //    return;
      //}
@@ -326,11 +286,9 @@ void RemoveCefWindowFromParent(CefWindowHandle cefWindow)
     if (cefWindow == 0) {
         return;
     }
-    //No implementation is needed; it has no impact on the business
+    //不需要实现，对业务无影响
 }
 
 } //namespace ui
 
-#endif //DUI_BUILD_FOR_WAYLAND
-
-#endif // (defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)) && defined (DUI_BUILD_FOR_CEF)
+#endif // defined (DUI_BUILD_FOR_LINUX_LIKE) && defined (DUI_BUILD_FOR_CEF)

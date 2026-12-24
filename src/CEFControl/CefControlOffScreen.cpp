@@ -1,4 +1,4 @@
-#include "dui/CEFControl/CefControlOffScreen.h"
+#include "include/dui/CEFControl/CefControlOffScreen.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -11,16 +11,14 @@
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/Box.h"
 
-#include <cstdlib>
-#include <cmath>
-#include <functional>
-
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
     #include "dui/CEFControl/internal/Windows/util_win.h"
     #include "dui/CEFControl/internal/Windows/osr_ime_handler_win.h"
 #endif
 
-#if defined (DUI_BUILD_FOR_WAYLAND)
+#if defined (DUI_BUILD_FOR_SDL)
+    #include <SDL3/SDL.h>
+    #include "dui/Core/VideoDriverUtil_SDL.h"
 #endif
 
 namespace ui {
@@ -47,9 +45,9 @@ CefControlOffScreen::~CefControlOffScreen(void)
 void CefControlOffScreen::OnPaint(CefRefPtr<CefBrowser> /*browser*/, CefRenderHandler::PaintElementType type, const CefRenderHandler::RectList& dirtyRects, const void* buffer, int width, int height)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
-    //Only off-screen rendering uses this paint interface
+    //只有离屏渲染才会走这个绘制接口
 
-if ((buffer == nullptr) || (width <= 0) || (height <= 0) ){
+    if ((buffer == nullptr) || (width <= 0) || (height <= 0)) {
         return;
     }
 
@@ -58,15 +56,15 @@ if ((buffer == nullptr) || (width <= 0) || (height <= 0) ){
         dirtyRectList.push_back(UiRect(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height));
     }
     if (type == PET_VIEW) {
-        //Paint data of the page
+        //页面的绘制数据        
         m_pCefMemData->Init(buffer, dirtyRectList, width, height);
     }
     else if (type == PET_POPUP) {
-        ////Paint data of the page popup window
+        ////页面弹出窗口的绘制数据
         m_pCefPopupMemData->Init(buffer, dirtyRectList, width, height);
     }
 
-    //Call Invalidate on the UI thread to trigger painting
+    //在UI线程中调用Invalidate，触发绘制
     GlobalManager::Instance().Thread().PostTask(kThreadUI, UiBind(&CefControlOffScreen::Invalidate, this));
 }
 
@@ -76,8 +74,14 @@ void CefControlOffScreen::ClientToControl(UiPoint& pt)
     pt.x = pt.x + offset.x - GetRect().left;
     pt.y = pt.y + offset.y - GetRect().top;
 
-    //The value passed back is the raw value without DPI scaling (96 DPI); CEF then applies DPI scaling internally
-    Dpi().UnscaleInt(pt.x);//TODO
+#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+    if (VideoDriverUtil::IsWayland()) {
+        //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，无需再做DPI换算
+        return;
+    }
+#endif
+    //传回的值，是未经DPI缩放的原始值(96 DPI)，然后CEF内部会进行DPI缩放
+    Dpi().UnscaleInt(pt.x);
     Dpi().UnscaleInt(pt.y);
 }
 
@@ -85,7 +89,7 @@ void CefControlOffScreen::OnPopupShow(CefRefPtr<CefBrowser> browser, bool show)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
     if (!show) {
-        // When the popup window is hidden, refresh the popup area
+        // 当popup窗口隐藏时，刷新popup区域
         m_rectPopup.Set(0, 0, 0, 0);
         if (browser->GetHost() != nullptr) {
             browser->GetHost()->Invalidate(PET_VIEW);
@@ -96,7 +100,7 @@ void CefControlOffScreen::OnPopupShow(CefRefPtr<CefBrowser> browser, bool show)
 void CefControlOffScreen::OnPopupSize(CefRefPtr<CefBrowser> /*browser*/, const CefRect& rect)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
-if ((rect.width <= 0) || (rect.height <= 0) ){
+    if ((rect.width <= 0) || (rect.height <= 0)) {
         return;
     }
     m_rectPopup = rect;
@@ -110,16 +114,13 @@ void CefControlOffScreen::Init()
         m_pBrowserHandler->SetHostWindow(GetWindow());
         m_pBrowserHandler->SetHandlerDelegate(this);
 
-        //Create the Browser object asynchronously to avoid blocking the parsing and display speed of the main interface
+        //异步创建Browser对象, 避免阻塞主界面的解析和显示速度
         GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefControlOffScreen::ReCreateBrowser, this));
     }
 
     if (!m_jsBridge.get()) {
         m_jsBridge.reset(new CefJSBridge);
     }
-#if defined(DUI_BUILD_FOR_MACOS)
-    RegisterImeCaretUpdater();
-#endif
     BaseClass::Init();
 }
 
@@ -127,23 +128,25 @@ void CefControlOffScreen::ReCreateBrowser()
 {
     GlobalManager::Instance().AssertUIThread();
     Window* pWindow = GetWindow();
+    ASSERT(pWindow != nullptr);
     if (pWindow == nullptr) {
         return;
     }
     ASSERT(pWindow->IsWindow());
+    ASSERT(m_pBrowserHandler != nullptr);
     if (m_pBrowserHandler == nullptr) {
         return;
     }
 
     if (m_pBrowserHandler->GetBrowser() != nullptr) {
-        //Already created, do not create the Browser object again
+        //已经完成创建，不再重复创建Browser对象
         return;
     }
 
-    // Use windowless mode for off-screen rendering
+    // 使用无窗模式，离屏渲染
     CefWindowInfo window_info;
 #if CEF_VERSION_MAJOR > 109
-    //This parameter must be explicitly initialized and cannot use the default value
+    //该参数必须显示初始化，不能使用默认值
     window_info.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
 #endif
 
@@ -154,9 +157,9 @@ void CefControlOffScreen::ReCreateBrowser()
         // Don't activate the browser window on creation.
         window_info.ex_style |= WS_EX_NOACTIVATE;
     }
-#elif defined (DUI_BUILD_FOR_LINUX) || defined (DUI_BUILD_FOR_FREEBSD)
+#elif defined (DUI_BUILD_FOR_LINUX_LIKE)
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
-if (pWindow->NativeWnd()->IsVideoDriverWayland() ){
+    if (VideoDriverUtil::IsWayland()) {
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
     }
     window_info.SetAsWindowless(hParenWindow);
@@ -164,11 +167,11 @@ if (pWindow->NativeWnd()->IsVideoDriverWayland() ){
     window_info.SetAsWindowless(pWindow->NativeWnd()->GetNSView());
 #endif
     CefBrowserSettings browser_settings;
-    // Background color: set to white (if not set, it is transparent; if the web page does not set a background color, the background is displayed as black)
+    //背景色：设置为白色（如果不设置的话，是透明的，网页如果不设置背景色，则背景会被显示为黑色）
     browser_settings.background_color = CefColorSetARGB(255, 255, 255, 255);
     //browser_settings.file_access_from_file_urls = STATE_ENABLED;
     //browser_settings.universal_access_from_file_urls = STATE_ENABLED;
-    CefString url = GetInitURL();//The URL to load immediately after creation succeeds
+    CefString url = GetInitURL();//创建成功后，立即加载的URL
     CefBrowserHost::CreateBrowser(window_info, m_pBrowserHandler, url, browser_settings, nullptr, nullptr);
 }
 
@@ -178,7 +181,7 @@ void CefControlOffScreen::SetPos(UiRect rc)
     BaseClass::SetPos(rc);
 
     if (m_pBrowserHandler.get()) {
-        m_pBrowserHandler->SetViewRect(UiRect(rc.left, rc.top, rc.right, rc.bottom));
+        m_pBrowserHandler->SetViewRect({ rc.left, rc.top, rc.right, rc.bottom });
     }
 }
 
@@ -195,25 +198,25 @@ void CefControlOffScreen::Paint(IRender* pRender, const UiRect& rcPaint)
 {
     GlobalManager::Instance().AssertUIThread();
     BaseClass::Paint(pRender, rcPaint);
-if ((pRender == nullptr) || (m_pBrowserHandler == nullptr) || (m_pBrowserHandler->GetBrowser() == nullptr) ){
+    if ((pRender == nullptr) || (m_pBrowserHandler == nullptr) || (m_pBrowserHandler->GetBrowser() == nullptr)) {
         return;
     }
 
-if (m_pCefMemData->IsValid() ){
-        // Draw the bitmap of the cef PET_VIEW type
+    if (m_pCefMemData->IsValid()) {
+        // 绘制cef PET_VIEW类型的位图
         const UiRect rect = GetRect();
         bool bRectValid = true;
-if ((m_pCefMemData->GetWidth() != rect.Width() || (m_pCefMemData->GetHeight() != rect.Height()) )){
+        if ((m_pCefMemData->GetWidth() != rect.Width()) || (m_pCefMemData->GetHeight() != rect.Height())) {            
             bRectValid = false;
         }
 
-if (!rcPaint.IsEmpty() ){
+        if (!rcPaint.IsEmpty()) {
             if (bRectValid) {
-                //The areas match, exactly the same size as the web page content
+                //区域匹配，与网页内容的大小刚好相同
                 m_pCefMemData->PaintData(pRender, rect);
             }
             else {
-                //If the areas do not match, draw according to the actual size of the image data, then trigger a draw event again (to avoid drawing beyond the control boundary and covering other controls)
+                //如果区域不匹配，按图像数据实际大小绘制，然后再次触发一次绘制事件（避免绘制超出控件边界，覆盖其他控件）
                 UiRect rc = rect;
                 rc.right = std::min(rc.left + m_pCefMemData->GetWidth(), rect.right);
                 rc.bottom = std::min(rc.top + m_pCefMemData->GetHeight(), rect.bottom);
@@ -222,15 +225,28 @@ if (!rcPaint.IsEmpty() ){
             }
         }
 
-        // Draw the bitmap of the cef PET_POPUP type
-if (!m_rectPopup.IsEmpty() && m_pCefPopupMemData->IsValid() ){
-            // If the popup window position is outside the control range, correct it to be within the control range; only draw the popup window within the control range
+        // 绘制cef PET_POPUP类型的位图
+        if (!m_rectPopup.IsEmpty() && m_pCefPopupMemData->IsValid()) {
+            // 假如popup窗口位置在控件的范围外，则修正到控件范围内，指绘制控件范围内的popup窗口
             UiRect dcPaint = rect;
-            dcPaint.left += Dpi().GetScaleInt(m_rectPopup.x);
-            dcPaint.top += Dpi().GetScaleInt(m_rectPopup.y);
+            int32_t nPopupOffsetX = m_rectPopup.x;
+            int32_t nPopupOffsetY = m_rectPopup.y;
+#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+            //Wayland下，popup坐标使用设备像素，无需换算
+            const bool bNeedScale = !VideoDriverUtil::IsWayland();
+#else
+            const bool bNeedScale = true;
+#endif
+            if (bNeedScale) {
+                //popup坐标为DIP，需要转换为设备像素
+                nPopupOffsetX = Dpi().GetScaleInt(nPopupOffsetX);
+                nPopupOffsetY = Dpi().GetScaleInt(nPopupOffsetY);
+            }
+            dcPaint.left += nPopupOffsetX;
+            dcPaint.top += nPopupOffsetY;
             dcPaint.right = std::min(dcPaint.left + m_pCefPopupMemData->GetWidth(), rect.right);
             dcPaint.bottom = std::min(dcPaint.top + m_pCefPopupMemData->GetHeight(), rect.bottom);
-if (!rcPaint.IsEmpty() ){
+            if (!rcPaint.IsEmpty()) {
                 m_pCefPopupMemData->PaintData(pRender, dcPaint);
             }
         }
@@ -249,8 +265,14 @@ void CefControlOffScreen::SetWindow(Window* pWindow)
 
 void CefControlOffScreen::AdaptDpiScale(CefMouseEvent& mouse_event)
 {
-if (CefManager::GetInstance()->IsEnableOffScreenRendering() ){
-        // In off-screen rendering mode, the raw width and height need to be passed, because CEF internally performs further DPI adaptation
+    if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
+#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+        if (VideoDriverUtil::IsWayland()) {
+            //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，鼠标坐标无需再做DPI换算
+            return;
+        }
+#endif
+        //离屏渲染模式，需要传给原始坐标，因为CEF内部会进一步做DPI自适应
         if (GetWindow() != nullptr) {
             GetWindow()->Dpi().UnscaleInt(mouse_event.x);
             GetWindow()->Dpi().UnscaleInt(mouse_event.y);
@@ -258,45 +280,45 @@ if (CefManager::GetInstance()->IsEnableOffScreenRendering() ){
     }
 }
 
-#ifdef DUI_BUILD_FOR_WAYLAND
+#ifdef DUI_BUILD_FOR_SDL
 
-// Convert the CEF cursor type to the dui standard cursor type (only part of the cursor types are supported)
+// 将 CEF 光标类型转换为 dui 标准光标类型(指支持部分光标类型)
 static CursorType CefCursorTypeToUiCursor(cef_cursor_type_t cefCursor)
 {
     switch (cefCursor) {
-    case CT_POINTER:           return CursorType::kCursorArrow;          // Pointer -> standard arrow
-    case CT_CROSS:             return CursorType::kCursorCross;          // Crosshair cursor -> crosshair
-    case CT_HAND:              return CursorType::kCursorHand;           // Hand cursor -> hand
-    case CT_IBEAM:             return CursorType::kCursorIBeam;          // Text cursor -> I-beam cursor
-    case CT_WAIT:              return CursorType::kCursorWait;           // Wait cursor -> hourglass
-    //case CT_HELP:              return IDC_HELP;           // Help cursor -> help arrow
+    case CT_POINTER:           return CursorType::kCursorArrow;          // 指针 -> 标准箭头
+    case CT_CROSS:             return CursorType::kCursorCross;          // 十字光标 -> 十字线
+    case CT_HAND:              return CursorType::kCursorHand;           // 手型光标 -> 手型
+    case CT_IBEAM:             return CursorType::kCursorIBeam;          // 文本光标 -> I型光标
+    case CT_WAIT:              return CursorType::kCursorWait;           // 等待光标 -> 沙漏
+    //case CT_HELP:              return IDC_HELP;           // 帮助光标 -> 帮助箭头
 
-        // Direction adjustment cursors
-    case CT_EASTRESIZE:        return CursorType::kCursorSizeWE;         // East resize -> horizontal resize
-    case CT_NORTHRESIZE:       return CursorType::kCursorSizeNS;         // North resize -> vertical resize
-    case CT_NORTHEASTRESIZE:   return CursorType::kCursorSizeNESW;       // Northeast resize
-    case CT_NORTHWESTRESIZE:   return CursorType::kCursorSizeNWSE;       // Northwest resize
-    case CT_SOUTHRESIZE:       return CursorType::kCursorSizeNS;         // South resize -> vertical resize
-    case CT_SOUTHEASTRESIZE:   return CursorType::kCursorSizeNWSE;       // Southeast resize
-    case CT_SOUTHWESTRESIZE:   return CursorType::kCursorSizeNESW;       // Southwest resize
-    case CT_WESTRESIZE:        return CursorType::kCursorSizeWE;         // West resize -> horizontal resize
+        // 方向调整光标
+    case CT_EASTRESIZE:        return CursorType::kCursorSizeWE;         // 东向调整 -> 水平调整
+    case CT_NORTHRESIZE:       return CursorType::kCursorSizeNS;         // 北向调整 -> 垂直调整
+    case CT_NORTHEASTRESIZE:   return CursorType::kCursorSizeNESW;       // 东北向调整
+    case CT_NORTHWESTRESIZE:   return CursorType::kCursorSizeNWSE;       // 西北向调整
+    case CT_SOUTHRESIZE:       return CursorType::kCursorSizeNS;         // 南向调整 -> 垂直调整
+    case CT_SOUTHEASTRESIZE:   return CursorType::kCursorSizeNWSE;       // 东南向调整
+    case CT_SOUTHWESTRESIZE:   return CursorType::kCursorSizeNESW;       // 西南向调整
+    case CT_WESTRESIZE:        return CursorType::kCursorSizeWE;         // 西向调整 -> 水平调整
 
-        // Bidirectional adjustment cursors
-    case CT_NORTHSOUTHRESIZE:  return CursorType::kCursorSizeNS;          // North-south resize -> vertical resize
-    case CT_EASTWESTRESIZE:    return CursorType::kCursorSizeWE;          // East-west resize -> horizontal resize
-    case CT_NORTHEASTSOUTHWESTRESIZE: return CursorType::kCursorSizeNESW; // Northeast-southwest resize
-    case CT_NORTHWESTSOUTHEASTRESIZE: return CursorType::kCursorSizeNWSE; // Northwest-southeast resize
+        // 双向调整光标
+    case CT_NORTHSOUTHRESIZE:  return CursorType::kCursorSizeNS;          // 南北调整 -> 垂直调整
+    case CT_EASTWESTRESIZE:    return CursorType::kCursorSizeWE;          // 东西调整 -> 水平调整
+    case CT_NORTHEASTSOUTHWESTRESIZE: return CursorType::kCursorSizeNESW; // 东北-西南调整
+    case CT_NORTHWESTSOUTHEASTRESIZE: return CursorType::kCursorSizeNWSE; // 西北-东南调整
 
-        // Other mappable types
-    case CT_COLUMNRESIZE:      return CursorType::kCursorSizeWE;         // Column resize -> horizontal resize
-    case CT_ROWRESIZE:         return CursorType::kCursorSizeNS;         // Row resize -> vertical resize
-    case CT_MOVE:              return CursorType::kCursorSizeAll;        // Move -> four-direction resize
-    case CT_PROGRESS:          return CursorType::kCursorProgress;       // Progress -> application startup cursor
-    case CT_NODROP:            return CursorType::kCursorNo;             // No drop -> forbidden cursor
-    case CT_NOTALLOWED:        return CursorType::kCursorNo;             // Not allowed -> forbidden cursor
-    case CT_COPY:              return CursorType::kCursorArrow;          // Copy -> standard arrow (customizable)
+        // 其他可映射类型
+    case CT_COLUMNRESIZE:      return CursorType::kCursorSizeWE;         // 列调整 -> 水平调整
+    case CT_ROWRESIZE:         return CursorType::kCursorSizeNS;         // 行调整 -> 垂直调整
+    case CT_MOVE:              return CursorType::kCursorSizeAll;        // 移动 -> 四向调整
+    case CT_PROGRESS:          return CursorType::kCursorProgress;       // 进度 -> 应用启动光标
+    case CT_NODROP:            return CursorType::kCursorNo;             // 禁止放置 -> 禁止光标
+    case CT_NOTALLOWED:        return CursorType::kCursorNo;             // 不允许 -> 禁止光标
+    case CT_COPY:              return CursorType::kCursorArrow;          // 复制 -> 标准箭头（可自定义）
 
-        // The following types have no direct Windows standard cursor equivalent; return nothing
+        // 以下类型无直接对应Windows标准光标，返回空
     case CT_MIDDLEPANNING:
     case CT_EASTPANNING:
     case CT_NORTHPANNING:
@@ -329,11 +351,11 @@ static CursorType CefCursorTypeToUiCursor(cef_cursor_type_t cefCursor)
     return CursorType::kCursorArrow;
 }
 
-#endif //DUI_BUILD_FOR_WAYLAND
+#endif //DUI_BUILD_FOR_SDL
 
 void CefControlOffScreen::OnCursorChange(cef_cursor_type_t type)
 {
-#ifdef DUI_BUILD_FOR_WAYLAND
+#ifdef DUI_BUILD_FOR_SDL
     CursorType uiCursorType = CefCursorTypeToUiCursor(type);
     SetCursorType(uiCursorType);
 #else
@@ -343,11 +365,11 @@ void CefControlOffScreen::OnCursorChange(cef_cursor_type_t type)
 
 bool CefControlOffScreen::OnSetCursor(const EventArgs& msg)
 {
-#ifdef DUI_BUILD_FOR_WAYLAND
-    // When using native backend, the cursor needs to be set
+#ifdef DUI_BUILD_FOR_SDL
+    //使用SDL时，需要设置光标
     return BaseClass::OnSetCursor(msg);
 #else
-    // In off-screen rendering, the control itself does not handle the cursor; the CEF module handles it internally, otherwise the mouse cursor in Cef would be affected
+    //离屏渲染时，控件本身不处理光标，由CEF模块内部处理光标，否则会影响Cef中的鼠标光标
     (void)msg;
     return true;
 #endif
@@ -368,30 +390,30 @@ bool CefControlOffScreen::OnCaptureChanged(const EventArgs& /*msg*/)
 int32_t CefControlOffScreen::GetCefMouseModifiers(const EventArgs& /*msg*/) const
 {
     int32_t modifiers = 0;
-if (Keyboard::IsKeyDown(kVK_CONTROL) ){
+    if (Keyboard::IsKeyDown(kVK_CONTROL)) {
         modifiers |= EVENTFLAG_CONTROL_DOWN;
     }
-if (Keyboard::IsKeyDown(kVK_SHIFT) ){
+    if (Keyboard::IsKeyDown(kVK_SHIFT)) {
         modifiers |= EVENTFLAG_SHIFT_DOWN;
     }
-if (Keyboard::IsKeyDown(kVK_MENU) ){
+    if (Keyboard::IsKeyDown(kVK_MENU)) {
         modifiers |= EVENTFLAG_ALT_DOWN;
     }
-if (Keyboard::IsKeyDown(kVK_LBUTTON) ){
+    if (Keyboard::IsKeyDown(kVK_LBUTTON)) {
         modifiers |= EVENTFLAG_LEFT_MOUSE_BUTTON;
     }
-if (Keyboard::IsKeyDown(kVK_MBUTTON) ){
+    if (Keyboard::IsKeyDown(kVK_MBUTTON)) {
         modifiers |= EVENTFLAG_MIDDLE_MOUSE_BUTTON;
     }
-if (Keyboard::IsKeyDown(kVK_RBUTTON) ){
+    if (Keyboard::IsKeyDown(kVK_RBUTTON)) {
         modifiers |= EVENTFLAG_RIGHT_MOUSE_BUTTON;
     }
 
     // Low bit set from GetKeyState indicates "toggled".
-if (Keyboard::IsKeyDown(kVK_NUMLOCK) ){
+    if (Keyboard::IsKeyDown(kVK_NUMLOCK)) {
         modifiers |= EVENTFLAG_NUM_LOCK_ON;
     }
-if (Keyboard::IsKeyDown(kVK_CAPITAL) ){
+    if (Keyboard::IsKeyDown(kVK_CAPITAL)) {
         modifiers |= EVENTFLAG_CAPS_LOCK_ON;
     }
     return modifiers;
@@ -405,10 +427,10 @@ bool CefControlOffScreen::MouseMove(const EventArgs& msg)
         host = m_pBrowserHandler->GetBrowserHost();
     }
     Window* pWindow = GetWindow();
-if ((pWindow != nullptr) && (host != nullptr) ){
+    if ((pWindow != nullptr) && (host != nullptr)) {
         UiPoint pt = msg.ptMouse;
         pt.Offset(GetScrollOffsetInScrollBox());
-if (!GetRect().ContainsPt(pt) && !pWindow->IsCaptured() ){
+        if (!GetRect().ContainsPt(pt) && !pWindow->IsCaptured()) {
             return false;
         }
 
@@ -435,7 +457,7 @@ bool CefControlOffScreen::MouseLeave(const EventArgs& msg)
 
     UiPoint pt = msg.ptMouse;
     pt.Offset(GetScrollOffsetInScrollBox());
-if (!GetRect().ContainsPt(pt) ){
+    if (!GetRect().ContainsPt(pt)) {
         return bRet;
     }
 
@@ -470,7 +492,7 @@ bool CefControlOffScreen::MouseWheel(const EventArgs& msg)
     }
 
     pt.Offset(GetScrollOffsetInScrollBox());
-if (!GetRect().ContainsPt(pt) ){
+    if (!GetRect().ContainsPt(pt)) {
         return bRet;
     }
 
@@ -560,7 +582,7 @@ void CefControlOffScreen::SendButtonDownEvent(const EventArgs& msg)
 
     UiPoint pt = msg.ptMouse;
     pt.Offset(GetScrollOffsetInScrollBox());
-if (!GetRect().ContainsPt(pt) ){
+    if (!GetRect().ContainsPt(pt)) {
         return;
     }
 
@@ -589,7 +611,8 @@ void CefControlOffScreen::SendButtonUpEvent(const EventArgs& msg)
 
     UiPoint pt = msg.ptMouse;
     pt.Offset(GetScrollOffsetInScrollBox());
-if (!GetRect().ContainsPt(pt) && !GetWindow()->IsCaptured() ){
+    Window* pWindow = GetWindow();
+    if (!GetRect().ContainsPt(pt) && ((pWindow == nullptr) || !pWindow->IsCaptured())) {
         return;
     }
 
@@ -616,7 +639,7 @@ void CefControlOffScreen::SendButtonDoubleClickEvent(const EventArgs& msg)
 
     UiPoint pt = msg.ptMouse;
     pt.Offset(GetScrollOffsetInScrollBox());
-if (!GetRect().ContainsPt(pt) ){
+    if (!GetRect().ContainsPt(pt)) {
         return;
     }
 
@@ -633,11 +656,11 @@ if (!GetRect().ContainsPt(pt) ){
 
 void CefControlOffScreen::OnGotFocus()
 {
-if (!IsVisible() || !IsEnabled() ){
+    if (!IsVisible() || !IsEnabled()) {
         return;
     }
-if (!IsFocused() ){
-        // Avoid the appearance of double-focus controls
+    if (!IsFocused()) {
+        //避免双焦点控件的出现
         m_bInGotFocusEvent = true;
         SetFocus();
         m_bInGotFocusEvent = false;
@@ -646,12 +669,10 @@ if (!IsFocused() ){
 
 bool CefControlOffScreen::OnSetFocus(const EventArgs& /*msg*/)
 {
-    // Do not call the base class method (the base class method would close the input method)
-    if (GetState() == kControlStateNormal) {
-        SetState(kControlStateHot);
-    }
+    //不调用基类的方法(基类的方法会关闭输入法)
+    //焦点视觉由焦点框表达，不再借用Hovered状态
 
-    // Set the input method related properties
+    //设置输入法相关属性
     if (m_bHasFocusNode) {
         OnFocusedNodeChanged(m_bFocusNodeEditable, m_focusNodeRect);
     }
@@ -665,7 +686,7 @@ bool CefControlOffScreen::OnSetFocus(const EventArgs& /*msg*/)
     Invalidate();
 
     if (!m_bInGotFocusEvent) {
-        // Avoid calling CefBrowserHost::SetFocus in the OnGotFocus callback function, which can easily cause an infinite loop
+        //避免在OnGotFocus回调函数中调用CefBrowserHost::SetFocus，容易产生死循环
         CefRefPtr<CefBrowserHost> browserHost = GetCefBrowserHost();
         if (browserHost != nullptr) {
             browserHost->SetFocus(true);
@@ -686,39 +707,19 @@ bool CefControlOffScreen::OnKillFocus(const EventArgs& msg)
 bool CefControlOffScreen::OnChar(const EventArgs& msg)
 {
     bool bRet = BaseClass::OnChar(msg);
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    ASSERT((msg.eventData == WM_CHAR) || (msg.eventData == WM_SYSCHAR) || (msg.eventData == WM_UNICHAR));
     bool bHandled = false;
     if (msg.modifierKey & ModifierKey::kIsSystemKey) {
         SendKeyEvent(WM_SYSCHAR, msg.wParam, msg.lParam, bHandled);
     }
-    else {
+    else if (msg.eventData == WM_CHAR) {
         SendKeyEvent(WM_CHAR, msg.wParam, msg.lParam, bHandled);
     }
-    return bRet || bHandled;
-#elif defined(DUI_BUILD_FOR_MACOS)
-    // insertText: on macOS commits an ongoing IME composition. CEF expects
-    // ImeCommitText() in that case; sending only KEYEVENT_CHAR leaves the old
-    // pinyin composition visible after the committed Chinese text.
-    if (m_bImeComposition && (msg.wParam != 0) && (msg.lParam > 0)) {
-        CefRefPtr<CefBrowserHost> host = GetCefBrowserHost();
-        if (host != nullptr) {
-            std::wstring text = (std::wstring::value_type*)msg.wParam;
-            CefString commitText(text);
-            host->ImeCommitText(commitText, CefRange::InvalidRange(), 0);
-            m_bImeComposition = false;
-            m_imeMarkedText.clear();
-            // Chromium updates selectionStart after the commit has been
-            // processed. Querying immediately still returns the old caret.
-            GlobalManager::Instance().Thread().PostDelayedTask(
-                kThreadUI,
-                ToWeakCallback([this]() { QueryImeCaretFromJS(); }),
-                50);
-        }
-        return true;
+    else if (msg.eventData == WM_UNICHAR) {
+        SendKeyEvent(WM_UNICHAR, msg.wParam, msg.lParam, bHandled);
     }
-
-    SendKeyEvent(msg, KEYEVENT_CHAR);
-    return bRet;
+    return bRet || bHandled;
 #else
     SendKeyEvent(msg, KEYEVENT_CHAR);
     return bRet;
@@ -728,7 +729,7 @@ bool CefControlOffScreen::OnChar(const EventArgs& msg)
 bool CefControlOffScreen::OnKeyDown(const EventArgs& msg)
 {
     bool bRet = BaseClass::OnKeyDown(msg);
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
     bool bHandled = false;
     if (msg.modifierKey & ModifierKey::kIsSystemKey) {
         SendKeyEvent(WM_SYSKEYDOWN, msg.wParam, msg.lParam, bHandled);
@@ -737,16 +738,6 @@ bool CefControlOffScreen::OnKeyDown(const EventArgs& msg)
         SendKeyEvent(WM_KEYDOWN, msg.wParam, msg.lParam, bHandled);
     }
     return bRet || bHandled;
-#elif defined(DUI_BUILD_FOR_MACOS)
-    // During an active IME composition, Backspace is handled by the system
-    // updating the marked text (which we forward with ImeSetComposition).
-    // Sending KEYEVENT_KEYDOWN as well makes CEF delete/redraw twice and
-    // causes flicker.
-    if (m_bImeComposition && (msg.vkCode == kVK_BACK)) {
-        return bRet;
-    }
-    SendKeyEvent(msg, KEYEVENT_KEYDOWN);
-    return bRet;
 #else
     SendKeyEvent(msg, KEYEVENT_KEYDOWN);
     return bRet;
@@ -756,7 +747,7 @@ bool CefControlOffScreen::OnKeyDown(const EventArgs& msg)
 bool CefControlOffScreen::OnKeyUp(const EventArgs& msg)
 {
     bool bRet = BaseClass::OnKeyUp(msg);
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
     bool bHandled = false;
     if (msg.modifierKey & ModifierKey::kIsSystemKey) {
         SendKeyEvent(WM_SYSKEYUP, msg.wParam, msg.lParam, bHandled);
@@ -765,13 +756,6 @@ bool CefControlOffScreen::OnKeyUp(const EventArgs& msg)
         SendKeyEvent(WM_KEYUP, msg.wParam, msg.lParam, bHandled);
     }
     return bRet || bHandled;
-#elif defined(DUI_BUILD_FOR_MACOS)
-    // See OnKeyDown: avoid double-handling Backspace during composition.
-    if (m_bImeComposition && (msg.vkCode == kVK_BACK)) {
-        return bRet;
-    }
-    SendKeyEvent(msg, KEYEVENT_KEYUP);
-    return bRet;
 #else
     SendKeyEvent(msg, KEYEVENT_KEYUP);
     return bRet;
@@ -785,7 +769,7 @@ bool CefControlOffScreen::IsCefOSR() const
 
 bool CefControlOffScreen::IsCefOsrImeMode() const
 {
-    // In the 64-bit off-screen rendering mode of version 109, libcef.dll crashes internally when entering text with the input method; the reason is unknown, so the input method functionality is currently disabled (side effect: the candidate box position of the Chinese input method is incorrect)
+    //109版本的64位版本离屏渲染模式，输入法输入时，libcef.dll内部会崩溃，原因未知，现禁止输入法功能（副作用：中文输入法的候选框位置不正确）
 #if defined (_WIN64)
     return (CEF_VERSION_MAJOR > 109) ? true : false;
 #else
@@ -795,8 +779,8 @@ bool CefControlOffScreen::IsCefOsrImeMode() const
 
 bool CefControlOffScreen::OnImeSetContext(const EventArgs& msg)
 {
-#if defined (DUI_BUILD_FOR_WIN)
-if (IsCefOsrImeMode() ){
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    if (IsCefOsrImeMode()) {
         OnIMESetContext(WM_IME_SETCONTEXT, msg.wParam, msg.lParam);
     }
 #else
@@ -807,60 +791,19 @@ if (IsCefOsrImeMode() ){
 
 bool CefControlOffScreen::OnImeStartComposition(const EventArgs& /*msg*/)
 {
-#if defined (DUI_BUILD_FOR_WIN)
-if (IsCefOsrImeMode() ){
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    if (IsCefOsrImeMode()) {
         OnIMEStartComposition();
     }
-#elif defined(DUI_BUILD_FOR_MACOS)
-    m_bImeComposition = true;
-    m_imeMarkedText.clear();
-    // The focused-node callback only provides the whole HTML input bounds.
-    // Refresh the actual selection caret before the first composition update
-    // so the first candidate window does not use the input's bottom edge.
-    QueryImeCaretFromJS();
 #endif
     return false;
 }
 
 bool CefControlOffScreen::OnImeComposition(const EventArgs& msg)
 {
-#if defined (DUI_BUILD_FOR_WIN)
-if (IsCefOsrImeMode() ){
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    if (IsCefOsrImeMode()) {
         OnIMEComposition(WM_IME_COMPOSITION, msg.wParam, msg.lParam);
-    }
-#elif defined(DUI_BUILD_FOR_MACOS)
-    // macOS delivers the marked/composition text through OnNativeMarkedText:
-    // wParam points to the whole string and lParam is its length. Forward it to
-    // CEF so the pinyin letters and the composition underline are rendered.
-    if ((msg.wParam != 0) && (msg.lParam > 0)) {
-        m_bImeComposition = true;
-        std::wstring text = (std::wstring::value_type*)msg.wParam;
-        CefRefPtr<CefBrowser> browser;
-        if (m_pBrowserHandler != nullptr) {
-            browser = m_pBrowserHandler->GetBrowser();
-        }
-        if ((browser != nullptr) && (browser->GetHost() != nullptr)) {
-            std::vector<CefCompositionUnderline> underlines;
-            CefCompositionUnderline underline;
-            underline.range = CefRange(0, static_cast<uint32_t>(text.size()));
-            underline.color = CefColorSetARGB(255, 0, 0, 0);
-            underline.background_color = CefColorSetARGB(0, 0, 0, 0);
-            underline.thick = 0;
-            underline.style = CEF_CUS_SOLID;
-            underlines.push_back(underline);
-
-            // InvalidRange tells CEF to replace the current marked text; the
-            // selection is an empty range at the end, matching how a normal
-            // IME composition cursor behaves while typing/deleting pinyin.
-            CefString compositionText(text);
-            browser->GetHost()->ImeSetComposition(
-                compositionText,
-                underlines,
-                CefRange::InvalidRange(),
-                CefRange(static_cast<uint32_t>(text.size()),
-                         static_cast<uint32_t>(text.size())));
-            m_imeMarkedText = text;
-        }
     }
 #else
     UNUSED_VARIABLE(msg);
@@ -870,68 +813,41 @@ if (IsCefOsrImeMode() ){
 
 bool CefControlOffScreen::OnImeEndComposition(const EventArgs& /*msg*/)
 {
-#if defined (DUI_BUILD_FOR_WIN)
-if (IsCefOsrImeMode() ){
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    if (IsCefOsrImeMode()) {
         OnIMECancelCompositionEvent();
     }
-#elif defined(DUI_BUILD_FOR_MACOS)
-    m_bImeComposition = false;
-    m_imeMarkedText.clear();
-    CefRefPtr<CefBrowser> browser;
-    if (m_pBrowserHandler != nullptr) {
-        browser = m_pBrowserHandler->GetBrowser();
-    }
-    if ((browser != nullptr) && (browser->GetHost() != nullptr)) {
-        // This path is reached when the marked text becomes empty (Backspace
-        // deleted all pinyin). It must cancel the composition, not finish it;
-        // finishing would commit the remaining composition as real text.
-        browser->GetHost()->ImeCancelComposition();
-    }
-
-    // Composition ended (for example after committing with Space): reset the
-    // stored input area so the IME does not keep using the old composition
-    // caret position.
-    if (m_bHasFocusNode) {
-        OnFocusedNodeChanged(m_bFocusNodeEditable, m_focusNodeRect);
-    }
-    else {
-        Window* pWindow = GetWindow();
-        if (pWindow != nullptr) {
-            pWindow->NativeWnd()->SetTextInputArea(nullptr, 0);
-        }
-    }
-
-    // Ask the page for the real caret position (e.g. after a Space commit)
-    // and update the input area to that exact position.
-    QueryImeCaretFromJS();
-    GlobalManager::Instance().Thread().PostDelayedTask(
-        kThreadUI,
-        ToWeakCallback([this]() { QueryImeCaretFromJS(); }),
-        50);
 #endif
     return false;
 }
 
-#if defined (DUI_BUILD_FOR_WAYLAND)
+#if defined (DUI_BUILD_FOR_SDL)
 
-/** Get the key flags
+/** 获取按键标志
 */
-static uint32_t GetCefWaylandModifiers(uint32_t modifierKey)
+static uint32_t GetCefModifiers(SDL_Keymod mod)
 {
     uint32_t modifiers = 0;
-    if (modifierKey & ModifierKey::kControl) {
+    if (mod & SDL_KMOD_CTRL) {
         modifiers |= EVENTFLAG_CONTROL_DOWN;
     }
-    if (modifierKey & ModifierKey::kShift) {
+    if (mod & SDL_KMOD_SHIFT) {
         modifiers |= EVENTFLAG_SHIFT_DOWN;
     }
-    if (modifierKey & ModifierKey::kAlt) {
+    if (mod & SDL_KMOD_ALT) {
         modifiers |= EVENTFLAG_ALT_DOWN;
+    }
+
+    if (mod & SDL_KMOD_CAPS) {
+        modifiers |= EVENTFLAG_CAPS_LOCK_ON;
+    }
+    if (mod & SDL_KMOD_NUM) {
+        modifiers |= EVENTFLAG_NUM_LOCK_ON;
     }
     return modifiers;
 }
 
-// Wayland backend
+//Linux平台
 void CefControlOffScreen::SendKeyEvent(const EventArgs& msg, cef_key_event_type_t type)
 {
     if (!IsVisible() || !IsEnabled()) {
@@ -945,403 +861,56 @@ void CefControlOffScreen::SendKeyEvent(const EventArgs& msg, cef_key_event_type_
         return;
     }
 
+    SDL_EventType eventType = (SDL_EventType)msg.wParam;
+    if (type == KEYEVENT_KEYDOWN) {
+        ASSERT(eventType == SDL_EVENT_KEY_DOWN);
+        ASSERT(msg.lParam != 0);
+        if ((eventType != SDL_EVENT_KEY_DOWN) || (msg.lParam == 0)) {
+            return;
+        }
+    }
+    else if (type == KEYEVENT_KEYUP) {
+        ASSERT(eventType == SDL_EVENT_KEY_UP);
+        ASSERT(msg.lParam != 0);
+        if ((eventType != SDL_EVENT_KEY_UP) || (msg.lParam == 0)) {
+            return;
+        }
+    }
     if ((type == KEYEVENT_KEYDOWN) || (type == KEYEVENT_KEYUP)) {
+        SDL_KeyboardEvent* key = (SDL_KeyboardEvent*)msg.lParam;
         CefKeyEvent event;
-        event.type = type;
-        event.windows_key_code = static_cast<int>(msg.vkCode);
-        event.native_key_code = static_cast<int>(msg.vkCode);
+        event.type = (type == KEYEVENT_KEYDOWN) ? KEYEVENT_KEYDOWN : KEYEVENT_KEYUP;
+        event.windows_key_code = msg.vkCode;
+        event.native_key_code = key->scancode;
         event.is_system_key = false;
-        event.modifiers = GetCefWaylandModifiers(msg.modifierKey);
+        event.modifiers = GetCefModifiers(key->mod);
 
         host->SendKeyEvent(event);
     }
     else if (type == KEYEVENT_CHAR) {
-        if ((msg.wParam != 0) && (msg.lParam > 0)) {
-            // The currently entered character or string (for example, when entering
-            // Chinese, the candidate word is entered at once, unlike the Windows SDK
-            // which enters character by character). wParam is the wide-string pointer
-            // and lParam its length, as the native backends pass it (see Input_Wayland.cpp).
-            std::wstring text(reinterpret_cast<const std::wstring::value_type*>(msg.wParam),
-                              static_cast<size_t>(msg.lParam));
+        ASSERT(msg.eventData == SDL_EVENT_TEXT_INPUT);
+        ASSERT(msg.vkCode == kVK_None);
+        if ((msg.eventData == SDL_EVENT_TEXT_INPUT) && (msg.wParam != 0) && (msg.lParam > 0)) {
+            //当前输入的字符或者字符串（比如中文输入时，候选词是一次输入，而不像Windows SDK那样按字符逐次输入）
+            std::stringW text = (std::stringW::value_type*)msg.wParam;
             CefKeyEvent event;
             event.type = KEYEVENT_CHAR;
-            event.modifiers = GetCefWaylandModifiers(msg.modifierKey);
+            event.modifiers = GetCefModifiers(SDL_GetModState());
             size_t nCharCount = text.size();
             for (size_t nCharIndex = 0; nCharIndex < nCharCount; ++nCharIndex) {
-                event.character = static_cast<char16_t>(text[nCharIndex]);
-
-                //The following values need to be set on the Windows platform
-                event.unmodified_character = event.character;
-                event.windows_key_code = event.character;
-                host->SendKeyEvent(event);
-            }
-        }
-    }
-}
-#endif
-
-#if defined (DUI_BUILD_FOR_X11)
-static uint32_t GetCefX11Modifiers(uint32_t modifierKey)
-{
-    uint32_t modifiers = 0;
-    if (modifierKey & ModifierKey::kControl) modifiers |= EVENTFLAG_CONTROL_DOWN;
-    if (modifierKey & ModifierKey::kShift) modifiers |= EVENTFLAG_SHIFT_DOWN;
-    if (modifierKey & ModifierKey::kAlt) modifiers |= EVENTFLAG_ALT_DOWN;
-    return modifiers;
-}
-
-void CefControlOffScreen::SendKeyEvent(const EventArgs& msg, cef_key_event_type_t type)
-{
-    if (!IsVisible() || !IsEnabled()) return;
-    CefRefPtr<CefBrowserHost> host = GetCefBrowserHost();
-    if (host == nullptr) return;
-
-    CefKeyEvent event;
-    event.type = type;
-    event.windows_key_code = static_cast<int>(msg.vkCode);
-    event.native_key_code = static_cast<int>(msg.vkCode);
-    event.modifiers = GetCefX11Modifiers(msg.modifierKey);
-    if (type == KEYEVENT_CHAR) {
-        if (msg.wParam == 0 || msg.lParam <= 0) return;
-        const std::wstring::value_type* text =
-            reinterpret_cast<const std::wstring::value_type*>(msg.wParam);
-        event.character = static_cast<char16_t>(text[0]);
-        event.unmodified_character = event.character;
-    }
-    host->SendKeyEvent(event);
-}
-#endif
-
-#if defined(DUI_BUILD_FOR_MACOS)
-// macOS native: forward keyboard messages to BrowserHost without native backend.
-static uint16_t GetNativeKeyCodeFromDui(VirtualKeyCode vkCode)
-{
-    // Reverse of GetVirtualKeyCodeFromNativeKeyCode() in Keycode_MacOS.cpp.
-    // CEF on macOS uses native_key_code for several editing keys (notably
-    // Backspace/Delete); leaving it 0 makes those keys fail in the webpage.
-    switch (vkCode) {
-    case kVK_A: return 0x00;
-    case kVK_S: return 0x01;
-    case kVK_D: return 0x02;
-    case kVK_F: return 0x03;
-    case kVK_H: return 0x04;
-    case kVK_G: return 0x05;
-    case kVK_Z: return 0x06;
-    case kVK_X: return 0x07;
-    case kVK_C: return 0x08;
-    case kVK_V: return 0x09;
-    case kVK_B: return 0x0B;
-    case kVK_Q: return 0x0C;
-    case kVK_W: return 0x0D;
-    case kVK_E: return 0x0E;
-    case kVK_R: return 0x0F;
-    case kVK_Y: return 0x10;
-    case kVK_T: return 0x11;
-    case kVK_1: return 0x12;
-    case kVK_2: return 0x13;
-    case kVK_3: return 0x14;
-    case kVK_4: return 0x15;
-    case kVK_6: return 0x16;
-    case kVK_5: return 0x17;
-    case kVK_OEM_PLUS: return 0x18;
-    case kVK_9: return 0x19;
-    case kVK_7: return 0x1A;
-    case kVK_OEM_MINUS: return 0x1B;
-    case kVK_8: return 0x1C;
-    case kVK_0: return 0x1D;
-    case kVK_OEM_6: return 0x1E;
-    case kVK_O: return 0x1F;
-    case kVK_U: return 0x20;
-    case kVK_OEM_4: return 0x21;
-    case kVK_I: return 0x22;
-    case kVK_P: return 0x23;
-    case kVK_RETURN: return 0x24;
-    case kVK_L: return 0x25;
-    case kVK_J: return 0x26;
-    case kVK_OEM_7: return 0x27;
-    case kVK_K: return 0x28;
-    case kVK_OEM_1: return 0x29;
-    case kVK_OEM_5: return 0x2A;
-    case kVK_OEM_COMMA: return 0x2B;
-    case kVK_OEM_2: return 0x2C;
-    case kVK_N: return 0x2D;
-    case kVK_M: return 0x2E;
-    case kVK_OEM_PERIOD: return 0x2F;
-    case kVK_TAB: return 0x30;
-    case kVK_SPACE: return 0x31;
-    case kVK_OEM_3: return 0x32;
-    case kVK_BACK: return 0x33;
-    case kVK_ESCAPE: return 0x35;
-    case kVK_LWIN: return 0x37;
-    case kVK_SHIFT: return 0x38;
-    case kVK_CAPITAL: return 0x39;
-    case kVK_MENU: return 0x3A;
-    case kVK_CONTROL: return 0x3B;
-    case kVK_RSHIFT: return 0x3C;
-    case kVK_RMENU: return 0x3D;
-    case kVK_RCONTROL: return 0x3E;
-    case kVK_DECIMAL: return 0x41;
-    case kVK_MULTIPLY: return 0x43;
-    case kVK_ADD: return 0x45;
-    case kVK_DIVIDE: return 0x4B;
-    case kVK_SEPARATOR: return 0x4C;
-    case kVK_SUBTRACT: return 0x4E;
-    case kVK_NUMPAD0: return 0x52;
-    case kVK_NUMPAD1: return 0x53;
-    case kVK_NUMPAD2: return 0x54;
-    case kVK_NUMPAD3: return 0x55;
-    case kVK_NUMPAD4: return 0x56;
-    case kVK_NUMPAD5: return 0x57;
-    case kVK_NUMPAD6: return 0x58;
-    case kVK_NUMPAD7: return 0x59;
-    case kVK_F5: return 0x60;
-    case kVK_F6: return 0x61;
-    case kVK_F7: return 0x62;
-    case kVK_F3: return 0x63;
-    case kVK_F8: return 0x64;
-    case kVK_F9: return 0x65;
-    case kVK_F11: return 0x67;
-    case kVK_F13: return 0x69;
-    case kVK_F16: return 0x6A;
-    case kVK_F14: return 0x6B;
-    case kVK_F10: return 0x6D;
-    case kVK_F12: return 0x6F;
-    case kVK_F15: return 0x71;
-    case kVK_HOME: return 0x73;
-    case kVK_PRIOR: return 0x74;
-    case kVK_DELETE: return 0x75;
-    case kVK_F4: return 0x76;
-    case kVK_END: return 0x77;
-    case kVK_F2: return 0x78;
-    case kVK_NEXT: return 0x79;
-    case kVK_F1: return 0x7A;
-    case kVK_LEFT: return 0x7B;
-    case kVK_RIGHT: return 0x7C;
-    case kVK_DOWN: return 0x7D;
-    case kVK_UP: return 0x7E;
-    default: return 0;
-    }
-}
-
-static uint32_t GetCefModifiersFromDui(uint32_t modifierKey)
-{
-    uint32_t modifiers = 0;
-    if (modifierKey & ModifierKey::kShift) {
-        modifiers |= EVENTFLAG_SHIFT_DOWN;
-    }
-    if (modifierKey & ModifierKey::kControl) {
-        modifiers |= EVENTFLAG_CONTROL_DOWN;
-    }
-    if (modifierKey & ModifierKey::kAlt) {
-        modifiers |= EVENTFLAG_ALT_DOWN;
-    }
-    if (modifierKey & ModifierKey::kWin) {
-        modifiers |= EVENTFLAG_COMMAND_DOWN;
-    }
-    return modifiers;
-}
-
-void CefControlOffScreen::SendKeyEvent(const EventArgs& msg, cef_key_event_type_t type)
-{
-    if (!IsVisible() || !IsEnabled()) {
-        return;
-    }
-    CefRefPtr<CefBrowserHost> host;
-    if (m_pBrowserHandler != nullptr) {
-        host = m_pBrowserHandler->GetBrowserHost();
-    }
-    if (host == nullptr) {
-        return;
-    }
-
-    if (type == KEYEVENT_CHAR) {
-        // On macOS the native text input arrives through OnNativeInsertText:
-        // wParam points to the whole UTF-16 string and lParam is its length.
-        // CEF needs each character delivered as a separate KEYEVENT_CHAR.
-        if ((msg.wParam != 0) && (msg.lParam > 0)) {
-            std::wstring text = (std::wstring::value_type*)msg.wParam;
-            const size_t nCharCount = text.size();
-            for (size_t nCharIndex = 0; nCharIndex < nCharCount; ++nCharIndex) {
-                CefKeyEvent event;
-                event.type = KEYEVENT_CHAR;
                 event.character = text[nCharIndex];
+
+                //下列值在Windows平台需要设置
                 event.unmodified_character = event.character;
                 event.windows_key_code = event.character;
-                event.native_key_code = 0;
-                event.is_system_key = false;
-                event.modifiers = GetCefModifiersFromDui(msg.modifierKey);
                 host->SendKeyEvent(event);
             }
         }
-        return;
     }
-
-    CefKeyEvent event;
-    event.type = type;
-    event.windows_key_code = msg.vkCode;
-    event.native_key_code = GetNativeKeyCodeFromDui(msg.vkCode);
-    event.is_system_key = false;
-    event.modifiers = GetCefModifiersFromDui(msg.modifierKey);
-
-    // macOS CEF also uses the character fields for editing keys. In particular
-    // Backspace must carry NSDeleteCharacter (0x7F), otherwise CEF treats it as
-    // "cancel whole composition" instead of deleting one pinyin letter.
-    switch (msg.vkCode) {
-    case kVK_BACK:
-        event.character = 0x7F;
-        event.unmodified_character = 0x7F;
-        break;
-    case kVK_DELETE:
-        event.character = 0xF728; // NSDeleteFunctionKey
-        event.unmodified_character = 0xF728;
-        break;
-    case kVK_RETURN:
-        event.character = L'\r';
-        event.unmodified_character = L'\r';
-        break;
-    case kVK_TAB:
-        event.character = L'\t';
-        event.unmodified_character = L'\t';
-        break;
-    case kVK_ESCAPE:
-        event.character = 0x1B;
-        event.unmodified_character = 0x1B;
-        break;
-    case kVK_SPACE:
-        event.character = L' ';
-        event.unmodified_character = L' ';
-        break;
-    default:
-        if ((msg.vkCode >= 'A') && (msg.vkCode <= 'Z')) {
-            event.character = (char16_t)msg.vkCode;
-            event.unmodified_character = (char16_t)msg.vkCode;
-        }
-        else if ((msg.vkCode >= '0') && (msg.vkCode <= '9')) {
-            event.character = (char16_t)msg.vkCode;
-            event.unmodified_character = (char16_t)msg.vkCode;
-        }
-        break;
-    }
-
-    host->SendKeyEvent(event);
 }
 #endif
 
-#if defined(DUI_BUILD_FOR_MACOS)
-void CefControlOffScreen::RegisterImeCaretUpdater()
-{
-    if (!m_jsBridge.get()) {
-        return;
-    }
-
-    m_jsBridge->RegisterCppFunc(
-        "__duiUpdateImeCaret",
-        [this](const std::string& params, ui::ReportResultFunction callback) {
-            OnUpdateImeCaretFromJS(params);
-            if (callback) {
-                callback(true, "{}");
-            }
-        },
-        nullptr,
-        true);
-}
-
-void CefControlOffScreen::OnUpdateImeCaretFromJS(const std::string& params)
-{
-    // The page sends either "x:123.4,y:456.7" or a JSON object like
-    // {"x":123.4,"y":456.7} (CSS pixels / DIPs).
-    int32_t nX = 0;
-    int32_t nY = 0;
-    auto ParseNumberAfterKey = [&params](const char* key1, const char* key2) -> double {
-        size_t nPos = params.find(key1);
-        if (nPos != std::string::npos) {
-            return std::atof(params.c_str() + nPos + std::char_traits<char>::length(key1));
-        }
-        nPos = params.find(key2);
-        if (nPos != std::string::npos) {
-            return std::atof(params.c_str() + nPos + std::char_traits<char>::length(key2));
-        }
-        return 0;
-    };
-    nX = static_cast<int32_t>(std::lround(ParseNumberAfterKey("\"x\":", "x:")));
-    nY = static_cast<int32_t>(std::lround(ParseNumberAfterKey("\"y\":", "y:")));
-
-    // CSS pixels from the page are CEF view DIPs; convert to dui physical pixels.
-    Dpi().ScaleInt(nX);
-    Dpi().ScaleInt(nY);
-
-    UiRect rcControl = GetRect();
-    UiPoint scrollOffset = GetScrollOffsetInScrollBox();
-    rcControl.Offset(-scrollOffset.x, -scrollOffset.y);
-
-    UiRect inputRect;
-    inputRect.left = rcControl.left + nX;
-    inputRect.top = rcControl.top + nY;
-    inputRect.right = inputRect.left + 2;
-    inputRect.bottom = inputRect.top;
-
-    Window* pWindow = GetWindow();
-    if (pWindow != nullptr) {
-        pWindow->NativeWnd()->SetTextInputArea(&inputRect, 0);
-    }
-}
-
-void CefControlOffScreen::QueryImeCaretFromJS()
-{
-    if (m_pBrowserHandler == nullptr) {
-        return;
-    }
-    CefRefPtr<CefBrowser> browser = m_pBrowserHandler->GetBrowser();
-    if (!browser) {
-        return;
-    }
-    CefRefPtr<CefFrame> frame = browser->GetFocusedFrame();
-    if (!frame) {
-        frame = browser->GetMainFrame();
-    }
-    if (!frame) {
-        return;
-    }
-
-    const std::string script = R"(
-        (() => {
-            const el = document.activeElement;
-            if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
-            if (typeof NimCefWebInstance === 'undefined' || !NimCefWebInstance.call) return;
-
-            const start = el.selectionStart || 0;
-            const beforeText = (el.value || '').substring(0, start);
-            const cs = getComputedStyle(el);
-
-            // Mirror the text before the caret to measure the caret's x offset.
-            const mirror = document.createElement('div');
-            mirror.style.position = 'absolute';
-            mirror.style.visibility = 'hidden';
-            mirror.style.whiteSpace = 'pre';
-            mirror.style.font = cs.font;
-            mirror.style.letterSpacing = cs.letterSpacing;
-            mirror.textContent = beforeText;
-            document.body.appendChild(mirror);
-
-            const r = el.getBoundingClientRect();
-            const mr = mirror.getBoundingClientRect();
-            // The mirror starts at the page origin. Add the input element's
-            // viewport position and text insets so the result is the actual
-            // caret position, including horizontal scrolling.
-            const x = r.left + parseFloat(cs.borderLeftWidth || '0') +
-                      parseFloat(cs.paddingLeft || '0') + mr.width - el.scrollLeft;
-            const y = r.bottom;
-            document.body.removeChild(mirror);
-
-            NimCefWebInstance.call('__duiUpdateImeCaret', 'x:' + x + ',y:' + y, (e, result) => {});
-        })();
-    )";
-
-    frame->ExecuteJavaScript(script, frame->GetURL(), 0);
-}
-#endif
-
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 static int LogicalToDevice(int value, float device_scale_factor)
 {
     float scaled_val = static_cast<float>(value) * device_scale_factor;
@@ -1359,8 +928,8 @@ static CefRect LogicalToDevice(const CefRect& value, float device_scale_factor)
 
 void CefControlOffScreen::OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> /*browser*/, const CefRange& selected_range, const std::vector<CefRect>& character_bounds)
 {
-#if defined (DUI_BUILD_FOR_WIN)
-    CefCurrentlyOn(TID_UI);
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+    ASSERT(CefCurrentlyOn(TID_UI));
     if (m_imeHandler != nullptr) {
         float device_scale_factor = Dpi().GetDisplayScale();
         // Convert from view coordinates to device coordinates.
@@ -1373,70 +942,6 @@ void CefControlOffScreen::OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> /*b
             device_bounds.push_back(value);
         }
         m_imeHandler->ChangeCompositionRange(selected_range, device_bounds);
-    }
-#elif defined(DUI_BUILD_FOR_MACOS)
-    CefCurrentlyOn(TID_UI);
-    // CEF may deliver one final composition-bounds callback after Space has
-    // committed the text. Those bounds still describe the old marked text and
-    // must not overwrite the caret position obtained from the DOM.
-    if (!m_bImeComposition) {
-        QueryImeCaretFromJS();
-        return;
-    }
-    // CEF reports the per-character bounds of the active composition. Use the
-    // caret/selection position so the IME candidate window follows the cursor
-    // as the pinyin changes, instead of staying at the focused node's top-left.
-    if (!character_bounds.empty()) {
-        // selected_range.to is the caret boundary within the composition (the
-        // end of the selected range; an empty selection has from == to).
-        // When the caret is inside the composition, its x position is exactly
-        // the left edge of the character at that index; when it is at the end,
-        // it is the right edge of the last character. This lets us align the
-        // candidate window with the real caret without magic offsets.
-        size_t nIndex = 0;
-        int32_t nCaretX = 0;
-        if (static_cast<size_t>(selected_range.to) < character_bounds.size()) {
-            nIndex = static_cast<size_t>(selected_range.to);
-            nCaretX = character_bounds[nIndex].x;
-        }
-        else {
-            nIndex = character_bounds.size() - 1;
-            const CefRect& rc = character_bounds[nIndex];
-            nCaretX = rc.x + rc.width;
-        }
-
-        const CefRect& rc = character_bounds[nIndex];
-
-        UiRect rcControl = GetRect();
-        UiPoint scrollOffset = GetScrollOffsetInScrollBox();
-        rcControl.Offset(-scrollOffset.x, -scrollOffset.y);
-
-        int32_t nX = nCaretX;
-        int32_t nY = rc.y;
-        int32_t nWidth = rc.width;
-        int32_t nHeight = rc.height;
-        Dpi().ScaleInt(nX);
-        Dpi().ScaleInt(nY);
-        Dpi().ScaleInt(nWidth);
-        Dpi().ScaleInt(nHeight);
-
-        UiRect inputRect;
-        inputRect.left = rcControl.left + nX;
-        inputRect.right = inputRect.left + nWidth;
-        // Keep the actual composition character rectangle. AppKit uses the
-        // bottom edge of firstRectForCharacterRange as the candidate origin.
-        inputRect.top = rcControl.top + nY;
-        inputRect.bottom = inputRect.top + nHeight;
-
-        Window* pWindow = GetWindow();
-        if (pWindow != nullptr) {
-            pWindow->NativeWnd()->SetTextInputArea(&inputRect, 0);
-        }
-    }
-    else if (m_bHasFocusNode) {
-        // Composition cleared (for example after committing with Space):
-        // don't keep the old composition caret position around.
-        OnFocusedNodeChanged(m_bFocusNodeEditable, m_focusNodeRect);
     }
 #else    
     UNUSED_VARIABLE(selected_range);
@@ -1460,7 +965,7 @@ void CefControlOffScreen::OnFocusedNodeChanged(bool bEditable, const CefRect& no
     m_bFocusNodeEditable = bEditable;
     m_focusNodeRect = nodeRect;
 
-if (!IsVisible() || !IsEnabled() || !IsFocused() ){
+    if (!IsVisible() || !IsEnabled() || !IsFocused()) {
         return;
     }
     Window* pWindow = GetWindow();
@@ -1468,7 +973,7 @@ if (!IsVisible() || !IsEnabled() || !IsFocused() ){
         return;
     }
 
-    // If inside a text edit box, open the input method; otherwise close it
+    //如果在文本编辑框内，打开输入法，否则关闭输入法
     bool bEnableIME = bEditable;
     pWindow->NativeWnd()->SetImeOpenStatus(bEnableIME);
     if (bEnableIME) {
@@ -1476,30 +981,13 @@ if (!IsVisible() || !IsEnabled() || !IsFocused() ){
         UiPoint scrollOffset = GetScrollOffsetInScrollBox();
         rc.Offset(-scrollOffset.x, -scrollOffset.y);
 
-        // CefDOMNode bounds are in CEF view DIPs. The dui control geometry is
-        // in backing pixels when pixel density is enabled, so convert the
-        // complete node rectangle before combining the two coordinate spaces.
-        CefRect deviceNodeRect = nodeRect;
-        Dpi().ScaleInt(deviceNodeRect.x);
-        Dpi().ScaleInt(deviceNodeRect.y);
-        Dpi().ScaleInt(deviceNodeRect.width);
-        Dpi().ScaleInt(deviceNodeRect.height);
-
         UiRect inputRect;
-        inputRect.left = rc.left + deviceNodeRect.x;
-        inputRect.right = inputRect.left + deviceNodeRect.width;
-        // Use the bottom edge of the focused input element so the macOS IME
-        // candidate bar is placed below the input instead of on top of it.
-        inputRect.top = rc.top + deviceNodeRect.y + deviceNodeRect.height;
-        inputRect.bottom = inputRect.top;
+        inputRect.left = rc.left + nodeRect.x;
+        inputRect.right = inputRect.left + nodeRect.width;
+        inputRect.top = rc.top + nodeRect.y;
+        inputRect.bottom = inputRect.top + nodeRect.height;
 
         pWindow->NativeWnd()->SetTextInputArea(&inputRect, 0);
-#if defined(DUI_BUILD_FOR_MACOS)
-        // Resolve the initial position to the actual DOM caret. This is
-        // asynchronous, but avoids keeping the whole input element as the
-        // IME anchor after the first focus event.
-        QueryImeCaretFromJS();
-#endif
     }
     else {
         pWindow->NativeWnd()->SetTextInputArea(nullptr, 0);
@@ -1508,22 +996,22 @@ if (!IsVisible() || !IsEnabled() || !IsFocused() ){
 
 std::shared_ptr<IBitmap> CefControlOffScreen::MakeImageSnapshot()
 {
-if ((m_pCefMemData == nullptr) || (GetWindow() == nullptr)){
+    if ((m_pCefMemData == nullptr) || (GetWindow() == nullptr)){
         return nullptr;
     }
     std::unique_ptr<IRender> render;
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory != nullptr) {
-        render.reset(pRenderFactory->CreateRender(GetWindow()->GetRenderDpi()));
+        render = pRenderFactory->CreateOffscreenRender(0, 0, GetWindow()->GetRenderDpi());
     }
-if ((render != nullptr) && m_pCefMemData->MakeImageSnapshot(render.get()) ){
+    if ((render != nullptr) && m_pCefMemData->MakeImageSnapshot(render.get())) {
         return std::shared_ptr<IBitmap>(render->MakeImageSnapshot());
     }
     return nullptr;
 }
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
 LRESULT CefControlOffScreen::SendKeyEvent(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled)
 {
@@ -1535,7 +1023,8 @@ LRESULT CefControlOffScreen::SendKeyEvent(UINT uMsg, WPARAM wParam, LPARAM lPara
         return 0;
     }
 
-    CefKeyEvent event;
+    //注意：CefKeyEvent的成员没有默认初始化，必须零初始化，避免将未初始化的字段传递给CEF
+    CefKeyEvent event = {};
     event.windows_key_code = static_cast<int>(wParam);
     event.native_key_code = static_cast<int>(lParam);
     event.is_system_key = uMsg == WM_SYSCHAR || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP;
@@ -1548,6 +1037,11 @@ LRESULT CefControlOffScreen::SendKeyEvent(UINT uMsg, WPARAM wParam, LPARAM lPara
     }
     else {
         event.type = KEYEVENT_CHAR;
+        if (uMsg == WM_UNICHAR) {
+            event.character = (char16_t)wParam;
+            //下列值在Windows平台需要设置
+            event.unmodified_character = event.character;
+        }
     }
     event.modifiers = client::GetCefKeyboardModifiers(wParam, lParam);
 
@@ -1563,11 +1057,12 @@ void CefControlOffScreen::OnIMEStartComposition()
         ASSERT(GetWindow()->IsWindow());
         hWnd = (HWND)GetWindow()->GetWindowHandle();
     }
+    ASSERT(hWnd != nullptr);
     if (hWnd == nullptr) {
         return;
     }
-if ((m_imeHandler == nullptr) || (m_imeHandler->GetHandlerHWND() != hWnd) ){
-        //Create the IME manager
+    if ((m_imeHandler == nullptr) || (m_imeHandler->GetHandlerHWND() != hWnd)) {
+        //创建IME管理器        
         m_imeHandler = std::make_unique<client::OsrImeHandlerWin>(hWnd);        
     }
     if (m_imeHandler) {
@@ -1585,14 +1080,14 @@ void CefControlOffScreen::OnIMESetContext(UINT message, WPARAM wParam, LPARAM lP
     }
     HWND hWnd = (HWND)GetWindow()->GetWindowHandle();
     // We handle the IME Composition Window ourselves (but let the IME Candidates
-    // Window be handled by IME through DefWindowProc(), so clear the
+    // Window be handled by IME through DefWindowProc()), so clear the
     // ISC_SHOWUICOMPOSITIONWINDOW flag:
     lParam &= ~ISC_SHOWUICOMPOSITIONWINDOW;
     ::DefWindowProc(hWnd, message, wParam, lParam);
 
     // Create Caret Window if required
-if ((m_imeHandler == nullptr) || (m_imeHandler->GetHandlerHWND() != hWnd) ){
-        //Create the IME manager
+    if ((m_imeHandler == nullptr) || (m_imeHandler->GetHandlerHWND() != hWnd)) {
+        //创建IME管理器        
         m_imeHandler = std::make_unique<client::OsrImeHandlerWin>(hWnd);
         m_imeHandler->SetInputLanguage();
     }
@@ -1609,9 +1104,9 @@ void CefControlOffScreen::OnIMEComposition(UINT /*message*/, WPARAM /*wParam*/, 
     if (m_pBrowserHandler != nullptr) {
         browser = m_pBrowserHandler->GetBrowser();
     }
-if ((browser != nullptr) && (browser->GetHost() != nullptr) && (m_imeHandler != nullptr) ){
+    if ((browser != nullptr) && (browser->GetHost() != nullptr) && (m_imeHandler != nullptr)) {
         CefString cTextStr;
-if (m_imeHandler->GetResult(lParam, cTextStr) ){
+        if (m_imeHandler->GetResult(lParam, cTextStr)) {
             // Send the text to the browser. The |replacement_range| and
             // |relative_cursor_pos| params are not used on Windows, so provide
             // default invalid values.
@@ -1630,7 +1125,8 @@ if (m_imeHandler->GetResult(lParam, cTextStr) ){
             // param is not used on Windows, so provide a default invalid value.
             browser->GetHost()->ImeSetComposition(
                 cTextStr, underlines, CefRange((std::numeric_limits<uint32_t>::max)(), (std::numeric_limits<uint32_t>::max)()),
-                CefRange(composition_start, static_cast<int>(composition_start + cTextStr.length())));   // TEST-C
+                CefRange(composition_start,
+                    static_cast<int>(composition_start + cTextStr.length())));
 
             // Update the Candidate Window position. The cursor is at the end so
             // subtract 1. This is safe because IMM32 does not support non-zero-width
@@ -1650,7 +1146,7 @@ void CefControlOffScreen::OnIMECancelCompositionEvent()
     if (m_pBrowserHandler != nullptr) {
         browser = m_pBrowserHandler->GetBrowser();
     }
-if ((browser != nullptr) && (browser->GetHost() != nullptr) ){
+    if ((browser != nullptr) && (browser->GetHost() != nullptr)) {
         browser->GetHost()->ImeCancelComposition();
     }
     if (m_imeHandler != nullptr) {
@@ -1660,7 +1156,7 @@ if ((browser != nullptr) && (browser->GetHost() != nullptr) ){
 }
 
 
-#endif //defined (DUI_BUILD_FOR_WIN)
+#endif //defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
 } //namespace ui
 
