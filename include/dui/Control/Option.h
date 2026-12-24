@@ -105,7 +105,9 @@ void OptionTemplate<InheritType>::Selected(bool bSelected, bool bTriggerEvent, u
                 ASSERT(aOptionGroup);
                 if (aOptionGroup) {
                     for (auto it = aOptionGroup->begin(); it != aOptionGroup->end(); ++it) {
-                        auto pControl = static_cast<OptionTemplate<InheritType>*>(*it);
+                        //组内可能混有不同 InheritType 的实例（如 Option 与 OptionBox、
+                        //或派生自本模板的 RadioButton/ListBoxItem），必须用 dynamic_cast 校验
+                        auto pControl = dynamic_cast<OptionTemplate<InheritType>*>(*it);
                         if ((pControl != nullptr) && pControl != this) {
                             pControl->Selected(false, bTriggerEvent);
                         }

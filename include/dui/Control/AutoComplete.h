@@ -84,6 +84,9 @@ public:
     /** Sets the maximum number of visible suggestion rows (a scroll bar appears when there are more)
     */
     void SetMaxVisible(int32_t nMaxVisible);
+
+    /** 获取最多可见候选项行数
+    */
     int32_t GetMaxVisible() const;
 
     /** Number of leading characters to highlight in suggestion text. */
@@ -195,6 +198,7 @@ public:
     AutoComplete& operator=(const AutoComplete& r) = delete;
     virtual ~AutoComplete() override = default;
 
+    /// 重写父类方法，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
@@ -226,21 +230,33 @@ public:
     /** Sets the minimum number of typed characters (the suggestions pop up only after it is reached)
     */
     void SetMinChars(int32_t nMinChars);
+
+    /** 获取最少输入字符数
+    */
     int32_t GetMinChars() const;
 
     /** Sets the maximum number of visible suggestion rows in the flyout
     */
     void SetMaxVisible(int32_t nMaxVisible);
+
+    /** 获取浮层最多可见候选行数
+    */
     int32_t GetMaxVisible() const;
 
     /** Sets the text matching mode
     */
     void SetMatchMode(AutoCompleteMatchMode matchMode);
+
+    /** 获取文本匹配模式
+    */
     AutoCompleteMatchMode GetMatchMode() const;
 
     /** Sets whether matching ignores case
     */
     void SetIgnoreCase(bool bIgnoreCase);
+
+    /** 获取匹配时是否忽略大小写
+    */
     bool IsIgnoreCase() const;
 
     /** Gets the internal edit control

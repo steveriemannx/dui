@@ -172,6 +172,11 @@ public:
      */
     virtual void SendEventMsg(const EventArgs& msg) override;
 
+public:
+    /** 取消编辑（丢弃编辑过程中输入的内容，不修改日期时间值）
+    */
+    void CancelEditDateTime();
+
 private:
     /** Compare whether two times are the same
     */
@@ -192,6 +197,18 @@ private:
     /** End the editing
     */
     void EndEditDateTime();
+
+    /** 是否为日历类编辑格式（kDateCalendar / kDateTimeCalendar / kTimeCalendar）
+    */
+    bool IsCalendarEditFormat() const;
+
+    /** 是否为带时间选择的日历格式（kDateTimeCalendar / kTimeCalendar）
+    */
+    bool IsCalendarTimeFormat() const;
+
+    /** 创建并显示日历浮层
+    */
+    void OpenCalendarFlyout();
 
 private:
     /** The current date time value
@@ -225,6 +242,27 @@ private:
     /** The Class name of the Spin feature
     */
     UiString m_spinClass;
+
+    /** 可选日期范围限制
+    */
+    UiString m_minDate;
+    UiString m_maxDate;
+
+    /** 业务禁用日期列表文本
+    */
+    UiString m_disabledDates;
+
+    /** 每周禁用的星期列表文本
+    */
+    UiString m_disabledWeekdays;
+
+    /** 每周第一天（0=周日, 1=周一）
+    */
+    int32_t m_firstDayOfWeek;
+
+    /** 时间弹层是否显示秒
+    */
+    bool m_bShowSeconds;
 };
 
 }//namespace ui

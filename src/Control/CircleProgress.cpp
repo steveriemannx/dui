@@ -213,10 +213,15 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         //Take the largest radius required by any direction so that the arc fits completely inside the control
         float fRadius = 0.0f;
         if (fArcW > 0.001f) {
-            fRadius = std::max(fRadius, fAvailW / fArcW);
+            fRadius = fAvailW / fArcW;
         }
         if (fArcH > 0.001f) {
-            fRadius = std::max(fRadius, fAvailH / fArcH);
+            if (fRadius <= 0.0f) {
+                fRadius = fAvailH / fArcH;
+            }
+            else {
+                fRadius = std::min(fRadius, fAvailH / fArcH);
+            }
         }
         if (fRadius <= 0.0f) {
             fRadius = std::min(fAvailW, fAvailH);

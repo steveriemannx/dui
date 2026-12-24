@@ -2,6 +2,7 @@
 #define UI_CONTROL_COMBO_BUTTON_H_
 
 #include "dui/Core/Box.h"
+#include "dui/Core/ControlPtrT.h"
 #include "dui/Box/VBox.h"
 #include "dui/Control/TreeView.h"
 #include "dui/Control/RichEdit.h"
@@ -205,7 +206,7 @@ private:
 private:
     /** The window interface of the drop-down list
     */
-    ComboButtonWnd* m_pWindow;
+    ControlPtrT<ComboButtonWnd> m_pWindow;
 
     /** Shadow type
     */

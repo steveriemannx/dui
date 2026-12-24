@@ -54,6 +54,15 @@ public:
      */
     void AttachWindowClose(const EventCallback& callback);
 
+    /** 设置是否在窗口创建时自动调整位置，避免完全遮挡父窗口
+    * @param[in] bAdjust 是否启用"不遮挡父窗口"的贴边定位：
+    *             true  - 窗口创建后会自动贴到父窗口的右侧或左侧显示，避免遮挡父窗口内容；
+    *             false - 默认值，沿用原有逻辑（按创建参数决定是否居中显示），不改变窗口定位。
+    *   说明：默认关闭，避免影响 ColorPicker 的其他调用方（如 PropertyGrid 颜色属性）；
+    *        仅示例程序 ColorPickerDemo 显式开启本开关。
+    */
+    void SetAdjustWindowPos(bool bAdjust);
+
 protected:
     /** Called when the control to be created is not a standard control name
     * @param [in] strClass The control name
@@ -81,6 +90,13 @@ private:
     /** Pick a color from the screen
     */
     void OnPickColorFromScreen();
+
+    /** 复制颜色值到剪贴板，并弹出 Toast 提示作为反馈
+    * @param[in] colorValue 需要复制的颜色文本（如 "#AARRGGBB"）；为空时不做任何操作
+    *   说明：Toast 为非模态提示，不抢占父窗口焦点，约 1.5 秒后自动消失；
+    *        文本由"已复制"多语言文案与颜色值拼接而成。
+    */
+    void CopyColorToClipboard(const std::string& colorValue);
 
 private:
     /** The interface of the newly selected color control
@@ -114,6 +130,10 @@ private:
     /** The listening event of the color selection
     */
     EventCallback m_colorCallback;
+
+    /** 是否启用"不遮挡父窗口"的贴边定位（默认false，沿用原有逻辑）
+    */
+    bool m_bAdjustWindowPos;
 };
 
 } // namespace ui

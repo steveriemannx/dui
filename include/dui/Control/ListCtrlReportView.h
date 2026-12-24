@@ -104,6 +104,8 @@ public:
     */
     int32_t GetDataItemHeight(size_t itemIndex) const;
 
+    /** 需要展示的数据项信息
+    */
     struct ShowItemInfo
     {
         size_t nItemIndex;      //Element index

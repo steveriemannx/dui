@@ -3,6 +3,8 @@
 
 #include "dui/Core/Control.h"
 #include <ctime>
+#include <utility>
+#include <vector>
 
 namespace ui
 {
@@ -43,10 +45,12 @@ public:
     Calendar& operator=(const Calendar& r) = delete;
     virtual ~Calendar() override = default;
 
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void Paint(IRender* pRender, const UiRect& rcPaint) override;
 
+    /// 重写父类方法，提供个性化功能，请参考父类声明：鼠标交互
     virtual bool MouseMove(const EventArgs& msg) override;
     virtual bool ButtonDown(const EventArgs& msg) override;
     virtual bool ButtonUp(const EventArgs& msg) override;
@@ -64,6 +68,9 @@ public:
     /** Set the selection mode
     */
     void SetMode(Mode mode);
+
+    /** 获取选择模式
+    */
     Mode GetMode() const { return m_mode; }
 
     /** Set the year and month currently displayed (triggers a repaint)
@@ -113,6 +120,9 @@ public:
     * @param [in] dayOfWeek 0 = Sunday, 1 = Monday (default 1)
     */
     void SetFirstDayOfWeek(int32_t dayOfWeek);
+
+    /** 获取每周第一天
+    */
     int32_t GetFirstDayOfWeek() const { return m_firstDayOfWeek; }
 
     /** Set the limits of the selectable date range

@@ -17,6 +17,12 @@ enum class TreeNodeCheck
 };
 
 class TreeView;
+
+/** 树节点控件（TreeNode），功能要点如下：
+*  1. 作为 TreeView 的节点，支持展开/收起子节点
+*  2. 支持节点图标、展开/收起标志图标与 CheckBox 勾选功能
+*  3. 支持多级节点的动态添加、删除与查找
+*/
 class DUI_API TreeNode : public ListBoxItem
 {
     typedef ListBoxItem BaseClass;
@@ -44,9 +50,20 @@ protected:
     virtual bool IsVisibleInternal() const override;
 
 private:
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual void PaintStateImages(IRender* pRender) override;
     virtual bool ButtonDown(const EventArgs& msg) override;
+
+    /** 双击树节点事件处理
+    * @param [in] msg 鼠标事件内容
+    * @return true 表示已处理该事件
+    */
     virtual bool OnDoubleClickItem(const EventArgs& msg);
+
+    /** 回车键按下时的处理
+    * @param [in] msg 键盘事件内容
+    * @return true 表示已处理该事件
+    */
     virtual bool OnReturnKeyDown(const EventArgs& msg);
 
 public:
@@ -372,6 +389,12 @@ private:
     UiRect* m_pCollapseImageRect;//DPI-independent; this value is updated after each drawing
 };
 
+/** 树控件（TreeView），功能要点如下：
+*  1. 以树形结构显示层级数据，节点可展开/收起
+*  2. 支持节点图标、展开/收起标志图标与 CheckBox 勾选功能
+*  3. 支持多选与多选勾选模式
+*  4. 支持节点的动态添加、删除、选择与查找
+*/
 class DUI_API TreeView : public ListBox
 {
     typedef ListBox BaseClass;

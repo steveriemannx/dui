@@ -2466,9 +2466,10 @@ bool ListCtrl::SetDataItemHeight(size_t itemIndex, int32_t nItemHeight, bool bNe
 {
     bool bChanged = false;
     if (nItemHeight < 0) {
-        nItemHeight = 0;
+        //负数表示使用默认行高（-1），不做DPI缩放
+        nItemHeight = -1;
     }
-    if (bNeedDpiScale) {
+    else if (bNeedDpiScale) {
         Dpi().ScaleInt(nItemHeight);
     }
     bool bRet = m_pData->SetDataItemHeight(itemIndex, nItemHeight, bChanged);
@@ -4692,12 +4693,8 @@ void ListCtrl::EnterComboEditMode(const ListCtrlEditParam& editParam, ListCtrlLa
     int32_t nWidth = pSubItem->GetPos().Width();
     Window* pOwnerWindow = GetWindow();
     if ((nWidth > 0) && (pOwnerWindow != nullptr)) {
-        if (pOwnerWindow->Dpi().HasPixelDensity()) {
-            pOwnerWindow->Dpi().ClientSizeToWindowSize(nWidth);
-        }
-        else {
-            nWidth = pOwnerWindow->Dpi().GetUnscaleWindowSize(nWidth);
-        }
+        //物理像素 -> DIP：同时处理像素密度与界面缩放比
+        nWidth = pOwnerWindow->Dpi().GetDipSizeFromClientSize(nWidth);
     }
     if (nWidth <= 0) {
         //Fallback width, so that an unavailable flyout width does not make the popup fail

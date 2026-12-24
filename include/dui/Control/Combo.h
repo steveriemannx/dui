@@ -237,6 +237,12 @@ public:
     */
     Shadow::ShadowType GetComboWndShadowType() const;
 
+    /** 下拉列表窗口获得焦点时处理方向键（供下拉窗口转发键盘消息时使用）
+     * @param[in] vkCode 按下的功能键
+     * @return 始终返回 true
+     */
+    bool ProcessDropListKeyDown(VirtualKeyCode vkCode);
+
 public:
     /** Listen for the item selection event
      * @param [in] callback The callback function triggered after an item is selected
@@ -428,6 +434,10 @@ private:
     /** Whether the drop-down list is being displayed when the mouse button is pressed
     */
     bool m_bDropListShown;
+
+    /** 焦点丢失后，延迟关闭下拉列表的定时器ID（0表示无）
+    */
+    size_t m_nFocusLostTimerId = 0;
 };
 
 } // namespace ui
