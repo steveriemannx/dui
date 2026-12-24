@@ -170,6 +170,9 @@ public:
     /** Get the global image decompression-bomb load limits. */
     const ImageLoadLimits& GetImageLoadLimits() const { return m_imageLoadLimits; }
 
+    /** Last XML preview/create error (set by preview-related APIs). */
+    const std::string& GetLastXmlPreviewError() const { return m_lastXmlPreviewError; }
+
     /** Select the next available image-decode worker thread (round-robin).
     * @return The thread identifier, or kThreadNone when no image thread is running.
     */
@@ -519,6 +522,9 @@ private:
 
     /** Global image load limits (decompression-bomb protection) */
     ImageLoadLimits m_imageLoadLimits;
+
+    /** Last XML preview/create error */
+    std::string m_lastXmlPreviewError;
 
     /** Whether control animations are enabled (e.g. fade in/out animations)
     */

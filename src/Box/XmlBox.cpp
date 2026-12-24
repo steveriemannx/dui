@@ -4,6 +4,7 @@
 #include "dui/Core/Shadow.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Utils/FileUtil.h"
+#include "dui/Utils/StringUtil.h"
 #include <set>
 
 namespace ui
@@ -130,6 +131,7 @@ void XmlBox::OnInit()
 
 bool XmlBox::LoadXmlData(const FilePath& xmlPath)
 {
+    m_lastError.clear();
     if (xmlPath.IsEmpty()) {
         //Clear the data and return success
         XmlPreviewAttributes xmlPreviewAttributes;
@@ -139,6 +141,7 @@ bool XmlBox::LoadXmlData(const FilePath& xmlPath)
     bool bRet = false;
     Window* pWindow = GetWindow();
     if (pWindow == nullptr) {
+        m_lastError = StringUtil::Printf("XML preview failed: the window is null, file: %s", xmlPath.ToString().c_str());
         return bRet;
     }
 
@@ -147,7 +150,8 @@ bool XmlBox::LoadXmlData(const FilePath& xmlPath)
     FilePath xmlOutputPath;
     FilePath xmlResPath;
     if (!ReadXmlFileData(xmlPath, pWindow->GetResourcePath(), xmlFileData, xmlOutputPath, xmlResPath)) {
-        //Failed to read the XML file data
+        //读取XML文件数据失败
+        m_lastError = StringUtil::Printf("XML file not found or can't be read: %s", xmlPath.ToString().c_str());
         return bRet;
     }
     FilePath oldXmlResPath = m_xmlResPath;
@@ -202,6 +206,10 @@ bool XmlBox::LoadXmlData(const FilePath& xmlPath)
         bRet = true;
     }
     else {
+        m_lastError = GlobalManager::Instance().GetLastXmlPreviewError();
+        if (m_lastError.empty()) {
+            m_lastError = StringUtil::Printf("Load XML failed: %s", xmlPath.ToString().c_str());
+        }
         m_xmlResPath.Swap(oldXmlResPath);
     }
     return bRet;
@@ -420,6 +428,11 @@ void XmlBox::OnXmlDataLoaded(const FilePath& xmlPath, bool bSuccess)
 const FilePath& XmlBox::GetXmlFileFullPath() const
 {
     return m_xmlFileFullPath;
+}
+
+const std::string& XmlBox::GetLastError() const
+{
+    return m_lastError;
 }
 
 } //namespace ui

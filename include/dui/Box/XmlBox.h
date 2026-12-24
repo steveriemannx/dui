@@ -15,6 +15,9 @@ class DUI_API XmlBox : public Box
 {
     typedef Box BaseClass;
 public:
+
+    /** Returns the last XML parsing/creation error. */
+    const std::string& GetLastError() const;
     explicit XmlBox(Window* pWindow);
     virtual ~XmlBox() override;
 
@@ -144,6 +147,8 @@ private:
         size_t m_callbackId;
     };
     std::vector<LoadXmlCallbackData> m_loadXmlCallbacks;
+    std::string m_lastError;
+
 };
 
 } //namespace ui
