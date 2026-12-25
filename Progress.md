@@ -259,3 +259,37 @@ window-attribute compatibility adjustments (`d6afdbfa`).
 
 Build and tests remain green on macOS: `dui`, `dui_core_tests` and `dui_behaviour_tests`
 build successfully and CTest reports 11/11 passing.
+
+### Upstream gap audit and follow-up
+
+The audit after the cleanup pass found two real feature gaps that had been hidden by
+compatibility stubs:
+
+- Global variable and alias support was re-enabled (`ac5569bd`). GlobalManager now
+  implements `AddVar`/`RemoveVar`/`GetVarValue`/`ClearVars`, `AddAlias`/`RemoveAlias`/
+  `HasAliasValue`/`GetAliasValue`/`ClearAlias`, and the bounded `${name}` expansion
+  (including replacement-order handling and the 100-expansion cycle guard). Resource
+  reload/shutdown clear the new state, WindowBuilder parses `<Var>` and `<Alias>` again,
+  and the core tests cover expansion, unknown placeholders and self-references.
+- The upstream `RichEdit2` family was missing. It is now ported (`30348963`) together
+  with its Windows drag/drop helpers, registered as `RichEdit2` in WindowBuilder and
+  covered by a construction/text smoke test. DUI's existing native `RichEdit`
+  implementations remain, but now share `RichEditDefs.h` instead of defining duplicate
+  `TextCharRange`/`FindTextParam` types. RichEdit2 uses the same native text-input
+  event shape as DUI's native RichEdit; Windows drop-target integration still needs a
+  Windows build to verify.
+
+Known remaining upstream capabilities not present in DUI:
+
+- the color-theme engine (`ThemeManager`, `ThemeGenerator`, `ColorConverter`, `ColorMap`,
+  `themes/color_light` and `themes/color_dark`, theme switching, `Window::OpenColorTheme`
+  and theme-aware `ThemeColor` handling); DUI's ThemeManager is still a compatibility
+  stub, so private color themes and related APIs do not work;
+- the ZIP resource subsystem (`ZipManager`, `ZipStreamIO`, ZIP resource params); DUI
+  supports local files and embedded memory resources only;
+- the SDL backend and all `_SDL` source files, including `RichEditDropTarget_SDL`;
+  DUI intentionally uses its native X11/Wayland/macOS backends instead (RichEdit2 text
+  drag/drop is therefore Windows-only on DUI);
+- `ListCtrlColumn` does not yet have the upstream `textId`/`text_id` column-header
+  localization field, so WindowBuilder currently ignores `text_id` on
+  `ListCtrlHeaderItem` nodes.
