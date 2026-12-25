@@ -1,6 +1,7 @@
 #ifndef UI_CORE_NATIVE_WINDOW_X11_H_
 #define UI_CORE_NATIVE_WINDOW_X11_H_
 
+#include "dui/Core/NativeWindowShadow.h"
 #include "dui/Core/INativeWindow.h"
 #include "dui/Core/WindowCreateParam.h"
 #include "dui/Core/WindowCreateAttributes.h"
