@@ -257,6 +257,7 @@ uint8_t NativeWindow_X11::GetLayeredWindowOpacity() const { return m_nLayeredWin
 void NativeWindow_X11::SetUseSystemCaption(bool b) { m_bUseSystemCaption = b; }
 bool NativeWindow_X11::IsUseSystemCaption() const { return m_bUseSystemCaption; }
 bool NativeWindow_X11::IsWindowVisible() const { if (!m_x11Display || !m_x11Window) return false; XWindowAttributes a{}; return XGetWindowAttributes(m_x11Display, m_x11Window, &a) && a.map_state == IsViewable; }
+bool NativeWindow_X11::IsWindowNoActivate() const { return (m_createParam.m_dwExStyle & kWS_EX_NOACTIVATE) != 0; }
 bool NativeWindow_X11::IsWindowMaximized() const { return m_bWindowMaximized; }
 bool NativeWindow_X11::IsWindowMinimized() const { return m_bWindowMinimized; }
 bool NativeWindow_X11::IsWindowFullscreen() const { return m_bFullscreen; }

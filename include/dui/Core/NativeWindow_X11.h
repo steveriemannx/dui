@@ -401,6 +401,9 @@ public:
     */
     bool IsWindowVisible() const;
 
+    /** Whether the window should avoid taking keyboard focus */
+    bool IsWindowNoActivate() const;
+
 public:
     /** Sets the window position (a wrapper around the ::SetWindowPos API, no internal DPI scaling)
     * @param [in] pInsertAfterWindow Corresponds to the hWndInsertAfter option of SetWindowPos

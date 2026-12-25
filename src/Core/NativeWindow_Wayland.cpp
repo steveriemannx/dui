@@ -527,6 +527,10 @@ bool NativeWindow_Wayland::IsWindowVisible() const {
     return m_bWaylandVisible;
 }
 
+bool NativeWindow_Wayland::IsWindowNoActivate() const {
+    return (m_createParam.m_dwExStyle & kWS_EX_NOACTIVATE) != 0;
+}
+
 std::string NativeWindow_Wayland::GetVideoDriverName() const {
     return "wayland";
 }
