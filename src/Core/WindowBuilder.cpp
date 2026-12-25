@@ -22,6 +22,7 @@
 #include "dui/Control/Progress.h"
 #include "dui/Control/CircleProgress.h"
 #include "dui/Control/RichEdit.h"
+#include "dui/Control/RichEdit2.h"
 #include "dui/Control/SpinBox.h"
 #include "dui/Control/SearchBox.h"
 #include "dui/Control/UrlBar.h"
@@ -247,6 +248,7 @@ Control* WindowBuilder::CreateControlByClass(const std::string& strControlClass,
         {DUI_CTR_RICHTEXT_HBOX, [](Window* pWindow) { return new RichTextHBox(pWindow); }},
         {DUI_CTR_RICHTEXT_VBOX, [](Window* pWindow) { return new RichTextVBox(pWindow); }},
         {DUI_CTR_RICHEDIT, [](Window* pWindow) { return new RichEdit(pWindow); }},
+        {DUI_CTR_RICHEDIT2, [](Window* pWindow) { return new RichEdit2(pWindow); }},
         {DUI_CTR_SPIN_BOX, [](Window* pWindow) { return new SpinBox(pWindow); }},
         {DUI_CTR_SEARCH_BOX, [](Window* pWindow) { return new SearchBox(pWindow); }},
         {DUI_CTR_URL_BAR, [](Window* pWindow) { return new UrlBar(pWindow); }},

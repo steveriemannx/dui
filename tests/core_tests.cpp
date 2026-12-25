@@ -15,6 +15,7 @@
 #include "dui/Core/WindowBuilder.h"
 #include "dui/Core/Window.h"
 #include "dui/Core/Box.h"
+#include "dui/Control/RichEdit2.h"
 #include "dui/Core/SharePtr.h"
 #include "dui/RenderSkia/SkUtils.h"
 #include "dui/Image/ImageDecoder_PNG.h"
@@ -365,6 +366,14 @@ void TestGlobalManager(bool failure)
         assert(global.Startup(resources));
         assert(global.GetRenderFactory() != nullptr);
         assert(global.GetResourcePath().IsExistsDirectory());
+
+        {
+            ui::Window editWindow;
+            ui::RichEdit2 edit(&editWindow);
+            assert(edit.GetType() == DUI_CTR_RICHEDIT2);
+            edit.SetText("RichEdit2 smoke");
+            assert(edit.GetText() == "RichEdit2 smoke");
+        }
 
         ui::Window window;
         window.SetResourcePath(global.GetResourcePath());

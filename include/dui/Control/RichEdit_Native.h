@@ -3,6 +3,7 @@
 
 #include "dui/Box/ScrollBox.h"
 #include "dui/Image/Image.h"
+#include "dui/Control/RichEditDefs.h"
 #include "dui/Control/RichEditData.h"
 
 #if defined(DUI_BUILD_FOR_WAYLAND) || defined(DUI_BUILD_FOR_X11)
@@ -12,25 +13,6 @@ namespace ui
 
 class VBox;
 class DrawRichTextCache;
-
-/** The index range of characters
-*/
-struct TextCharRange
-{
-    int32_t cpMin = -1; //The starting index of the character
-    int32_t cpMax = -1; //The ending index of the character
-};
-
-/** Parameters for character search
-*/
-struct FindTextParam
-{
-    bool bMatchCase = true;      //Whether to match case when searching
-    bool bMatchWholeWord = true; //Whether to match whole words when searching
-    bool bFindDown = true;       //Whether to search forward, true means forward, false means backward
-    TextCharRange chrg;          //The range of characters to search
-    std::string findText;            //The text to search for
-};
 
 class DUI_API RichEdit : public ScrollBox, protected IRichTextData
 {

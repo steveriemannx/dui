@@ -125,6 +125,7 @@ namespace ui
     #define  DUI_CTR_DIRECTORY_TREE                  ("DirectoryTree")
 
     #define  DUI_CTR_RICHEDIT                        ("RichEdit")
+    #define  DUI_CTR_RICHEDIT2                       ("RichEdit2")
     #define  DUI_CTR_SPIN_BOX                        ("SpinBox")
     #define  DUI_CTR_SEARCH_BOX                      ("SearchBox")
     #define  DUI_CTR_SWITCH                          ("Switch")
