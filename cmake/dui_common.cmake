@@ -28,7 +28,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     # library and every example, regardless of the compiler's default search path.
     set(CMAKE_INCLUDE_PATH "/usr/local/include" ${CMAKE_INCLUDE_PATH})
     # The include path itself is no longer directory-scoped here: it is set on the dui
-    # target (src/CMakeLists.txt) and on dui::app (cmake/dui_app_freebsd.cmake). A
+    # target (src/CMakeLists.txt) and on Dui::App (cmake/dui_app_freebsd.cmake). A
     # directory-scoped include reached the third_party subprojects too, where the system
     # expat.h shadows Skia's bundled copy.
     # dui_common.cmake is included once per example scope (each example configures
@@ -87,7 +87,7 @@ option(DUI_SKIA_LIB_SUBPATH "Skia lib sub path" OFF)
 # X11 on Linux -- so a configure over ssh does not silently pick the other one.
 if(DUI_OS_LINUX OR DUI_OS_FREEBSD)
     # -Wl,--no-as-needed is set on the targets that need it rather than directory-scoped:
-    # on the dui target for in-tree consumers, and on dui::app for standalone application
+    # on the dui target for in-tree consumers, and on Dui::App for standalone application
     # builds that link dui by bare name.
     if(NOT DEFINED DUI_ENABLE_WAYLAND)
         # The session decides when it says anything. Wayland is tested first because a
@@ -315,7 +315,7 @@ if(DUI_ENABLE_CEF)
         set(DUI_CEF_LIBS ${DUI_CEF_WRAPPER_LIB_NAME})
     elseif(DUI_OS_FREEBSD)
         # The port's wrapper is a prebuilt static archive under libcef_dll_wrapper/,
-        # not in Release/, so name it by full path; X11 is already linked by dui::app.
+        # not in Release/, so name it by full path; X11 is already linked by Dui::App.
         set(DUI_CEF_LIBS libcef.so "${DUI_CEF_WRAPPER_LIB_PATH}/${DUI_CEF_WRAPPER_LIB_NAME}.a")
     else()
         set(DUI_CEF_LIBS libcef.so ${DUI_CEF_WRAPPER_LIB_NAME} X11)
@@ -406,7 +406,7 @@ if(DUI_ENABLE_WAYLAND)
     # Looked up here rather than in cmake/dui_app_freebsd.cmake because
     # Core/MessageLoop_Wayland.cpp is compiled into libdui.a: the shim is a link
     # dependency of the library, and applications are not the only targets that link
-    # the library -- tests link it directly and never see dui::app, which exists only
+    # the library -- tests link it directly and never see Dui::App, which exists only
     # once an example includes cmake/dui_app.cmake.
     if(DUI_OS_FREEBSD)
         find_path(EPOLL_SHIM_INCLUDE_DIR

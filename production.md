@@ -82,8 +82,8 @@ Worth recording, so remediation effort goes where it is actually needed.
   `kEventImageDecode` carry an error flag (`src/Core/Control.cpp:4706-4735`).
 - **PNG decoding uses `setjmp`/`longjmp` correctly**, including cleanup on the
   error path (`src/Image/Image_PNG.cpp:116-120,220-226`).
-- **The install package works** — `cmake/dui_install.cmake`, `cmake/duiConfig.cmake.in`.
-  `find_package(dui CONFIG REQUIRED)` plus `dui::dui` now builds **and runs** a real
+- **The install package works** — `cmake/dui_install.cmake`, `cmake/DuiConfig.cmake.in`.
+  `find_package(Dui CONFIG REQUIRED)` plus `Dui::Dui` now builds **and runs** a real
   application. It did not before 2026-09-14: the package carried no Skia, so a consumer's
   link failed on `sk_*`/`Sk*` symbols. The reason this entry claimed otherwise for so long
   is worth recording — it was "verified" by *configuring* the package and linking a
@@ -251,10 +251,10 @@ touching the code the previous items touch, which is the same pattern as P0-5.
   invisible on any machine that had ever built with CEF on, which is every machine that
   has run the examples.
 - **P0-10. The installed package could not be used by a consumer**
-  (`cmake/duiConfig.cmake.in`). The exported targets reference `Freetype::Freetype`,
+  (`cmake/DuiConfig.cmake.in`). The exported targets reference `Freetype::Freetype`,
   `Fontconfig::Fontconfig` and `ZLIB::ZLIB` — for a static library CMake records even
   private dependencies as `$<LINK_ONLY:…>`, which is still a target reference — but the
-  config file never called `find_dependency`, so `find_package(dui)` failed at generate
+  config file never called `find_dependency`, so `find_package(Dui)` failed at generate
   time with "imported targets are referenced, but are missing". This contradicts
   "the install package works" in §What is already solid above; that entry was verified
   by configuring the package, not by consuming it.
@@ -265,12 +265,12 @@ touching the code the previous items touch, which is the same pattern as P0-5.
   **static** library, so it resolves nothing itself — Skia's symbols are satisfied when
   the final executable links, from archives that the build tree's `dui_skia_libs`
   INTERFACE target points at. That target is not exported and the archives were never
-  installed. `find_package(dui)` therefore succeeded, `dui::dui` resolved, and every
+  installed. `find_package(Dui)` therefore succeeded, `Dui::Dui` resolved, and every
   program that actually called into dui failed to link.
 
   Fixed by installing the six archives in `DUI_SKIA_LIBS` (which is exactly the set the
   in-tree applications link, checked against a generated `link.txt`) and recreating the
-  import as `dui::skia` in the package config, appended to `dui::dui`'s interface. The
+  import as `Dui::Skia` in the package config, appended to `Dui::Dui`'s interface. The
   install now fails outright if no Skia archives are found, because a package without them
   is a package nobody can link against.
 

@@ -30,7 +30,7 @@ add_executable(ListBox_code
     main.cpp
 )
 
-target_link_libraries(ListBox_code PRIVATE dui::app)
+target_link_libraries(ListBox_code PRIVATE Dui::App)
 
 # Output directory, Windows entry point, the macOS .app bundle and its code signature,
 # and build ordering for the Skia archive and any generated code.

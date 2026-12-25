@@ -338,7 +338,7 @@ add_executable(<name>
     MainForm.cpp
     main.cpp
 )
-target_link_libraries(<name> PRIVATE dui::app)
+target_link_libraries(<name> PRIVATE Dui::App)
 dui_finalize_app(<name>)
 ```
 
@@ -372,7 +372,7 @@ set(EMBED_RES_PATHS
 include("${DUI_SRC_ROOT_DIR}/cmake/dui_embed_res.cmake")
 
 add_executable(<name> ...)
-target_link_libraries(<name> PRIVATE dui::app)
+target_link_libraries(<name> PRIVATE Dui::App)
 dui_finalize_app(<name>)
 ```
 

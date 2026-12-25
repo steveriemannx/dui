@@ -60,7 +60,7 @@ The rules enforced by `pack.py`, each with an explicit rationale:
 | DLL-mode runtime | On Windows, `bin/dui.dll` / `dui_d.dll` / `dui32.dll` / `dui32_d.dll` are shipped when present; `lib/` then holds the import library; `bin/turbojpeg.dll` is shipped when JPEG is available | `build.py --dll` or `EnableDuilibDll` (`dui_dll.flag`) writes the DLL to `bin/` and the import library to `lib/<arch>/<Config>/dui.lib`; the DLL links `turbojpeg.lib`, so the static library is no longer shipped; downstream fails at runtime without the DLL |
 | Debug package | With `--config Debug` the name gains `-debug` and the manifest records the config | Debug libraries carry the debug CRT (`/MTd`, or `/MDd` in DLL mode) and only serve Debug downstream builds; never mix the two |
 | VS integration layer | Windows + MSVC packages generate `msvc/nim_dui.props`, `.targets`, `nim_dui.sdk.props` and `msvc/manifest/` (both x64 and x86) | Importing `.targets` once gives include paths, defines, link list, manifest and post-build DLL copying; both manifests ship so x86 programs can be built on x64 machines; metadata comes from the actual collected files |
-| CMake integration layer | All platforms generate `lib/cmake/nim_dui/*.cmake` with `nim_dui::dui` and `nim_dui_copy_runtime()` | `find_package(nim_dui CONFIG REQUIRED)`; arch/config/toolchain/runtime mismatches fail with `FATAL_ERROR` by default |
+| CMake integration layer | All platforms generate `lib/cmake/nim_dui/*.cmake` with `nim_Dui::Dui` and `nim_dui_copy_runtime()` | `find_package(nim_dui CONFIG REQUIRED)`; arch/config/toolchain/runtime mismatches fail with `FATAL_ERROR` by default |
 | MSVC runtime metadata | `--msvc-runtime auto` infers `MD` for DLL mode, otherwise `MT`, and writes it into package metadata | Mixing `/MT` and `/MD` triggers LNK2038, so the runtime is aligned for consumers by default, with an opt-out switch |
 | Skia libraries | Whole directory shipped, plus a link list in the manifest | The `dui` static library contains Skia symbols; linking fails without them |
 | WebView2 / JPEG | Windows ships loader libraries and `bin/WebView2Loader.dll` by default; JPEG ships `turbojpeg-static` in static mode and `bin/turbojpeg.dll` in DLL mode | VS enables WebView2 and libjpeg-turbo by default; `dui.lib` contains those symbols; CMake uses the dynamic loader, which needs the DLL at runtime; in DLL mode the dui DLL links `turbojpeg.lib` |
@@ -245,8 +245,8 @@ the **actually collected files**:
   MSVC runtime alignment, the manifest, and post-build `bin/*.dll` copying;
   `NimDuilibCopyResources=1` also copies `bin/resources/` to `resources/` in
   the output directory (next to the executable).
-- **CMake (all platforms)**: `lib/cmake/nim_dui/nim_duiConfig.cmake`
-  provides `nim_dui::dui`; it validates platform/toolchain/arch/config/
+- **CMake (all platforms)**: `lib/cmake/nim_dui/nim_DuiConfig.cmake`
+  provides `nim_Dui::Dui`; it validates platform/toolchain/arch/config/
   runtime and provides `nim_dui_copy_runtime(<target> [RESOURCES]
   [FRAMEWORKS] [DESTINATION <dir>])`; `FRAMEWORKS` (macOS) copies
   `lib/libSDL3*.dylib` into the App Bundle's `Contents/Frameworks` and sets the

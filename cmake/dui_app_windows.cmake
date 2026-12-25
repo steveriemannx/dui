@@ -1,5 +1,5 @@
 # Windows platform half of cmake/dui_app.cmake.
-# Sets dui::app's usage requirements, then defines dui_finalize_app_platform().
+# Sets Dui::App's usage requirements, then defines dui_finalize_app_platform().
 if(NOT DUI_OS_WINDOWS)
     message(FATAL_ERROR "NOT DUI_OS_WINDOWS!")
 endif()
@@ -17,7 +17,7 @@ endif()
 #   evaluation), so putting them on the shared dui_app would apply them to every other
 #   application and *not* to the one that asked for them.
 
-# ---- Usage requirements: everything an application gets by linking dui::app ----------
+# ---- Usage requirements: everything an application gets by linking Dui::App ----------
 
 if(MSVC)
     # Get the number of logical CPU cores (/MP below is a usage requirement: it is part
@@ -159,15 +159,15 @@ function(dui_finalize_app_platform _target)
     # examples set theirs in their own scope, which is also what makes cmake/dui_deps.cmake
     # download their SDKs -- so their usage requirements are carried by a per-application
     # INTERFACE target instead of by the shared dui_app. That also keeps their libraries
-    # behind the ones dui::app carries, which is where the old single link line had them:
-    # a library linked straight to the application is emitted in front of dui::app's, and
+    # behind the ones Dui::App carries, which is where the old single link line had them:
+    # a library linked straight to the application is emitted in front of Dui::App's, and
     # on MinGW (GNU ld) a library that arrives too early is skipped rather than resolving
     # the references the dui library makes to it.
     if(DUI_ENABLE_CEF OR DUI_WEBVIEW2_EXE)
         add_library("${_target}_dui_extra" INTERFACE)
-        # Naming dui::app keeps the order even if an application calls
+        # Naming Dui::App keeps the order even if an application calls
         # dui_finalize_app() before its own target_link_libraries() line.
-        target_link_libraries("${_target}_dui_extra" INTERFACE dui::app)
+        target_link_libraries("${_target}_dui_extra" INTERFACE Dui::App)
     endif()
 
     # ---- CEF ----------------------------------------------------------------------

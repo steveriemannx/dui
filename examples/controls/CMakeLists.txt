@@ -28,7 +28,7 @@ if(NOT DUI_OS_LINUX AND NOT DUI_OS_FREEBSD)
     target_sources(controls PRIVATE NativeMenuHelper.mm)
 endif()
 
-target_link_libraries(controls PRIVATE dui::app)
+target_link_libraries(controls PRIVATE Dui::App)
 
 # Output directory, Windows entry point, the macOS .app bundle and its code signature,
 # and build ordering for the Skia archive and any generated code.

@@ -719,14 +719,14 @@ if(DUI_ENABLE_WAYLAND)
     # Threads and the dynamic loader are this library's dependencies, not the
     # application's: Core/ThreadManager.cpp and Core/FrameworkThread.cpp are compiled
     # into the archive, and so are the Skia archives a consumer pulls in that reference
-    # pthread_create from SkExecutor.cpp. Naming them only on dui::app left every target
+    # pthread_create from SkExecutor.cpp. Naming them only on Dui::App left every target
     # that links dui directly -- tests/ -- with "undefined symbol: pthread_create".
     target_link_libraries(${PROJECT_NAME} PRIVATE pthread dl)
     if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
         find_package(X11 REQUIRED)
         target_include_directories(${PROJECT_NAME} PRIVATE ${X11_INCLUDE_DIR})
         # Core/MessageLoop_Wayland.cpp is compiled into this archive against the
-        # epoll-shim headers, so the shim is the library's dependency too. dui::app
+        # epoll-shim headers, so the shim is the library's dependency too. Dui::App
         # carries it as well, for standalone application builds that link dui by bare
         # name; see cmake/dui_common.cmake for where it is found.
         target_include_directories(${PROJECT_NAME} PRIVATE ${EPOLL_SHIM_INCLUDE_DIR})
@@ -741,7 +741,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     # the X11 backend sources (MessageLoop_X11, NativeWindow_X11, Render_Skia_X11,
     # ScreenCapture_X11, TrayIcon_X11, X11Platform) are compiled into this archive,
     # so libdui.a is what references XCreateGC and friends. Without the libraries the
-    # symbols were resolved only by the applications, whose dui::app carries them --
+    # symbols were resolved only by the applications, whose Dui::App carries them --
     # so an in-tree consumer that links dui directly (tests/) failed to link with
     # "undefined symbol: XCreateGC" while every example built.
     #
@@ -794,10 +794,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND EXISTS "/usr/local/include")
     target_include_directories(${PROJECT_NAME} PUBLIC /usr/local/include)
 endif()
 
-# In-tree alias matching the installed name (install(EXPORT ... NAMESPACE dui::)),
-# so "target_link_libraries(app PRIVATE dui::dui)" — the documented form — also
+# In-tree alias matching the installed name (install(EXPORT ... NAMESPACE Dui::)),
+# so "target_link_libraries(app PRIVATE Dui::Dui)" — the documented form — also
 # resolves when building against the source tree instead of an install.
-add_library(dui::dui ALIAS ${PROJECT_NAME})
+add_library(Dui::Dui ALIAS ${PROJECT_NAME})
+set_target_properties(${PROJECT_NAME} PROPERTIES EXPORT_NAME Dui)
 
 # The public headers require C++20. CMAKE_CXX_STANDARD above is a directory
 # variable, so it does not travel with the installed package; without this,
@@ -874,8 +875,9 @@ endif()
 # it provides WinMain/wWinMain and forwards to main().
 add_library(dui_entry STATIC "${CMAKE_CURRENT_SOURCE_DIR}/Entry/EntryPoint_main.cpp")
 
-# Same in-tree/installed naming agreement as dui::dui above.
-add_library(dui::dui_entry ALIAS dui_entry)
+# Same in-tree/installed naming agreement as Dui::Dui above.
+add_library(Dui::DuiEntry ALIAS dui_entry)
+set_target_properties(dui_entry PROPERTIES EXPORT_NAME DuiEntry)
 target_compile_features(dui_entry PUBLIC cxx_std_20)
 
 # Build-order wiring: the Skia archive built by cmake/dui_deps.cmake at make time

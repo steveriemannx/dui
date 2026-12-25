@@ -120,11 +120,11 @@ cmake --build build --target dui_core_tests
 ctest --test-dir build --output-on-failure
 ```
 
-The install package exports `dui::dui` and `dui::dui_entry`:
+The install package exports `Dui::Dui` and `Dui::DuiEntry`:
 
 ```bash
 cmake --install build --prefix /path/to/dui-install
 ```
 
-An installed CMake consumer can use `find_package(dui CONFIG REQUIRED)` and
-link `dui::dui`.
+An installed CMake consumer can use `find_package(Dui CONFIG REQUIRED)` and
+link `Dui::Dui`.

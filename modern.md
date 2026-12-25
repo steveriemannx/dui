@@ -56,7 +56,7 @@ Two caveats, both since fixed:
   **consumers of the installed package are not told the headers require C++20**.~~
   **Fixed 2026-09-14**, on both targets.
   **And the surrounding install package turned out to be worse than this caveat described** —
-  see P0-10 in `production.md`: `find_package(dui)` failed outright for any consumer, because
+  see P0-10 in `production.md`: `find_package(Dui)` failed outright for any consumer, because
   the config file never resolved the dependencies the exported targets name.
 
 ### 1.2 Adoption is layered, and the layers diverge sharply
@@ -344,7 +344,7 @@ The second obstacle is CEF: the repo `add_subdirectory`s the CEF distribution's 
 
 The third was architectural: **55 examples each called `project()` and re-included the same modules** (`examples/basic/CMakeLists.txt:16-18`). That was the structural reason directory-level commands survived — `add_link_options` at `cmake/dui_common.cmake:54` ran once per example, because there was no shared target to hang it on.
 
-**That is now fixed**, and it is the item this document would have been wrong to leave alone. Applications link `dui::app`, an INTERFACE target carrying the include directories, the C++ standard, the compile definitions and options, the link options and directories, and the libraries; the two remaining directory-scoped commands (both Linux/FreeBSD-only) moved onto targets. What could not move is handled by `dui_finalize_app(target)`, a function, because `RUNTIME_OUTPUT_DIRECTORY` is not an interface property, a POST_BUILD step has no interface form, and `add_dependencies` has to name a concrete target. **So the sentence above — "fully target-based is unreachable" — was right about Skia and wrong about the examples.** Skia stays a gn/ninja black box; the 55-project structure did not have to.
+**That is now fixed**, and it is the item this document would have been wrong to leave alone. Applications link `Dui::App`, an INTERFACE target carrying the include directories, the C++ standard, the compile definitions and options, the link options and directories, and the libraries; the two remaining directory-scoped commands (both Linux/FreeBSD-only) moved onto targets. What could not move is handled by `dui_finalize_app(target)`, a function, because `RUNTIME_OUTPUT_DIRECTORY` is not an interface property, a POST_BUILD step has no interface form, and `add_dependencies` has to name a concrete target. **So the sentence above — "fully target-based is unreachable" — was right about Skia and wrong about the examples.** Skia stays a gn/ninja black box; the 55-project structure did not have to.
 
 ### 3.3 Cheap wins, in order
 
@@ -353,7 +353,7 @@ The third was architectural: **55 examples each called `project()` and re-includ
 most literally: the aliases made the application layer expressible as INTERFACE properties,
 which is now what `cmake/dui_app.cmake` does.
 
-1. **`add_library(dui::dui ALIAS dui)`** plus aliases for `dui_entry` and the dependency targets. The `dui::` namespace currently exists **only in the install export** (`cmake/dui_install.cmake:104`), so the documented `target_link_libraries(app PRIVATE dui::dui)` does not work inside the source tree. One line, and it makes the whole `dui_bin*.cmake` layer expressible as `INTERFACE` properties on a real target.
+1. **`add_library(Dui::Dui ALIAS dui)`** plus aliases for `dui_entry` and the dependency targets. The `Dui::` namespace currently exists **only in the install export** (`cmake/dui_install.cmake:104`), so the documented `target_link_libraries(app PRIVATE Dui::Dui)` does not work inside the source tree. One line, and it makes the whole `dui_bin*.cmake` layer expressible as `INTERFACE` properties on a real target.
 2. **`target_compile_features(dui PUBLIC cxx_std_20)`** — fixes the install-package defect noted in §1.1.
 3. **Keyword-qualify the 7 legacy `target_link_libraries` on `dui`** (`src/CMakeLists.txt:333,336,346,355`; `cmake/dui_install.cmake:57,62,66`). These currently behave as `PUBLIC`, so system libraries and `-framework` strings propagate to every consumer.
 4. **`CMakePresets.json`** — the repo has 15 options, 4 example modes, and multi-platform/multi-generator combinations, all currently documented only in prose (`Progress.md:131-143`).
@@ -364,8 +364,8 @@ which is now what `cmake/dui_app.cmake` does.
    drift: `png_static` is libpng's own target name and stays it (`tests/CMakeLists.txt`
    and the install list refer to it), while `dui-png` is the alias dui's own code links
    and the name the target exports, via `EXPORT_NAME`. What is gone is the leak into
-   the published interface: the installed package used to export `dui::png_static`, the
-   one name in the `dui::` namespace that meant nothing to a consumer.
+   the published interface: the installed package used to export `Dui::DuiPng`, the
+   one name in the `Dui::` namespace that meant nothing to a consumer.
 
 ---
 
@@ -386,7 +386,7 @@ job: five further defects surfaced from touching this code, none of them on this
 |---|---|---|---|
 | 1 | Fix the dispatch UAF (`EventArgs.cpp:246-260`) | ~3 lines | ✅ `2812c547` |
 | 2 | Remove `-fno-threadsafe-statics`, or convert ~10 statics to `std::call_once` | 1 line or ~10 sites | ✅ flag removed |
-| 3 | `add_library(dui::dui ALIAS dui)` + `target_compile_features(... cxx_std_20)` | ~3 lines | ✅ both targets |
+| 3 | `add_library(Dui::Dui ALIAS dui)` + `target_compile_features(... cxx_std_20)` | ~3 lines | ✅ both targets |
 | 4 | `CMakePresets.json` + `CMAKE_EXPORT_COMPILE_COMMANDS` + `.clang-format` | new files | ✅ + `.editorconfig` |
 | 5 | Deferred-deletion queue (`Window.cpp:498-500`) | ~50 lines | ✅ flush at message, paint and teardown entry |
 | 6 | `Control* Box::ReleaseItem(Control*)` + duplicate-parent assert | ~20 lines | ✅ 4 of the 6 cited sites; 2 are the borrow half, not the dance |

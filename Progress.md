@@ -70,7 +70,7 @@ CTest currently registers:
 Added:
 
 - `cmake/dui_install.cmake`
-- `cmake/duiConfig.cmake.in`
+- `cmake/DuiConfig.cmake.in`
 
 The install package currently installs:
 
@@ -79,15 +79,15 @@ The install package currently installs:
 - dui public headers
 - zlib public headers
 - dui resources
-- `duiTargets.cmake`
-- `duiConfig.cmake`
-- `duiConfigVersion.cmake`
+- `DuiTargets.cmake`
+- `DuiConfig.cmake`
+- `DuiConfigVersion.cmake`
 
 Consumers can use:
 
 ```cmake
-find_package(dui CONFIG REQUIRED)
-target_link_libraries(app PRIVATE dui::dui)
+find_package(Dui CONFIG REQUIRED)
+target_link_libraries(app PRIVATE Dui::Dui)
 ```
 
 ## macOS Verification

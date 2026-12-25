@@ -1,5 +1,5 @@
 # macOS platform half of cmake/dui_app.cmake.
-# Sets dui::app's usage requirements, then defines dui_finalize_app_platform().
+# Sets Dui::App's usage requirements, then defines dui_finalize_app_platform().
 if(NOT DUI_OS_MACOS)
     message(FATAL_ERROR "NOT DUI_OS_MACOS!")
 endif()
@@ -12,7 +12,7 @@ find_library(COREGRAPHICS CoreGraphics)
 # Platform standard libraries
 set(DUI_MACOS_LIBS pthread dl)
 
-# ---- Usage requirements: everything an application gets by linking dui::app ----------
+# ---- Usage requirements: everything an application gets by linking Dui::App ----------
 
 # Kept consistent with CEF's internal settings (this used to live in dui_bin_macos.cmake,
 # in the branch that is not the CEF packaging path).

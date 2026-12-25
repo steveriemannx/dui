@@ -16,7 +16,7 @@ add_executable(ColorPicker
     main.cpp
 )
 
-target_link_libraries(ColorPicker PRIVATE dui::app)
+target_link_libraries(ColorPicker PRIVATE Dui::App)
 
 # Output directory, Windows entry point, the macOS .app bundle and its code signature,
 # and build ordering for the Skia archive and any generated code.

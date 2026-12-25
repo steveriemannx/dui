@@ -38,6 +38,7 @@ aux_source_directory(${CMAKE_CURRENT_LIST_DIR}/src/utils WEBP_UTILS_SRC)
 aux_source_directory(${CMAKE_CURRENT_LIST_DIR}/src/webp WEBP_SRC)
 
 add_library(dui-webp STATIC ${DEC_SRC} ${DEMUX_SRC} ${DSP_SRC} ${ENC_SRC} ${WEBP_UTILS_SRC} ${WEBP_SRC})
+set_target_properties(dui-webp PROPERTIES EXPORT_NAME DuiWebp)
 target_include_directories(dui-webp PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
     ${DUI_SRC_ROOT_DIR}

@@ -1,5 +1,5 @@
 # Linux platform half of cmake/dui_app.cmake.
-# Sets dui::app's usage requirements, then defines dui_finalize_app_platform().
+# Sets Dui::App's usage requirements, then defines dui_finalize_app_platform().
 if(NOT DUI_OS_LINUX)
     message(FATAL_ERROR "NOT DUI_OS_LINUX!")
 endif()
@@ -17,7 +17,7 @@ endif()
 #   include path, link directory and libraries on the shared dui_app would apply them to
 #   every other application and *not* to the one that asked for them.
 
-# ---- Usage requirements: everything an application gets by linking dui::app ----------
+# ---- Usage requirements: everything an application gets by linking Dui::App ----------
 
 find_package(Freetype REQUIRED)
 find_package(Fontconfig REQUIRED)
@@ -97,21 +97,21 @@ function(dui_finalize_app_platform _target)
     if(DUI_ENABLE_CEF)
         # One per-application INTERFACE target carries the CEF usage requirements,
         # because the position of these libraries on the link line matters and a library
-        # linked straight to the application is emitted in front of the ones dui::app
+        # linked straight to the application is emitted in front of the ones Dui::App
         # carries: the wrapper is a static archive (third_party/CMakeLists.txt builds
         # CEF's libcef_dll_wrapper target, and with BUILD_SHARED_LIBS unset that
         # add_library() call produces a static archive) and it is libdui.a that
         # references it, while GNU ld resolves an archive only against symbols that are
         # still undefined when it reaches it. So the wrapper has to come after dui --
         # the position the old single link line gave it. Libraries that arrive through an
-        # INTERFACE target are emitted after dui::app's, and naming dui::app in this
+        # INTERFACE target are emitted after Dui::App's, and naming Dui::App in this
         # target's interface keeps that true even if an application calls
         # dui_finalize_app() before its own target_link_libraries() line.
         #
         # "libcef.so" is in ${DUI_CEF_LIBS} as a bare name and the link directory below
         # is what resolves it -- they are a matched pair and stay together here.
         add_library("${_target}_cef" INTERFACE)
-        target_link_libraries("${_target}_cef" INTERFACE dui::app ${DUI_CEF_LIBS})
+        target_link_libraries("${_target}_cef" INTERFACE Dui::App ${DUI_CEF_LIBS})
         # Using the CEF module: add the CEF source root to the include path
         target_include_directories("${_target}_cef" INTERFACE ${DUI_CEF_SRC_ROOT_DIR})
         if(NOT DUI_MULTI_CONFIG)

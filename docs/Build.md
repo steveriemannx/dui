@@ -90,13 +90,13 @@ Skia itself. Do not install or ship a sanitized build: the flags are part of the
 exported interface, and a sanitized `libdui.a` can only be linked by a sanitized
 binary. `CMakePresets.json` ships matching `sanitize` configure/test presets.
 
-The library install package exports `dui::dui` and `dui::dui_entry`:
+The library install package exports `Dui::Dui` and `Dui::DuiEntry`:
 
 ```bat
 cmake --install build --prefix D:/dui-install
 ```
 
-Consumers use `find_package(dui CONFIG REQUIRED)` and link `dui::dui`.
+Consumers use `find_package(Dui CONFIG REQUIRED)` and link `Dui::Dui`.
 
 ### III. Notes for Visual Studio (sln) builds
 1. CEF module notes:    

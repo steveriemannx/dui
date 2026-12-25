@@ -22,7 +22,7 @@ function(dui_install_package)
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
 
     if(NOT DUI_INSTALL_NAMESPACE)
-        set(DUI_INSTALL_NAMESPACE dui::)
+        set(DUI_INSTALL_NAMESPACE Dui::)
     endif()
     if(NOT DUI_INSTALL_VERSION)
         # No hardcoded fallback: the version lives in exactly one place, the
@@ -63,7 +63,7 @@ function(dui_install_package)
 
     # The vendored dependency libraries, under the dui-* names third_party/CMakeLists.txt
     # publishes. dui-png is an alias for libpng's png_static, which sets EXPORT_NAME
-    # dui-png so the installed package exports dui::dui-png rather than the upstream
+    # dui-png so the installed package exports Dui::DuiPng rather than the upstream
     # target name. This one list feeds both the linking and the install(EXPORT) set, so
     # the two cannot drift apart again.
     set(_dui_dependencies dui-cximage dui-webp dui-png dui-zlib)
@@ -139,7 +139,7 @@ function(dui_install_package)
     # Skia is compiled by this project (gn + ninja, see cmake/dui_deps.cmake) rather than
     # taken from the system, so an installed package has to carry its archives too. dui is
     # a static library: it does not resolve their symbols, and nothing else in the package
-    # provides them -- without these, find_package(dui) succeeds, dui::dui resolves, and
+    # provides them -- without these, find_package(Dui) succeeds, Dui::Dui resolves, and
     # every program that actually calls into dui fails to link with sk_*/Sk* undefined.
     #
     # Only DUI_SKIA_LIBS is installed, which is exactly the set the in-tree applications
@@ -214,19 +214,19 @@ function(dui_install_package)
         INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
     )
     install(EXPORT duiTargets
-        FILE duiTargets.cmake
+        FILE DuiTargets.cmake
         NAMESPACE "${DUI_INSTALL_NAMESPACE}"
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/dui"
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Dui"
     )
 
     set(_dui_package_dir "${CMAKE_CURRENT_BINARY_DIR}/dui-package")
     file(MAKE_DIRECTORY "${_dui_package_dir}")
     configure_package_config_file(
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/duiConfig.cmake.in"
-        "${_dui_package_dir}/duiConfig.cmake"
-        INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/dui"
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/DuiConfig.cmake.in"
+        "${_dui_package_dir}/DuiConfig.cmake"
+        INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Dui"
     )
-    # The application-facing half of the package: dui::app and dui_finalize_app(), so a
+    # The application-facing half of the package: Dui::App and dui_finalize_app(), so a
     # consumer writes what an in-tree example writes. It is a separate, deliberately
     # thinner file than the build tree's cmake/dui_app.cmake -- see its header for why it
     # must not include dui_common.cmake.
@@ -239,10 +239,10 @@ function(dui_install_package)
     set(_dui_app_install_platform_defs "")
     if(DUI_OS_POLLUXOS)
         string(APPEND _dui_app_install_platform_defs
-            "set_property(TARGET dui::app APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS DUI_OS_POLLUXOS=1)\n")
+            "set_property(TARGET Dui::App APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS DUI_OS_POLLUXOS=1)\n")
         if(DUI_POLLUXOS_SELF_DRAWN_CAPTION)
             string(APPEND _dui_app_install_platform_defs
-                "set_property(TARGET dui::app APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS DUI_POLLUXOS_SELF_DRAWN_CAPTION=1)\n")
+                "set_property(TARGET Dui::App APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS DUI_POLLUXOS_SELF_DRAWN_CAPTION=1)\n")
         endif()
     endif()
     configure_file(
@@ -251,16 +251,16 @@ function(dui_install_package)
         @ONLY
     )
     write_basic_package_version_file(
-        "${_dui_package_dir}/duiConfigVersion.cmake"
+        "${_dui_package_dir}/DuiConfigVersion.cmake"
         VERSION "${DUI_INSTALL_VERSION}"
         COMPATIBILITY SameMajorVersion
     )
     install(FILES
-        "${_dui_package_dir}/duiConfig.cmake"
-        "${_dui_package_dir}/duiConfigVersion.cmake"
+        "${_dui_package_dir}/DuiConfig.cmake"
+        "${_dui_package_dir}/DuiConfigVersion.cmake"
         "${_dui_package_dir}/dui_app.cmake"
         # The bundle template dui_finalize_app() uses on macOS.
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/MacOSXBundleInfo.plist.in"
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/dui"
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Dui"
     )
 endfunction()

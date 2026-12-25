@@ -92,7 +92,7 @@ without the runtime copy step.
 
 ```cmake
 find_package(nim_dui CONFIG REQUIRED)
-target_link_libraries(my_app PRIVATE nim_dui::dui)
+target_link_libraries(my_app PRIVATE nim_Dui::Dui)
 
 # copy runtime files after building (bin/*.dll on Windows)
 nim_dui_copy_runtime(my_app)
@@ -166,7 +166,7 @@ On macOS a `.app` target can use `FRAMEWORKS` to copy `lib/libSDL3*.dylib` into
 | `0xc000007b` (application failed to start) | Executable and DLL architecture differ (x86/x64/arm64 mixed) | Use one package and toolchain architecture; remove stale DLLs from the output directory |
 | `LNK2038` (`RuntimeLibrary` / `_ITERATOR_DEBUG_LEVEL` mismatch) | The project and the SDK use different runtimes (`/MT` vs `/MD`) or configurations (Debug vs Release) | Use the matching package; keep the integration layer's forced alignment or align your project settings |
 | `LNK4098` (default libraries conflict) | A Debug project linked Release third-party libraries, or runtimes are mixed | Use the matching Debug package; the integration layer already adds `/NODEFAULTLIB:"libcmt.lib"` for static Debug |
-| `LNK2019` for many `dui-*` / Skia symbols | Only `dui.lib` was linked; Skia and the third-party libraries are missing | Follow the link list in `MANIFEST.txt`, or use `nim_dui.targets` / `nim_dui::dui` |
+| `LNK2019` for many `dui-*` / Skia symbols | Only `dui.lib` was linked; Skia and the third-party libraries are missing | Follow the link list in `MANIFEST.txt`, or use `nim_dui.targets` / `nim_Dui::Dui` |
 | WebView2 creation fails (`0x80070002` and similar) | The Edge WebView2 Evergreen Runtime is missing, or the dynamic loader is used without `WebView2Loader.dll` | Install the WebView2 Runtime; copy `bin/WebView2Loader.dll` next to the executable |
 | CEF page stays blank / `CefManager` initialization fails | The CEF runtime directory is missing, flattened, or 156/109 files are mixed | Copy `bin/libcef_win[_109]/<arch>/` as a whole next to the executable; keep a single CEF version per process |
 | Unix examples cannot find `libSDL3.so.0` | The rpath was rewritten or no library search path is set | Use the bundled relative rpath (`$ORIGIN/../lib`) or set `LD_LIBRARY_PATH` (macOS: `DYLD_LIBRARY_PATH`) |

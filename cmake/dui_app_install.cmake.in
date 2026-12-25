@@ -2,9 +2,9 @@
 # built against an installed dui rather than inside its source tree. It exists so that an
 # application author writes the same thing an in-tree example does:
 #
-#     find_package(dui CONFIG REQUIRED)          # loads this file
+#     find_package(Dui CONFIG REQUIRED)          # loads this file
 #     add_executable(my_app MainForm.cpp main.cpp)
-#     target_link_libraries(my_app PRIVATE dui::app)
+#     target_link_libraries(my_app PRIVATE Dui::App)
 #     dui_finalize_app(my_app)
 #
 # It is deliberately *not* the same file. The build-tree version includes
@@ -18,15 +18,15 @@
 # resource targets (dui_gen_code.cmake, dui_embed_res.cmake). An application that needs
 # those builds inside the dui source tree.
 
-if(NOT TARGET dui::app)
-    add_library(dui::app INTERFACE IMPORTED)
+if(NOT TARGET Dui::App)
+    add_library(Dui::App INTERFACE IMPORTED)
     # Everything a plain application needs is reachable from the library target: its
     # include directories, the C++ standard it requires, the frameworks and system
-    # libraries, the vendored image decoders, and Skia (duiConfig.cmake appends dui::skia
-    # to dui::dui's interface). The build-tree version adds the application-specific
+    # libraries, the vendored image decoders, and Skia (DuiConfig.cmake appends Dui::Skia
+    # to Dui::Dui's interface). The build-tree version adds the application-specific
     # include root and a set of warning flags of its own; those are dui's own build
     # hygiene and have no business being forced onto a consumer's translation units.
-    target_link_libraries(dui::app INTERFACE dui::dui)
+    target_link_libraries(Dui::App INTERFACE Dui::Dui)
 endif()
 
 # The platform target the installed library was built for. A PolluxOS build of dui
@@ -71,8 +71,8 @@ function(dui_finalize_app)
     if(WIN32)
         # The entry point shim: provides WinMain/wWinMain and forwards to main(), which
         # is what an application that does not define its own entry needs.
-        if(TARGET dui::dui_entry)
-            target_link_libraries("${_dui_target}" PRIVATE dui::dui_entry)
+        if(TARGET Dui::DuiEntry)
+            target_link_libraries("${_dui_target}" PRIVATE Dui::DuiEntry)
         endif()
         target_compile_definitions("${_dui_target}" PRIVATE UNICODE _UNICODE)
     endif()

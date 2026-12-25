@@ -1,5 +1,5 @@
 # FreeBSD platform half of cmake/dui_app.cmake.
-# Sets dui::app's usage requirements, then defines dui_finalize_app_platform().
+# Sets Dui::App's usage requirements, then defines dui_finalize_app_platform().
 if(NOT DUI_OS_FREEBSD)
     message(FATAL_ERROR "NOT DUI_OS_FREEBSD!")
 endif()
@@ -11,7 +11,7 @@ endif()
 # finalize function is also where the target-only properties go, because it runs after
 # the application has created its target.
 
-# ---- Usage requirements: everything an application gets by linking dui::app ----------
+# ---- Usage requirements: everything an application gets by linking Dui::App ----------
 
 # Per-config Skia link directories (multi-config generators: VS, Xcode).
 # This is the dui_target_skia_link_dirs() macro from cmake/dui_bin.cmake, which the app
@@ -31,7 +31,7 @@ endif()
 # cmake/dui_common.cmake), the Skia archives through DUI_SKIA_LIB_PATH above, and
 # epoll-shim, freetype, fontconfig and X11 as absolute paths from find_*; pthread and dl
 # come from the base system. The directory was needed only while the Wayland stack was
-# linked by bare -l name -- and because it sat on dui::app it never reached the targets
+# linked by bare -l name -- and because it sat on Dui::App it never reached the targets
 # that link dui directly, which is how the FreeBSD link came to fail for tests/ while
 # every example built.
 # /usr/local/include stays on a *target* rather than a directory: a directory-scoped
@@ -44,7 +44,7 @@ endif()
 
 # epoll-shim is discovered in cmake/dui_common.cmake, next to the rest of the Wayland
 # stack: Core/MessageLoop_Wayland.cpp is compiled into libdui.a, so the shim is a link
-# dependency of the library rather than of the application, and dui::app is only one of
+# dependency of the library rather than of the application, and Dui::App is only one of
 # the targets that link the library. EPOLL_SHIM_INCLUDE_DIR and EPOLL_SHIM_LIBRARY are
 # already set here and are used below.
 
@@ -122,7 +122,7 @@ function(dui_finalize_app_platform _target)
         # the same link-order reason as in cmake/dui_app_linux.cmake: the wrapper is a
         # static archive that has to follow the dui archive that references it.
         add_library("${_target}_cef" INTERFACE)
-        target_link_libraries("${_target}_cef" INTERFACE dui::app ${DUI_CEF_LIBS})
+        target_link_libraries("${_target}_cef" INTERFACE Dui::App ${DUI_CEF_LIBS})
         target_include_directories("${_target}_cef" INTERFACE ${DUI_CEF_SRC_ROOT_DIR})
         # "libcef.so" is in ${DUI_CEF_LIBS} as a bare name; the link directory resolves it.
         target_link_directories("${_target}_cef" INTERFACE "${DUI_CEF_LIB_PATH}")

@@ -62,6 +62,7 @@ set(CXIMAGE_SRCS
 )
 
 add_library(dui-cximage STATIC ${CXIMAGE_SRCS} ${CXIMAGE_HDRS})
+set_target_properties(dui-cximage PROPERTIES EXPORT_NAME DuiCximage)
 
 if((CMAKE_CXX_COMPILER_ID STREQUAL "GNU") OR (CMAKE_CXX_COMPILER_ID MATCHES "Clang"))
     set(CXIMAGE_CXX_COMPILER_FLAGS

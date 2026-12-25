@@ -351,7 +351,7 @@ list(APPEND CMAKE_PREFIX_PATH "C:/SDK/nim_dui-1.0.2026.1210-win-x64-debug")
 find_package(nim_dui CONFIG REQUIRED)
 
 add_executable(my_app main.cpp)
-target_link_libraries(my_app PRIVATE nim_dui::dui)
+target_link_libraries(my_app PRIVATE nim_Dui::Dui)
 
 # Copy bin/*.dll next to the executable after build
 nim_dui_copy_runtime(my_app)
@@ -393,7 +393,7 @@ calling `nim_dui_copy_runtime`) to
 
 ```cmake
 add_executable(my_app MACOSX_BUNDLE main.cpp)
-target_link_libraries(my_app PRIVATE nim_dui::dui)
+target_link_libraries(my_app PRIVATE nim_Dui::Dui)
 nim_dui_copy_runtime(my_app RESOURCES FRAMEWORKS)
 ```
 

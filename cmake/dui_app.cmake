@@ -1,20 +1,20 @@
 # dui application build entry point.
 #
-# An application includes this file, owns its own target, links dui::app, and calls
+# An application includes this file, owns its own target, links Dui::App, and calls
 # dui_finalize_app():
 #
 #     cmake_minimum_required(VERSION 4.0)
 #     project(my_app CXX)
 #     include("<dui>/cmake/dui_app.cmake")
 #     add_executable(my_app main.cpp MainForm.cpp)
-#     target_link_libraries(my_app PRIVATE dui::app)
+#     target_link_libraries(my_app PRIVATE Dui::App)
 #     dui_finalize_app(my_app)
 #
 # This replaces the previous contract, in which cmake/dui_bin.cmake created the
 # executable itself and no application ever called add_executable. The split is forced by
 # what CMake can and cannot express:
 #
-#   dui::app          an INTERFACE target, carrying everything that is a *usage
+#   Dui::App          an INTERFACE target, carrying everything that is a *usage
 #                     requirement*: include directories, the C++ standard, compile
 #                     definitions and options, link options, link directories, and the
 #                     libraries. An application gets all of it by linking one target.
@@ -35,7 +35,7 @@ endif()
 # snippet in cmake/README.md omitted it, which made the documented build impossible.
 include("${CMAKE_CURRENT_LIST_DIR}/dui_common.cmake")
 
-# dui::app carries cxx_std_20 for every application that links it. This directory-level
+# Dui::App carries cxx_std_20 for every application that links it. This directory-level
 # setting is for the one target that does not: on the macOS CEF path the target is created
 # by cmake/dui_cef_macos.cmake, which is CEF's own template. It is what the previous layer
 # did for every application, so keeping it changes nothing for the others.
@@ -54,13 +54,13 @@ if(DUI_LOG)
     message(STATUS "CXX compiler: ${CMAKE_CXX_COMPILER} ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 endif()
 
-# Platform file: sets dui::app's usage requirements and defines
+# Platform file: sets Dui::App's usage requirements and defines
 # dui_finalize_app_platform(). Included once -- the target below is created once, in the
 # first scope that includes this file, and CMake targets and functions are global after
 # that.
 if(NOT TARGET dui_app)
     add_library(dui_app INTERFACE)
-    add_library(dui::app ALIAS dui_app)
+    add_library(Dui::App ALIAS dui_app)
 
     # The public headers require C++20. dui carries this too, but an application
     # configured standalone links `dui` as a bare library name with no imported target,

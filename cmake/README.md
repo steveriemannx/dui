@@ -7,12 +7,12 @@ This document describes in detail the purpose and usage of the CMake configurati
 ```
 cmake/
 ├── dui_common.cmake        # Common configuration (OS/compiler/CPU detection, path setup)
-├── dui_app.cmake           # Application entry point: dui::app and dui_finalize_app()
+├── dui_app.cmake           # Application entry point: Dui::App and dui_finalize_app()
 ├── dui_app_windows.cmake   # Windows platform-specific configuration
 ├── dui_app_linux.cmake     # Linux platform-specific configuration
 ├── dui_app_macos.cmake     # macOS platform-specific configuration
 ├── dui_app_freebsd.cmake   # FreeBSD platform-specific configuration
-├── dui_app_install.cmake.in # The same layer, packaged: the consumer-side dui::app
+├── dui_app_install.cmake.in # The same layer, packaged: the consumer-side Dui::App
 ├── dui_compiles.cmake      # Compile-option detection (AVX/AVX2)
 ├── dui_cef_macos.cmake     # macOS CEF packaging (CEF's own cefclient template)
 ├── dui_deps.cmake          # External deps: Skia zip + patch, CEF download, gn
@@ -113,14 +113,17 @@ ${DUI_LIB_PATH}/Release
 ### 2. dui_app.cmake (Application Entry Point)
 
 **Purpose:** the one file an application includes. It includes `dui_common.cmake`, creates
-the `dui::app` interface target, and defines `dui_finalize_app()`.
+the `Dui::App` interface target, and defines `dui_finalize_app()`.
+
+The package is found with `find_package(Dui CONFIG REQUIRED)`; its public CMake target
+namespace is `Dui::`.
 
 #### 2.1 What an application writes
 
 ```cmake
 include("${DUI_ROOT}/cmake/dui_app.cmake")
 add_executable(my_app main.cpp MainForm.cpp)
-target_link_libraries(my_app PRIVATE dui::app)
+target_link_libraries(my_app PRIVATE Dui::App)
 dui_finalize_app(my_app)
 ```
 
@@ -129,7 +132,7 @@ The target belongs to the application, and its sources are listed rather than gl
 (Visual Studio, Xcode) this project targets, and its failure mode is a source file
 quietly not being compiled.
 
-#### 2.2 `dui::app` — everything that is a usage requirement
+#### 2.2 `Dui::App` — everything that is a usage requirement
 
 | Property | Contents |
 |---|---|
@@ -154,15 +157,15 @@ and wires the build-order edges onto Skia and onto the targets created by
 `dui_gen_code.cmake` / `dui_embed_res.cmake`.
 
 Per-application switches — CEF and WebView2 — are applied here rather than on the shared
-`dui::app`, because `dui::app` is created once, by whichever application includes it first.
+`Dui::App`, because `Dui::App` is created once, by whichever application includes it first.
 An application that sets `DUI_ENABLE_CEF` would otherwise either leak that setting into
 every other application or not get it itself. The platform files handle this with a
-per-application interface target that names `dui::app` first, which also keeps the CEF
+per-application interface target that names `Dui::App` first, which also keeps the CEF
 libraries after dui's on the link line.
 
 #### 2.4 Platform dispatch
 
-The platform file sets `dui::app`'s usage requirements and defines
+The platform file sets `Dui::App`'s usage requirements and defines
 `dui_finalize_app_platform()`:
 ```cmake
 if(DUI_OS_WINDOWS)
@@ -181,7 +184,7 @@ endif()
 ### 3. dui_app_windows.cmake (Windows Platform Configuration)
 
 Each of the platform files below has two halves, following §2.2 and §2.3: the
-`dui::app` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
+`Dui::App` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
 `dui_finalize_app_platform(_target)` function for the per-target work. Code snippets
 below that show `${PROJECT_NAME}` are from the previous layer and now appear as either
 the interface target or `${_target}` -- read them for intent, not verbatim.
@@ -264,7 +267,7 @@ set(DUI_WINDOWS_LIBS Comctl32 Imm32 Opengl32 User32 shlwapi)
 ### 4. dui_app_linux.cmake (Linux Platform Configuration)
 
 Each of the platform files below has two halves, following §2.2 and §2.3: the
-`dui::app` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
+`Dui::App` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
 `dui_finalize_app_platform(_target)` function for the per-target work. Code snippets
 below that show `${PROJECT_NAME}` are from the previous layer and now appear as either
 the interface target or `${_target}` -- read them for intent, not verbatim.
@@ -292,7 +295,7 @@ set(DUI_LINUX_LIBS X11 freetype fontconfig pthread dl)
 ### 5. dui_app_macos.cmake (macOS Platform Configuration)
 
 Each of the platform files below has two halves, following §2.2 and §2.3: the
-`dui::app` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
+`Dui::App` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
 `dui_finalize_app_platform(_target)` function for the per-target work. Code snippets
 below that show `${PROJECT_NAME}` are from the previous layer and now appear as either
 the interface target or `${_target}` -- read them for intent, not verbatim.
@@ -343,7 +346,7 @@ target_link_libraries(${PROJECT_NAME}
 ### 6. dui_app_freebsd.cmake (FreeBSD Platform Configuration)
 
 Each of the platform files below has two halves, following §2.2 and §2.3: the
-`dui::app` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
+`Dui::App` usage requirements (`target_*(dui_app INTERFACE ...)`), and a
 `dui_finalize_app_platform(_target)` function for the per-target work. Code snippets
 below that show `${PROJECT_NAME}` are from the previous layer and now appear as either
 the interface target or `${_target}` -- read them for intent, not verbatim.
@@ -432,10 +435,10 @@ package, and the rest of the file is identical:
 cmake_minimum_required(VERSION 4.0)
 project(my_dui_app CXX)
 
-find_package(dui CONFIG REQUIRED)      # provides dui::app and dui_finalize_app()
+find_package(Dui CONFIG REQUIRED)      # provides Dui::App and dui_finalize_app()
 ```
 
-The consumer's `dui::app` is a thinner thing than the build tree's — it is created by
+The consumer's `Dui::App` is a thinner thing than the build tree's — it is created by
 `dui_app.cmake` inside the package rather than by `dui_common.cmake`, so it does not
 trigger dependency configuration, and it does not carry dui's own warning flags onto your
 translation units. It also does not offer the CEF/WebView2 staging or the code-generation
@@ -447,7 +450,7 @@ add_executable(my_dui_app
     MainForm.cpp
     main.cpp
 )
-target_link_libraries(my_dui_app PRIVATE dui::app)
+target_link_libraries(my_dui_app PRIVATE Dui::App)
 dui_finalize_app(my_dui_app)
 ```
 
@@ -457,7 +460,7 @@ Four things to know about this shape:
   rather than globbed — a glob is not reliable on the multi-config generators
   (Visual Studio, Xcode) this project targets. `examples/hello/CMakeLists.txt` is the
   smallest complete example.
-- **`dui::app`** is an INTERFACE target carrying the include directories, the C++ standard,
+- **`Dui::App`** is an INTERFACE target carrying the include directories, the C++ standard,
   the compile definitions and options, the link options and directories, and the libraries.
   Linking it is the whole of the configuration.
 - **`dui_finalize_app(target)`** does what an INTERFACE target cannot: the runtime output
