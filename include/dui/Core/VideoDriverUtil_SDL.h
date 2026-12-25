@@ -66,4 +66,43 @@ public:
 
 #endif //DUI_BUILD_FOR_SDL
 
+#if !defined(DUI_BUILD_FOR_SDL)
+
+namespace ui {
+
+/** Native-backend equivalent of the SDL video-driver helper.
+ *
+ * Dui's native backends choose Wayland versus X11 at compile time; there is no
+ * runtime video-driver switch to inspect. The common code still uses the same
+ * helper API, so provide a small, compile-time implementation for those builds.
+ */
+class DUI_API VideoDriverUtil
+{
+public:
+    static bool IsWayland()
+    {
+#if defined(DUI_BUILD_FOR_WAYLAND)
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    static bool IsX11()
+    {
+#if defined(DUI_BUILD_FOR_X11)
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    static bool IsWaylandSession() { return IsWayland(); }
+    static bool IsX11Session(bool = false) { return IsX11(); }
+};
+
+} //namespace ui
+
+#endif //!DUI_BUILD_FOR_SDL
+
 #endif //UI_CORE_VIDEO_DRIVER_UTIL_SDL_H_
