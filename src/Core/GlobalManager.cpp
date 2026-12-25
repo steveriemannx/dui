@@ -31,6 +31,36 @@
 
 namespace ui
 {
+/** 判断是否为一个内部线程的标识号
+*/
+static bool IsInnerThreadIdentifier(int32_t nThreadIdentifier)
+{
+    return (nThreadIdentifier == ui::kThreadWorker)  ||
+           (nThreadIdentifier == ui::kThreadNetwork) ||
+           (nThreadIdentifier == ui::kThreadImage1)  ||
+           (nThreadIdentifier == ui::kThreadImage2)  ||
+           (nThreadIdentifier == ui::kThreadImage3)  ||
+           (nThreadIdentifier == ui::kThreadImage4);
+}
+
+/** 计算默认的图片解码线程数量（按CPU核数计算：核数/2-1，限制在2~4之间）
+*/
+static int32_t GetDefaultImageDecodeThreadCount()
+{
+    const uint32_t nCpuCores = std::thread::hardware_concurrency();
+    if (nCpuCores == 0) {
+        return kMinImageDecodeThreadCount;
+    }
+    int32_t nThreadCount = (int32_t)(nCpuCores / 2) - 1;
+    if (nThreadCount < kMinImageDecodeThreadCount) {
+        nThreadCount = kMinImageDecodeThreadCount;
+    }
+    if (nThreadCount > kMaxImageDecodeThreadCount) {
+        nThreadCount = kMaxImageDecodeThreadCount;
+    }
+    return nThreadCount;
+}
+
 /** The worker thread inside the library
 */
 class UiWorkerThread : public ui::FrameworkThread
@@ -70,8 +100,14 @@ private:
 
 GlobalManager::GlobalManager():
     m_platformData(nullptr),
+    m_bGlobalRenderBackendEnabled(false),
+    m_globalRenderBackendType(RenderBackendType::kRaster_BackendType),
+    m_globalMsaaSampleCount(0),
+    m_bGlobalDisableVsync(kDefaultDisableVsync),
     m_bAnimationEnabled(true)
 {
+    //默认的图片解码线程数量（按CPU核数计算）
+    m_nImageDecodeThreadCount = GetDefaultImageDecodeThreadCount();
 }
 
 GlobalManager::~GlobalManager()
@@ -107,6 +143,41 @@ FilePath GlobalManager::GetDefaultResourcePath(bool bMacOsAppBundle)
         resourcePath += "resources/";
     }
     resourcePath.NormalizeDirectoryPath();
+    return resourcePath;
+}
+
+FilePath GlobalManager::GetResourceRootPath(bool bMacOsAppBundle)
+{
+    return GetDefaultResourcePath(bMacOsAppBundle);
+}
+
+FilePath GlobalManager::GetResourceZipPath(bool bMacOsAppBundle)
+{
+    FilePath resourcePath;
+
+#ifdef DUI_BUILD_FOR_MACOS
+    if (bMacOsAppBundle) {
+        //Bundle 布局：<App>.app/Contents/Resources/dui/resources.zip
+        FilePath bundleResourcePath = FilePathUtil::GetBundleResourcesPath();
+        if (!bundleResourcePath.IsEmpty()) {
+            bundleResourcePath.NormalizeDirectoryPath();
+            bundleResourcePath += "dui/";
+            bundleResourcePath += "resources.zip";
+            if (bundleResourcePath.IsExistsFile()) {
+                bundleResourcePath.NormalizeFilePath();
+                resourcePath = bundleResourcePath;
+            }
+        }
+    }
+#else
+    UNUSED_VARIABLE(bMacOsAppBundle);
+#endif
+
+    if (resourcePath.IsEmpty()) {
+        resourcePath = FilePathUtil::GetCurrentModuleDirectory();
+        resourcePath += "resources.zip";
+        resourcePath.NormalizeFilePath();
+    }
     return resourcePath;
 }
 
@@ -176,14 +247,20 @@ bool GlobalManager::Startup(const ResourceParam& resParam,
     }
 
     //Initialize the thread pool
-    if (!StartInnerThread(ThreadIdentifier::kThreadWorker) ||
-        !StartInnerThread(ThreadIdentifier::kThreadImage1) ||
-        !StartInnerThread(ThreadIdentifier::kThreadImage2)) {
+    if (!StartInnerThread(ThreadIdentifier::kThreadWorker)) {
         //Startup() returns false here, and a caller that ignores the result runs with
         //no worker or image-decode threads at all
         DUI_LOG_ERROR("the internal worker threads could not be started; startup failed");
         Shutdown();
         return false;
+    }
+    //启动图片解码线程（数量可配置，默认按CPU核数计算）
+    for (int32_t nIndex = 0; nIndex < m_nImageDecodeThreadCount; ++nIndex) {
+        if (!StartInnerThread((int32_t)ThreadIdentifier::kThreadImage1 + nIndex)) {
+            DUI_LOG_ERROR("the image decode threads could not be started; startup failed");
+            Shutdown();
+            return false;
+        }
     }
 
     //Load the resources
@@ -244,10 +321,7 @@ void GlobalManager::Shutdown()
 bool GlobalManager::StopInnerThread(int32_t nThreadIdentifier)
 {
     AssertUIThread();
-    if ((nThreadIdentifier != ui::kThreadWorker)  &&
-        (nThreadIdentifier != ui::kThreadNetwork) &&
-        (nThreadIdentifier != ui::kThreadImage1)  &&
-        (nThreadIdentifier != ui::kThreadImage2)) {
+    if (!IsInnerThreadIdentifier(nThreadIdentifier)) {
         return false;
     }
     bool bRet = false;
@@ -266,10 +340,7 @@ bool GlobalManager::StopInnerThread(int32_t nThreadIdentifier)
 bool GlobalManager::StartInnerThread(int32_t nThreadIdentifier)
 {
     AssertUIThread();
-    if ((nThreadIdentifier != ui::kThreadWorker)  &&
-        (nThreadIdentifier != ui::kThreadNetwork) &&
-        (nThreadIdentifier != ui::kThreadImage1)  &&
-        (nThreadIdentifier != ui::kThreadImage2)) {
+    if (!IsInnerThreadIdentifier(nThreadIdentifier)) {
         return false;
     }
     bool bRet = false;
@@ -285,7 +356,9 @@ bool GlobalManager::StartInnerThread(int32_t nThreadIdentifier)
         std::vector<UiWorkerThread::Param> threadParams = { {"Worker", ThreadIdentifier::kThreadWorker},
                                                             {"Network", ThreadIdentifier::kThreadNetwork},
                                                             {"Image1", ThreadIdentifier::kThreadImage1},
-                                                            {"Image2", ThreadIdentifier::kThreadImage2} };
+                                                            {"Image2", ThreadIdentifier::kThreadImage2},
+                                                            {"Image3", ThreadIdentifier::kThreadImage3},
+                                                            {"Image4", ThreadIdentifier::kThreadImage4} };
         for (const UiWorkerThread::Param& param : threadParams) {
             if (param.nIdentifier != nThreadIdentifier) {
                 continue;
@@ -298,6 +371,45 @@ bool GlobalManager::StartInnerThread(int32_t nThreadIdentifier)
         }
     }
     return bRet;
+}
+
+void GlobalManager::SetImageDecodeThreadCount(int32_t nThreadCount)
+{
+    if (nThreadCount < kMinImageDecodeThreadCount) {
+        nThreadCount = kMinImageDecodeThreadCount;
+    }
+    if (nThreadCount > kMaxImageDecodeThreadCount) {
+        nThreadCount = kMaxImageDecodeThreadCount;
+    }
+    if (m_nImageDecodeThreadCount == nThreadCount) {
+        return;
+    }
+    m_nImageDecodeThreadCount = nThreadCount;
+    if (m_dwUiThreadId == std::thread::id()) {
+        //启动前只保存配置，启动阶段会按该数量创建线程
+        return;
+    }
+    //立即调整线程数量，使实际线程数量与配置一致
+    AssertUIThread();
+    for (int32_t nIndex = 0; nIndex < kMaxImageDecodeThreadCount; ++nIndex) {
+        const int32_t nThreadIdentifier = (int32_t)ThreadIdentifier::kThreadImage1 + nIndex;
+        if (nIndex < nThreadCount) {
+            StartInnerThread(nThreadIdentifier);
+        }
+        else {
+            StopInnerThread(nThreadIdentifier);
+        }
+    }
+}
+
+int32_t GlobalManager::GetImageDecodeThreadCount() const
+{
+    return m_nImageDecodeThreadCount;
+}
+
+void GlobalManager::SetImageLoadLimits(const ImageLoadLimits& loadLimits)
+{
+    m_imageLoadLimits = loadLimits;
 }
 
 const FilePath& GlobalManager::GetResourcePath() const
@@ -1040,6 +1152,8 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
     if (pWindow == nullptr) {
         return nullptr;
     }
+    m_lastXmlPreviewError.clear();
+    const std::string xmlPathForError = xmlFilePath.IsEmpty() ? std::string("<XML data from memory>") : xmlFilePath.ToString();
     bool bParseXmlResult = false;
     Box* pBox = nullptr;
     WindowBuilder builder;
@@ -1052,6 +1166,9 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
         if (builder.ParseXmlFile(xmlFilePath, pWindow->GetResourcePath())) {
             bParseXmlResult = true;
         }
+    }
+    else {
+        m_lastXmlPreviewError = "XML data is empty and XML file path is empty";
     }
     if (bParseXmlResult) {
         Control* pControl = builder.CreateControls(pWindow, nullptr);
@@ -1070,6 +1187,15 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
             xmlPreviewAttributes.m_windowTextColorList = builder.GetWindowTextColorList();
             xmlPreviewAttributes.m_globalFontIdList = builder.GetGlobalFontIdList();
         }
+        else {
+            m_lastXmlPreviewError = StringUtil::Printf("Create controls failed: %s", xmlPathForError.c_str());
+        }
+    }
+    else if (m_lastXmlPreviewError.empty()) {
+        m_lastXmlPreviewError = builder.GetLastError();
+        if (m_lastXmlPreviewError.empty()) {
+            m_lastXmlPreviewError = StringUtil::Printf("XML parse failed: %s", xmlPathForError.c_str());
+        }
     }
     return pBox;
 }
@@ -1081,7 +1207,8 @@ bool GlobalManager::IsInUIThread() const
 
 void GlobalManager::AssertUIThread() const
 {
-    ASSERT(m_dwUiThreadId == std::this_thread::get_id());
+    //Startup 前（单元测试只使用解析类接口时）不校验UI线程；初始化后必须为UI线程
+    ASSERT((m_dwUiThreadId == std::thread::id()) || (m_dwUiThreadId == std::this_thread::get_id()));
 }
 
 void GlobalManager::AddAtExitFunction(std::function<void()> atExitFunction)
@@ -1109,14 +1236,19 @@ std::string GlobalManager::GetTextById(const std::string& textId)
 
 int32_t GlobalManager::GetNextImageDecodeThread()
 {
-    // Round-robin across the four image decode worker threads.
-    static uint32_t s_nNextImageThread = 0;
-    for (uint32_t nOffset = 0; nOffset < 4; ++nOffset) {
-        const int32_t nThreadIdentifier =
-            static_cast<int32_t>(ThreadIdentifier::kThreadImage1) +
-            static_cast<int32_t>((s_nNextImageThread + nOffset) % 4);
-        if (Thread().HasThread(nThreadIdentifier)) {
-            s_nNextImageThread = (s_nNextImageThread + nOffset + 1) % 4;
+    AssertUIThread();
+    const int32_t nThreadCount = m_nImageDecodeThreadCount;
+    if (nThreadCount <= 0) {
+        return ThreadIdentifier::kThreadNone;
+    }
+    //轮询选择：从上次选中的下一个线程开始，跳过没有启动的线程
+    const uint32_t nStartIndex = m_nImageDecodeThreadIndex % (uint32_t)nThreadCount;
+    m_nImageDecodeThreadIndex = (nStartIndex + 1) % (uint32_t)nThreadCount;
+    ThreadManager& threadManager = Thread();
+    for (uint32_t nOffset = 0; nOffset < (uint32_t)nThreadCount; ++nOffset) {
+        const int32_t nThreadIdentifier = (int32_t)ThreadIdentifier::kThreadImage1 +
+                                          (int32_t)((nStartIndex + nOffset) % (uint32_t)nThreadCount);
+        if (threadManager.HasThread(nThreadIdentifier)) {
             return nThreadIdentifier;
         }
     }
@@ -1127,6 +1259,46 @@ int32_t GlobalManager::GetNextImageDecodeThread()
 const ImageLoadLimits& GlobalManager::GetImageLoadLimits() const
 {
     return m_imageLoadLimits;
+}
+
+void GlobalManager::SetGlobalRenderBackendType(RenderBackendType backendType,
+                                               int32_t nMsaaSampleCount,
+                                               bool bDisableVsync,
+                                               bool bEnable)
+{
+    if (nMsaaSampleCount < 0) {
+        nMsaaSampleCount = 0;
+    }
+    //该配置只作为之后新建窗口的默认值，不修改已存在窗口的渲染后端
+    m_bGlobalRenderBackendEnabled = bEnable;
+    m_globalRenderBackendType = backendType;
+    m_globalMsaaSampleCount = nMsaaSampleCount;
+    m_bGlobalDisableVsync = bDisableVsync;
+}
+
+void GlobalManager::ClearGlobalRenderBackendType()
+{
+    m_bGlobalRenderBackendEnabled = false;
+}
+
+bool GlobalManager::IsGlobalRenderBackendTypeEnabled() const
+{
+    return m_bGlobalRenderBackendEnabled;
+}
+
+RenderBackendType GlobalManager::GetGlobalRenderBackendType() const
+{
+    return m_globalRenderBackendType;
+}
+
+int32_t GlobalManager::GetGlobalMsaaSampleCount() const
+{
+    return m_globalMsaaSampleCount;
+}
+
+bool GlobalManager::IsGlobalDisableVsync() const
+{
+    return m_bGlobalDisableVsync;
 }
 
 const std::string& GlobalManager::GetLastXmlPreviewError() const

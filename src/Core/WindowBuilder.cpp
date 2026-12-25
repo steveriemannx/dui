@@ -1731,6 +1731,11 @@ const std::vector<std::string>& WindowBuilder::GetGlobalFontIdList() const
     return m_globalFontIdList;
 }
 
+const std::string& WindowBuilder::GetLastError() const
+{
+    return m_lastError;
+}
+
 bool WindowBuilder::ParseThemeInfo(std::string&, std::string&, std::string&) const
 {
     return false;
