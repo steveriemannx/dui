@@ -281,10 +281,6 @@ compatibility stubs:
 
 Known remaining upstream capabilities not present in DUI:
 
-- the color-theme engine (`ThemeManager`, `ThemeGenerator`, `ColorConverter`, `ColorMap`,
-  `themes/color_light` and `themes/color_dark`, theme switching, `Window::OpenColorTheme`
-  and theme-aware `ThemeColor` handling); DUI's ThemeManager is still a compatibility
-  stub, so private color themes and related APIs do not work;
 - the ZIP resource subsystem (`ZipManager`, `ZipStreamIO`, ZIP resource params); DUI
   supports local files and embedded memory resources only;
 - the SDL backend and all `_SDL` source files, including `RichEditDropTarget_SDL`;
@@ -293,3 +289,27 @@ Known remaining upstream capabilities not present in DUI:
 - `ListCtrlColumn` does not yet have the upstream `textId`/`text_id` column-header
   localization field, so WindowBuilder currently ignores `text_id` on
   `ListCtrlHeaderItem` nodes.
+
+
+### Color theme engine port
+
+The upstream d93c1a97 color-theme engine is now ported and integrated in three steps:
+
+- `47d823e5` adds `ColorConverter` and `ThemeGenerator`, the upstream `color_light` and
+  `color_dark` theme resources, and unit coverage for color conversion, contrast, OKLCH
+  round-trips and theme generation. DUI already had `ColorMap` inside `ColorManager.h`,
+  so no duplicate `ColorMap` class was introduced.
+- `7e01da14` replaces the ThemeManager stub with the upstream implementation and wires
+  it into GlobalManager::ReloadResource. Startup initializes the default theme information
+  without changing the existing platform default theme; `ClearThemeCache` was added and
+  the ZipManager compatibility shim gained `GetZipFileList`. The core tests now verify
+  `Theme().GetAllThemes`, `SwitchColorTheme("color_dark"/"color_light")`, the dark-mode
+  flag and per-window `Window::OpenColorTheme`.
+- `2987a0ec` makes ThemeManager and WindowBuilder resolve theme paths in DUI's embedded
+  memory resources as well as local files. A test builds a minimal memory-resource blob
+  and verifies Startup, theme switching and per-window color themes in that mode.
+
+Theme selection via the old DUI `ResourceParam.themePath` remains compatible. System
+color-theme detection follows the upstream Windows/SDL branches; native macOS continues
+to start with the platform default theme, and callers can switch to `color_light` or
+`color_dark` explicitly.
