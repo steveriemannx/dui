@@ -3760,6 +3760,61 @@ void NativeWindow_Windows::NotifyOwnerChainDeactivated()
 
 void NativeWindow_Windows::SetEnableSnapLayoutMenu(bool bEnable)
 {
+    if (!::IsWindow(hWnd) || !::IsWindow(m_hWnd)) {
+        return false;
+    }
+    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxOwnerDepth = 64;
+    HWND hOwner = hWnd;
+    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
+        hOwner = ::GetWindow(hOwner, GW_OWNER);
+        if (hOwner == nullptr) {
+            return false;
+        }
+        if (hOwner == m_hWnd) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void NativeWindow_Windows::NotifyOwnerChainDeactivated()
+{
+    if (m_pOwner == nullptr) {
+        return;
+    }
+    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
+    const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
+    const HWND hForeground = ::GetForegroundWindow();
+    HWND hOwner = ::GetWindow(m_hWnd, GW_OWNER);
+    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxOwnerDepth = 64;
+    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
+        NativeWindow_Windows* pOwnerWindow = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hOwner, GWLP_USERDATA));
+        if ((pOwnerWindow != nullptr) &&
+            (::GetProp(hOwner, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId()) &&
+            ((NativeWindow_Windows*)::GetProp(hOwner, sPropName) == pOwnerWindow) &&
+            (pOwnerWindow->m_hWnd == hOwner) &&
+            (pOwnerWindow->m_pOwner != nullptr)) {
+            //前台窗口属于该Owner(是其自身或被其拥有的窗口)时，该Owner保持激活；
+            //否则该Owner确实已不在前台，需要同步切换为非激活状态
+            if ((hForeground != hOwner) && !pOwnerWindow->IsOwnedWindow(hForeground)) {
+                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
+                const std::weak_ptr<WeakFlag> ownerFlag = pOwnerWindow->m_pOwner->GetWeakFlag();
+                bool bHandled = false;
+                pOwnerWindow->m_pOwner->OnNativeActivateMsg(false, NativeMsg(WM_ACTIVATE, WA_INACTIVE, 0), bHandled);
+                if (selfFlag.expired() || ownerFlag.expired()) {
+                    //回调中窗口被销毁，Owner链已不可靠，停止继续访问
+                    return;
+                }
+            }
+        }
+        hOwner = ::GetWindow(hOwner, GW_OWNER);
+    }
+}
+
+void NativeWindow_Windows::SetEnableSnapLayoutMenu(bool bEnable)
+{
     //Only supported on Windows 11
     if (UiIsWindows11OrGreater()) {
         m_bSnapLayoutMenu = bEnable;
