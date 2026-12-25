@@ -14,6 +14,8 @@
     #include "dui/RenderSkia/Render_Skia_SDL.h"
 #elif defined (DUI_BUILD_FOR_WIN)
     #include "dui/RenderSkia/Render_Skia_Windows.h"
+#elif defined (DUI_BUILD_FOR_MACOS)
+    #include "dui/RenderSkia/Render_Skia_MacOS.h"
 #endif
 
 namespace ui {
@@ -156,6 +158,9 @@ IRenderWindow* RenderFactory_Skia::CreateWindowRender(const IRenderDpiPtr& spRen
 #elif defined(DUI_BUILD_FOR_WIN)
     HWND hWnd = (HWND)platformData;
     IRenderWindow* pRender = new Render_Skia_Windows(hWnd, backendType, nMsaaSampleCount, bDisableVsync);
+#elif defined(DUI_BUILD_FOR_MACOS)
+    //The native macOS window passes its NSView* as platform data.
+    IRenderWindow* pRender = new Render_Skia_MacOS(platformData, backendType);
 #else
     UNUSED_VARIABLE(platformData);
     UNUSED_VARIABLE(backendType);
