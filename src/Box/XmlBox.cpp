@@ -382,8 +382,8 @@ void XmlBox::ClearLoadedXmlData(const XmlPreviewAttributes& xmlPreviewAttributes
         }
 
         std::vector<std::string> oldWindowTextColorList;
-        oldWindowTextColorList.swap(m_pXmlPreviewAttributes->m_windowTextColorList);
-        RemoveValuesInNewList(oldWindowTextColorList, xmlPreviewAttributesNew.m_windowTextColorList);
+        oldWindowTextColorList.swap(m_pXmlPreviewAttributes->m_windowThemeColorList);
+        RemoveValuesInNewList(oldWindowTextColorList, xmlPreviewAttributesNew.m_windowThemeColorList);
         for (const std::string& textColor : oldWindowTextColorList) {
             pWindow->RemoveTextColor(textColor);
         }

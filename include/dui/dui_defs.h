@@ -101,6 +101,8 @@ namespace ui
     #define  DUI_CTR_VTILE_SCROLLBOX                 ("VTileScrollBox")
 
     #define  DUI_CTR_LISTBOX_ITEM                    ("ListBoxItem")
+    #define  DUI_CTR_LISTBOX_ITEM_HBOX               ("ListBoxItemH")
+    #define  DUI_CTR_LISTBOX_ITEM_VBOX               ("ListBoxItemV")
     #define  DUI_CTR_HLISTBOX                        ("HListBox")
     #define  DUI_CTR_VLISTBOX                        ("VListBox")
     #define  DUI_CTR_HTILE_LISTBOX                   ("HTileListBox")
@@ -145,6 +147,7 @@ namespace ui
     #define  DUI_CTR_MENU_ITEM                       ("MenuItem")
     #define  DUI_CTR_MENU_LISTBOX                    ("MenuListBox")
     #define  DUI_CTR_MENU_BAR                        ("MenuBar")
+    #define  DUI_CTR_MENU_BAR_ITEM                   ("MenuBarItem")
 
     #define  DUI_CTR_DATETIME                        ("DateTime")
     #define  DUI_CTR_CALENDAR                        ("Calendar")
