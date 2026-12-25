@@ -853,7 +853,10 @@ void NativeWindow_Wayland::PaintWindow(bool bPaintAll) {
             renderPaint.m_pOwner = pOwner;
             renderPaint.m_nativeMsg = NativeMsg(0, 0, 0);
             renderPaint.m_bHandled = false;
-            pRender->PaintAndSwapBuffers(&renderPaint);
+            ui::IRenderWindow* pRenderWindow = dynamic_cast<ui::IRenderWindow*>(pRender);
+            if (pRenderWindow != nullptr) {
+                pRenderWindow->PaintAndSwapBuffers(&renderPaint);
+            }
         }
     }
 }
