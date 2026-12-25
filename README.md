@@ -1,23 +1,23 @@
-# dui
+# Dui
 
-**dui** is the English version of [nim_duilib](https://github.com/rhett-lee/nim_duilib), a cross-platform C++ UI library (Windows/Linux/macOS/FreeBSD) based on the classic duilib, using **XML-described UI layout + Skia rendering**. It supports CPU/GPU rendering, DPI awareness, window shadows, multi-language, CEF/WebView2 integration, and more.
+**Dui** is a cross-platform C++ UI library (Windows/Linux/macOS/FreeBSD), rendered with **Skia**, supporting three UI development modes — pure C++ code, XML, and XML-to-code generation. It supports CPU/GPU rendering, DPI awareness, window shadows, multi-language, CEF/WebView2 integration, and more.
 
-Besides the English translation, the project structure has been reorganized compared with the original:
+Compared with upstream, the project structure has been reorganized:
 
 - **Source layout**: library sources in `src/`, public headers in `include/dui/`
 - **Vendored dependencies**: Skia is built automatically and the CEF binary distribution is downloaded automatically
 - **CMake-based builds**: top-level CMake management (`cmake -S . -B build`), one-click scripts for each platform, and the Windows Visual Studio solutions
-- **Three development modes**: every example is available in three variants — XML layout, XML-to-code generation, and pure C++ code
+- **Three development modes**: every example is available in three variants — pure C++ code, XML layout, and XML-to-code generation
 
 ![GitHub](https://img.shields.io/badge/license-MIT-green.svg)
 
 ## Three UI Development Modes
 
-dui supports three ways to build a UI; every example provides all three variants (`examples/<name>`, `examples/<name>_gen`, `examples/<name>_code`):
+Dui supports three ways to build a UI; every example provides all three variants (`examples/<name>_code`, `examples/<name>`, `examples/<name>_gen`):
 
-1. **XML mode** — the UI is edited in source XML (`resources/themes/<theme>/<skin>/<file>.xml`), synchronized to `bin/resources/` at configure time, and parsed at runtime; the classic workflow.
-2. **XML-to-code generation mode** (`*_gen`) — the XML is converted into pure C++ code at build time (`generated_ui.inc`), so the final program has no layout-XML parsing while the XML remains the design-time format.
-3. **Pure code mode** (`*_code`) — the UI is built entirely in C++ (`new ui::Xxx` + `SetAttribute` + `AddItem`), with no XML involved.
+1. **Pure code mode** (`*_code`) — the UI is built entirely in C++ (`new ui::Xxx` + `SetAttribute` + `AddItem`), with no XML involved.
+2. **XML mode** — the UI is edited in source XML (`resources/themes/<theme>/<skin>/<file>.xml`), synchronized to `bin/resources/` at configure time, and parsed at runtime; the classic workflow.
+3. **XML-to-code generation mode** (`*_gen`) — the XML is converted into pure C++ code at build time (`generated_ui.inc`), so the final program has no layout-XML parsing while the XML remains the design-time format.
 
 See [docs/ThreeModes.md](docs/ThreeModes.md) for details.
 
@@ -102,8 +102,11 @@ cmake --build build --target dui_entry
 cmake --install build --prefix /path/to/dui-install
 ```
 
-Installed consumers can use `find_package(dui CONFIG REQUIRED)` and link against
-`dui::dui` or `dui::dui_entry`.
+Installed consumers can use `find_package(Dui CONFIG REQUIRED)` and link against
+`Dui::Dui` or `Dui::DuiEntry`.
+
+The repository name remains lowercase `dui`; the CMake package is `Dui` and imported
+CMake targets use the capitalized `Dui::` namespace.
 
 The compiled example programs are in `bin/`. Platform prerequisites and detailed build steps: [docs/Build.md](docs/Build.md).
 
@@ -123,16 +126,23 @@ The compiled example programs are in `bin/`. Platform prerequisites and detailed
 - **Platforms**: Windows 7+, Linux (OpenEuler, OpenKylin, UbuntuKylin, UOS, Ubuntu, Debian, Fedora, OpenSuse, ...), macOS 12+, FreeBSD
 
 ## Related Links
-1. Base project: [nim_duilib](https://github.com/rhett-lee/nim_duilib) — the upstream project that dui is the English version of
+1. Upstream project: [nim_duilib](https://github.com/rhett-lee/nim_duilib) — the project Dui is forked from and periodically synchronized with
 2. NIM_Duilib_Framework: [NIM_Duilib_Framework](https://github.com/netease-im/NIM_Duilib_Framework/)
 3. Original project: [duilib](https://github.com/duilib/duilib)
 
 ## Upstream Baseline
-This repository is based on [nim_duilib](https://github.com/rhett-lee/nim_duilib). The current upstream baseline is
+The current upstream baseline is
 [d93c1a97](https://github.com/rhett-lee/nim_duilib/commit/d93c1a972ec9e840135734934c5ff4d98c201321)
-(2026-12-13). See [Progress.md](Progress.md) for the porting record and remaining follow-up items.
+(2026-12-13) of [nim_duilib](https://github.com/rhett-lee/nim_duilib). This is a
+synchronization reference, not a description of the current tree: Dui has been
+substantially reworked and no longer uses the upstream source layout. The source tree,
+CMake build, platform backends, controls, theme support, and implementation have all
+diverged. See [Progress.md](Progress.md) for the porting record and remaining follow-up
+items.
 
-## Note on commit signatures
-The `Co-Authored-By` trailer on commits is added automatically by the AI
-coding tool used for this project; it only marks AI-assisted commits and does
-not identify a specific model or service.
+## License
+
+Dui is licensed under the MIT License. The full license text is in [LICENSE](LICENSE).
+
+Third-party components are covered by their own license files in the `licenses/`
+directory; see [docs/ThirdParty.md](docs/ThirdParty.md) for details.
