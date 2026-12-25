@@ -242,3 +242,20 @@ the full ColorPicker family renamed to Standard/StandardGray. Safe-set passes an
 through 13-hunk conflict retries followed; every committed step builds and passes the
 11 CTest tests. Remaining conflicted Core/Control files are tracked in the sync branches.
 
+### Upstream sync: final d93c1a97 cleanup pass
+
+The remaining one-hunk Core/Control updates and the six clean upstream merges were
+applied (`dde0210e`). The complete DirectoryTree family now follows upstream
+d93c1a97, including its unified Unix backend in place of the separate DUI Linux/macOS
+implementations (`587804b9`). Split.h was migrated with keyboard resizing, drag hints,
+drag lifecycle events and double-click reset animation (`a5e6047d`), and LangManager
+uses the upstream single-pass escape decoder (`3383099e`).
+
+GlobalManager now provides the upstream image-decode-thread configuration, global
+render-backend defaults, resource-root/zip path helpers and XML-preview error results,
+with WindowBuilder's GetLastError accessor (`10f8378c`). WindowBuilder itself was
+migrated to the d93c1a97 implementation with the DUI resource lookup, preview and
+window-attribute compatibility adjustments (`d6afdbfa`).
+
+Build and tests remain green on macOS: `dui`, `dui_core_tests` and `dui_behaviour_tests`
+build successfully and CTest reports 11/11 passing.
