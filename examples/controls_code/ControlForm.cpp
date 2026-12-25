@@ -484,7 +484,6 @@ void ControlForm::ShowColorPicker(bool bDoModal)
 
     ui::WindowCreateParam createParam;
     createParam.m_dwStyle = ui::kWS_POPUP;
-    createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
     createParam.m_bCenterWindow = true;
     if (!bModalDlg) {
         pColorPicker->CreateWnd(this, createParam);
@@ -501,7 +500,6 @@ void ControlForm::ShowDoModalDlg()
     simpleWnd.InitSkin("controls", "about.xml");
     ui::WindowCreateParam createParam;
     createParam.m_dwStyle = ui::kWS_POPUP;
-    createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
     createParam.m_windowTitle = "AboutForm";
     createParam.m_bCenterWindow = true;
     simpleWnd.DoModal(this, createParam);
@@ -512,7 +510,6 @@ void ControlForm::ShowTestWindow()
     TestForm* testForm = new TestForm();
     ui::WindowCreateParam createParam;
     createParam.m_dwStyle = ui::kWS_POPUP;
-    createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
     createParam.m_windowTitle = "TestWindow";
     createParam.m_bCenterWindow = true;
     testForm->CreateWnd(this, createParam);
@@ -524,7 +521,6 @@ void ControlForm::ShowAnimationWindow()
     AnimationForm* testForm = new AnimationForm();
     ui::WindowCreateParam createParam;
     createParam.m_dwStyle = ui::kWS_POPUP;
-    createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
     createParam.m_windowTitle = "AnimationWindow";
     createParam.m_bCenterWindow = true;
     testForm->CreateWnd(this, createParam);
@@ -600,7 +596,6 @@ void ControlForm::ShowPopupMenu(const ui::UiPoint& point, ui::Control* pRelatedC
                     AboutForm* about_form = new AboutForm();
                     ui::WindowCreateParam createParam;
                     createParam.m_dwStyle = ui::kWS_OVERLAPPEDWINDOW;
-                    createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
                     createParam.m_windowTitle = "AboutForm";
                     createParam.m_nWidth = 400;
                     createParam.m_nHeight = 220;
