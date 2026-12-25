@@ -14,6 +14,7 @@ struct wl_display;
 struct wl_registry;
 struct wl_compositor;
 struct wl_shm;
+struct wl_surface;
 struct wl_seat;
 struct wl_output;
 struct xdg_wm_base;
@@ -262,8 +263,8 @@ private:
 
 // Input-related functions (implemented in Input_Wayland.cpp)
 namespace ui {
-    void RegisterWaylandSurface(struct wl_surface* surface, class NativeWindow_Wayland* window);
-    void UnregisterWaylandSurface(struct wl_surface* surface);
+    void RegisterWaylandSurface(::wl_surface* surface, class NativeWindow_Wayland* window);
+    void UnregisterWaylandSurface(::wl_surface* surface);
 }
 
 #endif // DUI_BUILD_FOR_WAYLAND
