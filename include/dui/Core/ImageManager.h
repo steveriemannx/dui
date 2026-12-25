@@ -155,13 +155,13 @@ private:
     /** 查找指定DPI缩放百分比下的图片，可以每个DPI设置一个图片，以提高不同DPI下的图片质量
     *   举例：DPI缩放百分比为120（即放大到120%）的图片："image.png" 对应于 "image@120.png"
     * @param [in] dpiScale 需要查找的DPI缩放百分比
-    * @param [in] bIsUseZip 是否使用zip压缩包资源
+    * @param [in] bIsMemoryArchive 是否使用内存嵌入资源
     * @param [in] imageFullPath 图片资源的完整路径
     * @param [out] dpiImageFullPath 返回指定DPI下的图片资源路径，如果没找到，则返回空串
     * @param [out] nImageFileDpiScale 图片对应的DPI缩放百分比
     */
     bool GetDpiScaleImageFullPath(uint32_t dpiScale, 
-                                  bool bIsUseZip,
+                                  bool bIsMemoryArchive,
                                   const std::string& imageFullPath,
                                   std::string& dpiImageFullPath,
                                   uint32_t& nImageFileDpiScale) const;
@@ -169,12 +169,12 @@ private:
     /** 查找指定DPI缩放百分比下的图片，可以每个DPI设置一个图片，以提高不同DPI下的图片质量
     *   举例：DPI缩放百分比为120（即放大到120%）的图片："image.png" 对应于 "image@120.png"
     * @param [in] dpiScale 需要查找的DPI缩放百分比
-    * @param [in] bIsUseZip 是否使用zip压缩包资源
+    * @param [in] bIsMemoryArchive 是否使用内存嵌入资源
     * @param [in] imageFullPath 图片资源的完整路径
     * @param [out] dpiImageFullPath 返回指定DPI下的图片资源路径，如果没找到，则返回空串
     */
     bool FindDpiScaleImageFullPath(uint32_t dpiScale, 
-                                  bool bIsUseZip,
+                                  bool bIsMemoryArchive,
                                   const std::string& imageFullPath,
                                   std::string& dpiImageFullPath) const;
 

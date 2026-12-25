@@ -9,6 +9,7 @@
 #include "dui/Utils/StringConvert.h"
 #include "dui/Utils/FileUtil.h"
 #include "dui/Utils/FilePathUtil.h"
+#include "dui/Utils/LogUtil.h"
 
 #ifdef DUI_BUILD_FOR_WIN
     //#define OUTPUT_IMAGE_LOG 1
@@ -48,7 +49,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
     const ImageLoadPath& imageLoadPath = loadParam.GetImageLoadPath();
     std::string imageFullPath = imageLoadPath.m_imageFullPath.ToString();   //图片的路径（本地路径或者压缩包内相对路径）
     uint32_t nImageFileDpiScale = 100;                                  //原始图片，未经DPI缩放时，DPI缩放比例是100
-    const bool isUseZip = GlobalManager::Instance().Zip().IsUseZip();   //是否使用Zip压缩包
+    const bool isMemoryArchive = GlobalManager::Instance().MemoryResources().IsOpen();
     const bool bImageDpiScaleEnabled = loadParam.IsImageDpiScaleEnabled();//图片属性：load_scale="false"，只使用原图，不需要缩放
     if (bImageDpiScaleEnabled && 
         ((imageLoadPath.m_pathType == ImageLoadPathType::kLocalResPath) ||
@@ -56,7 +57,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         //只有在资源目录下的文件，才执行查找适配DPI图片的功能
         std::string dpiImageFullPath;
         uint32_t dpiImageDpiScale = nImageFileDpiScale;
-        if (GetDpiScaleImageFullPath(loadParam.GetLoadDpiScale(), isUseZip, imageFullPath, dpiImageFullPath, dpiImageDpiScale)) {
+        if (GetDpiScaleImageFullPath(loadParam.GetLoadDpiScale(), isMemoryArchive, imageFullPath, dpiImageFullPath, dpiImageDpiScale)) {
             //标记DPI自适应图片属性，如果路径不同，说明已经选择了对应DPI下的文件            
             ASSERT((dpiImageDpiScale != 0) && !dpiImageFullPath.empty());
             if ((dpiImageDpiScale != 0) && !dpiImageFullPath.empty()) {
@@ -105,10 +106,11 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         if (imageLoadPath.m_pathType != ImageLoadPathType::kVirtualPath) {
             //实体图片文件，必须有图片数据用于解码图片
             FilePath imageFilePath(imageFullPath);
-            if (isUseZip && !imageFilePath.IsAbsolutePath()) {
-                GlobalManager::Instance().Zip().GetZipData(imageFilePath, fileData);
-                ASSERT(!fileData.empty());
+            if (isMemoryArchive && !imageFilePath.IsAbsolutePath()) {
+                GlobalManager::Instance().MemoryResources().GetData(imageFilePath, fileData);
                 if (fileData.empty()) {
+                    DUI_LOG_WARN(StringUtil::Printf("image \"%s\" is not in the embedded resources; the control draws without it",
+                                                    imageFullPath.c_str()));
                     //加载失败
                     return nullptr;
                 }
@@ -130,6 +132,8 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
                         ASSERT(!fileData.empty());
                     }                    
                     if (fileData.empty()) {
+                        DUI_LOG_WARN(StringUtil::Printf("image file \"%s\" could not be read; the control draws without the image",
+                                                        imageFilePath.ToString().c_str()));
                         //加载失败
                         return nullptr;
                     }
@@ -141,6 +145,8 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
                         ASSERT(!fileHeaderData.empty());
                     }
                     if (fileHeaderData.empty()) {
+                        DUI_LOG_WARN(StringUtil::Printf("image file \"%s\" could not be read (its header is missing); the control draws without the image",
+                                                        imageFilePath.ToString().c_str()));
                         //加载失败
                         return nullptr;
                     }
@@ -189,12 +195,18 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
             ASSERT(pImageData != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
         }        
         if (pImageData == nullptr) {
+            DUI_LOG_WARN(StringUtil::Printf("image \"%s\" could not be decoded (no decoder accepted its format, or the data is damaged); the control draws without it",
+                                            imageFullPath.c_str()));
             //加载失败
             return nullptr;
         }
 
         ASSERT((pImageData->GetWidth() > 0) && (pImageData->GetHeight() > 0));
         if ((pImageData->GetWidth() <= 0) || (pImageData->GetHeight() <= 0)) {
+            DUI_LOG_WARN(StringUtil::Printf("image \"%s\" decoded to an invalid size (%d x %d); the control draws without it",
+                                            imageFullPath.c_str(),
+                                            pImageData->GetWidth(),
+                                            pImageData->GetHeight()));
             //加载失败
             return nullptr;
         }
@@ -460,13 +472,13 @@ bool ImageManager::IsImageAsyncLoad() const
 }
 
 bool ImageManager::GetDpiScaleImageFullPath(uint32_t dpiScale,
-                                            bool bIsUseZip,
+                                            bool bIsMemoryArchive,
                                             const std::string& imageFullPath,
                                             std::string& dpiImageFullPath,
                                             uint32_t& nImageFileDpiScale) const
 {
     nImageFileDpiScale = 0;
-    if (FindDpiScaleImageFullPath(dpiScale, bIsUseZip, imageFullPath, dpiImageFullPath)) {
+    if (FindDpiScaleImageFullPath(dpiScale, bIsMemoryArchive, imageFullPath, dpiImageFullPath)) {
         nImageFileDpiScale = dpiScale;
         return true;
     }
@@ -480,7 +492,7 @@ bool ImageManager::GetDpiScaleImageFullPath(uint32_t dpiScale,
     std::vector<uint32_t> allScales = {125, 150, 175, 200, 225, 250, 300};
     std::vector<std::pair<uint32_t, std::string>> allDpiImagePath;
     for (auto scale : allScales) {
-        if (FindDpiScaleImageFullPath(scale, bIsUseZip, imageFullPath, dpiFullPath)) {
+        if (FindDpiScaleImageFullPath(scale, bIsMemoryArchive, imageFullPath, dpiFullPath)) {
             allDpiImagePath.push_back({ scale, dpiFullPath });
         }
     }
@@ -524,7 +536,7 @@ bool ImageManager::GetDpiScaleImageFullPath(uint32_t dpiScale,
 }
 
 bool ImageManager::FindDpiScaleImageFullPath(uint32_t dpiScale,
-                                             bool bIsUseZip,
+                                             bool bIsMemoryArchive,
                                              const std::string& imageFullPath,
                                              std::string& dpiImageFullPath) const
 {
@@ -539,8 +551,8 @@ bool ImageManager::FindDpiScaleImageFullPath(uint32_t dpiScale,
     }
 
     bool bExists = false;
-    if (bIsUseZip) {
-        bExists = GlobalManager::Instance().Zip().IsZipResExist(FilePath(dpiImageFullPath));
+    if (bIsMemoryArchive) {
+        bExists = GlobalManager::Instance().MemoryResources().IsDataExist(FilePath(dpiImageFullPath));
     }
     else {
         bExists = FilePath(dpiImageFullPath).IsExistsPath();
