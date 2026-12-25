@@ -253,6 +253,9 @@ public:
     /** Current OS shadow state. */
     NativeWindowShadowType GetSystemShadowType() const;
 
+    /** System shadow frame border thickness (none on X11). */
+    int32_t GetSystemShadowFrameBorderSize() const { return 0; }
+
     /** Re-apply the OS shadow state after the window changes (e.g. fullscreen
      *  exit); call on the UI thread.
     */
