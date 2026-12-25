@@ -23,6 +23,7 @@
 #include <vector>
 #include <map>
 #include <thread>
+#include <unordered_map>
 
 #include "dui/Core/ThemeManager.h"
 namespace ui 
@@ -72,8 +73,6 @@ public:
     ThemeManager& Theme() { return m_themeManager; }
     ZipManager& Zip() { return m_zipManager; }
     const ZipManager& Zip() const { return m_zipManager; }
-    std::string& ExpandVarStrings(std::string& varValue) const { return varValue; }
-    std::string GetExpandVarStrings(const std::string& varValue) const { return varValue; }
     const ThemeManager& Theme() const { return m_themeManager; }
 
     /** 获取资源目录的根路径（绝对路径）
@@ -215,9 +214,68 @@ public:
     /** Get the value of a global class attribute
      * @param[in] strClassName The global class name
      * @return Returns the class attribute value as a string
-     */
+    */
     std::string GetClassAttributes(const std::string& strClassName) const;
-    std::string GetAliasValue(const std::string& /*strClassName*/) const { return std::string(); }
+
+    /** 添加别名：<Alias name="bk_menuitem_hovered" value="bg_menu_item_hovered"/>
+    *   为了兼容旧版本程序，避免改名后导致旧版本程序无法运行
+    * @param [in] name 名字
+    * @param [in] value 别名的实际取值
+    */
+    void AddAlias(const std::string& name, const std::string& value);
+
+    /** 删除别名
+    * @param [in] name 名字
+    */
+    void RemoveAlias(const std::string& name);
+
+    /** 判断一个名字是否有别名
+    * @param [in] name 名字
+    */
+    bool HasAliasValue(const std::string& name) const;
+
+    /** 获取别名对应的值
+    * @param [in] name 名字
+    */
+    std::string GetAliasValue(const std::string& name) const;
+
+    /** 清除所有别名
+    */
+    void ClearAlias();
+
+    /** 添加变量: <Var name="SIZE_SCROLLBAR_WIDTH" value="12"/>
+    * @param [in] name 变量名称
+    * @param [in] value 变量对应的取值
+    */
+    void AddVar(const std::string& name, const std::string& value);
+
+    /** 删除变量
+    * @param [in] name 变量名称
+    */
+    void RemoveVar(const std::string& name);
+
+    /** 获取变量定义的值
+    * @param [in] name 变量名称
+    * @return 返回变量的取值，如果不包含变量则返回空
+    */
+    std::string GetVarValue(const std::string& name) const;
+
+    /** 清除所有变量定义
+    */
+    void ClearVars();
+
+    /** 函数功能：如果varValue中有Var定义的变量，替换为对应的值
+     *   用法举例：假设在globle.xml中增加一行变量定义：<Var name="SIZE_ICON_SMALL" value="16"/>
+     *   属性字符串中可以这样使用这个变量：width='${SIZE_ICON_SMALL}'
+     *   使用该函数展开后，变量的取值变成了：width='16'
+     * @param [in,out] varValue 需要展开变量的字符串
+     * @return 返回varValue
+     */
+    std::string& ExpandVarStrings(std::string& varValue) const;
+
+    /** 函数功能：如果varValue中有Var定义的变量，替换为对应的值（功能同上）
+    */
+    std::string GetExpandVarStrings(const std::string& varValue) const;
 
     /** Remove all class attributes from the global attributes
      * @return Returns the draw area object
@@ -666,6 +724,10 @@ private:
     /** 别名管理
     */
     std::unordered_map<std::string, std::string> m_aliasMap;
+
+    /** 变量定义管理
+    */
+    std::unordered_map<std::string, std::string> m_defineMap;
 
     /** Last XML preview/create error */
     std::string m_lastXmlPreviewError;

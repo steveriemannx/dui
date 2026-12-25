@@ -1108,6 +1108,16 @@ void WindowBuilder::ParseGlobalAttributes(const pugi::xml_node& root)
                 }
             }
         }
+        else if (strClass == ("Alias")) {
+            std::string aliasName = node.attribute(("name")).as_string();
+            std::string aliasValue = node.attribute(("value")).as_string();
+            GlobalManager::Instance().AddAlias(aliasName, aliasValue);
+        }
+        else if (strClass == ("Var")) {
+            std::string defineName = node.attribute(("name")).as_string();
+            std::string defineValue = node.attribute(("value")).as_string();
+            GlobalManager::Instance().AddVar(defineName, defineValue);
+        }
         else if (strClass == ("Theme")) {
             //跳过(主题名称，在其他地方解析)
         }

@@ -389,6 +389,40 @@ void TestGlobalManager(bool failure)
     assert(global.GetResourcePath().IsEmpty());
 }
 
+void TestGlobalManagerVariablesAndAliases()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    global.ClearVars();
+    global.ClearAlias();
+
+    global.AddVar("SIZE", "16");
+    global.AddVar("PADDING", "${SIZE}px");
+    assert(global.GetVarValue("SIZE") == "16");
+    assert(global.GetVarValue("missing").empty());
+
+    std::string value = "padding='${PADDING}' size='${SIZE}' unknown='${MISSING}'";
+    assert(global.ExpandVarStrings(value) ==
+           "padding='16px' size='16' unknown='${MISSING}'");
+    assert(global.GetExpandVarStrings("${SIZE}") == "16");
+
+    //Self references must terminate and leave the remaining placeholder intact.
+    global.AddVar("LOOP", "${LOOP}");
+    std::string loop = "prefix-${LOOP}-suffix";
+    assert(global.ExpandVarStrings(loop) == "prefix-${LOOP}-suffix");
+
+    global.RemoveVar("PADDING");
+    assert(global.GetVarValue("PADDING").empty());
+    global.ClearVars();
+    assert(global.GetVarValue("SIZE").empty());
+
+    global.AddAlias("old_class", "new_class");
+    assert(global.HasAliasValue("old_class"));
+    assert(global.GetAliasValue("old_class") == "new_class");
+    global.RemoveAlias("old_class");
+    assert(!global.HasAliasValue("old_class"));
+    global.ClearAlias();
+}
+
 void TestTimerMessageLoop()
 {
 #if defined(DUI_BUILD_FOR_MACOS)
@@ -635,6 +669,7 @@ int main(int argc, char** argv)
     TestFrameworkThread();
     TestTimerManager();
     TestTextEncodingHelpers();
+    TestGlobalManagerVariablesAndAliases();
 #if defined(DUI_MVVM)
     TestBindingObservable();
 #endif

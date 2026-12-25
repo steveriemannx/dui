@@ -297,6 +297,8 @@ void GlobalManager::Shutdown()
     m_dpiManager.Reset();
     m_pfnCreateControlCallbackList.clear();
     m_globalClass.clear();
+    m_aliasMap.clear();
+    m_defineMap.clear();
     m_dwUiThreadId = std::thread::id();
     m_resourcePath.Clear();
     m_languagePath.Clear();
@@ -500,6 +502,8 @@ bool GlobalManager::ReloadResource(const ResourceParam& resParam, bool bInvalida
     m_colorManager.RemoveAllColors();
     RemoveAllImages();
     RemoveAllClasss();
+    ClearAlias();
+    ClearVars();
 
     //Save the resource path
     SetResourcePath(FilePathUtil::JoinFilePath(strResourcePath, resParam.themePath));
@@ -1299,6 +1303,132 @@ int32_t GlobalManager::GetGlobalMsaaSampleCount() const
 bool GlobalManager::IsGlobalDisableVsync() const
 {
     return m_bGlobalDisableVsync;
+}
+
+void GlobalManager::AddAlias(const std::string& name, const std::string& value)
+{
+    if (!name.empty() && !value.empty()) {
+        m_aliasMap[name] = value;
+    }
+}
+
+void GlobalManager::RemoveAlias(const std::string& name)
+{
+    if (!m_aliasMap.empty() && !name.empty()) {
+        m_aliasMap.erase(name);
+    }
+}
+
+bool GlobalManager::HasAliasValue(const std::string& name) const
+{
+    if (!m_aliasMap.empty()) {
+        auto iter = m_aliasMap.find(name);
+        if (iter != m_aliasMap.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string GlobalManager::GetAliasValue(const std::string& name) const
+{
+    if (!m_aliasMap.empty()) {
+        auto iter = m_aliasMap.find(name);
+        if (iter != m_aliasMap.end()) {
+            return iter->second;
+        }
+    }
+    return std::string();
+}
+
+void GlobalManager::ClearAlias()
+{
+    m_aliasMap.clear();
+}
+
+void GlobalManager::AddVar(const std::string& name, const std::string& value)
+{
+    if (!name.empty() && !value.empty()) {
+        m_defineMap[name] = value;
+    }
+}
+
+void GlobalManager::RemoveVar(const std::string& name)
+{
+    if (!m_defineMap.empty() && !name.empty()) {
+        m_defineMap.erase(name);
+    }
+}
+
+std::string GlobalManager::GetVarValue(const std::string& name) const
+{
+    if (!m_defineMap.empty()) {
+        auto iter = m_defineMap.find(name);
+        if (iter != m_defineMap.end()) {
+            return iter->second;
+        }
+    }
+    return std::string();
+}
+
+void GlobalManager::ClearVars()
+{
+    m_defineMap.clear();
+}
+
+std::string& GlobalManager::ExpandVarStrings(std::string& varValue) const
+{
+    if (m_defineMap.empty() || varValue.empty()) {
+        return varValue;
+    }
+
+    bool hasPlaceholder = true;
+    size_t currentPos = 0;
+    //限制展开次数：变量值自引用（如 A=${A}）或循环引用时，替换后占位符仍然存在，
+    //若不限制会形成死循环；超过上限后保留剩余占位符并退出
+    const size_t maxExpandCount = 100;
+    size_t expandCount = 0;
+    while (hasPlaceholder) {
+        hasPlaceholder = false;
+        size_t start = varValue.find("${", currentPos);
+        if (start == std::string::npos) {
+            break;
+        }
+
+        //有占位符但无闭合}，退出，避免死循环
+        size_t end = varValue.find('}', start + 2);
+        if (end == std::string::npos) {
+            break;
+        }
+
+        std::string varName(varValue, start + 2, end - start - 2);
+        auto it = m_defineMap.find(varName);
+        if (it != m_defineMap.end()) {
+            if (++expandCount > maxExpandCount) {
+                //达到展开次数上限，停止展开，避免变量自引用/循环引用导致死循环
+                break;
+            }
+            const std::string& replaceValue = it->second;
+            varValue.replace(start, end - start + 1, replaceValue);
+
+            //替换后从当前start位置继续查找，处理新插入的占位符
+            currentPos = start;
+            hasPlaceholder = true;
+        }
+        else {
+            //未找到变量：跳过当前占位符，从end+1开始查找下一个
+            currentPos = end + 1;
+            hasPlaceholder = true;
+        }
+    }
+    return varValue;
+}
+
+std::string GlobalManager::GetExpandVarStrings(const std::string& varValue) const
+{
+    std::string tempValue = varValue;
+    ExpandVarStrings(tempValue);
+    return tempValue;
 }
 
 const std::string& GlobalManager::GetLastXmlPreviewError() const
