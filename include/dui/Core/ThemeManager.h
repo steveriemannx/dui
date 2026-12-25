@@ -31,6 +31,7 @@ public:
     ThemeStyle GetCurrentThemeStyle() const { return ThemeStyle::kLight; }
     ThemeType GetThemeTypeValue(const std::string&) const { return ThemeType::kColor; }
     ThemeStyle GetThemeStyleValue(const std::string&) const { return ThemeStyle::kLight; }
+    bool IsResFileExists(const FilePath&, const FilePath&) const { return false; }
     bool GetResFile(const FilePath&, const FilePath&, FilePath&, std::vector<uint8_t>&) const { return false; }
 
 };
