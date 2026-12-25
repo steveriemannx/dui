@@ -227,6 +227,11 @@ void ChildWindowImpl::OnDisplayScaleChanged(uint32_t /*nOldScaleFactor*/, uint32
     //Empty implementation
 }
 
+bool ChildWindowImpl::IsRenderCreated() const
+{
+    return false;
+}
+
 IRender* ChildWindowImpl::GetRender() const
 {
 #if defined (DUI_BUILD_FOR_MACOS)

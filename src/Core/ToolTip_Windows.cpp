@@ -56,15 +56,6 @@ public:
     //Tooltip显示的文本内容（m_ToolTip.lpszText指向该缓冲区，编码与该接口的A/W版本匹配）
     StringConvert::DWindowText m_toolTipText;
 
-    //Tooltip显示的文本内容（m_ToolTip.lpszText指向该缓冲区，编码与该接口的A/W版本匹配）
-    StringConvert::DWindowText m_toolTipText;
-
-    //Tooltip显示的文本内容（m_ToolTip.lpszText指向该缓冲区，编码与该接口的A/W版本匹配）
-    StringConvert::DWindowText m_toolTipText;
-
-    //Tooltip显示的文本内容（m_ToolTip.lpszText指向该缓冲区，编码与该接口的A/W版本匹配）
-    StringConvert::DWindowText m_toolTipText;
-
     // ToolTip window
     HWND m_hwndTooltip;
 
