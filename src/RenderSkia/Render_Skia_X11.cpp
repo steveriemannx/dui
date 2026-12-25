@@ -74,7 +74,7 @@ int32_t Render_Skia_X11::GetHeight() const
     return 0;
 }
 
-std::unique_ptr<ui::IRender> Render_Skia_X11::Clone()
+std::unique_ptr<ui::IRender> Render_Skia_X11::Clone() const
 {
     std::unique_ptr<ui::IRender> pClone = std::make_unique<ui::Render_Skia_X11>(
         m_display, m_window, m_visual, m_depth, m_width, m_height, m_backendType);

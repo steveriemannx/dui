@@ -12,6 +12,14 @@
 
 #if defined (DUI_BUILD_FOR_SDL)
     #include "dui/RenderSkia/Render_Skia_SDL.h"
+#elif defined (DUI_BUILD_FOR_WAYLAND)
+    #include "dui/Core/MessageLoop_Wayland.h"
+    #include "dui/RenderSkia/Render_Skia_Wayland.h"
+    #include <wayland-client.h>
+#elif defined (DUI_BUILD_FOR_X11)
+    #include "dui/Core/MessageLoop_X11.h"
+    #include "dui/RenderSkia/Render_Skia_X11.h"
+    #include <X11/Xlib.h>
 #elif defined (DUI_BUILD_FOR_WIN)
     #include "dui/RenderSkia/Render_Skia_Windows.h"
 #elif defined (DUI_BUILD_FOR_MACOS)
@@ -155,6 +163,25 @@ IRenderWindow* RenderFactory_Skia::CreateWindowRender(const IRenderDpiPtr& spRen
     UNUSED_VARIABLE(nMsaaSampleCount);
     UNUSED_VARIABLE(bDisableVsync);
     IRenderWindow* pRender = new Render_Skia_SDL(sdlWindow, backendType);
+#elif defined (DUI_BUILD_FOR_WAYLAND)
+    wl_surface* wlSurface = static_cast<wl_surface*>(platformData);
+    wl_shm* wlShm = MessageLoop_Wayland::GetShm();
+    IRenderWindow* pRender = new Render_Skia_Wayland(wlSurface, wlShm, backendType);
+#elif defined (DUI_BUILD_FOR_X11)
+    Display* display = MessageLoop_X11::GetDisplay();
+    ::Window xWindow = static_cast<::Window>(reinterpret_cast<uintptr_t>(platformData));
+    XWindowAttributes attrs{};
+    if ((display != nullptr) && (xWindow != 0)) {
+        XGetWindowAttributes(display, xWindow, &attrs);
+    }
+    if ((xWindow == 0) && (display != nullptr)) {
+        attrs.visual = DefaultVisual(display, DefaultScreen(display));
+        attrs.depth = DefaultDepth(display, DefaultScreen(display));
+        attrs.width = 1;
+        attrs.height = 1;
+    }
+    IRenderWindow* pRender = new Render_Skia_X11(display, xWindow, attrs.visual, attrs.depth,
+                                                 attrs.width, attrs.height, backendType);
 #elif defined(DUI_BUILD_FOR_WIN)
     HWND hWnd = (HWND)platformData;
     IRenderWindow* pRender = new Render_Skia_Windows(hWnd, backendType, nMsaaSampleCount, bDisableVsync);

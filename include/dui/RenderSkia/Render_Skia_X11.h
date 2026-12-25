@@ -16,7 +16,7 @@ namespace ui {
 
 /** Render engine implementation for X11
 */
-class Render_Skia_X11: public Render_Skia
+class Render_Skia_X11: public Render_Skia, public IRenderWindow
 {
 public:
     Render_Skia_X11(Display* display, Window window, Visual* visual, int depth, int width, int height, RenderBackendType backendType);
@@ -29,11 +29,11 @@ public:
     virtual bool Resize(int32_t width, int32_t height) override;
     virtual int32_t GetWidth() const override;
     virtual int32_t GetHeight() const override;
-    virtual std::unique_ptr<IRender> Clone() override;
+    virtual std::unique_ptr<IRender> Clone() const override;
     virtual bool PaintAndSwapBuffers(IRenderPaint* pRenderPaint) override;
-    virtual bool SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw) override;
-    virtual bool SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw) override;
-    virtual void ClearWindowRgn(bool bRedraw) override;
+    virtual bool SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw);
+    virtual bool SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw);
+    virtual void ClearWindowRgn(bool bRedraw);
     virtual SkSurface* GetSkSurface() const override;
     virtual SkCanvas* GetSkCanvas() const override;
 
