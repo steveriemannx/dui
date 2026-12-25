@@ -96,9 +96,39 @@ bool LangManager::AnalyzeStringTable(const std::vector<std::string>& list)
         if ((pos + 1) < strSrc.size()) {
             strResource = strSrc.substr(pos + 1);
             strResource = StringUtil::Trim(strResource);
-            //Replace \n and \r with the real line feed and carriage return characters
-            StringUtil::ReplaceAll("\\r", "\r", strResource);
-            StringUtil::ReplaceAll("\\n", "\n", strResource);
+            //替换取值字符串中的转义字符（单次扫描，避免转义字符被重复解析）：
+            //"\\" 替换为反斜杠，"\r" 替换为回车符，"\n" 替换为换行符，"\s" 替换为空格；
+            //其他转义序列保持原样（如 "\P"、"\t"），避免影响正常文本。
+            std::string stringValue;
+            stringValue.reserve(strResource.size());
+            for (size_t i = 0; i < strResource.size(); ++i) {
+                const char ch = strResource[i];
+                if ((ch == '\\') && ((i + 1) < strResource.size())) {
+                    const char chNext = strResource[i + 1];
+                    if (chNext == '\\') {
+                        stringValue += '\\';
+                        ++i;
+                        continue;
+                    }
+                    else if (chNext == 'r') {
+                        stringValue += '\r';
+                        ++i;
+                        continue;
+                    }
+                    else if (chNext == 'n') {
+                        stringValue += '\n';
+                        ++i;
+                        continue;
+                    }
+                    else if (chNext == 's') {
+                        stringValue += ' ';
+                        ++i;
+                        continue;
+                    }
+                }
+                stringValue += ch;
+            }
+            strResource = std::move(stringValue);
         }
         else {
             strResource.clear();
