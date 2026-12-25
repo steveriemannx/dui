@@ -12,6 +12,10 @@ This document records the known work in priority order. It is a roadmap, not a
 commitment to a specific release date. Completed work can be removed from this file
 and summarized in `Progress.md`.
 
+The two most important cross-cutting priorities are **code modernization** (including
+the CMake build system) and **testing completeness**. They are prerequisites for
+safely delivering the rest of this roadmap.
+
 ## Scope decision
 
 These are intentionally **not** part of the roadmap:
@@ -35,14 +39,82 @@ resources.
 
 | Priority | Area | Why it matters |
 | --- | --- | --- |
+| P0 | Code modernization | Legacy structure and ownership make every new feature harder and riskier |
+| P0 | CMake and build-system modernization | Build, packaging, and platform configuration must be target-based and reproducible |
+| P0 | Testing completeness | Green tests must catch real window, render, input, and resource regressions |
 | P0 | Accessibility | Required for screen readers, keyboard-only use, and regulated products |
 | P0 | Native platform parity | Features that exist on one OS must work or fail clearly on the others |
 | P0 | Text, IME, and rich text | Correct input and display for all languages, not just translated strings |
-| P0 | GUI verification and CI coverage | Library unit tests alone do not catch rendering and window regressions |
 | P1 | Cross-platform GPU rendering | Performance and animation parity with modern toolkits |
 | P1 | API/ABI lifecycle and releases | Safe adoption, upgrades, and long-term maintenance |
 | P1 | Tooling and distribution | Do not require users to edit XML and CMake by hand |
 | P2 | Additional desktop capabilities | Touch, printing, notifications, and other product features |
+
+## P0 — Code modernization
+
+Current state: the project builds as C++20, but much of the code carries legacy
+patterns from the original codebase: macros and global state, manual `new`/`delete`
+ownership, several string and character types (`std::string`, `std::wstring`,
+`DString`), large composable platform `#if` blocks, and large monolithic control and
+window files. This makes changes slower and increases the risk of lifetime, encoding,
+and platform regressions.
+
+- [ ] Write a short modern-C++ style guide for new and modified code (RAII, smart
+      pointers, `enum class`, `override`/`final`, `const`, `noexcept`, `std::span`,
+      `std::string_view` where lifetime permits).
+- [ ] Audit ownership and lifetime: replace owning raw pointers with RAII/smart
+      pointers, and document intentionally non-owning pointers, callbacks, and weak
+      references.
+- [ ] Unify the string/encoding model across public APIs, XML, file paths, logs, and
+      platform bridges (UTF-8 plus explicit conversion at platform boundaries).
+      Retire legacy `DString`/TCHAR adapters where practical.
+- [ ] Reduce macro-based control flow and global state in favour of typed functions,
+      constants, and explicit state objects.
+- [ ] Split oversized files/classes and widen the narrow platform interfaces so that
+      platform code does not leak into common logic.
+- [ ] Enable stricter compiler warnings, add `clang-tidy`/static analysis, and make
+      warnings blocking in CI.
+- [ ] Remove dead code, compatibility stubs, and obsolete branches once their
+      replacements are tested.
+- [ ] Modernize incrementally, test-first, with no big-bang rewrite; measure the
+      change and keep the public API/build stable while doing it.
+
+Definition of done: the style rules are documented and enforced, new code has no raw
+owning pointers, string ownership is coherent, warnings are clean under a strict
+build, and large files/modules have clear seams that can be tested and changed
+independently.
+
+### CMake and build-system modernization
+
+Current state: the CMake layer is functional and already exposes a `Dui` package and
+`Dui::Dui` targets, but it still carries directory-scope settings, global variables,
+large platform-specific functions, and custom dependency/download logic. These are
+harder to reuse, test, and reason about than modern CMake target interfaces.
+
+- [ ] Convert remaining directory-scope settings (`include_directories`,
+      `add_definitions`, global flags) to target-based usage requirements
+      (`target_*`, INTERFACE targets, generator expressions).
+- [ ] Make the option surface explicit and documented: backend, examples mode,
+      CEF/WebView2, install layout, sanitizers, and platform options.
+- [ ] Expand and standardize `CMakePresets.json`: Debug/Release, Windows MSVC,
+      macOS/Linux/FreeBSD, CEF on/off, and the three example modes. CI should use
+      the same presets.
+- [ ] Audit the declared CMake minimum and compatibility branches; verify Makefiles,
+      Ninja (single- and multi-config), Xcode, and Visual Studio generators.
+- [ ] Move cross-platform compile definitions, include roots, libraries, and warning
+      flags behind targets instead of repeated platform conditionals.
+- [ ] Make dependency acquisition (Skia, CEF, WebView2, and other vendored packages)
+      explicit, pinned, cacheable, and reproducible offline where possible.
+- [ ] Verify the installed package with automated consumers: `find_package(Dui)`,
+      `Dui::Dui`/`Dui::App`/`Dui::Skia`, relocatable paths, and component/export
+      correctness.
+- [ ] Add CMake linting/formatting and tests for generated/configure-time
+      dependencies so a stale generated file cannot be silently reused.
+
+Definition of done: all supported platforms configure through a small documented
+preset set; options are target properties instead of global state; the build is
+reproducible/cacheable; and installed consumers build through the public `Dui`
+package without internal paths.
 
 ## P0 — Accessibility
 
@@ -108,7 +180,7 @@ has not been validated to the level expected from a mature UI toolkit.
 Definition of done: common Latin, CJK, Arabic/Hebrew, combining-character, and IME
 samples render and edit correctly on the supported backends.
 
-## P0 — GUI verification and CI coverage
+## P0 — Testing completeness
 
 Current state: CTest has 11 tests, mostly core and behaviour tests. CI exists for
 macOS, Linux (X11 and Wayland), Windows, and a macOS ASan/UBSan job, but it builds the
@@ -116,22 +188,34 @@ library and tests with CEF disabled; it does not build or launch examples and do
 cover FreeBSD. Recent manual testing found a missing macOS renderer branch and a
 lost memory-resource image branch even while CTest passed.
 
-- [ ] Add a launch-and-first-frame smoke test for `hello`, `hello_gen`, `hello_code`,
+- [ ] Define a test plan by layer: unit, resource, layout, widget interaction, window
+      lifecycle, rendering, platform integration, and performance.
+- [ ] Add resource tests for local and embedded-memory archives, theme lookup,
+      missing/corrupt files, and image decoding (PNG/JPEG/WebP/SVG in particular).
+- [ ] Add regression tests for every recently found class of bug: memory-resource
+      image loading, native window-renderer creation, layout sizing, and theme
+      switching.
+- [ ] Add launch-and-first-frame smoke tests for `hello`, `hello_gen`, `hello_code`,
       and `controls` on each platform.
-- [ ] Add screenshot/golden-image regression tests for representative layouts,
-      themes, DPI scales, and light/dark colors.
-- [ ] Add memory-resource image-loading tests (including button styles) and native
-      window-renderer creation tests.
-- [ ] Add more interaction, layout, timer, focus, and input tests.
-- [ ] Add FreeBSD/PolluxOS to CI.
-- [ ] Compile-check CEFControl in CI without requiring a full CEF runtime download
-      where possible.
-- [ ] Add install-package consumer tests and automated package smoke tests.
-- [ ] Add sanitizers for more platforms/backends (at least Windows/Linux where
-      practical).
+- [ ] Add screenshot/golden-image tests for representative layouts, control states
+      (normal/hover/pressed/disabled), themes, DPI scales, and light/dark colors.
+- [ ] Add tests for window lifecycle, modal/multi-window behavior, focus, keyboard
+      navigation, timers, event dispatch, drag/drop, clipboard, and IME paths.
+- [ ] Add stress and robustness tests: large virtual lists, many controls, long text,
+      image decode limits, repeated create/destroy, leak checks, and fuzzing for XML,
+      image, and resource-archive parsers.
+- [ ] Measure coverage and set a baseline that does not regress; require tests for
+      new code and a regression test for every bug fix.
+- [ ] Expand CI: add FreeBSD/PolluxOS, build and launch examples, add golden-image
+      checks, compile-check CEFControl where practical, and add sanitizers on more
+      platforms.
+- [ ] Add automated install-package consumer tests and a policy for explicitly
+      listing hardware-dependent checks that remain manual.
 
-Definition of done: a clean checkout can be built and a small set of real windows
-launched, rendered, and inspected automatically before a change is accepted.
+Definition of done: every supported backend has an automated window smoke test;
+rendering, input, resource, and lifecycle regressions are caught before a merge;
+coverage and flaky-test status are tracked; and a failed CTest run means a real
+user-visible problem, not just a missing platform path.
 
 ## P1 — Cross-platform GPU rendering
 
@@ -184,12 +268,18 @@ distribute it without reading library internals.
 
 ## Suggested execution order
 
-1. Add GUI smoke/golden tests and FreeBSD/CEF CI coverage so regressions become visible.
-2. Build the accessibility foundation and start with the current primary platform.
-3. Close the X11 stubs, macOS appearance detection, and cross-platform notification
+1. Establish testing completeness first: resource/image regressions, GUI smoke and
+   golden images, full CI coverage (including FreeBSD and examples), and a coverage
+   baseline.
+2. Start code and CMake modernization in parallel: style guide, strict warnings,
+   ownership and string/encoding rules, target-based build configuration, smaller
+   modules, and removal of dead stubs. Every step is protected by the tests from
+   step 1.
+3. Build the accessibility foundation and start with the current primary platform.
+4. Close the X11 stubs, macOS appearance detection, and cross-platform notification
    gaps.
-4. Validate and extend the text/IME stack.
-5. Make a GPU backend a supported per-platform option.
-6. Add release discipline, designer tooling, and package distribution.
+5. Validate and extend the text/IME stack.
+6. Make a GPU backend a supported per-platform option.
+7. Add release discipline, designer tooling, and package distribution.
 
 Keep `Progress.md` for completed work and this file for prioritised, still-open work.
