@@ -66,7 +66,7 @@ int32_t Render_Skia_Wayland::GetHeight() const
     return 0;
 }
 
-std::unique_ptr<ui::IRender> Render_Skia_Wayland::Clone()
+std::unique_ptr<ui::IRender> Render_Skia_Wayland::Clone() const
 {
     std::unique_ptr<ui::IRender> pClone = std::make_unique<ui::Render_Skia_Wayland>(
         m_wlSurface, nullptr, m_backendType);
