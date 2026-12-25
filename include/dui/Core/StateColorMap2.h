@@ -6,7 +6,7 @@
 
 namespace ui 
 {
-/** Mapping of control states to color values; an implementation supporting more attributes
+/** 控件状态与颜色值的映射，支持更多属性的实现
 */
 class Control;
 class IRender;
@@ -15,40 +15,53 @@ class DUI_API StateColorMap2
 public:
     explicit StateColorMap2(Control* pControl);
 
-    /** Get the color value; returns empty if the color is not included
-    * @param [in] stateType Which state's color value to get; refer to the ControlStateType enum
-    * @return The color string set for the specified state
+    /** 获取颜色值，如果不包含此颜色，则返回空
+    * @param [in] stateType 要获取何种状态下的颜色值，参考 ControlStateType 枚举
+    * @return 指定状态下设定的颜色字符串
     */
     std::string GetStateColor(ControlStateType stateType) const;
 
-    /** Get the color rectangle outer margin of the control in a certain state
-     * @param [in] stateType Which state's color value to get; refer to the ControlStateType enum
-     * @return The color rectangle outer margin set for the specified state
+    /** 获取某个状态下的控件颜色矩形外边距
+     * @param [in] stateType 要获取何种状态下的颜色值，参考 ControlStateType 枚举
+     * @return 指定状态下设定的颜色矩形外边距
      */
     UiMargin GetStateColorMargin(ControlStateType stateType) const;
 
-    /** Get the corner radius size of the control color rectangle in a certain state
-     * @param [in] stateType Which state's color value to get; refer to the ControlStateType enum
-     * @return The color rectangle corner radius size set for the specified state
+    /** 获取某个状态下的控件颜色矩形圆角大小
+     * @param [in] stateType 要获取何种状态下的颜色值，参考 ControlStateType 枚举
+     * @return 指定状态下设定的颜色矩形圆角大小
      */
     UiSize GetStateColorRound(ControlStateType stateType) const;
 
-    /** Set the control color, color outer margin, and color rectangle corner radius size for a certain state
-     * @param [in] stateType Which state's color value to set; refer to the ControlStateType enum
-     * @param [in] color The color value to set; this value must exist in global.xml
-     * @param [in] colorMargin The color rectangle outer margin to set; if not set, the color rectangle coincides with the control rectangle
-     * @param [in] colorRound The color rectangle corner radius size to set; if not set, the color rectangle follows the shape of the control rectangle
+    /** 设置某个状态下的控件颜色、颜色外边距、颜色矩形的圆角大小
+     * @param [in] stateType 要设置何种状态下的颜色值，参考 ControlStateType 枚举
+     * @param [in] color 要设置的颜色值，该值必须在 global.xml 中存在
+     * @param [in] colorMargin 要设置的颜色矩形外边距，如果不设置，则颜色矩形与控件矩形重合
+     * @param [in] colorRound 要设置的颜色矩形圆角大小，如果不设置，则颜色矩形跟随控件矩形的形状
      */
     void SetStateColor(ControlStateType stateType, const std::string& color);
     void SetStateColorMargin(ControlStateType stateType, const UiMargin& colorMargin);
     void SetStateColorRound(ControlStateType stateType, const UiSize& colorRound);
 
-public:
-    /** Whether it contains the color of the Hot state
+    /** 设置状态颜色区域的最小宽度或者最小高度（解决DPI缩放后的运算精度损失导致线条宽度失真问题）
+    * @param [in] fMinWidth 设置状态颜色区域的最小宽度，未经DPI缩放
+    * @param [in] fMinHeight 设置状态颜色区域的最小高度，未经DPI缩放
     */
-    bool HasHotColor() const;
+    void SetStateColorMinWidth(float fMinWidth);
+    void SetStateColorMinHeight(float fMinHeight);
 
-    /** Whether it contains the specified color value
+    /** 获取状态颜色区域的最小宽度或者最小高度（未经DPI缩放）
+    */
+    float GetStateColorMinWidth() const;
+    float GetStateColorMinHeight() const;
+
+public:
+    /** 是否包含Hovered状态的颜色
+    */
+    bool HasHotColor() const { return HasHoveredColor(); }
+    bool HasHoveredColor() const;
+
+    /** 是否含有指定颜色值
     */
     bool HasStateColor(ControlStateType stateType) const;
 
@@ -61,7 +74,7 @@ public:
     bool HasStateColors() const;
 
 public:
-    /** Draw the color of the specified state
+    /** 绘制指定状态的颜色
     */
     void PaintStateColor(IRender* pRender, const UiRect& rcPaint, ControlStateType stateType) const;
 
@@ -72,29 +85,37 @@ private:
 
     /** 绘制指定状态的颜色(使用预先获取的颜色值)
     */
-    void DoPaintStateColor(IRender* pRender, UiRect rcPaint, ControlStateType stateType, UiColor colorValue, uint8_t nAlpha = 255) const;
+    void DoPaintStateColor(IRender* pRender, const UiRect& rcPaint, ControlStateType stateType, UiColor colorValue, uint8_t nAlpha = 255) const;
 
 private:
-    /** Basic attributes of each color
+    /** 每个颜色的基本属性
     */
     struct TColorProperty
     {
-        // Color string
+        //颜色字符串
         UiString m_colorStr;
 
-        // The outer margin of this color
+        //该颜色的外边距
         UiMargin16 m_colorMargin;
 
-        // The corner radius size of this color
+        //该颜色的圆角大小
         UiSize16 m_colorRound;
     };
 
 private:
-    /** The associated control interface
+    /** 关联的控件接口
     */
     Control* m_pControl;
 
-    /** Mapping table of states to color values
+    /** 状态颜色区域的最小宽度（未经DPI缩放）
+    */
+    float m_fStateColorMinWidth;
+
+    /** 状态颜色区域的最小高度（未经DPI缩放）
+    */
+    float m_fStateColorMinHeight;
+
+    /** 状态与颜色值的映射表
     */
     std::vector<TColorProperty> m_stateColors;
 };

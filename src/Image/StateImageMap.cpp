@@ -36,10 +36,10 @@ std::string StateImageMap::GetImageString(StateImageType stateImageType, Control
     return imageString;
 }
 
-bool StateImageMap::HasHotImage() const
+bool StateImageMap::HasHoveredImage() const
 {
     for (auto& it : m_stateImageMap) {
-        if (it.second.HasHotImage()) {
+        if (it.second.HasHoveredImage()) {
             return true;
         }
     }
@@ -77,7 +77,7 @@ bool StateImageMap::PaintStateImage(IRender* pRender,
     if (it != m_stateImageMap.end()) {
         bRet = it->second.PaintStateImage(pRender, stateType, sImageModify, pDestRect);
     }
-    //Pause the animations of the images in other states
+    //暂停其他状态图片的动画
     if ((stateImageType == kStateImageBk) || (stateImageType == kStateImageFore)) {
         for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
             if ((iter->first == kStateImageBk) || (iter->first == kStateImageFore)) {

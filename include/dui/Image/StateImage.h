@@ -61,6 +61,7 @@ public:
     /** Whether the image of the Hot state is included
     */
     bool HasHotImage() const;
+    bool HasHoveredImage() const { return HasHotImage(); }
 
     /** Whether state images are included
     */

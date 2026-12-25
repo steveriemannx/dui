@@ -26,17 +26,17 @@ namespace ui
 {
 Control::Control(Window* pWindow) :
     PlaceHolder(pWindow),
-    m_bContextMenuUsed(false),
-    m_bMouseFocused(false),
-    m_bNoFocus(false),
-    m_bAllowTabstop(true),
-    m_cursorType(CursorType::kCursorArrow),
+    m_uUserDataID((size_t)-1),
+    m_bBoxShadowPainted(false),
     m_controlState(kControlStateNormal),
     m_nAlpha(255),
-    m_nHotAlpha(0),
-    m_bBoxShadowPainted(false),
-    m_uUserDataID((size_t)-1),
-    m_bShowFocusRect(false),
+    m_nHoveredAlpha(0),
+    m_bMouseFocused(false),
+    m_bContextMenuUsed(false),
+    m_bNoFocus(false),
+    m_bAllowTabstop(false),
+    m_cursorType(CursorType::kCursorArrow),
+    m_bShowFocusedRect(false),
     m_nPaintOrder(0),
     m_bBordersOnTop(true),
     m_bMouseEnter(false)
@@ -48,12 +48,12 @@ Control::~Control()
     // Remove from the delayed paint list
     GlobalManager::Instance().Image().RemoveDelayPaintData(this);
 
-    // Clean up animation-related resources to avoid the timer generating callbacks again and causing errors
-    if (m_pAnimationData != nullptr) {
-        if (m_pAnimationData->m_animationManager != nullptr) {
-            m_pAnimationData->m_animationManager->Clear(this);
+    //清理动画相关资源，避免定时器再产生回调，引发错误
+    if ((m_pOtherData != nullptr) && (m_pOtherData->m_pAnimationData != nullptr)) {
+        if (m_pOtherData->m_pAnimationData->m_animationManager != nullptr) {
+            m_pOtherData->m_pAnimationData->m_animationManager->Clear(this);
         }
-        m_pAnimationData->m_animationManager.reset();
+        m_pOtherData->m_pAnimationData->m_animationManager.reset();
     }
 
     Window* pWindow = GetWindow();
@@ -61,23 +61,285 @@ Control::~Control()
         pWindow->ReapObjects(this);
     }
 
-    m_pAnimationData.reset();
     m_pBkImage.reset();
-    m_pImageMap.reset();
-    m_pDragDropData.reset();
-    m_pOtherData.reset();
+    m_pOtherData.reset();//包含动画、拖放、临时渲染、Hovered动画播放器等数据的释放
     m_pEventMapData.reset();
-    m_pImageMap.reset();
-    m_pColorMap.reset();
+    m_pStateData.reset();//包含状态颜色映射、状态图片映射
     m_pColorData.reset();
     m_pBorderData.reset();
 }
 
+Control::TOtherData& Control::CheckOtherData()
+{
+    if (m_pOtherData == nullptr) {
+        m_pOtherData = std::make_unique<TOtherData>();
+    }
+    return *m_pOtherData;
+}
+
+Control::TOtherData* Control::GetOtherData() const
+{
+    return m_pOtherData.get();
+}
+
+Control::TInactiveState* Control::GetInactiveState() const
+{
+    return (m_pOtherData != nullptr) ? m_pOtherData->m_pInactiveState.get() : nullptr;
+}
+
+Control::TInactiveState& Control::CheckInactiveState()
+{
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pInactiveState == nullptr) {
+        otherData.m_pInactiveState = std::make_unique<TInactiveState>();
+    }
+    return *otherData.m_pInactiveState;
+}
+
+bool Control::HasInactiveState() const
+{
+    return (m_pOtherData != nullptr) && (m_pOtherData->m_pInactiveState != nullptr);
+}
+
+void Control::SetInactiveColor(UiString* pColors, ControlStateType stateType, const std::string& strValue)
+{
+    if (pColors == nullptr) {
+        return;
+    }
+    const size_t nIndex = (size_t)stateType;
+    if (nIndex < (size_t)kControlStateCount) {
+        ASSERT(strValue.empty() || HasUiColor(strValue));
+        pColors[nIndex] = strValue;
+        Invalidate();
+    }
+}
+
+std::string Control::GetInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const
+{
+    if (pColors == nullptr) {
+        return std::string();
+    }
+    const size_t nIndex = (size_t)stateType;
+    if (nIndex < (size_t)kControlStateCount) {
+        if (!pColors[nIndex].empty()) {
+            return pColors[nIndex].c_str();
+        }
+        //该状态未配置时，回退到非激活状态的normal颜色
+        if ((stateType != kControlStateNormal) && !pColors[(size_t)kControlStateNormal].empty()) {
+            return pColors[(size_t)kControlStateNormal].c_str();
+        }
+    }
+    return std::string();
+}
+
+bool Control::HasInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const
+{
+    if (pColors == nullptr) {
+        return false;
+    }
+    const size_t nIndex = (size_t)stateType;
+    if (nIndex < (size_t)kControlStateCount) {
+        if (!pColors[nIndex].empty()) {
+            return true;
+        }
+        //该状态未配置时，回退到非激活状态的normal颜色
+        if ((stateType != kControlStateNormal) && !pColors[(size_t)kControlStateNormal].empty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string Control::GetInactiveStateColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) ? GetInactiveColorByArray(pInactive->m_stateColors, stateType) : std::string();
+}
+
+bool Control::HasInactiveStateColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) && HasInactiveColorByArray(pInactive->m_stateColors, stateType);
+}
+
+std::string Control::GetInactiveTextColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) ? GetInactiveColorByArray(pInactive->m_textColors, stateType) : std::string();
+}
+
+std::string Control::GetInactiveBorderColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) ? GetInactiveColorByArray(pInactive->m_borderColors, stateType) : std::string();
+}
+
+bool Control::ParseInactiveAttribute(const std::string& strName, const std::string& strValue)
+{
+    TInactiveState& inactive = CheckInactiveState();
+
+    //背景色
+    if (strName == "bkcolor") {
+        ASSERT(strValue.empty() || HasUiColor(strValue));
+        inactive.m_bkColor = strValue;
+        Invalidate();
+        return true;
+    }
+
+    //状态颜色
+    if ((strName == "normal_color") || (strName == "normalcolor")) {
+        SetInactiveColor(inactive.m_stateColors, kControlStateNormal, strValue);
+        return true;
+    }
+    if ((strName == "hovered_color") || (strName == "hot_color") || (strName == "hotcolor")) {
+        SetInactiveColor(inactive.m_stateColors, kControlStateHovered, strValue);
+        return true;
+    }
+    if ((strName == "pressed_color") || (strName == "pushed_color") || (strName == "pushedcolor")) {
+        SetInactiveColor(inactive.m_stateColors, kControlStatePressed, strValue);
+        return true;
+    }
+    if ((strName == "disabled_color") || (strName == "disabledcolor")) {
+        SetInactiveColor(inactive.m_stateColors, kControlStateDisabled, strValue);
+        return true;
+    }
+
+    //文字颜色
+    if ((strName == "text_color") || (strName == "normal_text_color") || (strName == "normaltextcolor")) {
+        SetInactiveColor(inactive.m_textColors, kControlStateNormal, strValue);
+        return true;
+    }
+    if ((strName == "hovered_text_color") || (strName == "hot_text_color") || (strName == "hottextcolor")) {
+        SetInactiveColor(inactive.m_textColors, kControlStateHovered, strValue);
+        return true;
+    }
+    if ((strName == "pressed_text_color") || (strName == "pushed_text_color") || (strName == "pushedtextcolor")) {
+        SetInactiveColor(inactive.m_textColors, kControlStatePressed, strValue);
+        return true;
+    }
+    if ((strName == "disabled_text_color") || (strName == "disabledtextcolor")) {
+        SetInactiveColor(inactive.m_textColors, kControlStateDisabled, strValue);
+        return true;
+    }
+
+    //边框颜色
+    if ((strName == "border_color") || (strName == "bordercolor")) {
+        for (int32_t nState = 0; nState < (int32_t)kControlStateCount; ++nState) {
+            SetInactiveColor(inactive.m_borderColors, (ControlStateType)nState, strValue);
+        }
+        return true;
+    }
+    if (strName == "normal_border_color") {
+        SetInactiveColor(inactive.m_borderColors, kControlStateNormal, strValue);
+        return true;
+    }
+    if ((strName == "hovered_border_color") || (strName == "hot_border_color")) {
+        SetInactiveColor(inactive.m_borderColors, kControlStateHovered, strValue);
+        return true;
+    }
+    if ((strName == "pressed_border_color") || (strName == "pushed_border_color")) {
+        SetInactiveColor(inactive.m_borderColors, kControlStatePressed, strValue);
+        return true;
+    }
+    if (strName == "disabled_border_color") {
+        SetInactiveColor(inactive.m_borderColors, kControlStateDisabled, strValue);
+        return true;
+    }
+
+    //状态图片
+    bool bImageAttr = false;
+    ControlStateType imageStateType = kControlStateNormal;
+    if ((strName == "normal_image") || (strName == "normalimage")) {
+        bImageAttr = true;
+        imageStateType = kControlStateNormal;
+    }
+    else if ((strName == "hovered_image") || (strName == "hot_image") || (strName == "hotimage")) {
+        bImageAttr = true;
+        imageStateType = kControlStateHovered;
+    }
+    else if ((strName == "pressed_image") || (strName == "pushed_image") || (strName == "pushedimage")) {
+        bImageAttr = true;
+        imageStateType = kControlStatePressed;
+    }
+    else if ((strName == "disabled_image") || (strName == "disabledimage")) {
+        bImageAttr = true;
+        imageStateType = kControlStateDisabled;
+    }
+    if (bImageAttr) {
+        if (inactive.m_pStateImages == nullptr) {
+            inactive.m_pStateImages = std::make_unique<StateImageMap>();
+            inactive.m_pStateImages->SetControl(this);
+        }
+        inactive.m_pStateImages->SetImageString(kStateImageBk, imageStateType, strValue, Dpi());
+        RelayoutOrRedraw();
+        return true;
+    }
+    return false;
+}
+
+Control::TDragDropData& Control::CheckDragDropData()
+{
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pDragDropData == nullptr) {
+        otherData.m_pDragDropData = std::make_unique<TDragDropData>();
+    }
+    return *otherData.m_pDragDropData;
+}
+
+Control::TStateData& Control::CheckStateData()
+{
+    if (m_pStateData == nullptr) {
+        m_pStateData = std::make_unique<TStateData>();
+    }
+    return *m_pStateData;
+}
+
+StateColorMap2* Control::GetStateColorMap() const
+{
+    return (m_pStateData != nullptr) ? m_pStateData->m_pColorMap.get() : nullptr;
+}
+
+StateColorMap2& Control::CheckStateColorMap()
+{
+    TStateData& stateData = CheckStateData();
+    if (stateData.m_pColorMap == nullptr) {
+        stateData.m_pColorMap = std::make_unique<StateColorMap2>(this);
+    }
+    return *stateData.m_pColorMap;
+}
+
+StateImageMap* Control::GetStateImageMap() const
+{
+    return (m_pStateData != nullptr) ? m_pStateData->m_pImageMap.get() : nullptr;
+}
+
+StateImageMap& Control::CheckStateImageMap()
+{
+    TStateData& stateData = CheckStateData();
+    if (stateData.m_pImageMap == nullptr) {
+        stateData.m_pImageMap = std::make_unique<StateImageMap>();
+        stateData.m_pImageMap->SetControl(this);
+    }
+    return *stateData.m_pImageMap;
+}
+
 std::string Control::GetType() const { return DUI_CTR_CONTROL; }
 
-void Control::SetAttribute(const std::string& strName, const std::string& strValue)
+void Control::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
-    ASSERT(GetWindow() != nullptr);// The associated window must be set first because DPI awareness is needed
+    ASSERT(GetWindow() != nullptr);//由于需要做DPI感知功能，所以必须先设置关联窗口
+
+    std::string strValue = GetExpandVarStrings(strValue2);
+
+    //非激活状态属性(前缀"wndinactive_")：与其他属性的语义隔离，只有配置时才创建数据
+    constexpr size_t nInactivePrefixLen = 12;//"wndinactive_"的长度
+    if ((strName.size() > nInactivePrefixLen) &&
+        (strName.compare(0, nInactivePrefixLen, "wndinactive_") == 0)) {
+        if (ParseInactiveAttribute(strName.substr(nInactivePrefixLen), strValue)) {
+            return;
+        }
+    }
+
     if (strName == "class") {
         SetClass(strValue);
     }
@@ -427,7 +689,8 @@ void Control::SetAttribute(const std::string& strName, const std::string& strVal
     else if ((strName == "max_height") || (strName == "maxheight")) {
         SetMaxHeight(StringUtil::StringToInt32(strValue), true);
     }
-    else if (strName == "name") {
+    else if ((strName == "name") || (strName == "control_name")) {
+        //control_name 是 name 的别名：Class 中的 name 表示类名，控件名用 control_name 指定
         SetName(strValue);
     }
     else if ((strName == "tooltip_text") || (strName == "tooltiptext")) {
@@ -456,6 +719,10 @@ void Control::SetAttribute(const std::string& strName, const std::string& strVal
     }
     else if (strName == "visible") {
         SetVisible(strValue == "true");
+    }
+    else if (strName == "clip") {
+        //是否按控件矩形裁剪绘制内容（默认true）；值为false时允许内容绘制到矩形外
+        SetClip(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "fade_visible") || (strName == "fadevisible")) {
         SetFadeVisible(strValue == "true");
@@ -733,7 +1000,7 @@ void Control::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
     }
 
     int32_t nToolTipWidth = GetToolTipWidth();
-    if (nToolTipWidth >= 0) {
+    if (nToolTipWidth > 0) {
         nToolTipWidth = Dpi().GetScaleInt(nToolTipWidth, nOldDpiScale);
         SetToolTipWidth(nToolTipWidth, false);
     }
@@ -752,20 +1019,21 @@ void Control::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
         SetFixedHeight(UiFixedInt(nFixedHeight), true, false);
     }
 
-    if (m_pColorMap != nullptr) {
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
         for (int32_t nStateType = 0; nStateType < kControlStateCount; ++nStateType) {
             ControlStateType stateType = (ControlStateType)nStateType;
 
-            UiMargin colorMargin = m_pColorMap->GetStateColorMargin(stateType);
+            UiMargin colorMargin = pColorMap->GetStateColorMargin(stateType);
             UiMargin newColorMargin = Dpi().GetScaleMargin(colorMargin, nOldDpiScale);
             if (!newColorMargin.Equals(colorMargin)) {
-                m_pColorMap->SetStateColorMargin(stateType, newColorMargin);
+                pColorMap->SetStateColorMargin(stateType, newColorMargin);
             }
 
-            UiSize colorRound = m_pColorMap->GetStateColorRound(stateType);
+            UiSize colorRound = pColorMap->GetStateColorRound(stateType);
             UiSize newColorRound = Dpi().GetScaleSize(colorRound, nOldDpiScale);
             if (!newColorRound.Equals(colorRound)) {
-                m_pColorMap->SetStateColorRound(stateType, newColorRound);
+                pColorMap->SetStateColorRound(stateType, newColorRound);
             }
         }
     }
@@ -804,14 +1072,23 @@ void Control::SetClass(const std::string& strClass)
     }
     std::vector<std::string> splitList = StringUtil::Split(strClass, " ");
     for (auto it = splitList.begin(); it != splitList.end(); it++) {
-        std::string pDefaultAttributes = GlobalManager::Instance().GetClassAttributes((*it));
-        Window* pWindow = GetWindow();
-        if (pDefaultAttributes.empty() && (pWindow != nullptr)) {
-            pDefaultAttributes = pWindow->GetClassAttributes(*it);
+        if (it->empty()) {
+            continue;
         }
-
-        if (!pDefaultAttributes.empty()) {
-            ApplyAttributeList(pDefaultAttributes);
+        std::string classAttributes = GlobalManager::Instance().GetClassAttributes(*it);
+        Window* pWindow = GetWindow();
+        if (classAttributes.empty() && (pWindow != nullptr)) {
+            classAttributes = pWindow->GetClassAttributes(*it);
+        }
+        if (classAttributes.empty()) {
+            std::string aliasValue = GlobalManager::Instance().GetAliasValue(*it);
+            if (!aliasValue.empty()) {
+                classAttributes = GlobalManager::Instance().GetClassAttributes(aliasValue);
+            }
+        }
+        ASSERT(!classAttributes.empty());
+        if (!classAttributes.empty()) {
+            ApplyAttributeList(classAttributes);
         }
     }
 }
@@ -851,7 +1128,7 @@ bool Control::OnApplyAttributeList(const std::string& strReceiver, const std::st
             pReceiverControl = pBox->FindSubControl(receiverName);
         }
     }
-    else if (!receiverName.empty()) {
+    else if (!receiverName.empty() && (GetWindow() != nullptr)) {
         pReceiverControl = GetWindow()->FindControl(receiverName);
     }
     else {
@@ -883,6 +1160,17 @@ bool Control::OnApplyAttributeList(const std::string& strReceiver, const std::st
 void Control::SetFadeHot(bool bFadeHot)
 {
     if (bFadeHot) {
+        std::unique_ptr<AnimationPlayer>& pHoveredPlayer = CheckOtherData().m_pHoveredAnimationPlayer;
+        if (pHoveredPlayer != nullptr) {
+            //已经存在动画播放器时，直接复用（其动画类型、起止值、回调、时间参数均与新建的一致），
+            //避免重复分配AnimationPlayer(224字节)和两个回调闭包，降低内存占用与分配开销
+            if (pHoveredPlayer->GetAnimationType() == AnimationType::kAnimationHovered) {
+                return;
+            }
+            //数据异常（类型不一致）时，丢弃旧的播放器并重新创建，保证后续动画逻辑正确
+            ASSERT(!"Control::SetFadeHovered: invalid animation type!");
+            pHoveredPlayer.reset();
+        }
         AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
         pAnimationPlayer->SetAnimationType(AnimationType::kAnimationHot);
         pAnimationPlayer->SetStartValue(0);
@@ -909,17 +1197,13 @@ void Control::SetFadeHot(bool bFadeHot)
                 }
             };
         pAnimationPlayer->SetCompleteCallback(completeCallback);
-
-        if (m_pHotAnimationPlayer != nullptr) {
-            // Synchronize the properties
-            pAnimationPlayer->SetTotalMillSeconds(m_pHotAnimationPlayer->GetTotalMillSeconds());
-            pAnimationPlayer->SetFrameIntervalMillSeconds(m_pHotAnimationPlayer->GetFrameIntervalMillSeconds());
-            pAnimationPlayer->SetEasingFunctionType(m_pHotAnimationPlayer->GetEasingFunctionType());
-        }
-        m_pHotAnimationPlayer.reset(pAnimationPlayer);
+        pHoveredPlayer.reset(pAnimationPlayer);
     }
     else {
-        m_pHotAnimationPlayer.reset();
+        TOtherData* pOtherData = GetOtherData();
+        if (pOtherData != nullptr) {
+            pOtherData->m_pHoveredAnimationPlayer.reset();
+        }
     }
 }
 
@@ -928,62 +1212,69 @@ AnimationPlayer* Control::GetHotAnimationPlayer() const
     if (!GlobalManager::Instance().IsAnimationEnabled()) {
         return nullptr;
     }
-    return m_pHotAnimationPlayer.get();
+    TOtherData* pOtherData = GetOtherData();
+    return (pOtherData != nullptr) ? pOtherData->m_pHoveredAnimationPlayer.get() : nullptr;
 }
 
 void Control::SetFadeHotFrameIntervalMillSeconds(int32_t frameIntervalMillSeconds)
 {
-    if (m_pHotAnimationPlayer == nullptr) {
-        SetFadeHot(true);
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pHoveredAnimationPlayer == nullptr) {
+        SetFadeHovered(true);
     }
-    ASSERT(m_pHotAnimationPlayer != nullptr);
-    if (m_pHotAnimationPlayer != nullptr) {
-        m_pHotAnimationPlayer->SetFrameIntervalMillSeconds(frameIntervalMillSeconds);
+    ASSERT(otherData.m_pHoveredAnimationPlayer != nullptr);
+    if (otherData.m_pHoveredAnimationPlayer != nullptr) {
+        otherData.m_pHoveredAnimationPlayer->SetFrameIntervalMillSeconds(frameIntervalMillSeconds);
     }
 }
 
 int32_t Control::GetFadeHotFrameIntervalMillSeconds() const
 {
-    if (m_pHotAnimationPlayer != nullptr) {
-        return m_pHotAnimationPlayer->GetFrameIntervalMillSeconds();
+    TOtherData* pOtherData = GetOtherData();
+    if ((pOtherData != nullptr) && (pOtherData->m_pHoveredAnimationPlayer != nullptr)) {
+        return pOtherData->m_pHoveredAnimationPlayer->GetFrameIntervalMillSeconds();
     }
     return -1;
 }
 
 void Control::SetFadeHotTotalMillSeconds(int32_t totalMillSeconds)
 {
-    if (m_pHotAnimationPlayer == nullptr) {
-        SetFadeHot(true);
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pHoveredAnimationPlayer == nullptr) {
+        SetFadeHovered(true);
     }
-    ASSERT(m_pHotAnimationPlayer != nullptr);
-    if (m_pHotAnimationPlayer != nullptr) {
-        m_pHotAnimationPlayer->SetTotalMillSeconds(totalMillSeconds);
+    ASSERT(otherData.m_pHoveredAnimationPlayer != nullptr);
+    if (otherData.m_pHoveredAnimationPlayer != nullptr) {
+        otherData.m_pHoveredAnimationPlayer->SetTotalMillSeconds(totalMillSeconds);
     }
 }
 
 int32_t Control::GetFadeHotTotalMillSeconds() const
 {
-    if (m_pHotAnimationPlayer != nullptr) {
-        return m_pHotAnimationPlayer->GetTotalMillSeconds();
+    TOtherData* pOtherData = GetOtherData();
+    if ((pOtherData != nullptr) && (pOtherData->m_pHoveredAnimationPlayer != nullptr)) {
+        return pOtherData->m_pHoveredAnimationPlayer->GetTotalMillSeconds();
     }
     return -1;
 }
 
 void Control::SetFadeHotEasingFunctionType(EasingFunctionType easingFunctionType)
 {
-    if (m_pHotAnimationPlayer == nullptr) {
-        SetFadeHot(true);
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pHoveredAnimationPlayer == nullptr) {
+        SetFadeHovered(true);
     }
-    ASSERT(m_pHotAnimationPlayer != nullptr);
-    if (m_pHotAnimationPlayer != nullptr) {
-        m_pHotAnimationPlayer->SetEasingFunctionType(easingFunctionType);
+    ASSERT(otherData.m_pHoveredAnimationPlayer != nullptr);
+    if (otherData.m_pHoveredAnimationPlayer != nullptr) {
+        otherData.m_pHoveredAnimationPlayer->SetEasingFunctionType(easingFunctionType);
     }
 }
 
 EasingFunctionType Control::GetFadeHotEasingFunctionType() const
 {
-    if (m_pHotAnimationPlayer != nullptr) {
-        return m_pHotAnimationPlayer->GetEasingFunctionType();
+    TOtherData* pOtherData = GetOtherData();
+    if ((pOtherData != nullptr) && (pOtherData->m_pHoveredAnimationPlayer != nullptr)) {
+        return pOtherData->m_pHoveredAnimationPlayer->GetEasingFunctionType();
     }
     return EasingFunctionType::EaseInOutCubic;
 }
@@ -993,13 +1284,13 @@ bool Control::HasAnimationPlayer(AnimationType animationType) const
     if (!GlobalManager::Instance().IsAnimationEnabled()) {
         return false;
     }
-    if (animationType == AnimationType::kAnimationHot) {
-        return m_pHotAnimationPlayer != nullptr;
+    TOtherData* pOtherData = GetOtherData();
+    if (animationType == AnimationType::kAnimationHovered) {
+        return (pOtherData != nullptr) && (pOtherData->m_pHoveredAnimationPlayer != nullptr);
     }
-    else if (m_pAnimationData != nullptr) {
-        if (m_pAnimationData->m_animationManager != nullptr) {
-            return m_pAnimationData->m_animationManager->HasAnimationPlayer(animationType);
-        }
+    else if ((pOtherData != nullptr) && (pOtherData->m_pAnimationData != nullptr) &&
+             (pOtherData->m_pAnimationData->m_animationManager != nullptr)) {
+        return pOtherData->m_pAnimationData->m_animationManager->HasAnimationPlayer(animationType);
     }
     return false;
 }
@@ -1009,11 +1300,14 @@ bool Control::IsAnimationPlayerPlaying(AnimationType animationType) const
     if (!GlobalManager::Instance().IsAnimationEnabled()) {
         return false;
     }
-    if (animationType == AnimationType::kAnimationHot) {
-        return (m_pHotAnimationPlayer != nullptr) && m_pHotAnimationPlayer->IsPlaying();
+    TOtherData* pOtherData = GetOtherData();
+    if (animationType == AnimationType::kAnimationHovered) {
+        return (pOtherData != nullptr) && (pOtherData->m_pHoveredAnimationPlayer != nullptr) &&
+               pOtherData->m_pHoveredAnimationPlayer->IsPlaying();
     }
-    else if ((m_pAnimationData != nullptr) && (m_pAnimationData->m_animationManager != nullptr)) {
-        AnimationPlayer* pAnimationPlayer = m_pAnimationData->m_animationManager->GetAnimationPlayer(animationType);
+    else if ((pOtherData != nullptr) && (pOtherData->m_pAnimationData != nullptr) &&
+             (pOtherData->m_pAnimationData->m_animationManager != nullptr)) {
+        AnimationPlayer* pAnimationPlayer = pOtherData->m_pAnimationData->m_animationManager->GetAnimationPlayer(animationType);
         if (pAnimationPlayer != nullptr) {
             return pAnimationPlayer->IsPlaying();
         }
@@ -1023,13 +1317,14 @@ bool Control::IsAnimationPlayerPlaying(AnimationType animationType) const
 
 AnimationManager& Control::GetAnimationManager()
 {
-    if (m_pAnimationData == nullptr) {
-        m_pAnimationData = std::make_unique<TAnimationData>();
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pAnimationData == nullptr) {
+        otherData.m_pAnimationData = std::make_unique<TAnimationData>();
     }
-    if (m_pAnimationData->m_animationManager == nullptr) {
-        m_pAnimationData->m_animationManager = std::make_unique<AnimationManager>(this);
+    if (otherData.m_pAnimationData->m_animationManager == nullptr) {
+        otherData.m_pAnimationData->m_animationManager = std::make_unique<AnimationManager>(this);
     }
-    return *m_pAnimationData->m_animationManager;
+    return *otherData.m_pAnimationData->m_animationManager;
 }
 
 std::string Control::GetBkColor() const
@@ -1048,6 +1343,12 @@ void Control::SetBkColor(const std::string& strColor)
     }
     m_pColorData->m_strBkColor = strColor;
     Invalidate();
+}
+
+bool Control::IsWindowActive() const
+{
+    Window* pWindow = GetWindow();
+    return (pWindow != nullptr) ? pWindow->IsWindowActive() : true;
 }
 
 void Control::SetBkColor(const UiColor& color)
@@ -1163,24 +1464,27 @@ void Control::SetForeColor(const UiColor& color)
 
 std::string Control::GetStateColor(ControlStateType stateType) const
 {
-    if (m_pColorMap != nullptr) {
-        return m_pColorMap->GetStateColor(stateType);
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        return pColorMap->GetStateColor(stateType);
     }
     return std::string();
 }
 
 UiMargin Control::GetStateColorMargin(ControlStateType stateType) const
 {
-    if (m_pColorMap != nullptr) {
-        return m_pColorMap->GetStateColorMargin(stateType);
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        return pColorMap->GetStateColorMargin(stateType);
     }
     return UiMargin();
 }
 
 UiSize Control::GetStateColorRound(ControlStateType stateType) const
 {
-    if (m_pColorMap != nullptr) {
-        return m_pColorMap->GetStateColorRound(stateType);
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        return pColorMap->GetStateColorRound(stateType);
     }
     return UiSize();
 }
@@ -1188,20 +1492,14 @@ UiSize Control::GetStateColorRound(ControlStateType stateType) const
 void Control::SetStateColor(ControlStateType stateType, const std::string& strColor)
 {
     ASSERT(strColor.empty() || HasUiColor(strColor));
-    if (m_pColorMap != nullptr) {
-        if (m_pColorMap->GetStateColor(stateType) == strColor) {
-            return;
-        }
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if ((pColorMap != nullptr) && (pColorMap->GetStateColor(stateType) == strColor)) {
+        return;
     }
-    if (m_pColorMap == nullptr) {
-        m_pColorMap = std::make_unique<StateColorMap2>(this);
+    CheckStateColorMap().SetStateColor(stateType, strColor);
+    if (stateType == kControlStateHovered) {
+        SetFadeHovered(true);
     }
-    m_pColorMap->SetStateColor(stateType, strColor);
-    //The hot color used to switch the fade animation on implicitly, which makes the
-    //whole hover highlight (color *and* image) depend on that animation's progress:
-    //while it has not reached its end value the highlight is drawn with an alpha near
-    //zero, i.e. invisible. The fade is opt-in now (the "fade_hot" attribute, see
-    //SetStateImage/SetFadeHot), so hovering always shows the highlight.
     Invalidate();
 }
 
@@ -1210,15 +1508,14 @@ void Control::SetStateColorMargin(ControlStateType stateType, UiMargin colorMarg
     if (bNeedDpiScale) {
         Dpi().ScaleMargin(colorMargin);
     }
-    if (m_pColorMap != nullptr) {
-        if (m_pColorMap->GetStateColorMargin(stateType).Equals(colorMargin)) {
-            return;
-        }
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if ((pColorMap != nullptr) && pColorMap->GetStateColorMargin(stateType).Equals(colorMargin)) {
+        return;
     }
-    if (m_pColorMap == nullptr) {
-        m_pColorMap = std::make_unique<StateColorMap2>(this);
+    CheckStateColorMap().SetStateColorMargin(stateType, colorMargin);
+    if (stateType == kControlStateHovered) {
+        SetFadeHovered(true);
     }
-    m_pColorMap->SetStateColorMargin(stateType, colorMargin);
     Invalidate();
 }
 
@@ -1227,16 +1524,45 @@ void Control::SetStateColorRound(ControlStateType stateType, UiSize colorRound, 
     if (bNeedDpiScale) {
         Dpi().ScaleSize(colorRound);
     }
-    if (m_pColorMap != nullptr) {
-        if (m_pColorMap->GetStateColorRound(stateType).Equals(colorRound)) {
-            return;
-        }
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if ((pColorMap != nullptr) && pColorMap->GetStateColorRound(stateType).Equals(colorRound)) {
+        return;
     }
-    if (m_pColorMap == nullptr) {
-        m_pColorMap = std::make_unique<StateColorMap2>(this);
+    CheckStateColorMap().SetStateColorRound(stateType, colorRound);
+    if (stateType == kControlStateHovered) {
+        SetFadeHovered(true);
     }
-    m_pColorMap->SetStateColorRound(stateType, colorRound);
     Invalidate();
+}
+
+void Control::SetStateColorMinWidth(float fMinWidth)
+{
+    CheckStateColorMap().SetStateColorMinWidth(fMinWidth);
+    Invalidate();
+}
+
+void Control::SetStateColorMinHeight(float fMinHeight)
+{
+    CheckStateColorMap().SetStateColorMinHeight(fMinHeight);
+    Invalidate();
+}
+
+float Control::GetStateColorMinWidth() const
+{
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        return pColorMap->GetStateColorMinWidth();
+    }
+    return 0.0f;
+}
+
+float Control::GetStateColorMinHeight() const
+{
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        return pColorMap->GetStateColorMinHeight();
+    }
+    return 0.0f;
 }
 
 std::string Control::GetBkImage() const
@@ -1329,10 +1655,14 @@ bool Control::StartLoading(int32_t nIntervalMs, int32_t nMaxCount)
 
 void Control::StopLoading()
 {
+    bool bLoading = IsLoading();
     if ((m_pOtherData != nullptr) && (m_pOtherData->m_pLoading != nullptr)) {
         m_pOtherData->m_pLoading->StopLoading();
     }
-    SetEnabled(true);
+    if (bLoading) {
+        //仅恢复因开始loading而被禁用的控件状态
+        SetEnabled(true);
+    }
 }
 
 bool Control::IsLoading() const
@@ -1355,35 +1685,34 @@ Box* Control::GetLoadingUiRootBox() const
 
 bool Control::HasStateImages(void) const
 {
-    if (m_pImageMap != nullptr) {
-        return m_pImageMap->HasStateImages();
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        return pImageMap->HasStateImages();
     }
     return false;
 }
 
 bool Control::HasStateImage(StateImageType stateImageType) const
 {
-    if (m_pImageMap != nullptr) {
-        return m_pImageMap->HasStateImage(stateImageType);
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        return pImageMap->HasStateImage(stateImageType);
     }
     return false;
 }
 
 std::string Control::GetStateImage(StateImageType imageType, ControlStateType stateType) const
 {
-    if (m_pImageMap != nullptr) {
-        return m_pImageMap->GetImageString(imageType, stateType);
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        return pImageMap->GetImageString(imageType, stateType);
     }
     return std::string();
 }
 
 void Control::SetStateImage(StateImageType imageType, ControlStateType stateType, const std::string& strImage)
 {
-    if (m_pImageMap == nullptr) {
-        m_pImageMap = std::make_unique<StateImageMap>();
-        m_pImageMap->SetControl(this);
-    }
-    m_pImageMap->SetImageString(imageType, stateType, strImage, Dpi());
+    CheckStateImageMap().SetImageString(imageType, stateType, strImage, Dpi());
 }
 
 bool Control::PaintStateImage(IRender* pRender, StateImageType stateImageType, 
@@ -1391,8 +1720,24 @@ bool Control::PaintStateImage(IRender* pRender, StateImageType stateImageType,
                               const std::string& sImageModify,
                               UiRect* pDestRect)
 {
-    if (m_pImageMap != nullptr) {
-        return m_pImageMap->PaintStateImage(pRender, stateImageType, stateType, sImageModify, pDestRect);
+    //非激活状态图片优先，未配置时回退到激活状态的图片
+    if (!IsWindowActive()) {
+        const TInactiveState* pInactiveState = GetInactiveState();
+        if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+            StateImageMap* pInactiveImageMap = pInactiveState->m_pStateImages.get();
+            if (pInactiveImageMap->PaintStateImage(pRender, stateImageType, stateType, sImageModify, pDestRect)) {
+                return true;
+            }
+            if ((stateType != kControlStateNormal) &&
+                pInactiveImageMap->PaintStateImage(pRender, stateImageType, kControlStateNormal, sImageModify, pDestRect)) {
+                return true;
+            }
+        }
+    }
+
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        return pImageMap->PaintStateImage(pRender, stateImageType, stateType, sImageModify, pDestRect);
     }
     return false;
 }
@@ -1400,8 +1745,9 @@ bool Control::PaintStateImage(IRender* pRender, StateImageType stateImageType,
 UiSize Control::GetStateImageSize(StateImageType imageType, ControlStateType stateType)
 {
     Image* pImage = nullptr;
-    if (m_pImageMap != nullptr) {
-        pImage = m_pImageMap->GetStateImage(imageType, stateType);
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        pImage = pImageMap->GetStateImage(imageType, stateType);
     }
     UiSize imageSize;
     if (pImage != nullptr) {
@@ -1417,15 +1763,18 @@ UiSize Control::GetStateImageSize(StateImageType imageType, ControlStateType sta
 
 Image* Control::GetStateImageData(StateImageType imageType, ControlStateType stateType) const
 {
-    if (m_pImageMap != nullptr) {
-        return m_pImageMap->GetStateImage(imageType, stateType);
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        return pImageMap->GetStateImage(imageType, stateType);
     }
     return nullptr;
 }
 
 void Control::ClearStateImages()
 {
-    m_pImageMap.reset();
+    if (m_pStateData != nullptr) {
+        m_pStateData->m_pImageMap.reset();
+    }
     RelayoutOrRedraw();
 }
 
@@ -1460,8 +1809,9 @@ bool Control::AdjustStateImagesMarginLeft(int32_t leftOffset, bool bNeedDpiScale
         return false;
     }
     std::vector<Image*> allImages;
-    if (m_pImageMap != nullptr) {
-        m_pImageMap->GetAllImages(allImages);
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        pImageMap->GetAllImages(allImages);
     }
     bool bSetOk = false;
     UiMargin rcMargin;
@@ -1558,14 +1908,26 @@ ControlStateType Control::GetState() const
 
 void Control::SetState(ControlStateType controlState)
 {
+    if ((controlState < kControlStateNormal) || (controlState >= kControlStateCount)) {
+        //容错：状态值越界时直接忽略，避免后续按状态值索引时越界访问
+        ASSERT(!"Control::SetState: invalid controlState!");
+        return;
+    }
+    const uint8_t nOldHoveredAlpha = m_nHoveredAlpha;
     if (controlState == kControlStateNormal) {
-        m_nHotAlpha = 0;
+        m_nHoveredAlpha = 0;
     }
     else if (controlState == kControlStateHot) {
-        m_nHotAlpha = 255;
+        m_nHoveredAlpha = 255;
+    }
+    if (GetState() == controlState) {
+        //状态未变化时，只有HoveredAlpha发生变化才需要重绘（PrivateSetState内部会重绘）
+        if (nOldHoveredAlpha != m_nHoveredAlpha) {
+            Invalidate();
+        }
+        return;
     }
     PrivateSetState(controlState);
-    Invalidate();
 }
 
 void Control::PrivateSetState(ControlStateType controlState)
@@ -1884,7 +2246,7 @@ void Control::SetToolTipText(const std::string& strText)
         m_pOtherData = std::make_unique<TOtherData>();
     }
     if (m_pOtherData->m_pTooltip == nullptr) {
-        m_pOtherData->m_pTooltip = std::make_unique<TTooltipData>();
+        m_pOtherData->m_pTooltip = std::make_unique<TTooltipData>(Dpi().GetScaleInt(TTooltipData::kDefaultWidth));
     }
     if (strText != m_pOtherData->m_pTooltip->m_sToolTipText) {
         std::string strTemp(strText);
@@ -1914,7 +2276,7 @@ void Control::SetToolTipTextId(const std::string& strTextId)
         m_pOtherData = std::make_unique<TOtherData>();
     }
     if (m_pOtherData->m_pTooltip == nullptr) {
-        m_pOtherData->m_pTooltip = std::make_unique<TTooltipData>();
+        m_pOtherData->m_pTooltip = std::make_unique<TTooltipData>(Dpi().GetScaleInt(TTooltipData::kDefaultWidth));
     }
 
     if (m_pOtherData->m_pTooltip->m_sToolTipTextId != strTextId) {
@@ -1945,11 +2307,20 @@ void Control::SetToolTipWidth(int32_t nWidth, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScaleInt(nWidth);
     }
+    if ((nWidth == 0) && ((m_pOtherData == nullptr) || (m_pOtherData->m_pTooltip == nullptr))) {
+        //没有ToolTip数据且宽度为默认值(0)时，不需要创建数据块
+        return;
+    }
+    if ((m_pOtherData != nullptr) && (m_pOtherData->m_pTooltip != nullptr) &&
+        (m_pOtherData->m_pTooltip->m_nTooltipWidth == nWidth)) {
+        //值未变化，无需处理
+        return;
+    }
     if (m_pOtherData == nullptr) {
         m_pOtherData = std::make_unique<TOtherData>();
     }
     if (m_pOtherData->m_pTooltip == nullptr) {
-        m_pOtherData->m_pTooltip = std::make_unique<TTooltipData>();
+        m_pOtherData->m_pTooltip = std::make_unique<TTooltipData>(nWidth);
     }
     m_pOtherData->m_pTooltip->m_nTooltipWidth = nWidth;
 }
@@ -2074,7 +2445,10 @@ bool Control::OnContextMenuEvent(const EventArgs& args)
 
 std::string Control::GetDataID() const
 {
-    return m_sUserDataID.c_str();
+    if (m_pOtherData != nullptr) {
+        return m_pOtherData->m_sDataID.c_str();
+    }
+    return std::string();
 }
 
 std::string Control::GetUTF8DataID() const
@@ -2085,12 +2459,21 @@ std::string Control::GetUTF8DataID() const
 
 void Control::SetDataID(const std::string& strText)
 {
-    m_sUserDataID = strText;
+    if (strText.empty()) {
+        if (m_pOtherData != nullptr) {
+            m_pOtherData->m_sDataID.clear();
+        }
+        return;
+    }
+    if (m_pOtherData == nullptr) {
+        m_pOtherData = std::make_unique<TOtherData>();
+    }
+    m_pOtherData->m_sDataID = strText;
 }
 
 void Control::SetUTF8DataID(const std::string& strText)
 {
-    m_sUserDataID = StringConvert::UTF8ToT(strText);
+    SetDataID(StringConvert::UTF8ToT(strText));
 }
 
 void Control::SetUserDataID(size_t dataID)
@@ -2147,7 +2530,7 @@ void Control::OnSetEnabled(bool bChanged)
     BaseClass::OnSetEnabled(bChanged);
     if (IsEnabled()) {
         PrivateSetState(kControlStateNormal);
-        m_nHotAlpha = 0;
+        m_nHoveredAlpha = 0;
     }
     else {
         PrivateSetState(kControlStateDisabled);
@@ -2186,17 +2569,26 @@ uint32_t Control::GetControlFlags() const
 void Control::SetNoFocus()
 {
     m_bNoFocus = true;
+    //不获取焦点的控件同时禁止参与TAB键切换，避免TAB焦点停靠到无法获得焦点的控件上
+    m_bAllowTabstop = false;
     EnsureNoFocus();
 }
 
-void Control::SetShowFocusRect(bool bShowFocusRect)
+void Control::SetShowFocusRect(bool bShowFocusedRect)
 {
-    m_bShowFocusRect = bShowFocusRect;
+    if (m_bShowFocusedRect == bShowFocusedRect) {
+        return;
+    }
+    m_bShowFocusedRect = bShowFocusedRect;
+    if (IsFocused()) {
+        //属性变化后立即重绘，使焦点框的显示状态马上生效（不需要等下一次其他原因触发的重绘）
+        Invalidate();
+    }
 }
 
 bool Control::IsShowFocusRect() const
 {
-    return m_bShowFocusRect;
+    return m_bShowFocusedRect;
 }
 
 void Control::SetFocusRectColor(const std::string& focusRectColor)
@@ -2559,10 +2951,13 @@ Image* Control::GetEstimateImage()
     if ((m_pBkImage != nullptr) && !m_pBkImage->GetImagePath().empty()) {
         estimateImage = m_pBkImage.get();
     }
-    else if(m_pImageMap != nullptr){
-        estimateImage = m_pImageMap->GetEstimateImage(kStateImageBk);
-        if (estimateImage == nullptr) {
-            estimateImage = m_pImageMap->GetEstimateImage(kStateImageSelectedBk);
+    else {
+        StateImageMap* pImageMap = GetStateImageMap();
+        if (pImageMap != nullptr) {
+            estimateImage = pImageMap->GetEstimateImage(kStateImageBk);
+            if (estimateImage == nullptr) {
+                estimateImage = pImageMap->GetEstimateImage(kStateImageSelectedBk);
+            }
         }
     }
     return estimateImage;
@@ -2836,11 +3231,13 @@ bool Control::CheckEventType(const EventArgs& msg, EventType eventType) const
 bool Control::HasHotState()
 {
     bool bState = false;
-    if (m_pColorMap != nullptr) {
-        bState = m_pColorMap->HasHotColor();
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        bState = pColorMap->HasHoveredColor();
     }
-    if (!bState && (m_pImageMap != nullptr)) {
-        bState = m_pImageMap->HasHotImage();
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (!bState && (pImageMap != nullptr)) {
+        bState = pImageMap->HasHoveredImage();
     }
     if (!bState && (m_pBorderData != nullptr) && (m_pBorderData->m_pBorderColorMap != nullptr)) {
         bState = m_pBorderData->m_pBorderColorMap->HasHotColor();
@@ -2950,12 +3347,12 @@ bool Control::ButtonUp(const EventArgs& msg)
         Invalidate();
         if( IsPointInWithScrollOffset(msg.ptMouse) ) {
             PrivateSetState(kControlStateHot);
-            m_nHotAlpha = 255;
+            m_nHoveredAlpha = 255;
             Activate(&msg);
         }
         else {
             PrivateSetState(kControlStateNormal);
-            m_nHotAlpha = 0;
+            m_nHoveredAlpha = 0;
         }
     }
     return true;
@@ -3143,10 +3540,8 @@ bool Control::OnSetFocus(const EventArgs& msg)
     }
 #endif
 
-    if (GetState() == kControlStateNormal) {
-        SetState(kControlStateHot);
-        Invalidate();
-    }
+    //焦点视觉只由焦点框表达，不再借用鼠标悬浮(Hovered)状态，避免悬浮高亮被键盘焦点错误复用
+    Invalidate();
     return true;
 }
 
@@ -3155,11 +3550,8 @@ bool Control::OnKillFocus(const EventArgs& msg)
     if (!CheckEventType(msg, kEventKillFocus)) {
         return true;
     }
-    if (GetState() == kControlStateHot) {
-        SetState(kControlStateNormal);
-    }
-    else if (GetState() == kControlStatePushed) {
-        // When losing focus, repair the control state (if the window loses focus while the mouse button is pressed down, this control will not receive the mouse up event)
+    if (GetState() == kControlStatePressed) {
+        //失去焦点时，修复控件状态（如果鼠标按下时，窗口失去焦点，鼠标弹起事件这个控件就收不到了）
         SetMouseFocused(false);
         // Stop the Hot state animation
         AnimationPlayer* pHotAnimationPlayer = GetHotAnimationPlayer();
@@ -3314,7 +3706,6 @@ bool Control::PaintImage(IRender* pRender,
         rcDest.Offset(GetRect().left, GetRect().top);
     }
 
-    UiRect rcDestCorners;
     UiRect rcSource = newImageAttribute.GetImageSourceRect();
     UiRect rcSourceCorners = newImageAttribute.GetImageCorner();
     imageInfo->ScaleImageSourceRect(Dpi(), rcSource, rcSourceCorners);
@@ -3390,7 +3781,11 @@ bool Control::PaintImage(IRender* pRender,
         // Return the painted target area
         *pPaintedRect = rcImageDect;
     }
-    // Set the area of the animated image
+    if (rcImageDect.IsEmpty()) {
+        //图片的绘制目标区域为空（控件不可见或者尺寸为0，例如被裁剪到可见区域之外），不需要绘制
+        return false;
+    }
+    //设置动画图片的区域
     duiImage.SetDrawDestRect(rcImageDect);
 
     // Get the bitmap image to paint
@@ -3428,14 +3823,10 @@ bool Control::PaintImage(IRender* pRender,
             }
         }
         else if (pAnimationFrame->m_bDataPending) {
-            // The data is not ready yet; it can be ignored
+            //数据尚未准备好（异步解码中），登记延迟绘制，解码完成后重绘
+            //注意：是否异步解码取决于共享的图片数据，不能用当前图片的m_bAsyncLoad判断
             ASSERT(pAnimationFrame->m_pBitmap == nullptr);
-            if (duiImage.GetImageAttribute().m_bAsyncLoad) {
-                bDataPending = true;
-            }
-            else {
-                ASSERT(!"pAnimationFrame->m_bDataPending is invalid!");
-            }
+            bDataPending = true;
         }
         else if (pAnimationFrame->m_bDataError) {
             // An image decode error was encountered
@@ -3459,7 +3850,9 @@ bool Control::PaintImage(IRender* pRender,
         }        
         pBitmap = duiImage.GetCurrentBitmap(bImageStretch, rcImageDect, rcSource, rcSourceCorners, &bDecodeError);
         if (pBitmap == nullptr) {
-            if (!bDecodeError && duiImage.GetImageAttribute().m_bAsyncLoad) {
+            if (!bDecodeError) {
+                //位图为空且没有解码错误，说明异步解码尚未完成，登记延迟绘制，解码完成后重绘
+                //注意：是否异步解码取决于共享的图片数据，不能用当前图片的m_bAsyncLoad判断
                 bDataPending = true;
             }
         }
@@ -3482,25 +3875,27 @@ bool Control::PaintImage(IRender* pRender,
             rcSource.bottom = (int32_t)pBitmap->GetHeight();
         }
 
-        // Image alpha property
+        //图片透明度属性
         uint8_t iFade = (nFade == DUI_NOSET_VALUE) ? newImageAttribute.m_nAlpha : static_cast<uint8_t>(nFade);
         ImageDrawParam drawParam;
         drawParam.uFade = iFade;
         drawParam.rcImageBorder = UiMargin(rcSourceCorners.left, rcSourceCorners.top,
                                            rcSourceCorners.right, rcSourceCorners.bottom);
+        drawParam.pMatrix = pMatrix;
         drawParam.rcPaint = m_rcPaint;
+
         TiledDrawParam tiledDrawParam;
-        if (pMatrix != nullptr) {
-            ASSERT(newImageAttribute.GetImageCorner().IsEmpty());
-            ASSERT(!newImageAttribute.IsTiledDraw());
-            drawParam.pMatrix = pMatrix;
-        }
-        else {
+        if (pMatrix == nullptr) {
             if (newImageAttribute.m_pTiledDrawParam != nullptr) {
                 tiledDrawParam = newImageAttribute.GetTiledDrawParam(Dpi());
             }
             drawParam.pTiledDrawParam = newImageAttribute.IsTiledDraw() ? &tiledDrawParam : nullptr;
             drawParam.bWindowShadowMode = newImageAttribute.m_bWindowShadowMode;
+        }
+        else {
+            //矩阵绘制: 对不支持的属性，增加断言，避免出错
+            ASSERT(rcSourceCorners.IsZero());
+            ASSERT(!newImageAttribute.IsTiledDraw());
         }
         pRender->DrawImage(pBitmap.get(), rcDest, rcSource, drawParam);
 
@@ -3560,9 +3955,55 @@ std::unique_ptr<IRender> Control::CreateTempRender() const
         if (GetWindow() != nullptr) {
             spRenderDpi = GetWindow()->GetRenderDpi();
         }
-        spTempRender.reset(pRenderFactory->CreateRender(spRenderDpi));
+        spTempRender = pRenderFactory->CreateOffscreenRender(0, 0, spRenderDpi);
     }
     return spTempRender;
+}
+
+std::shared_ptr<IBitmap> Control::CreateSnapshot(bool bIncludeChild)
+{
+    const UiRect rcCtrl = GetRect();
+    if (rcCtrl.IsEmpty()) {
+        return nullptr;
+    }
+    IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
+    ASSERT(pRenderFactory != nullptr);
+    if (pRenderFactory == nullptr) {
+        return nullptr;
+    }
+    IRenderDpiPtr spRenderDpi;
+    if (GetWindow() != nullptr) {
+        spRenderDpi = GetWindow()->GetRenderDpi();
+    }
+    std::unique_ptr<IRender> pRender = pRenderFactory->CreateOffscreenRender(
+        (uint32_t)rcCtrl.Width(), (uint32_t)rcCtrl.Height(), spRenderDpi);
+    if (pRender == nullptr) {
+        return nullptr;
+    }
+    //快照背景保持透明，仅保留控件自身绘制的内容
+    pRender->Clear(UiColor());
+    //将控件的坐标映射到快照画布的坐标
+    const UiPoint ptOldWindowOrg = pRender->OffsetWindowOrg(UiPoint(rcCtrl.left, rcCtrl.top));
+    //控件整体透明度不为255时，使用离屏图层保证绘制结果与屏幕显示一致
+    const bool bNeedLayer = IsAlpha();
+    if (bNeedLayer) {
+        pRender->SaveLayer(UiRect(), GetAlpha());
+    }
+    Paint(pRender.get(), rcCtrl);
+    if (bIncludeChild) {
+        PaintChild(pRender.get(), rcCtrl);
+    }
+    if (IsBordersOnTop()) {
+        PaintBorder(pRender.get());
+    }
+    PaintLoading(pRender.get(), rcCtrl);
+    PaintForeColor(pRender.get());
+    PaintFocusRect(pRender.get());
+    if (bNeedLayer) {
+        pRender->RestoreLayer();
+    }
+    pRender->SetWindowOrg(ptOldWindowOrg);
+    return std::shared_ptr<IBitmap>(pRender->MakeImageSnapshot());
 }
 
 void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
@@ -3578,11 +4019,11 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         return;
     }
 
-    UiRect rcTemp; // The dirty area within this control, the area that needs to be painted this time
-    if (!UiRect::Intersect(rcTemp, rcPaint, GetBoxShadowExpandedRect(GetRect()))) {// If the area including the box-shadow is a dirty area, painting needs to be performed
+    UiRect rcTemp; //本控件范围内的脏区域，本次需要绘制的区域
+    if (!pRender->IntersectPaintRect(GetBoxShadowExpandedRect(GetRect()), rcPaint, rcTemp)) {//如果包含box-shadow的区域内为脏区域，就需要进行绘制
         return;
     }
-    UiRect::Intersect(m_rcPaint, rcPaint, GetRect()); // Set the value of m_rcPaint
+    UiRect::Intersect(m_rcPaint, rcTemp, GetRect()); //设置m_rcPaint的值
 
     // Whether the rectangular area is set as the clip area
     const bool bRectClip = IsClip();
@@ -3603,10 +4044,12 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         // When an alpha value is set, the control (including child controls if it is a container) needs to be painted completely
         UiRect rcPaintRect = GetRect();
         SetPaintRect(rcPaintRect);
-        if (m_pTempRender == nullptr) {
-            m_pTempRender = CreateTempRender();
+        TOtherData& otherData = CheckOtherData();
+        if (otherData.m_pTempRender == nullptr) {
+            otherData.m_pTempRender = CreateTempRender();
         }
-        IRender* pTempRender = m_pTempRender.get();
+        IRender* pTempRender = otherData.m_pTempRender.get();
+        ASSERT(pTempRender != nullptr);
         if (pTempRender == nullptr) {
             return;
         }
@@ -3626,8 +4069,12 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             const UiPoint ptOffset(GetRect().left, GetRect().top);
             const UiPoint ptOldOrg = pTempRender->OffsetWindowOrg(ptOffset);
 
-            std::unique_ptr<AutoClip> rectCacheClip = CreateRectClip(pTempRender, GetRect(), bRectClip);
-            std::unique_ptr<AutoClip> roundCacheClip = CreateRoundClip(pTempRender, GetRect(), bRoundClip);
+            //设置剪辑区域：使用栈对象，避免每帧绘制时进行堆内存分配
+            AutoClip cacheRectClip(pTempRender, GetRect(), bRectClip);
+            float fCacheRoundWidth = 0;
+            float fCacheRoundHeight = 0;
+            const bool bCacheRoundClip = bRoundClip && GetBorderRound(fCacheRoundWidth, fCacheRoundHeight);
+            AutoClip cacheRoundClip(pTempRender, GetRect(), fCacheRoundWidth, fCacheRoundHeight, bCacheRoundClip);
 
             // First paint itself
             Paint(pTempRender, rcPaintRect);
@@ -3637,8 +4084,9 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             if (IsBordersOnTop()) {
                 PaintBorder(pTempRender);  // Paint the border
             }
-            PaintLoading(pTempRender, rcPaintRect); // Paint the Loading image, stateless, needs to be painted after the child controls
-            PaintForeColor(pTempRender); // Paint the foreground color
+            PaintLoading(pTempRender, rcPaintRect); //绘制Loading图片，无状态，需要在绘制完子控件后再绘制
+            PaintForeColor(pTempRender); //绘制前景色
+            PaintFocusRect(pTempRender); //绘制焦点状态(最后绘制，避免被边框或前景色覆盖)
 
             pTempRender->SetWindowOrg(ptOldOrg);
         }
@@ -3649,9 +4097,12 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             PaintShadow(pRender);
             m_bBoxShadowPainted = true;
         }
-        UiPoint ptOldOrg = pRender->OffsetWindowOrg(renderOffset);// The position offset of the control, shown as the animation effect
-        std::unique_ptr<AutoClip> rectClip = CreateRectClip(pRender, GetRect(), bRectClip);
-        std::unique_ptr<AutoClip> roundClip = CreateRoundClip(pRender, GetRect(), bRoundClip);
+        UiPoint ptOldOrg = pRender->OffsetWindowOrg(renderOffset);//控件的位置偏移，显示为动画效果
+        AutoClip rectClip(pRender, GetRect(), bRectClip);
+        float fRoundWidth = 0;
+        float fRoundHeight = 0;
+        const bool bRoundClipValid = bRoundClip && GetBorderRound(fRoundWidth, fRoundHeight);
+        AutoClip roundClip(pRender, GetRect(), fRoundWidth, fRoundHeight, bRoundClipValid);
 
         int32_t xOffset = std::max(rcPaintRect.left - GetRect().left, 0);
         int32_t yOffset = std::max(rcPaintRect.top - GetRect().top, 0);
@@ -3673,8 +4124,11 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         UiRect::Intersect(m_rcPaint, rcPaint, GetRect()); // Set the value of m_rcPaint
     }
     else {
-        // Clear the temporary Render (when the Hot animation is used, Alpha may be used; after it finishes, it should be cleared and the memory released)
-        m_pTempRender.reset();
+        //清除临时的Render(当使用Hovered动画时，会出现使用Alpha的情况，结束后应清除并释放内存)
+        TOtherData* pOtherData = GetOtherData();
+        if (pOtherData != nullptr) {
+            pOtherData->m_pTempRender.reset();
+        }
 
         // The current control has no alpha set; no cached painting is used, and the control is painted directly on the target render (including child controls if it is a container)
         UiPoint ptOldOrg = pRender->OffsetWindowOrg(renderOffset);// The position offset of the control, shown as the animation effect
@@ -3686,9 +4140,12 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             m_bBoxShadowPainted = true;
         }
 
-        std::unique_ptr<AutoClip> rectClip = CreateRectClip(pRender, GetRect(), bRectClip);
-        std::unique_ptr<AutoClip> roundClip = CreateRoundClip(pRender, GetRect(), bRoundClip);
-        Paint(pRender, rcPaint);        // Paint the control itself
+        AutoClip rectClip(pRender, GetRect(), bRectClip);
+        float fRoundWidth = 0;
+        float fRoundHeight = 0;
+        const bool bRoundClipValid = bRoundClip && GetBorderRound(fRoundWidth, fRoundHeight);
+        AutoClip roundClip(pRender, GetRect(), fRoundWidth, fRoundHeight, bRoundClipValid);
+        Paint(pRender, rcPaint);        //绘制控件自身
         if (bPaintBoxShadow) {
             // After Paint, immediately reset the flag to avoid affecting other paint logic
             m_bBoxShadowPainted = false;
@@ -3697,8 +4154,9 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         if (IsBordersOnTop()) {
             PaintBorder(pRender);       // Paint the border
         }
-        PaintLoading(pRender, rcPaint); // Paint the Loading state, stateless, needs to be painted after the child controls
-        PaintForeColor(pRender);        // Paint the foreground color
+        PaintLoading(pRender, rcPaint); //绘制Loading状态，无状态，需要在绘制完子控件后再绘制
+        PaintForeColor(pRender);        //绘制前景色
+        PaintFocusRect(pRender);        //绘制焦点状态(最后绘制，避免被边框或前景色覆盖)
 
         pRender->SetWindowOrg(ptOldOrg);// Restore the view origin
     }
@@ -3727,9 +4185,9 @@ void Control::Paint(IRender* pRender, const UiRect& rcPaint)
     PaintStateImages(pRender);    // Paint the background image first, then the foreground image; each image has a specified state: normal state, focus state, pressed state, disabled state
     PaintText(pRender);           // Paint the text
     if (!IsBordersOnTop()) {
-        PaintBorder(pRender);     // Paint the border
-    }
-    PaintFocusRect(pRender);      // Paint the focus state
+        PaintBorder(pRender);     //绘制边框
+    }    
+    //焦点框不在此时绘制：边框需要绘制在焦点框之上，统一在AlphaPaint中于边框之后再绘制焦点框
 }
 
 void Control::PaintShadow(IRender* pRender)
@@ -3770,7 +4228,20 @@ void Control::PaintBkColor(IRender* pRender)
         return;
     }
 
-    UiColor dwBackColor = GetUiColor(m_pColorData->m_strBkColor.c_str());
+    //非激活状态背景色：只有配置了有效的颜色值时才使用，否则回退到激活状态的背景色
+    UiColor dwBackColor;
+    bool bUseInactiveBkColor = false;
+    const TInactiveState* pInactiveState = GetInactiveState();
+    if (!IsWindowActive() && (pInactiveState != nullptr) && !pInactiveState->m_bkColor.empty()) {
+        UiColor inactiveBkColor = GetUiColor(pInactiveState->m_bkColor.c_str());
+        if (inactiveBkColor.GetARGB() != 0) {
+            dwBackColor = inactiveBkColor;
+            bUseInactiveBkColor = true;
+        }
+    }
+    if (!bUseInactiveBkColor) {
+        dwBackColor = GetUiColor(m_pColorData->m_strBkColor.c_str());
+    }
     if(dwBackColor.GetARGB() != 0) {
         int32_t nBorderSize = 0;
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.left > 0.001f) &&
@@ -3798,7 +4269,7 @@ void Control::PaintBkColor(IRender* pRender)
         }
         else {            
             UiColor dwBackColor2;
-            if ((m_pColorData != nullptr) && !m_pColorData->m_strBkColor2.empty()) {
+            if (!bUseInactiveBkColor && (m_pColorData != nullptr) && !m_pColorData->m_strBkColor2.empty()) {
                 dwBackColor2 = GetUiColor(m_pColorData->m_strBkColor2.c_str());
             }
             if (!dwBackColor2.IsEmpty()) {
@@ -3857,6 +4328,33 @@ void Control::PaintForeColor(IRender* pRender)
     }
 }
 
+namespace
+{
+    /** 将绘制线宽对齐到整数像素：高DPI缩放后的线宽(如1.25px)在抗锯齿下会时隐时现
+    * @param [in] fWidth 已经过DPI缩放的线宽
+    * @return 对齐后的线宽；小于1像素的正数按1像素处理
+    */
+    float SnapPaintLineWidth(float fWidth)
+    {
+        if (fWidth <= 0.0f) {
+            return 0.0f;
+        }
+        const float fSnapped = std::round(fWidth);
+        return (fSnapped < 1.0f) ? 1.0f : fSnapped;
+    }
+
+    /** 计算焦点框的对比色：用于焦点框主色与控件背景同色时(如Primary按钮)仍能看清焦点框
+    * @param [in] focusColor 焦点框主色
+    * @return 主色偏暗时返回白色，偏亮时返回黑色
+    */
+    UiColor MakeFocusContrastColor(const UiColor& focusColor)
+    {
+        //按感知亮度(Rec.601)判断主色的明暗
+        const float fLuminance = 0.299f * focusColor.GetR() + 0.587f * focusColor.GetG() + 0.114f * focusColor.GetB();
+        return (fLuminance < 128.0f) ? UiColor(UiColors::White) : UiColor(UiColors::Black);
+    }
+}
+
 void Control::PaintBorder(IRender* pRender)
 {
     if (pRender == nullptr) {
@@ -3865,11 +4363,17 @@ void Control::PaintBorder(IRender* pRender)
     UiColor dwBorderColor;
     std::string borderColor;
     if (IsFocused()) {
-        if (borderColor.empty()) {
-            borderColor = GetFocusBorderColor();
+        borderColor = GetFocusedBorderColor();
+    }
+    if (borderColor.empty() && !IsWindowActive()) {
+        //窗口非激活：优先使用非激活状态的边框颜色；颜色值无效时回退到激活状态
+        std::string inactiveBorderColor = GetInactiveBorderColor(GetState());
+        if (!inactiveBorderColor.empty() && !GetUiColor(inactiveBorderColor).IsEmpty()) {
+            borderColor = inactiveBorderColor;
         }
     }
     if (borderColor.empty()) {
+        //窗口激活，或者未配置非激活边框色：使用激活状态的边框颜色
         borderColor = GetBorderColor(GetState());
     }
     if (!borderColor.empty()) {
@@ -3885,58 +4389,62 @@ void Control::PaintBorder(IRender* pRender)
         IsFloatEqual(m_pBorderData->m_rcBorderSize.left, m_pBorderData->m_rcBorderSize.bottom)) {
         // All four borders exist and have the same size, so paint the rectangle directly; rounded rectangle is supported
         if (ShouldBeRoundRectBorders()) {
-            // For rounded rectangles only, use this function to paint the border lines
-            PaintBorders(pRender, GetRect(), m_pBorderData->m_rcBorderSize.left, dwBorderColor, GetBorderDashStyle());
+            //仅圆角矩形，使用这个函数绘制边线（线宽对齐到整数像素，避免高DPI下线条时隐时现）
+            PaintBorders(pRender, GetRect(), SnapPaintLineWidth(m_pBorderData->m_rcBorderSize.left), dwBorderColor, GetBorderDashStyle());
             bPainted = true;
         }
     }
 
     if(!bPainted) {
-        // For non-rounded rectangles, paint the border lines for the four borders separately according to the settings
+        //非圆角矩形，四个边分别按照设置绘制边线（线宽对齐到整数像素，避免高DPI下线条时隐时现）
         const float epsilon = 0.001f;
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.left > epsilon)) {
             // Left border line
             UiRect rcBorder = GetRect();
-            if (std::fabs(m_pBorderData->m_rcBorderSize.left - 1.0f) < epsilon) {
+            const float fBorderSize = SnapPaintLineWidth(m_pBorderData->m_rcBorderSize.left);
+            if (std::fabs(fBorderSize - 1.0f) < epsilon) {
                 rcBorder.bottom -= 1;
             }
-            const float fWidth = (float)m_pBorderData->m_rcBorderSize.left;
+            const float fWidth = fBorderSize;
             UiPointF pt1((float)rcBorder.left + fWidth / 2, (float)rcBorder.top);
             UiPointF pt2((float)rcBorder.left + fWidth / 2, (float)rcBorder.bottom);
-            DrawBorderLine(pRender, pt1, pt2, m_pBorderData->m_rcBorderSize.left, dwBorderColor, GetBorderDashStyle());
+            DrawBorderLine(pRender, pt1, pt2, fBorderSize, dwBorderColor, GetBorderDashStyle());
         }
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.top > epsilon)) {
             // Top border line
             UiRect rcBorder = GetRect();
-            if (std::fabs(m_pBorderData->m_rcBorderSize.top - 1.0f) < epsilon) {
+            const float fBorderSize = SnapPaintLineWidth(m_pBorderData->m_rcBorderSize.top);
+            if (std::fabs(fBorderSize - 1.0f) < epsilon) {
                 rcBorder.right -= 1;
             }
-            const float fWidth = (float)m_pBorderData->m_rcBorderSize.top;
+            const float fWidth = fBorderSize;
             UiPointF pt1((float)rcBorder.left, (float)rcBorder.top + fWidth / 2);
             UiPointF pt2((float)rcBorder.right, (float)rcBorder.top + fWidth / 2);
-            DrawBorderLine(pRender, pt1, pt2, m_pBorderData->m_rcBorderSize.top, dwBorderColor, GetBorderDashStyle());
+            DrawBorderLine(pRender, pt1, pt2, fBorderSize, dwBorderColor, GetBorderDashStyle());
         }
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.right > epsilon)) {
             // Right border line
             UiRect rcBorder = GetRect();
-            if (std::fabs(m_pBorderData->m_rcBorderSize.right - 1.0f) < epsilon) {
+            const float fBorderSize = SnapPaintLineWidth(m_pBorderData->m_rcBorderSize.right);
+            if (std::fabs(fBorderSize - 1.0f) < epsilon) {
                 rcBorder.bottom -= 1;
             }
-            const float fWidth = (float)m_pBorderData->m_rcBorderSize.right;
+            const float fWidth = fBorderSize;
             UiPointF pt1((float)rcBorder.right - fWidth / 2, (float)rcBorder.top);
             UiPointF pt2((float)rcBorder.right - fWidth / 2, (float)rcBorder.bottom);
-            DrawBorderLine(pRender, pt1, pt2, m_pBorderData->m_rcBorderSize.right, dwBorderColor, GetBorderDashStyle());
+            DrawBorderLine(pRender, pt1, pt2, fBorderSize, dwBorderColor, GetBorderDashStyle());
         }
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.bottom > epsilon)) {
             // Bottom border line
             UiRect rcBorder = GetRect();
-            if (std::fabs(m_pBorderData->m_rcBorderSize.bottom - 1.0f) < epsilon) {
+            const float fBorderSize = SnapPaintLineWidth(m_pBorderData->m_rcBorderSize.bottom);
+            if (std::fabs(fBorderSize - 1.0f) < epsilon) {
                 rcBorder.right -= 1;
             }
-            const float fWidth = (float)m_pBorderData->m_rcBorderSize.bottom;
+            const float fWidth = fBorderSize;
             UiPointF pt1((float)rcBorder.left, (float)rcBorder.bottom - fWidth / 2);
             UiPointF pt2((float)rcBorder.right, (float)rcBorder.bottom - fWidth / 2);
-            DrawBorderLine(pRender, pt1, pt2, m_pBorderData->m_rcBorderSize.bottom, dwBorderColor, GetBorderDashStyle());
+            DrawBorderLine(pRender, pt1, pt2, fBorderSize, dwBorderColor, GetBorderDashStyle());
         }
     }
 }
@@ -3972,6 +4480,8 @@ void Control::PaintBorders(IRender* pRender, UiRect rcDraw,
     if ((pRender == nullptr) || rcDraw.IsEmpty() || (fBorderSize < 0.1) || (dwBorderColor.GetARGB() == 0)) {
         return;
     }
+    //线宽对齐到整数像素，避免高DPI下缩放后的非整数线宽在抗锯齿下时隐时现
+    fBorderSize = SnapPaintLineWidth(fBorderSize);
 
     // Paint the border lines
     UiRectF rcDrawF((float)rcDraw.left, (float)rcDraw.top, (float)rcDraw.right, (float)rcDraw.bottom);
@@ -4052,41 +4562,42 @@ bool Control::ShouldBeRoundRectBorders() const
     return isRoundRect && (m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.left > 0.001f);
 }
 
-bool Control::ShouldPaintFocusRect() const
-{
-    return IsShowFocusRect() && IsFocused();
-}
-
-bool Control::IsWindowActive() const
-{
-    Window* pWindow = GetWindow();
-    return (pWindow == nullptr) ? true : pWindow->IsWindowFocused();
-}
-
-std::string Control::GetInactiveTextColor(ControlStateType /*stateType*/) const
-{
-    return std::string();
-}
-
-std::string Control::GetInactiveStateColor(ControlStateType /*stateType*/) const
-{
-    return std::string();
-}
-
 bool Control::HasHoveredState()
 {
-    if ((m_pColorMap != nullptr) && m_pColorMap->HasHotColor()) {
-        return true;
+    bool bState = false;
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        bState = pColorMap->HasHoveredColor();
     }
-    return (m_pBorderData != nullptr) && (m_pBorderData->m_pBorderColorMap != nullptr) &&
-           m_pBorderData->m_pBorderColorMap->HasHotColor();
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (!bState && (pImageMap != nullptr)) {
+        bState = pImageMap->HasHoveredImage();
+    }
+    if (!bState && (m_pBorderData != nullptr) && (m_pBorderData->m_pBorderColorMap != nullptr)) {
+        bState = m_pBorderData->m_pBorderColorMap->HasHoveredColor();
+    }
+    return bState;
 }
 
 void Control::PaintFocusRect(IRender* pRender)
 {
-    if ((pRender != nullptr) && IsShowFocusRect() && IsFocused()) {
-        DoPaintFocusRect(pRender);    // Paint the focus state
+    if ((pRender != nullptr) && ShouldPaintFocusRect()) {
+        DoPaintFocusRect(pRender);    //绘制焦点状态
     }
+}
+
+bool Control::ShouldPaintFocusRect() const
+{
+    if (!IsShowFocusedRect() || !IsFocused()) {
+        return false;
+    }
+    //窗口不是激活状态时(如弹层菜单已打开)，不绘制焦点框，避免焦点框残留在非活动窗口上
+    Window* pWindow = GetWindow();
+    if ((pWindow == nullptr) || !pWindow->IsWindowFocused()) {
+        return false;
+    }
+    //与Windows原生行为一致：仅当最近一次输入来自键盘时才显示焦点框，鼠标点击后不显示
+    return pWindow->IsKeyboardCueVisible();
 }
 
 void Control::DoPaintFocusRect(IRender* pRender)
@@ -4094,52 +4605,70 @@ void Control::DoPaintFocusRect(IRender* pRender)
     if (pRender == nullptr) {
         return;
     }
-    IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
-    if (pRenderFactory == nullptr) {
-        return;
-    }
-    float fWidth =  Dpi().GetScaleFloat(1.0f); // Brush width
-    UiColor dwBorderColor;// Brush color
-    std::string focusRectColor = GetFocusRectColor();
-    if (!focusRectColor.empty()) {
-        dwBorderColor = GetUiColor(focusRectColor);
-    }
-    if(dwBorderColor.IsEmpty()) {
-        dwBorderColor = UiColor(UiColors::Gray);
-    }
-    UiRect rcBorderSize(1, 1, 1, 1);
-    UiRect rcFocusRect = GetRect();
-    int32_t nFocusWidth = Dpi().GetScaleInt(2); // Rectangle gap
-    rcFocusRect.Deflate(nFocusWidth, nFocusWidth);
-    if (rcFocusRect.IsEmpty()) {
-        return;
-    }
-    std::unique_ptr<IPen> pPen(pRenderFactory->CreatePen(dwBorderColor, fWidth));
-    pPen->SetDashStyle(IPen::DashStyle::kDashStyleDot);
 
-    if (rcBorderSize.left > 0) {
-        // Left border line
-        UiPointF pt1(rcFocusRect.left, rcFocusRect.top);
-        UiPointF pt2(rcFocusRect.left, rcFocusRect.bottom);
-        pRender->DrawLine(pt1, pt2, pPen.get());
+    //默认焦点框样式与Windows 11原生的焦点指示器保持一致：由外侧对比色描边和内侧强调色描边组成，
+    //即使焦点框颜色与控件背景相同(如Primary按钮)也能看清
+    UiColor focusColor;
+    const std::string focusRectColor = GetFocusedRectColor();
+    if (!focusRectColor.empty()) {
+        focusColor = GetUiColor(focusRectColor);
     }
-    if (rcBorderSize.top > 0) {
-        // Top border line
-        UiPointF pt1(rcFocusRect.left, rcFocusRect.top);
-        UiPointF pt2(rcFocusRect.right, rcFocusRect.top);
-        pRender->DrawLine(pt1, pt2, pPen.get());
+    if (focusColor.IsEmpty()) {
+        //默认使用强调色，其次使用焦点框的默认颜色
+        focusColor = GetUiColor("color_accent");
     }
-    if (rcBorderSize.right > 0) {
-        // Right border line
-        UiPointF pt1(rcFocusRect.right, rcFocusRect.top);
-        UiPointF pt2(rcFocusRect.right, rcFocusRect.bottom);
-        pRender->DrawLine(pt1, pt2, pPen.get());
+    if (focusColor.IsEmpty()) {
+        focusColor = GetUiColor("border_focus_ring");
     }
-    if (rcBorderSize.bottom > 0) {
-        // Bottom border line
-        UiPointF pt1(rcFocusRect.left, rcFocusRect.bottom);
-        UiPointF pt2(rcFocusRect.right, rcFocusRect.bottom);
-        pRender->DrawLine(pt1, pt2, pPen.get());
+    if (focusColor.IsEmpty()) {
+        focusColor = UiColor(UiColors::Gray);
+    }
+
+    const UiRect rcControl = GetRect();
+    if (rcControl.IsEmpty()) {
+        return;
+    }
+
+    //内缩量：边框宽度 + 1个逻辑像素的间隙，使焦点框完整落在边框内侧，不会与边框的抗锯齿边缘互相干扰
+    float fBorderSize = 0.0f;
+    if (m_pBorderData != nullptr) {
+        fBorderSize = std::max(std::max(m_pBorderData->m_rcBorderSize.left, m_pBorderData->m_rcBorderSize.right),
+                               std::max(m_pBorderData->m_rcBorderSize.top, m_pBorderData->m_rcBorderSize.bottom));
+    }
+    const float fInset = fBorderSize + Dpi().GetScaleFloat(1.0f);
+
+    //圆角：控件设置了圆角时与控件边框保持同心，否则使用焦点环自身的默认圆角
+    float fRoundWidth = 0.0f;
+    float fRoundHeight = 0.0f;
+    const bool bHasBorderRound = GetBorderRound(fRoundWidth, fRoundHeight);
+    //焦点环的最小可见圆角：焦点环的内缩量(间隙+两道描边)会消耗控件圆角，
+    //若直接按"控件圆角-内缩量"计算，半径会被减到0而显示为直角(如无圆角的按钮、标签项)
+    const float fMinRingRound = Dpi().GetScaleFloat(3.0f);
+
+    const float fContrastWidth = SnapPaintLineWidth(Dpi().GetScaleFloat(1.0f));
+    const float fPrimaryWidth = SnapPaintLineWidth(Dpi().GetScaleFloat(2.0f));
+    //对比色描边：焦点框主色与控件背景同色时(如Primary按钮的强调色背景)，仅靠主色会完全看不见
+    const UiColor contrastColor = MakeFocusContrastColor(focusColor);
+
+    //1. 外侧绘制对比色描边
+    {
+        const float fOffset = fInset + fContrastWidth * 0.5f;
+        UiRectF rcFocusRect((float)rcControl.left, (float)rcControl.top, (float)rcControl.right, (float)rcControl.bottom);
+        rcFocusRect.Deflate(fOffset, fOffset);
+        if (!rcFocusRect.IsEmpty()) {
+            const float fRadius = bHasBorderRound ? std::max(fMinRingRound, fRoundWidth - fOffset) : fMinRingRound;
+            pRender->DrawRoundRect(rcFocusRect, fRadius, fRadius, contrastColor, fContrastWidth);
+        }
+    }
+    //2. 内侧绘制焦点框主色描边
+    {
+        const float fOffset = fInset + fContrastWidth + fPrimaryWidth * 0.5f;
+        UiRectF rcFocusRect((float)rcControl.left, (float)rcControl.top, (float)rcControl.right, (float)rcControl.bottom);
+        rcFocusRect.Deflate(fOffset, fOffset);
+        if (!rcFocusRect.IsEmpty()) {
+            const float fRadius = bHasBorderRound ? std::max(fMinRingRound, fRoundWidth - fOffset) : fMinRingRound;
+            pRender->DrawRoundRect(rcFocusRect, fRadius, fRadius, focusColor, fPrimaryWidth);
+        }
     }
 }
 
@@ -4240,8 +4769,9 @@ Image* Control::GetBkImagePtr() const
 
 void Control::PaintStateColor(IRender* pRender, ControlStateType stateType) const
 {
-    if (m_pColorMap != nullptr) {
-        m_pColorMap->PaintStateColor(pRender, GetRect(), stateType);
+    StateColorMap2* pColorMap = GetStateColorMap();
+    if (pColorMap != nullptr) {
+        pColorMap->PaintStateColor(pRender, GetRect(), stateType);
     }
 }
 
@@ -4252,10 +4782,9 @@ void Control::PaintStateColors(IRender* pRender)
 
 void Control::PaintStateImages(IRender* pRender)
 {
-    if (m_pImageMap != nullptr) {
-        m_pImageMap->PaintStateImage(pRender, kStateImageBk, GetState());
-        m_pImageMap->PaintStateImage(pRender, kStateImageFore, GetState());
-    }    
+    //通过Control::PaintStateImage绘制，以便应用非激活状态图片
+    PaintStateImage(pRender, kStateImageBk, GetState());
+    PaintStateImage(pRender, kStateImageFore, GetState());
 }
 
 void Control::PaintText(IRender* /*pRender*/)
@@ -4280,8 +4809,8 @@ void Control::SetAlpha(uint8_t nAlpha)
 
 void Control::SetHotAlpha(uint8_t nHotAlpha)
 {
-    if (m_nHotAlpha != nHotAlpha) {
-        m_nHotAlpha = nHotAlpha;
+    if (m_nHoveredAlpha != nHotAlpha) {
+        m_nHoveredAlpha = nHotAlpha;
         Invalidate();
     }
 }
@@ -4293,8 +4822,9 @@ void Control::SetTabStop(bool enable)
 
 UiPoint Control::GetRenderOffset() const
 {
-    if (m_pAnimationData != nullptr) {
-        return m_pAnimationData->m_renderOffset;
+    TOtherData* pOtherData = GetOtherData();
+    if ((pOtherData != nullptr) && (pOtherData->m_pAnimationData != nullptr)) {
+        return pOtherData->m_pAnimationData->m_renderOffset;
     }
     return UiPoint();
 }
@@ -4304,11 +4834,12 @@ void Control::SetRenderOffset(UiPoint renderOffset, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScalePoint(renderOffset);
     }
-    if (m_pAnimationData == nullptr) {
-        m_pAnimationData = std::make_unique<TAnimationData>();
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pAnimationData == nullptr) {
+        otherData.m_pAnimationData = std::make_unique<TAnimationData>();
     }
-    if (m_pAnimationData->m_renderOffset != renderOffset) {
-        m_pAnimationData->m_renderOffset = renderOffset;
+    if (otherData.m_pAnimationData->m_renderOffset != renderOffset) {
+        otherData.m_pAnimationData->m_renderOffset = renderOffset;
         Invalidate();
     }    
 }
@@ -4316,12 +4847,13 @@ void Control::SetRenderOffset(UiPoint renderOffset, bool bNeedDpiScale)
 void Control::SetRenderOffsetX(int32_t renderOffsetX)
 {
     int32_t x = renderOffsetX;
-    if (m_pAnimationData == nullptr) {
-        m_pAnimationData = std::make_unique<TAnimationData>();
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pAnimationData == nullptr) {
+        otherData.m_pAnimationData = std::make_unique<TAnimationData>();
     }
-    if (m_pAnimationData->m_renderOffset.x != x) {
-        int32_t nOldOffsetX = m_pAnimationData->m_renderOffset.x;
-        m_pAnimationData->m_renderOffset.x = x;
+    if (otherData.m_pAnimationData->m_renderOffset.x != x) {
+        int32_t nOldOffsetX = otherData.m_pAnimationData->m_renderOffset.x;
+        otherData.m_pAnimationData->m_renderOffset.x = x;
         Invalidate();
 
         // The parent control also needs to be repainted (the covered part)
@@ -4336,12 +4868,13 @@ void Control::SetRenderOffsetX(int32_t renderOffsetX)
 void Control::SetRenderOffsetY(int32_t renderOffsetY)
 {
     int32_t y = renderOffsetY;
-    if (m_pAnimationData == nullptr) {
-        m_pAnimationData = std::make_unique<TAnimationData>();
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pAnimationData == nullptr) {
+        otherData.m_pAnimationData = std::make_unique<TAnimationData>();
     }
-    if (m_pAnimationData->m_renderOffset.y != y) {
-        int32_t nOldOffsetY = m_pAnimationData->m_renderOffset.y;
-        m_pAnimationData->m_renderOffset.y = y;
+    if (otherData.m_pAnimationData->m_renderOffset.y != y) {
+        int32_t nOldOffsetY = otherData.m_pAnimationData->m_renderOffset.y;
+        otherData.m_pAnimationData->m_renderOffset.y = y;
         Invalidate();
 
         // The parent control also needs to be repainted (the covered part)
@@ -4359,8 +4892,14 @@ void Control::PauseImageAnimation()
     if (m_pBkImage != nullptr) {
         m_pBkImage->PauseImageAnimation();
     }
-    if (m_pImageMap != nullptr) {
-        m_pImageMap->PauseImageAnimation();
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        pImageMap->PauseImageAnimation();
+    }
+    //非激活状态的动画图片同样需要暂停
+    TInactiveState* pInactiveState = GetInactiveState();
+    if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+        pInactiveState->m_pStateImages->PauseImageAnimation();
     }
 }
 
@@ -4375,9 +4914,20 @@ Image* Control::FindImageByName(const std::string& imageName) const
         // Background image
         pImage = m_pBkImage.get();
     }
-    else if (m_pImageMap != nullptr) {
-        // State image
-        pImage = m_pImageMap->FindImageByName(imageName);
+    else {
+        StateImageMap* pImageMap = GetStateImageMap();
+        if (pImageMap != nullptr) {
+            //状态图片（激活状态）
+            pImage = pImageMap->FindImageByName(imageName);
+        }
+        if (pImage == nullptr) {
+            //状态图片（非激活状态）：与 PauseImageAnimation 保持一致，
+            //保证 StartImageAnimation/StopImageAnimation 等动画接口也能作用于 wndinactive_* 图片
+            TInactiveState* pInactiveState = GetInactiveState();
+            if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+                pImage = pInactiveState->m_pStateImages->FindImageByName(imageName);
+            }
+        }
     }
     return pImage;
 }
@@ -4486,7 +5036,16 @@ bool  Control::IsImageAnimationLoaded(const std::string& imageName) const
     return pImage->GetImageInfo() != nullptr;
 }
 
-/** The data structure for multi-threaded decoding (asynchronous, decoded in the child thread)
+/** 多帧图片异步解码的预解码窗口：在播放位置前方保留的已解码帧数
+*/
+constexpr uint32_t kAsyncDecodeLookahead = 3;
+
+/** 异步解码时单次任务最多解码的帧数：一次解码多帧，减少跨线程调度与UI线程唤醒次数
+*   实际解码帧数还会受到预解码窗口(kAsyncDecodeLookahead)的限制
+*/
+constexpr uint32_t kAsyncDecodeBatchSize = 3;
+
+/** 多线程解码的数据结构(异步，在子线程解码)
 */
 struct Control::TAsyncImageDecode
 {
@@ -4498,12 +5057,9 @@ struct Control::TAsyncImageDecode
     std::string m_imageKey;                   // The KEY of the image data, used to update the UI display
     size_t m_nTaskId = 0;                 // The task ID in the child thread
 
-    uint32_t m_nFrameCount = 0;           // How many frames this image has in total
-    uint32_t m_nDecodeCount = 0;          // How many asynchronous decodes are executed in total
-
-    bool m_bDecodeExecuted = false;       // Whether an image decode operation has been executed
-    bool m_bDecodeResult = false;         // Whether the asynchronous decode succeeded
-    bool m_bDecodeError = false;          // Whether the asynchronous decode encountered an error
+    bool m_bDecodeExecuted = false;       //释放执行过图片解码操作
+    bool m_bDecodeResult = false;         //异步解码是否成功
+    bool m_bDecodeError = false;          //异步解码是否遇到错误
 };
 
 /** The implementation function of the multi-threaded decode (the parameter uses the TAsyncImageDecode smart pointer to avoid affecting the reference count of std::shared_ptr<IImage>)
@@ -4528,27 +5084,17 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
         }
     }
 
-    // Decode in a child thread
-    ThreadManager& threadManager = GlobalManager::Instance().Thread();
-    int32_t nThreadIdentifier = ui::kThreadUI;
-    std::vector<int32_t> threadIdentifiers;
-    if (pImageData->GetImageType() == ImageType::kImageAnimation) {
-        // Multi-frame image
-        threadIdentifiers.push_back(ui::kThreadImage2);
-        threadIdentifiers.push_back(ui::kThreadImage1);
-        threadIdentifiers.push_back(ui::kThreadWorker);
+    //放在子线程中解码：从图片解码线程中轮询选择，均衡各线程的解码负载
+    GlobalManager& globalManager = GlobalManager::Instance();
+    ThreadManager& threadManager = globalManager.Thread();
+    int32_t nThreadIdentifier = globalManager.GetNextImageDecodeThread();
+    if ((nThreadIdentifier == ui::kThreadNone) && threadManager.HasThread(ui::kThreadWorker)) {
+        //没有可用的图片解码线程时，回退到工作线程
+        nThreadIdentifier = ui::kThreadWorker;
     }
-    else {
-        // Single-frame image
-        threadIdentifiers.push_back(ui::kThreadImage1);
-        threadIdentifiers.push_back(ui::kThreadImage2);
-        threadIdentifiers.push_back(ui::kThreadWorker);
-    }
-    for (int32_t nThread : threadIdentifiers) {
-        if (threadManager.HasThread(nThread)) {
-            nThreadIdentifier = nThread;
-            break;
-        }
+    if (nThreadIdentifier == ui::kThreadNone) {
+        //没有可用的工作线程时，回退到UI线程（与原有兜底行为一致）
+        nThreadIdentifier = ui::kThreadUI;
     }
     // The notification function of the asynchronous decode completion, executed in the main thread
     auto AsyncDecodeImageFinishNotify = [pAsyncDecoder]() {
@@ -4557,6 +5103,9 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             if (pAsyncDecoder == nullptr) {
                 return;
             }
+            //此时工作线程的解码操作已经结束，清除"正在异步解码"状态：
+            //既保证UI线程后续可以安全读取/合并解码结果，也避免提前返回时该状态无法被清除
+            pAsyncDecoder->m_pImageData->SetAsyncDecoding(false);
             if (!pAsyncDecoder->m_bDecodeExecuted) {
                 // No image decode operation was executed; no further processing is needed
                 return;
@@ -4567,8 +5116,14 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
                 return;
             }
 
-            // Decode count
-            pAsyncDecoder->m_nDecodeCount++;
+            //判断发起解码的图片是否已经被切换：图片切换后不再推进播放、不再发送解码事件，
+            //并停止继续解码，实现"切换视图/更换图片时取消图片加载"的效果
+            bool bImageChanged = true;
+            if (pAsyncDecoder->m_pImage != nullptr) {
+                std::shared_ptr<ImageInfo> pImageInfo = pAsyncDecoder->m_pImage->GetImageInfo();
+                bImageChanged = (pImageInfo == nullptr) ||
+                                (pImageInfo->GetImageData() != pAsyncDecoder->m_pImageData);
+            }
 
             // Merge the data
             pAsyncDecoder->m_pImageData->MergeAsyncDecodeData();
@@ -4576,62 +5131,95 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             // Notify the related controls to repaint the UI
             GlobalManager::Instance().Image().DelayPaintImage(pAsyncDecoder->m_imageKey);
 
+            //有新帧解码完成时通知播放模块：若当前正因缺帧而等待，则立即推进播放，
+            //避免再多等一个定时器周期
+            if (!bImageChanged && (pAsyncDecoder->m_pImage != nullptr)) {
+                pAsyncDecoder->m_pImage->OnImageFrameDataReady();
+            }
+
             bool bDecodeFinished = pAsyncDecoder->m_pImageData->IsAsyncDecodeFinished();
             bool bDecodeEnabled = pAsyncDecoder->m_pImageData->IsAsyncDecodeEnabled();
-            ASSERT(pAsyncDecoder->m_nDecodeCount <= pAsyncDecoder->m_nFrameCount);
-            if (pAsyncDecoder->m_nDecodeCount == pAsyncDecoder->m_nFrameCount) {
-                ASSERT(bDecodeFinished);
-            }
 
             if (!bDecodeFinished && bDecodeEnabled &&
                 pAsyncDecoder->m_bDecodeResult &&
-                !pAsyncDecoder->m_bDecodeError &&
-                (pAsyncDecoder->m_nDecodeCount <= pAsyncDecoder->m_nFrameCount)) {
-                // If not finished, continue decoding the next frame
-                pAsyncDecoder->m_bDecodeExecuted = false;
-                AsyncDecodeImageData(pAsyncDecoder);
-            }
-            else {
-                // Clear the task ID (only cleared when finished)
-                pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(0);
-
-                if ((pAsyncDecoder->m_pControl != nullptr) && (pAsyncDecoder->m_pImage != nullptr)) {
-                    bool bDecodeError = true; // The default is a decode error
-                    if (!pAsyncDecoder->m_bDecodeError && bDecodeFinished) {
-                        // Decode finished
-                        bDecodeError = false;
-                    }
-                    if (pAsyncDecoder->m_bDecodeError) {
-                        pAsyncDecoder->m_pImage->SetImageError(true);
-                    }
-                    pAsyncDecoder->m_pControl->FireImageEvent(pAsyncDecoder->m_pImage.get(), pAsyncDecoder->m_imagePath, false, false, bDecodeError);
+                !pAsyncDecoder->m_bDecodeError) {
+                //多帧图片只保持播放位置前方的预解码窗口，避免把长动画的所有帧都解码后常驻内存
+                const bool bWindowOpen = !bImageChanged &&
+                                         ((pAsyncDecoder->m_pImageData->GetImageType() != ImageType::kImageAnimation) ||
+                                          IsAsyncDecodeWindowOpen(pAsyncDecoder));
+                if (bWindowOpen) {
+                    //如果未完成，则继续解码下一帧
+                    pAsyncDecoder->m_bDecodeExecuted = false;
+                    AsyncDecodeImageData(pAsyncDecoder);
                 }
+                else {
+                    //预解码窗口已关闭（或图片已经切换）：暂停解码，等播放推进到窗口边缘时，
+                    //由图片播放模块请求继续解码
+                    pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(0);
+                }
+                return;
+            }
+            //清除任务ID(仅在完成时清除)
+            pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(0);
+
+            if (!bImageChanged && (pAsyncDecoder->m_pControl != nullptr) && (pAsyncDecoder->m_pImage != nullptr)) {
+                bool bDecodeError = true; //默认为解码错误
+                if (!pAsyncDecoder->m_bDecodeError && bDecodeFinished) {
+                    //解码完成
+                    bDecodeError = false;
+                }
+                if (pAsyncDecoder->m_bDecodeError) {
+                    pAsyncDecoder->m_pImage->SetImageError(true);
+                }
+                pAsyncDecoder->m_pControl->FireImageEvent(pAsyncDecoder->m_pImage.get(), pAsyncDecoder->m_imagePath, false, false, bDecodeError);
             }
         };
 
-    // Confirm the frame index to decode
-    uint32_t nCurFrameIndex = 0;
+    //确认本次需要解码到的帧索引号：一次解码多帧(最多kAsyncDecodeBatchSize帧)，
+    //减少跨线程调度次数与UI线程的唤醒次数
+    uint32_t nTargetFrameIndex = 0;
     if (pImageData->GetImageType() == ImageType::kImageAnimation) {
         // Multi-frame
         std::shared_ptr<IAnimationImage> pAnimationImage = pImageData->GetImageAnimation();
         if (pAnimationImage != nullptr) {
             const int32_t nFrameCount = pAnimationImage->GetFrameCount();
             if (nFrameCount > 1) {
-                nCurFrameIndex = pAnimationImage->GetDecodedFrameIndex() + 1;
-                if (nCurFrameIndex >= (uint32_t)nFrameCount) {
-                    nCurFrameIndex = nFrameCount - 1;
+                //已经解码完成的帧数
+                const uint32_t nDecodedCount = pAnimationImage->GetDecodedFrameIndex() + 1;
+                //本次计划解码到的帧数(不含)：按批量大小推进
+                uint32_t nDecodeEnd = nDecodedCount + kAsyncDecodeBatchSize;
+                //受预解码窗口限制：不能超过"播放位置 + 预解码窗口"
+                uint32_t nCurPlayIndex = 0;
+                if (pAsyncDecoder->m_pImage != nullptr) {
+                    nCurPlayIndex = pAsyncDecoder->m_pImage->GetCurrentFrameIndex();
                 }
+                if (nCurPlayIndex >= (uint32_t)nFrameCount) {
+                    nCurPlayIndex = 0;
+                }
+                const uint32_t nWindowEnd = nCurPlayIndex + kAsyncDecodeLookahead;
+                if (nDecodeEnd > nWindowEnd) {
+                    nDecodeEnd = nWindowEnd;
+                }
+                if (nDecodeEnd > (uint32_t)nFrameCount) {
+                    nDecodeEnd = nFrameCount;
+                }
+                if (nDecodeEnd <= nDecodedCount) {
+                    //预解码窗口已满：暂停解码，等播放推进到窗口边缘时，由图片播放模块请求继续解码
+                    pImageData->SetAsyncDecodeTaskId(0);
+                    return;
+                }
+                nTargetFrameIndex = nDecodeEnd - 1;
             }
         }
     }
     else {
-        // Single-frame
-        nCurFrameIndex = 0;
+        //单帧
+        nTargetFrameIndex = 0;
     }
 
-    // The asynchronous decode function, executed in the child thread
-    auto AsyncDecodeImageFunction = [pAsyncDecoder, nCurFrameIndex, AsyncDecodeImageFinishNotify]() {
-            int32_t nUseCount = pAsyncDecoder->m_pImageData.use_count(); // Resource reference count (when the count is 1, the resource has been released and no more decoding is needed)
+    //异步解码的函数，在子线程中执行
+    auto AsyncDecodeImageFunction = [pAsyncDecoder, nTargetFrameIndex, AsyncDecodeImageFinishNotify]() {
+            int32_t nUseCount = pAsyncDecoder->m_pImageData.use_count(); //资源引用计数(当计数为1时，表示资源已经释放，不需要再解码)
             if ((nUseCount > 1) &&
                 !pAsyncDecoder->m_pImageData->IsAsyncDecodeFinished() &&
                 pAsyncDecoder->m_pImageData->IsAsyncDecodeEnabled()) {
@@ -4646,7 +5234,7 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
                     };
                 // Asynchronously decode the image data
                 pAsyncDecoder->m_bDecodeExecuted = true;
-                pAsyncDecoder->m_bDecodeResult = pAsyncDecoder->m_pImageData->AsyncDecode(nCurFrameIndex, IsAborted, &pAsyncDecoder->m_bDecodeError);
+                pAsyncDecoder->m_bDecodeResult = pAsyncDecoder->m_pImageData->AsyncDecode(nTargetFrameIndex, IsAborted, &pAsyncDecoder->m_bDecodeError);
             }
 
             // Notify the UI (whether or not an image decode operation was executed, the UI must be notified,
@@ -4656,15 +5244,54 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             ASSERT_UNUSED_VARIABLE(nTaskId > 0);
         };
 
-    // Put it into the child thread and start decoding
+    //在提交解码任务之前，先在UI线程置位"正在异步解码"状态，
+    //确保UI线程在任务执行期间不会读取/合并工作线程正在写入的解码中间数据
+    pAsyncDecoder->m_pImageData->SetAsyncDecoding(true);
+
+    //放入子线程中，开始解码
     size_t nTaskId = threadManager.PostTask(nThreadIdentifier, AsyncDecodeImageFunction);
+    if (nTaskId == 0) {
+        //任务提交失败，恢复状态，避免图片数据一直处于"正在解码"状态
+        pAsyncDecoder->m_pImageData->SetAsyncDecoding(false);
+        pAsyncDecoder->m_nTaskId = 0;
+        return;
+    }
     pAsyncDecoder->m_nTaskId = nTaskId;
     pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(nTaskId);
 }
 
+bool Control::IsAsyncDecodeWindowOpen(const std::shared_ptr<TAsyncImageDecode>& pAsyncDecoder)
+{
+    if ((pAsyncDecoder == nullptr) || (pAsyncDecoder->m_pImageData == nullptr)) {
+        return false;
+    }
+    std::shared_ptr<IAnimationImage> pAnimationImage = pAsyncDecoder->m_pImageData->GetImageAnimation();
+    if (pAnimationImage == nullptr) {
+        return true;
+    }
+    const uint32_t nFrameCount = pAnimationImage->GetFrameCount();
+    if (nFrameCount == 0) {
+        return false;
+    }
+    //已经解码的帧数
+    const uint32_t nDecodedCount = pAnimationImage->GetDecodedFrameIndex() + 1;
+    if (nDecodedCount >= nFrameCount) {
+        return false;
+    }
+    //当前的播放位置
+    uint32_t nCurFrameIndex = 0;
+    if (pAsyncDecoder->m_pImage != nullptr) {
+        nCurFrameIndex = pAsyncDecoder->m_pImage->GetCurrentFrameIndex();
+    }
+    if (nCurFrameIndex >= nFrameCount) {
+        nCurFrameIndex = 0;
+    }
+    //播放位置之后已经解码的帧数，达到窗口大小时暂停解码
+    const uint32_t nDecodedAhead = (nDecodedCount > nCurFrameIndex) ? (nDecodedCount - nCurFrameIndex) : 0;
+    return nDecodedAhead < kAsyncDecodeLookahead;
+}
 
-void Control::StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<ImageInfo>& imageInfo,
-                                   const std::string& imagePath) const
+void Control::StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<ImageInfo>& imageInfo, const std::string& imagePath) const
 {
     GlobalManager::Instance().AssertUIThread();
     if (imageInfo == nullptr) {
@@ -4675,6 +5302,8 @@ void Control::StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<Image
         return;
     }
     if (pImageData->GetAsyncDecodeTaskId() != 0) {
+        //同一份图片数据被多个控件共享时(缓存命中)，可能已经存在解码任务：
+        //此时不能重复提交，否则多个工作线程会并发解码同一份数据，产生数据竞争
         return;
     }
     std::shared_ptr<TAsyncImageDecode> pAsyncDecoder = std::make_shared<TAsyncImageDecode>();
@@ -4702,11 +5331,14 @@ void Control::RequestAsyncDecodeImage(Image* pImage)
         return;
     }
     if (!pImageData->IsAsyncDecodeEnabled() || pImageData->IsAsyncDecodeFinished()) {
+        //不支持异步解码，或者已经解码完成
         return;
     }
     if (pImageData->GetAsyncDecodeTaskId() != 0) {
+        //已经有解码任务在队列中/执行中，无需重复提交
         return;
     }
+    //异步解码尚未完成：启动（或继续）异步解码任务
     StartAsyncDecodeImage(*pImage, imageInfo, pImage->GetImagePath());
 }
 
@@ -4779,7 +5411,11 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
         const FilePath windowXmlPath = pWindow->GetXmlPath();
         FilePath imageFullPath = GlobalManager::Instance().GetExistsResFullPath(windowResPath, windowXmlPath, resPath, this, bLocalPath, bResPath);
         if (!imageFullPath.IsEmpty()) {
-            imageLoadPath.m_imageFullPath = imageFullPath.NativePath();
+            //注意：这里必须直接赋值FilePath，不能经过NativePathA()中转：
+            //非Unicode编译时NativePathA()返回的是本地Ansi编码的字符串，而FilePath的内部数据是UTF16，
+            //把Ansi字符串当作UTF-8字符串转换会导致含中文等字符的路径转换失败（得到空路径），
+            //从而出现"程序路径含中文时图片等资源加载失败"的问题
+            imageLoadPath.m_imageFullPath = imageFullPath;
             if (bLocalPath) {
                 if (bResPath) {
                     imageLoadPath.m_pathType = ImageLoadPathType::kLocalResPath;
@@ -4799,7 +5435,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
     if (imageLoadPath.m_imageFullPath.IsEmpty()) {
         // The image resource file does not exist; mark the load as failed
         duiImage.SetImageError(true);
-        FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.NativePath(), true, true, false);
+        FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.ToString(), true, true, false);
         return false;
     }
 
@@ -4843,27 +5479,18 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
         imageInfo = GlobalManager::Instance().Image().GetImage(imageLoadParam, SvgReplaceColorCallbackFunction(), bImageDataFromCache);
         duiImage.SetImageInfo(imageInfo);
         if (imageInfo != nullptr) {
-            // Check and start the multi-threaded decode; decode the image data in a child thread
-            std::shared_ptr<IImage> pImageData = imageInfo->GetImageData();
-            if (pImageData != nullptr) {
-                std::shared_ptr<TAsyncImageDecode> pAsyncDecoder = std::make_shared<TAsyncImageDecode>();                
-                pAsyncDecoder->m_nFrameCount = imageInfo->GetFrameCount();
-                pAsyncDecoder->m_nDecodeCount = 0;
-                pAsyncDecoder->m_nTaskId = 0;
-                pAsyncDecoder->m_pImageData = std::move(pImageData);
-                pAsyncDecoder->m_imageKey = imageInfo->GetImageKey();
-                pAsyncDecoder->m_pControl = const_cast<Control*>(this);
-                pAsyncDecoder->m_pImage = &duiImage;
-                pAsyncDecoder->m_imagePath = imageLoadPath.m_imageFullPath.NativePath();
-
-                if (!bImageDataFromCache) {
-                    // The image was reloaded
-                    AsyncDecodeImageData(pAsyncDecoder);
-                }
-                else if (pAsyncDecoder->m_pImageData->IsAsyncDecodeEnabled() &&
-                         !pAsyncDecoder->m_pImageData->IsAsyncDecodeFinished()) {
-                    // The image obtained from the cache, but not yet loaded
-                    AsyncDecodeImageData(pAsyncDecoder);
+            //检查并启动多线程解码，在子线程中解码图片数据
+            if (!bImageDataFromCache) {
+                //重新加载的图片
+                StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.ToString());
+            }
+            else {
+                //从缓存中获取的图片：如果尚未完成解码，则继续解码
+                std::shared_ptr<IImage> pImageData = imageInfo->GetImageData();
+                if ((pImageData != nullptr) &&
+                    pImageData->IsAsyncDecodeEnabled() &&
+                    !pImageData->IsAsyncDecodeFinished()) {
+                    StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.ToString());
                 }
             }
         }
@@ -4875,7 +5502,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
 
     // The callback event of the image load result (asynchronous)
     bool bLoadError = (imageInfo == nullptr);
-    FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.NativePath(), true, bLoadError, false);
+    FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.ToString(), true, bLoadError, false);
     return imageInfo ? true : false;
 }
 
@@ -4915,8 +5542,14 @@ void Control::FireImageEvent(Image* pImagePtr, const std::string& imageFilePath,
 
 void Control::ClearImageCache()
 {
-    if (m_pImageMap != nullptr) {
-        m_pImageMap->ClearImageCache();
+    StateImageMap* pImageMap = GetStateImageMap();
+    if (pImageMap != nullptr) {
+        pImageMap->ClearImageCache();
+    }
+    //非激活状态的图片同样需要清理缓存：切换颜色主题后，SVG的换色结果会变化
+    TInactiveState* pInactiveState = GetInactiveState();
+    if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+        pInactiveState->m_pStateImages->ClearImageCache();
     }
     if (m_pBkImage != nullptr) {
         m_pBkImage->ClearImageCache();
@@ -5605,34 +6238,32 @@ bool Control::HasXmlBubbledEventMap() const
 
 void Control::SetEnableDragDrop(bool bEnable)
 {
-    if (m_pDragDropData == nullptr) {
-        m_pDragDropData = std::make_unique<TDragDropData>();
-    }
-    m_pDragDropData->m_bDragDropEnabled = bEnable;
+    CheckDragDropData().m_bDragDropEnabled = bEnable;
 }
 
 bool Control::IsEnableDragDrop() const
 {
-    return (m_pDragDropData != nullptr) && m_pDragDropData->m_bDragDropEnabled;
+    TOtherData* pOtherData = GetOtherData();
+    return (pOtherData != nullptr) && (pOtherData->m_pDragDropData != nullptr) &&
+           pOtherData->m_pDragDropData->m_bDragDropEnabled;
 }
 
 void Control::SetEnableDropFile(bool bEnable)
 {
-    if (m_pDragDropData == nullptr) {
-        m_pDragDropData = std::make_unique<TDragDropData>();
-    }
-    m_pDragDropData->m_bDropFileEnabled = bEnable;
-    m_pDragDropData->m_bDropFileEnabledDefined = true;
+    TDragDropData& dragDropData = CheckDragDropData();
+    dragDropData.m_bDropFileEnabled = bEnable;
+    dragDropData.m_bDropFileEnabledDefined = true;
 }
 
 bool Control::IsEnableDropFile() const
 {
-    if (m_pDragDropData != nullptr) {
-        if (m_pDragDropData->m_bDropFileEnabledDefined) {
-            return m_pDragDropData->m_bDropFileEnabled;
+    TOtherData* pOtherData = GetOtherData();
+    if ((pOtherData != nullptr) && (pOtherData->m_pDragDropData != nullptr)) {
+        if (pOtherData->m_pDragDropData->m_bDropFileEnabledDefined) {
+            return pOtherData->m_pDragDropData->m_bDropFileEnabled;
         }
         else {
-            return m_pDragDropData->m_bDragDropEnabled;
+            return pOtherData->m_pDragDropData->m_bDragDropEnabled;
         }
     }
     return false;
@@ -5640,17 +6271,15 @@ bool Control::IsEnableDropFile() const
 
 void Control::SetDropFileTypes(const std::string& fileTypes)
 {
-    if (m_pDragDropData == nullptr) {
-        m_pDragDropData = std::make_unique<TDragDropData>();
-    }
-    m_pDragDropData->m_dropFileTypes = fileTypes;
+    CheckDragDropData().m_dropFileTypes = fileTypes;
 }
 
 std::string Control::GetDropFileTypes() const
 {
     std::string fileTypes;
-    if (m_pDragDropData != nullptr) {
-        fileTypes = m_pDragDropData->m_dropFileTypes.c_str();
+    TOtherData* pOtherData = GetOtherData();
+    if ((pOtherData != nullptr) && (pOtherData->m_pDragDropData != nullptr)) {
+        fileTypes = pOtherData->m_pDragDropData->m_dropFileTypes.c_str();
     }
     return fileTypes;
 }
@@ -5659,12 +6288,9 @@ ControlDropTarget_Windows* Control::GetControlDropTarget()
 {
 #if defined (DUI_BUILD_FOR_WIN)
     if (IsEnableDragDrop() && IsEnabled()) {
-        if (m_pDragDropData == nullptr) {
-            m_pDragDropData = std::make_unique<TDragDropData>();
-            m_pDragDropData->m_bDragDropEnabled = true;
-        }
-        m_pDragDropData->m_pDropTargetWindows = std::make_shared<ControlDropTargetImpl_Windows>(this);
-        return m_pDragDropData->m_pDropTargetWindows.get();
+        TDragDropData& dragDropData = CheckDragDropData();
+        dragDropData.m_pDropTargetWindows = std::make_shared<ControlDropTargetImpl_Windows>(this);
+        return dragDropData.m_pDropTargetWindows.get();
     }
 #endif
     return nullptr;
@@ -5672,6 +6298,13 @@ ControlDropTarget_Windows* Control::GetControlDropTarget()
 
 ControlDropTarget_Wayland* Control::GetControlDropTarget_Wayland()
 {
+#ifdef DUI_BUILD_FOR_SDL
+    if (IsEnableDragDrop() && IsEnabled()) {
+        TDragDropData& dragDropData = CheckDragDropData();
+        dragDropData.m_pDropTargetSDL = std::make_shared<ControlDropTargetImpl_SDL>(this);
+        return dragDropData.m_pDropTargetSDL.get();
+    }
+#endif
     return nullptr;
 }
 
