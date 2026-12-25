@@ -221,6 +221,7 @@ public:
     bool m_bWaylandBufferBusy;
     bool m_bWaylandMaximized;
     bool m_bWaylandFullscreen;
+    bool m_bShadowClickThrough = false;
 private:
 #endif
 
@@ -276,6 +277,9 @@ public:
     */
     bool IsSystemShadowSupported() const;
 
+    /** Whether the OS-provided shadow is currently enabled. */
+    bool IsSystemShadowEnabled() const;
+
     /** Enable/disable the OS-provided shadow (macOS NSWindow / Windows DWM);
      *  returns false when unsupported or the native call failed.
     */
@@ -293,7 +297,10 @@ public:
     */
     void ClearWindowRgnForSystemShadow();
 
-    void SetLayeredWindowAlpha(int32_t nAlpha);
+    /** Update whether the shadow area should let pointer input pass through. */
+    void UpdateShadowInputRegion(bool bEnableClickThrough);
+
+    bool SetLayeredWindowAlpha(int32_t nAlpha);
 
     /** Gets the window opacity (only valid when IsLayeredWindow() is true)
     * @param [in] nAlpha Opacity value [0, 255]. When nAlpha is 0 the window is fully transparent; when nAlpha is 255 the window is fully opaque.
@@ -304,7 +311,7 @@ public:
     * @param [in] nAlpha Opacity value [0, 255]. When nAlpha is 0 the window is fully transparent; when nAlpha is 255 the window is fully opaque.
     *             This parameter is used in the SetLayeredWindowAttributes function (bAlpha).
     */
-    void SetLayeredWindowOpacity(int32_t nAlpha);
+    bool SetLayeredWindowOpacity(int32_t nAlpha);
 
     /** Gets the window opacity (only valid when IsLayeredWindow() is true)
     * @param [in] nAlpha Opacity value [0, 255]. When nAlpha is 0 the window is fully transparent; when nAlpha is 255 the window is fully opaque.
@@ -314,6 +321,7 @@ public:
     /** Sets whether to use the system title bar
     */
     void SetUseSystemCaption(bool bUseSystemCaption);
+    void SetUseSystemCaption(bool bUseSystemCaption, bool /*bApply*/) { SetUseSystemCaption(bUseSystemCaption); }
 
     /** Gets whether the system title bar is used
     */
@@ -405,6 +413,10 @@ public:
     */
     bool IsWindowMaximized() const;
 
+    /** Whether the window can be maximized
+    */
+    bool IsWindowMaximizable() const;
+
     /** Whether the window is minimized
     */
     bool IsWindowMinimized() const;
@@ -412,6 +424,10 @@ public:
     /** Whether the window is in fullscreen state
     */
     bool IsWindowFullscreen() const;
+
+    /** Whether the window supports fullscreen
+    */
+    bool IsWindowFullscreenSupported() const;
 
     /** Opt in to the platform-native fullscreen transition (macOS Spaces
     * fullscreen with the auto-hiding title bar and traffic lights).

@@ -246,23 +246,27 @@ int32_t NativeWindow_X11::GetCloseParam() const { return m_closeParam; }
 bool NativeWindow_X11::SetLayeredWindow(bool b, bool) { m_bIsLayeredWindow = b; return true; }
 bool NativeWindow_X11::IsLayeredWindow() const { return m_bIsLayeredWindow; }
 bool NativeWindow_X11::IsSystemShadowSupported() const { return false; }
+bool NativeWindow_X11::IsSystemShadowEnabled() const { return false; }
 bool NativeWindow_X11::SetSystemShadowType(NativeWindowShadowType t) { m_systemShadowType = t; return false; }
 NativeWindowShadowType NativeWindow_X11::GetSystemShadowType() const { return m_systemShadowType; }
 void NativeWindow_X11::RefreshSystemShadow() {}
 void NativeWindow_X11::ClearWindowRgnForSystemShadow() {}
-void NativeWindow_X11::SetLayeredWindowAlpha(int32_t n) { m_nLayeredWindowAlpha = static_cast<uint8_t>(n); }
+bool NativeWindow_X11::SetLayeredWindowAlpha(int32_t n) { m_nLayeredWindowAlpha = static_cast<uint8_t>(n); return true; }
 uint8_t NativeWindow_X11::GetLayeredWindowAlpha() const { return m_nLayeredWindowAlpha; }
-void NativeWindow_X11::SetLayeredWindowOpacity(int32_t n) { m_nLayeredWindowOpacity = static_cast<uint8_t>(n); }
+bool NativeWindow_X11::SetLayeredWindowOpacity(int32_t n) { m_nLayeredWindowOpacity = static_cast<uint8_t>(n); return true; }
 uint8_t NativeWindow_X11::GetLayeredWindowOpacity() const { return m_nLayeredWindowOpacity; }
 void NativeWindow_X11::SetUseSystemCaption(bool b) { m_bUseSystemCaption = b; }
 bool NativeWindow_X11::IsUseSystemCaption() const { return m_bUseSystemCaption; }
 bool NativeWindow_X11::IsWindowVisible() const { if (!m_x11Display || !m_x11Window) return false; XWindowAttributes a{}; return XGetWindowAttributes(m_x11Display, m_x11Window, &a) && a.map_state == IsViewable; }
 bool NativeWindow_X11::IsWindowNoActivate() const { return (m_createParam.m_dwExStyle & kWS_EX_NOACTIVATE) != 0; }
 bool NativeWindow_X11::IsWindowMaximized() const { return m_bWindowMaximized; }
+bool NativeWindow_X11::IsWindowMaximizable() const { return true; }
 bool NativeWindow_X11::IsWindowMinimized() const { return m_bWindowMinimized; }
 bool NativeWindow_X11::IsWindowFullscreen() const { return m_bFullscreen; }
+bool NativeWindow_X11::IsWindowFullscreenSupported() const { return true; }
 void NativeWindow_X11::SetNativeFullscreenEnabled(bool bEnabled) { m_bNativeFullscreenEnabled = bEnabled; }
 bool NativeWindow_X11::IsNativeFullscreenEnabled() const { return m_bNativeFullscreenEnabled; }
+void NativeWindow_X11::UpdateShadowInputRegion(bool) {}
 bool NativeWindow_X11::EnableWindow(bool) { return true; }
 bool NativeWindow_X11::IsWindowEnabled() const { return true; }
 bool NativeWindow_X11::SetWindowForeground() { return SetWindowFocus(); }

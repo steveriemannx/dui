@@ -675,9 +675,9 @@ void NativeWindow_Wayland::SetUseSystemCaption(bool b)
 }
 bool NativeWindow_Wayland::IsLayeredWindow() const { return false; }
 bool NativeWindow_Wayland::SetLayeredWindow(bool b, bool r) { (void)b; (void)r; return true; }
-void NativeWindow_Wayland::SetLayeredWindowAlpha(int32_t n) { (void)n; }
+bool NativeWindow_Wayland::SetLayeredWindowAlpha(int32_t n) { (void)n; return false; }
 uint8_t NativeWindow_Wayland::GetLayeredWindowAlpha() const { return 255; }
-void NativeWindow_Wayland::SetLayeredWindowOpacity(int32_t n) { (void)n; }
+bool NativeWindow_Wayland::SetLayeredWindowOpacity(int32_t n) { (void)n; return false; }
 uint8_t NativeWindow_Wayland::GetLayeredWindowOpacity() const { return 255; }
 void NativeWindow_Wayland::CenterWindow() { }
 void NativeWindow_Wayland::SetWindowAlwaysOnTop(bool b) { (void)b; }
@@ -713,8 +713,10 @@ bool NativeWindow_Wayland::ExitFullscreen() {
     return false;
 }
 bool NativeWindow_Wayland::IsWindowMaximized() const { return m_bWaylandMaximized; }
+bool NativeWindow_Wayland::IsWindowMaximizable() const { return true; }
 bool NativeWindow_Wayland::IsWindowMinimized() const { return !m_bWaylandVisible; }
 bool NativeWindow_Wayland::IsWindowFullscreen() const { return m_bWaylandFullscreen; }
+bool NativeWindow_Wayland::IsWindowFullscreenSupported() const { return true; }
 void NativeWindow_Wayland::SetNativeFullscreenEnabled(bool bEnabled) { m_bNativeFullscreenEnabled = bEnabled; }
 bool NativeWindow_Wayland::IsNativeFullscreenEnabled() const { return m_bNativeFullscreenEnabled; }
 bool NativeWindow_Wayland::EnableWindow(bool b) { (void)b; return true; }
@@ -803,6 +805,7 @@ bool NativeWindow_Wayland::IsSystemShadowSupported() const {
     // the framework-drawn shadow instead of removing the shadow entirely.
     return false;
 }
+bool NativeWindow_Wayland::IsSystemShadowEnabled() const { return false; }
 bool NativeWindow_Wayland::SetSystemShadowType(NativeWindowShadowType t) {
     (void)t;
     m_systemShadowType = NativeWindowShadowType::kShadowSystemDisabled;
@@ -811,6 +814,10 @@ bool NativeWindow_Wayland::SetSystemShadowType(NativeWindowShadowType t) {
 NativeWindowShadowType NativeWindow_Wayland::GetSystemShadowType() const { return m_systemShadowType; }
 void NativeWindow_Wayland::RefreshSystemShadow() { }
 void NativeWindow_Wayland::ClearWindowRgnForSystemShadow() { }
+void NativeWindow_Wayland::UpdateShadowInputRegion(bool bEnableClickThrough) {
+    m_bShadowClickThrough = bEnableClickThrough;
+    UpdateWaylandInputRegion();
+}
 void NativeWindow_Wayland::KeepParentActive() { }
 void NativeWindow_Wayland::ScreenToClient(UiPoint& p) const { (void)p; }
 void NativeWindow_Wayland::ClientToScreen(UiPoint& p) const { (void)p; }
@@ -863,7 +870,8 @@ void NativeWindow_Wayland::UpdateWaylandInputRegion() {
 
     UiRect inputRect;
     GetClientRect(inputRect);
-    if (m_pOwner != nullptr && !IsWindowMaximized() && !IsWindowFullscreen()) {
+    if ((m_pOwner != nullptr) && m_bShadowClickThrough &&
+        !IsWindowMaximized() && !IsWindowFullscreen()) {
         UiPadding shadow;
         m_pOwner->OnNativeGetShadowCorner(shadow);
         inputRect.Deflate(shadow);
