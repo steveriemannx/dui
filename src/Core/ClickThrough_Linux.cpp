@@ -1,7 +1,7 @@
 #include "dui/Core/ClickThrough.h"
 #include "dui/Core/Window.h"
 
-#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+#if defined (DUI_BUILD_FOR_LINUX_LIKE) && !defined (DUI_BUILD_FOR_WAYLAND)
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
