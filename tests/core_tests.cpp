@@ -5,10 +5,12 @@
 #undef NDEBUG
 
 #include "dui/Core/Callback.h"
+#include "dui/Core/ColorConverter.h"
 #include "dui/Core/DpiManager.h"
 #include "dui/Core/FrameworkThread.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/TimerManager.h"
+#include "dui/Core/ThemeGenerator.h"
 #include "dui/Core/UiMargin.h"
 #include "dui/Core/UiRect.h"
 #include "dui/Core/UiSize.h"
@@ -35,6 +37,7 @@
 
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <functional>
 #include <memory>
 #include <span>
@@ -653,6 +656,40 @@ void TestTextEncodingHelpers()
     }
 }
 
+void TestColorConverterAndThemeGenerator()
+{
+    uint8_t a = 0, r = 0, g = 0, b = 0;
+    assert(ui::ColorConverter::ParseHexColor("#FF112233", a, r, g, b));
+    assert((a == 0xFF) && (r == 0x11) && (g == 0x22) && (b == 0x33));
+    assert(!ui::ColorConverter::ParseHexColor("#FF11223", a, r, g, b));
+    assert(ui::ColorConverter::RGBToHex(0xFF, 0x11, 0x22, 0x33) == "#FF112233");
+
+    double h = 0.0, s = 0.0, l = 0.0;
+    ui::ColorConverter::RGBToHSL(255, 0, 0, h, s, l);
+    assert(std::fabs(h) < 0.01);
+    assert(std::fabs(s - 1.0) < 0.01);
+    assert(std::fabs(l - 0.5) < 0.01);
+    uint8_t roundR = 0, roundG = 0, roundB = 0;
+    ui::ColorConverter::HSLToRGB(h, s, l, roundR, roundG, roundB);
+    assert((roundR == 255) && (roundG == 0) && (roundB == 0));
+
+    assert(std::fabs(ui::ColorConverter::CalculateContrastRatio("#FF000000", "#FFFFFFFF") - 21.0) < 0.01);
+
+    double L = 0.0, C = 0.0, H = 0.0;
+    assert(ui::ColorConverter::RGBToOKLCH(255, 0, 0, L, C, H));
+    assert(ui::ColorConverter::OKLCHToRGB(L, C, H, roundR, roundG, roundB) == 0);
+    assert((roundR >= 254) && (roundG <= 1) && (roundB <= 1));
+
+    const std::string themePath = std::string(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)) +
+                                  "/resources/themes/color_light/global.xml";
+    ui::ThemeGenerator generator;
+    assert(generator.LoadConfigFromXml(themePath));
+    const std::string generatedXml = generator.GenerateTheme(220.0, 0.05, false);
+    assert(!generatedXml.empty());
+    assert(generatedXml.find("ThemeColor") != std::string::npos);
+    assert(!generator.GetGeneratedColor("color_blue").empty());
+}
+
 int main(int argc, char** argv)
 {
     if (argc == 2 && std::string(argv[1]) == "--global-startup") {
@@ -678,6 +715,7 @@ int main(int argc, char** argv)
     TestFrameworkThread();
     TestTimerManager();
     TestTextEncodingHelpers();
+    TestColorConverterAndThemeGenerator();
     TestGlobalManagerVariablesAndAliases();
 #if defined(DUI_MVVM)
     TestBindingObservable();
