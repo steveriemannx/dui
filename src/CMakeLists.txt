@@ -276,6 +276,7 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Core/ClickThrough_Linux.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/ClickThrough_Windows.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/ColorManager.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Core/ThemeManager.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/ColorConverter.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/ThemeGenerator.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/Control.cpp"

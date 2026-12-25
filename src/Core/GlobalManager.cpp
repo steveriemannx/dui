@@ -291,6 +291,7 @@ void GlobalManager::Shutdown()
     m_memoryResourceManager.Close();
     m_langManager.ClearStringTable();
     m_windowManager.Clear();
+    m_themeManager.Clear();
     
     m_renderFactory.reset();
     m_renderFactory = nullptr;
@@ -528,9 +529,22 @@ bool GlobalManager::ReloadResource(const ResourceParam& resParam, bool bInvalida
     //Save the path of the font files
     SetFontFilePath(FilePathUtil::JoinFilePath(strResourcePath, resParam.fontFilePath));
 
-    //Parse the global resource info (by default the "global.xml" file)
+    //Initialize the theme manager using the active default theme path.
+    //DUI's ResourceParam.themePath is the full relative theme directory
+    //(for example "themes/macos26"), while ThemeManager takes the themes
+    //root directory and the theme directory name separately.
+    FilePath currentThemePath = GetResourcePath();
+    currentThemePath.TrimRightPathSeparator();
+    const FilePath defaultThemeName(currentThemePath.GetFileName());
+    const bool bThemeInitialized = Theme().InitTheme(currentThemePath.GetParentPath(),
+                                                     defaultThemeName,
+                                                     resParam.globalXmlFileName);
+
+    //Parse the global resource info (by default the "global.xml" file).
+    //InitTheme parses the default theme's global.xml itself. Only fall back to
+    //the legacy parsing path when ThemeManager cannot resolve the current theme.
     ASSERT(!resParam.globalXmlFileName.empty());
-    if (!resParam.globalXmlFileName.empty()) {
+    if (!bThemeInitialized && !resParam.globalXmlFileName.empty()) {
         WindowBuilder dialog_builder;
         Window paint_manager;
         if (dialog_builder.ParseXmlFile(FilePath(resParam.globalXmlFileName))) {
@@ -1231,6 +1245,14 @@ void GlobalManager::SetAnimationEnabled(bool bEnable)
 bool GlobalManager::IsAnimationEnabled() const
 {
     return m_bAnimationEnabled;
+}
+
+void GlobalManager::ClearThemeCache()
+{
+    //图片资源缓存
+    RemoveAllImages();
+    //字体缓存
+    m_fontManager.ClearFontCache();
 }
 
 std::string GlobalManager::GetTextById(const std::string& textId)

@@ -369,6 +369,19 @@ void TestGlobalManager(bool failure)
         assert(global.Startup(resources));
         assert(global.GetRenderFactory() != nullptr);
         assert(global.GetResourcePath().IsExistsDirectory());
+        assert(!global.Theme().GetThemeRootPath().IsEmpty());
+        assert(global.Theme().GetDefaultThemeInfo().m_bSelectedTheme);
+
+        assert(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
+        assert(global.Color().IsColorThemeDarkMode());
+        assert(global.Theme().GetCurrentColorThemeInfo().m_themeStyle == ui::ThemeStyle::kDark);
+        assert(global.Theme().SwitchColorTheme(ui::FilePath("color_light")));
+        assert(!global.Color().IsColorThemeDarkMode());
+
+        ui::Window colorWindow;
+        colorWindow.SetResourcePath(global.GetResourcePath());
+        assert(colorWindow.OpenColorTheme(ui::FilePath("color_dark")));
+        assert(colorWindow.IsColorThemeDarkMode());
 
         {
             ui::Window editWindow;

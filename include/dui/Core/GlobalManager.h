@@ -37,6 +37,12 @@ public:
     bool IsUseZip() const { return false; }
     bool GetZipData(const FilePath&, std::vector<unsigned char>&) const { return false; }
     bool IsZipResExist(const FilePath&) const { return false; }
+    bool GetZipFileList(const FilePath&, std::vector<std::string>* fileList, std::vector<std::string>* dirList) const
+    {
+        if (fileList != nullptr) { fileList->clear(); }
+        if (dirList != nullptr) { dirList->clear(); }
+        return false;
+    }
 };
 
 
@@ -576,6 +582,10 @@ public:
     /** Get whether control animations are enabled (e.g. fade in/out animations)
     */
     bool IsAnimationEnabled() const;
+
+    /** 清除主题相关的缓存（切换主题后，立即生效）
+    */
+    void ClearThemeCache();
 
 private:
     /** Remove all images from the cache
