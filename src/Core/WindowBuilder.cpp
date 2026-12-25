@@ -424,6 +424,11 @@ bool WindowBuilder::ParseXmlFile(const FilePath& xmlFilePath, const FilePath& wi
                 sFile = FilePathUtil::JoinFilePath(root, windowResPath);
                 sFile = FilePathUtil::JoinFilePath(sFile, xmlFilePath);
             }
+            if (!GlobalManager::Instance().MemoryResources().IsDataExist(sFile) &&
+                GlobalManager::Instance().MemoryResources().IsDataExist(xmlFilePath)) {
+                //ThemeManager passes a path already relative to the resource root.
+                sFile = xmlFilePath;
+            }
             if (GlobalManager::Instance().MemoryResources().GetData(sFile, fileData)) {
                 pugi::xml_parse_result result = m_xml->load_buffer(fileData.data(), fileData.size());
                 if (result.status != pugi::status_ok) {
@@ -494,6 +499,9 @@ bool WindowBuilder::IsXmlFileExists(const FilePath& xmlFilePath, const FilePath&
     }
 
     if (GlobalManager::Instance().MemoryResources().IsOpen()) {
+        if (GlobalManager::Instance().MemoryResources().IsDataExist(xmlFilePath)) {
+            return true;
+        }
         for (const FilePath& root : resRoots) {
             FilePath sFile = FilePathUtil::JoinFilePath(root, xmlFilePath);
             if (GlobalManager::Instance().MemoryResources().IsDataExist(sFile)) {

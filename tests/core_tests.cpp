@@ -375,6 +375,9 @@ void TestGlobalManager(bool failure)
         assert(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
         assert(global.Color().IsColorThemeDarkMode());
         assert(global.Theme().GetCurrentColorThemeInfo().m_themeStyle == ui::ThemeStyle::kDark);
+        std::vector<ui::ThemeInfo> themeList;
+        assert(global.Theme().GetAllThemes({ ui::FilePath("color_dark"), ui::FilePath("color_light") }, themeList));
+        assert(themeList.size() == 2);
         assert(global.Theme().SwitchColorTheme(ui::FilePath("color_light")));
         assert(!global.Color().IsColorThemeDarkMode());
 
@@ -446,6 +449,73 @@ void TestGlobalManagerVariablesAndAliases()
     global.RemoveAlias("old_class");
     assert(!global.HasAliasValue("old_class"));
     global.ClearAlias();
+}
+
+void TestMemoryThemeStartup()
+{
+    const std::string root = std::string(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)) + "/resources/";
+    const std::vector<std::string> files = {
+        "themes/macos26/global.xml",
+        "themes/color_light/global.xml",
+        "themes/color_dark/global.xml",
+        "lang/zh_CN.txt",
+    };
+
+    struct Entry {
+        std::string path;
+        std::vector<uint8_t> data;
+    };
+    std::vector<Entry> entries;
+    for (const std::string& file : files) {
+        Entry entry;
+        entry.path = file;
+        assert(ui::FileUtil::ReadFileData(ui::FilePath(root + file), entry.data));
+        entries.push_back(std::move(entry));
+    }
+
+    // Build the DUI memory-resource blob: [magic, version, count] and
+    // [path length, path, data offset, data length] followed by the data blocks.
+    auto appendU32 = [](std::vector<uint8_t>& out, uint32_t value) {
+        for (int i = 0; i < 4; ++i) {
+            out.push_back((uint8_t)(value >> (i * 8)));
+        }
+    };
+    auto appendU64 = [](std::vector<uint8_t>& out, uint64_t value) {
+        for (int i = 0; i < 8; ++i) {
+            out.push_back((uint8_t)(value >> (i * 8)));
+        }
+    };
+    std::vector<uint8_t> blob;
+    appendU32(blob, 0x52495544); // "DUIR"
+    appendU32(blob, 1);
+    appendU32(blob, (uint32_t)entries.size());
+    size_t dataOffset = 12;
+    for (const Entry& entry : entries) {
+        dataOffset += 4 + entry.path.size() + 8 + 8;
+    }
+    for (const Entry& entry : entries) {
+        appendU32(blob, (uint32_t)entry.path.size());
+        blob.insert(blob.end(), entry.path.begin(), entry.path.end());
+        appendU64(blob, (uint64_t)dataOffset);
+        appendU64(blob, (uint64_t)entry.data.size());
+        dataOffset += entry.data.size();
+    }
+    for (const Entry& entry : entries) {
+        blob.insert(blob.end(), entry.data.begin(), entry.data.end());
+    }
+
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::MemoryResParam memory(std::span<const uint8_t>(blob.data(), blob.size()));
+    assert(global.Startup(memory));
+    assert(!global.Theme().GetThemeRootPath().IsEmpty());
+    assert(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
+    assert(global.Color().IsColorThemeDarkMode());
+
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+    assert(window.OpenColorTheme(ui::FilePath("color_light")));
+    assert(!window.IsColorThemeDarkMode());
+    global.Shutdown();
 }
 
 void TestTimerMessageLoop()
@@ -730,6 +800,7 @@ int main(int argc, char** argv)
     TestTextEncodingHelpers();
     TestColorConverterAndThemeGenerator();
     TestGlobalManagerVariablesAndAliases();
+    TestMemoryThemeStartup();
 #if defined(DUI_MVVM)
     TestBindingObservable();
 #endif

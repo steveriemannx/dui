@@ -514,6 +514,36 @@ bool ThemeManager::GetResFileData(const FilePath& resFilePath,
     if (pResFileData != nullptr) {
         pResFileData->clear();
     }
+    if (GlobalManager::Instance().MemoryResources().IsOpen()) {
+        FilePath sFile;
+        if (GlobalManager::Instance().MemoryResources().IsDataExist(resFilePath)) {
+            sFile = resFilePath;
+        }
+        else {
+            std::vector<FilePath> resFileSearchPathList;
+            GetResFileSearchPath(windowResPath, resFileSearchPathList);
+            for (const FilePath& resFileSearchPath : resFileSearchPathList) {
+                sFile = resFilePath.IsRelativePath() ?
+                        FilePathUtil::JoinFilePath(resFileSearchPath, resFilePath) :
+                        resFilePath;
+                if (GlobalManager::Instance().MemoryResources().IsDataExist(sFile)) {
+                    break;
+                }
+                sFile.Clear();
+            }
+        }
+        if (sFile.IsEmpty() || !GlobalManager::Instance().MemoryResources().IsDataExist(sFile)) {
+            return false;
+        }
+        if (pResFileData != nullptr &&
+            !GlobalManager::Instance().MemoryResources().GetData(sFile, *pResFileData)) {
+            return false;
+        }
+        if (pResFileFullPath != nullptr) {
+            *pResFileFullPath = sFile;
+        }
+        return true;
+    }
     // 缓存 ZipManager 引用，避免频繁获取单例
     ZipManager& zipMgr = GlobalManager::Instance().Zip();
     const bool bUseZip = zipMgr.IsUseZip();
@@ -734,6 +764,11 @@ void ThemeManager::CheckResSearchPathList(std::vector<FilePath>& resFileSearchPa
             FilePath innerDirName = *iter;
             innerDirName.NormalizeDirectoryPath();
             bExistsDirectory = GlobalManager::Instance().Zip().IsZipResExist(innerDirName);
+        }
+        else if (GlobalManager::Instance().MemoryResources().IsOpen()) {
+            std::vector<std::string> fileList;
+            bExistsDirectory = GlobalManager::Instance().MemoryResources().GetFileList(*iter, fileList) &&
+                               !fileList.empty();
         }
         else {
             // 使用本地文件系统时
