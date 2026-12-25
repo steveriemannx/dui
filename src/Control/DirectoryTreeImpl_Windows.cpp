@@ -90,27 +90,15 @@ namespace
 
 struct DirectoryTreeImpl::TImpl
 {
-    /** Handle of "Shell32.dll"
+    /** ("Shell32.dll") 句柄
     */
     HMODULE m_hShell32Dll = nullptr;
 
-    /** Shared folder icon (large icon)
+    /** 共享的文件夹图标(大图标)
     */
     uint32_t m_nLargeFolderIconID = 0;
 
-    /** Shared folder icon (small icon)
-    */
-    uint32_t m_nLargeFolderIconID = 0;
-
-    /** 共享的"计算机"图标(小图标)
-    */
-    uint32_t m_nSmallFolderIconID = 0;
-
-    /** 共享的"计算机"图标(小图标)
-    */
-    uint32_t m_nLargeFolderIconID = 0;
-
-    /** 文件图标缓存（Key: 大小前缀 + 小写扩展名）
+    /** 共享的文件夹图标(小图标)
     */
     uint32_t m_nSmallFolderIconID = 0;
 
@@ -162,7 +150,7 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
     nIconID = 0;
 
     if (m_impl->m_hShell32Dll == nullptr) {
-        m_impl->m_hShell32Dll = ::LoadLibraryW(L"Shell32.dll");
+        m_impl->m_hShell32Dll = DllManager::Instance().LoadDll(("Shell32.dll"));
     }
     if (m_impl->m_hShell32Dll == nullptr) {
         return false;
@@ -290,7 +278,7 @@ uint32_t DirectoryTreeImpl::GetFolderIconID(bool bLargeIcon)
             shellPath = StringConvert::WStringToT(szWindowsDir);
         }
         if (shellPath.empty()) {
-            shellPath = "C:\\";
+            shellPath = ("C:\\");
         }
         nIconID = GetShellIconID(shellPath, bLargeIcon, false, nullptr);
     }
@@ -301,10 +289,10 @@ uint32_t DirectoryTreeImpl::GetFileIconID(const FilePath& filePath, const std::s
 {
     std::string extension = FilePath(fileName).GetFileExtension();
     if (extension.empty()) {
-        extension = "_noext";
+        extension = ("_noext");
     }
     extension = StringUtil::MakeLowerString(extension);
-    std::string cacheKey = (bLargeIcon ? "L:" : "S:");
+    std::string cacheKey = (bLargeIcon ? ("L:") : ("S:"));
     cacheKey += extension;
 
     auto iter = m_impl->m_fileIconCache.find(cacheKey);
@@ -340,10 +328,10 @@ void DirectoryTreeImpl::GetFolderContents(const FilePath& path,
     FilePath dirPath = path;
     dirPath.NormalizeDirectoryPath();
     std::string findPath = dirPath.ToString();
-    if (!findPath.empty() && (findPath.back() != '\\')) {
-        findPath += "\\";
+    if (!findPath.empty() && (findPath.back() != ('\\'))) {
+        findPath += ("\\");
     }
-    findPath += "*";
+    findPath += ("*");
 
     WIN32_FIND_DATAW findData;
     memset(&findData, 0, sizeof(findData));
@@ -359,7 +347,7 @@ void DirectoryTreeImpl::GetFolderContents(const FilePath& path,
             break;
         }
         std::string fileName = StringConvert::WStringToT(findData.cFileName);
-        if ((fileName == ".") || (fileName == "..")) {
+        if ((fileName == (".")) || (fileName == (".."))) {
             continue;
         }
         if (findData.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) {
@@ -466,7 +454,7 @@ bool DirectoryTreeImpl::NeedShowDirPath(const FilePath& path, bool bShowHiddenFi
 
     //驱动器根目录总是显示
     std::string nativePath = path.ToString();
-    if ((nativePath.size() == 3) && (nativePath[1] == ':') && (nativePath[2] == '\\')) {
+    if ((nativePath.size() == 3) && (nativePath[1] == (':')) && (nativePath[2] == ('\\'))) {
         wchar_t ch = nativePath[0];
         if (ch >= L'a' && ch <= L'z') {
             ch = (wchar_t)(ch - L'a' + L'A');
