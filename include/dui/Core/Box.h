@@ -3,6 +3,7 @@
 
 #include "dui/Layout/Layout.h"
 #include "dui/Core/Control.h"
+#include <memory>
 
 namespace ui 
 {
@@ -14,7 +15,9 @@ class DUI_API Box : public Control
 public:
     using Control::OnLanguageChanged;
     using Control::OnThemeChanged;
-    explicit Box(Window* pWindow, Layout* pLayout = new Layout());
+    explicit Box(Window* pWindow);
+    /** Takes exclusive ownership of the supplied non-null layout. */
+    explicit Box(Window* pWindow, Layout* pLayout);
     Box(const Box& r) = delete;
     Box& operator=(const Box& r) = delete;
     virtual ~Box() override;
@@ -184,11 +187,12 @@ public:
      * @brief Get the layout object pointer of the container
      * @return Returns the layout object pointer associated with the container
      */
-    Layout* GetLayout() const { return m_pLayout; }
+    Layout* GetLayout() const { return m_pLayout.get(); }
 
     /** Re-associate the layout object, and return the previously associated layout object
-     * @param [in] pNewLayout The layout object pointer
-     * @return Returns the old layout object; if no longer used, it needs to be released with FreeLayout
+      * @param [in] pNewLayout Transfers exclusive ownership of a non-null layout.
+      * @return The caller owns the detached layout and can release it with FreeLayout.
+      * Passing the current layout changes nothing and returns nullptr.
      */
     Layout* ResetLayout(Layout* pNewLayout);
 
@@ -253,8 +257,8 @@ protected:
     std::vector<Control*> m_items;
 
 private:
-    // Layout management interface
-    Layout* m_pLayout;
+    Box(Window* pWindow, std::unique_ptr<Layout> layout);
+    std::unique_ptr<Layout> m_pLayout;
 
     // Whether to automatically delete the item objects (if true: the object will be deleted when removed from m_items; if false, it will not be deleted)
     bool m_bAutoDestroyChild;

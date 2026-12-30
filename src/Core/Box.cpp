@@ -4,9 +4,19 @@
 
 namespace ui
 {
+Box::Box(Window* pWindow) :
+    Box(pWindow, std::make_unique<Layout>())
+{
+}
+
 Box::Box(Window* pWindow, Layout* pLayout) :
+    Box(pWindow, std::unique_ptr<Layout>(pLayout))
+{
+}
+
+Box::Box(Window* pWindow, std::unique_ptr<Layout> layout) :
     Control(pWindow),
-    m_pLayout(pLayout),
+    m_pLayout(std::move(layout)),
     m_bAutoDestroyChild(true),
     m_bMouseChildEnabled(true),
     m_items(),
@@ -29,10 +39,6 @@ Box::~Box()
         }
     }
     m_items.clear();
-    if (m_pLayout != nullptr) {
-        delete m_pLayout;
-        m_pLayout = nullptr;
-    }
 }
 
 std::string Box::GetType() const { return DUI_CTR_BOX; }
@@ -591,21 +597,23 @@ Control* Box::ReleaseItem(Control* pControl)
 Layout* Box::ResetLayout(Layout* pNewLayout)
 {
     ASSERT(pNewLayout != nullptr);
-    if (pNewLayout != nullptr) {        
-        pNewLayout->SetOwner(this);
+    if (pNewLayout == nullptr || pNewLayout == GetLayout()) {
+        return nullptr;
     }
-    Layout* pOldLayout = m_pLayout;
-    m_pLayout = pNewLayout;
-    return pOldLayout;
+    std::unique_ptr<Layout> replacement(pNewLayout);
+    replacement->SetOwner(this);
+    m_pLayout.swap(replacement);
+    if (replacement) {
+        replacement->SetOwner(nullptr);
+    }
+    return replacement.release();
 }
 
 void Box::FreeLayout(Layout* pLayout)
 {
-    if (pLayout != nullptr) {
-        ASSERT(m_pLayout != pLayout);
-        if (m_pLayout != pLayout) {
-            delete pLayout;
-        }        
+    ASSERT(GetLayout() != pLayout || pLayout == nullptr);
+    if (pLayout != GetLayout()) {
+        std::unique_ptr<Layout> detached(pLayout);
     }
 }
 

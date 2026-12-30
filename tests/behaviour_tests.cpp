@@ -540,6 +540,23 @@ void TestHandleFollowsBoxRemoval()
 // Box / control tree
 // ---------------------------------------------------------------------------
 
+void TestBoxLayoutTransfer()
+{
+    std::unique_ptr<ui::Layout> detached;
+    {
+        ui::Box box(nullptr);
+        auto* original = box.GetLayout();
+        CHECK(box.ResetLayout(original) == nullptr);
+        CHECK(box.GetLayout() == original);
+        auto replacement = std::make_unique<ui::VLayout>();
+        detached.reset(box.ResetLayout(replacement.release()));
+        REQUIRE(detached.get() == original);
+        CHECK(detached->GetOwner() == nullptr);
+        CHECK(box.GetLayout()->GetOwner() == &box);
+    }
+    CHECK(detached->GetOwner() == nullptr);
+}
+
 void TestBoxItemOrdering()
 {
     // Auto-destroy off, so the controls survive being removed and the ordering
@@ -1103,6 +1120,7 @@ TEST_CASE("Control tree", "[control-tree]")
 {
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
+    TestBoxLayoutTransfer();
     TestBoxItemOrdering();
     TestAutoDestroyChild();
 }
