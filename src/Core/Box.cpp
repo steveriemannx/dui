@@ -1,4 +1,6 @@
 #include "dui/Core/Box.h"
+#include "dui/Box/ListBox.h"
+#include "dui/Core/GlobalManager.h"
 #include "dui/Core/Window.h"
 #include "dui/Utils/StringUtil.h"
 #include <cstdint>
@@ -841,6 +843,36 @@ bool Box::InsertBorrowedItem(Control* pControl, size_t iIndex)
     }
     FinalizeAddedItem(pControl);
     return true;
+}
+
+void Box::InvalidateBorrowedChild(Control* pControl)
+{
+    GlobalManager::Instance().AssertUIThread();
+    if (pControl == nullptr) {
+        return;
+    }
+    pControl->SetParent(nullptr);
+    auto observerIt = std::find_if(m_borrowedObservers.begin(), m_borrowedObservers.end(),
+        [pControl](const ControlPtrT<Control>& observer) { return observer.get() == pControl; });
+    if (observerIt == m_borrowedObservers.end()) {
+        // Owned children are detached before destruction, and a bulk removal
+        // may already have moved this borrow into a local teardown list.
+        return;
+    }
+    m_borrowedObservers.erase(observerIt);
+
+    auto itemIt = std::find(m_items.begin(), m_items.end(), pControl);
+    if (itemIt == m_items.end()) {
+        return;
+    }
+    const size_t iIndex = static_cast<size_t>(itemIt - m_items.begin());
+    m_items.erase(itemIt);
+
+    // The item is already gone from the ordered list and owner index, so
+    // ListBox index/selection bookkeeping can be updated consistently.
+    if (ListBox* pListBox = dynamic_cast<ListBox*>(this)) {
+        pListBox->OnBorrowedItemDestroyed(iIndex);
+    }
 }
 
 void Box::FinalizeAddedItem(Control* pControl)

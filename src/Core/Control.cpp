@@ -45,6 +45,14 @@ Control::Control(Window* pWindow) :
 
 Control::~Control()
 {
+    // A borrowed child may be destroyed before its container. Unlink it before
+    // members and weak observers are torn down so the container cannot retain
+    // or return a dangling pointer. Owned children are detached by the
+    // container before destruction, so their parent link is already null.
+    if (Box* pParent = GetParent(); pParent != nullptr) {
+        pParent->InvalidateBorrowedChild(this);
+    }
+
     // Remove from the delayed paint list
     GlobalManager::Instance().Image().RemoveDelayPaintData(this);
 

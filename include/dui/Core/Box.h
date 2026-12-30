@@ -209,8 +209,9 @@ public:
      */
     bool IsAutoDestroyChild() const { return m_bAutoDestroyChild; }
 
-    /** Legacy container-wide ownership compatibility mode; affects legacy raw
-     * AddItem/AddItemAt and removal/destruction of already configured children.
+    /** Legacy container-wide ownership compatibility mode. The flag only chooses
+     * whether legacy raw AddItem/AddItemAt adopts or borrows; explicit
+     * AddOwnedItem/AddBorrowedItem and removal/destruction never consult it.
      */
     void SetAutoDestroyChild(bool bAuto) { m_bAutoDestroyChild = bAuto; }
 
@@ -309,6 +310,12 @@ private:
 
     /** Initialize a child after it was inserted into the ordered list. */
     void FinalizeAddedItem(Control* pControl);
+
+    /** Unlink a borrowed child that is being destroyed while still a member.
+     * Called from Control's destructor; UI-thread affine. */
+    void InvalidateBorrowedChild(Control* pControl);
+
+    friend class Control;
 
     /** Flat pointer-to-pool index lookup used to avoid linear ownership scans
      * and unique_ptr shifts during removal. */

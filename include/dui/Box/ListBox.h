@@ -660,6 +660,7 @@ protected:
      */
     virtual void OnListBoxItemRemoved(Control* pControl);
 
+
 private:
     /** Horizontal layout: calculates the number of rows
     */
@@ -684,6 +685,12 @@ private:
 private:
     // Helper type that can access all data
     friend class ListBoxHelper;
+
+    /** Keeps selection and item-index bookkeeping consistent after a borrowed
+     * item is destroyed while still attached. Called by Box on the UI thread.
+     */
+    friend class Box;
+    void OnBorrowedItemDestroyed(size_t iIndex);
 
     // ID of the currently selected child item; in multiple-selection mode, points to the last selected item
     size_t m_iCurSel;

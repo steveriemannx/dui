@@ -1316,6 +1316,27 @@ private:
     int* m_destructions;
 };
 
+class TrackedListBoxItem final : public ui::ListBoxItemV
+{
+public:
+    explicit TrackedListBoxItem(int* destructions, int* clearedOwners = nullptr)
+        : ui::ListBoxItemV(nullptr),
+          m_destructions(destructions),
+          m_clearedOwners(clearedOwners) {}
+
+    ~TrackedListBoxItem() override
+    {
+        ++*m_destructions;
+        if ((m_clearedOwners != nullptr) && (GetOwner() == nullptr)) {
+            ++*m_clearedOwners;
+        }
+    }
+
+private:
+    int* m_destructions;
+    int* m_clearedOwners;
+};
+
 void TestControlFactoryOwnership()
 {
     ui::GlobalManager& global = ui::GlobalManager::Instance();
@@ -1935,6 +1956,249 @@ void TestBoxOwnedChildLifecycle()
         CHECK(destroyed == 3);
         borrowedOwner.reset();
         CHECK(destroyed == 4);
+    }
+}
+
+void TestBorrowedChildInvalidation()
+{
+    // A borrowed child destroyed before the container is unlinked immediately,
+    // so every Box operation only sees live children.
+    {
+        int destroyed = 0;
+        auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+        auto survivorOwner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto victimOwner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto ownedOwner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* survivor = survivorOwner.get();
+        FactoryTrackedControl* owned = ownedOwner.get();
+        CHECK(box->AddBorrowedItem(survivor));
+        CHECK(box->AddBorrowedItem(victimOwner.get()));
+        CHECK(box->AddOwnedItem(std::move(ownedOwner)));
+        CHECK(box->GetItemCount() == 3);
+
+        victimOwner.reset();
+        CHECK(destroyed == 1);
+        CHECK(box->GetItemCount() == 2);
+        CHECK(box->GetItemAt(0) == survivor);
+        CHECK(box->GetItemAt(1) == owned);
+        CHECK(box->GetItemAt(2) == nullptr);
+        CHECK(box->GetItemIndex(survivor) == 0);
+        CHECK(box->GetItemIndex(owned) == 1);
+        CHECK(!box->IsItemOwned(survivor));
+        CHECK(box->IsItemOwned(owned));
+
+        CHECK(box->SetItemIndex(owned, 0));
+        CHECK(box->GetItemAt(0) == owned);
+        CHECK(box->GetItemAt(1) == survivor);
+        box->SetPos(ui::UiRect(0, 0, 200, 200));
+        (void)box->EstimateSize(ui::UiSize(200, 200));
+        (void)box->FindSelectable(0);
+        ui::ControlFinder finder;
+        finder.SetRoot(box.get());
+        ui::UiPoint pt(50, 50);
+        CHECK(box->FindControl(ui::ControlFinder::FindControlFromPoint, &pt,
+                               UIFIND_VISIBLE | UIFIND_HITTEST, pt) != nullptr);
+        survivor->SetVisible(false);
+        owned->SetVisible(false);
+        box->PaintChild(nullptr, ui::UiRect(0, 0, 200, 200));
+        box->OnLanguageChanged();
+        box->ClearImageCache();
+
+        CHECK(box->RemoveItem(owned));
+        CHECK(destroyed == 2);
+        CHECK(box->GetItemCount() == 1);
+        CHECK(box->GetItemAt(0) == survivor);
+        box->RemoveAllItems();
+        CHECK(box->GetItemCount() == 0);
+        CHECK(destroyed == 2);
+        box.reset();
+        CHECK(destroyed == 2);
+        survivorOwner.reset();
+        CHECK(destroyed == 3);
+    }
+
+    // A borrowed child survives container teardown and loses its parent link.
+    {
+        int destroyed = 0;
+        auto borrowed = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = borrowed.get();
+        {
+            auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+            CHECK(box->AddBorrowedItem(raw));
+            CHECK(raw->GetParent() == box.get());
+        }
+        CHECK(destroyed == 0);
+        CHECK(raw->GetParent() == nullptr);
+        borrowed.reset();
+        CHECK(destroyed == 1);
+    }
+
+    // ListBox borrowed items are unlinked with index/selection bookkeeping.
+    {
+        int destroyed = 0;
+        auto list = std::make_unique<ui::ListBox>(nullptr, new ui::VLayout());
+        auto first = std::make_unique<TrackedListBoxItem>(&destroyed);
+        auto second = std::make_unique<TrackedListBoxItem>(&destroyed);
+        auto* firstItem = dynamic_cast<ui::IListBoxItem*>(first.get());
+        auto* secondItem = dynamic_cast<ui::IListBoxItem*>(second.get());
+        REQUIRE(firstItem != nullptr);
+        REQUIRE(secondItem != nullptr);
+        CHECK(list->AddBorrowedItem(first.get()));
+        CHECK(list->AddBorrowedItem(second.get()));
+        CHECK(secondItem->GetListBoxIndex() == 1);
+        list->SetCurSel(1);
+
+        first.reset();
+        CHECK(destroyed == 1);
+        CHECK(list->GetItemCount() == 1);
+        CHECK(list->GetItemAt(0) == second.get());
+        CHECK(secondItem->GetListBoxIndex() == 0);
+        CHECK(list->GetCurSel() == 0);
+        list->RemoveAllItems();
+        CHECK(list->GetItemCount() == 0);
+        CHECK(second->GetParent() == nullptr);
+        list.reset();
+        CHECK(destroyed == 1);
+    }
+}
+
+void TestReentrantBoxRemovalInsertion()
+{
+    // A destroy callback may remove another child and insert a replacement
+    // while the original removal is still completing.
+    {
+        int destroyed = 0;
+        int callbacks = 0;
+        auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+        ui::Box* boxRaw = box.get();
+        auto first = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto second = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto third = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* firstRaw = first.get();
+        FactoryTrackedControl* secondRaw = second.get();
+        FactoryTrackedControl* thirdRaw = third.get();
+        FactoryTrackedControl* insertedRaw = nullptr;
+        first->AttachDestroy([&](const ui::EventArgs&) {
+            ++callbacks;
+            CHECK(boxRaw->GetItemIndex(firstRaw) == ui::Box::InvalidIndex);
+            CHECK(boxRaw->RemoveItem(secondRaw));
+            auto inserted = std::make_unique<FactoryTrackedControl>(&destroyed);
+            insertedRaw = inserted.get();
+            CHECK(boxRaw->AddOwnedItem(std::move(inserted)));
+            CHECK(boxRaw->GetItemCount() == 2);
+            return true;
+        });
+        CHECK(box->AddOwnedItem(std::move(first)));
+        CHECK(box->AddOwnedItem(std::move(second)));
+        CHECK(box->AddOwnedItem(std::move(third)));
+        CHECK(box->RemoveItem(firstRaw));
+        CHECK(callbacks == 1);
+        CHECK(destroyed == 2);
+        CHECK(box->GetItemCount() == 2);
+        CHECK(box->GetItemAt(0) == thirdRaw);
+        CHECK(box->GetItemAt(1) == insertedRaw);
+        CHECK(box->IsItemOwned(thirdRaw));
+        CHECK(box->IsItemOwned(insertedRaw));
+        box.reset();
+        CHECK(destroyed == 4);
+    }
+
+    // During bulk removal a callback may destroy an unvisited borrowed sibling
+    // and insert a replacement; the container stays consistent.
+    {
+        int destroyed = 0;
+        int callbacks = 0;
+        auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+        ui::Box* boxRaw = box.get();
+        auto owned = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto borrowed = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* borrowedRaw = borrowed.get();
+        owned->AttachDestroy([&](const ui::EventArgs&) {
+            ++callbacks;
+            CHECK(boxRaw->GetItemCount() == 0);
+            borrowed.reset();
+            auto replacement = std::make_unique<FactoryTrackedControl>(&destroyed);
+            CHECK(boxRaw->AddOwnedItem(std::move(replacement)));
+            return true;
+        });
+        CHECK(box->AddOwnedItem(std::move(owned)));
+        CHECK(box->AddBorrowedItem(borrowedRaw));
+        box->RemoveAllItems();
+        CHECK(callbacks == 1);
+        CHECK(destroyed == 2);
+        CHECK(box->GetItemCount() == 1);
+        FactoryTrackedControl* replacementRaw =
+            dynamic_cast<FactoryTrackedControl*>(box->GetItemAt(0));
+        REQUIRE(replacementRaw != nullptr);
+        CHECK(box->IsItemOwned(replacementRaw));
+        box.reset();
+        CHECK(destroyed == 3);
+    }
+}
+
+void TestExplicitOwnershipIgnoresAutoDestroyFlag()
+{
+    for (const bool autoDestroy : { false, true }) {
+        // Explicit Box owners are removed, bulk-removed and destroyed once.
+        {
+            int destroyed = 0;
+            auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+            box->SetAutoDestroyChild(autoDestroy);
+            auto first = std::make_unique<FactoryTrackedControl>(&destroyed);
+            FactoryTrackedControl* firstRaw = first.get();
+            CHECK(box->AddOwnedItem(std::move(first)));
+            CHECK(box->IsItemOwned(firstRaw));
+            CHECK(box->RemoveItem(firstRaw));
+            CHECK(destroyed == 1);
+
+            CHECK(box->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&destroyed)));
+            CHECK(box->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&destroyed)));
+            box->RemoveAllItems();
+            CHECK(destroyed == 3);
+            CHECK(box->GetItemCount() == 0);
+
+            CHECK(box->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&destroyed)));
+            box.reset();
+            CHECK(destroyed == 4);
+        }
+
+        // Explicit ListBox owners clear list-item bookkeeping and are destroyed
+        // once on removal, bulk removal and container destruction.
+        {
+            int destroyed = 0;
+            int clearedOwners = 0;
+            auto list = std::make_unique<ui::ListBox>(nullptr, new ui::VLayout());
+            list->SetAutoDestroyChild(autoDestroy);
+
+            auto first = std::make_unique<TrackedListBoxItem>(&destroyed, &clearedOwners);
+            TrackedListBoxItem* firstRaw = first.get();
+            auto* firstItem = dynamic_cast<ui::IListBoxItem*>(first.get());
+            REQUIRE(firstItem != nullptr);
+            CHECK(list->AddOwnedItem(std::move(first)));
+            CHECK(list->IsItemOwned(firstRaw));
+            CHECK(firstItem->GetOwner() == list.get());
+            CHECK(firstItem->GetListBoxIndex() == 0);
+            CHECK(list->RemoveItem(firstRaw));
+            CHECK(destroyed == 1);
+            CHECK(clearedOwners == 1);
+            CHECK(list->GetItemCount() == 0);
+
+            auto second = std::make_unique<TrackedListBoxItem>(&destroyed, &clearedOwners);
+            TrackedListBoxItem* secondRaw = second.get();
+            CHECK(list->AddOwnedItem(std::move(second)));
+            list->RemoveAllItems();
+            CHECK(destroyed == 2);
+            CHECK(clearedOwners == 2);
+            CHECK(list->GetItemCount() == 0);
+
+            auto third = std::make_unique<TrackedListBoxItem>(&destroyed, &clearedOwners);
+            TrackedListBoxItem* thirdRaw = third.get();
+            CHECK(list->AddOwnedItem(std::move(third)));
+            CHECK(list->IsItemOwned(thirdRaw));
+            list.reset();
+            CHECK(destroyed == 3);
+            CHECK(clearedOwners == 3);
+        }
     }
 }
 
@@ -2699,6 +2963,9 @@ TEST_CASE("Borrowed child ownership", "[borrowed-children]")
     REQUIRE(global.m_started);
     TestBorrowedChildOwnership();
     TestBoxOwnedChildLifecycle();
+    TestBorrowedChildInvalidation();
+    TestReentrantBoxRemovalInsertion();
+    TestExplicitOwnershipIgnoresAutoDestroyFlag();
     TestFullscreenBoxOwnership();
     TestTreeViewChildNodeOrder();
     TestTreeViewChildNodeValidation();

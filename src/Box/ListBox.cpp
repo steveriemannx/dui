@@ -37,7 +37,7 @@ ListBox::~ListBox()
     const size_t itemCount = GetItemCount();
     for (size_t i = 0; i < itemCount; ++i) {
         Control* p = GetItemAt(i);
-        if ((p == nullptr) || (IsAutoDestroyChild() && IsItemOwned(p))) {
+        if (p == nullptr) {
             continue;
         }
         IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
@@ -2191,7 +2191,7 @@ bool ListBox::RemoveItemAt(size_t iIndex)
         return false;
     }
     Control* pRemovedItem = GetItemAt(iIndex);
-    if ((pRemovedItem != nullptr) && (!IsAutoDestroyChild() || !IsItemOwned(pRemovedItem))) {
+    if (pRemovedItem != nullptr) {
         IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pRemovedItem);
         if (pListItem != nullptr) {
             pListItem->SetOwner(nullptr);
@@ -2238,7 +2238,7 @@ void ListBox::RemoveAllItems()
     const size_t itemCount = GetItemCount();
     for (size_t i = 0; i < itemCount; ++i) {
         Control* p = GetItemAt(i);
-        if ((p == nullptr) || (IsAutoDestroyChild() && IsItemOwned(p))) {
+        if (p == nullptr) {
             continue;
         }
         IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
@@ -2250,6 +2250,28 @@ void ListBox::RemoveAllItems()
     m_iCurSel = Box::InvalidIndex;
     m_nLastNoShiftItem = 0;
     ScrollBox::RemoveAllItems();
+}
+
+void ListBox::OnBorrowedItemDestroyed(size_t iIndex)
+{
+    const size_t itemCount = GetItemCount();
+    for (size_t i = iIndex; i < itemCount; ++i) {
+        IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(GetItemAt(i));
+        if (pListItem != nullptr) {
+            pListItem->SetListBoxIndex(i);
+        }
+    }
+    if (Box::IsValidItemIndex(m_iCurSel)) {
+        if (iIndex == m_iCurSel) {
+            m_iCurSel = Box::InvalidIndex;
+        }
+        else if (iIndex < m_iCurSel) {
+            m_iCurSel -= 1;
+        }
+    }
+    if ((m_nLastNoShiftItem >= iIndex) && (m_nLastNoShiftItem > 0)) {
+        m_nLastNoShiftItem -= 1;
+    }
 }
 
 bool ListBox::SortItems(PFNCompareFunc pfnCompare, void* pCompareContext)
