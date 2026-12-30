@@ -54,6 +54,7 @@ if(WIN32)
 endif()
 target_include_directories(dui_core_tests PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../include"
+    "${CMAKE_CURRENT_LIST_DIR}/.."
 )
 # The text-encoding tests include dui/RenderSkia/SkUtils.h, and that public header
 # pulls in Skia headers, so the test needs Skia's include root just as dui does.
@@ -75,6 +76,7 @@ endif()
 
 add_test(NAME dui_core_tests COMMAND dui_core_tests "[core]")
 add_test(NAME dui_image_formats COMMAND dui_core_tests "[image-formats]")
+add_test(NAME dui_gif_frame_sequence_ownership COMMAND dui_core_tests "[gif-ownership]")
 add_test(NAME dui_image_cache COMMAND dui_core_tests "[image-cache]")
 add_test(NAME dui_memory_resource_archive COMMAND dui_core_tests "[resource-archive]")
 add_test(NAME dui_parser_robustness COMMAND dui_core_tests "[parser-robustness]")

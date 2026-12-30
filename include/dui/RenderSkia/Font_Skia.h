@@ -3,6 +3,8 @@
 
 #include "dui/Render/IRender.h"
 
+#include <memory>
+
 class SkFont;
 class SkFontMgr;
 
@@ -85,14 +87,17 @@ private:
     */
     void ClearSkFont();
 
+    /** Deletes a lazily created SkFont; defined in Font_Skia.cpp where SkFont is complete. */
+    struct SkFontDeleter {
+        void operator()(SkFont* pSkFont) const noexcept;
+    };
+
 private:
     // Font information
     UiFont m_uiFont;
 
-    /** Owned SkFont created and cleared through FontMgr_Skia::CreateSkFont/DeleteSkFont
-     *  in Font_Skia.cpp. Kept as a raw handle for that legacy manager-owned lifetime.
-     */
-    mutable SkFont* m_skFont = nullptr;
+    /** Owned SkFont created lazily on the first GetFontHandle() call. */
+    mutable std::unique_ptr<SkFont, SkFontDeleter> m_skFont;
 
     // Font manager (shared owner of the font manager; keeps m_pSkiaFontMgr alive)
     std::shared_ptr<IFontMgr> m_spFontMgr;

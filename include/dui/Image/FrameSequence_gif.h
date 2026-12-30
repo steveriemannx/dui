@@ -19,6 +19,7 @@
 
 #include "third_party/giflib/gif_lib.h"
 #include <cstdint>
+#include <memory>
 
 namespace ui
 {
@@ -127,13 +128,13 @@ private:
     Color8888 mBgColor;
 
     // One bool per frame: true means the frame data will be used by a later DISPOSE_PREVIOUS frame (must be retained)
-    bool* mPreservedFrames;
+    std::unique_ptr<bool[]> mPreservedFrames;
 
     // One int per frame: a value >= 0 is the retained frame index that the frame needs to restore
-    int* mRestoringFrames;
+    std::unique_ptr<int[]> mRestoringFrames;
 
 private:
-    Color8888* mPreserveBuffer;
+    std::unique_ptr<Color8888[]> mPreserveBuffer;
     int mPreserveBufferFrame;
 };
 

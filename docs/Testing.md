@@ -15,10 +15,10 @@ green local run is not mistaken for complete verification.
   - `dui_core_tests` (`core_tests.cpp`): core utilities, threading, timers, XML
     attributes, SVG/image failure handling and global startup/rollback.
     Additional CTest entries cover resource archives, embedded-resource images,
-    image formats and corruption, image-manager cache eviction/ownership,
-    theme switching, repeated teardown, parser robustness
-    (truncated/corrupted XML, archives and images), and the sandboxed global
-    startup/rollback cases.
+    image formats and corruption, GIF frame-sequence ownership, image-manager
+    cache eviction/ownership, theme switching, repeated teardown, parser
+    robustness (truncated/corrupted XML, archives and images), and the
+    sandboxed global startup/rollback cases.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
     references, control tree, layout and hit testing, stress/robustness cases
     (large virtual lists, many controls and long text), the platform-neutral
@@ -34,8 +34,8 @@ green local run is not mistaken for complete verification.
     regression tests with per-environment bitmap digests, built only with
     `-DDUI_RUN_GOLDEN_TESTS=ON` (default `OFF`); set `DUI_UPDATE_GOLDEN=1` only
     when intentionally regenerating a reviewed baseline.
-- macOS registers 25 regular CTest entries, Linux/FreeBSD register 24 and
-  Windows registers 23 (the timer message-loop entry is macOS-only and the
+- macOS registers 26 regular CTest entries, Linux/FreeBSD register 25 and
+  Windows registers 24 (the timer message-loop entry is macOS-only and the
   notification entry is non-Windows). Optional GUI tests add four entries and
   the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled entry.
   Groups remain independently selectable by Catch2 tag / CTest entry.

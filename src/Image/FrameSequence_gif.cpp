@@ -52,8 +52,7 @@ static bool willBeCleared(const GraphicsControlBlock& gcb) {
 ////////////////////////////////////////////////////////////////////////////////
 
 FrameSequence_gif::FrameSequence_gif() :
-    mLoopCount(-1), mBgColor(TRANSPARENT), mPreservedFrames(NULL), mRestoringFrames(NULL),
-    mPreserveBuffer(NULL), mPreserveBufferFrame(-1) {
+    mLoopCount(-1), mBgColor(TRANSPARENT), mPreserveBufferFrame(-1) {
 }
 
 bool FrameSequence_gif::Init(GifFileType* gif)
@@ -70,11 +69,8 @@ bool FrameSequence_gif::Init(GifFileType* gif)
     }
 
     int lastUnclearedFrame = -1;
-    // Guard both allocations until their ownership is handed to the raw members declared in FrameSequence_gif.h.
-    std::unique_ptr<bool[]> spPreservedFrames = std::make_unique<bool[]>(mGif->ImageCount);
-    std::unique_ptr<int[]> spRestoringFrames = std::make_unique<int[]>(mGif->ImageCount);
-    mPreservedFrames = spPreservedFrames.release();
-    mRestoringFrames = spRestoringFrames.release();
+    mPreservedFrames = std::make_unique<bool[]>(mGif->ImageCount);
+    mRestoringFrames = std::make_unique<int[]>(mGif->ImageCount);
 
     GraphicsControlBlock gcb;
     for (int i = 0; i < mGif->ImageCount; i++) {
@@ -130,19 +126,9 @@ void FrameSequence_gif::Clear()
     mLoopCount = -1;
     mBgColor = TRANSPARENT;
     mPreserveBufferFrame = -1;
-    if (mPreservedFrames != nullptr) {
-        std::unique_ptr<bool[]> spOldPreservedFrames(mPreservedFrames);
-        mPreservedFrames = nullptr;
-    }
-    if (mRestoringFrames != nullptr) {
-        std::unique_ptr<int[]> spOldRestoringFrames(mRestoringFrames);
-        mRestoringFrames = nullptr;
-    }
-    
-    if (mPreserveBuffer != nullptr) {
-        std::unique_ptr<Color8888[]> spOldPreserveBuffer(mPreserveBuffer);
-        mPreserveBuffer = nullptr;
-    }    
+    mPreservedFrames.reset();
+    mRestoringFrames.reset();
+    mPreserveBuffer.reset();
 }
 
 bool FrameSequence_gif::IsOpaque() const {
@@ -200,11 +186,10 @@ void FrameSequence_gif::savePreserveBuffer(Color8888* outputPtr, int outputPixel
     const int width = GetWidth();
     const int height = GetHeight();
     if (!mPreserveBuffer) {
-        // Guard the allocation; the raw member still owns it until Clear() releases it.
-        mPreserveBuffer = std::make_unique<Color8888[]>(width * height).release();
+        mPreserveBuffer = std::make_unique<Color8888[]>(width * height);
     }
     for (int y = 0; y < height; y++) {
-        memcpy(mPreserveBuffer + width * y,
+        memcpy(mPreserveBuffer.get() + width * y,
                 outputPtr + outputPixelStride * y,
                 width * 4);
     }
@@ -218,7 +203,7 @@ void FrameSequence_gif::restorePreserveBuffer(Color8888* outputPtr, int outputPi
     }
     for (int y = 0; y < height; y++) {
         memcpy(outputPtr + outputPixelStride * y,
-                mPreserveBuffer + width * y,
+                mPreserveBuffer.get() + width * y,
                 width * 4);
     }
 }

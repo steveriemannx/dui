@@ -24,9 +24,7 @@ namespace ui {
 
 SkGLWindowContext_MacOS::SkGLWindowContext_MacOS(void* nsView, std::unique_ptr<const skwindow::DisplayParams> params):
     skwindow::internal::GLWindowContext(std::move(params)),
-    m_nsView(nsView),
-    m_glContext(nullptr),
-    m_pixelFormat(nullptr)
+    m_nsView(nsView)
 {
     fWidth = 0;
     fHeight = 0;
@@ -41,7 +39,7 @@ SkGLWindowContext_MacOS::~SkGLWindowContext_MacOS()
 
 void SkGLWindowContext_MacOS::teardownContext()
 {
-    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext;
+    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext.get();
     if (glContext != nil) {
         [glContext clearDrawable];
     }
@@ -77,19 +75,21 @@ sk_sp<const GrGLInterface> SkGLWindowContext_MacOS::onInitializeContext()
     if (pixelFormat == nil) {
         return nullptr;
     }
+    MacOSObjCRef pixelFormatRef(MacOSObjCAdopt((__bridge void*)pixelFormat));
 
     NSOpenGLContext* glContext = [[NSOpenGLContext alloc] initWithFormat:pixelFormat shareContext:nil];
     if (glContext == nil) {
         return nullptr;
     }
+    MacOSObjCRef glContextRef(MacOSObjCAdopt((__bridge void*)glContext));
     [glContext setView:view];
     [glContext makeCurrentContext];
 
     GLint swapInterval = 0;
     [glContext setValues:&swapInterval forParameter:NSOpenGLContextParameterSwapInterval];
 
-    m_pixelFormat = (__bridge_retained void*)pixelFormat;
-    m_glContext = (__bridge_retained void*)glContext;
+    m_pixelFormat = std::move(pixelFormatRef);
+    m_glContext = std::move(glContextRef);
 
     // Query the backing scale so fWidth/fHeight track the pixel size.
     CGFloat scale = [view convertRectToBacking:view.bounds].size.width / MAX(view.bounds.size.width, 1.0);
@@ -102,17 +102,8 @@ sk_sp<const GrGLInterface> SkGLWindowContext_MacOS::onInitializeContext()
 void SkGLWindowContext_MacOS::onDestroyContext()
 {
     this->teardownContext();
-
-    if (m_glContext != nullptr) {
-        NSOpenGLContext* glContext = (__bridge_transfer NSOpenGLContext*)m_glContext;
-        glContext = nil;
-        m_glContext = nullptr;
-    }
-    if (m_pixelFormat != nullptr) {
-        NSOpenGLPixelFormat* pixelFormat = (__bridge_transfer NSOpenGLPixelFormat*)m_pixelFormat;
-        pixelFormat = nil;
-        m_pixelFormat = nullptr;
-    }
+    m_glContext.reset();
+    m_pixelFormat.reset();
 }
 
 void SkGLWindowContext_MacOS::resize(int w, int h)
@@ -129,7 +120,7 @@ void SkGLWindowContext_MacOS::resize(int w, int h)
     BaseClass::resize(w, h);
 
     NSView* view = (__bridge NSView*)m_nsView;
-    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext;
+    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext.get();
     if ((view != nil) && (glContext != nil)) {
         [glContext update];
     }
@@ -137,7 +128,7 @@ void SkGLWindowContext_MacOS::resize(int w, int h)
 
 void SkGLWindowContext_MacOS::onSwapBuffers()
 {
-    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext;
+    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext.get();
     if (glContext != nil) {
         [glContext flushBuffer];
     }
@@ -162,7 +153,7 @@ bool SkGLWindowContext_MacOS::PaintAndSwapBuffers(IRender* pRender, IRenderPaint
     //Skia's GL surface wraps the CURRENT context's default FBO (glGetIntegerv
     //GL_FRAMEBUFFER_BINDING); without a current context the GL calls no-op and
     //the window renders black. Make the context current for the whole paint.
-    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext;
+    NSOpenGLContext* glContext = (__bridge NSOpenGLContext*)m_glContext.get();
     if (glContext == nil) {
         return false;
     }

@@ -19,6 +19,7 @@
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
 
 #include <wayland-client.h>
+#include <memory>
 #include <vector>
 
 namespace ui {
@@ -28,14 +29,23 @@ class IRender;
 class IRenderPaint;
 
 struct WaylandBuffer {
-    wl_buffer* buffer;
-    void* data;
-    int32_t width;
-    int32_t height;
-    int32_t stride;
-    size_t size;
-    bool released;
+    wl_buffer* buffer = nullptr;
+    void* data = nullptr;
+    int32_t width = 0;
+    int32_t height = 0;
+    int32_t stride = 0;
+    size_t size = 0;
+    bool released = true;
 };
+
+/** Deleter for Wayland SHM buffers: destroys the wl_buffer and unmaps its memory
+ *  before deleting the bookkeeping struct.
+ */
+struct WaylandBufferDeleter {
+    void operator()(WaylandBuffer* wlBuf) const noexcept;
+};
+
+using OwnedWaylandBuffer = std::unique_ptr<WaylandBuffer, WaylandBufferDeleter>;
 
 /** RasterWindowContext for Wayland - manages SHM buffers and Skia surfaces
 */
@@ -85,15 +95,12 @@ protected:
     */
     void ValidateRect(UiRect& rcPaint) const;
 
-    /** Create a Wayland buffer from SHM pool
+    /** Create a Wayland buffer from SHM pool; the caller owns it until it is added to the pool
     */
-    WaylandBuffer* CreateWaylandBuffer(int32_t width, int32_t height);
+    OwnedWaylandBuffer CreateWaylandBuffer(int32_t width, int32_t height);
 
-    /** Destroy a Wayland buffer
-    */
-    void DestroyWaylandBuffer(WaylandBuffer* wlBuf);
-
-    /** Get a free buffer (or create one), optionally blocking until one is available
+    /** Get a free buffer (or create one), optionally blocking until one is available.
+    *  Returns a non-owning borrow; the buffer pool keeps ownership.
     */
     WaylandBuffer* GetFreeBuffer(int32_t width, int32_t height);
 
@@ -124,7 +131,7 @@ private:
 
     /** Buffer pool
     */
-    std::vector<WaylandBuffer*> m_buffers;
+    std::vector<OwnedWaylandBuffer> m_buffers;
 
     /** Frame callback received flag
     */

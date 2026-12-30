@@ -1,6 +1,7 @@
 #ifndef UI_CORE_NATIVE_WINDOW_MACOS_H_
 #define UI_CORE_NATIVE_WINDOW_MACOS_H_
 
+#include "dui/Core/MacOSObjCRef.h"
 #include "dui/Core/NativeWindowShadow.h"
 #include "dui/Core/INativeWindow.h"
 #include "dui/Core/WindowCreateParam.h"
@@ -716,9 +717,9 @@ private:
     */
     INativeWindow* m_pOwner;
 
-    /** NSWindow* (Cocoa window); owned alloc/init reference released in ClearNativeWindow in NativeWindow_MacOS.mm.
+    /** Owned NSWindow* (Cocoa window) alloc/init reference; reset in ClearNativeWindow.
     */
-    void* m_nsWindow;
+    MacOSObjCRef m_nsWindow;
 
     /** NSView* (content view hosting the render); non-owning borrow retained by the NSWindow contentView.
     */
@@ -726,10 +727,10 @@ private:
 
     /** NSTimer* that coalesces repaints to ~60 Hz (keeps CPU rendering
     * responsive: without it every Invalidate repaints synchronously and a
-    * mouse move storm saturates the CPU); owned retained reference invalidated
-    * and released in ClearNativeWindow in NativeWindow_MacOS.mm.
+    * mouse move storm saturates the CPU); owned retained timer invalidated
+    * and released in ClearNativeWindow.
     */
-    void* m_displayTimer;
+    MacOSObjCTimerRef m_displayTimer;
 
     /** Whether it is a child window
     */
@@ -835,9 +836,9 @@ private:
 
     /** The retained NSWindowDelegate* (DuIWindowDelegate); NSWindow.delegate is weak,
     * so the dui side must keep a strong reference for the lifecycle to survive.
-    * Owned retained reference released in ClearNativeWindow in NativeWindow_MacOS.mm.
+    * Owned retained reference reset in ClearNativeWindow.
     */
-    void* m_delegate = nullptr;
+    MacOSObjCRef m_delegate;
 
     /** Whether the deferred finalize has run (guards double destruction)
     */

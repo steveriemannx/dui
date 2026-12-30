@@ -5,6 +5,7 @@
 
 #if defined(DUI_BUILD_FOR_MACOS)
 #include "dui/dui_config_macos.h"
+#include "dui/Core/MacOSObjCRef.h"
 
 #include "dui/RenderSkia/SkiaHeaderBegin.h"
 
@@ -62,11 +63,11 @@ private:
 
     /** The NSOpenGLContext*; owned retained reference released in onDestroyContext.
     */
-    void* m_glContext;
+    MacOSObjCRef m_glContext;
 
     /** The NSOpenGLPixelFormat*; owned retained reference released in onDestroyContext.
     */
-    void* m_pixelFormat;
+    MacOSObjCRef m_pixelFormat;
 };
 
 } // namespace ui

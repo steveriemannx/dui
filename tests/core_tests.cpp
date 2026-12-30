@@ -24,6 +24,7 @@
 #include "dui/Image/ImageDecoder_JPEG.h"
 #include "dui/Image/ImageDecoder_WEBP.h"
 #include "dui/Image/ImageDecoder_SVG.h"
+#include "dui/Image/FrameSequence_gif.h"
 #include "dui/Image/ImageDecoder_GIF.h"
 #include "dui/Image/ImageDecoder_ICO.h"
 #include "dui/Image/ImageDecoder_Common.h"
@@ -732,8 +733,58 @@ void TestImageFormats()
     }
 }
 
-void TestCorruptAndMissingImages()
+void TestGifFrameSequenceOwnership()
 {
+    const std::string path = std::string(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)) +
+        "/resources/themes/default/render/gif_test.gif";
+    struct GifCloser {
+        void operator()(GifFileType* gif) const noexcept
+        {
+            if (gif != nullptr) {
+                int errorCode = 0;
+                DGifCloseFile(gif, &errorCode);
+            }
+        }
+    };
+
+    int errorCode = 0;
+    GifFileType* rawGif = DGifOpenFileName(path.c_str(), &errorCode);
+    REQUIRE(rawGif != nullptr);
+    std::unique_ptr<GifFileType, GifCloser> gif(rawGif);
+
+    ui::FrameSequence_gif sequence;
+    REQUIRE(sequence.Init(gif.get()));
+    const int width = sequence.GetWidth();
+    const int height = sequence.GetHeight();
+    const int frameCount = sequence.GetFrameCount();
+    REQUIRE(width > 0);
+    REQUIRE(height > 0);
+    REQUIRE(frameCount > 0);
+
+    std::vector<ui::Color8888> pixels(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+    int previousFrame = -1;
+    for (int frame = 0; frame < frameCount; ++frame) {
+        INFO("frame " << frame);
+        CHECK(sequence.DrawFrame(frame, pixels.data(), width, previousFrame));
+        previousFrame = frame;
+    }
+    // Re-draw from the start to exercise repeated preserve-buffer use.
+    CHECK(sequence.DrawFrame(0, pixels.data(), width, -1));
+
+    // Clear is idempotent, releases owned frame arrays/buffer, and permits
+    // initializing the sequence again from a fresh decoder.
+    sequence.Clear();
+    sequence.Clear();
+    int secondError = 0;
+    GifFileType* secondRaw = DGifOpenFileName(path.c_str(), &secondError);
+    REQUIRE(secondRaw != nullptr);
+    gif.reset(secondRaw);
+    REQUIRE(sequence.Init(gif.get()));
+    CHECK(sequence.GetFrameCount() == frameCount);
+    sequence.Clear();
+}
+
+void TestImageFormats()
     ui::ImageDecoderFactory factory;
     AddAllImageDecoders(factory);
     std::vector<std::string> paths = {
@@ -1346,6 +1397,10 @@ TEST_CASE("Image formats and corruption", "[image-formats]")
     REQUIRE(global.GetRenderFactory() != nullptr);
     TestImageFormats();
     TestCorruptAndMissingImages();
+}
+TEST_CASE("GIF frame sequence ownership", "[gif-ownership]")
+{
+    TestGifFrameSequenceOwnership();
 }
 TEST_CASE("Memory resource archive", "[resource-archive]") { TestMemoryResourceManagerArchive(); }
 TEST_CASE("Parser robustness", "[parser-robustness]") { TestParserRobustness(); }

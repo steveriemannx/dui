@@ -481,6 +481,7 @@ set(DUI_SRC_MACOS_OBJCXX
     "${CMAKE_CURRENT_LIST_DIR}/Core/ClickThrough_MacOS.mm"
     "${CMAKE_CURRENT_LIST_DIR}/Core/CursorManager_MacOS.mm"
     "${CMAKE_CURRENT_LIST_DIR}/Core/Keyboard_MacOS.mm"
+    "${CMAKE_CURRENT_LIST_DIR}/Core/MacOSObjCRef.mm"
     "${CMAKE_CURRENT_LIST_DIR}/Core/MessageLoop_MacOS.mm"
     "${CMAKE_CURRENT_LIST_DIR}/Core/NativeWindow_MacOS.mm"
     "${CMAKE_CURRENT_LIST_DIR}/RenderSkia/Render_Skia_MacOS.mm"

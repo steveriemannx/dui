@@ -46,8 +46,12 @@ static uint64_t CalcFontKey(const UiFont& fontInfo)
     return (fontKey != 0) ? fontKey : 1;
 }
 
+void Font_Skia::SkFontDeleter::operator()(SkFont* pSkFont) const noexcept
+{
+    delete pSkFont;
+}
+
 Font_Skia::Font_Skia(std::shared_ptr<IFontMgr>& spFontMgr):
-    m_skFont(nullptr),
     m_spFontMgr(spFontMgr),
     m_fontKey(0),
     m_pSkiaFontMgr(nullptr)
@@ -67,13 +71,7 @@ Font_Skia::~Font_Skia()
 
 void Font_Skia::ClearSkFont()
 {
-    if (m_skFont != nullptr) {
-        ASSERT(m_pSkiaFontMgr != nullptr);
-        if (m_pSkiaFontMgr != nullptr) {
-            m_pSkiaFontMgr->DeleteSkFont(m_skFont);
-        }
-        m_skFont = nullptr;
-    }
+    m_skFont.reset();
 }
 
 bool Font_Skia::InitFont(const UiFont& fontInfo)
@@ -93,13 +91,13 @@ bool Font_Skia::InitFont(const UiFont& fontInfo)
 const SkFont* Font_Skia::GetFontHandle() const
 {
     if (m_skFont != nullptr) {
-        return m_skFont;
+        return m_skFont.get();
     }
     ASSERT(m_pSkiaFontMgr != nullptr);
     if (m_pSkiaFontMgr != nullptr) {
-        m_skFont = m_pSkiaFontMgr->CreateSkFont(m_uiFont);
+        m_skFont.reset(m_pSkiaFontMgr->CreateSkFont(m_uiFont));
     }
-    return m_skFont;
+    return m_skFont.get();
 }
 
 bool Font_Skia::IsUnicodeCharSupported(uint32_t unicodeChar) const

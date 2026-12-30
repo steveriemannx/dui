@@ -18,50 +18,6 @@
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 
-// Objective-C ownership helpers that compile correctly with and without ARC.
-// The macOS backend is built without ARC today, so bridge casts alone do not
-// manage retain counts; these helpers make the transfer/release explicit.
-static inline void* DuiAdoptAllocatedObjC(id object)
-{
-#if __has_feature(objc_arc)
-    return (__bridge_retained void*)object;
-#else
-    return (__bridge void*)object;
-#endif
-}
-
-static inline void* DuiRetainObjC(id object)
-{
-#if __has_feature(objc_arc)
-    return (__bridge_retained void*)object;
-#else
-    [object retain];
-    return (__bridge void*)object;
-#endif
-}
-
-static inline void DuiReleaseObjC(id object)
-{
-#if !__has_feature(objc_arc)
-    [object release];
-#else
-    (void)object;
-#endif
-}
-
-static inline void DuiReleaseRetainedObjC(void* pointer)
-{
-    if (pointer == nullptr) {
-        return;
-    }
-#if __has_feature(objc_arc)
-    id object = (__bridge_transfer id)pointer;
-    (void)object;
-#else
-    [(__bridge id)pointer release];
-#endif
-}
-
 /** Actively trigger the window's Hover message (internal user message)
 */
 #define WM_USER_HOVER_MSG (kWM_USER + 4)
@@ -749,9 +705,7 @@ public:
 // ---------------------------------------------------------------------------
 NativeWindow_MacOS::NativeWindow_MacOS(INativeWindow* pOwner):
     m_pOwner(pOwner),
-    m_nsWindow(nullptr),
     m_nsView(nullptr),
-    m_displayTimer(nullptr),
     m_bChildWindow(false),
     m_pParentNativeWindow(nullptr),
     m_bCloseing(false),
@@ -789,12 +743,12 @@ void* NativeWindow_MacOS::GetNSView() const
 
 void* NativeWindow_MacOS::GetNSWindow() const
 {
-    return m_nsWindow;
+    return m_nsWindow.get();
 }
 
 bool NativeWindow_MacOS::IsWindow() const
 {
-    return m_nsWindow != nullptr;
+    return m_nsWindow.get() != nullptr;
 }
 
 bool NativeWindow_MacOS::IsChildWindow() const
@@ -809,7 +763,7 @@ bool NativeWindow_MacOS::IsPopupWindow() const
 
 bool NativeWindow_MacOS::SetParentWindow(NativeWindow_MacOS* pParentWindow)
 {
-    NSWindow* window = (m_nsWindow != nullptr) ? (__bridge NSWindow*)m_nsWindow : nil;
+    NSWindow* window = (m_nsWindow.get() != nullptr) ? (__bridge NSWindow*)m_nsWindow.get() : nil;
     if (window == nil) {
         return false;
     }
@@ -823,7 +777,7 @@ bool NativeWindow_MacOS::SetParentWindow(NativeWindow_MacOS* pParentWindow)
         m_bChildWindow = false;
         return true;
     }
-    NSWindow* parentNSWindow = (__bridge NSWindow*)pParentWindow->m_nsWindow;
+    NSWindow* parentNSWindow = (__bridge NSWindow*)pParentWindow->m_nsWindow.get();
     if ((parentNSWindow == nil) || (parentNSWindow == window)) {
         return false;
     }
@@ -851,7 +805,7 @@ bool NativeWindow_MacOS::CreateWnd(NativeWindow_MacOS* pParentWindow,
                                    const WindowCreateAttributes& createAttributes)
 {
     UNUSED_VARIABLE(pParentWindow);
-    if (m_nsWindow != nullptr) {
+    if (m_nsWindow.get() != nullptr) {
         return false;
     }
 
@@ -907,7 +861,7 @@ bool NativeWindow_MacOS::CreateWindowAndRender(NativeWindow_MacOS* pParentWindow
     NSWindow* parentNSWindow = nullptr;
     if (bIsChildWindow) {
         parentView = (__bridge NSView*)pParentWindow->m_nsView;
-        parentNSWindow = (__bridge NSWindow*)pParentWindow->m_nsWindow;
+        parentNSWindow = (__bridge NSWindow*)pParentWindow->m_nsWindow.get();
         if ((parentView == nil) || (parentNSWindow == nil)) {
             return false;
         }
@@ -937,6 +891,9 @@ bool NativeWindow_MacOS::CreateWindowAndRender(NativeWindow_MacOS* pParentWindow
     if (window == nil) {
         return false;
     }
+    // Adopt the alloc/init ownership immediately so every failure path below
+    // releases the window instead of leaking it.
+    MacOSObjCRef windowOwner(MacOSObjCAdopt((__bridge void*)window));
     //Apply the create-param window title so the NSWindow carries it (Mission
     //Control, app menu) like a native window; dui renders its own caption
     //title from GetText() when the native titlebar is hidden.
@@ -1010,21 +967,31 @@ bool NativeWindow_MacOS::CreateWindowAndRender(NativeWindow_MacOS* pParentWindow
 
     //The content view hosting the render
     DuINativeView* view = [[DuINativeView alloc] initWithFrame:contentRect];
+    if (view == nil) {
+        return false;
+    }
+    MacOSObjCRef viewOwner(MacOSObjCAdopt((__bridge void*)view));
     view->m_pNativeWindow = this;
     [window setContentView:view];
-    // The window retains its content view; release the alloc/init ownership.
+    // The window retains its content view; viewOwner releases the alloc/init
+    // ownership when this scope exits.
     m_nsView = (__bridge void*)view;
-    DuiReleaseObjC(view);
 
     DuIWindowDelegate* delegate = [[DuIWindowDelegate alloc] init];
+    if (delegate == nil) {
+        m_nsView = nullptr;
+        [window setContentView:nil];
+        return false;
+    }
+    MacOSObjCRef delegateOwner(MacOSObjCAdopt((__bridge void*)delegate));
     delegate->m_pNativeWindow = this;
     window.delegate = delegate;
     // NSWindow.delegate is a weak property; keep the +1 delegate ownership on
     // the C++ side so it lives for the whole native window lifetime.
-    m_delegate = DuiAdoptAllocatedObjC(delegate);
+    m_delegate = std::move(delegateOwner);
 
     // m_nsWindow adopts the alloc/init ownership and is released on teardown.
-    m_nsWindow = DuiAdoptAllocatedObjC(window);
+    m_nsWindow = std::move(windowOwner);
 
     if (bIsMenu) {
         // Menus use AppKit's shadow, but their borderless content view must be
@@ -1061,7 +1028,7 @@ bool NativeWindow_MacOS::CreateWindowAndRender(NativeWindow_MacOS* pParentWindow
         }
     }];
     [[NSRunLoop mainRunLoop] addTimer:displayTimer forMode:NSRunLoopCommonModes];
-    m_displayTimer = DuiRetainObjC(displayTimer);
+    m_displayTimer.reset(MacOSObjCRetain((__bridge void*)displayTimer));
 
     InitNativeWindow();
     return true;
@@ -1096,10 +1063,10 @@ void NativeWindow_MacOS::InitNativeWindow()
 // ---------------------------------------------------------------------------
 bool NativeWindow_MacOS::ShowWindow(ShowWindowCommands nCmdShow)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     const bool bWasVisible = [window isVisible];
 
     switch (nCmdShow) {
@@ -1173,7 +1140,7 @@ bool NativeWindow_MacOS::ShowWindow(ShowWindowCommands nCmdShow)
             //orderOut detaches AppKit child windows from their parent, so
             //re-attach before showing again (fullscreen hides the whole root).
             if ([window parentWindow] == nil && m_pParentNativeWindow != nullptr) {
-                NSWindow* parentNSWindow = (__bridge NSWindow*)m_pParentNativeWindow->m_nsWindow;
+                NSWindow* parentNSWindow = (__bridge NSWindow*)m_pParentNativeWindow->m_nsWindow.get();
                 if (parentNSWindow != nil) {
                     [parentNSWindow addChildWindow:window ordered:NSWindowAbove];
                 }
@@ -1220,18 +1187,18 @@ bool NativeWindow_MacOS::ShowWindow(ShowWindowCommands nCmdShow)
 
 bool NativeWindow_MacOS::IsWindowVisible() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return [(__bridge NSWindow*)m_nsWindow isVisible];
+    return [(__bridge NSWindow*)m_nsWindow.get() isVisible];
 }
 
 bool NativeWindow_MacOS::EnableWindow(bool bEnable)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     if (bEnable) {
         [window setIgnoresMouseEvents:NO];
         [window setAlphaValue:1.0];
@@ -1245,26 +1212,26 @@ bool NativeWindow_MacOS::EnableWindow(bool bEnable)
 
 bool NativeWindow_MacOS::IsWindowEnabled() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return ![(__bridge NSWindow*)m_nsWindow ignoresMouseEvents];
+    return ![(__bridge NSWindow*)m_nsWindow.get() ignoresMouseEvents];
 }
 
 bool NativeWindow_MacOS::IsWindowMaximized() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return [(__bridge NSWindow*)m_nsWindow isZoomed];
+    return [(__bridge NSWindow*)m_nsWindow.get() isZoomed];
 }
 
 bool NativeWindow_MacOS::IsWindowMinimized() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return [(__bridge NSWindow*)m_nsWindow isMiniaturized];
+    return [(__bridge NSWindow*)m_nsWindow.get() isMiniaturized];
 }
 
 bool NativeWindow_MacOS::IsWindowFullscreen() const
@@ -1274,17 +1241,17 @@ bool NativeWindow_MacOS::IsWindowFullscreen() const
 
 bool NativeWindow_MacOS::EnterFullscreen()
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    if (m_bChildWindow || [(__bridge NSWindow*)m_nsWindow isMiniaturized]) {
+    if (m_bChildWindow || [(__bridge NSWindow*)m_nsWindow.get() isMiniaturized]) {
         //Minimized or child windows are not allowed to activate fullscreen
         return false;
     }
     if (m_bFullscreen) {
         return true;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
 
     //Native macOS fullscreen: hand the transition to AppKit so the window gets
     //the dedicated Space, the menu-bar reveal, square screen corners, and the
@@ -1360,10 +1327,10 @@ bool NativeWindow_MacOS::EnterFullscreen()
 
 bool NativeWindow_MacOS::ExitFullscreen()
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
 
     if (m_bNativeFullscreenEnabled) {
         if (!m_bFullscreen && !m_bNativeFullscreenPending) {
@@ -1429,34 +1396,34 @@ bool NativeWindow_MacOS::IsNativeFullscreenEnabled() const
 // ---------------------------------------------------------------------------
 bool NativeWindow_MacOS::SetWindowForeground()
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    [(__bridge NSWindow*)m_nsWindow makeKeyAndOrderFront:nil];
+    [(__bridge NSWindow*)m_nsWindow.get() makeKeyAndOrderFront:nil];
     [NSApp activateIgnoringOtherApps:YES];
     return true;
 }
 
 bool NativeWindow_MacOS::IsWindowForeground() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return [(__bridge NSWindow*)m_nsWindow isKeyWindow];
+    return [(__bridge NSWindow*)m_nsWindow.get() isKeyWindow];
 }
 
 bool NativeWindow_MacOS::SetWindowFocus()
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    [(__bridge NSWindow*)m_nsWindow makeKeyWindow];
+    [(__bridge NSWindow*)m_nsWindow.get() makeKeyWindow];
     return true;
 }
 
 bool NativeWindow_MacOS::KillWindowFocus()
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
     [NSApp preventWindowOrdering];
@@ -1465,10 +1432,10 @@ bool NativeWindow_MacOS::KillWindowFocus()
 
 bool NativeWindow_MacOS::IsWindowFocused() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return [(__bridge NSWindow*)m_nsWindow isKeyWindow];
+    return [(__bridge NSWindow*)m_nsWindow.get() isKeyWindow];
 }
 
 void NativeWindow_MacOS::CheckSetWindowFocus()
@@ -1478,10 +1445,10 @@ void NativeWindow_MacOS::CheckSetWindowFocus()
 
 void NativeWindow_MacOS::SetWindowAlwaysOnTop(bool bOnTop)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     if (bOnTop) {
         [window setLevel:NSFloatingWindowLevel];
     }
@@ -1492,16 +1459,16 @@ void NativeWindow_MacOS::SetWindowAlwaysOnTop(bool bOnTop)
 
 bool NativeWindow_MacOS::IsWindowAlwaysOnTop() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    return [(__bridge NSWindow*)m_nsWindow level] == NSFloatingWindowLevel;
+    return [(__bridge NSWindow*)m_nsWindow.get() level] == NSFloatingWindowLevel;
 }
 
 void NativeWindow_MacOS::CenterWindow()
 {
-    if (m_nsWindow != nullptr) {
-        [(__bridge NSWindow*)m_nsWindow center];
+    if (m_nsWindow.get() != nullptr) {
+        [(__bridge NSWindow*)m_nsWindow.get() center];
     }
 }
 
@@ -1512,8 +1479,8 @@ void NativeWindow_MacOS::CloseWnd(int32_t nRet)
 {
     m_closeParam = nRet;
     m_bCloseing = true;
-    if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if (m_nsWindow.get() != nullptr) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         // Hide popup windows before entering AppKit's close/deferred-release
         // sequence. Otherwise the native shadow can remain composited for one
         // frame after the popup content has been detached.
@@ -1534,8 +1501,8 @@ void NativeWindow_MacOS::Close()
     }
     bool bHandled = false;
     m_pOwner->OnNativeWindowCloseMsg(0, NativeMsg(0, 0, 0), bHandled);
-    if (m_nsWindow != nullptr) {
-        [(__bridge NSWindow*)m_nsWindow close];
+    if (m_nsWindow.get() != nullptr) {
+        [(__bridge NSWindow*)m_nsWindow.get() close];
     }
 }
 
@@ -1600,8 +1567,8 @@ void NativeWindow_MacOS::OnNativeWindowWillEnterFullscreen()
     //the transition finishes, so the two title bars do not overlap the content
     //during the animation.
     m_bFullscreen = true;
-    if ((m_nsWindow != nullptr) && !m_bUseSystemCaption) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if ((m_nsWindow.get() != nullptr) && !m_bUseSystemCaption) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
         [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
         [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
@@ -1617,12 +1584,12 @@ void NativeWindow_MacOS::OnNativeWindowDidEnterFullscreen()
     m_bFullscreen = true;
     m_bNativeFullscreenPending = false;
 
-    if (!m_bUseSystemCaption && (m_nsWindow != nullptr)) {
+    if (!m_bUseSystemCaption && (m_nsWindow.get() != nullptr)) {
         //Native fullscreen reveals the title bar when the pointer reaches the
         //top edge. dui normally hides the real traffic lights because it draws
         //its own caption; during native fullscreen the custom caption bar is
         //hidden, so expose AppKit's own traffic lights for the auto-hiding bar.
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         [[window standardWindowButton:NSWindowCloseButton] setHidden:NO];
         [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:NO];
         [[window standardWindowButton:NSWindowZoomButton] setHidden:NO];
@@ -1640,8 +1607,8 @@ void NativeWindow_MacOS::OnNativeWindowWillExitFullscreen()
     //Showing it only after the transition leaves the content under the real
     //traffic lights for the whole exit animation.
     m_bFullscreen = false;
-    if ((m_nsWindow != nullptr) && !m_bUseSystemCaption) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if ((m_nsWindow.get() != nullptr) && !m_bUseSystemCaption) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
         [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
         [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
@@ -1657,10 +1624,10 @@ void NativeWindow_MacOS::OnNativeWindowDidExitFullscreen()
     m_bFullscreen = false;
     m_bNativeFullscreenPending = false;
 
-    if ((m_nsWindow != nullptr) && !m_bUseSystemCaption) {
+    if ((m_nsWindow.get() != nullptr) && !m_bUseSystemCaption) {
         //Back in the normal window: hide AppKit's buttons again and let the
         //self-drawn caption (with dui's traffic lights) take over.
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
         [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
         [[window standardWindowButton:NSWindowZoomButton] setHidden:YES];
@@ -1669,7 +1636,7 @@ void NativeWindow_MacOS::OnNativeWindowDidExitFullscreen()
     //After exiting fullscreen the WindowServer re-composites the window; toggle
     //the style mask to force the rounded corners/shadow back (macOS quirk).
     if (m_systemShadowType != NativeWindowShadowType::kShadowSystemDisabled) {
-        RestoreWindowShadowAfterFullscreen(m_nsWindow, m_systemShadowType);
+        RestoreWindowShadowAfterFullscreen(m_nsWindow.get(), m_systemShadowType);
     }
 
     //Safety net for a native fullscreen transition that never delivered the
@@ -1690,12 +1657,8 @@ void NativeWindow_MacOS::OnFinalMessage()
 void NativeWindow_MacOS::ClearNativeWindow()
 {
     //Stop the repaint timer first so no display pass can race the teardown.
-    if (m_displayTimer != nullptr) {
-        NSTimer* timer = (__bridge NSTimer*)m_displayTimer;
-        [timer invalidate];
-        DuiReleaseRetainedObjC(m_displayTimer);
-        m_displayTimer = nullptr;
-    }
+    //The timer handle invalidates the timer before releasing its reference.
+    m_displayTimer.reset();
 
     //Sever the view/delegate back-pointers BEFORE releasing the ObjC objects:
     //leftover AppKit events (e.g. a mouse-move in flight during close) would
@@ -1705,22 +1668,18 @@ void NativeWindow_MacOS::ClearNativeWindow()
         view->m_pNativeWindow = nullptr;
         m_nsView = nullptr;
     }
-    if (m_delegate != nullptr) {
-        DuIWindowDelegate* delegate = (__bridge DuIWindowDelegate*)m_delegate;
+    if (m_delegate) {
+        DuIWindowDelegate* delegate = (__bridge DuIWindowDelegate*)m_delegate.get();
         delegate->m_pNativeWindow = nullptr;
     }
-    if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if (m_nsWindow.get()) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         window.delegate = nil;
         [window orderOut:nil];
-        DuiReleaseRetainedObjC(m_nsWindow);
-        m_nsWindow = nullptr;
+        m_nsWindow.reset();
     }
     //Release the retained delegate (NSWindow.delegate is weak, so it must be held here)
-    if (m_delegate != nullptr) {
-        DuiReleaseRetainedObjC(m_delegate);
-        m_delegate = nullptr;
-    }
+    m_delegate.reset();
 }
 
 // ---------------------------------------------------------------------------
@@ -1888,11 +1847,11 @@ void NativeWindow_MacOS::GetClientRect(UiRect& rcClient) const
 
 void NativeWindow_MacOS::GetWindowRect(UiRect& rcWindow) const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         rcWindow.Clear();
         return;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     NSRect frame = window.frame;
     const NSRect screenFrame = [window screen].frame;
     rcWindow.left = (int32_t)frame.origin.x;
@@ -1904,10 +1863,10 @@ void NativeWindow_MacOS::GetWindowRect(UiRect& rcWindow) const
 
 void NativeWindow_MacOS::ScreenToClient(UiPoint& pt) const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     NSPoint p = NSMakePoint(pt.x, pt.y);
     //Convert from screen (top-left convention) to window points
     const NSRect screenFrame = [window screen].frame;
@@ -1921,14 +1880,14 @@ void NativeWindow_MacOS::ScreenToClient(UiPoint& pt) const
 
 void NativeWindow_MacOS::ClientToScreen(UiPoint& pt) const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return;
     }
     //dui control geometry is in client pixels; AppKit windows use points.
     if (m_pOwner != nullptr) {
         m_pOwner->OnNativeGetDpi().ClientSizeToWindowSize(pt);
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     NSRect contentRect = [window contentRectForFrameRect:window.frame];
     NSPoint local = NSMakePoint(pt.x, contentRect.size.height - pt.y);
     NSPoint screen = [window convertPointToScreen:local];
@@ -1957,17 +1916,17 @@ void NativeWindow_MacOS::SetLastMousePos(const UiPoint& pt)
 
 bool NativeWindow_MacOS::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeight, bool /*bRepaint*/)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     if (m_bChildWindow) {
         //X/Y are in the PARENT's client area (top-left origin, points)
         NSWindow* parentWnd = [window parentWindow];
         if (parentWnd == nil && m_pParentNativeWindow != nullptr) {
             //orderOut can detach macOS child windows from their owner; re-attach
             //before computing screen coordinates / moving.
-            NSWindow* parentNSWindow = (__bridge NSWindow*)m_pParentNativeWindow->m_nsWindow;
+            NSWindow* parentNSWindow = (__bridge NSWindow*)m_pParentNativeWindow->m_nsWindow.get();
             if (parentNSWindow != nil) {
                 [parentNSWindow addChildWindow:window ordered:NSWindowAbove];
                 parentWnd = parentNSWindow;
@@ -1996,10 +1955,10 @@ bool NativeWindow_MacOS::SetWindowPos(const NativeWindow_MacOS* /*pInsertAfterWi
                                       InsertAfterFlag insertAfterFlag,
                                       int32_t X, int32_t Y, int32_t cx, int32_t cy, uint32_t uFlags)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
-    NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
     if (insertAfterFlag == InsertAfterFlag::kHWND_TOPMOST) {
         [window setLevel:NSFloatingWindowLevel];
     }
@@ -2050,8 +2009,8 @@ bool NativeWindow_MacOS::SetWindowPos(const NativeWindow_MacOS* /*pInsertAfterWi
 void NativeWindow_MacOS::SetWindowMaximumSize(const UiSize& szMaxWindow)
 {
     m_szMaxWindow = szMaxWindow;
-    if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if (m_nsWindow.get() != nullptr) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         if ((szMaxWindow.cx > 0) && (szMaxWindow.cy > 0)) {
             window.contentMaxSize = NSMakeSize(szMaxWindow.cx, szMaxWindow.cy);
         }
@@ -2066,8 +2025,8 @@ const UiSize& NativeWindow_MacOS::GetWindowMaximumSize() const
 void NativeWindow_MacOS::SetWindowMinimumSize(const UiSize& szMinWindow)
 {
     m_szMinWindow = szMinWindow;
-    if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if (m_nsWindow.get() != nullptr) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         if ((szMinWindow.cx > 0) && (szMinWindow.cy > 0)) {
             window.contentMinSize = NSMakeSize(szMinWindow.cx, szMinWindow.cy);
         }
@@ -2120,8 +2079,8 @@ void NativeWindow_MacOS::ClearWindowRgn(bool /*bRedraw*/)
 bool NativeWindow_MacOS::SetLayeredWindow(bool bIsLayeredWindow, bool /*bRedraw*/)
 {
     m_bIsLayeredWindow = bIsLayeredWindow;
-    if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if (m_nsWindow.get() != nullptr) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         if (bIsLayeredWindow) {
             [window setOpaque:NO];
             [window setBackgroundColor:[NSColor clearColor]];
@@ -2142,8 +2101,8 @@ bool NativeWindow_MacOS::IsLayeredWindow() const
 bool NativeWindow_MacOS::SetLayeredWindowAlpha(int32_t nAlpha)
 {
     m_nLayeredWindowAlpha = (uint8_t)std::clamp(nAlpha, 0, 255);
-    if (m_nsWindow != nullptr && m_bWindowShown) {
-        [(__bridge NSWindow*)m_nsWindow setAlphaValue:(m_nLayeredWindowAlpha / 255.0f)];
+    if (m_nsWindow.get() != nullptr && m_bWindowShown) {
+        [(__bridge NSWindow*)m_nsWindow.get() setAlphaValue:(m_nLayeredWindowAlpha / 255.0f)];
     }
     return true;
 }
@@ -2175,7 +2134,7 @@ bool NativeWindow_MacOS::IsSystemShadowSupported() const
 
 bool NativeWindow_MacOS::SetSystemShadowType(NativeWindowShadowType nativeShadowType)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return false;
     }
     if (m_bChildWindow && (nativeShadowType != NativeWindowShadowType::kShadowSystemDisabled)) {
@@ -2187,11 +2146,11 @@ bool NativeWindow_MacOS::SetSystemShadowType(NativeWindowShadowType nativeShadow
     //borderless window into a titled document window with the title bar hidden,
     //giving the OS rounded corners and a deep shadow).
     const bool bPopupWindow = m_createParam.m_dwStyle == kWS_POPUP;
-    if (ModifyNsWindowShadowType(m_nsWindow, nativeShadowType, bPopupWindow, m_bUseSystemCaption)) {
+    if (ModifyNsWindowShadowType(m_nsWindow.get(), nativeShadowType, bPopupWindow, m_bUseSystemCaption)) {
         //The style-mask conversion must not detach our view from the window;
         //re-assert it as the content view defensively.
         if (m_nsView != nullptr) {
-            NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+            NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
             if (window.contentView != (__bridge NSView*)m_nsView) {
                 window.contentView = (__bridge NSView*)m_nsView;
             }
@@ -2209,8 +2168,8 @@ NativeWindowShadowType NativeWindow_MacOS::GetSystemShadowType() const
 
 void NativeWindow_MacOS::RefreshSystemShadow()
 {
-    if (m_nsWindow != nullptr) {
-        [(__bridge NSWindow*)m_nsWindow invalidateShadow];
+    if (m_nsWindow.get() != nullptr) {
+        [(__bridge NSWindow*)m_nsWindow.get() invalidateShadow];
     }
 }
 
@@ -2223,20 +2182,20 @@ void NativeWindow_MacOS::ClearWindowRgnForSystemShadow()
 // ---------------------------------------------------------------------------
 void NativeWindow_MacOS::SetText(const std::string& strText)
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return;
     }
     const std::string text = StringConvert::TToUTF8(strText);
     NSString* nsTitle = [NSString stringWithUTF8String:text.c_str()];
-    [(__bridge NSWindow*)m_nsWindow setTitle:nsTitle];
+    [(__bridge NSWindow*)m_nsWindow.get() setTitle:nsTitle];
 }
 
 std::string NativeWindow_MacOS::GetText() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return std::string();
     }
-    NSString* nsTitle = [(__bridge NSWindow*)m_nsWindow title];
+    NSString* nsTitle = [(__bridge NSWindow*)m_nsWindow.get() title];
     if (nsTitle == nil) {
         return std::string();
     }
@@ -2276,7 +2235,7 @@ int32_t NativeWindow_MacOS::DoModal(NativeWindow_MacOS* pParentWindow,
                                     bool bCloseByEsc,
                                     bool bCloseByEnter)
 {
-    if (m_nsWindow != nullptr) {
+    if (m_nsWindow.get() != nullptr) {
         return -1;
     }
 
@@ -2367,7 +2326,7 @@ bool NativeWindow_MacOS::UnregisterHotKey(int32_t /*id*/)
 // ---------------------------------------------------------------------------
 bool NativeWindow_MacOS::CreateChildWnd(NativeWindow_MacOS* pParentWindow, int32_t nX, int32_t nY, int32_t nWidth, int32_t nHeight)
 {
-    if (m_nsWindow != nullptr) {
+    if (m_nsWindow.get() != nullptr) {
         return false;
     }
     if (pParentWindow == nullptr) {
@@ -2484,18 +2443,18 @@ bool NativeWindow_MacOS::GetWindowSizeInPixels(int32_t* w, int32_t* h) const
 
 float NativeWindow_MacOS::GetDisplayContentScale() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return 1.0f;
     }
-    return (float)[(__bridge NSWindow*)m_nsWindow backingScaleFactor];
+    return (float)[(__bridge NSWindow*)m_nsWindow.get() backingScaleFactor];
 }
 
 float NativeWindow_MacOS::GetWindowDisplayScale() const
 {
-    if (m_nsWindow == nullptr) {
+    if (m_nsWindow.get() == nullptr) {
         return 1.0f;
     }
-    return (float)[(__bridge NSWindow*)m_nsWindow backingScaleFactor];
+    return (float)[(__bridge NSWindow*)m_nsWindow.get() backingScaleFactor];
 }
 
 float NativeWindow_MacOS::GetWindowPixelDensity() const
@@ -2512,8 +2471,8 @@ bool NativeWindow_MacOS::GetMonitorRect(UiRect& rcMonitor) const
 bool NativeWindow_MacOS::GetMonitorRect(UiRect& rcMonitor, UiRect& rcWork) const
 {
     NSScreen* screen = nil;
-    if (m_nsWindow != nullptr) {
-        screen = [(__bridge NSWindow*)m_nsWindow screen];
+    if (m_nsWindow.get() != nullptr) {
+        screen = [(__bridge NSWindow*)m_nsWindow.get() screen];
     }
     if (screen == nil) {
         screen = [NSScreen mainScreen];
@@ -2540,8 +2499,8 @@ bool NativeWindow_MacOS::GetMonitorRect(UiRect& rcMonitor, UiRect& rcWork) const
 bool NativeWindow_MacOS::GetMonitorWorkRect(UiRect& rcWork) const
 {
     NSScreen* screen = nil;
-    if (m_nsWindow != nullptr) {
-        screen = [(__bridge NSWindow*)m_nsWindow screen];
+    if (m_nsWindow.get() != nullptr) {
+        screen = [(__bridge NSWindow*)m_nsWindow.get() screen];
     }
     if (screen == nil) {
         screen = [NSScreen mainScreen];
@@ -2788,7 +2747,7 @@ bool NativeWindow_MacOS::OnNativeEvent(void* pEvent)
         if (!IsUseSystemCaption() && !IsWindowFullscreen()) {
             MacHitTestResult hitTest = MacWindowHitTest(this, pt);
             if (hitTest == kMacHitTestDraggable) {
-                [(__bridge NSWindow*)m_nsWindow performWindowDragWithEvent:event];
+                [(__bridge NSWindow*)m_nsWindow.get() performWindowDragWithEvent:event];
                 return true;
             }
             if (hitTest != kMacHitTestNormal) {
@@ -2949,8 +2908,8 @@ void NativeWindow_MacOS::OnNativeWindowBecomeKey()
         return;
     }
     //Keep the dui view as the first responder so keyboard/text input keeps flowing
-    if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
+    if (m_nsWindow.get() != nullptr) {
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow.get();
         if ((m_nsView != nullptr) && (window.firstResponder != (__bridge NSView*)m_nsView)) {
             [window makeFirstResponder:(__bridge NSView*)m_nsView];
         }
