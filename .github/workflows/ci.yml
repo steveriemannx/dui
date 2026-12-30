@@ -12,6 +12,7 @@
 #   build / Windows    Debug, same; Visual Studio generator, see the note below
 #   sanitizers         Debug + -DDUI_ENABLE_SANITIZERS=ON (ASan/UBSan), macOS
 #   coverage           Debug with --coverage on Linux, ctest and lcov report artifact
+#   freebsd            FreeBSD 15.2 VM (Wayland), build + ctest + install consumer
 #
 # ---- CEF and WebView2 are both OFF ---------------------------------------------------
 # Neither is needed to build the library or the tests.
@@ -142,6 +143,10 @@ on:
         default: true
       coverage:
         description: "Coverage collection (Linux)"
+        type: boolean
+        default: true
+      freebsd:
+        description: "FreeBSD VM build and tests"
         type: boolean
         default: true
 
@@ -742,3 +747,49 @@ jobs:
             coverage/coverage.filtered.info
           if-no-files-found: ignore
           retention-days: 14
+
+  freebsd:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.freebsd }}
+    name: build / FreeBSD (VM, Wayland)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1.6.2
+        with:
+          release: "15.2"
+          arch: x86_64
+          mem: 8192
+          cpu: 4
+          copyback: false
+          cache-after-prepare: true
+          prepare: |
+            set -eu
+            env ASSUME_ALWAYS_YES=yes pkg update -f
+            env ASSUME_ALWAYS_YES=yes pkg install -y \
+              cmake ninja pkgconf python3 git unzip \
+              wayland wayland-protocols libxkbcommon mesa-libs libepoll-shim \
+              freetype2 fontconfig
+          run: |
+            set -eu
+            uname -a
+            freebsd-version
+            cmake --version
+            cmake --preset debug -G Ninja \
+              -DDUI_ENABLE_CEF=OFF \
+              -DDUI_BUILD_CEF_EXAMPLES=OFF \
+              -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF \
+              -DDUI_ENABLE_WAYLAND=ON
+            build_dir="build-presets/debug"
+            test_targets="$({ cmake --build "$build_dir" --target help 2>/dev/null \
+                               | grep -oE 'dui_[a-z0-9_]*tests' || true; } \
+                             | sort -u | tr '\n' ' ')"
+            if [ -z "$(printf '%s' "$test_targets" | tr -d ' ')" ]; then
+              echo "::error::no test executable found in $build_dir (expected dui_core_tests)"
+              exit 1
+            fi
+            cmake --build --preset debug --target dui dui_entry $test_targets
+            ctest --test-dir "$build_dir" --output-on-failure --no-tests=error
+            python3 scripts/ci/check_install_consumer.py --build-dir "$build_dir" --config Debug

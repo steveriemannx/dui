@@ -28,9 +28,11 @@ green local run is not mistaken for complete verification.
   CMake 4.0.0 and Wayland on a current CMake) and Windows, runs a macOS
   ASan/UBSan job, checks the installed package with an independent CMake
   consumer, and collects an informational lcov coverage report on Linux.
-  Examples are configured but not built. FreeBSD/PolluxOS is not represented,
-  the Windows job has never been executed on a Windows host, and coverage
-  thresholds/changed-line reporting are not yet enforced.
+  Examples are configured but not built. FreeBSD runs in a QEMU VM job on GitHub
+  Actions (Wayland); PolluxOS has no released VM image yet and remains
+  manual/local verification. The Windows job has never been executed on a
+  Windows host, and coverage thresholds/changed-line reporting are not yet
+  enforced.
 - **Not yet implemented:** coverage baseline/threshold enforcement, GUI
   automation driver, E2E replay, golden-image comparison, fuzzing harness and
   automated performance gates. See [docs/CiCd.md](CiCd.md) and

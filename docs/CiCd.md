@@ -28,6 +28,10 @@ remaining work is explicitly marked required/planned.
     generates an lcov report via `scripts/ci/collect_coverage.sh` as a 14-day
     artifact. No numeric threshold is enforced yet; a reviewed baseline must be
     established first.
+  - `freebsd`: FreeBSD 15.2 x86_64 VM on an Ubuntu runner via
+    `vmactions/freebsd-vm@v1.6.2`; installs FreeBSD packages, configures with
+    CMake/Ninja and the Wayland backend, builds `dui`, `dui_entry` and tests,
+    runs CTest and verifies the installed package with the independent consumer.
 - Build jobs configure with CEF, CEF examples and WebView2 examples off.
   Examples are configured but not built. Caches cover dependency archives/Skia
   source and built Skia libraries, keyed on pinned Skia/CEF versions and
@@ -35,8 +39,12 @@ remaining work is explicitly marked required/planned.
 - Local hooks in `.githooks/` enforce Conventional Commit/English-only commit
   messages and run the documentation/English checks before commits when enabled
   with `git config core.hooksPath .githooks`.
-- Known limitations: no FreeBSD or PolluxOS job; no CEFControl/WebView2 compile
-  check; no example build/launch smoke; no clang-format/clang-tidy/CMake lint
+- GitHub-hosted runners do not provide native FreeBSD or PolluxOS images; the
+  FreeBSD leg runs in a QEMU FreeBSD VM. PolluxOS has no released VM image yet,
+  so it is intentionally not executed in CI and remains local/manual verification.
+- Known limitations: no PolluxOS VM/image CI test; no CEFControl/WebView2 compile
+  check; no example
+  build/launch smoke; no clang-format/clang-tidy/CMake lint
   gate; no GUI/window or visual regression job; no performance/stress gate; no
   coverage threshold enforcement or changed-line coverage; no release/publish
   workflow. The Windows job has never been verified on a real Windows host, and
@@ -54,7 +62,7 @@ required by security review.
 | Pull request / merge queue | Implemented | Required checks for changed platform scope and always-on hygiene; no secrets or publish permissions |
 | Push to `main` | Implemented | Post-merge verification on the integration branch |
 | Manual `workflow_dispatch` | Implemented | Focused runs and reproducibility with platform/sanitizer/coverage checkboxes |
-| Nightly / scheduled | Planned | Expensive matrix (extra sanitizers, stress/performance, FreeBSD/PolluxOS, optional CEF builds) |
+| Nightly / scheduled | Planned | Expensive matrix (extra sanitizers, stress/performance, optional CEF builds); PolluxOS stays outside CI until a released VM image exists |
 | Tag `vX.Y.Z` / release | Planned | Verify a release candidate, build artifacts, verify install consumers, produce checksums/SBOM/notices and publish only after approval |
 
 ## Quality gates
@@ -62,7 +70,7 @@ required by security review.
 | Gate | Status | Requirement |
 | --- | --- | --- |
 | Repository hygiene | Partial | English-only docs/tooling, valid links, required governance files; formatting of changed files and legacy C++ comment migration still planned |
-| Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, CMake 4.0 floor, Debug/Release, optional-off configurations; FreeBSD/PolluxOS and examples-mode coverage planned |
+| Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, FreeBSD VM (Wayland), CMake 4.0 floor, Debug/Release, optional-off configurations; examples-mode coverage planned; PolluxOS remains manual/outside CI until a released VM image exists |
 | Static analysis | Planned | Warning-clean changed code; repository-controlled `clang-tidy`/CMake lint configuration once adopted; no local-only configuration |
 | Tests | Partial | Unit/behaviour/CTest with `--no-tests=error`, optional GUI tests; GUI smoke/E2E/visual fixtures planned |
 | Sanitizers | Partial | ASan/UBSan on macOS now; Linux and targeted ownership/threading coverage planned |

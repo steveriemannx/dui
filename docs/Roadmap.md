@@ -23,9 +23,10 @@ criteria. Completed work is tracked in git history and
   macOS/Linux/Windows Debug build/test matrix, install-package consumer
   verification, macOS sanitizer job and a Linux informational line-coverage
   report. It disables CEF/WebView2 and does not build/launch examples.
-  FreeBSD/PolluxOS is not in CI, visual/performance automation and coverage
-  thresholds do not exist, and the Windows job has never been executed on a
-  Windows host.
+  FreeBSD is covered by a QEMU VM job on GitHub Actions; PolluxOS has no released
+  VM image yet and remains manual/local verification. Visual/performance
+  automation and coverage thresholds do not exist, and the Windows job has never
+  been executed on a Windows host.
 - Governance is established: [AGENTS.md](../AGENTS.md),
   [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md),
   [CHANGELOG.md](../CHANGELOG.md), `.github/CODEOWNERS`, engineering standards
@@ -123,8 +124,9 @@ macOS sanitizer and Linux coverage-report jobs exist; planned gates in
 - [x] Add documentation link/English-only checks, install-package consumer
       verification and informational Linux coverage-report collection.
 - [ ] Cover Windows (MSVC, and evaluate MinGW), Linux X11 and Wayland, macOS and
-      FreeBSD/PolluxOS runners; Debug and Release; CMake 4.0 floor; optional-module
-      off configurations (CEF/WebView2/binding) and example modes.
+      FreeBSD (VM); Debug and Release; CMake 4.0 floor; optional-module off
+      configurations (CEF/WebView2/binding) and example modes. PolluxOS remains
+      manual/local until a released VM image exists.
 - [ ] Add formatting/static-analysis checks, sanitizer coverage on more platforms,
       and reviewed coverage baseline/thresholds including changed-line coverage.
 - [ ] Compile-check CEFControl and WebView2 where practical, and launch examples

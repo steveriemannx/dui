@@ -36,6 +36,9 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 - C++ tests migrated from `assert`/custom `main` dispatch to Catch2
   `TEST_CASE`/`CHECK`/`REQUIRE` while keeping the existing CTest entries and
   group coverage.
+- FreeBSD CI job using a QEMU FreeBSD 15.2 VM (`vmactions/freebsd-vm`) covering
+  Wayland configure/build, CTest and the independent install-consumer check;
+  PolluxOS remains manual/local until a released VM image is available.
 
 - Repository documentation is English-only and organized around single
   authoritative sources.
