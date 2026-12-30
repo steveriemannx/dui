@@ -9,6 +9,7 @@
 
 #if defined(DUI_BUILD_FOR_WAYLAND)
 
+#include <memory>
 #include <unordered_map>
 
 //Wayland types, forward declared
@@ -34,6 +35,75 @@ typedef uint32_t Wayland_PropertiesID;
 union Wayland_Event;
 
 namespace ui {
+
+/** Deleters for owned Wayland protocol objects; defined in NativeWindow_Wayland.cpp. */
+#if defined(DUI_BUILD_FOR_WAYLAND)
+struct WaylandSurfaceDeleter {
+    void operator()(wl_surface* surface) const noexcept;
+};
+struct WaylandXdgSurfaceDeleter {
+    void operator()(xdg_surface* surface) const noexcept;
+};
+struct WaylandXdgToplevelDeleter {
+    void operator()(xdg_toplevel* toplevel) const noexcept;
+};
+struct WaylandXdgPopupDeleter {
+    void operator()(xdg_popup* popup) const noexcept;
+};
+struct WaylandXdgToplevelDecorationDeleter {
+    void operator()(zxdg_toplevel_decoration_v1* decoration) const noexcept;
+};
+
+/** RAII owner of an owned Wayland protocol object.
+ *  The deleter implementation lives in NativeWindow_Wayland.cpp where the
+ *  Wayland headers are available. The implicit conversion exposes a borrowed
+ *  pointer for protocol calls while ownership stays with this object.
+ */
+template <typename T, typename Deleter>
+class WaylandOwnedObject
+{
+public:
+    WaylandOwnedObject() noexcept = default;
+    explicit WaylandOwnedObject(T* pObject) noexcept : m_owned(pObject) {}
+    ~WaylandOwnedObject() = default;
+
+    WaylandOwnedObject(const WaylandOwnedObject&) = delete;
+    WaylandOwnedObject& operator=(const WaylandOwnedObject&) = delete;
+
+    WaylandOwnedObject(WaylandOwnedObject&& other) noexcept = default;
+    WaylandOwnedObject& operator=(WaylandOwnedObject&& other) noexcept = default;
+
+    /** Borrow the owned pointer; the caller must not destroy it. */
+    T* get() const noexcept { return m_owned.get(); }
+    explicit operator bool() const noexcept { return static_cast<bool>(m_owned); }
+    operator T*() const noexcept { return m_owned.get(); }
+
+    /** Destroy the current object and adopt another owned object (or nullptr). */
+    void reset(T* pObject = nullptr) noexcept
+    {
+        if (m_owned.get() == pObject) {
+            return;
+        }
+        m_owned.reset(pObject);
+    }
+
+    WaylandOwnedObject& operator=(T* pObject) noexcept
+    {
+        reset(pObject);
+        return *this;
+    }
+
+private:
+    std::unique_ptr<T, Deleter> m_owned;
+};
+
+using OwnedWaylandSurface = WaylandOwnedObject<wl_surface, WaylandSurfaceDeleter>;
+using OwnedXdgSurface = WaylandOwnedObject<xdg_surface, WaylandXdgSurfaceDeleter>;
+using OwnedXdgToplevel = WaylandOwnedObject<xdg_toplevel, WaylandXdgToplevelDeleter>;
+using OwnedXdgPopup = WaylandOwnedObject<xdg_popup, WaylandXdgPopupDeleter>;
+using OwnedXdgToplevelDecoration =
+    WaylandOwnedObject<zxdg_toplevel_decoration_v1, WaylandXdgToplevelDecorationDeleter>;
+#endif
 
 class WindowDropTarget;
 
@@ -194,26 +264,26 @@ public:
 
 #if defined(DUI_BUILD_FOR_WAYLAND)
 public:
-    /** Owned Wayland surface; created and destroyed by NativeWindow_Wayland.cpp. */
-    wl_surface* m_pWaylandSurface = nullptr;
-    /** Owned xdg surface; created and destroyed by NativeWindow_Wayland.cpp. */
-    xdg_surface* m_pXdgSurface = nullptr;
-    /** Owned xdg toplevel; created and destroyed by NativeWindow_Wayland.cpp. */
-    xdg_toplevel* m_pXdgToplevel = nullptr;
+    /** Owned Wayland surface; created by NativeWindow_Wayland.cpp and destroyed by this RAII owner. */
+    OwnedWaylandSurface m_pWaylandSurface;
+    /** Owned xdg surface; created by NativeWindow_Wayland.cpp and destroyed by this RAII owner. */
+    OwnedXdgSurface m_pXdgSurface;
+    /** Owned xdg toplevel; created by NativeWindow_Wayland.cpp and destroyed by this RAII owner. */
+    OwnedXdgToplevel m_pXdgToplevel;
     /** Owned EGL window handle; null unless an EGL renderer creates one (currently never created).
      *  Destroyed by NativeWindow_Wayland.cpp when non-null. */
     /** Owned xdg-decoration object: nullptr when the compositor has no
      *  zxdg_decoration_manager_v1. It tells the compositor whether it draws the
      *  titlebar (SERVER_SIDE) or the window draws it (CLIENT_SIDE). Destroyed by
-     *  NativeWindow_Wayland.cpp. */
-    zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;
+     *  this RAII owner. */
+    OwnedXdgToplevelDecoration m_pDecoration;
     /** Owned xdg_popup object for a kWS_POPUP window that has an owner: nullptr for a
      *  regular toplevel. A toplevel cannot be positioned by the client at all,
      *  and the compositor decorates it; an xdg_popup is placed by the compositor
      *  relative to its parent surface and carries no server-side decoration,
      *  which is what a menu, a tooltip and a combo drop-down need. Destroyed by
-     *  NativeWindow_Wayland.cpp. */
-    xdg_popup* m_pXdgPopup = nullptr;
+     *  this RAII owner. */
+    OwnedXdgPopup m_pXdgPopup;
     /** Non-owning native parent of an xdg_popup: supplies the parent surface and
      *  the client-area origin that turns a client coordinate into a surface one.
      *  The parent window outlives the popup. */

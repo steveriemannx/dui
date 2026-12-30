@@ -21,6 +21,45 @@
 
 namespace ui {
 
+void WaylandSurfaceDeleter::operator()(wl_surface* surface) const noexcept
+{
+    if (surface != nullptr) {
+        wl_surface_destroy(surface);
+    }
+}
+
+void WaylandXdgSurfaceDeleter::operator()(xdg_surface* surface) const noexcept
+{
+    if (surface != nullptr) {
+        xdg_surface_destroy(surface);
+    }
+}
+
+void WaylandXdgToplevelDeleter::operator()(xdg_toplevel* toplevel) const noexcept
+{
+    if (toplevel != nullptr) {
+        xdg_toplevel_destroy(toplevel);
+    }
+}
+
+void WaylandXdgPopupDeleter::operator()(xdg_popup* popup) const noexcept
+{
+    if (popup != nullptr) {
+        xdg_popup_destroy(popup);
+    }
+}
+
+void WaylandXdgToplevelDecorationDeleter::operator()(zxdg_toplevel_decoration_v1* decoration) const noexcept
+{
+#if defined(DUI_WAYLAND_XDG_DECORATION)
+    if (decoration != nullptr) {
+        zxdg_toplevel_decoration_v1_destroy(decoration);
+    }
+#else
+    (void)decoration;
+#endif
+}
+
 // Helper class for paint context (same as NativeWindowRenderPaint in NativeWindow_Wayland.cpp)
 class NativeWindowRenderPaint :
     public IRenderPaint
@@ -256,9 +295,6 @@ static const struct wl_buffer_listener buffer_listener_impl = {
 // Constructor
 NativeWindow_Wayland::NativeWindow_Wayland(INativeWindow* pOwner) {
     m_pOwner = pOwner;
-    m_pWaylandSurface = nullptr;
-    m_pXdgSurface = nullptr;
-    m_pXdgToplevel = nullptr;
     m_bWaylandConfigured = false;
     m_nWaylandPendingWidth = 0;
     m_nWaylandPendingHeight = 0;
@@ -283,15 +319,7 @@ NativeWindow_Wayland::NativeWindow_Wayland(INativeWindow* pOwner) {
 }
 
 // Destructor
-NativeWindow_Wayland::~NativeWindow_Wayland() {
-    if (m_pXdgPopup) { xdg_popup_destroy(m_pXdgPopup); m_pXdgPopup = nullptr; }
-#if defined(DUI_WAYLAND_XDG_DECORATION)
-    if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
-#endif
-    if (m_pXdgToplevel) { xdg_toplevel_destroy(m_pXdgToplevel); m_pXdgToplevel = nullptr; }
-    if (m_pXdgSurface) { xdg_surface_destroy(m_pXdgSurface); m_pXdgSurface = nullptr; }
-    if (m_pWaylandSurface) { wl_surface_destroy(m_pWaylandSurface); m_pWaylandSurface = nullptr; }
-}
+NativeWindow_Wayland::~NativeWindow_Wayland() = default;
 
 // Buffer helper - creates a wl_buffer, attaches it, sets up release listener
 static wl_buffer* wayland_create_and_attach(wl_surface* surface, wl_shm* shm,
@@ -513,7 +541,7 @@ bool NativeWindow_Wayland::ShowWindow(ShowWindowCommands nCmdShow) {
 }
 
 void* NativeWindow_Wayland::GetWindowHandle() const {
-    return (void*)m_pWaylandSurface;
+    return static_cast<void*>(m_pWaylandSurface.get());
 }
 
 bool NativeWindow_Wayland::IsWindow() const {
@@ -581,13 +609,11 @@ void NativeWindow_Wayland::OnNativeFinalizeFromMessage() {
 void NativeWindow_Wayland::Close() {
     MessageLoop_Wayland::UnregisterPaintWindow(this);
     if (m_pWaylandSurface) UnregisterWaylandSurface(m_pWaylandSurface);
-    if (m_pXdgPopup) { xdg_popup_destroy(m_pXdgPopup); m_pXdgPopup = nullptr; }
-#if defined(DUI_WAYLAND_XDG_DECORATION)
-    if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
-#endif
-    if (m_pXdgToplevel) { xdg_toplevel_destroy(m_pXdgToplevel); m_pXdgToplevel = nullptr; }
-    if (m_pXdgSurface) { xdg_surface_destroy(m_pXdgSurface); m_pXdgSurface = nullptr; }
-    if (m_pWaylandSurface) { wl_surface_destroy(m_pWaylandSurface); m_pWaylandSurface = nullptr; }
+    m_pXdgPopup.reset();
+    m_pDecoration.reset();
+    m_pXdgToplevel.reset();
+    m_pXdgSurface.reset();
+    m_pWaylandSurface.reset();
     m_bCloseing = true;
     m_bWaylandVisible = false;
 }
