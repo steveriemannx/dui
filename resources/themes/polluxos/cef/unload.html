@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>窗口关闭示例</title>
+    <script>
+        /* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
+        window.__demoLang = (function () {
+            const m = /[?&]lang=(zh|en)/i.exec(location.search);
+            if (m) { return m[1].toLowerCase(); }
+            return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+        })();
+        /* Dynamic text: use zh for Chinese and en for English. */
+        window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en; };
+        /* Static text: in English mode, replace text nodes and the page title from the dictionary. */
+        document.addEventListener('DOMContentLoaded', function () {
+            document.documentElement.lang = window.__demoLang === 'zh' ? 'zh-CN' : 'en';
+            if (window.__demoLang === 'zh') { return; }
+            const dict = {
+                '窗口关闭示例': 'Window Close Sample',
+                '窗口控制示例': 'Window Control Sample',
+                '点击下方按钮关闭窗口，或尝试直接关闭浏览器标签页': 'Click a button below to close the window, or try closing the browser tab directly',
+                '关闭窗口': 'Close Window',
+                '重新加载页面': 'Reload Page',
+                '提示：关闭或刷新页面时会显示提示对话框': 'Note: a confirmation dialog appears when closing or reloading the page'
+            };
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+            let node;
+            while ((node = walker.nextNode())) {
+                const key = node.nodeValue.trim();
+                if (Object.prototype.hasOwnProperty.call(dict, key)) {
+                    node.nodeValue = node.nodeValue.replace(key, dict[key]);
+                }
+            }
+            document.title = dict[document.title] || document.title;
+        });
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        // Configure custom Tailwind colors and fonts.
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        accent: '#8B5CF6',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .btn-effect {
+                @apply transform transition-transform duration-300 hover:scale-105 active:scale-95;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex flex-col items-center justify-center p-6 font-sans">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
+                <i class="fa fa-window-close text-2xl"></i>
+            </div>
+            <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-slate-800 mb-2">窗口控制示例</h1>
+            <p class="text-slate-500">点击下方按钮关闭窗口，或尝试直接关闭浏览器标签页</p>
+        </div>
+        
+        <div class="flex flex-col space-y-4">
+            <button id="closeBtn" class="btn-effect bg-red-500 hover:bg-red-600 text-white font-medium py-3 px-6 rounded-lg flex items-center justify-center gap-2 transition-colors duration-300">
+                <i class="fa fa-times-circle"></i>
+                <span>关闭窗口</span>
+            </button>
+            
+            <button id="reloadBtn" class="btn-effect bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg flex items-center justify-center gap-2 transition-colors duration-300">
+                <i class="fa fa-refresh"></i>
+                <span>重新加载页面</span>
+            </button>
+        </div>
+        
+        <div class="mt-8 pt-6 border-t border-slate-100 text-sm text-slate-500 text-center">
+            <p>提示：关闭或刷新页面时会显示提示对话框</p>
+        </div>
+    </div>
+
+    <script>
+        // Close window button event.
+        document.getElementById('closeBtn').addEventListener('click', function() {
+            // Try to close the current window.
+            if (window.close) {
+                window.close();
+            } else {
+                alert(window.__t('浏览器不允许关闭此窗口', 'The browser does not allow closing this window'));
+            }
+        });
+        
+        // Reload button event.
+        document.getElementById('reloadBtn').addEventListener('click', function() {
+            location.reload();
+        });
+        
+        // Event fired when the page is unloaded.
+        window.addEventListener('beforeunload', function(e) {
+            // Standard browsers show a default prompt; custom messages may not be displayed.
+            e.preventDefault();
+            // Chrome requires setting returnValue.
+            e.returnValue = '';
+            // The returned string may not be displayed in modern browsers, but it must still be returned.
+            return window.__t('您确定要离开此页面吗？', 'Are you sure you want to leave this page?');
+        });
+    </script>
+</body>
+</html>

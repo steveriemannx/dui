@@ -1,0 +1,123 @@
+<html>
+<head>
+<meta charset="UTF-8" />
+<script>
+/* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
+window.__demoLang = (function () {
+  const m = /[?&]lang=(zh|en)/i.exec(location.search);
+  if (m) { return m[1].toLowerCase(); }
+  return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+})();
+/* Dynamic text: use zh for Chinese and en for English. */
+window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en; };
+/* Static text: in English mode, replace text nodes from the dictionary. */
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.__demoLang === 'zh') { return; }
+  const dict = {
+    '点击弹出对话框': 'Show Dialog',
+    '系统提示': 'System Message',
+    '这是一个模态对话框示例！': 'This is a modal dialog sample!',
+    '确定': 'OK',
+    '选项1': 'Option 1',
+    '选项2': 'Option 2',
+    '选项3': 'Option 3',
+    '触发弹窗': 'Open Popup',
+    '右键点击此区域': 'Right-click this area'
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  let node;
+  while ((node = walker.nextNode())) {
+    const key = node.nodeValue.trim();
+    if (Object.prototype.hasOwnProperty.call(dict, key)) {
+      node.nodeValue = node.nodeValue.replace(key, dict[key]);
+    }
+  }
+});
+</script>
+</head>
+
+<button onclick="showDialog()">点击弹出对话框</button>
+
+<dialog id="myDialog" class="modern-dialog">
+  <div class="dialog-header">
+    <h3>系统提示</h3>
+    <button onclick="closeDialog()">×</button>
+  </div>
+  <p>这是一个模态对话框示例！</p>
+  <button class="confirm-btn" onclick="closeDialog()">确定</button>
+</dialog>
+
+<style>
+.modern-dialog {
+  border: none;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  animation: scaleIn 0.25s ease;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.confirm-btn {
+  background: #007bff;
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+</style>
+
+<script>
+function showDialog() {
+  const dialog = document.getElementById('myDialog');
+  dialog.showModal(); // Use the native HTML5 dialog API.
+}
+
+function closeDialog() {
+  const dialog = document.getElementById('myDialog');
+  dialog.close();
+}
+</script>
+
+<!-- Native CEF controls must be disabled. -->
+<select size="5" style="margin-top:30px">
+  <option>选项1</option>
+  <option>选项2</option>
+  <option>选项3</option>
+</select>
+
+<script>
+// Trigger a popup via window.open.
+function showPopup() {
+  // Size parameters are required for CEF to recognize it as a popup.
+  window.open('', '_blank', 'width=300,height=200');
+}
+</script>
+<button onclick="showPopup()">触发弹窗</button>
+
+<!-- Native control triggered by type=date. -->
+<input type="date" 
+       onclick="this.showPicker()"
+       style="padding:8px">
+
+<script>
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  // Simulate browser context menu behavior.
+  window.open('about:blank', '_blank', 'popup=yes');
+});
+</script>
+<div style="height:200px; border:1px solid gray">
+  右键点击此区域
+</div>
+
+</html>

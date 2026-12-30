@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>WebView2 JS-C++通信</title>
+    <script>
+        /* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
+        window.__demoLang = (function() {
+            const m = /[?&]lang=(zh|en)/i.exec(location.search);
+            if (m) { return m[1].toLowerCase(); }
+            return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+        })();
+        /* Dynamic text: use zh for Chinese and en for English. */
+        window.__t = function(zh, en) { return window.__demoLang === 'zh' ? zh : en; };
+        /* Static text: in English mode, replace text nodes, placeholders, and the page title from the dictionary. */
+        document.addEventListener('DOMContentLoaded', function() {
+            document.documentElement.lang = window.__demoLang === 'zh' ? 'zh-CN' : 'en';
+            if (window.__demoLang === 'zh') { return; }
+            const dict = {
+                'WebView2 JS-C++通信': 'WebView2 JS-C++ Messaging',
+                'WebView2 JS-C++通信演示': 'WebView2 JS-C++ Messaging Demo',
+                '输入消息': 'Type a message',
+                '发送到C++': 'Send to C++'
+            };
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+            let node;
+            while ((node = walker.nextNode())) {
+                const key = node.nodeValue.trim();
+                if (Object.prototype.hasOwnProperty.call(dict, key)) {
+                    node.nodeValue = node.nodeValue.replace(key, dict[key]);
+                }
+            }
+            document.title = dict[document.title] || document.title;
+            document.querySelectorAll('[placeholder]').forEach(function(el) {
+                const key = (el.getAttribute('placeholder') || '').trim();
+                if (Object.prototype.hasOwnProperty.call(dict, key)) { el.setAttribute('placeholder', dict[key]); }
+            });
+        });
+    </script>
+    <script>
+        // Wait for the DOM to finish loading.
+        document.addEventListener('DOMContentLoaded', function() {
+            // Receive messages from C++.
+            window.chrome.webview.addEventListener('message', event => {
+                document.getElementById('output').innerText = 
+                    window.__t("收到C++消息: ", "Message from C++: ") + event.data;
+            });
+
+            // Bind the button click event.
+            document.getElementById('sendBtn').addEventListener('click', function() {
+                const msg = document.getElementById('input').value;
+                if(msg) {
+                    window.chrome.webview.postMessage(msg);
+                    document.getElementById('input').value = ''; // Clear the input box.
+                }
+            });
+        });
+    </script>
+</head>
+<body>
+    <h1>WebView2 JS-C++通信演示</h1>
+    <input id="input" type="text" placeholder="输入消息"/>
+    <button id="sendBtn">发送到C++</button>
+    <div id="output"></div>
+</body>
+</html>
