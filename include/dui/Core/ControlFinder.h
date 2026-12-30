@@ -9,11 +9,11 @@
 
 namespace ui 
 {
-// Control::GetControlFlags() 的标志位
-#define UIFLAG_DEFAULT       0x00000000        // 默认状态
-#define UIFLAG_TABSTOP       0x00000001        // 标识控件是否在收到 TAB 切换焦点时允许设置焦点
+// Flags for Control::GetControlFlags()
+#define UIFLAG_DEFAULT       0x00000000        // Default state
+#define UIFLAG_TABSTOP       0x00000001        // Indicates whether the control accepts focus when Tab changes focus
 
-// FindControl() 的查找标志位
+// Search flags for FindControl()
 #define UIFIND_ALL           0x00000000
 #define UIFIND_VISIBLE       0x00000001
 #define UIFIND_ENABLED       0x00000002
@@ -26,17 +26,17 @@ namespace ui
 class Control;
 class Box;
 
-/** TAB 键切换焦点时使用的查找信息
+/** Search information used when the Tab key changes focus
 */
 typedef struct tagFINDTABINFO
 {
-    //当前拥有焦点的控件
+    // Control that currently has focus
     Control* pFocus;
-    //遍历过程中上一个可接受 TAB 焦点的控件
+    // Previous control encountered during traversal that can accept Tab focus
     Control* pLast;
-    //是否向前(向后)查找
+    // Whether searching forward (or backward)
     bool bForward;
-    //是否已经找到下一个控件
+    // Whether the next control has been found
     bool bNextIsIt;
 } FINDTABINFO;
 
@@ -81,10 +81,10 @@ public:
     */
     Box* FindDroppableBox(const UiPoint& pt, uint8_t nDropInId) const;
 
-    /** 根据控件名称在缓存中查找控件
-     * @param [in] pAncestor 父祖级别的控件
-     * @param [in] strName 控件名称
-     * @return 返回控件指针
+    /** Find a control in the cache by control name
+     * @param [in] pAncestor Ancestor control
+     * @param [in] strName Control name
+     * @return Returns the control pointer
      */
     Control* FindControlInCache(Control* pAncestor, const std::string& strName) const;
 
@@ -106,55 +106,55 @@ public:
     */
     void AddControl(Control* pControl);
 
-    /** 移除控件（删除该控件在名称索引中的记录）
-     * @param[in] pControl 控件指针
+    /** Remove a control (deletes its entry from the name index)
+     * @param[in] pControl Control pointer
      */
     void RemoveControl(Control* pControl);
 
-    /** 清除状态（清空根节点和控件名称索引）
+    /** Clear state (clears the root node and the control name index)
     */
     void Clear();
 
 public:
-    /** 查找控件的匹配函数：判断坐标点是否落在控件内
-    * @param [in] pThis 当前遍历到的控件
-    * @param [in] pData 查找参数，类型为 UiPoint*（客户区坐标）
-    * @return 返回命中的控件，未命中返回nullptr
+    /** Control matching function: checks whether a point lies inside the control
+    * @param [in] pThis Control currently being traversed
+    * @param [in] pData Search parameter, of type UiPoint* (client coordinates)
+    * @return Returns the matching control, or nullptr if no match
     */
     static Control* FindControlFromPoint(Control* pThis, void* pData);
 
-    /** 查找控件的匹配函数：按 TAB 键顺序查找下一个可获得焦点的控件
-    * @param [in] pThis 当前遍历到的控件
-    * @param [in] pData 查找参数，类型为 FINDTABINFO*
-    * @return 返回命中的控件，未命中返回nullptr
+    /** Control matching function: finds the next focusable control in Tab order
+    * @param [in] pThis Control currently being traversed
+    * @param [in] pData Search parameter, of type FINDTABINFO*
+    * @return Returns the matching control, or nullptr if no match
     */
     static Control* FindControlFromTab(Control* pThis, void* pData);
 
-    /** 查找控件的匹配函数：查找已完成布局的控件
-    * @param [in] pThis 当前遍历到的控件
-    * @param [in] pData 查找参数（未使用）
-    * @return 如果控件已完成布局则返回该控件，否则返回nullptr
+    /** Control matching function: finds a control whose layout has completed
+    * @param [in] pThis Control currently being traversed
+    * @param [in] pData Search parameter (unused)
+    * @return Returns the control if its layout has completed; otherwise nullptr
     */
     static Control* FindControlFromUpdate(Control* pThis, void* pData);
 
-    /** 查找控件的匹配函数：按名称查找控件（区分大小写）
-    * @param [in] pThis 当前遍历到的控件
-    * @param [in] pData 查找参数，类型为 const std::string::value_type*（控件名称）
-    * @return 返回名称匹配的控件，未命中返回nullptr
+    /** Control matching function: finds a control by name (case-sensitive)
+    * @param [in] pThis Control currently being traversed
+    * @param [in] pData Search parameter, of type const std::string::value_type* (control name)
+    * @return Returns the control with the matching name, or nullptr if no match
     */
     static Control* FindControlFromName(Control* pThis, void* pData);
 
-    /** 查找控件的匹配函数：查找响应上下文菜单的控件
-    * @param [in] pThis 当前遍历到的控件
-    * @param [in] pData 查找参数（未使用）
-    * @return 如果控件响应上下文菜单则返回该控件，否则返回nullptr
+    /** Control matching function: finds a control that responds to the context menu
+    * @param [in] pThis Control currently being traversed
+    * @param [in] pData Search parameter (unused)
+    * @return Returns the control if it responds to the context menu; otherwise nullptr
     */
     static Control* FindContextMenuControl(Control* pThis, void* pData);
 
-    /** 查找控件的匹配函数：查找可接收指定拖放 ID 的控件
-    * @param [in] pThis 当前遍历到的控件
-    * @param [in] pData 查找参数，值为拖放的 ID（按 uint8_t 解释）
-    * @return 返回拖放 ID 匹配的控件，未命中返回nullptr
+    /** Control matching function: finds a control that accepts the specified drag-and-drop ID
+    * @param [in] pThis Control currently being traversed
+    * @param [in] pData Search parameter, the drag-and-drop ID (interpreted as uint8_t)
+    * @return Returns the control with the matching drag-and-drop ID, or nullptr if no match
     */
     static Control* FindControlFromDroppableBox(Control* pThis, void* pData);
 

@@ -14,25 +14,25 @@ class Control;
 class Window;
 class DpiManager;
 
-/** 阴影类型
+/** Shadow type
 */
 enum class ShadowType
 {
-    kShadowDefault       = 0,    //默认阴影（未设置时，默认使用此值）
-    kShadowBig           = 1,    //大阴影，直角（适合普通窗口）
-    kShadowBigRound      = 2,    //大阴影，圆角（适合普通窗口）
-    kShadowSmall         = 3,    //小阴影，直角（适合普通窗口）
-    kShadowSmallRound    = 4,    //小阴影，圆角（适合普通窗口）
-    kShadowMenu          = 5,    //小阴影，直角（适合弹出式窗口，比如菜单等）
-    kShadowMenuRound     = 6,    //小阴影，圆角（适合弹出式窗口，比如菜单等）
-    kShadowNone          = 7,    //无阴影，有边框，直角
-    kShadowNoneRound     = 8,    //无阴影，有边框，圆角
-    kShadowCustom        = 9,    //用户自定义阴影（设置时会清除默认的阴影属性，后续需要调用SetShadowImage,SetShadowCorner,SetShadowBorderRound设置阴影属性）
+    kShadowDefault       = 0,    //Default shadow (used by default when not specified)
+    kShadowBig           = 1,    //Large shadow, square corners (suitable for regular windows)
+    kShadowBigRound      = 2,    //Large shadow, rounded corners (suitable for regular windows)
+    kShadowSmall         = 3,    //Small shadow, square corners (suitable for regular windows)
+    kShadowSmallRound    = 4,    //Small shadow, rounded corners (suitable for regular windows)
+    kShadowMenu          = 5,    //Small shadow, square corners (suitable for popup windows such as menus)
+    kShadowMenuRound     = 6,    //Small shadow, rounded corners (suitable for popup windows such as menus)
+    kShadowNone          = 7,    //No shadow, with border, square corners
+    kShadowNoneRound     = 8,    //No shadow, with border, rounded corners
+    kShadowCustom        = 9,    //User-defined shadow (setting it clears the default shadow properties; subsequently call SetShadowImage, SetShadowCorner, SetShadowBorderRound to set shadow properties)
 
-    kShadowSystemDefault    = 10,   //使用操作系统的默认阴影
-    kShadowSystemDoNotRound = 11,   //使用操作系统的阴影，非圆角阴影
-    kShadowSystemRound      = 12,   //使用操作系统的阴影，圆角阴影
-    kShadowSystemSmallRound = 13,   //使用操作系统的阴影，小圆角阴影
+    kShadowSystemDefault    = 10,   //Use the operating system's default shadow
+    kShadowSystemDoNotRound = 11,   //Use the operating system shadow, square corners
+    kShadowSystemRound      = 12,   //Use the operating system shadow, rounded corners
+    kShadowSystemSmallRound = 13,   //Use the operating system shadow, small rounded corners
 
     // DUI fork compatibility aliases (old nested-enum names)
     kShadowFirst = 0,
@@ -49,7 +49,7 @@ enum class ShadowType
     kShadowCount = kShadowSystemSmallRound + 1,
 };
 
-/** 窗口阴影属性
+/** Window shadow properties
 */
 class DUI_API Shadow
 {
@@ -60,56 +60,56 @@ public:
     void SetUseDefaultShadowAttached(bool bDefault) { m_bUseDefaultShadowAttached = bDefault; }
 
 public:
-    /** 获取阴影类型对应的标识字符串（与页面中选项名称的后缀一致）
+    /** Get the identifier string corresponding to the shadow type (matches the suffix of option names in pages)
     */
     static std::string GetShadowTypeName(ShadowType nShadowType);
 
-    /** 根据字符串获取对应的阴影类型
+    /** Get the corresponding shadow type from a string
     */
     static bool GetShadowType(const std::string& typeString, ShadowType& nShadowType);
 
-    /** 获取默认的阴影类型
-    * @param [in] pWindow 关联的窗口，用于判断是否支持系统阴影，可以为nullptr
-    * @return 返回默认的阴影类型（返回除了ShadowType::kShadowDefault外的阴影类型）
+    /** Get the default shadow type
+    * @param [in] pWindow Associated window, used to determine whether system shadows are supported; may be nullptr
+    * @return Returns the default shadow type (returns a shadow type other than ShadowType::kShadowDefault)
     */
     static ShadowType GetDefaultShadowType(const Window* pWindow);
 
-    /** 获取默认的阴影类型（不依赖窗口对象，可用于解析阶段的推导）
-    *   规则：系统支持系统阴影时使用系统阴影，否则使用自绘默认阴影（圆角）。
-    * @param [in] bSystemShadowSupported 窗口是否支持系统阴影
-    * @return 返回默认的阴影类型（返回除了ShadowType::kShadowDefault外的阴影类型）
+    /** Get the default shadow type (independent of the window object; usable for derivation during parsing)
+    *   Rule: use the system shadow when supported; otherwise use the self-drawn default shadow (rounded corners).
+    * @param [in] bSystemShadowSupported Whether the window supports system shadows
+    * @return Returns the default shadow type (returns a shadow type other than ShadowType::kShadowDefault)
     */
     static ShadowType GetDefaultShadowType(bool bSystemShadowSupported);
 
-    /** 根据窗口属性获取支持的阴影类型
+    /** Get the supported shadow type according to window properties
     */
     static ShadowType GetSupportedShadowType(const Window* pWindow, ShadowType nShadowType);
 
-    /** 根据"是否支持系统阴影"获取支持的阴影类型（不依赖窗口对象，可用于解析阶段的推导）
-    * @param [in] nShadowType 阴影类型（不能是ShadowType::kShadowDefault）
-    * @param [in] bSystemShadowSupported 窗口是否支持系统阴影
+    /** Get the supported shadow type according to "whether system shadows are supported" (independent of the window object; usable for derivation during parsing)
+    * @param [in] nShadowType Shadow type (cannot be ShadowType::kShadowDefault)
+    * @param [in] bSystemShadowSupported Whether the window supports system shadows
     */
     static ShadowType GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported);
 
-    /** 是否为系统阴影类型
+    /** Whether this is a system shadow type
     */
     static bool IsSystemShadowType(ShadowType nShadowType);
 
-    /** 该阴影类型是否需要分层窗口属性（支持透明度的窗口）
+    /** Whether this shadow type requires layered window properties (a window supporting transparency)
     */
     static bool IsShadowTypeNeedLayeredWindow(ShadowType nShadowType);
 
-    /** 该阴影类型是否需要设置窗口的RGN（避免窗口的圆角影响阴影效果）
+    /** Whether this shadow type requires setting the window RGN (to prevent the window's rounded corners from affecting the shadow effect)
     */
     static bool IsShadowTypeNeedWindowRGN(ShadowType nShadowType);
 
-    /** 获取默认的阴影类型对应的参数
-    * @param [in] pWindow 关联的窗口
-    * @param [in,out] nShadowType 阴影类型
-    * @param [out] szBorderRound 返回圆角大小，未经DPI缩放
-    * @param [out] rcShadowCorner 返回阴影素材的九宫格属性，未经DPI缩放
-    * @param [out] shadowImage 返回阴影图片的属性，包含阴影图片的九宫格属性
-    * @param [in] pShadowObj 关联的阴影对象
+    /** Get the parameters corresponding to the default shadow type
+    * @param [in] pWindow Associated window
+    * @param [in,out] nShadowType Shadow type
+    * @param [out] szBorderRound Returns the corner radius, without DPI scaling
+    * @param [out] rcShadowCorner Returns the nine-slice properties of the shadow asset, without DPI scaling
+    * @param [out] shadowImage Returns the shadow image properties, including the nine-slice properties of the shadow image
+    * @param [in] pShadowObj Associated shadow object
     */
     static bool GetShadowParam(const Window* pWindow,
                                ShadowType& nShadowType,
@@ -119,233 +119,233 @@ public:
                                Shadow* pShadowObj = nullptr);
 
 public:
-    /** 构造函数
-     @param [in] pWindow 关联的窗口
-     @param [in] bShadowAttached 设置 true 为支持阴影效果，false 为不支持阴影效果
+    /** Constructor
+     @param [in] pWindow Associated window
+     @param [in] bShadowAttached Set true to support the shadow effect, false to not support the shadow effect
     */
     Shadow(Window* pWindow, bool bShadowAttached);
 
-    /** 设置是否支持阴影效果
-     * @param[in] bShadowAttached 设置 true 为支持阴影效果，false 为不支持阴影效果
+    /** Set whether to support the shadow effect
+     * @param[in] bShadowAttached Set true to support the shadow effect, false to not support the shadow effect
      */
     void SetShadowAttached(bool bShadowAttached);
 
-    /** 判断是否已经支持阴影效果
+    /** Determine whether the shadow effect is currently supported
      */
     bool IsShadowAttached() const;
 
-    /** 初始化阴影状态：保证 OnShadowAttached 至少执行一次
-     *  窗口初次显示前必须调用一次，否则阴影相关流程会出现异常
-     * @return 是否执行了阴影初始化（返回true时，调用方需要处理窗口RGN等属性）
+    /** Initialize the shadow state: ensure OnShadowAttached runs at least once
+     *  Must be called once before the window is first shown; otherwise shadow-related flows will behave abnormally
+     * @return Whether shadow initialization was performed (when returning true, the caller needs to handle window RGN and other properties)
      */
     bool InitializeShadow();
 
-    /** 设置阴影类型
+    /** Set the shadow type
     */
     void SetShadowType(ShadowType nShadowType);
 
-    /** 获取阴影类型
+    /** Get the shadow type
     */
     ShadowType GetShadowType() const;
 
-    /** 当前是否正在使用系统级别的窗口阴影
+    /** Whether the system-level window shadow is currently in use
     */
     bool IsSystemShadowEnabled() const;
     bool IsSystemShadowEnabled(ShadowType nShadowType) const;
 
-    /** 设置阴影素材的九宫格描述
-    * @param [in] rcShadowCorner 阴影图片的九宫格属性，未经DPI缩放的值
+    /** Set the nine-slice description of the shadow asset
+    * @param [in] rcShadowCorner Nine-slice properties of the shadow image, values without DPI scaling
     */
     void SetShadowCorner(const UiPadding& rcShadowCorner);
 
-    /** 获取已经设置的阴影九宫格属性
-     *@return 返回通过SetShadowCorner函数设置的九宫格属性，未经DPI缩放的值
+    /** Get the configured shadow nine-slice properties
+     *@return Returns the nine-slice properties set via SetShadowCorner, values without DPI scaling
      */
     UiPadding GetShadowCorner() const;
 
-    /** 获取当前的阴影九宫格属性（已经做过DPI缩放）
-     *@return 如果阴影未Attached或者窗口最大化，返回UiPadding(0, 0, 0, 0)，否则返回设置的九宫格属性（已经做过DPI缩放）
+    /** Get the current shadow nine-slice properties (already DPI-scaled)
+     *@return If the shadow is not attached or the window is maximized, returns UiPadding(0, 0, 0, 0); otherwise returns the configured nine-slice properties (already DPI-scaled)
      */
     UiPadding GetCurrentShadowCorner() const;
 
-    /** 设置阴影的圆角大小
-    * @param [in] szBorderRound 阴影的圆角大小，未经DPI缩放的值
+    /** Set the shadow corner radius
+    * @param [in] szBorderRound Shadow corner radius, value without DPI scaling
     */
     void SetShadowBorderRound(UiSize szBorderRound);
 
-    /** 获取阴影的圆角大小
-    * @return 返回阴影的圆角大小，未经DPI缩放的值
+    /** Get the shadow corner radius
+    * @return Returns the shadow corner radius, value without DPI scaling
     */
     UiSize GetShadowBorderRound() const;
 
-    /** 设置阴影图片属性
+    /** Set shadow image properties
      */
     void SetShadowImage(const std::string& shadowImage);
 
-    /** 获取阴影图片属性
+    /** Get shadow image properties
      */
     const std::string& GetShadowImage() const;
 
-    /** 设置阴影的边框大小(未经DPI缩放)
+    /** Set the shadow border size (without DPI scaling)
     */
     void SetShadowBorderSize(int32_t nShadowBorderSize);
 
-    /** 获取阴影的边框大小(未经DPI缩放)
+    /** Get the shadow border size (without DPI scaling)
     */
     int32_t GetShadowBorderSize() const;
 
-    /** 设置阴影的边框颜色
+    /** Set the shadow border color
     */
     void SetShadowBorderColor(const std::string& shadowBorderColor);
 
-    /** 获取阴影的边框颜色
+    /** Get the shadow border color
     */
     const std::string& GetShadowBorderColor() const;
 
 public:
-    /** 将阴影附加到窗口的顶层容器
-     * @param[in] pXmlRoot 窗口的顶层容器，XML配置里面的顶层容器
+    /** Attach the shadow to the window's top-level container
+     * @param[in] pXmlRoot The window's top-level container, i.e. the top-level container in the XML configuration
      */
     Box* AttachShadow(Box* pXmlRoot);
 
-    /** 获取附加阴影后的容器指针
-    */
+    /** Get the container pointer after the shadow is attached
+     */
     Box* GetShadowBox() const;
 
-    /** 判断是否有附加的阴影Box
-    */
+    /** Determine whether a shadow Box is attached
+     */
     bool HasShadowBox() const;
 
-    /** 获取XML配置里面的顶层容器（即AttachShadow传入的Box）
-    */
+    /** Get the top-level container from the XML configuration (the Box passed to AttachShadow)
+     */
     Box* GetAttachedXmlRoot() const;
 
-    /** 将顶层容器与阴影解除绑定, 并释放阴影容器
-    */
+    /** Detach the top-level container from the shadow and release the shadow container
+     */
     Box* DettachShadow();
 
-    /** 设置窗口最大化还是还原状态
-     * @param[in] bWindowMaximized 设置为 true 表示最大化，false 为还原初始状态
+    /** Set whether the window is maximized or restored
+     * @param[in] bWindowMaximized Set true for maximized, false for restored initial state
      */
     void MaximizedOrRestored(bool bWindowMaximized);
 
-    /** 清理图片缓存
+    /** Clear the image cache
      */
     void ClearImageCache();
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] dpi DPI管理器
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Update the control size and layout when DPI changes
+    * @param [in] dpi DPI manager
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, matching the value of Dpi().GetScale()
     */
     void ChangeDpiScale(const DpiManager& dpi, uint32_t nOldDpiScale, uint32_t nNewDpiScale);
 
-    /** 设置窗口贴边属性
+    /** Set window snap-to-edge properties
     */
     void SetWindowPosSnap(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap);
 
-    /** 设置阴影是否支持窗口贴边操作
+    /** Set whether the shadow supports window snap-to-edge operations
     */
     void SetEnableShadowSnap(bool bEnable);
 
-    /** 获取阴影是否支持窗口贴边操作
+    /** Get whether the shadow supports window snap-to-edge operations
     */
     bool IsEnableShadowSnap() const;
 
-    /** 检查是否点击在阴影上，如果点击在阴影上，处理相关业务逻辑（鼠标穿透等功能）
-    * @param [in] eventType 事件类型
-    * @param [in] pt 鼠标所在位置
+    /** Check whether the click landed on the shadow; if so, handle the related logic (mouse click-through, etc.)
+    * @param [in] eventType Event type
+    * @param [in] pt Mouse position
     */
     void CheckMouseClickOnShadow(EventType eventType, const UiPoint& pt);
 
-    /** 设置是否支持阴影的点击穿透功能
+    /** Set whether to support click-through functionality for the shadow
     */
     void SetEnableClickThroughWindow(bool bEnable);
 
-    /** 获取是否支持阴影的点击穿透功能
+    /** Get whether click-through functionality for the shadow is supported
     */
     bool IsEnableClickThroughWindow() const;
 
-    /** 更新阴影区域的鼠标输入区域
-    *   仅Wayland平台生效：把阴影区域从窗口的输入区域中排除，由窗口管理器把点击投递给下层窗口；
-    *   其它平台为空实现
+    /** Update the mouse input region of the shadow area
+    *   Only effective on Wayland: excludes the shadow area from the window's input region so the window manager delivers clicks to the window below;
+    *   No-op on other platforms
     */
     void UpdateShadowInputRegion();
 
 private:
-    /** 将阴影附加到窗口
-     * @param [in] pShadowBox 新的根容器接口，阴影容器
-     * @param [in] pXmlRoot 原来的根容器接口，XML根容器
-     * @param [in] bShadowAttached true表示窗口绑定了阴影，需要显示阴影；false表示窗口未绑定阴影，不需要显示阴影
-     * @param [in] bWindowMaximized true表示窗口为最大化状态，false表示窗口未处于最大化状态
+    /** Attach the shadow to the window
+     * @param [in] pShadowBox New root container interface, the shadow container
+     * @param [in] pXmlRoot Original root container interface, the XML root container
+     * @param [in] bShadowAttached true means the window has a shadow attached and the shadow needs to be shown; false means the window has no shadow attached and does not need to show a shadow
+     * @param [in] bWindowMaximized true means the window is maximized, false means the window is not maximized
      */
     void DoAttachShadow(Box* pShadowBox, Box* pXmlRoot, bool bShadowAttached, bool bWindowMaximized) const;
 
-    /** 附加阴影事件
-    * @param [in] 输入的阴影类型
+    /** Shadow attached event
+    * @param [in] Input shadow type
     */
     void OnShadowAttached(ShadowType nShadowType);
 
-    /** 更新阴影属性
-    */
+    /** Update shadow properties
+     */
     void UpdateShadow();
 
-    /** 更新窗口的贴边属性
-    */
+    /** Update the window's snap-to-edge properties
+     */
     void UpdateWindowPosSnap();
 
 private:
-    //是否支持阴影效果
+    //Whether the shadow effect is supported
     bool m_bShadowAttached;
 
-    //当前是否为最大化状态
+    //Whether the window is currently maximized
     bool m_bWindowMaximized;
 
-    /** 设置是否支持阴影的点击穿透功能
-    */
+    /** Set whether to support click-through functionality for the shadow
+     */
     bool m_bEnableClickThroughWindow;
 
-    /** 阴影是否支持窗口贴边操作
-    */
+    /** Whether the shadow supports window snap-to-edge operations
+     */
     bool m_bEnableShadowSnap;
 
-    /** 窗口贴边属性(左侧，上侧，右侧，下侧)
-    */
+    /** Window snap-to-edge properties (left, top, right, bottom)
+     */
     bool m_bLeftSnap;
     bool m_bTopSnap;
     bool m_bRightSnap;
     bool m_bBottomSnap;
 
-    //阴影图片属性
+    //Shadow image properties
     std::string m_shadowImage;
 
-    //阴影九宫格属性(未经DPI缩放)
+    //Shadow nine-slice properties (without DPI scaling)
     UiPadding m_rcShadowCorner;
 
-    //阴影的圆角大小(未经DPI缩放)
+    //Shadow corner radius (without DPI scaling)
     UiSize m_szBorderRound;
 
-    /** 阴影的边框大小(未经DPI缩放)
-    */
+    /** Shadow border size (without DPI scaling)
+     */
     int32_t m_nShadowBorderSize;
 
-    /** 阴影的边框颜色
-    */
+    /** Shadow border color
+     */
     std::string m_shadowBorderColor;
 
-    //阴影容器接口
+    //Shadow container interface
     BoxPtr m_pShadowBox;
 
-    //阴影容器接口
+    //Shadow container interface
     BoxPtr m_pXmlRootBox;
 
-    //关联的窗口
+    //Associated window
     Window* m_pWindow;
 
-    //阴影类型
+    //Shadow type
     ShadowType m_nShadowType;
 
-    //阴影状态是否已经初始化（OnShadowAttached是否已经执行过）
+    //Whether the shadow state has been initialized (whether OnShadowAttached has run)
     bool m_bShadowInited;
     bool m_bUseDefaultShadowAttached = true;
 

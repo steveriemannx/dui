@@ -11,15 +11,15 @@ namespace ui
 
 namespace {
 
-/** 回退字体字形宽度缓存的Key
-*   同一个字体(按Typeface唯一ID与字号区分)、同一个字形，其宽度是固定不变的，
-*   因此可以缓存，避免每次重新排版都调用Skia测量(emoji等彩色字形测量开销较大)。
+/** Key for the fallback font glyph width cache
+*   For the same font (distinguished by Typeface unique ID and font size) and the same glyph, the width is fixed,
+*   so it can be cached to avoid calling Skia measurement on every re-layout (colored glyphs such as emoji are expensive to measure).
 */
 struct FallbackGlyphWidthKey
 {
-    uint32_t m_typefaceId = 0;  //字体Typeface的唯一ID
-    float m_textSize = 0.0f;    //字号
-    SkGlyphID m_glyphId = 0;    //字形ID
+    uint32_t m_typefaceId = 0;  // Unique ID of the font Typeface
+    float m_textSize = 0.0f;    // Font size
+    SkGlyphID m_glyphId = 0;    // Glyph ID
 
     bool operator==(const FallbackGlyphWidthKey& rhs) const
     {
@@ -40,10 +40,10 @@ struct FallbackGlyphWidthKeyHash
     }
 };
 
-/** 回退字形的宽度缓存的最大条目数（超过后不再新增，避免异常文本导致缓存无限增长） */
+/** Maximum number of entries in the fallback glyph width cache (no new entries beyond this, to avoid unbounded cache growth from abnormal text) */
 constexpr size_t kMaxFallbackGlyphWidthCacheSize = 16384;
 
-/** 回退字形的宽度缓存（按线程隔离，避免多线程渲染时的数据竞争） */
+/** Fallback glyph width cache (thread-local to avoid data races during multi-threaded rendering) */
 using FallbackGlyphWidthCache = std::unordered_map<FallbackGlyphWidthKey, SkScalar, FallbackGlyphWidthKeyHash>;
 thread_local FallbackGlyphWidthCache g_fallbackGlyphWidthCache;
 
@@ -54,7 +54,7 @@ IFallbackFontMgr* DrawSkiaText::GetFallbackFontMgr(const IFont* pFont)
     if (pFont == nullptr) {
         return nullptr;
     }
-    //通过字体接口获取字体管理器（避免热路径中的dynamic_cast）
+    // Obtain the font manager through the font interface (to avoid dynamic_cast on hot paths)
     IFontMgr* pFontMgr = pFont->GetFontMgr();
     if (pFontMgr == nullptr) {
         return nullptr;
@@ -79,7 +79,7 @@ const SkFont* DrawSkiaText::CreateFallbackFont(const IFont* pFont, SkUnichar uni
             pFallbackSkFont = pSkiaFont->GetFontHandle();
             ASSERT(pFallbackSkFont != nullptr);
             if ((pFallbackSkFont != nullptr) && (glyphId != nullptr)) {
-                //字形索引属于Skia的实现细节，由渲染层内部转换
+                // Glyph indexes are a Skia implementation detail, converted internally by the render layer
                 *glyphId = pFallbackSkFont->unicharToGlyph(unicodeChar);
             }
         }
@@ -88,7 +88,7 @@ const SkFont* DrawSkiaText::CreateFallbackFont(const IFont* pFont, SkUnichar uni
 }
 
 
-/** 将文本按当前字符编码转换为UTF32字符串
+/** Converts text to a UTF32 string according to the current character encoding
 */
 static void TextToUTF32(const std::string& text, UTF32String& textUTF32)
 {
@@ -110,8 +110,8 @@ void DrawSkiaText::GetDrawStringUTF32(const std::string& strText, bool bSingleLi
         return;
     }
 
-    //先检查是否需要进行预处理：大部分文本都不需要处理，直接转换编码即可，
-    //从而避免复制字符串和多次全串扫描
+    // First check whether preprocessing is needed: most text does not need processing and can be converted directly,
+    // avoiding string copies and multiple full-string scans
     bool bNeedNormalize = false;
     for (size_t nIndex = 0; nIndex < nTextCount; ++nIndex) {
         const std::string::value_type ch = strText[nIndex];
@@ -125,19 +125,19 @@ void DrawSkiaText::GetDrawStringUTF32(const std::string& strText, bool bSingleLi
         return;
     }
 
-    //需要预处理：使用单次扫描完成全部替换，避免多次全串扫描
-    //处理规则：\r\n转换为\n，单独的\r删除，\t转换为空格，单行模式下\n转换为空格
+    // Preprocessing needed: use a single scan to perform all replacements, avoiding multiple full-string scans
+    // Processing rules: \r\n is converted to \n, a lone \r is removed, \t is converted to a space, and in single-line mode \n is converted to a space
     std::string text;
     text.reserve(nTextCount);
     for (size_t nIndex = 0; nIndex < nTextCount; ++nIndex) {
         const std::string::value_type ch = strText[nIndex];
         if (ch == '\r') {
             if (((nIndex + 1) < nTextCount) && (strText[nIndex + 1] == '\n')) {
-                //"\r\n"转换为"\n"（单行模式下转换为空格）
+                // Convert "\r\n" to "\n" (or to a space in single-line mode)
                 text.push_back(bSingleLineMode ? ' ' : '\n');
                 ++nIndex;
             }
-            //单独的"\r"字符，直接删除
+            // Lone "\r" character: delete directly
         }
         else if (ch == '\t') {
             text.push_back(' ');
@@ -193,7 +193,7 @@ SkScalar DrawSkiaText::MeasureTextChar(const SkFont& font, DUTF32Char ch,
     else {
         SkGlyphID glyphID = font.unicharToGlyph((SkUnichar)ch);
         if (glyphID != 0) {
-            //只有当前不为0时可以调用，否则skia内部会导致崩溃
+            // May only be called when the current value is non-zero; otherwise it causes a Skia internal crash
             if (ppHitSkFont != nullptr) {
                 *ppHitSkFont = &font;
             }
@@ -203,7 +203,7 @@ SkScalar DrawSkiaText::MeasureTextChar(const SkFont& font, DUTF32Char ch,
             return font.measureText(&glyphID, sizeof(SkGlyphID), SkTextEncoding::kGlyphID, bounds, paint);
         }        
     }
-    //无法绘制该字符，绘制阶段按方框占位处理
+    // Cannot draw this character; the drawing stage uses a placeholder box
     if (ppHitSkFont != nullptr) {
         *ppHitSkFont = &font;
     }
@@ -228,7 +228,7 @@ SkScalar DrawSkiaText::MeasureTextChar(const SkFont& font, DUTF32Char ch,
 {
     SkGlyphID glyphId = font.unicharToGlyph((SkUnichar)ch);
     if (glyphId != 0) {
-        //只有当前不为0时可以调用，否则skia内部会导致崩溃
+        // May only be called when the current value is non-zero; otherwise it causes a Skia internal crash
         if (ppHitSkFont != nullptr) {
             *ppHitSkFont = &font;
         }
@@ -238,11 +238,11 @@ SkScalar DrawSkiaText::MeasureTextChar(const SkFont& font, DUTF32Char ch,
         return font.measureText(&glyphId, sizeof(SkGlyphID), SkTextEncoding::kGlyphID, bounds, paint);
     }
     else if (fallbackFontCreator != nullptr) {
-        //当前设置的字体不支持这个字，需要使用回退字体
+        // The currently set font does not support this character; a fallback font is needed
         glyphId = 0;
         const SkFont* pFallbackSkFont = fallbackFontCreator(ch, &glyphId);
         if (pFallbackSkFont != nullptr) {
-            //回退字体也没有该字形时，绘制阶段仍按主字体的方框占位处理
+            // When the fallback font also lacks this glyph, the drawing stage still uses the main font's box placeholder
             const bool bHitFallback = (glyphId != 0);
             if (ppHitSkFont != nullptr) {
                 *ppHitSkFont = bHitFallback ? pFallbackSkFont : &font;
@@ -253,7 +253,7 @@ SkScalar DrawSkiaText::MeasureTextChar(const SkFont& font, DUTF32Char ch,
             return pFallbackSkFont->measureText(&glyphId, sizeof(SkGlyphID), SkTextEncoding::kGlyphID, bounds, paint);
         }
     }
-    //无法绘制该字符，绘制阶段按主字体的方框占位处理
+    // Cannot draw this character; the drawing stage uses the main font's box placeholder
     if (ppHitSkFont != nullptr) {
         *ppHitSkFont = &font;
     }
@@ -286,9 +286,9 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
     }
 }
 
-/** 计算给定编码格式下一个字符的字节数
- * @param [in] textEncoding 文本编码格式
- * @return 字符字节数（UTF8:1, UTF16:2, UTF32:4）
+/** Computes the byte count of one character in the given encoding
+ * @param [in] textEncoding Text encoding
+ * @return Character byte count (UTF8:1, UTF16:2, UTF32:4)
  */
 static inline size_t GetCharBytes(SkTextEncoding textEncoding)
 {
@@ -312,7 +312,7 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
                                    MeasureTextTempData& tempData)
 {
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    // Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "DrawSkiaText::MeasureText";
@@ -326,7 +326,7 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
         return 0.0f;
     }    
     if (fallbackFontCreator != nullptr) {
-        //UTF32字符列表
+        // UTF32 character list
         FastVector<SkUnichar>& unicharList = tempData.unicharList;
         unicharList.clear();
         unicharList.reserve(byteLength / GetCharBytes(textEncoding));
@@ -341,7 +341,7 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
             return 0.0f;
         }
 
-        //GlyphID列表
+        // GlyphID list
         FastVector<SkGlyphID>& glyphIDList = tempData.glyphIDList;
         glyphIDList.clear();
         glyphIDList.resize(unicharList.size());
@@ -355,11 +355,11 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
             }
         }
         if (!bNeedFallback) {
-            //不需要字体回退，直接计算
+            // No font fallback needed; calculate directly
             return font.measureText(glyphIDList.data(), glyphIDList.size() * sizeof(SkGlyphID), SkTextEncoding::kGlyphID, bounds, paint);
         }
 
-        //需要字体回退，拆分为两个部分（不需要字体回退的SkGlyphID列表，需要字体回退的UTF32字符列表）
+        // Font fallback needed; split into two parts (SkGlyphID list not needing fallback, UTF32 character list needing fallback)
         FastVector<SkGlyphID>& normalGlyphIDList = tempData.normalGlyphIDList;
         FastVector<SkUnichar>& fallbackUnicharList = tempData.fallbackUnicharList;
         normalGlyphIDList.clear();
@@ -376,7 +376,7 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
             }
         }
 
-        //先计算正常的字列表
+        // First calculate the normal character list
         SkScalar fTotalWidth = 0;
         SkRect totalBounds;
         const bool bHasBounds = bounds != nullptr;
@@ -388,14 +388,14 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
                                            calcBounds, paint);
         }
 
-        //再计算需要字体回退的字符
+        // Then calculate characters that need font fallback
         SkScalar fCalcCharWidth = 0;
         SkRect calcCharBounds;
         calcBounds = bHasBounds ? &calcCharBounds : nullptr;
         EnumTextCallback enumTextCallback2 = [&](SkUnichar unicodeChar, size_t /*charByteLength*/) {
             fCalcCharWidth = MeasureTextChar(font, unicodeChar, calcBounds, paint, fallbackFontCreator, true);            
             if (bHasBounds) {
-                //算法保持与SkFont::measureText函数内部的实现保持一致
+                // Keep the algorithm consistent with the implementation inside SkFont::measureText
                 if (totalBounds.isEmpty()) {
                     totalBounds = *calcBounds;
                 }
@@ -421,19 +421,19 @@ SkScalar DrawSkiaText::MeasureText(const SkFont& font, const void* text, size_t 
     }
 }
 
-/** 绘制一个Glyph字符，并返回其宽度
-* @param [in] skCanvas Canvas 接口
-* @param [in] font 字体
-* @param [in] paint 绘制属性
-* @param [in] x 绘制的x坐标
-* @param [in] y 绘制的y坐标
-* @param [in] glyphID 字符ID
-* @return 返回字符宽度
+/** Draws one Glyph character and returns its width
+* @param [in] skCanvas Canvas interface
+* @param [in] font Font
+* @param [in] paint Drawing attributes
+* @param [in] x X coordinate to draw at
+* @param [in] y Y coordinate to draw at
+* @param [in] glyphID Character ID
+* @return Returns the character width
 */
 inline static SkScalar DrawSkGlyphChar(SkCanvas* skCanvas, const SkFont& font, const SkPaint& paint,
                                        SkScalar x, SkScalar y, SkGlyphID glyphID, DUTF32Char ch)
 {
-    //如果glyphID为0，绘制未知字符，实际会显示一个方框
+    // If glyphID is 0, an unknown character is drawn and actually shows a box
     SkRect bounds;
     SkScalar fWidth = 0;
     font.getWidthsBounds(SkSpan<const SkGlyphID>(&glyphID, 1),
@@ -441,11 +441,11 @@ inline static SkScalar DrawSkGlyphChar(SkCanvas* skCanvas, const SkFont& font, c
                          SkSpan<SkRect>(&bounds, 1),
                          &paint);
     if ((glyphID == 0) && !iswspace((wchar_t)ch)) {
-        //没有字体支持该字符：绘制glyph 0作为占位方框
+        // No font supports this character: draw glyph 0 as a placeholder box
         skCanvas->drawSimpleText(&glyphID, sizeof(SkGlyphID), SkTextEncoding::kGlyphID, x, y, font, paint);
     }
     else {
-        //glyphID不为0时正常绘制：零宽字形（如变体选择符、组合标记）的bounds为空，绘制后不可见，不能按方框处理
+        // Draw normally when glyphID is not 0: zero-width glyphs (such as variation selectors, combining marks) have empty bounds and are invisible after drawing, so they must not be treated as boxes
         SkPoint pt = SkPoint::Make(x, y);
         skCanvas->drawGlyphs(SkSpan<const SkGlyphID>(&glyphID, 1), SkSpan<const SkPoint>(&pt, 1), SkPoint(), font, paint);
     }
@@ -466,7 +466,7 @@ SkScalar DrawSkiaText::DrawSimpleText(SkCanvas* skCanvas, DUTF32Char ch,
     }
     else {
         SkGlyphID glyphID = font.unicharToGlyph((SkUnichar)ch);
-        //如果glyphID为0，绘制未知字符，实际会显示一个方框        
+        // If glyphID is 0, an unknown character is drawn and actually shows a box
         fWidth = DrawSkGlyphChar(skCanvas, font, paint, x, y, glyphID, ch);
     }
     return fWidth;
@@ -485,7 +485,7 @@ SkScalar DrawSkiaText::DrawSimpleText(SkCanvas* skCanvas, DUTF32Char ch, SkScala
         fWidth = DrawSkGlyphChar(skCanvas, font, paint, x, y, glyphID, ch);
     }
     else if (fallbackFontCreator != nullptr) {
-        //该字体无法绘制，需要请求回退字体绘制
+        // This font cannot draw it; need to request a fallback font for drawing
         glyphID = 0;
         const SkFont* pFallbackSkFont = fallbackFontCreator((uint32_t)ch, &glyphID);
         if ((pFallbackSkFont != nullptr) && (glyphID != 0)) {
@@ -493,7 +493,7 @@ SkScalar DrawSkiaText::DrawSimpleText(SkCanvas* skCanvas, DUTF32Char ch, SkScala
         }
     }
     if (glyphID == 0) {
-        //使用默认字体获取宽度，避免不绘制，从而使得界面显示字符位置和实际位置不符
+        // Use the default font to get the width, avoiding not drawing, which would make the displayed character position inconsistent with the actual position
         fWidth = DrawSkGlyphChar(skCanvas, font, paint, x, y, glyphID, ch);
     }
     return fWidth;
@@ -521,7 +521,7 @@ void DrawSkiaText::DrawSimpleText(SkCanvas* skCanvas, const void* text, size_t b
                                   const FallbackFontCreator& fallbackFontCreator)
 {
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    // Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "DrawSkiaText::DrawSimpleText";
@@ -535,10 +535,10 @@ void DrawSkiaText::DrawSimpleText(SkCanvas* skCanvas, const void* text, size_t b
     }
     if (fallbackFontCreator != nullptr) {
         UTF32String utf32 = GetDrawStringUTF32(text, byteLength, textEncoding);
-        //阶段一：一次解析，构建文本运行结果（每个字符只解析一次：字符 -> 字形 -> 命中字体）
+        // Stage 1: parse once and build text run results (each character parsed once: character -> glyph -> matched font)
         TextGlyphRunList glyphRuns;
         BuildGlyphRuns(font, fallbackFontCreator, utf32.c_str(), utf32.size(), x, y, paint, glyphRuns);
-        //阶段二：按run批量绘制，复用阶段一的解析结果
+        // Stage 2: batch draw by run, reusing the parsing results from stage 1
         DrawGlyphRuns(skCanvas, glyphRuns, paint);
     }
     else {
@@ -546,12 +546,12 @@ void DrawSkiaText::DrawSimpleText(SkCanvas* skCanvas, const void* text, size_t b
     }
 }
 
-/** 解析单个字符：命中字体、字形、宽度与绘制边界
- * @param [out] ppSkFont 输出命中的Skia字体（主字体或回退字体）
- * @param [out] pGlyphId 输出绘制使用的字形ID（无法显示时为0，绘制时以方框占位）
- * @param [out] pWidth 输出字形宽度
- * @param [out] pBounds 输出字形边界
- * @return 返回 true 表示字符可以正常绘制；返回 false 表示只能以方框占位
+/** Parses a single character: matched font, glyph, width and drawing bounds
+ * @param [out] ppSkFont Outputs the matched Skia font (main font or fallback font)
+ * @param [out] pGlyphId Outputs the glyph ID used for drawing (0 when it cannot be displayed; a box placeholder is drawn)
+ * @param [out] pWidth Outputs the glyph width
+ * @param [out] pBounds Outputs the glyph bounds
+ * @return Returns true if the character can be drawn normally; returns false if only a box placeholder can be used
  */
 static bool ResolveGlyphChar(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                              SkUnichar ch, const SkPaint& paint,
@@ -561,7 +561,7 @@ static bool ResolveGlyphChar(const SkFont& font, const FallbackFontCreator& fall
     const SkFont* pSkFont = &font;
     SkGlyphID glyphId = font.unicharToGlyph(ch);
     if ((glyphId == 0) && (fallbackFontCreator != nullptr)) {
-        //主字体不支持该字符，尝试使用回退字体
+        // The main font does not support this character; try a fallback font
         SkGlyphID fallbackGlyphId = 0;
         const SkFont* pFallbackSkFont = fallbackFontCreator(ch, &fallbackGlyphId);
         if ((pFallbackSkFont != nullptr) && (fallbackGlyphId != 0)) {
@@ -577,8 +577,8 @@ static bool ResolveGlyphChar(const SkFont& font, const FallbackFontCreator& fall
                              &paint);
     bool bCanDraw = true;
     if ((glyphId == 0) && !iswspace((wchar_t)ch)) {
-        //未找到任何支持该字符的字体：使用glyph 0绘制占位方框
-        //注意：字形存在但bounds为空（如变体选择符、组合标记）属于零宽字形，不能按占位方框处理
+        // No font supporting this character was found: use glyph 0 to draw a placeholder box
+        // Note: glyphs that exist but have empty bounds (such as variation selectors, combining marks) are zero-width glyphs and must not be treated as placeholder boxes
         bCanDraw = false;
     }
     *ppSkFont = pSkFont;
@@ -597,12 +597,12 @@ void DrawSkiaText::BuildGlyphRuns(const SkFont& font, const FallbackFontCreator&
         return;
     }
 
-    const SkFont* pLastRunSkFont = nullptr;   //当前run使用的Skia字体
-    SkScalar fTotalWidth = 0;                 //已解析字形的累计宽度
+    const SkFont* pLastRunSkFont = nullptr;   // Skia font used by the current run
+    SkScalar fTotalWidth = 0;                 // Accumulated width of parsed glyphs
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
         const DUTF32Char ch = pText[nIndex];
 
-        //第一步+第二步：解析字符对应的字形、命中字体、宽度与边界（每个字符只解析一次）
+        // Step 1 + Step 2: resolve the glyph, matched font, width and bounds for each character (each character parsed once)
         const SkFont* pSkFont = &font;
         SkGlyphID glyphId = 0;
         SkScalar fGlyphWidth = 0;
@@ -610,7 +610,7 @@ void DrawSkiaText::BuildGlyphRuns(const SkFont& font, const FallbackFontCreator&
         ResolveGlyphChar(font, fallbackFontCreator, (SkUnichar)ch, paint,
                          &pSkFont, &glyphId, &fGlyphWidth, &bounds);
 
-        //第三步：按命中字体分组，连续命中同一字体的字符合并为一个run
+        // Step 3: group by matched font; consecutive characters matched to the same font are merged into one run
         if ((pLastRunSkFont != pSkFont)) {
             glyphRuns.BeginRun(nullptr, pSkFont, x + fTotalWidth, y);
             pLastRunSkFont = pSkFont;
@@ -621,9 +621,9 @@ void DrawSkiaText::BuildGlyphRuns(const SkFont& font, const FallbackFontCreator&
     glyphRuns.EndRun();
 }
 
-/** 构建一段编码文本的运行结果（内部实现）
- * @param [in] bClearRuns 是否先清空已有的run
- *                        （按行布局时，同一个容器中需要保留前面行已经生成的run，此时传false）
+/** Builds run results for a piece of encoded text (internal implementation)
+ * @param [in] bClearRuns Whether to clear existing runs first
+ *                        (when laying out by line, runs already generated for previous lines must be kept in the same container; pass false then)
  */
 static void BuildTextRunsInternal(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                                   const void* text, size_t byteLength, SkTextEncoding textEncoding,
@@ -639,7 +639,7 @@ static void BuildTextRunsInternal(const SkFont& font, const FallbackFontCreator&
         return;
     }
 
-    const SkFont* pLastRunSkFont = nullptr;   //当前run使用的Skia字体
+    const SkFont* pLastRunSkFont = nullptr;   // Skia font used by the current run
     SkiaTextData textData(text, byteLength, textEncoding);
     EnumTextCallback enumTextCallback = [&](SkUnichar unicodeChar, size_t /*charByteLength*/) {
         const SkFont* pSkFont = &font;
@@ -648,7 +648,7 @@ static void BuildTextRunsInternal(const SkFont& font, const FallbackFontCreator&
         SkRect bounds;
         const bool bCanDraw = ResolveGlyphChar(font, fallbackFontCreator, unicodeChar, paint,
                                                &pSkFont, &glyphId, &fGlyphWidth, &bounds);
-        //按命中字体分组，连续命中同一字体的字符合并为一个run
+        // Group by matched font; consecutive characters matched to the same font are merged into one run
         if (pLastRunSkFont != pSkFont) {
             glyphRuns.BeginRun(nullptr, pSkFont, fWidth, 0);
             pLastRunSkFont = pSkFont;
@@ -656,7 +656,7 @@ static void BuildTextRunsInternal(const SkFont& font, const FallbackFontCreator&
         glyphRuns.AddGlyph(glyphId, fGlyphWidth);
         fWidth += fGlyphWidth;
         if (!bCanDraw) {
-            //占位方框单独作为一个run，不与其他字形混在一起
+            // Placeholder boxes form a separate run and are not mixed with other glyphs
             glyphRuns.EndRun();
             pLastRunSkFont = nullptr;
         }
@@ -685,14 +685,14 @@ void DrawSkiaText::BuildTextRuns(const SkGlyphID* pGlyphIds, const SkScalar* pAd
         return;
     }
 
-    const SkFont* pLastRunSkFont = nullptr;   //当前run使用的Skia字体
+    const SkFont* pLastRunSkFont = nullptr;   // Skia font used by the current run
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
         const SkFont* pSkFont = pGlyphFonts[nIndex];
         if (pSkFont == nullptr) {
             continue;
         }
         const SkGlyphID glyphId = pGlyphIds[nIndex];
-        //按命中字体分组，连续命中同一字体的字形合并为一个run
+        // Group by matched font; consecutive glyphs matched to the same font are merged into one run
         if (pLastRunSkFont != pSkFont) {
             glyphRuns.BeginRun(nullptr, pSkFont, fWidth, 0);
             pLastRunSkFont = pSkFont;
@@ -700,7 +700,7 @@ void DrawSkiaText::BuildTextRuns(const SkGlyphID* pGlyphIds, const SkScalar* pAd
         glyphRuns.AddGlyph(glyphId, pAdvances[nIndex]);
         fWidth += pAdvances[nIndex];
         if (glyphId == 0) {
-            //占位方框单独作为一个run，不与其他字形混在一起
+            // Placeholder boxes form a separate run and are not mixed with other glyphs
             glyphRuns.EndRun();
             pLastRunSkFont = nullptr;
         }
@@ -708,22 +708,22 @@ void DrawSkiaText::BuildTextRuns(const SkGlyphID* pGlyphIds, const SkScalar* pAd
     glyphRuns.EndRun();
 }
 
-/** 构建一行文本的运行结果（run），同时返回行宽
- * @param [out] fWidth 返回本行字形步进宽度之和
+/** Builds the run result for one line of text and returns the line width
+ * @param [out] fWidth Returns the sum of glyph advance widths of this line
  */
 static void BuildLineRuns(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                           const void* text, size_t byteLength, SkTextEncoding textEncoding,
                           const SkPaint& paint, TextGlyphRunList& glyphRuns,
                           SkScalar& fWidth)
 {
-    //按行构建：不能清空前面行已经生成的run（LayoutText 会把一个文本块各行生成的run累积到同一个容器中）
+    // Build by line: must not clear runs already generated for previous lines (LayoutText accumulates runs from all lines of a text block into the same container)
     BuildTextRunsInternal(font, fallbackFontCreator, text, byteLength, textEncoding,
                           paint, glyphRuns, fWidth, false);
 }
 
-/** 计算一行的宽度（复用断行时已经算好的字形宽度，不再重复解析字符）
- * @param [in] breakTextData 断行时产出的逐字符字形宽度
- * @param [in] nLineByteLen 本行的字节数
+/** Computes the width of one line (reusing glyph widths already computed during line breaking without re-parsing characters)
+ * @param [in] breakTextData Per-character glyph widths produced during line breaking
+ * @param [in] nLineByteLen Byte count of this line
  */
 static SkScalar CalcLineWidth(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                               const SkPaint& paint,
@@ -744,13 +744,13 @@ int32_t DrawSkiaText::LayoutText(const char* text, size_t len, SkTextEncoding te
         return 0;
     }
 
-    MeasureTextTempData tempData;   //内部临时变量，为提升执行速度，在循环外声明
-    BreakTextTempData breakTextData; //断行时的逐字符宽度，用于在不构建run时计算行宽
+    MeasureTextTempData tempData;   // Internal temporary variable, declared outside the loop to improve execution speed
+    BreakTextTempData breakTextData; // Per-character widths during line breaking, used to compute line width when not building runs
     const char* pText = text;
     const char* textStop = text + len;
     while (pText < textStop) {
         if ((nMaxLines > 0) && ((int32_t)lineLayouts.size() >= nMaxLines)) {
-            //已达到行数上限（其余行不可见），提前结束布局
+            // Maximum line count reached (remaining lines are invisible); finish layout early
             break;
         }
         size_t trailing = 0;
@@ -759,7 +759,7 @@ int32_t DrawSkiaText::LayoutText(const char* text, size_t len, SkTextEncoding te
                                               width, lineMode, tempData, &trailing,
                                               bBuildRuns ? nullptr : &breakTextData);
         if (nLineByteLen == 0) {
-            //异常数据保护，避免死循环
+            // Protection against abnormal data to avoid infinite loops
             break;
         }
         TextLineLayout lineLayout;
@@ -767,13 +767,13 @@ int32_t DrawSkiaText::LayoutText(const char* text, size_t len, SkTextEncoding te
         lineLayout.m_nTrailing = (trailing < nLineByteLen) ? trailing : nLineByteLen;
         lineLayout.m_nRunStart = glyphRuns.GetRunCount();
         if (bBuildRuns) {
-            //只对实际绘制的内容（去除行尾空白与换行符）构建run
+            // Build runs only for content actually drawn (trailing whitespace and newline characters removed)
             BuildLineRuns(font, fallbackFontCreator, pText,
                           nLineByteLen - lineLayout.m_nTrailing, textEncoding,
                           paint, glyphRuns, lineLayout.m_fWidth);
         }
         else {
-            //不构建run时，行宽直接复用断行时的字形宽度（不再额外解析一遍）
+            // When not building runs, line width directly reuses glyph widths from line breaking (no extra parsing pass)
             lineLayout.m_fWidth = CalcLineWidth(font, fallbackFontCreator, paint,
                                                 pText, nLineByteLen - lineLayout.m_nTrailing,
                                                 textEncoding, tempData, breakTextData);
@@ -797,7 +797,7 @@ void DrawSkiaText::DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& gly
     if (skCanvas == nullptr) {
         return;
     }
-    //run内每个字形的绘制位置（相对run起点的偏移），所有run复用同一块缓冲区
+    // Drawing position of each glyph in the run (offset relative to run start); all runs reuse the same buffer
     FastVector<SkPoint> positions;
     const size_t nRunEnd = ((nFirstRun + nRunCount) < glyphRuns.GetRunCount()) ?
                            (nFirstRun + nRunCount) : glyphRuns.GetRunCount();
@@ -808,7 +808,7 @@ void DrawSkiaText::DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& gly
         }
         const SkPoint* pPositions = run.m_pPositions;
         if (pPositions == nullptr) {
-            //按步进宽度计算每个字形的位置
+            // Compute each glyph position by its advance width
             positions.clear();
             positions.reserve(run.m_nCount);
             SkScalar fOffsetX = 0;
@@ -825,7 +825,7 @@ void DrawSkiaText::DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& gly
         const SkSpan<const SkGlyphID> glyphSpan(run.m_pGlyphs, run.m_nCount);
         const SkSpan<const SkPoint> positionSpan(pPositions, run.m_nCount);
         if (run.m_bRotate90) {
-            //纵向文本的旋转字符：以run起点为原点旋转90度绘制，positions为旋转后坐标系内的偏移
+            // Rotated characters for vertical text: drawn rotated 90 degrees around the run start; positions are offsets in the rotated coordinate system
             int nSaveCount = skCanvas->save();
             skCanvas->translate(fRunX, fRunY);
             skCanvas->rotate(90);
@@ -844,16 +844,16 @@ void DrawSkiaText::DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& gly
                                  SkScalar fSpacing)
 {
     if (fSpacing <= 0.0f) {
-        //没有额外字间距时，按字形自身的步进宽度绘制
+        // With no extra letter spacing, draw using each glyph's own advance width
         DrawGlyphRuns(skCanvas, glyphRuns, nFirstRun, nRunCount, x, y, paint);
         return;
     }
     if (skCanvas == nullptr) {
         return;
     }
-    //run内每个字形的绘制位置（相对run起点的偏移），所有run复用同一块缓冲区
+    // Drawing position of each glyph in the run (offset relative to run start); all runs reuse the same buffer
     FastVector<SkPoint> positions;
-    size_t nGlyphIndex = 0;   //已经处理过的字形总个数（用于按字形序号插入字间距）
+    size_t nGlyphIndex = 0;   // Total number of glyphs processed (used to insert letter spacing by glyph ordinal)
     const size_t nRunEnd = ((nFirstRun + nRunCount) < glyphRuns.GetRunCount()) ?
                            (nFirstRun + nRunCount) : glyphRuns.GetRunCount();
     for (size_t nRunIndex = nFirstRun; nRunIndex < nRunEnd; ++nRunIndex) {
@@ -868,7 +868,7 @@ void DrawSkiaText::DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& gly
         for (uint32_t nIndex = 0; nIndex < run.m_nCount; ++nIndex) {
             SkScalar fPosX = (run.m_pPositions != nullptr) ? run.m_pPositions[nIndex].fX : fOffsetX;
             SkScalar fPosY = (run.m_pPositions != nullptr) ? run.m_pPositions[nIndex].fY : 0;
-            //第nGlyphIndex个字形之前共有nGlyphIndex个字的间距
+            // Before the nGlyphIndex-th glyph there are nGlyphIndex letter spacings
             fPosX += (SkScalar)nGlyphIndex * fSpacing;
             positions.push_back(SkPoint::Make(fPosX, fPosY));
             ++nGlyphIndex;
@@ -923,7 +923,7 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
         return 0;
     }
 
-    //文本 -> SkUnichar -> SkGlyphID -> 估算
+    // Text -> SkUnichar -> SkGlyphID -> estimate
     tempData.unicharList.clear();
     tempData.glyphChars.clear();
     const size_t charBytes = GetCharBytes(textEncoding);
@@ -938,7 +938,7 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
     SkiaTextData textData(text, byteLength, textEncoding);
     textData.EnumChars(enumTextCallback);
 
-    // 评估功能正确性时开启，其他情况关闭，该函数比较耗时
+    // Enable when evaluating functional correctness; disable otherwise, as this function is time-consuming
     // ASSERT(font.countText(text, byteLength, textEncoding) == tempData.unicharList.size()); 
 
     ASSERT(!tempData.unicharList.empty() && (tempData.unicharList.size() == tempData.glyphChars.size()));
@@ -959,9 +959,9 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
     const bool bNeedGlyphFonts = (breakTextData != nullptr) && breakTextData->m_bNeedGlyphFonts;
     const size_t nCount = tempData.glyphWidths.size();
 
-    //每个字符实际命中的Skia字体（默认是主字体，命中回退字体时更新为该回退字体）
+    // Skia font actually matched for each character (main font by default; updated to the fallback font when a fallback font matches)
     FastVector<const SkFont*>* pGlyphFonts = bNeedGlyphFonts ? &breakTextData->glyphFonts : &tempData.glyphFonts;
-    bool bHasMissingGlyph = false; //是否存在主字体不支持、需要回退的字符
+    bool bHasMissingGlyph = false; // Whether there are characters unsupported by the main font that need fallback
     if (bHasFallbackFontCreator || bNeedGlyphFonts) {
         pGlyphFonts->resize(nCount);
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
@@ -973,7 +973,7 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
     }
 
     if (bHasFallbackFontCreator && bHasMissingGlyph) {
-        //第一步：逐字符解析回退字形（字形ID与命中的回退字体），这里不做宽度测量
+        // Step 1: parse fallback glyphs character by character (glyph ID and matched fallback font); no width measurement here
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (tempData.glyphIDList[nIndex] != 0) {
                 continue;
@@ -984,12 +984,12 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
                 tempData.glyphIDList[nIndex] = fallbackGlyphId;
                 (*pGlyphFonts)[nIndex] = pFallbackSkFont;
             }
-            //回退失败时保持主字体0号字形的宽度（绘制时按占位方框处理）
+            // On fallback failure, keep the width of glyph 0 of the main font (drawn as a placeholder box)
         }
 
-        //第二步：对连续命中同一个回退字体的字形分组，批量测量宽度
-        //说明：逐字符调用getWidthsBounds()时，每次都有Skia调用的固定开销，含大量emoji时非常耗时；
-        //      分组批量测量后，测量结果与逐字符测量完全一致，但Skia调用次数大幅减少。
+        // Step 2: group consecutive glyphs matched to the same fallback font and batch-measure widths
+        // Note: calling getWidthsBounds() per character incurs fixed Skia call overhead each time and is very slow with many emoji;
+        //       after grouped batch measurement, results are identical to per-character measurement, but the number of Skia calls is greatly reduced.
         size_t nIndex = 0;
         while (nIndex < nCount) {
             const SkFont* pRunFont = (*pGlyphFonts)[nIndex];
@@ -1013,8 +1013,8 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
                 nIndex = nRunEnd;
                 continue;
             }
-            //优先使用字形宽度缓存：全部命中缓存时，无需再调用Skia测量
-            //（emoji等彩色字形的测量开销较大，重复排版同一文本时可显著降低耗时）
+            // Prefer the glyph width cache: if all hit the cache, no Skia measurement is needed
+            // (Colored glyphs such as emoji are expensive to measure; this significantly reduces time when re-laying out the same text)
             const uint32_t nTypefaceId = pTypeface->uniqueID();
             const float fTextSize = pRunFont->getSize();
             bool bAllCached = true;
@@ -1034,7 +1034,7 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
                 pRunFont->getWidthsBounds(SkSpan<const SkGlyphID>(pGlyphIds, nRunCount),
                                           SkSpan<SkScalar>(pRunWidths, nRunCount),
                                           {}, &paint);
-                //把测量结果记入缓存
+                // Record the measurement result in the cache
                 for (size_t i = 0; i < nRunCount; ++i) {
                     if (g_fallbackGlyphWidthCache.size() >= kMaxFallbackGlyphWidthCacheSize) {
                         break;
@@ -1050,14 +1050,14 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
         }
     }
 
-    //第三步：按宽度计算可绘制的字符数（达到宽度上限时提前结束）
-    size_t breakTextBytes = 0;  //可绘制文本数据的字节数
-    SkScalar totalWidth = 0;    //绘制字符的总宽度
-    size_t glyphCount = nCount; //可绘制的glyph字符数
+    // Step 3: calculate the number of drawable characters by width (stop early when the width limit is reached)
+    size_t breakTextBytes = 0;  // Byte count of drawable text data
+    SkScalar totalWidth = 0;    // Total width of drawn characters
+    size_t glyphCount = nCount; // Number of drawable glyph characters
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
         const SkScalar glyphWidth = tempData.glyphWidths[nIndex];
         if ((totalWidth > 0.01) && ((totalWidth + glyphWidth) > maxWidth)) {
-            //已经达到宽度限制, 不需要再计算(但至少需要绘制一个字符，避免宽度过窄时，无法绘制)
+            // Width limit reached; no need to calculate further (but at least one character must be drawn to avoid drawing nothing when the width is too narrow)
             glyphCount = nIndex;
             break;
         }
@@ -1081,26 +1081,26 @@ size_t DrawSkiaText::BreakText(const void* text, size_t byteLength, SkTextEncodi
     return breakTextBytes;
 }
 
-/** 判断是否为空格、不可见字符
-* @param [in] c 是 Unicode 字符
-* 返回true表示可以在当前字符进行换行
-* 返回false表示不可以在当前字符换行
+/** Determines whether it is a space or invisible character
+* @param [in] c A Unicode character
+* Returns true if a line break can occur at the current character
+* Returns false if a line break cannot occur at the current character
 */
 static inline bool SkUTF_IsWhiteSpace(int c)
 {
-    //ASCII值（c）小于32的时候（含控制字符等不可见字符、空格），返回true；否则返回false
+    // When the ASCII value (c) is less than 32 (including control characters and other invisible characters, and space), return true; otherwise return false
     return !((c - 1) >> 5);
 }
 
-/** 判断在当前字符处是否可以分行
-* @param [in] c 是 Unicode 字符
+/** Determines whether a line break is allowed at the current character
+* @param [in] c A Unicode character
 */
 static inline bool SkUTF_IsLineBreaker(int c)
 {
-    //在数字和字母上不分行（返回false），尽量不换行，确保数字和英文单词的完整性
-    //非字母数字（返回true）均可以分行
+    // Do not break on digits and letters (return false); avoid line breaks as much as possible to keep numbers and English words intact
+    // Non-alphanumeric characters (return true) can all be line-broken
     if ((c >= -1) && (c <= 255)) {
-        //ASCII值（c）
+        // ASCII value (c)
         if (::isalnum(c)) {
             return false;
         }
@@ -1108,11 +1108,11 @@ static inline bool SkUTF_IsLineBreaker(int c)
     return true;
 }
 
-/** 获取下一个Unicode（UTF32）字符
-* @param [in,out] ptr 输入当前字符串的起始地址，返回下一个字符的起始地址（ptr指针的值会增加）
-* @param [in] end 字符串结束地址
-* @param [in] textEncoding 文本编码
-* @return 返回ptr地址当前的Unicode（UTF32）字符, 如果出错返回-1
+/** Gets the next Unicode (UTF32) character
+* @param [in,out] ptr Input: start address of the current string; output: start address of the next character (the ptr pointer is advanced)
+* @param [in] end String end address
+* @param [in] textEncoding Text encoding
+* @return Returns the Unicode (UTF32) character at ptr, or -1 on error
 */
 static inline SkUnichar SkUTF_NextUnichar(const void** ptr, const void* end, SkTextEncoding textEncoding)
 {
@@ -1137,9 +1137,9 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
                                SkScalar margin, TextBoxLineMode lineMode, MeasureTextTempData& tempData,
                                size_t* trailing, BreakTextTempData* pBreakTextData)
 {
-    size_t lengthBreak = stop - text;//单行模式
+    size_t lengthBreak = stop - text; // Single-line mode
     if (lineMode != TextBoxLineMode::kOneLine_Mode) {
-        //多行模式
+        // Multi-line mode
         lengthBreak = DrawSkiaText::BreakText(text, stop - text, textEncoding, font, fallbackFontCreator,
                                               paint, margin, nullptr, tempData, pBreakTextData);
     }
@@ -1148,10 +1148,10 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
     const char* start = text;
     const char* word_start = text;
 
-    //标记是否可以分行
+    // Mark whether a line break is allowed
     bool prevIsLineBreaker = true;
 
-    //如果设置trailing的值，这部分字符串在绘制的时候，会被忽略，不绘制
+    // If trailing is set, this part of the string is ignored and not drawn when drawing
     if (trailing) {
         *trailing = 0;
     }
@@ -1161,22 +1161,22 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
         const char* prevText = text;
         uni = SkUTF_NextUnichar((const void**)&text, stop, textEncoding);
         if (uni == -1) {
-            text = stop;//有错误
+            text = stop; // Error
             break;
         }
 
-        //当前字符是否为空格（或非可见字符）
+        // Whether the current character is a space (or invisible character)
         bool currIsWhiteSpace = SkUTF_IsWhiteSpace(uni);
 
-        //当前字符是否可以分行，分行条件：当前字符是空格（或非可见字符），或者不是字母/数字
-        //Word分行逻辑：按Word分行，保证一个英文单词或者一个完整的数字不被分行显示
+        // Whether the current character allows a line break; conditions: the current character is a space (or invisible character), or is not a letter/digit
+        // Word breaking logic: break by word to ensure an English word or a complete number is not split across lines
         bool currIsLineBreaker = SkUTF_IsLineBreaker(uni);
         if (lineMode == TextBoxLineMode::kCharBreak_Mode) {
-            //按字符分行，每个字符都可以分行
+            // Break by character; every character can be a break point
             currIsLineBreaker = true;
         }
         if (prevIsLineBreaker) {
-            //如果前面字符可以分行, 就执行前面一个字符
+            // If the previous character allows a break, break at the previous character
             word_start = prevText;
         }
         prevIsLineBreaker = currIsLineBreaker;
@@ -1185,7 +1185,7 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
             if (currIsWhiteSpace) {
                 // eat the rest of the whitespace
                 while (text < stop && SkUTF_IsWhiteSpace(SkUTF_NextUnichar((const void**)&text, stop, textEncoding))) {
-                    ; //什么也不用做，SkUTF_NextUnichar函数会自动增加text的指针, 直到等于stop值
+                    ; // Nothing to do; SkUTF_NextUnichar automatically advances the text pointer until it equals stop
                 }
                 if (trailing) {
                     *trailing = text - prevText;
@@ -1216,11 +1216,11 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
                 }
             }
             if (textEncoding == SkTextEncoding::kUTF16) {
-                //每个字符串占2个字节
+                // Each character occupies 2 bytes
                 lineBreakSize *= 2;
             }
             else if (textEncoding == SkTextEncoding::kUTF32) {
-                //每个字符串占4个字节
+                // Each character occupies 4 bytes
                 lineBreakSize *= 4;
             }
             if (trailing) {
@@ -1240,11 +1240,11 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
                 }
             }
             if (textEncoding == SkTextEncoding::kUTF16) {
-                //每个字符串占2个字节
+                // Each character occupies 2 bytes
                 lineBreakSize *= 2;
             }
             else if (textEncoding == SkTextEncoding::kUTF32) {
-                //每个字符串占4个字节
+                // Each character occupies 4 bytes
                 lineBreakSize *= 4;
             }
             if (trailing) {
@@ -1257,9 +1257,9 @@ size_t DrawSkiaText::Linebreak(const char* text, const char* stop, SkTextEncodin
     return text - start;
 }
 
-/** 计算一行的宽度（复用断行时已经算好的字形宽度，不再重复解析字符）
- * @param [in] breakTextData 断行时产出的逐字符字形宽度
- * @param [in] nLineByteLen 本行的字节数
+/** Computes the width of one line (reusing glyph widths already computed during line breaking without re-parsing characters)
+ * @param [in] breakTextData Per-character glyph widths produced during line breaking
+ * @param [in] nLineByteLen Byte count of this line
  */
 static SkScalar CalcLineWidth(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                               const SkPaint& paint,
@@ -1267,7 +1267,7 @@ static SkScalar CalcLineWidth(const SkFont& font, const FallbackFontCreator& fal
                               MeasureTextTempData& tempData, const BreakTextTempData& breakTextData)
 {
     if (breakTextData.glyphWidths.empty()) {
-        //断行时未产出字形宽度（例如单行模式不执行断行），回退到一次完整测量
+        // Glyph widths were not produced during line breaking (e.g. single-line mode skips line breaking); fall back to a full measurement
         return DrawSkiaText::MeasureText(font, text, nLineByteLen, textEncoding, nullptr, &paint,
                                          fallbackFontCreator, tempData);
     }
@@ -1306,7 +1306,7 @@ int32_t DrawSkiaText::CountLines(const char* text, size_t len, SkTextEncoding te
                 lineLenList->push_back(lineLen);
             }
             if (bCalcLineWidth) {
-                //行宽直接复用断行时的字形宽度，避免测量阶段再解析一遍字符
+                // Line width directly reuses glyph widths from line breaking, avoiding re-parsing characters in the measurement stage
                 lineWidthList->push_back(CalcLineWidth(font, fallbackFontCreator, paint,
                                                        text, lineLen, textEncoding,
                                                        tempData, breakTextData));

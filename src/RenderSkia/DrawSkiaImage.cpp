@@ -22,10 +22,10 @@
 #include <mutex>
 #include <unordered_map>
 
-//定义DUI_HAVE_OPENCV这个宏，表示启用OpenCV，使用OpenCV对图片进行缩放，速度是最快的
-//如果启用，需要做如下处理：
-//1. 在dui的工程里，添加opencv库的安装路径根目录到VC工程的include目录中
-//2. 在可执行程序的工程里，需要在链接时，添加如下lib：opencv_core4110.lib;opencv_imgproc4110.lib（以上是opencv 4.11版本的库，其他版本库的lib名称会不一样）
+// Defining the DUI_HAVE_OPENCV macro enables OpenCV; scaling images with OpenCV is the fastest
+// If enabled, the following is required:
+// 1. In the dui project, add the OpenCV installation root directory to the VC project's include directories
+// 2. In the executable project, add the following libs when linking: opencv_core4110.lib;opencv_imgproc4110.lib (the above are from OpenCV 4.11; lib names differ in other versions)
 
 //#define DUI_HAVE_OPENCV 1
 
@@ -49,35 +49,35 @@
 namespace ui 
 {
 
-/** 图片缩放结果缓存的实现
+/** Image scaling result cache implementation
 *
-* 背景：Skia 的 drawImageRect 每次绘制都会重新采样，图片从大尺寸缩到显示尺寸时开销较大
-*       （首页大图缩到 100~200 px，实测约 0.05 ms/张/帧）。由于同一个图片的显示尺寸在
-*       多帧之间通常不变，可以缓存"已缩放到目标尺寸"的 SkImage，绘制时按 1:1 拷贝，
-*       该优化对 Raster/GL/SDL 各后端通用（GL 后端还避免了重复的光栅化上传前采样）。
+* Background: Skia's drawImageRect resamples on every draw, which is expensive when a large image is scaled down to its display size
+*       (a large home page image scaled to 100~200 px measured about 0.05 ms/image/frame). Since the display size of the same image usually
+*       stays constant across frames, we can cache the SkImage "already scaled to the target size" and copy it 1:1 when drawing.
+*       This optimization works for the Raster/GL/SDL backends (the GL backend also avoids repeated rasterization sampling before upload).
 *
-* 失效策略：缓存 key 包含源 SkImage 的 uniqueID（内容变化即生成新的 SkImage，uniqueID 变化）、
-*           目标宽高（控件尺寸/DPI 变化即变化）与采样参数，因此无需显式失效逻辑；
-*           缓存按字节数 + 条目数做 LRU 淘汰，内存占用有上限。
+* Invalidation strategy: the cache key includes the source SkImage's uniqueID (content changes create a new SkImage with a new uniqueID),
+*           the target width/height (changes with control size/DPI), and sampling parameters, so no explicit invalidation logic is needed;
+*           the cache uses LRU eviction by bytes + entry count, with a bounded memory footprint.
 */
 namespace
 {
-/** 缓存占用的总字节数上限（超过后按 LRU 淘汰） */
+/** Upper bound on total bytes used by the cache (evicted by LRU when exceeded) */
 constexpr size_t kImageScaleCacheMaxBytes = 64 * 1024 * 1024;
 
-/** 缓存条目数上限 */
+/** Upper bound on cache entries */
 constexpr size_t kImageScaleCacheMaxEntries = 512;
 
-/** 准入记录的条目数上限（记录"首次出现"的key，用于避免一次性绘制的内容进入缓存） */
+/** Upper bound on admission tracking entries (records keys seen "for the first time", preventing one-off drawn content from entering the cache) */
 constexpr size_t kImageScaleCacheMaxPendingKeys = 256;
 
-/** 单个缓存条目允许的最大字节数（超过则不缓存，避免一张大图把缓存挤空） */
+/** Maximum bytes allowed for a single cache entry (not cached if exceeded, preventing a large image from flushing the cache) */
 constexpr size_t kImageScaleCacheMaxEntryBytes = kImageScaleCacheMaxBytes / 4u;
 
-/** 源图片像素数小于该值时，缩放本身很快，不进入缓存（避免图标类小图污染缓存） */
+/** When the source image has fewer pixels than this value, scaling itself is fast and is not cached (avoiding icon-like small images polluting the cache) */
 constexpr int64_t kImageScaleCacheMinSrcPixels = 64 * 64;
 
-/** 缓存key：源图片 + 目标宽高 + 采样参数 */
+/** Cache key: source image + target width/height + sampling parameters */
 struct ImageScaleCacheKey
 {
     uint32_t nImageID = 0;
@@ -104,7 +104,7 @@ struct ImageScaleCacheKeyHash
     }
 };
 
-/** 把采样参数编码成整数，用于缓存key */
+/** Encode sampling parameters into an integer for the cache key */
 uint32_t MakeSamplingKey(const SkSamplingOptions& sampling)
 {
     uint32_t nKey = ((uint32_t)sampling.filter) & 0x03u;
@@ -128,25 +128,25 @@ struct ImageScaleCacheEntry
     std::list<ImageScaleCacheKey>::iterator lruIt;
 };
 
-/** 图片缩放结果的 LRU 缓存（支持多线程并发访问，绘制可能发生在多个UI线程） */
+/** LRU cache of image scaling results (supports concurrent access from multiple threads; drawing may occur on multiple UI threads) */
 class ImageScaleCache
 {
 public:
-    /** 获取进程内唯一实例（故意不析构，避免静态析构顺序问题） */
+    /** Get the process-wide singleton instance (intentionally never destroyed to avoid static destruction order issues) */
     static ImageScaleCache& Instance();
 
     bool IsEnabled() const;
     void Enable(bool bEnable);
 
-    /** 查找缓存（命中时更新 LRU 顺序），未命中返回 nullptr */
+    /** Look up the cache (updates LRU order on hit); returns nullptr on miss */
     sk_sp<SkImage> Find(const ImageScaleCacheKey& key);
 
-    /** 准入判断：同一个key首次出现时只记录、不缓存（一次性绘制的内容不产生额外开销），
-    *   第二次出现时才允许创建缓存。返回 true 表示允许创建缓存。
+    /** Admission check: the first occurrence of a key is only recorded, not cached (one-off drawn content incurs no extra cost);
+    *   creating a cache entry is allowed on the second occurrence. Returns true if cache creation is allowed.
     */
     bool Admit(const ImageScaleCacheKey& key);
 
-    /** 插入缓存（已存在相同 key 时不重复插入） */
+    /** Insert into the cache (does not insert duplicates if the same key exists) */
     void Insert(const ImageScaleCacheKey& key, const sk_sp<SkImage>& pImage);
 
     void Clear();
@@ -159,15 +159,15 @@ private:
     ImageScaleCache(const ImageScaleCache&) = delete;
     ImageScaleCache& operator = (const ImageScaleCache&) = delete;
 
-    /** 淘汰超出预算的缓存条目（调用方需持有锁） */
+    /** Evict cache entries exceeding the budget (caller must hold the lock) */
     void EvictIfNeeded();
 
 private:
     mutable std::mutex m_mutex;
     std::unordered_map<ImageScaleCacheKey, ImageScaleCacheEntry, ImageScaleCacheKeyHash> m_entries;
-    std::list<ImageScaleCacheKey> m_lruList;    //头部为最近使用
+    std::list<ImageScaleCacheKey> m_lruList;    // Head is most recently used
     std::unordered_map<ImageScaleCacheKey, std::list<ImageScaleCacheKey>::iterator, ImageScaleCacheKeyHash> m_pendingKeys;
-    std::list<ImageScaleCacheKey> m_pendingOrder; //准入记录的FIFO顺序（头部为最近出现）
+    std::list<ImageScaleCacheKey> m_pendingOrder; // FIFO order of admission records (head is most recently seen)
     size_t m_nTotalBytes = 0;
     size_t m_nHitCount = 0;
     bool m_bEnabled = true;
@@ -221,7 +221,7 @@ bool ImageScaleCache::Admit(const ImageScaleCacheKey& key)
     }
     auto it = m_pendingKeys.find(key);
     if (it != m_pendingKeys.end()) {
-        //第二次出现：允许创建缓存，并移除准入记录
+        // Second occurrence: allow cache creation and remove the admission record
         m_pendingOrder.erase(it->second);
         m_pendingKeys.erase(it);
         return true;
@@ -242,7 +242,7 @@ void ImageScaleCache::Insert(const ImageScaleCacheKey& key, const sk_sp<SkImage>
         return;
     }
     const size_t nBytes = (size_t)pImage->width() * (size_t)pImage->height() * 4u;
-    //单张图片就超过预算的 1/4 时不缓存，避免一张大图把缓存挤空
+    // Do not cache if a single image exceeds 1/4 of the budget, preventing one large image from flushing the cache
     if (nBytes > kImageScaleCacheMaxEntryBytes) {
         return;
     }
@@ -300,8 +300,8 @@ void ImageScaleCache::EvictIfNeeded()
     }
 }
 
-/** 判断画布当前变换是否为"无缩放且为整数平移"：
-*   存在缩放/旋转时，预缩放的结果还会被二次采样，质量与直接绘制不一致，故不启用缓存。
+/** Determine whether the canvas's current transform is "no scaling and integer translation":
+*   when scaling/rotation is present, the pre-scaled result would be resampled again, producing different quality from direct drawing, so the cache is not used.
 */
 bool IsCanvasUnscaled(const SkCanvas* pSkCanvas)
 {
@@ -311,9 +311,9 @@ bool IsCanvasUnscaled(const SkCanvas* pSkCanvas)
            SkScalarIsInt(matrix.getTranslateX()) && SkScalarIsInt(matrix.getTranslateY());
 }
 
-/** 把整幅源图片缩放到目标尺寸，生成新的 SkImage（失败返回 nullptr）
-*   说明：缩放时使用 kSrc 混合作图，Alpha/混合等 paint 属性保留在绘制阶段应用，
-*         这样同一个缓存条目可被不同的 uFade 复用。
+/** Scale the entire source image to the target size, producing a new SkImage (returns nullptr on failure)
+*   Note: scaling uses kSrc blend mode; paint properties such as Alpha/blend are applied at draw time,
+*         so the same cache entry can be reused by different uFade values.
 */
 sk_sp<SkImage> CreateScaledSkImage(const sk_sp<SkImage>& skSrcImage,
                                    int32_t nDestWidth, int32_t nDestHeight,
@@ -340,58 +340,58 @@ sk_sp<SkImage> CreateScaledSkImage(const sk_sp<SkImage>& skSrcImage,
 #ifdef DUI_HAVE_OPENCV
 //OpenCV
 
-// 获取源图片的像素视图（必要时复制一份并转换通道，不修改源图片）
+// Get a pixel view of the source image (copies and converts channels if needed; does not modify the source image)
 static cv::Mat SkImageToCvMat_Opt(const sk_sp<SkImage>& skImage)
 {
-    // 获取像素信息
+    // Get pixel information
     SkPixmap pixmap;
     if (!skImage->peekPixels(&pixmap)) {
         return cv::Mat();
     }
 
     if (skImage->colorType() != SkColorType::kRGBA_8888_SkColorType) {
-        // 无需转换通道：直接使用共享内存的Mat（Mat的生命周期必须短于SkImage）
+        // No channel conversion needed: use the shared-memory Mat directly (the Mat must not outlive the SkImage)
         return cv::Mat(pixmap.height(), pixmap.width(), CV_8UC4,
                        const_cast<void*>(pixmap.addr()), pixmap.rowBytes());
     }
 
-    // 通道重排（RGBA -> BGRA）：写入新的缓冲区，避免修改共享的源图片像素
-    //（源图片可能被多次绘制或缓存，原地交换会导致每次调用后颜色反转）
+    // Channel reorder (RGBA -> BGRA): write into a new buffer to avoid modifying shared source image pixels
+    // (the source image may be drawn or cached multiple times; swapping in place would invert colors on each call)
     cv::Mat viewMat(pixmap.height(), pixmap.width(), CV_8UC4,
                     const_cast<void*>(pixmap.addr()), pixmap.rowBytes());
     cv::Mat srcMat;
     srcMat.create(pixmap.height(), pixmap.width(), CV_8UC4);
-    cv::mixChannels(viewMat, srcMat, { 2,0, 1,1, 0,2, 3,3 }); // 交换R与B通道(OpenCV默认处理的是BGRA格式)
+    cv::mixChannels(viewMat, srcMat, { 2,0, 1,1, 0,2, 3,3 }); // Swap R and B channels (OpenCV works with BGRA by default)
     return srcMat;
 }
 
-// 优化版缩放函数
+// Optimized scaling function
 static sk_sp<SkImage> SkiaResizeWithOpenCV_Opt(const sk_sp<SkImage>& srcImage, int newWidth, int newHeight)
 {
-    // 获取源图像内存视图
+    // Get a memory view of the source image
     cv::Mat srcMat = SkImageToCvMat_Opt(srcImage);
     if (srcMat.empty()) {
         return nullptr;
     }
 
-    // 使用预分配内存执行缩放
+    // Scale using preallocated memory
     SkImageInfo dstInfo = SkImageInfo::MakeN32Premul(newWidth, newHeight);
     sk_sp<SkData> dstData = SkData::MakeUninitialized(dstInfo.computeMinByteSize());
     cv::Mat dstMat(newHeight, newWidth, CV_8UC4, dstData->writable_data(), dstInfo.minRowBytes());
 
-    // 执行缩放并转换颜色空间
+    // Scale and convert the color space
     cv::resize(srcMat, dstMat, dstMat.size(), 0, 0, cv::INTER_LINEAR);
 
-    // 通道重排（BGRA->RGBA）
+    // Channel reorder (BGRA->RGBA)
     if (dstInfo.colorType() == SkColorType::kRGBA_8888_SkColorType) {
         cv::mixChannels(dstMat, dstMat, { 2,0, 1,1, 0,2, 3,3 });
     }
 
-    // 创建共享内存的SkImage
+    // Create a shared-memory SkImage
     return SkImages::RasterFromData(dstInfo, dstData, dstInfo.minRowBytes());
 }
 
-/** 对Skia的图片进行resize操作，以适配绘制目标大小，避免绘制时缩放导致速度降低(OpenCV实现)
+/** Resize a Skia image to fit the drawing target size, avoiding slowdown from scaling at draw time (OpenCV implementation)
 */
 static bool ResizeSkiaImageByOpenCV(const sk_sp<SkImage>& skImage, const UiRect& rcSrc, const UiRect& rcDest, sk_sp<SkImage>& skNewImage)
 {
@@ -399,11 +399,11 @@ static bool ResizeSkiaImageByOpenCV(const sk_sp<SkImage>& skImage, const UiRect&
         return false;
     }
     if ((rcSrc.Width() == rcDest.Width()) && (rcSrc.Height() == rcDest.Height())) {
-        //区域相同，无缩放
+        // Same region; no scaling
         return false;
     }
     if ((skImage->width() != rcSrc.Width()) || (skImage->height() != rcSrc.Height())) {
-        //不是整个图片绘制
+        // Not drawing the entire image
         return false;
     }
     SkPixmap srcPixmap;
@@ -411,7 +411,7 @@ static bool ResizeSkiaImageByOpenCV(const sk_sp<SkImage>& skImage, const UiRect&
         return false;
     }
     if ((srcPixmap.width() != rcSrc.Width()) || (srcPixmap.height() != rcSrc.Height())) {
-        //有错误
+        // Error
         return false;
     }
 
@@ -420,21 +420,21 @@ static bool ResizeSkiaImageByOpenCV(const sk_sp<SkImage>& skImage, const UiRect&
     return skNewImage != nullptr;
 }
 #else
-/** 对Skia的图片进行resize操作，以适配绘制目标大小，避免绘制时缩放导致速度降低(stb_image实现)
+/** Resize a Skia image to fit the drawing target size, avoiding slowdown from scaling at draw time (stb_image implementation)
 */
 static bool ResizeSkiaImageByStbImage(const sk_sp<SkImage>& /*skImage*/, const UiRect& /*rcSrc*/, const UiRect& /*rcDest*/, sk_sp<SkImage>& /*skNewImage*/)
 {
-    //屏蔽该功能，经测试发现，按目前的代码，这项开启后，绘制性能明显下降，主要因为这个函数的缩放耗时比Skia自身的缩放耗时要多很多（可能最新版本skia的缩放性能有改进）。
+    // Disabled: testing showed that with the current code, enabling this noticeably degrades drawing performance, mainly because this function's scaling takes much longer than Skia's own scaling (newer Skia versions may have improved scaling performance).
     return false;
     //if ((skImage == nullptr) || (rcSrc.left != 0) || (rcSrc.top != 0) || (rcSrc.Width() < 10) || (rcSrc.Height() < 10) || (rcDest.Width() < 10) || (rcDest.Height() < 10)) {
     //    return false;
     //}
     //if ((rcSrc.Width() == rcDest.Width()) && (rcSrc.Height() == rcDest.Height())) {
-    //    //区域相同，无缩放
+    //    // Same region; no scaling
     //    return false;
     //}
     //if ((skImage->width() != rcSrc.Width()) || (skImage->height() != rcSrc.Height())) {
-    //    //不是整个图片绘制
+    //    // Not drawing the entire image
     //    return false;
     //}
     //SkPixmap srcPixmap;
@@ -442,7 +442,7 @@ static bool ResizeSkiaImageByStbImage(const sk_sp<SkImage>& /*skImage*/, const U
     //    return false;
     //}
     //if ((srcPixmap.width() != rcSrc.Width()) || (srcPixmap.height() != rcSrc.Height())) {
-    //    //有错误
+    //    // Error
     //    return false;
     //}
     //PerformanceUtil statPerformance("Render_Skia::DrawSkiaImage::ResizeSkiaImageByStbImage");
@@ -489,9 +489,9 @@ void DrawSkiaImage::DrawImage(SkCanvas* pSkCanvas,
     SkIRect rcSkSrcI = { rcSrc.left, rcSrc.top, rcSrc.right, rcSrc.bottom };
     SkRect rcSkSrc = SkRect::Make(rcSkSrcI);
 
-    //快速路径：整幅源图片、需要缩放、且画布无缩放变换时，使用"缩放结果缓存"，
-    //缓存命中后按 1:1 绘制，避免 Skia 每帧重复采样。
-    //（九宫格/平铺使用子区域，仍走原有路径；画布有缩放时预缩放会二次采样，也不启用）
+    // Fast path: when drawing the entire source image, scaling is needed, and the canvas has no scale transform, use the "scaling result cache";
+    // on cache hit, draw 1:1 to avoid repeated sampling in Skia every frame.
+    // (Nine-patch/tiling use sub-regions and still take the original path; when the canvas is scaled, pre-scaling would be resampled again, so it is not used either)
     const int32_t nDestWidth = rcDest.Width();
     const int32_t nDestHeight = rcDest.Height();
     if ((nDestWidth > 0) && (nDestHeight > 0) &&
@@ -511,8 +511,8 @@ void DrawSkiaImage::DrawImage(SkCanvas* pSkCanvas,
         cacheKey.nSamplingKey = MakeSamplingKey(skSampling);
 
         sk_sp<SkImage> skScaledImage = ImageScaleCache::Instance().Find(cacheKey);
-        //注意：同一个key首次出现时只记录、不缓存（一次性绘制的内容不付出额外开销），
-        //      第二次出现时才创建缓存，因此动画首轮、只绘制一次的图片仍走原有绘制路径。
+        // Note: the first occurrence of a key is only recorded, not cached (one-off drawn content incurs no extra cost),
+        //       and the cache is created only on the second occurrence; images drawn only once or on an animation's first pass still take the original path.
         if ((skScaledImage == nullptr) && ImageScaleCache::Instance().Admit(cacheKey)) {
             skScaledImage = CreateScaledSkImage(skSrcImage, nDestWidth, nDestHeight, skSampling);
             if (skScaledImage != nullptr) {
@@ -520,14 +520,14 @@ void DrawSkiaImage::DrawImage(SkCanvas* pSkCanvas,
             }
         }
         if (skScaledImage != nullptr) {
-            //已缩放到目标尺寸，按 1:1 绘制（paint 的 Alpha/混合等属性保持不变）
+            // Already scaled to the target size; draw 1:1 (paint Alpha/blend properties remain unchanged)
             const SkSamplingOptions blitSampling(SkFilterMode::kNearest, SkMipmapMode::kNone);
             pSkCanvas->drawImageRect(skScaledImage, rcSkDest, blitSampling, &skPaint);
             return;
         }
     }
 
-    //按需先缩放到目标尺寸（OpenCV / stb_image 两种可选实现），失败时直接交给Skia缩放
+    // Optionally pre-scale to the target size (OpenCV / stb_image implementations); on failure, leave scaling to Skia
     sk_sp<SkImage> skNewImage;
 #ifdef DUI_HAVE_OPENCV
     const bool bResized = ResizeSkiaImageByOpenCV(skSrcImage, rcSrc, rcDest, skNewImage);

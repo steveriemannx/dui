@@ -5,7 +5,7 @@
 
 namespace ui
 {
-/** ICO/CUR格式的图片解码器接口
+/** Image decoder interface for the ICO/CUR format
 */
 class ImageDecoder_ICO: public IImageDecoder
 {
@@ -13,31 +13,31 @@ public:
     ImageDecoder_ICO();
     virtual ~ImageDecoder_ICO() override;
         
-    /** 获取该解码器支持的格式名称
+    /** Get the format name supported by this decoder
     */
     virtual std::string GetFormatName() const override;
 
-    /** 检查该解码器是否支持给定的文件名
-    * @param [in] imageFilePath 实体文件名(比如："File.jpg"，可以带路径), 或者虚拟文件名（比如： "icon:1"）
+    /** Check whether this decoder supports the given file name
+    * @param [in] imageFilePath Physical file name (e.g. "File.jpg", may include a path), or virtual file name (e.g. "icon:1")
     */
     virtual bool CanDecode(const std::string& imageFilePath) const override;
          
-    /** 检查该解码器是否支持给定的数据流
-    * @param [in] data 数据的起始地址
-    * @param [in] dataLen 数据的长度
+    /** Check whether this decoder supports the given data stream
+    * @param [in] data Start address of the data
+    * @param [in] dataLen Length of the data
     */
     virtual bool CanDecode(const uint8_t* data, size_t dataLen) const override;
    
-    /** 加载解码图片数据，返回解码后的图像数据
-    @param [in] decodeParam 图片解码的相关参数
+    /** Load and decode image data, returning the decoded image data
+    @param [in] decodeParam Parameters related to image decoding
     */
     virtual std::unique_ptr<IImage> LoadImageData(const ImageDecodeParam& decodeParam) override;
 
 private:
-    /** 异步解码：加载阶段只解析ICO文件的目录信息，像素解码放到解码线程中执行
-    @param [in] decodeParam 图片解码的相关参数
-    @param [in] nIconSizeScaled 期望加载的图标大小（已经按缩放比例调整过）
-    @return 返回nullptr表示解析失败，需要回退到同步解码
+    /** Asynchronous decoding: the loading phase only parses the ICO file directory information, while pixel decoding is performed on a decoding thread
+    @param [in] decodeParam Parameters related to image decoding
+    @param [in] nIconSizeScaled Desired icon size to load (already adjusted for scale)
+    @return Returning nullptr indicates a parsing failure and a fallback to synchronous decoding is required
     */
     std::unique_ptr<IImage> LoadImageDataAsync(const ImageDecodeParam& decodeParam, uint32_t nIconSizeScaled);
 };

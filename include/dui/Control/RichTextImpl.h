@@ -9,83 +9,83 @@
 
 namespace ui 
 {
-/** RichText文本XML解析后的格式化文本片段
+/** Formatted text slice produced by parsing RichText XML
 */
 class DUI_API RichTextSlice
 {
 public:
-    /** 节点名称
+    /** Node name
     */
     UiString m_nodeName;
 
-    /** 文字内容(UTF16编码)
+    /** Text content (UTF-16 encoded)
     */
     std::wstring m_text;
 
-    /** 超链接的URL: "href"
+    /** Hyperlink URL: "href"
     */
     UiString m_linkUrl;
 
-    /** 超链接的自定义提示文本: "title"（为空时使用URL作为提示）
+    /** Custom tooltip text for the hyperlink: "title" (uses the URL as the tooltip when empty)
     */
     UiString m_linkTitle;
 
-    /** 文字颜色: "color"
+    /** Text color: "color"
     */
     UiString m_textColor;
 
-    /** 背景颜色: "color"
+    /** Background color: "color"
     */
     UiString m_bgColor;
 
-    /** 字体信息
+    /** Font information
     */
     UiFont m_fontInfo;
 
-    /** 字体缩放比例（用于 <h1>~<h6>、<sup>、<sub>），1.0 表示不缩放
+    /** Font scale factor (for <h1>-<h6>, <sup>, <sub>); 1.0 means no scaling
     */
     float m_fFontScale = 1.0f;
 
-    /** 基线偏移（96 DPI 下的像素值，负数向上、正数向下），用于 <sup>/<sub>
+    /** Baseline offset (pixels at 96 DPI; negative moves up, positive moves down), used for <sup>/<sub>
     */
     int32_t m_nBaselineOffset = 0;
 
-    /** 基线偏移比例（相对父节点字号的百分比，负数向上、正数向下），用于 <sup>/<sub>
-    * 文本按文本框顶部对齐绘制，字号缩小时基线本身会被抬高，因此该值需与 m_fFontScale 配合设置
+    /** Baseline offset scale (percentage relative to the parent node's font size; negative moves up, positive moves down), used for <sup>/<sub>
+    * Text is drawn top-aligned within the text box, so shrinking the font size raises the baseline itself; this value must therefore be set together with m_fFontScale
     */
     float m_fBaselineScale = 0.0f;
 
-    /** 行间距附加量（96 DPI 下的像素值），用于段落的段间距
+    /** Line spacing additive amount (pixels at 96 DPI), used for paragraph spacing
     */
     float m_fRowSpacingAdd = 0.0f;
 
-    /** 水平对齐方式：-1表示继承，0左对齐，1居中，2右对齐，3两端对齐（用于 <p align>）
+    /** Horizontal alignment: -1 inherits, 0 left, 1 center, 2 right, 3 justify (for <p align>)
     */
     int8_t m_nHAlign = -1;
 
-    /** 是否为水平分割线（用于 <hr>）
+    /** Whether this is a horizontal rule (for <hr>)
     */
     bool m_bHorizontalRule = false;
 
-    /** 内联图片的资源路径（用于 <img src>）
+    /** Resource path of the inline image (for <img src>)
     */
     UiString m_imageSrc;
 
-    /** 内联图片的显示宽度（96 DPI 下的像素值，0 表示使用原始尺寸）
+    /** Display width of the inline image (pixels at 96 DPI; 0 means use the original size)
     */
     int32_t m_nImageWidth = 0;
 
-    /** 内联图片的显示高度（96 DPI 下的像素值，0 表示使用原始尺寸）
+    /** Display height of the inline image (pixels at 96 DPI; 0 means use the original size)
     */
     int32_t m_nImageHeight = 0;
 
 public:
-    /** 子节点
+    /** Child nodes
     */
     std::vector<RichTextSlice> m_children;
 };
 
-/** 格式化文本（类HTML格式）
+/** Formatted text (HTML-like format)
 */
 class DUI_API RichTextImpl
 {
@@ -95,274 +95,274 @@ public:
     RichTextImpl& operator=(const RichTextImpl& r) = delete;
     ~RichTextImpl();
 
-    /** 设置格式化文本相关的属性
-    * @param [in] strName 属性名称
-    * @param [in] strValue 属性值
-    * @return true 表示该属性已被识别并处理，false 表示未知属性
+    /** Set properties related to formatted text
+    * @param [in] strName Property name
+    * @param [in] strValue Property value
+    * @return true if the property is recognized and handled; false if unknown
     */
     bool SetAttribute(const std::string& strName, const std::string& strValue);
 
-    /** 绘制格式化文本
-    * @param [in] pRender 绘制接口，为 nullptr 时不做处理
+    /** Paint the formatted text
+    * @param [in] pRender Render interface; does nothing if nullptr
     */
     void PaintText(IRender* pRender);
 
-    /** 绑定的窗口发生了变化
+    /** The bound window has changed
     */
     void OnWindowChanged();
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Called when DPI changes; updates control size and layout
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, matching Dpi().GetScale()
     */
     void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale);
 
-    /** 计算文本区域大小（宽和高）
-     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
-     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
+    /** Calculate the text area size (width and height)
+     *  @param [in] szAvailable Available size, excluding padding and margin
+     *  @return Estimated control text size, including padding (Box) and excluding margin
      */
     UiSize EstimateText(UiSize szAvailable);
 
 public:
-    /** 获取文字内边距
+    /** Get the text padding
      */
     UiPadding GetTextPadding() const;
 
-    /** 设置文字内边距信息, 函数内部会进行DPI自适应操作
-     * @param [in] padding 矩形的四个边值分别代表对应的四个内边距值
-     * @param [in] bNeedDpiScale 兼容 DPI 缩放，默认为 true
+    /** Set text padding information; DPI adaptation is performed internally
+     * @param [in] padding The four sides of the rectangle represent the four padding values
+     * @param [in] bNeedDpiScale Apply DPI scaling; defaults to true
      */
     void SetTextPadding(UiPadding padding, bool bNeedDpiScale = true);
 
-    /** 获取当前字体ID
-     * @return 返回字体ID，该编号在 global.xml 中标识
+    /** Get the current font ID
+     * @return Returns the font ID, which is defined in global.xml
      */
     std::string GetFontId() const;
 
-    /** 设置当前字体ID
-     * @param [in] strFontId 要设置的字体ID，该ID可在 global.xml 中存在
+    /** Set the current font ID
+     * @param [in] strFontId Font ID to set; the ID must exist in global.xml
      */
     void SetFontId(const std::string& strFontId);
 
-    /** 获取默认文本颜色
+    /** Get the default text color
      */
     std::string GetTextColor() const;
 
-    /** 设置默认文本颜色
+    /** Set the default text color
      */
     void SetTextColor(const std::string& sTextColor);
 
-    /** 获取行间距倍数
+    /** Get the line spacing multiplier
     */
     float GetRowSpacingMul() const;
 
-    /** 行间距倍数: 字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距
+    /** Line spacing multiplier: a scale factor of the font size (usually 1.0 by default, i.e., 100% of the font size), used to adjust line spacing proportionally
     */
     void SetRowSpacingMul(float fRowSpacingMul);
 
-    /** 获取行间距附加量
+    /** Get the line spacing additive amount
     */
     float GetRowSpacingAdd() const;
 
-    /** 行间距附加量: 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移（像素）
+    /** Line spacing additive amount: a fixed additional pixel value (usually 0 by default), used to add a fixed offset (in pixels) on top of the proportional adjustment
     */
     void SetRowSpacingAdd(float fRowSpacingAdd);
 
-    /** 获取超出矩形区域的文本显示方式
-     * @return 返回 true 时并且在多行模式下内容被换行显示，false 则表示截断显示
+    /** Get how text is displayed when it exceeds the rectangle
+     * @return When true and in multi-line mode, content wraps; false means truncation
      */
     bool IsWordWrap() const;
 
-    /** 设置超出矩形区域的文本显示方式
-     * @param[in] bWordWrap 为 true 时并且在多行模式下内容被换行显示，false 则表示截断显示
+    /** Set how text is displayed when it exceeds the rectangle
+     * @param[in] bWordWrap When true and in multi-line mode, content wraps; false means truncation
      */
     void SetWordWrap(bool bWordWrap);
 
-    /** 设置文本水平对齐方式
+    /** Set the horizontal text alignment
     */
     void SetTextHAlignType(HorAlignType alignType);
 
-    /** 获取文本水平对齐方式
+    /** Get the horizontal text alignment
     */
     HorAlignType GetHAlignType() const;
 
-    /** 设置文本垂直对齐方式
+    /** Set the vertical text alignment
     */
     void SetTextVAlignType(VerAlignType alignType);
 
-    /** 设置水平方向是否两端对齐（justify）
+    /** Set whether horizontal justification is enabled
     */
     void SetTextHAlignJustify(bool bJustify);
 
-    /** 设置两个相邻字符之间的间隔（像素，已经完成DPI缩放）
+    /** Set the spacing between two adjacent characters (in pixels, already DPI-scaled)
     */
     void SetLetterSpacing(float fLetterSpacing);
 
-    /** 设置文本超出可视区域时，是否在结尾显示省略号
+    /** Set whether an ellipsis is shown at the end when text exceeds the visible area
     */
     void SetTextOverflowEllipsis(bool bEllipsis);
 
-    /** 获取文本垂直对齐方式
+    /** Get the vertical text alignment
     */
     VerAlignType GetVAlignType() const;
 
 public:
-    /** 设置格式的文本
-    * @param [in] richText 带有格式的文本内容
-    * @param [in] bRedraw true表示触发重绘，false表示不触发重绘
+    /** Set formatted text
+    * @param [in] richText Formatted text content
+    * @param [in] bRedraw true triggers a redraw; false does not
     */
     bool SetText(const std::string& richText, bool bRedraw = true);
 
-    /** 设置格式的文本ID
-    * @param [in] richTextId 带有格式的文本内容ID
-    * @param [in] bRedraw true表示触发重绘，false表示不触发重绘
+    /** Set the formatted text ID
+    * @param [in] richTextId Formatted text content ID
+    * @param [in] bRedraw true triggers a redraw; false does not
     */
     bool SetTextId(const std::string& richTextId, bool bRedraw = true);
 
-    /** 清空原来的格式文本
+    /** Clear the original formatted text
     */
     void Clear();
 
-    /** 追加一个文本片段
-    * @param [in] textSlice 文本片段
-    * @param [in] bRedraw true表示立即触发重绘，false表示不触发重绘
-    *                    （批量追加或解析过程中设为false，完成后调用Redraw统一重绘）
+    /** Append a text slice
+    * @param [in] textSlice Text slice
+    * @param [in] bRedraw true triggers an immediate redraw; false does not
+    *                    (set to false during batch appends or parsing, then call Redraw once when done)
     */
     void AppendTextSlice(RichTextSlice&& textSlice, bool bRedraw = true);
 
-    /** 追加一个文本片段
-    * @param [in] textSlice 文本片段
-    * @param [in] bRedraw true表示立即触发重绘，false表示不触发重绘
-    *                    （批量追加或解析过程中设为false，完成后调用Redraw统一重绘）
+    /** Append a text slice
+    * @param [in] textSlice Text slice
+    * @param [in] bRedraw true triggers an immediate redraw; false does not
+    *                    (set to false during batch appends or parsing, then call Redraw once when done)
     */
     void AppendTextSlice(const RichTextSlice& textSlice, bool bRedraw = true);
 
-    /** 追加格式化文本（在已有内容之后追加，不清空原有内容）
-    * @param [in] richText 带有格式的文本内容（可以是纯文本，也可以是类HTML标签）
-    * @param [in] bRedraw true表示追加后触发重绘，false表示不触发重绘
+    /** Append formatted text (appends after existing content without clearing it)
+    * @param [in] richText Formatted text content (plain text or HTML-like tags)
+    * @param [in] bRedraw true triggers a redraw after appending; false does not
     */
     bool AppendText(const std::string& richText, bool bRedraw = true);
 
-    /** 设置超级链接的文本颜色
-    * @param [in] normalColor 常规状态的颜色，为空表示不修改
-    * @param [in] hoveredColor 鼠标悬停状态的颜色，为空表示不修改
-    * @param [in] pressedColor 鼠标按下状态的颜色，为空表示不修改
-    * @param [in] visitedColor 访问过（点击过）状态的颜色，为空表示不修改
+    /** Set hyperlink text colors
+    * @param [in] normalColor Color in the normal state; empty means unchanged
+    * @param [in] hoveredColor Color in the hovered state; empty means unchanged
+    * @param [in] pressedColor Color in the pressed state; empty means unchanged
+    * @param [in] visitedColor Color in the visited (clicked) state; empty means unchanged
     */
     void SetLinkColor(const std::string& normalColor, const std::string& hoveredColor,
                       const std::string& pressedColor, const std::string& visitedColor = "");
 
-    /** 获取超级链接的数量（相同URL且连续出现的文本片段算作一个链接）
+    /** Get the number of hyperlinks (consecutive text slices with the same URL count as one link)
     */
     size_t GetLinkCount() const;
 
-    /** 获取指定链接的URL
-    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
-    * @return 返回链接的URL，索引无效时返回空字符串
+    /** Get the URL of the specified link
+    * @param [in] nLinkIndex Link index, range: [0, GetLinkCount())
+    * @return Returns the link URL, or an empty string if the index is invalid
     */
     std::string GetLinkUrl(size_t nLinkIndex) const;
 
-    /** 获取指定链接的绘制区域
-    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
-    * @param [out] rcLink 返回链接的绘制区域（多个文本片段的区域合并后的范围）
-    * @return 返回true表示成功，false表示索引无效或链接尚未完成布局
+    /** Get the drawing rectangle of the specified link
+    * @param [in] nLinkIndex Link index, range: [0, GetLinkCount())
+    * @param [out] rcLink Receives the link's drawing rectangle (the combined range of multiple text slices)
+    * @return true on success; false if the index is invalid or the link layout has not completed
     */
     bool GetLinkRect(size_t nLinkIndex, UiRect& rcLink) const;
 
-    /** 获取指定链接的提示文本（title属性；未设置title时返回URL）
-    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
-    * @return 返回链接的提示文本，索引无效时返回空字符串
+    /** Get the tooltip text of the specified link (title attribute; returns the URL if title is not set)
+    * @param [in] nLinkIndex Link index, range: [0, GetLinkCount())
+    * @return Returns the link's tooltip text, or an empty string if the index is invalid
     */
     std::string GetLinkTitle(size_t nLinkIndex) const;
 
-    /** 获取鼠标当前悬停的链接索引（-1表示无）
-    * 说明：可用于无障碍信息的展示（例如在状态栏显示当前链接的URL）
+    /** Get the link index currently hovered by the mouse (-1 means none)
+    * Note: can be used for accessibility information (e.g., showing the hovered link URL in a status bar)
     */
     int32_t GetHoveredLinkIndex() const { return m_nHoveredLinkGroup; }
 
-    /** 获取键盘当前聚焦的链接索引（-1表示无）
+    /** Get the link index currently focused by the keyboard (-1 means none)
     */
     int32_t GetFocusedLinkIndex() const { return m_nFocusedLinkGroup; }
 
-    /** 获取段落的段间距（96 DPI 下的像素值）
+    /** Get paragraph spacing (pixels at 96 DPI)
     */
     int32_t GetParagraphSpacing() const { return m_nParagraphSpacing; }
 
-    /** 根据Trim方案，对文本进行Trim处理，去掉多余的空格
-    * @param [in,out] text 传入需要处理的文本，传出处理完成后的文本
-    * @return 返回text的引用
+    /** Trim the text according to the Trim scheme, removing extra whitespace
+    * @param [in,out] text Input text to process; receives the processed text
+    * @return Returns a reference to text
     */
     const std::string& TrimText(std::string& text);
 
-    /** 根据Trim方案，对文本进行Trim处理，去掉多余的空格
-    * @param [in] text 传入需要处理的文本
-    * @return 返回处理好的字符串
+    /** Trim the text according to the Trim scheme, removing extra whitespace
+    * @param [in] text Input text to process
+    * @return Returns the processed string
     */
     std::string TrimText(const std::string::value_type* text);
 
-    /** 设置是否允许重绘
-    * @param [in] bEnable true表示允许重绘，false表示禁止重绘
+    /** Set whether redrawing is enabled
+    * @param [in] bEnable true allows redrawing; false disables it
     */
     void SetEnableRedraw(bool bEnable);
 
-    /** 获取是否允许重绘
+    /** Get whether redrawing is enabled
     */
     bool IsEnableRedraw() const;
 
-    /** 设置绘制时使用的透明度（不触发重绘，供外部在绘制过程中设置，避免产生窗口重绘）
-    * @param [in] nAlpha 透明度，取值范围：[0, 255]
+    /** Set the alpha used during painting (does not trigger a redraw; intended for external code to set while painting to avoid window repaints)
+    * @param [in] nAlpha Alpha value, range: [0, 255]
     */
     void SetPaintAlpha(uint8_t nAlpha);
 
-    /** 获取绘制时使用的透明度（未显式设置时返回关联控件的透明度）
+    /** Get the alpha used during painting (returns the owning control's alpha if not explicitly set)
     */
     uint8_t GetPaintAlpha() const;
 
 public:
-    /** 设置是否允许鼠标选择文本（默认为true）
+    /** Set whether mouse text selection is enabled (defaults to true)
     */
     void SetEnableTextSelect(bool bEnable);
 
-    /** 获取是否允许鼠标选择文本
+    /** Get whether mouse text selection is enabled
     */
     bool IsEnableTextSelect() const { return m_bEnableTextSelect; }
 
-    /** 是否已选中部分文本
+    /** Whether any text is selected
     */
     bool HasSelection() const;
 
-    /** 获取选中的文本（换行符统一转换为"\r\n"）
+    /** Get the selected text (line breaks are normalized to "\r\n")
     */
     std::string GetSelectedText() const;
 
-    /** 复制选中的文本到剪贴板
-    * @return 返回true表示已复制，false表示没有选中的文本
+    /** Copy the selected text to the clipboard
+    * @return true if copied; false if no text is selected
     */
     bool CopySelectedText();
 
-    /** 全选文本
+    /** Select all text
     */
     void SelectAll();
 
-    /** 清除选择
+    /** Clear the selection
     */
     void ClearSelection();
 
 public:
-    /** 输出带格式化文本
+    /** Output the formatted text
     */
     std::string ToString() const;
 
 public:
-    /** 重绘
+    /** Redraw
     */
     void Redraw();
 
-    /** 重绘
+    /** Redraw
     */
     void Invalidate();
 
-    //鼠标消息（返回true：表示消息已处理；返回false：则表示消息未处理，需转发给父控件）
+    // Mouse messages (true: message handled; false: not handled, forward to parent control)
     void ButtonDown(const EventArgs& msg);
     void ButtonUp(const EventArgs& msg);
     void MouseMove(const EventArgs& msg);
@@ -370,437 +370,437 @@ public:
     void MouseLeave(const EventArgs& msg);
     bool OnSetCursor(const EventArgs& msg);
 
-    /** 键盘消息处理（用于链接的Tab聚焦与Enter触发）
-    * @return 返回true表示消息已处理
+    /** Keyboard message handling (for Tab focus and Enter activation of links)
+    * @return Returns true if the message was handled
     */
     bool OnKeyDown(const EventArgs& msg);
 
-    /** 鼠标右键抬起（用于复制链接地址）
+    /** Right mouse button up (used to copy the link address)
     */
     void RButtonUp(const EventArgs& msg);
 
 private:
-    /** 格式化文本，解析后的结构(内部使用)
+    /** Formatted text, parsed structure (internal use)
     */
     class RichTextDataEx :
         public RichTextData
     {
     public:
-        /** 对象绘制区域(输出参数)
+        /** Object drawing rectangles (output parameter)
         */
         std::vector<UiRect> m_textRects;
 
-        /** 超链接的URL
+        /** Hyperlink URL
         */
         UiString m_linkUrl;
 
-        /** 超链接的提示文本（为空时使用URL）
+        /** Tooltip text for the hyperlink (uses the URL when empty)
         */
         UiString m_linkTitle;
 
-        /** 超链接使用的字体（解析时生成，绘制时共享，避免每帧创建字体对象）
+        /** Font used for the hyperlink (created during parsing and shared when painting to avoid creating font objects every frame)
         */
         SharePtr<UiFontEx> m_pLinkFontInfo;
 
-        /** 解析阶段的字体信息（绘制数据中只保存字体索引）
+        /** Font information during parsing (only the font index is stored in draw data)
         */
         SharePtr<UiFontEx> m_pFontInfo;
 
-        /** 解析阶段的文字颜色（绘制数据中只保存颜色索引）
+        /** Text color during parsing (only the color index is stored in draw data)
         */
         UiColor m_textColor;
 
-        /** 解析阶段的背景颜色（绘制数据中只保存颜色索引）
+        /** Background color during parsing (only the color index is stored in draw data)
         */
         UiColor m_bgColor;
 
-        /** 解析阶段的内联图片（绘制数据中只保存图片索引）
+        /** Inline image during parsing (only the image index is stored in draw data)
         */
         std::shared_ptr<IBitmap> m_pImage;
 
-        /** 内联图片的显示宽度（像素），0表示使用位图的原始宽度
+        /** Display width of the inline image (pixels); 0 means use the bitmap's original width
         */
         int32_t m_nImageWidth = 0;
 
-        /** 内联图片的显示高度（像素），0表示使用位图的原始高度
+        /** Display height of the inline image (pixels); 0 means use the bitmap's original height
         */
         int32_t m_nImageHeight = 0;
 
-        /** 鼠标是否按下
+        /** Whether the mouse button is down
         */
         bool m_bMouseDown = false;
 
-        /** 是否处于鼠标悬停状态
+        /** Whether the mouse is hovering
         */
         bool m_bMouseHover = false;
 
-        /** 文本颜色是否继承自控件的默认颜色（true表示未显式指定颜色）
+        /** Whether the text color inherits from the control's default color (true means no explicit color was specified)
         */
         bool m_bDefaultTextColor = false;
     };
 
-    /** 文本选择：一行文本的几何信息
+    /** Text selection: geometry information for one line of text
     */
     struct TextSelectRow
     {
-        /** 本行文本的左边界（相对文本绘制区域的坐标）
+        /** Left boundary of this line of text (relative to the text drawing area)
         */
         float m_fLeft = 0;
 
-        /** 本行文本的右边界（相对文本绘制区域的坐标）
+        /** Right boundary of this line of text (relative to the text drawing area)
         */
         float m_fRight = 0;
 
-        /** 本行的上边界（相对文本绘制区域的坐标）
+        /** Top boundary of this line (relative to the text drawing area)
         */
         int32_t m_nTop = 0;
 
-        /** 本行的下边界（相对文本绘制区域的坐标）
+        /** Bottom boundary of this line (relative to the text drawing area)
         */
         int32_t m_nBottom = 0;
 
-        /** 本行第一个字符在m_selectText中的索引
+        /** Index of this line's first character in m_selectText
         */
         size_t m_nFirstChar = 0;
 
-        /** 本行每个字符的宽度（与m_selectText中的字符一一对应）
+        /** Width of each character in this line (one-to-one with characters in m_selectText)
         */
         std::vector<float> m_charWidths;
     };
 
 private:
-    /** 设置格式的文本, 但不重绘
-    * @param [in] richText 带有格式的文本内容
+    /** Set formatted text without redrawing
+    * @param [in] richText Formatted text content
     */
     bool DoSetText(const std::string& richText);
 
-    /** 解析格式化文本, 生成解析后的数据结构
+    /** Parse formatted text and generate the parsed data structure
     */
     bool ParseText(std::vector<RichTextDataEx>& outTextData) const;
 
-    /** 获取控件的默认文本颜色（未设置有效颜色时使用黑色）
+    /** Get the control's default text color (uses black if no valid color is set)
     */
     UiColor GetDefaultTextColor() const;
 
-    /** 检查按需解析文本
+    /** Check and parse text as needed
     */
     void CheckParseText();
 
-    /** 文本片段解析为绘制结构
-    * @param [in] textSlice 文本片段
-    * @param [in] parentTextData 父对象信息
-    * @param [out] textData 解析后的文本结构
+    /** Parse a text slice into the drawing structure
+    * @param [in] textSlice Text slice
+    * @param [in] parentTextData Parent object information
+    * @param [out] textData Parsed text structure
     */
     bool ParseTextSlice(const RichTextSlice& textSlice, 
                         const RichTextDataEx& parentTextData,
                         std::vector<RichTextDataEx>& textData) const;
 
-    /** 输出带格式化文本
+    /** Output the formatted text
     */
     std::string ToString(const RichTextSlice& textSlice, const std::string& indent) const;
 
-    /** 获取当前绘制文字的属性
+    /** Get the properties of the text being painted
     */
     uint16_t GetTextStyle() const;
 
-    /** 获取绘制与测量共用的文本布局数据（仅在文本或排版变化时重建）
+    /** Get text layout data shared by painting and measurement (rebuilt only when text or layout changes)
     */
     const RichTextDataList& GetRichTextLayoutData();
 
-    /** 计算绘制后的目标区域大小
+    /** Calculate the target area size after drawing
     */
     void CalcDestRect(IRender* pRender, const UiRect& rc, UiRect& rect);
 
-    /** 获取全部链接的分组信息（相同URL且连续的文本片段归为一组）
-    * @param [out] groupStartIndexes 每个链接在m_textData中的起始索引
-    * @param [out] groupUrls 每个链接的URL
+    /** Get grouping information for all links (consecutive text slices with the same URL are grouped together)
+    * @param [out] groupStartIndexes Starting index of each link in m_textData
+    * @param [out] groupUrls URL of each link
     */
     void GetLinkGroups(std::vector<size_t>& groupStartIndexes, std::vector<std::string>& groupUrls) const;
 
-    /** 查找坐标所在的链接分组索引
-    * @return 返回链接的分组索引，未找到时返回-1
+    /** Find the link group index at the given coordinates
+    * @return Returns the link group index, or -1 if not found
     */
     int32_t HitTestLinkGroup(const UiPoint& ptMouse) const;
 
-    /** 获取指定分组的链接URL（不构建全部分组数据，供Hover/Leave事件使用）
-    * @param [in] nLinkGroupIndex 链接的分组索引
-    * @return 返回该分组的URL，索引无效时返回空字符串
+    /** Get the link URL for the specified group (does not build all group data; used by Hover/Leave events)
+    * @param [in] nLinkGroupIndex Link group index
+    * @return Returns the URL for that group, or an empty string if the index is invalid
     */
     std::string GetLinkGroupUrl(int32_t nLinkGroupIndex) const;
 
-    /** 更新鼠标悬停的链接，并派发Hover/Leave事件
+    /** Update the hovered link and dispatch Hover/Leave events
     */
     void UpdateHoveredLink(int32_t nLinkGroupIndex);
 
 private:
-    /** 获取文本绘制的目标区域（包含垂直对齐产生的偏移）
+    /** Get the target area for text drawing (including offsets from vertical alignment)
     */
     UiRect GetTextDrawRect(IRender* pRender);
 
-    /** 构建选择的纯文本内容（将各文本片段拼接）
+    /** Build the selected plain text content (concatenating all text slices)
     */
     void BuildSelectText() const;
 
-    /** 清除文本选择的布局缓存与选择状态
+    /** Clear the text selection layout cache and selection state
     */
     void ResetTextSelect();
 
-    /** 清除文本选择的布局缓存（保留已选择的字符范围）
+    /** Clear the text selection layout cache (keeping the selected character range)
     */
     void InvalidateSelectLayout();
 
-    /** 更新文本选择的行/字符几何信息（按需构建）
-    * @param [in] pRender 渲染接口，用于测量文本
-    * @return 返回true表示布局有效
+    /** Update line/character geometry information for text selection (built as needed)
+    * @param [in] pRender Render interface used to measure text
+    * @return Returns true if the layout is valid
     */
     bool UpdateTextSelectLayout(IRender* pRender);
 
-    /** 将控件坐标转换为文本的字符索引
+    /** Convert control coordinates to a text character index
     */
     size_t HitTestTextPos(const UiPoint& ptMouse) const;
 
-    /** 获取选择范围的起止字符索引（已排序）
+    /** Get the start and end character indexes of the selection range (sorted)
     */
     void GetSelectionRange(size_t& nBegin, size_t& nEnd) const;
 
-    /** 获取选择区域的矩形列表（相对文本绘制区域的坐标）
+    /** Get the list of selection rectangles (relative to the text drawing area)
     */
     void GetSelectionRects(std::vector<UiRect>& selectionRects) const;
 
 private:
-    /** 关联控件
+    /** Associated control
     */
     Control* m_pOwner;
 
-    /** 绘制缓存
+    /** Draw cache
     */
     std::shared_ptr<DrawRichTextCache> m_spDrawRichTextCache;
 
-    /** 文本绘制的内边距(分别对应四个边的内边距大小)
+    /** Text drawing padding (corresponding to the padding on each of the four sides)
     */
     UiPadding16 m_rcTextPadding;
 
-    /** 默认字体
+    /** Default font
     */
     UiString m_sFontId;
 
-    /** 默认文本颜色
+    /** Default text color
     */
     UiString m_sTextColor;
 
-    /** 文本水平对齐方式
+    /** Horizontal text alignment
     */
     HorAlignType m_hAlignType;
 
-    /** 是否使用两端对齐（text_align="justify"）
+    /** Whether justification is used (text_align="justify")
     */
     bool m_bHAlignJustify = false;
 
-    /** 文本垂直对齐方式
+    /** Vertical text alignment
     */
     VerAlignType m_vAlignType;
 
-    /** 行间距倍数
+    /** Line spacing multiplier
     */
     float m_fRowSpacingMul;
 
-    /** 行间距附加量
+    /** Line spacing additive amount
     */
     float m_fRowSpacingAdd;
 
-    /** 绘制的文本内容（解析前）
+    /** Text content to draw (before parsing)
     */
     std::vector<RichTextSlice> m_textSlice;
 
-    /** 绘制的文本内容（解析后）
+    /** Text content to draw (after parsing)
     */
     std::vector<RichTextDataEx> m_textData;
 
-    /** 文本是否已经解析完成（避免无文本或解析失败时每帧重复解析）
+    /** Whether text parsing has completed (avoids re-parsing every frame when there is no text or parsing failed)
     */
     bool m_bTextParsed = false;
 
-    /** 绘制用的文本数据（与解析结果一一对应，仅在文本/排版变化时重建）
+    /** Text data for drawing (one-to-one with parse results; rebuilt only when text or layout changes)
     */
     RichTextDataList m_richTextLayoutData;
 
-    /** 解析结果引用的字体/颜色/图片（索引表，与 m_textData 中的索引对应）
+    /** Fonts/colors/images referenced by parse results (index tables corresponding to indexes in m_textData)
     */
     mutable RichTextAttrTable m_textDataAttrs;
 
-    /** 绘制用的文本颜色缓冲区（复用，避免每帧堆分配）
+    /** Text color buffer for drawing (reused to avoid per-frame heap allocations)
     */
     std::vector<UiColor> m_richTextTextColorBuffer;
 
-    /** 文本布局版本号：文本内容或排版相关属性变化时递增
+    /** Text layout version: incremented when text content or layout-related properties change
     */
     uint32_t m_nLayoutVersion = 0;
 
-    /** m_richTextLayoutData 对应的布局版本
+    /** Layout version corresponding to m_richTextLayoutData
     */
     uint32_t m_nRichTextLayoutDataVersion = 0;
 
-    /** 文本颜色版本号：默认文本颜色变化时递增（无需重新解析文本）
+    /** Text color version: incremented when the default text color changes (no need to re-parse text)
     */
     uint32_t m_nTextColorVersion = 0;
 
-    /** m_richTextLayoutData 对应的文本颜色版本
+    /** Text color version corresponding to m_richTextLayoutData
     */
     uint32_t m_nRichTextLayoutColorVersion = 0;
 
-    /** 绘制缓存对应的布局版本
+    /** Layout version corresponding to the draw cache
     */
     uint32_t m_nDrawCacheLayoutVersion = 0;
 
-    /** 绘制缓存对应的文本绘制区域
+    /** Text drawing area corresponding to the draw cache
     */
     UiRect m_drawCacheTextRect;
 
-    /** m_textData 中各片段绘制区域(m_textRects)对应的布局版本
+    /** Layout version corresponding to the per-slice drawing rectangles (m_textRects) in m_textData
     */
     uint32_t m_nTextRectsLayoutVersion = 0;
 
-    /** m_textData 中各片段绘制区域(m_textRects)对应的文本绘制区域
+    /** Text drawing area corresponding to the per-slice drawing rectangles (m_textRects) in m_textData
     */
     UiRect m_textRectsTextRect;
 
-    /** 文本测量结果的缓存（避免重复测量）
+    /** Cache of text measurement results (avoids repeated measurement)
     */
     UiRect m_cachedTextRect;
 
-    /** 文本测量时使用的可用大小
+    /** Available size used when measuring text
     */
     UiSize m_cachedAvailableSize;
 
-    /** 文本测量缓存是否有效
+    /** Whether the text measurement cache is valid
     */
     bool m_bCachedTextRectValid = false;
 
-    /** 解析文本对应的界面缩放比
+    /** UI scale factor corresponding to the parsed text
     */
     uint32_t m_nTextDataDisplayScaleFactor;
 
-    /** 超级链接的文本：常规文本颜色
+    /** Hyperlink text: normal text color
     */
     UiString m_linkNormalTextColor;
 
-    /** 超级链接的文本：Hover文本颜色
+    /** Hyperlink text: hover text color
     */
     UiString m_linkHoveredTextColor;
 
-    /** 超级链接的文本：鼠标按下文本颜色
+    /** Hyperlink text: mouse-pressed text color
     */
     UiString m_linkPressedTextColor;
 
-    /** 超级链接的文本：访问过（点击过）的文本颜色
+    /** Hyperlink text: visited (clicked) text color
     */
     UiString m_linkVisitedTextColor;
 
-    /** 已经访问过的链接URL集合
+    /** Set of already visited link URLs
     */
     std::set<std::string> m_visitedLinks;
 
-    /** 鼠标当前悬停的链接分组索引（-1表示无）
+    /** Link group index currently hovered by the mouse (-1 means none)
     */
     int32_t m_nHoveredLinkGroup = -1;
 
-    /** 键盘当前聚焦的链接分组索引（-1表示无）
+    /** Link group index currently focused by the keyboard (-1 means none)
     */
     int32_t m_nFocusedLinkGroup = -1;
 
-    /** 当前ToolTip是否由链接设置（用于鼠标移开链接时只清除链接设置的ToolTip）
+    /** Whether the current ToolTip was set by a link (so moving the mouse away only clears the link's ToolTip)
     */
     bool m_bLinkToolTipActive = false;
 
-    /** 字间距（像素）
+    /** Letter spacing (pixels)
     */
     float m_fLetterSpacing = 0.0f;
 
-    /** 首行缩进（96 DPI 下的像素值）
+    /** First-line indent (pixels at 96 DPI)
     */
     int32_t m_nTextIndent = 0;
 
-    /** 段间距（96 DPI 下的像素值），用于 <p>/<h1>~<h6> 等块级标签
+    /** Paragraph spacing (pixels at 96 DPI), used for block-level tags such as <p>/<h1>-<h6>
     */
     int32_t m_nParagraphSpacing = 0;
 
-    /** 最多显示的行数（0表示不限制）
+    /** Maximum number of lines to display (0 means unlimited)
     */
     int32_t m_nMaxLines = 0;
 
-    /** 超出最大行数时是否显示省略号（false表示直接裁剪）
+    /** Whether an ellipsis is shown when exceeding the maximum line count (false clips directly)
     */
     bool m_bTextOverflowEllipsis = true;
 
-    /** 文本ID
+    /** Text ID
     */
     UiString m_richTextId;
 
-    /** 语言文件
+    /** Language file
     */
     UiString m_langFileName;
 
-    /** 是否显示下划线字体风格
+    /** Whether underline font style is shown
     */
     bool m_bLinkUnderlineFont;
 
-    /** 文本的Trim策略
+    /** Text Trim policy
     */
     RichTextTrimPolicy m_trimPolicy = RichTextTrimPolicy::kAll;
 
-    /** 是否自动换行（默认为true）
+    /** Whether word wrap is enabled (defaults to true)
     */
     bool m_bWordWrap;
 
-    /** 设置text属性时，是否替换花括号
+    /** Whether to replace braces when setting the text property
     */
     bool m_bReplaceBrace;
 
-    /** 是否允许重绘
+    /** Whether redrawing is enabled
     */
     bool m_bEnableRedraw;
 
-    /** 绘制时使用的透明度（由外部在绘制过程中设置，避免经由Control::SetAlpha触发窗口重绘）
+    /** Alpha used during painting (set externally while painting to avoid triggering window repaints via Control::SetAlpha)
     */
     uint8_t m_nPaintAlpha = 255;
 
-    /** 绘制透明度是否已由外部显式设置
+    /** Whether the paint alpha was explicitly set by external code
     */
     bool m_bPaintAlphaSet = false;
 
-    /** 是否允许鼠标选择文本
+    /** Whether mouse text selection is enabled
     */
     bool m_bEnableTextSelect = true;
 
-    /** 选择的纯文本内容（由各文本片段拼接而成，与m_selectRows中的字符索引对应）
+    /** Selected plain text content (concatenated from all text slices, corresponding to character indexes in m_selectRows)
     */
     mutable std::wstring m_selectText;
 
-    /** 文本选择的几何信息（每个可见逻辑行对应一项，按文本顺序排列）
+    /** Geometry information for text selection (one entry per visible logical line, ordered by text order)
     */
     std::vector<TextSelectRow> m_selectRows;
 
-    /** 文本选择几何信息是否有效
+    /** Whether the text selection geometry information is valid
     */
     bool m_bSelectLayoutValid = false;
 
-    /** 构建文本选择几何信息时使用的文本绘制区域
+    /** Text drawing area used when building text selection geometry information
     */
     UiRect m_selectLayoutRect;
 
-    /** 选择范围的起始字符索引（鼠标按下的位置）
+    /** Start character index of the selection range (where the mouse was pressed)
     */
     size_t m_nSelectAnchor = 0;
 
-    /** 选择范围的结束字符索引（鼠标当前位置）
+    /** End character index of the selection range (current mouse position)
     */
     size_t m_nSelectCaret = 0;
 
-    /** 是否正在拖拽选择文本
+    /** Whether text selection is being dragged
     */
     bool m_bSelecting = false;
 
-    /** 选择区域的背景颜色（为空时使用默认颜色）
+    /** Background color of the selection area (uses the default color when empty)
     */
     UiString m_selectBgColor;
 };

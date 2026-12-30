@@ -48,7 +48,7 @@ private:
     */
     Control* m_pControl;
 
-    /** 状态与颜色值的映射表（状态数量固定为kControlStateCount，使用内置数组，避免额外的堆分配）
+    /** Mapping table from states to color values (the state count is fixed at kControlStateCount; uses a built-in array to avoid extra heap allocations)
     */
     UiString m_stateColors[kControlStateCount];
 };

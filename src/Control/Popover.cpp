@@ -12,7 +12,7 @@ namespace ui
 
 namespace
 {
-/** 归一化方位字符串：忽略大小写、下划线与连字符（"top_left"/"topLeft" 均等价于 "topleft"）
+/** Normalize placement side string: ignore case, underscores and hyphens ("top_left"/"topLeft" are both equivalent to "topleft")
 */
 std::string NormalizePlacement(const std::string& strValue)
 {
@@ -22,7 +22,7 @@ std::string NormalizePlacement(const std::string& strValue)
     return strResult;
 }
 
-/** 解析 XML 中的 placement 属性（无法识别时回退为顶部居中）
+/** Parse the placement attribute in XML (falls back to top-center when unrecognized)
 */
 PopoverPlacement ParsePlacement(const std::string& strValue)
 {
@@ -63,7 +63,7 @@ PopoverPlacement ParsePlacement(const std::string& strValue)
     return PopoverPlacement::kTop;
 }
 
-/** 解析 XML 中的 trigger 属性（忽略大小写；无法识别时回退为点击触发）
+/** Parse the trigger attribute in XML (case-insensitive; falls back to click trigger when unrecognized)
 */
 PopoverTrigger ParseTrigger(const std::string& strValue)
 {
@@ -80,7 +80,7 @@ PopoverTrigger ParseTrigger(const std::string& strValue)
     return PopoverTrigger::kClick;
 }
 
-/** Popover 方位映射到 Flyout 方位（Popover 的 12 方位由 Flyout 的 12 个方位承载）
+/** Map Popover placement to Flyout placement (Popover's 12 placements are carried by Flyout's 12 placements)
 */
 Flyout::Placement ToFlyoutPlacement(PopoverPlacement placement)
 {
@@ -101,7 +101,7 @@ Flyout::Placement ToFlyoutPlacement(PopoverPlacement placement)
     }
 }
 
-/** Flyout 方位反查为 Popover 方位（用于按"实际方位"重建卡片，使箭头朝向与卡片位置一致）
+/** Reverse-map Flyout placement to Popover placement (used to rebuild the card by "actual placement" so the arrow direction matches the card position)
 */
 PopoverPlacement FromFlyoutPlacement(Flyout::Placement placement)
 {
@@ -122,17 +122,17 @@ PopoverPlacement FromFlyoutPlacement(Flyout::Placement placement)
     }
 }
 
-/** 卡片相对锚点的方位（四个方向；同一方向内的对齐方式不影响箭头朝向）
+/** Side of the card relative to the anchor (four directions; alignment within the same side does not affect arrow direction)
 */
 enum class PopoverSide : uint8_t
 {
-    kTop = 0,       //卡片在锚点上方，箭头向下
-    kBottom = 1,    //卡片在锚点下方，箭头向上
-    kLeft = 2,      //卡片在锚点左侧，箭头向右
-    kRight = 3      //卡片在锚点右侧，箭头向左
+    kTop = 0,       //Card is above the anchor; arrow points down
+    kBottom = 1,    //Card is below the anchor; arrow points up
+    kLeft = 2,      //Card is left of the anchor; arrow points right
+    kRight = 3      //Card is right of the anchor; arrow points left
 };
 
-/** 获取方位所在的边（上/下/左/右）
+/** Get the side containing the placement (top/bottom/left/right)
 */
 PopoverSide GetPlacementSide(PopoverPlacement placement)
 {
@@ -154,30 +154,30 @@ PopoverSide GetPlacementSide(PopoverPlacement placement)
     }
 }
 
-/** 尖角箭头的尺寸与最小边距（未经 DPI 缩放的逻辑值）
+/** Arrow head size and minimum margin (logical values not DPI-scaled)
 */
-const int32_t kArrowLength = 16;            //箭头沿卡片边的长度
-const int32_t kArrowDepth = 8;              //箭头垂直卡片边的深度（尖角伸出卡片边的长度）
-const int32_t kArrowOverlap = 1;            //箭头压入卡片边的长度（覆盖卡片边线，避免边线横穿箭头）
-const int32_t kArrowMinEdgeMargin = 12;     //卡片无圆角时，箭头距卡片相邻边的最小距离（逻辑值）
+const int32_t kArrowLength = 16;            //Length of the arrow along the card edge
+const int32_t kArrowDepth = 8;              //Depth of the arrow perpendicular to the card edge (length of the tip extending beyond the card edge)
+const int32_t kArrowOverlap = 1;            //Length by which the arrow overlaps the card edge (covers the card border so the border does not cross the arrow)
+const int32_t kArrowMinEdgeMargin = 12;     //Minimum distance from the arrow to the adjacent card edge when the card has no rounded corners (logical value)
 
-/** 卡片在箭头一侧预留的箭头带宽度（逻辑值，与 kArrowDepth 一致）
-*   卡片在该侧内缩这么多，窗口阴影的主体边缘才能与卡片边缘对齐（见 BuildCardXml 中的阴影配置）
+/** Width of the arrow band reserved on the arrow side of the card (logical value, matching kArrowDepth)
+*   The card is inset on this side by this amount so the main edge of the window shadow aligns with the card edge (see the shadow configuration in BuildCardXml)
 */
 const int32_t kArrowBand = kArrowDepth;
 
-/** 把箭头沿卡片边的偏移夹持在有效范围内（偏移为箭头起始边相对卡片起始边的距离）
-* @param [in] nOffset 期望的偏移（指向锚点中心）
-* @param [in] nCardLength 卡片沿箭头方向的长度
-* @param [in] nArrowLength 箭头沿卡片边的长度
-* @param [in] nMinMargin 箭头距卡片相邻边的最小距离（避开卡片圆角）
-* @return 返回夹持后的偏移
+/** Clamp the arrow offset along the card edge to the valid range (offset is the distance from the arrow start edge relative to the card start edge)
+* @param [in] nOffset Desired offset (pointing to the anchor center)
+* @param [in] nCardLength Length of the card along the arrow direction
+* @param [in] nArrowLength Length of the arrow along the card edge
+* @param [in] nMinMargin Minimum distance from the arrow to the adjacent card edge (to avoid the card rounded corners)
+* @return Returns the clamped offset
 */
 int32_t ClampArrowOffset(int32_t nOffset, int32_t nCardLength, int32_t nArrowLength, int32_t nMinMargin)
 {
     const int32_t nMaxOffset = nCardLength - nArrowLength - nMinMargin;
     if (nMaxOffset <= nMinMargin) {
-        //卡片过窄（可用范围为空）：箭头居中放置
+        //Card is too narrow (available range is empty): center the arrow
         return std::max(0, (nCardLength - nArrowLength) / 2);
     }
     return std::max(nMinMargin, std::min(nOffset, nMaxOffset));
@@ -191,7 +191,7 @@ Popover::Popover(Window* pWindow) :
 
 Popover::~Popover()
 {
-    //析构期间不再向外派发事件；仍要关闭已打开的卡片，避免留下失去锚点的浮层
+    //Do not dispatch events externally during destruction; still close any open card to avoid leaving an overlay without an anchor
     m_bDestroying = true;
     CancelAllTasks();
     Flyout* pFlyout = GetOpenFlyout();
@@ -255,13 +255,13 @@ void Popover::SetAttribute(const std::string& strName, const std::string& strVal
 void Popover::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //卡片内容在打开时生成，语言切换后旧卡片文本会过期，直接关闭让下次打开时按新语言重建
+    //Card content is generated when opened; after a language change the old card text becomes stale, so close it directly and let the next open rebuild in the new language
     Hide();
 }
 
 void Popover::SetTitle(const std::string& strTitle)
 {
-    //标题变化只影响下次打开：已打开的卡片保持原内容，避免闪烁
+    //Title changes only affect the next open: an already open card keeps its content to avoid flicker
     m_strTitle = strTitle;
 }
 
@@ -323,7 +323,7 @@ void Popover::SetCardWidth(int32_t nWidth)
 
 void Popover::SetArrow(bool bArrow)
 {
-    //箭头影响卡片 XML 的结构，已显示的卡片保持原样，下次打开时生效
+    //The arrow affects the card XML structure; an already shown card stays as is and takes effect on the next open
     m_bArrow = bArrow;
 }
 
@@ -353,45 +353,45 @@ void Popover::Show()
         return;
     }
 
-    //同一时刻本控件只保留一个卡片
+    //This control keeps only one card at a time
     Flyout* pActive = Flyout::GetActiveFlyout();
     if ((pActive != nullptr) && (pActive->GetAnchor() == this)) {
         return;
     }
 
-    //先标记为打开，避免打开回调中再次触发 Show 造成重入
+    //Mark as open first to prevent reentrancy from Show during open callbacks
     m_bOpen = true;
 
-    //manual（受控）触发时，默认不因"点击外部"关闭：否则鼠标按在外部按钮上的瞬间卡片先被关闭，
-    //随后该按钮的 Click 事件里读到的状态已是"已关闭"，导致 Toggle/重建卡片等逻辑表现异常
+    //With manual (controlled) trigger, do not close on "click outside" by default: otherwise the card closes the instant the mouse presses an outside button,
+    //and the state read in that button's Click event is already "closed", causing Toggle/rebuild-card logic to behave abnormally
     const bool bClickOutsideDismiss = m_bAutoDismiss &&
         (m_bAutoDismissDefined || (m_trigger != PopoverTrigger::kManual));
 
-    //卡片按期望方位创建；若因空间不足被翻转到锚点的另一侧，显示的箭头会指向错误方向，
-    //此时按"实际方位"重建一次卡片，并固定该方位（不再翻转），保证箭头始终指向锚点
+    //Create the card at the desired placement; if it is flipped to the other side of the anchor due to insufficient space, the displayed arrow points the wrong way,
+    //so rebuild the card once using the "actual placement" and fix that placement (no more flipping), ensuring the arrow always points to the anchor
     PopoverPlacement placement = m_placement;
     bool bAllowFlip = true;
     for (int32_t nAttempt = 0; nAttempt < 2; ++nAttempt) {
-        //非模态浮层，关闭后由框架自动 delete，调用方不需要释放
+        //Non-modal overlay; automatically deleted by the framework after closing; the caller does not need to free it
         Flyout* pFlyout = new Flyout(pWindow);
         pFlyout->SetGap(m_nGap);
         pFlyout->SetAutoDismiss(m_bAutoDismiss);
         pFlyout->SetClickOutsideDismiss(bClickOutsideDismiss);
         pFlyout->SetAllowFlip(bAllowFlip);
-        //跟随锚点：滚动容器滚动（或锚点因布局变化位移）时卡片重新定位，尖角继续保持指向锚点中心；
-        //锚点被滚出滚动区域（不再可见）时卡片窗口暂时隐藏、滚回后自动恢复，避免卡片指向一个看不到的控件
+        //Follow anchor: when the scroll container scrolls (or the anchor shifts due to layout changes), the card repositions and the arrow tip keeps pointing at the anchor center;
+        //when the anchor is scrolled out of the scroll area (no longer visible), the card window is temporarily hidden and automatically restored when scrolled back, avoiding pointing at an invisible control
         pFlyout->SetFollowAnchor(true);
         pFlyout->AttachClosed(UiBind(this, [this](Flyout::CloseReason reason) {
             OnFlyoutClosed(static_cast<int32_t>(reason));
             }, std::placeholders::_1));
-        //布局完成后（首次绘制前）按卡片的实际布局矩形把尖角对准锚点中心：
-        //必须在 ShowAt 之前注册，避免首帧布局早于回调注册而漏掉定位
+        //After layout completes (before the first paint), align the arrow tip to the anchor center according to the card's actual layout rectangle:
+        //must be registered before ShowAt to avoid missing positioning when the first-frame layout runs before the callback is registered
         pFlyout->AttachLayouted(UiBind(this, [this, pFlyout]() {
             PositionCardArrow(pFlyout);
         }));
 
         if (!pFlyout->ShowAt(this, BuildCardXml(placement), ToFlyoutPlacement(placement))) {
-            //创建失败时 ShowAt 内部已销毁对象，不能再访问 pFlyout
+            //On creation failure ShowAt already destroyed the object; pFlyout must not be accessed again
             m_bOpen = false;
             return;
         }
@@ -399,7 +399,7 @@ void Popover::Show()
         const PopoverPlacement actualPlacement = FromFlyoutPlacement(pFlyout->GetActualPlacement());
         if (m_bArrow && (nAttempt == 0) &&
             (GetPlacementSide(placement) != GetPlacementSide(actualPlacement))) {
-            //发生了翻转：先关闭本次浮层（关闭回调被忽略，不改变打开状态），再按实际方位重建
+            //A flip occurred: first close this overlay (close callbacks are ignored and do not change the open state), then rebuild at the actual placement
             m_bRebuilding = true;
             pFlyout->Dismiss();
             m_bRebuilding = false;
@@ -425,16 +425,16 @@ void Popover::HideWithReason(PopoverCloseReason reason)
 {
     Flyout* pFlyout = GetOpenFlyout();
     if (pFlyout != nullptr) {
-        //关闭原因先暂存：Dismiss() 会同步回调 OnFlyoutClosed，由它取用并随事件派发给外部
+        //Store the close reason first: Dismiss() synchronously invokes OnFlyoutClosed, which retrieves it and dispatches it externally with the event
         m_pendingCloseReason = reason;
         m_bCloseReasonPending = true;
         pFlyout->Dismiss();
-        //正常流程中 OnFlyoutClosed 已清除该标记；这里兜底清理，避免遗留到下一次关闭
+        //In the normal flow OnFlyoutClosed has cleared this flag; clean it up here as a fallback so it does not linger until the next close
         m_bCloseReasonPending = false;
         return;
     }
     if (m_bOpen) {
-        //浮层已不在（例如被其它浮层替换），仅同步状态
+        //The overlay is already gone (e.g. replaced by another overlay); only sync state
         m_bOpen = false;
         m_bCloseReasonPending = false;
         CancelAllTasks();
@@ -496,7 +496,7 @@ bool Popover::MouseLeave(const EventArgs& msg)
 bool Popover::ButtonDown(const EventArgs& msg)
 {
     bool bRet = BaseClass::ButtonDown(msg);
-    //焦点触发：点击锚点时让锚点获得键盘焦点，由 OnSetFocus 打开卡片
+    //Focus trigger: when the anchor is clicked, give the anchor keyboard focus; OnSetFocus opens the card
     if ((m_trigger == PopoverTrigger::kFocus) && !IsFocused() && IsEnabled() && IsMouseEnabled()) {
         SetFocus();
     }
@@ -511,8 +511,8 @@ bool Popover::ButtonUp(const EventArgs& msg)
             Toggle();
         }
         else if ((m_trigger == PopoverTrigger::kFocus) && !m_bOpen && IsFocused()) {
-            //焦点触发：锚点已持有键盘焦点时再次点击不会触发 OnSetFocus（例如卡片此前因点击外部/Esc
-            //等原因关闭过），此时点击锚点应重新打开卡片
+            //Focus trigger: clicking again while the anchor already holds keyboard focus will not trigger OnSetFocus (e.g. the card was previously closed due to clicking outside/Esc
+            //or similar); in this case clicking the anchor should reopen the card
             Show();
         }
     }
@@ -576,7 +576,7 @@ std::string Popover::BuildCardBodyXml() const
 {
     const bool bHasContent = !m_strContentXml.empty() || !m_strContent.empty() || !m_strContentId.empty();
 
-    //卡片内容（标题 + 正文）
+    //Card content (title + body)
     std::string strCardBody;
     if (!m_strTitle.empty() || !m_strTitleId.empty()) {
         strCardBody += "<Label class=\"popover_title\"";
@@ -597,7 +597,7 @@ std::string Popover::BuildCardBodyXml() const
     }
 
     if (!m_strContentXml.empty()) {
-        //富内容：调用方提供的 XML 片段原样插入卡片
+        //Rich content: the XML fragment provided by the caller is inserted into the card as-is
         strCardBody += m_strContentXml;
     }
     else if (!m_strContent.empty() || !m_strContentId.empty()) {
@@ -620,43 +620,43 @@ std::string Popover::BuildCardBodyXml() const
 std::string Popover::BuildCardXml(PopoverPlacement placement) const
 {
     const int32_t nCardWidth = std::max(120, m_nCardWidth);
-    //卡片内容由派生类可重写的钩子提供（默认"标题 + 正文"）
+    //Card content is provided by a hook overridable by derived classes (default "title + body")
     const std::string strCardBody = BuildCardBodyXml();
 
-    //卡片相对锚点的方位：箭头朝向与"箭头带"所在的边由它决定
+    //Side of the card relative to the anchor: determines the arrow direction and the edge containing the "arrow band"
     const PopoverSide side = GetPlacementSide(placement);
     const bool bHorizontalSide = (side == PopoverSide::kTop) || (side == PopoverSide::kBottom);
 
-    //显示箭头时，卡片在箭头一侧内缩 kArrowBand，形成"箭头带"：
-    //窗口阴影的主体边缘与该侧的卡片边缘对齐（见下面 shadow_image 的选择），
-    //箭头带内只绘制阴影渐变，不会出现白色实心带，也不会与窗口阴影带之间出现硬裁切的边界
+    //When showing the arrow, inset the card by kArrowBand on the arrow side to form an "arrow band":
+    //the main edge of the window shadow aligns with the card edge on that side (see the shadow_image selection below),
+    //inside the arrow band only the shadow gradient is drawn; no solid white band appears and no hard-clipped boundary appears between it and the window shadow band
     std::string strCardMargin;
     if (m_bArrow) {
         const std::string strBand = StringUtil::Int32ToString(kArrowBand);
         switch (side) {
         case PopoverSide::kTop:
-            //卡片在锚点上方：箭头在卡片下边
+            //Card is above the anchor: arrow is on the card's bottom edge
             strCardMargin = "0,0,0," + strBand;
             break;
         case PopoverSide::kBottom:
-            //卡片在锚点下方：箭头在卡片上边
+            //Card is below the anchor: arrow is on the card's top edge
             strCardMargin = "0," + strBand + ",0,0";
             break;
         case PopoverSide::kLeft:
-            //卡片在锚点左侧：箭头在卡片右边
+            //Card is left of the anchor: arrow is on the card's right edge
             strCardMargin = "0,0," + strBand + ",0";
             break;
         default:
-            //卡片在锚点右侧：箭头在卡片左边
+            //Card is right of the anchor: arrow is on the card's left edge
             strCardMargin = strBand + ",0,0,0";
             break;
         }
     }
 
-    //阴影图片：按方位选择"箭头一侧的阴影主体内缩 kArrowBand"的阴影图（public/shadow/shadow_popover_arrow_*.svg），
-    //使九宫格绘制时阴影主体的边缘正好落在卡片边缘上（corner = 阴影主体边距 + 卡片圆角 8）：
-    //此时箭头带内只保留阴影的渐变部分，阴影主体的实心填充被卡片遮住，
-    //因此不再出现白色实心带，阴影在"箭头带 + 窗口阴影带"内连续过渡
+    //Shadow image: select the side-specific shadow image whose main shadow body is inset by kArrowBand on the arrow side (public/shadow/shadow_popover_arrow_*.svg),
+    //so that during nine-slice drawing the main shadow edge lands exactly on the card edge (corner = shadow body margin + card corner radius 8):
+    //then the arrow band retains only the shadow gradient; the solid fill of the shadow body is covered by the card,
+    //so no solid white band appears and the shadow transitions continuously across the "arrow band + window shadow band"
     std::string strShadowFile = "shadow_popover.svg";
     std::string strShadowCorner = "20,20,22,22";
     std::string strArrowClass;
@@ -664,22 +664,22 @@ std::string Popover::BuildCardXml(PopoverPlacement placement) const
         switch (side) {
         case PopoverSide::kTop:
             strShadowFile = "shadow_popover_arrow_down.svg";
-            strShadowCorner = "20,20,22,30";  //下边：14 + 8(箭头带) + 8(卡片圆角)
+            strShadowCorner = "20,20,22,30";  //bottom: 14 + 8 (arrow band) + 8 (card corner radius)
             strArrowClass = "popover_arrow_down";
             break;
         case PopoverSide::kBottom:
             strShadowFile = "shadow_popover_arrow_up.svg";
-            strShadowCorner = "20,28,22,22";  //上边：12 + 8(箭头带) + 8(卡片圆角)
+            strShadowCorner = "20,28,22,22";  //top: 12 + 8 (arrow band) + 8 (card corner radius)
             strArrowClass = "popover_arrow_up";
             break;
         case PopoverSide::kLeft:
             strShadowFile = "shadow_popover_arrow_right.svg";
-            strShadowCorner = "20,20,30,22";  //右边：14 + 8(箭头带) + 8(卡片圆角)
+            strShadowCorner = "20,20,30,22";  //right: 14 + 8 (arrow band) + 8 (card corner radius)
             strArrowClass = "popover_arrow_right";
             break;
         default:
             strShadowFile = "shadow_popover_arrow_left.svg";
-            strShadowCorner = "28,20,22,22";  //左边：12 + 8(箭头带) + 8(卡片圆角)
+            strShadowCorner = "28,20,22,22";  //left: 12 + 8 (arrow band) + 8 (card corner radius)
             strArrowClass = "popover_arrow_left";
             break;
         }
@@ -687,8 +687,8 @@ std::string Popover::BuildCardXml(PopoverPlacement placement) const
 
     std::string xml;
     xml += "<Window size=\"1,1\" caption=\"0,0,0,0\" use_system_caption=\"false\" render_backend_type=\"CPU\"";
-    //卡片使用紧凑的自绘阴影（模糊半径 4、偏移 (1,2)，阴影边只有 12/14 像素），避免默认阴影过重、
-    //边线过粗的观感；shadow_border_round 关闭客户区圆角裁剪（卡片自身的 border_round 已提供圆角）
+    //The card uses a compact self-drawn shadow (blur radius 4, offset (1,2), shadow edges only 12/14 pixels) to avoid the default shadow being too heavy
+    //and borders too thick; shadow_border_round disables client-area corner clipping (the card's own border_round already provides rounded corners)
     xml += " shadow_type=\"custom\"";
     xml += " shadow_image=\"file='public/shadow/";
     xml += strShadowFile;
@@ -698,7 +698,7 @@ std::string Popover::BuildCardXml(PopoverPlacement placement) const
     xml += " shadow_corner=\"12,12,12,12\" shadow_border_round=\"0,0\" shadow_border_size=\"0\" shadow_snap=\"false\"";
     xml += " shadow_attached=\"true\" layered_window=\"true\" size_box=\"0,0,0,0\">";
 
-    //卡片根容器（其父容器为"卡片框"，卡片框负责放置尖角箭头）
+    //Card root container (its parent container is the "card frame", which positions the pointed arrow)
     std::string strCardXml;
     strCardXml += "<VBox class=\"popover_card\" name=\"popover_card\" width=\"";
     strCardXml += StringUtil::Int32ToString(nCardWidth);
@@ -718,8 +718,8 @@ std::string Popover::BuildCardXml(PopoverPlacement placement) const
         return xml;
     }
 
-    //尖角箭头：卡片框内的浮动控件，排在卡片之后（绘制在卡片之上，可覆盖箭头侧的卡片边线），
-    //箭头带不接收鼠标消息；箭头颜色由主题类 popover_arrow_* 提供（卡片背景色 + 卡片边线色）
+    //Pointed arrow: a floating control inside the card frame, placed after the card (drawn above the card and able to cover the card border on the arrow side),
+    //the arrow band does not receive mouse messages; arrow color is provided by theme classes popover_arrow_* (card background color + card border color)
     std::string strArrow;
     strArrow += "<Control class=\"";
     strArrow += strArrowClass;
@@ -738,7 +738,7 @@ std::string Popover::BuildCardXml(PopoverPlacement placement) const
     }
     strArrow += "\"/>";
 
-    //卡片框：水平方位为 VBox（卡片与箭头带上下排列），左右方位为 HBox（左右排列）
+    //Card frame: vertical placement uses VBox (card and arrow band stacked vertically); left/right placement uses HBox (side by side)
     std::string strFrame;
     if (bHorizontalSide) {
         strFrame += "<VBox name=\"popover_frame\" width=\"";
@@ -766,12 +766,12 @@ void Popover::InitializeCard(Flyout* pFlyout)
     if (pCard == nullptr) {
         return;
     }
-    //鼠标进入卡片：取消即将执行的关闭，允许鼠标从锚点移入卡片继续操作
+    //Mouse enters card: cancel the pending close so the mouse can move from the anchor into the card for continued interaction
     pCard->AttachEvent(kEventMouseEnter, UiBind(this, [this](const EventArgs& /*msg*/) -> bool {
         CancelCloseTask();
         return true;
         }, std::placeholders::_1), 0);
-    //鼠标离开卡片：按 hover 语义延时检查（移回锚点时会由锚点的 MouseEnter 取消）
+    //Mouse leaves card: check with hover semantics after a delay (canceled by the anchor's MouseEnter when moving back)
     pCard->AttachEvent(kEventMouseLeave, UiBind(this, [this](const EventArgs& /*msg*/) -> bool {
         if ((m_trigger == PopoverTrigger::kHover) && m_bOpen) {
             ScheduleCloseCheck();
@@ -792,25 +792,25 @@ void Popover::PositionCardArrow(Flyout* pFlyout)
     }
     const UiRect rcCard = pCard->GetPos();
     if (rcCard.IsEmpty()) {
-        //布局结果无效（窗口过小等）：保持箭头在默认位置
+        //Invalid layout result (window too small, etc.): keep the arrow at the default position
         return;
     }
 
-    //锚点中心在浮层客户区坐标系（布局坐标，物理像素）下的位置；
-    //卡片与箭头的位置（GetPos）同样位于根容器坐标系，两者可直接相减
+    //Position of the anchor center in the overlay client area coordinate system (layout coordinates, physical pixels);
+    //card and arrow positions (GetPos) are also in the root container coordinate system, so they can be subtracted directly
     UiRect rcAnchor = GetScreenRect();
     pFlyout->ScreenToClient(rcAnchor);
     const UiPoint ptAnchorCenter((rcAnchor.left + rcAnchor.right) / 2,
                                  (rcAnchor.top + rcAnchor.bottom) / 2);
 
     const int32_t nLength = pFlyout->Dpi().GetScaleInt(kArrowLength);
-    //箭头厚度取 XML 声明的总厚度（kArrowDepth + kArrowOverlap）缩放后的值，
-    //保证此处设置的矩形与控件的固定尺寸一致（否则重排后尺寸可能差 1 像素）
+    //Arrow thickness takes the total thickness declared in XML (kArrowDepth + kArrowOverlap) after scaling,
+    //ensuring the rectangle set here matches the control's fixed size (otherwise re-layout may differ by 1 pixel)
     const int32_t nThickness = pFlyout->Dpi().GetScaleInt(kArrowDepth + kArrowOverlap);
     const int32_t nOverlap = std::max(1, nThickness - pFlyout->Dpi().GetScaleInt(kArrowDepth));
-    //箭头距卡片相邻边的最小距离：取卡片圆角半径（尖角压到圆角上会被裁出缺口），
-    //用半径而不是更大的固定值，保证小尺寸锚点也能让尖角对准锚点中心；
-    //卡片无圆角时才使用固定值兜底
+    //Minimum distance from the arrow to the adjacent card edge: use the card corner radius (a pointed tip pressed onto a rounded corner would be clipped into a notch),
+    //using the radius rather than a larger fixed value ensures small anchors can still align the arrow tip to the anchor center;
+    //only use the fixed fallback when the card has no rounded corners
     int32_t nMinMargin = 0;
     float fRoundWidth = 0.0f;
     float fRoundHeight = 0.0f;
@@ -821,13 +821,13 @@ void Popover::PositionCardArrow(Flyout* pFlyout)
         nMinMargin = pFlyout->Dpi().GetScaleInt(kArrowMinEdgeMargin);
     }
 
-    //按实际方位（可能已翻转到锚点另一侧）决定箭头所在的边与朝向
+    //Determine the arrow edge and direction based on the actual placement (may have flipped to the other side of the anchor)
     const PopoverSide side = GetPlacementSide(FromFlyoutPlacement(pFlyout->GetActualPlacement()));
     UiRect rcArrow;
     switch (side) {
     case PopoverSide::kTop:
     {
-        //卡片在锚点上方：箭头贴卡片下边，尖角向下
+        //Card is above the anchor: arrow attached to the card's bottom edge, tip points down
         const int32_t nOffsetX = ClampArrowOffset(ptAnchorCenter.x - rcCard.left - nLength / 2,
                                                  rcCard.Width(), nLength, nMinMargin);
         rcArrow.left = rcCard.left + nOffsetX;
@@ -838,7 +838,7 @@ void Popover::PositionCardArrow(Flyout* pFlyout)
     }
     case PopoverSide::kBottom:
     {
-        //卡片在锚点下方：箭头贴卡片上边，尖角向上
+        //Card is below the anchor: arrow attached to the card's top edge, tip points up
         const int32_t nOffsetX = ClampArrowOffset(ptAnchorCenter.x - rcCard.left - nLength / 2,
                                                  rcCard.Width(), nLength, nMinMargin);
         rcArrow.left = rcCard.left + nOffsetX;
@@ -849,7 +849,7 @@ void Popover::PositionCardArrow(Flyout* pFlyout)
     }
     case PopoverSide::kLeft:
     {
-        //卡片在锚点左侧：箭头贴卡片右边，尖角向右
+        //Card is left of the anchor: arrow attached to the card's right edge, tip points right
         const int32_t nOffsetY = ClampArrowOffset(ptAnchorCenter.y - rcCard.top - nLength / 2,
                                                  rcCard.Height(), nLength, nMinMargin);
         rcArrow.top = rcCard.top + nOffsetY;
@@ -860,7 +860,7 @@ void Popover::PositionCardArrow(Flyout* pFlyout)
     }
     default:
     {
-        //卡片在锚点右侧：箭头贴卡片左边，尖角向左
+        //Card is right of the anchor: arrow attached to the card's left edge, tip points left
         const int32_t nOffsetY = ClampArrowOffset(ptAnchorCenter.y - rcCard.top - nLength / 2,
                                                  rcCard.Height(), nLength, nMinMargin);
         rcArrow.top = rcCard.top + nOffsetY;
@@ -871,7 +871,7 @@ void Popover::PositionCardArrow(Flyout* pFlyout)
     }
     }
 
-    //浮动控件（float="true" keep_float_pos="true"）：此处设置的位置会在后续布局中被保持
+    //Floating control (float="true" keep_float_pos="true"): the position set here is preserved in subsequent layout
     pArrow->SetPos(rcArrow);
 }
 
@@ -890,14 +890,14 @@ void Popover::OnFlyoutClosed(int32_t nCloseReason)
         return;
     }
     if (m_bRebuilding) {
-        //因方位翻转正在重建卡片：旧浮层的关闭属于内部流程，不改变打开状态、也不派发事件
+        //Rebuilding the card due to placement flip: closing the old overlay is an internal process; do not change the open state or dispatch events
         return;
     }
     if (!m_bOpen) {
         m_bCloseReasonPending = false;
         return;
     }
-    //HideWithReason() 指定的原因优先（例如卡片内的"确定"/"取消"按钮触发的关闭）
+    //Reason specified by HideWithReason() takes precedence (e.g. closing triggered by the "OK"/"Cancel" button inside the card)
     const PopoverCloseReason closeReason = m_bCloseReasonPending
         ? m_pendingCloseReason
         : static_cast<PopoverCloseReason>(static_cast<uint32_t>(nCloseReason));
@@ -925,7 +925,7 @@ bool Popover::IsMouseOverAnchorOrCard() const
 
     Flyout* pFlyout = GetOpenFlyout();
     if (pFlyout != nullptr) {
-        //用可视区域（不含窗口阴影）判断，阴影区域不应被当成"在卡片上"
+        //Use the visible area (excluding window shadow) for hit-testing; shadow areas should not count as "on the card"
         UiRect rcCard;
         pFlyout->GetVisualRect(rcCard);
         if (rcCard.ContainsPt(ptCursor)) {
@@ -943,12 +943,12 @@ UiRect Popover::GetScreenRect() const
         return rcAnchor;
     }
     rcAnchor = GetPos();
-    //扣除各级滚动容器累计的滚动偏移，换算为窗口客户区视觉坐标
+    //Subtract accumulated scroll offsets from scroll containers at all levels and convert to window client visual coordinates
     UiPoint ptScrollOffset = GetScrollOffsetInScrollBox();
     rcAnchor.Offset(-ptScrollOffset.x, -ptScrollOffset.y);
 
-    //客户区布局坐标 -> 屏幕坐标：ClientToScreen 内部已按像素密度换算，
-    //不能再额外做一次密度换算（否则高DPI下锚点矩形会偏移）
+    //Client layout coordinates -> screen coordinates: ClientToScreen already converts by pixel density,
+    //do not apply density conversion again (otherwise the anchor rectangle would shift under high DPI)
     pWindow->ClientToScreen(rcAnchor);
     return rcAnchor;
 }

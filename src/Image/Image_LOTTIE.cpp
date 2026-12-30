@@ -14,7 +14,7 @@
 
 namespace ui
 {
-//解码LOTTIE图片数据(解出一帧图片, 不包含图片播放时间这个字段)
+//Decodes LOTTIE image data (decodes one frame image; does not include the playback time field)
 static bool DecodeImage_LOTTIE(sk_sp<skottie::Animation>& pSkAnimation,                               
                                uint32_t nImageWidth,
                                uint32_t nImageHeight,
@@ -36,7 +36,7 @@ static bool DecodeImage_LOTTIE(sk_sp<skottie::Animation>& pSkAnimation,
         return false;
     }
 
-    //生成位图，矢量缩放
+    //Generate bitmap, vector scaling
     frame.reset();
     pSkAnimation->seekFrame(static_cast<double>(nFrame));
     std::shared_ptr<IBitmap> pBitmap(pRenderFactory->CreateBitmap());
@@ -57,17 +57,17 @@ static bool DecodeImage_LOTTIE(sk_sp<skottie::Animation>& pSkAnimation,
     SkRect dst = SkRect::MakeLTRB(0.0f, 0.0f, (float)nImageWidth, (float)nImageHeight);
     pSkAnimation->render(&canvas, &dst);
     if (skBitmap.getPixels() == nullptr) {
-        //像素内存分配失败
+        //Pixel memory allocation failed
         return false;
     }
     if (!pBitmap->Init(nImageWidth, nImageHeight, skBitmap.getPixels())) {
-        //位图初始化失败，返回失败，避免上层拿到没有位图数据的帧
+        //Bitmap initialization failed; return failure to avoid handing a frame without bitmap data to upper layers
         pBitmap.reset();
         return false;
     }
     auto pFrameData = std::make_shared<IAnimationImage::AnimationFrame>();
     pFrameData->m_nFrameIndex = nFrame;
-    pFrameData->m_nOffsetX = 0; // OffsetX和OffsetY均不需要处理
+    pFrameData->m_nOffsetX = 0; //Neither OffsetX nor OffsetY needs processing
     pFrameData->m_nOffsetY = 0;
     pFrameData->m_bDataPending = false;
     pFrameData->m_pBitmap = pBitmap;
@@ -77,28 +77,28 @@ static bool DecodeImage_LOTTIE(sk_sp<skottie::Animation>& pSkAnimation,
 
 struct Image_LOTTIE::TImpl
 {
-    //文件数据
+    //File data
     std::vector<uint8_t> m_fileData;
 
-    //加载后的句柄
+    //Loaded handle
     sk_sp<skottie::Animation> m_pSkAnimation;
 
-    //图片宽度
+    //Image width
     uint32_t m_nWidth = 0;
 
-    //图片高度
+    //Image height
     uint32_t m_nHeight = 0;
 
-    //图片总帧数
+    //Total number of image frames
     int32_t m_nFrameCount = 0;
 
-    //播放循环次数
+    //Number of playback loops
     int32_t m_nLoops = -1;
 
-    //每帧之间的播放时间间隔，毫秒
+    //Playback interval between frames, milliseconds
     int32_t m_nFrameDelayMs = IMAGE_ANIMATION_DELAY_MS_MIN;
 
-    //缩放比例
+    //Scale ratio
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 };
 
@@ -148,21 +148,21 @@ bool Image_LOTTIE::LoadImageFile(std::vector<uint8_t>& fileData,
     m_impl->m_fileData.swap(fileData);
     m_impl->m_fImageSizeScale = fImageSizeScale;
 
-    // 加载Lottie动画(同时设置字体管理器)
+    // Load the Lottie animation (also sets the font manager)
     if (!m_impl->m_fileData.empty()) {
         m_impl->m_pSkAnimation = skottie::Animation::Builder().setFontManager(*pSkFontMgr).make((const char*)m_impl->m_fileData.data(), m_impl->m_fileData.size());
     }
     else {
-        //从文件加载Lottie动画：
-        //注意：不能使用makeFromFile()，该接口内部使用窄字符文件操作，无法打开含中文等字符的路径
-        //（非Unicode编译时路径为UTF-8编码，Windows平台上会打开失败），因此先读取文件数据，再从内存数据加载
+        //Load Lottie animation from file:
+        //Note: do not use makeFromFile(), which internally uses narrow-character file operations and cannot open paths containing Chinese or other non-ASCII characters
+        //(when not compiled with Unicode, paths are UTF-8 encoded and opening fails on Windows), so read file data first and load from memory
         std::vector<uint8_t> jsonFileData;
         if (FileUtil::ReadFileData(imageFilePath, jsonFileData) && !jsonFileData.empty()) {
             m_impl->m_pSkAnimation = skottie::Animation::Builder().setFontManager(*pSkFontMgr).make((const char*)jsonFileData.data(), jsonFileData.size());
         }
     }
     if (!m_impl->m_pSkAnimation) {
-        //加载失败时，需要恢复原文件数据
+        //On loading failure, the original file data must be restored
         m_impl->m_fileData.swap(fileData);
         return false;
     }
@@ -180,12 +180,12 @@ bool Image_LOTTIE::LoadImageFile(std::vector<uint8_t>& fileData,
         m_impl->m_nWidth = ImageUtil::GetScaledImageSize(m_impl->m_nWidth, fImageSizeScale);
         m_impl->m_nHeight = ImageUtil::GetScaledImageSize(m_impl->m_nHeight, fImageSizeScale);
     }
-    //安全计算帧数（避免int32_t溢出与符号问题）
+    //Safely calculate the frame count (avoiding int32_t overflow and sign issues)
     double duration = m_impl->m_pSkAnimation->duration();
     double fps = m_impl->m_pSkAnimation->fps();
     double frameCountDouble = duration * fps + 0.5;
     if ((frameCountDouble <= 0.0) || (frameCountDouble > (double)INT32_MAX)) {
-        //帧数非法或溢出
+        //Invalid frame count or overflow
         m_impl->m_fileData.swap(fileData);
         return false;
     }
@@ -197,25 +197,25 @@ bool Image_LOTTIE::LoadImageFile(std::vector<uint8_t>& fileData,
         ASSERT(m_impl->m_nFrameCount > 0);
     }
     if ((m_impl->m_nFrameCount <= 0) || (m_impl->m_nWidth == 0) || (m_impl->m_nHeight == 0)) {
-        //加载失败时，需要恢复原文件数据
+        //On loading failure, the original file data must be restored
         m_impl->m_fileData.swap(fileData);
         return false;
     }
-    //安全计算单帧延迟（避免duration * 1000溢出）
+    //Safely calculate single-frame delay (avoiding duration * 1000 overflow)
     double delayTotalMs = duration * 1000.0;
     int32_t nDelayMs = (delayTotalMs > (double)INT32_MAX) ? INT32_MAX : (int32_t)delayTotalMs;
     m_impl->m_nFrameDelayMs = nDelayMs / m_impl->m_nFrameCount;
     if (m_impl->m_nFrameDelayMs < IMAGE_ANIMATION_DELAY_MS_MIN) {
         m_impl->m_nFrameDelayMs = IMAGE_ANIMATION_DELAY_MS_MIN;
     }
-    //循环播放固定为一直播放，因GIF格式无此设置
+    //Loop playback is fixed to infinite because the GIF format has no such setting
     m_impl->m_nLoops = -1;
     return true;
 }
 
 bool Image_LOTTIE::IsDelayDecodeEnabled() const
 {
-    //不需要多线程解码图片数据
+    //Multithreaded image decoding is not needed
     return false;
 }
 
@@ -234,7 +234,7 @@ uint32_t Image_LOTTIE::GetDecodedFrameIndex() const
 
 bool Image_LOTTIE::DelayDecode(uint32_t /*nMinFrameIndex*/, std::function<bool(void)> /*IsAborted*/, bool* /*bDecodeError*/)
 {
-    //不需要多线程解码图片数据
+    //Multithreaded image decoding is not needed
     return false;
 }
 
@@ -270,13 +270,13 @@ int32_t Image_LOTTIE::GetLoopCount() const
 
 bool Image_LOTTIE::IsFrameDataReady(uint32_t /*nFrameIndex*/)
 {
-    //实时绘制，数据始终可用
+    //Real-time drawing; data is always available
     return m_impl->m_pSkAnimation != nullptr;
 }
 
 int32_t Image_LOTTIE::GetFrameDelayMs(uint32_t /*nFrameIndex*/)
 {
-    //每帧之间的播放间隔，为固定值
+    //Playback interval between frames is a fixed value
     return m_impl->m_nFrameDelayMs;
 }
 
@@ -330,7 +330,7 @@ bool Image_LOTTIE::ReadFrameData(int32_t nFrameIndex, const UiSize& szDestRectSi
             }
         }
         if (bScaled) {
-            //等比例缩小（提高绘制速度）
+            //Scale down proportionally (improves drawing speed)
             uint32_t nNewImageWidth = ImageUtil::GetScaledImageSize(nImageWidth, fScale);
             uint32_t nNewImageHeight = ImageUtil::GetScaledImageSize(nImageHeight, fScale);
             if ((nNewImageWidth > 0) && (nNewImageHeight > 0)) {
@@ -352,7 +352,7 @@ bool Image_LOTTIE::ReadFrameData(int32_t nFrameIndex, const UiSize& szDestRectSi
             if (frame != nullptr) {
                 *pAnimationFrame = *frame;
                 pAnimationFrame->SetDelayMs(GetFrameDelayMs(nFrameIndex));                
-                pAnimationFrame->m_bDataError = false; //确认成功，标记无错误
+                pAnimationFrame->m_bDataError = false; //Confirmed success; mark as no error
             }
         }
     }

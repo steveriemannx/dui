@@ -66,7 +66,7 @@ bool IconManager::GetIconBitmapData(uint32_t id, IconBitmapData& bitmapData) con
     auto iter = m_iconMap.find(id);
     if (iter != m_iconMap.end()) {
         const IconBitmapData& data = iter->second;
-        //先校验数据有效性，校验通过后再拷贝，避免无效数据也付出一次大块内存拷贝
+        //Validate data validity first, then copy, to avoid large memory copies for invalid data
         if (!data.m_bitmapData.empty() && (data.m_nBitmapWidth > 0) && (data.m_nBitmapHeight > 0) &&
             ((int64_t)data.m_nBitmapHeight * data.m_nBitmapWidth * 4 == (int64_t)data.m_bitmapData.size())) {
             bitmapData = data;

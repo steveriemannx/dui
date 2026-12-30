@@ -1482,7 +1482,7 @@ bool ListCtrl::ExportToCsvFile(const std::string& strFilePath, bool bSelectedOnl
     if (strText.empty()) {
         return false;
     }
-    //写入 UTF-8 BOM 头 + UTF-8 正文，便于 Excel 直接识别编码（避免中文乱码）
+    // Write a UTF-8 BOM header plus UTF-8 body so Excel recognizes the encoding directly (avoiding garbled Chinese text)
     const std::string strUtf8Text = StringConvert::TToUTF8(strText);
     static const uint8_t kUtf8Bom[] = { 0xEF, 0xBB, 0xBF };
     std::vector<uint8_t> fileData(kUtf8Bom, kUtf8Bom + sizeof(kUtf8Bom));
@@ -2463,7 +2463,7 @@ bool ListCtrl::SetDataItemHeight(size_t itemIndex, int32_t nItemHeight, bool bNe
 {
     bool bChanged = false;
     if (nItemHeight < 0) {
-        //负数表示使用默认行高（-1），不做DPI缩放
+        // Negative values use the default row height (-1) without DPI scaling
         nItemHeight = -1;
     }
     else if (bNeedDpiScale) {
@@ -4690,7 +4690,7 @@ void ListCtrl::EnterComboEditMode(const ListCtrlEditParam& editParam, ListCtrlLa
     int32_t nWidth = pSubItem->GetPos().Width();
     Window* pOwnerWindow = GetWindow();
     if ((nWidth > 0) && (pOwnerWindow != nullptr)) {
-        //物理像素 -> DIP：同时处理像素密度与界面缩放比
+        // Physical pixels -> DIP: handles both pixel density and UI scale factor
         nWidth = pOwnerWindow->Dpi().GetDipSizeFromClientSize(nWidth);
     }
     if (nWidth <= 0) {

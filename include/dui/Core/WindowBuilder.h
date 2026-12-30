@@ -6,7 +6,7 @@
 
 namespace pugi
 {
-    //XML 解析器相关定义
+    //XML parser related declarations
     class xml_document;
     class xml_node;
 }
@@ -22,32 +22,32 @@ class RichTextImpl;
 class WindowCreateAttributes;
 class ColorManager;
 
-/** 创建控件的回调函数
+/** Callback function for creating controls
 */
 typedef std::function<Control* (const std::string&)> CreateControlCallback;
 
-/** 用于支持XML预览的属性列表，部分属性在预览后需要从关联的窗口对象中删除，以恢复原始状态
+/** Attribute lists used to support XML preview; some attributes must be removed from the associated window object after previewing to restore the original state
 */
 struct XmlPreviewAttributes
 {
-    /** XML中窗口标签（Window）的属性列表
+    /** Attribute list of the Window tag in XML
     */
     std::map<std::string, std::string> m_windowAttributes;
 
-    /** 本次解析在窗口下添加的Class属性列表
+    /** List of Class attributes added under the window during this parsing
     */
     std::vector<std::string> m_windowClassList;
 
-    /** 本次解析在窗口下添加的ThemeColor属性列表
+    /** List of ThemeColor attributes added under the window during this parsing
     */
     std::vector<std::string> m_windowThemeColorList;
 
-    /** 本次解析在全局属性中添加的FontId属性列表
+    /** List of FontId attributes added to global attributes during this parsing
     */
     std::vector<std::string> m_globalFontIdList;
 };
 
-/** 根据XML文件，解析并创建控件和布局
+/** Parse an XML file and create controls and layout
 */
 class DUI_API WindowBuilder
 {
@@ -59,218 +59,218 @@ public:
     WindowBuilder& operator = (const WindowBuilder&) = delete;
 
 public:
-    /** 解析XML文件内容
-    * @param [in] xmlFileData 是文件文本内容，字符串需要以字符 '<'开头;
-    * @param [in] xmlFilePath 可选参数，提供XML文件路径，当XML数据中含有Include标签时会按XML路径查找被包含的XML文件
-    * @return 解析成功返回true，否则返回false
+    /** Parse XML file content
+    * @param [in] xmlFileData The file text content; the string must start with the character '<'
+    * @param [in] xmlFilePath Optional parameter providing the XML file path; when the XML data contains Include tags, included XML files are looked up relative to this XML path
+    * @return Returns true if parsing succeeds; otherwise false
     */
     bool ParseXmlData(const std::string& xmlFileData, const FilePath& xmlFilePath = FilePath());
     bool ParseXmlData(const std::vector<unsigned char>& xmlFileData, const FilePath& xmlFilePath = FilePath());
 
-    /** 解析XML文件内容
-    * @param [in] xmlFilePath XML文件的路径
-    * @param [in] windowResPath 窗口资源子目录, 用于查找XML文件（当不指定文件路径时）
-    * @return 解析成功返回true，否则返回false
+    /** Parse XML file content
+    * @param [in] xmlFilePath Path to the XML file
+    * @param [in] windowResPath Window resource subdirectory, used to locate the XML file (when no file path is specified)
+    * @return Returns true if parsing succeeds; otherwise false
     */
     bool ParseXmlFile(const FilePath& xmlFilePath, const FilePath& windowResPath = FilePath());
 
-    /** 使用缓存中已经解析过的XML文件或者数据创建窗口布局等（即CreateFromXmlData和CreateFromXmlFile解析后的结果）
-    * @param [in] pWindow 关联的窗口, 不允许为nullptr, 因DPI自适应需要对控件的大小等进行DPI缩放
-    * @param [in] pCallback 根据Class名称创建控件（或容器）的函数，适用于自定义控件
-    * @param [in] pParent 父容器，将该XML文件解析的节点，作为pParent容器的子节点
-    * @param [in] pUserDefinedBox 用户自定义的父容器，将该XML文件解析的节点，作为pUserDefinedBox容器的子节点
-    * @return 如果pUserDefinedBox不为nullptr, 返回pUserDefinedBox，否则返回解析XML后，生成的第一个节点接口（可能是Control，也可能是Box）
+    /** Create the window layout, etc. from a cached XML file or data that has already been parsed (i.e. the result of CreateFromXmlData and CreateFromXmlFile)
+    * @param [in] pWindow The associated window; must not be nullptr, because DPI adaptation requires DPI scaling of control sizes, etc.
+    * @param [in] pCallback Function that creates controls (or containers) by Class name; used for custom controls
+    * @param [in] pParent Parent container; nodes parsed from this XML file become children of the pParent container
+    * @param [in] pUserDefinedBox User-defined parent container; nodes parsed from this XML file become children of the pUserDefinedBox container
+    * @return If pUserDefinedBox is not nullptr, returns pUserDefinedBox; otherwise returns the first node interface generated after parsing the XML (may be a Control or a Box)
     */
     Control* CreateControls(Window* pWindow,
                             CreateControlCallback pCallback = CreateControlCallback(),
                             Box* pParent = nullptr,
                             Box* pUserDefinedBox = nullptr);
 
-    /** 将控件转换成容器, 内部做一些断言处理，确保转换失败的时候，能够报错
+    /** Convert a control into a container; performs internal assertions so that a failed conversion reports an error
     */
     Box* ToBox(Control* pControl) const;
 
-    /** 解析出窗口的属性
-    *   (只解析出部分创建窗口依赖的属性，有些窗口属性只能在创建的时候指定，创建窗口后不支持修改，所以必须先读取出来，创建窗口时作为传入参数)
+    /** Parse window attributes
+    *   (Only parses the subset of attributes required to create the window; some window attributes can only be specified at creation time and cannot be modified after the window is created, so they must be read first and passed in when creating the window)
     */
     bool ParseWindowCreateAttributes(Window* pWindow, WindowCreateAttributes& createAttributes);
 
-    /** 从当前XML中解析出主题相关数据
-    * @param [out] themeName 主题名称
-    * @param [out] themeType 主题类型
-    * @param [out] themeStyle 主题风格
+    /** Parse theme-related data from the current XML
+    * @param [out] themeName Theme name
+    * @param [out] themeType Theme type
+    * @param [out] themeStyle Theme style
     */
     bool ParseThemeInfo(std::string& themeName, std::string& themeType, std::string& themeStyle) const;
 
-    /** 从当前XML中解析出颜色主题相关数据，并添加到颜色管理器
+    /** Parse color theme data from the current XML and add it to the color manager
     */
     bool ParseThemeColor(ColorManager& colorManager) const;
 
-    /** 读取XML文件内容
-    * @param [in] xmlFilePath XML文件的路径
-    * @param [in] windowResPath 窗口资源子目录, 用于查找XML文件（当不指定文件路径时）
-    * @return 读取成功返回XML文件的内容（一般为UTF8格式）
+    /** Read XML file content
+    * @param [in] xmlFilePath Path to the XML file
+    * @param [in] windowResPath Window resource subdirectory, used to locate the XML file (when no file path is specified)
+    * @return Returns the XML file content if reading succeeds (usually UTF-8)
     */
     std::string ReadXmlFileData(const FilePath& xmlFilePath, const FilePath& windowResPath = FilePath()) const;
 
-    /** 获取最近一次解析失败的错误信息（包含文件路径、行号、列号和失败原因）
-    *  解析成功时，该信息为空字符串
+    /** Get the error message from the most recent parse failure (includes file path, line number, column number and failure reason)
+    *  When parsing succeeds, this message is an empty string
     */
     const std::string& GetLastError() const;
 
 public:
-    /** 解析出窗口的属性(属性名称保存在Map的Key中，属性的值保存在属性的Value中)
+    /** Parse window attributes (attribute names are stored in the Map keys and attribute values in the Map values)
     */
     bool ParseWindowAttributes(std::map<std::string, std::string>& windowAttributes) const;
 
-    /** 获取本次解析在窗口下添加的Class属性列表
+    /** Get the list of Class attributes added under the window during this parsing
     */
     const std::vector<std::string>& GetWindowClassList() const;
 
-    /** 获取本次解析在窗口下添加的ThemeColor属性列表
+    /** Get the list of ThemeColor attributes added under the window during this parsing
     */
     const std::vector<std::string>& GetWindowThemeColorList() const;
 
-    /** 获取本次解析在全局属性中添加的FontId属性列表
+    /** Get the list of FontId attributes added to global attributes during this parsing
     */
     const std::vector<std::string>& GetGlobalFontIdList() const;
 
 public:
-    /** 解析带格式的文本内容，并设置到RichText Control对象
-    * @param [in] xmlText 带格式的文本内容
-    * @param [in] pControl RichText控件的接口
+    /** Parse formatted text content and set it on the RichText Control object
+    * @param [in] xmlText Formatted text content
+    * @param [in] pControl Interface of the RichText control
     */
     static bool ParseRichTextXmlText(const std::string& xmlText, Control* pControl);
 
-    /** 解析带格式的文本内容，并设置到RichText Control对象
-    * @param [in] xmlNode 带格式的文本内容对应的XML节点
-    * @param [in] pControl RichText控件的接口
-    * @param [in] pTextSlice 文本片段节点接口，如果pTextSlice不为nullptr，XML节点的解析结果将填充到pTextSlice中；否则填充到pControl中
+    /** Parse formatted text content and set it on the RichText Control object
+    * @param [in] xmlNode XML node corresponding to the formatted text content
+    * @param [in] pControl Interface of the RichText control
+    * @param [in] pTextSlice Text-slice node interface; if pTextSlice is not nullptr, the parse result of the XML node fills pTextSlice; otherwise it fills pControl
     */
     static bool ParseRichTextXmlNode(const pugi::xml_node& xmlNode, Control* pControl, RichTextSlice* pTextSlice = nullptr);
 
 private:
-    /** 解析带格式的文本内容，并设置到RichText Control对象
-    * @param [in] xmlNode 带格式的文本内容对应的XML节点
-    * @param [in] pControl RichText控件的接口
-    * @param [in] pTextSlice 文本片段节点接口，如果pTextSlice不为nullptr，XML节点的解析结果将填充到pTextSlice中；否则填充到pControl中
+    /** Parse formatted text content and set it on the RichText Control object
+    * @param [in] xmlNode XML node corresponding to the formatted text content
+    * @param [in] pControl Interface of the RichText control
+    * @param [in] pTextSlice Text-slice node interface; if pTextSlice is not nullptr, the parse result of the XML node fills pTextSlice; otherwise it fills pControl
     */
     static bool ParseRichTextXmlNode(const pugi::xml_node& xmlNode, RichTextImpl* pRichTextImpl, RichTextSlice* pTextSlice = nullptr);
 
-    /** 解析Include节点
-    * @param [in] xmlNode xml节点
-    * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
-    * @param [in] pWindow 关联的窗口
-    * @return 返回第一个创建的节点，可能是普通控件，也可能是容器
+    /** Parse an Include node
+    * @param [in] xmlNode XML node
+    * @param [in] pParent Parent control; may be a regular control (passed in but unused) or a container (converted to a container when used)
+    * @param [in] pWindow The associated window
+    * @return Returns the first created node, which may be a regular control or a container
     */
     Control* ParseIncludeXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const;
 
-    /** 解析MenuBarItem节点
-    * @param [in] xmlNode xml节点
-    * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
-    * @param [in] pWindow 关联的窗口
+    /** Parse a MenuBarItem node
+    * @param [in] xmlNode XML node
+    * @param [in] pParent Parent control; may be a regular control (passed in but unused) or a container (converted to a container when used)
+    * @param [in] pWindow The associated window
     */
     void ParseMenuBarItemXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const;
 
-    /** 解析PropertyGridGroup节点
-    * @param [in] xmlNode xml节点
-    * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
-    * @param [in] pWindow 关联的窗口
+    /** Parse a PropertyGridGroup node
+    * @param [in] xmlNode XML node
+    * @param [in] pParent Parent control; may be a regular control (passed in but unused) or a container (converted to a container when used)
+    * @param [in] pWindow The associated window
     */
     void ParsePropertyGridGroupXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const;
 
-    /** 解析CheckComboText节点
-    * @param [in] xmlNode xml节点
-    * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
-    * @param [in] pWindow 关联的窗口
+    /** Parse a CheckComboText node
+    * @param [in] xmlNode XML node
+    * @param [in] pParent Parent control; may be a regular control (passed in but unused) or a container (converted to a container when used)
+    * @param [in] pWindow The associated window
     */
     void ParseCheckComboTextXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const;
 
-    /** 解析ListCtrl数据节点
-    * @param [in] xmlNode xml节点
-    * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
-    * @param [in] pWindow 关联的窗口
+    /** Parse a ListCtrl data node
+    * @param [in] xmlNode XML node
+    * @param [in] pParent Parent control; may be a regular control (passed in but unused) or a container (converted to a container when used)
+    * @param [in] pWindow The associated window
     */
     void ParseListCtrlXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const;
 
 private:
-    /** 解析窗口的属性(根XML节点名称："Window")
+    /** Parse window attributes (root XML node name: "Window")
     */
     void ParseWindowAttributes(Window* pWindow, const pugi::xml_node& root) const;
 
-    /** 解析窗口下的共享资源属性(根XML节点名称："Window")，这些属性只有本窗口能使用
+    /** Parse shared resource attributes under the window (root XML node name: "Window"); these attributes can only be used by this window
     */
     void ParseWindowShareAttributes(Window* pWindow, const pugi::xml_node& root);
 
-    /** 解析全局资源的属性(根XML节点名称："Global")，这些属性，所有窗口都可以使用
+    /** Parse global resource attributes (root XML node name: "Global"); these attributes can be used by all windows
     */
     void ParseGlobalAttributes(const pugi::xml_node& root);
 
-    /** 解析全局资源中的Include节点：引用同目录的XML文件，注册其中的全局资源（Var/Font/Class/ThemeColor等）
-    * @param [in] node 全局资源中的Include节点
+    /** Parse an Include node in global resources: references an XML file in the same directory and registers its global resources (Var/Font/Class/ThemeColor, etc.)
+    * @param [in] node Include node in global resources
     */
     void ParseGlobalIncludeXmlNode(const pugi::xml_node& node);
 
-    /** 解析XML节点的子节点
-    * @param [in] xmlNode xml节点
-    * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
-    * @param [in] pWindow 关联的窗口
-    * @return 返回第一个创建的节点，可能是普通控件，也可能是容器
+    /** Parse the child nodes of an XML node
+    * @param [in] xmlNode XML node
+    * @param [in] pParent Parent control; may be a regular control (passed in but unused) or a container (converted to a container when used)
+    * @param [in] pWindow The associated window
+    * @return Returns the first created node, which may be a regular control or a container
     */
     Control* ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Control* pParent = nullptr, Window* pWindow = nullptr);
 
-    /** 根据控件的Class名称，创建控件（或容器）
+    /** Create a control (or container) based on its Class name
     */
     Control* CreateControlByClass(const std::string& strControlClass, Window* pWindow);
 
-    /** 创建XML事件（XML节点为<Event>或者<BubbledEvent>）
-    *   举例子：
-    *   <Option text="单项选择" margin="8,0,0,0" border_round="2,2" valign="center">
+    /** Create XML events (XML nodes are <Event> or <BubbledEvent>)
+    *   Example:
+    *   <Option text="Single choice" margin="8,0,0,0" border_round="2,2" valign="center">
     *       <Event type="buttonup" receiver="tree" apply_attribute="multi_select={false}" />
     *   </Option>
     */
     void AttachXmlEvent(bool bBubbled, const pugi::xml_node& node, Control* pParent);
 
-    /** 解析字体节点
+    /** Parse font node
     */
     void ParseFontXmlNode(const pugi::xml_node& xmlNode);
 
-    /** 判断XML文件是否存在
+    /** Determine whether the XML file exists
     */
     bool IsXmlFileExists(const FilePath& xmlFilePath, const FilePath& windowResPath = FilePath()) const;
 
-    /** 判断是否为忽略的节点名称
+    /** Determine whether a node name is ignored
     */
     bool IsIgnoreNodeName(const std::string& nodeName) const;
 
 private:
 
-    /** 当前解析的XML文档对象
+    /** XML document object currently being parsed
     */
     std::unique_ptr<pugi::xml_document> m_xml;
 
-    /** 创建Control的回调接口
+    /** Callback interface for creating Controls
     */
     CreateControlCallback m_createControlCallback;
 
-    /** 当前解析的XML文件路径
+    /** Path of the XML file currently being parsed
     */
     FilePath m_xmlFilePath;
 
-    /** 最近一次解析失败的错误信息（为空字符串表示解析成功）
+    /** Error message from the most recent parse failure (an empty string indicates successful parsing)
     */
     std::string m_lastError;
 
 private:
-    /** 本次解析在窗口下添加的Class属性列表
+    /** List of Class attributes added under the window during this parsing
     */
     std::vector<std::string> m_windowClassList;
 
-    /** 本次解析在窗口下添加的ThemeColor属性列表
+    /** List of ThemeColor attributes added under the window during this parsing
     */
     std::vector<std::string> m_windowThemeColorList;
 
-    /** 本次解析在全局属性中添加的FontId属性列表
+    /** List of FontId attributes added to global attributes during this parsing
     */
     std::vector<std::string> m_globalFontIdList;
 };

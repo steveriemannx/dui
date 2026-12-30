@@ -6,9 +6,9 @@
 #define CEF_TESTS_CEFCLIENT_BROWSER_OSR_DRAGDROP_WIN_H_
 #pragma once
 
-// 使用 CMake 生成工程时，如果使用了受支持的 Visual Studio 版本，
-// CEF_USE_ATL 的值会被自动定义。可在 CMake 命令行中传入 -DUSE_ATL=OFF
-// 来禁用 ATL。如需手动启用 ATL 支持，请取消下面这一行的注释。
+// When generating the project with CMake, if a supported Visual Studio version is used,
+// the value of CEF_USE_ATL is defined automatically. Pass -DUSE_ATL=OFF on the CMake
+// command line to disable ATL. To enable ATL support manually, uncomment the line below.
 // #define CEF_USE_ATL 1
 #include "dui/dui_defs.h"
 
@@ -21,7 +21,7 @@
 
 namespace client {
 
-// 宏：为指定接口生成 QueryInterface 的标准实现（支持 IUnknown 与指定接口的查询）
+// Macro: generates the standard QueryInterface implementation for the specified interface (supports querying IUnknown and the specified interface)
 #define DEFAULT_QUERY_INTERFACE(__Class)                                     \
   HRESULT __stdcall QueryInterface(const IID& iid, void** object) override { \
     *object = nullptr;                                                       \
@@ -38,7 +38,7 @@ namespace client {
     return S_OK;                                                             \
   }
 
-// 宏：引用计数的标准实现（AddRef/Release 与 ref_count_ 成员变量）
+// Macro: standard reference-counting implementation (AddRef/Release and the ref_count_ member variable)
 #define IUNKNOWN_IMPLEMENTATION        \
   ULONG __stdcall AddRef() override {  \
     return ++ref_count_;               \
@@ -54,11 +54,11 @@ namespace client {
  protected:                            \
   ULONG ref_count_ = 0;
 
-/** 离屏渲染模式下，接收拖动目标的实现（对应 IDropTarget 接口）
+/** Off-screen rendering drop target implementation (corresponds to the IDropTarget interface)
 */
 class DropTargetWin : public IDropTarget {
  public:
-  // IDropTarget 接口实现：
+  // IDropTarget interface implementation:
   virtual HRESULT __stdcall DragEnter(IDataObject* data_object,
                                       DWORD key_state,
                                       POINTL cursor_position,
@@ -75,20 +75,20 @@ class DropTargetWin : public IDropTarget {
                                  POINTL cursor_position,
                                  DWORD* effect) override;
 
-  // 用shared_ptr管理生命周期，不用ComPtr
+  // Managed with shared_ptr instead of ComPtr
   DEFAULT_QUERY_INTERFACE(IDropTarget)
   virtual ULONG __stdcall AddRef() override { return 1; }
   virtual ULONG __stdcall Release() override { return 1; }
 
  public:
-  /** 获取关联的窗口句柄
-  * @return 返回窗口句柄
+  /** Gets the associated window handle
+  * @return Returns the window handle
   */
   HWND GetHWND() { return hWnd_; };
 
-  /** 构造函数
-  * @param [in] hWnd 目标窗口句柄
-  * @param [in] browser_handler 拖动事件的处理接口
+  /** Constructor
+  * @param [in] hWnd Target window handle
+  * @param [in] browser_handler Drag event handler interface
   */
   DropTargetWin(HWND hWnd, OsrDragEvents* browser_handler)
       : hWnd_(hWnd), browser_handler_(browser_handler){ }
@@ -103,34 +103,34 @@ private:
 };
 using DropTargetHandle = std::shared_ptr<client::DropTargetWin>;
 
-/** 开始一次拖放操作（离屏渲染模式下由 StartDragging 调用）
-* @param [in] drag_data 拖动的数据
-* @param [in] allowed_ops 允许的拖动操作类型
-* @param [in] x 拖动起点的 x 坐标（视图坐标）
-* @param [in] y 拖动起点的 y 坐标（视图坐标）
-* @return 返回实际使用的拖动操作类型
+/** Starts a drag-and-drop operation (called by StartDragging in off-screen rendering mode)
+* @param [in] drag_data Data being dragged
+* @param [in] allowed_ops Allowed drag operation types
+* @param [in] x X coordinate of the drag start point (view coordinates)
+* @param [in] y Y coordinate of the drag start point (view coordinates)
+* @return Returns the drag operation type actually used
 */
 CefBrowserHost::DragOperationsMask OsrStartDragging(CefRefPtr<CefDragData> drag_data,
                                                     CefRenderHandler::DragOperationsMask allowed_ops,
                                                     int x, int y);
 
-/** 拖动源的实现（对应 IDropSource 接口）
+/** Drag source implementation (corresponds to the IDropSource interface)
 */
 class DropSourceWin : public IDropSource {
  public:
-  /** 创建拖动源对象
-  * @return 返回新创建的拖动源对象
+  /** Creates a drag source object
+  * @return Returns the newly created drag source object
   */
   static DropSourceWin* Create();
 
-  // IDropSource 接口实现：
+  // IDropSource interface implementation:
   HRESULT __stdcall GiveFeedback(DWORD dwEffect) override;
 
-  /** 查询是否继续拖动或取消拖动
-  * @param [in] fEscapePressed 是否按下了 Esc 键
-  * @param [in] grfKeyState 当前鼠标按键的状态
-  * @return 返回 S_OK 表示继续拖动；DRAGDROP_S_DROP 表示执行放下；
-  *         DRAGDROP_S_CANCEL 表示取消拖动
+  /** Queries whether to continue or cancel the drag
+  * @param [in] fEscapePressed Whether the Esc key is pressed
+  * @param [in] grfKeyState Current mouse button state
+  * @return S_OK to continue dragging; DRAGDROP_S_DROP to perform a drop;
+  *         DRAGDROP_S_CANCEL to cancel the drag
   */
   HRESULT __stdcall QueryContinueDrag(BOOL fEscapePressed,
                                       DWORD grfKeyState) override;
@@ -143,22 +143,22 @@ class DropSourceWin : public IDropSource {
   virtual ~DropSourceWin() = default;
 };
 
-/** FORMATETC 的枚举器实现（对应 IEnumFORMATETC 接口）
+/** FORMATETC enumerator implementation (corresponds to the IEnumFORMATETC interface)
 */
 class DragEnumFormatEtc : public IEnumFORMATETC {
  public:
-  /** 创建 FORMATETC 枚举器
-  * @param [in] cfmt FORMATETC 的数量
-  * @param [in] afmt FORMATETC 数组
-  * @param [out] ppEnumFormatEtc 返回创建的枚举器接口
-  * @return 返回 S_OK 表示成功，否则为错误码
+  /** Creates a FORMATETC enumerator
+  * @param [in] cfmt Number of FORMATETC entries
+  * @param [in] afmt FORMATETC array
+  * @param [out] ppEnumFormatEtc Returns the created enumerator interface
+  * @return S_OK on success, otherwise an error code
   */
   static HRESULT CreateEnumFormatEtc(UINT cfmt,
                                      FORMATETC* afmt,
                                      IEnumFORMATETC** ppEnumFormatEtc);
 
   //
-  // IEnumFORMATETC 接口的成员函数
+  // Member functions of the IEnumFORMATETC interface
   //
   HRESULT __stdcall Next(ULONG celt,
                          FORMATETC* pFormatEtc,
@@ -168,14 +168,14 @@ class DragEnumFormatEtc : public IEnumFORMATETC {
   HRESULT __stdcall Clone(IEnumFORMATETC** ppEnumFormatEtc) override;
 
   //
-  // 构造 / 析构
+  // Constructor / destructor
   //
   DragEnumFormatEtc(FORMATETC* pFormatEtc, int nNumFormats);
   virtual ~DragEnumFormatEtc();
 
-  /** 深拷贝一个 FORMATETC 结构（目标结构需要调用方自行释放资源）
-  * @param [out] dest 目标结构
-  * @param [in] source 源结构
+  /** Deep-copies a FORMATETC structure (the caller must release the resources of the destination structure)
+  * @param [out] dest Destination structure
+  * @param [in] source Source structure
   */
   static void DeepCopyFormatEtc(FORMATETC* dest, FORMATETC* source);
 
@@ -183,25 +183,25 @@ class DragEnumFormatEtc : public IEnumFORMATETC {
   IUNKNOWN_IMPLEMENTATION
 
  private:
-  // 数据成员：m_nIndex 当前枚举索引；m_nNumFormats 的 FORMATETC 数量；m_pFormatEtc 的 FORMATETC 数组
+  // Data members: m_nIndex is the current enumeration index; m_nNumFormats is the number of FORMATETC entries; m_pFormatEtc is the FORMATETC array
   ULONG m_nIndex;           // current enumerator index
   ULONG m_nNumFormats;      // number of FORMATETC members
   FORMATETC* m_pFormatEtc;  // array of FORMATETC objects
 };
 
-/** 拖动数据的实现（对应 IDataObject 接口）
+/** Drag data implementation (corresponds to the IDataObject interface)
 */
 class DataObjectWin : public IDataObject {
  public:
-  /** 创建拖动数据对象
-  * @param [in] fmtetc FORMATETC 数组
-  * @param [in] stgmed STGMEDIUM 数组
-  * @param [in] count FORMATETC 的数量
-  * @return 返回新创建的拖动数据对象，失败时返回 nullptr
+  /** Creates a drag data object
+  * @param [in] fmtetc FORMATETC array
+  * @param [in] stgmed STGMEDIUM array
+  * @param [in] count Number of FORMATETC entries
+  * @return Returns the newly created drag data object, or nullptr on failure
   */
   static DataObjectWin* Create(FORMATETC* fmtetc, STGMEDIUM* stgmed, int count);
 
-  // IDataObject 接口的成员函数
+  // Member functions of the IDataObject interface
   HRESULT __stdcall GetDataHere(FORMATETC* pFormatEtc,
                                 STGMEDIUM* pmedium) override;
   HRESULT __stdcall QueryGetData(FORMATETC* pFormatEtc) override;
@@ -229,22 +229,22 @@ class DataObjectWin : public IDataObject {
   FORMATETC* m_pFormatEtc;
   STGMEDIUM* m_pStgMedium;
 
-  /** 复制一个全局内存句柄（用于返回数据时避免共享同一块内存）
-  * @param [in] hMem 要复制的全局内存句柄
-  * @return 返回复制后的全局内存句柄，失败时返回 nullptr
+  /** Duplicates a global memory handle (avoids sharing the same memory block when returning data)
+  * @param [in] hMem Global memory handle to duplicate
+  * @return Returns the duplicated global memory handle, or nullptr on failure
   */
   static HGLOBAL DupGlobalMem(HGLOBAL hMem);
 
-  /** 查找指定格式在内部数组中的索引
-  * @param [in] pFormatEtc 要查找的格式
-  * @return 返回匹配的索引，未找到返回 -1
+  /** Looks up the index of the specified format in the internal array
+  * @param [in] pFormatEtc Format to look up
+  * @return Returns the matching index, or -1 if not found
   */
   int LookupFormatEtc(FORMATETC* pFormatEtc);
 
-  /** 构造函数（受保护，请使用 Create 创建对象）
-  * @param [in] fmtetc FORMATETC 数组
-  * @param [in] stgmed STGMEDIUM 数组
-  * @param [in] count FORMATETC 的数量
+  /** Constructor (protected; use Create to create objects)
+  * @param [in] fmtetc FORMATETC array
+  * @param [in] stgmed STGMEDIUM array
+  * @param [in] count Number of FORMATETC entries
   */
   explicit DataObjectWin(FORMATETC* fmtetc, STGMEDIUM* stgmed, int count);
   virtual ~DataObjectWin();

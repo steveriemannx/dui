@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Popover 卡片窗口阴影（卡片在锚点上方、尖角在卡片下边时使用）
-     与 shadow_popover.svg 的差异：阴影主体的下边内缩 8 像素（箭头带），
-     使九宫格绘制时阴影主体的下边缘正好落在卡片下边缘上，箭头带内只保留阴影渐变，
-     不会出现白色实心带，也不会在箭头带与窗口阴影带之间出现硬裁切的边界。
-     对应的 corner 为 20,20,22,30（下边 = 14 阴影 + 8 箭头带 + 8 卡片圆角） -->
+<!-- Popover card window shadow (used when the card is above the anchor and the arrow is on the bottom edge of the card)
+     Differences from shadow_popover.svg: the bottom edge of the shadow body is inset by 8 pixels (arrow strip),
+     so that during nine-slice rendering the bottom edge of the shadow body lands exactly on the bottom edge of the card; only the shadow gradient remains in the arrow strip,
+     with no solid white strip and no hard-clipped boundary between the arrow strip and the window shadow strip.
+     The corresponding corner is 20,20,22,30 (bottom edge = 14 shadow + 8 arrow strip + 8 card corner radius) -->
 <svg xmlns="http://www.w3.org/2000/svg"
      viewBox="0 0 226 226" width="226px" height="226px" preserveAspectRatio="xMidYMid meet">
-  <!-- 定义阴影滤镜 -->
+  <!-- Define the shadow filter -->
   <defs>
     <filter id="naturalShadow" x="-14%" y="-14%" width="128%" height="128%">
-      <!-- dx:水平偏移，dy:垂直偏移（模拟光源从左上角照射） -->
+      <!-- dx: horizontal offset, dy: vertical offset (simulates light shining from the top-left) -->
       <feOffset dx="2" dy="2" in="SourceAlpha" result="offset"/>
-      <!-- 适度的模糊效果：stdDeviation为模糊半径 -->
+      <!-- Moderate blur effect: stdDeviation is the blur radius -->
       <feGaussianBlur in="offset" stdDeviation="4" result="blur"/>
-      <!-- 带透明度的阴影：最后一行最后一个数字是透明度，0.2 代表透明度 20% -->
+      <!-- Shadow with opacity: the last number in the last row is the opacity, 0.2 means 20% opacity -->
       <feColorMatrix in="blur" type="matrix"
                     values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0"/>
     </filter>
   </defs>
 
-  <!-- 带阴影的主体矩形：rx 与卡片圆角（8）保持一致；下边内缩 8（箭头带） -->
+  <!-- Main body rectangle with shadow: rx matches the card corner radius (8); bottom edge inset by 8 (arrow strip) -->
   <rect x="12" y="12" width="200" height="192" rx="8"
         fill="#FFFF00" filter="url(#naturalShadow)"/>
 
-  <!-- 描边层（与主体分离，避免阴影干扰描边；颜色与卡片背景一致，用于覆盖主体内部的模糊阴影） -->
+  <!-- Stroke layer (separated from the main body to avoid shadows interfering with the stroke; the color matches the card background and covers the blurred shadow inside the main body) -->
   <rect x="12" y="12" width="200" height="192" rx="8"
         fill="#FFFFFF" stroke="none"/>
 </svg>
 
-<!-- 图片尺寸的计算方法（与 shadow_popover.svg 一致，仅主体高度变化） -->
-<!-- 左侧扩展：3 * stdDeviation = 12；上侧扩展：12；右侧扩展：12 + 2(偏移) = 14；下侧扩展：12 + 2(偏移) = 14 -->
-<!-- 主体高度 = 226 - 上边距 12 - 下边距(14 阴影 + 8 箭头带) = 192 -->
+<!-- Image size calculation method (same as shadow_popover.svg, only the main body height changes) -->
+<!-- Left expansion: 3 * stdDeviation = 12; top expansion: 12; right expansion: 12 + 2(offset) = 14; bottom expansion: 12 + 2(offset) = 14 -->
+<!-- Main body height = 226 - top margin 12 - bottom margin (14 shadow + 8 arrow strip) = 192 -->

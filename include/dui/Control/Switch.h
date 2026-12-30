@@ -7,13 +7,13 @@
 
 namespace ui {
 
-/** Switch 滑块开关控件（继承CheckBox）
- *  圆角轨道 + 圆形滑块，选中状态切换时带有滑块滑动与颜色/图片淡入淡出过渡动画。
- *  轨道和滑块均支持 SVG 图片皮肤：配置图片后，off/on 两张图片按动画进度交叉淡入淡出，
- *  滑块图片同时沿轨道平移；未配置图片时使用语义色自绘（FillRoundRect + 颜色插值）。
- *  默认皮肤类 switch（iOS 风格）、switch_fluent（Windows 11 Fluent 风格）、
- *  switch_material（Material Design 3 风格）。
- *  选中状态与事件与CheckBox一致（kEventSelect / kEventUnSelect）。
+/** Switch toggle control (inherits CheckBox)
+ *  Rounded track + circular thumb, with thumb sliding and color/image cross-fade transition animations when toggled.
+ *  Both the track and thumb support SVG image skins: once images are configured, the off/on images cross-fade according to animation progress,
+ *  and the thumb image also translates along the track; when no images are configured, semantic colors are used for self-drawing (FillRoundRect + color interpolation).
+ *  Default skin classes: switch (iOS style), switch_fluent (Windows 11 Fluent style),
+ *  switch_material (Material Design 3 style).
+ *  Selection state and events match CheckBox (kEventSelect / kEventUnSelect).
  */
 class DUI_API Switch : public CheckBox
 {
@@ -24,7 +24,7 @@ public:
     Switch& operator=(const Switch& r) = delete;
     ~Switch() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class methods to provide customized behavior; refer to the parent class declaration
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void PaintStateColors(IRender* pRender) override;
@@ -34,194 +34,194 @@ public:
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
 public:
-    /** 设置切换动画时长（毫秒），0表示不使用动画
+    /** Set the toggle animation duration (milliseconds); 0 means no animation
     */
     void SetAnimationDuration(int32_t nMs);
 
-    /** 获取切换动画时长（毫秒）
+    /** Get the toggle animation duration (milliseconds)
     */
     int32_t GetAnimationDuration() const { return m_nAnimationMs; }
 
-    /** 设置/获取轨道颜色（未选中状态）
+    /** Set/get the track color (unselected state)
     */
     void SetTrackOffColor(const std::string& strColor);
     std::string GetTrackOffColor() const { return m_strTrackOffColor; }
 
-    /** 设置/获取轨道颜色（选中状态）
+    /** Set/get the track color (selected state)
     */
     void SetTrackOnColor(const std::string& strColor);
     std::string GetTrackOnColor() const { return m_strTrackOnColor; }
 
-    /** 设置/获取滑块颜色（未选中状态）
+    /** Set/get the thumb color (unselected state)
     */
     void SetThumbOffColor(const std::string& strColor);
     std::string GetThumbOffColor() const { return m_strThumbOffColor; }
 
-    /** 设置/获取滑块颜色（选中状态）
+    /** Set/get the thumb color (selected state)
     */
     void SetThumbOnColor(const std::string& strColor);
     std::string GetThumbOnColor() const { return m_strThumbOnColor; }
 
-    /** 设置轨道图片（未选中状态），strImage 为空表示清除，改用颜色自绘
+    /** Set the track image (unselected state); an empty strImage clears it and falls back to color self-drawing
     */
     void SetTrackOffImage(const std::string& strImage);
     std::string GetTrackOffImage() const { return m_strTrackOffImage; }
 
-    /** 设置轨道图片（选中状态），strImage 为空表示清除，改用颜色自绘
+    /** Set the track image (selected state); an empty strImage clears it and falls back to color self-drawing
     */
     void SetTrackOnImage(const std::string& strImage);
     std::string GetTrackOnImage() const { return m_strTrackOnImage; }
 
-    /** 设置滑块图片（未选中状态），strImage 为空表示清除，改用颜色自绘
+    /** Set the thumb image (unselected state); an empty strImage clears it and falls back to color self-drawing
     */
     void SetThumbOffImage(const std::string& strImage);
     std::string GetThumbOffImage() const { return m_strThumbOffImage; }
 
-    /** 设置滑块图片（选中状态），strImage 为空表示清除，改用颜色自绘
+    /** Set the thumb image (selected state); an empty strImage clears it and falls back to color self-drawing
     */
     void SetThumbOnImage(const std::string& strImage);
     std::string GetThumbOnImage() const { return m_strThumbOnImage; }
 
-    /** 设置滑块图片方形框与轨道边缘的距离（会做DPI自适应），默认0
-    *   备注：滑块图片方形框边长等于轨道高度，阴影等留白请绘制在图片内部
+    /** Set the distance between the thumb image square box and the track edge (DPI-aware), default 0
+    *   Note: the side length of the thumb image square box equals the track height; draw shadows and other padding inside the image
     */
     void SetThumbPadding(int32_t nPadding, bool bNeedDpiScale = true);
     int32_t GetThumbPadding() const { return m_nThumbPadding; }
 
-    /** 设置/获取轨道内文字（选中状态）
+    /** Set/get the text inside the track (selected state)
     */
     void SetTextOn(const std::string& strText);
     std::string GetTextOn() const { return m_strTextOn; }
 
-    /** 设置/获取轨道内文字（未选中状态）
+    /** Set/get the text inside the track (unselected state)
     */
     void SetTextOff(const std::string& strText);
     std::string GetTextOff() const { return m_strTextOff; }
 
-    /** 设置/获取轨道内文字颜色（选中状态）
+    /** Set/get the text color inside the track (selected state)
     */
     void SetTextOnColor(const std::string& strColor);
     std::string GetTextOnColor() const { return m_strTextOnColor; }
 
-    /** 设置/获取轨道内文字颜色（未选中状态）
+    /** Set/get the text color inside the track (unselected state)
     */
     void SetTextOffColor(const std::string& strColor);
     std::string GetTextOffColor() const { return m_strTextOffColor; }
 
-    /** 设置轨道内图标（选中状态），strImage 为空表示清除
+    /** Set the icon inside the track (selected state); an empty strImage clears it
     */
     void SetImageOn(const std::string& strImage);
     std::string GetImageOn() const { return m_strImageOn; }
 
-    /** 设置轨道内图标（未选中状态），strImage 为空表示清除
+    /** Set the icon inside the track (unselected state); an empty strImage clears it
     */
     void SetImageOff(const std::string& strImage);
     std::string GetImageOff() const { return m_strImageOff; }
 
-    /** 设置/获取加载中状态（加载中时在滑块内绘制旋转指示器，并禁止用户点击切换）
+    /** Set/get the loading state (while loading, a spinning indicator is drawn inside the thumb and user clicks to toggle are disabled)
     */
     void SetLoading(bool bLoading);
     bool IsLoading() const { return m_bLoading; }
 
-    /** 设置/获取加载指示器颜色
+    /** Set/get the loading indicator color
     */
     void SetLoadingColor(const std::string& strColor);
     std::string GetLoadingColor() const { return m_strLoadingColor; }
 
-    /** 设置/获取禁用状态的轨道颜色
+    /** Set/get the track color in the disabled state
     */
     void SetTrackDisabledColor(const std::string& strColor);
     std::string GetTrackDisabledColor() const { return m_strTrackDisabledColor; }
 
-    /** 设置/获取禁用状态的滑块颜色
+    /** Set/get the thumb color in the disabled state
     */
     void SetThumbDisabledColor(const std::string& strColor);
     std::string GetThumbDisabledColor() const { return m_strThumbDisabledColor; }
 
 protected:
-    /** 选中状态变化时触发（来自CheckBox），用于启动切换动画
+    /** Triggered when the selection state changes (from CheckBox), used to start the toggle animation
     */
     virtual void OnPrivateSetSelected() override;
 
 private:
-    /** 计算滑块图片方形框（按当前动画进度沿轨道平移，垂直居中）
+    /** Calculate the thumb image square box (translated along the track according to current animation progress, vertically centered)
     */
     UiRect GetThumbRect() const;
 
-    /** 获取有效动画进度：禁用时直接返回目标值（0 或 100）
+    /** Get the effective animation progress: returns the target value directly (0 or 100) when disabled
     */
     int32_t GetEffectiveAnimValue() const;
 
-    /** 绘制轨道内文字/图标（可用区域内居中，图标与文字可组合）
-    * @param [in] rcContent 可用区域
-    * @param [in] strText   文字内容
-    * @param [in] pImage    图标（可为空）
-    * @param [in] textColor 文字颜色
-    * @param [in] nAlpha    透明度[0, 255]
+    /** Draw the text/icon inside the track (centered in the available area; icon and text can be combined)
+    * @param [in] rcContent Available area
+    * @param [in] strText   Text content
+    * @param [in] pImage    Icon (may be null)
+    * @param [in] textColor Text color
+    * @param [in] nAlpha    Opacity [0, 255]
     */
     void PaintSwitchContent(IRender* pRender, const UiRect& rcContent, const std::string& strText,
                             Image* pImage, UiColor textColor, uint8_t nAlpha) const;
 
-    /** 绘制加载中的旋转指示器
+    /** Draw the loading spinner indicator
     */
     void PaintLoadingIndicator(IRender* pRender, const UiRect& rcThumb) const;
 
-    /** 加载动画定时器回调
+    /** Loading animation timer callback
     */
     void OnLoadingTimer();
 
-    /** 两颜色按进度插值
-    * @param [in] t 进度值，范围[0, 1]
+    /** Interpolate two colors by progress
+    * @param [in] t Progress value, range [0, 1]
     */
     static UiColor LerpColor(UiColor colorFrom, UiColor colorTo, double t);
 
-    /** 设置/更新一张图片（strImage 为空时释放）
+    /** Set/update an image (released when strImage is empty)
     */
     void UpdateSwitchImage(std::unique_ptr<Image>& pImage, const std::string& strImage);
 
-    /** 按指定透明度把图片绘制到目标矩形
-    * @param [in] nAlpha 图片透明度，范围[0, 255]
+    /** Draw an image to the destination rectangle with the specified opacity
+    * @param [in] nAlpha Image opacity, range [0, 255]
     */
     void DrawSwitchImage(IRender* pRender, Image* pImage, const UiRect& rcDest, uint8_t nAlpha) const;
 
-    /** 轨道是否配置了一对可用图片（off/on 必须成对配置）
+    /** Whether the track has a pair of usable images configured (off/on must be configured in pairs)
     */
     bool HasTrackImages() const;
 
-    /** 滑块是否配置了一对可用图片（off/on 必须成对配置）
+    /** Whether the thumb has a pair of usable images configured (off/on must be configured in pairs)
     */
     bool HasThumbImages() const;
 
 private:
-    /** 动画时长（毫秒）
+    /** Animation duration (milliseconds)
     */
     int32_t m_nAnimationMs;
 
-    /** 当前动画进度（0:未选中, 100:选中）
+    /** Current animation progress (0: unselected, 100: selected)
     */
     int32_t m_nAnimValue;
 
-    std::string m_strTrackOffColor;     //轨道颜色（未选中）
-    std::string m_strTrackOnColor;      //轨道颜色（选中）
-    std::string m_strThumbOffColor;     //滑块颜色（未选中）
-    std::string m_strThumbOnColor;      //滑块颜色（选中）
+    std::string m_strTrackOffColor;     //Track color (unselected)
+    std::string m_strTrackOnColor;      //Track color (selected)
+    std::string m_strThumbOffColor;     //Thumb color (unselected)
+    std::string m_strThumbOnColor;      //Thumb color (selected)
 
-    std::string m_strTrackOffImage;     //轨道图片属性（未选中）
-    std::string m_strTrackOnImage;      //轨道图片属性（选中）
-    std::string m_strThumbOffImage;     //滑块图片属性（未选中）
-    std::string m_strThumbOnImage;      //滑块图片属性（选中）
+    std::string m_strTrackOffImage;     //Track image property (unselected)
+    std::string m_strTrackOnImage;      //Track image property (selected)
+    std::string m_strThumbOffImage;     //Thumb image property (unselected)
+    std::string m_strThumbOnImage;      //Thumb image property (selected)
 
-    std::string m_strTextOn;            //轨道内文字（选中）
-    std::string m_strTextOff;           //轨道内文字（未选中）
-    std::string m_strTextOnColor;       //轨道内文字颜色（选中）
-    std::string m_strTextOffColor;      //轨道内文字颜色（未选中）
-    std::string m_strImageOn;           //轨道内图标属性（选中）
-    std::string m_strImageOff;          //轨道内图标属性（未选中）
-    std::string m_strTrackDisabledColor; //禁用状态的轨道颜色
-    std::string m_strThumbDisabledColor; //禁用状态的滑块颜色
-    std::string m_strLoadingColor;       //加载指示器颜色
+    std::string m_strTextOn;            //Text inside track (selected)
+    std::string m_strTextOff;           //Text inside track (unselected)
+    std::string m_strTextOnColor;       //Text color inside track (selected)
+    std::string m_strTextOffColor;      //Text color inside track (unselected)
+    std::string m_strImageOn;           //Icon property inside track (selected)
+    std::string m_strImageOff;          //Icon property inside track (unselected)
+    std::string m_strTrackDisabledColor; //Track color in disabled state
+    std::string m_strThumbDisabledColor; //Thumb color in disabled state
+    std::string m_strLoadingColor;       //Loading indicator color
 
-    /** 滑块图片方形框与轨道边缘的距离（DPI缩放后的物理像素）
+    /** Distance between the thumb image square box and the track edge (physical pixels after DPI scaling)
     */
     int32_t m_nThumbPadding;
 
@@ -232,19 +232,19 @@ private:
     std::unique_ptr<Image> m_pImageOn;
     std::unique_ptr<Image> m_pImageOff;
 
-    /** 加载中状态
+    /** Loading state
     */
     bool m_bLoading;
 
-    /** 加载指示器的旋转角度（度）
+    /** Rotation angle of the loading indicator (degrees)
     */
     int32_t m_nLoadingAngle;
 
-    /** 加载指示器定时器
+    /** Loading indicator timer
     */
     WeakCallbackFlag m_loadingTimer;
 
-    /** 切换动画播放器
+    /** Toggle animation player
     */
     std::unique_ptr<AnimationPlayer> m_pAnimationPlayer;
 };

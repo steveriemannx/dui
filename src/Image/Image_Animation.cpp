@@ -67,7 +67,7 @@ uint32_t Image_Animation::GetDecodedFrameIndex() const
     if (m_pAnimationImage != nullptr) {
         return m_pAnimationImage->GetDecodedFrameIndex();
     }
-    //没有已解码的帧
+    //No decoded frames
     return (uint32_t)-1;
 }
 

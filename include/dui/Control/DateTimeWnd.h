@@ -29,7 +29,7 @@ public:
     //Show the window
     void ShowWindow();
 
-    /** 取消编辑（丢弃编辑结果，不更新DateTime的值）
+    /** Cancel editing (discard the editing result and do not update the DateTime value)
     */
     void CancelEdit();
 
@@ -75,9 +75,9 @@ private:
     */
     void StopAutoAdjustTextNumber();
 
-    /** 结束编辑
-    * @param [in] bApply true表示应用编辑结果，false表示丢弃编辑结果
-    * @param [in] bFromEnter true表示由回车键触发（需要通知外部，比如属性页退出编辑状态）
+    /** End editing
+    * @param [in] bApply true means apply the editing result, false means discard the editing result
+    * @param [in] bFromEnter true means it was triggered by the Enter key (the outside needs to be notified, for example the property page exits the editing state)
     */
     void EndEditDateTime(bool bApply, bool bFromEnter = false);
 
@@ -94,11 +94,11 @@ private:
     */
     bool m_bInited;
 
-    /** 是否为取消编辑（取消时不应用编辑结果）
+    /** Whether editing was canceled (when canceled, the editing result is not applied)
     */
     bool m_bCanceled;
 
-    /** 当前初始化的日期编辑格式
+    /** The date editing format used for the current initialization
     */
     int8_t m_editFormat;
 

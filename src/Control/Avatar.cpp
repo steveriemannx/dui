@@ -12,31 +12,31 @@ namespace ui
 
 namespace
 {
-/** 默认头像尺寸（原始像素）
+/** Default avatar size (raw pixels)
 */
 const int32_t kDefaultAvatarSize = 32;
 
-/** 默认方形圆角（原始像素）
+/** Default square corner radius (raw pixels)
 */
 const int32_t kDefaultAvatarCorner = 8;
 
-/** 默认图标边长占控件短边的百分比
+/** Default icon side length as a percentage of the control's shorter side
 */
 const int32_t kDefaultIconScale = 50;
 
-/** 默认字号占控件短边的百分比
+/** Default font size as a percentage of the control's shorter side
 */
 const int32_t kDefaultTextScale = 50;
 
-/** 字号自动缩小的下限（占初始字号的百分比）
+/** Lower limit for automatic font-size shrinking (percentage of the initial font size)
 */
 const int32_t kMinFontZoomPercent = 30;
 
-/** 自动调色板的颜色数量（bg_avatar_1 ~ bg_avatar_6）
+/** Number of colors in the automatic palette (bg_avatar_1 ~ bg_avatar_6)
 */
 const size_t kPaletteColorCount = 6;
 
-/** 解析头像形状（忽略大小写与 '_' / '-'）
+/** Parse avatar shape (case-insensitive; ignores '_' / '-')
 */
 AvatarShape ParseAvatarShape(const std::string& strValue)
 {
@@ -50,7 +50,7 @@ AvatarShape ParseAvatarShape(const std::string& strValue)
     return AvatarShape::kCircle;
 }
 
-/** 解析头像尺寸：支持 small/default/medium/large 预设与数值
+/** Parse avatar size: supports small/default/medium/large presets and numeric values
 */
 int32_t ParseAvatarSize(const std::string& strValue)
 {
@@ -87,7 +87,7 @@ Avatar::Avatar(Window* pWindow) :
     m_strColor(),
     m_bAutoPalette(true)
 {
-    //默认使用固定尺寸，避免父容器按拉伸布局把头像拉成非正方形
+    //Use a fixed size by default to avoid the parent container stretching the avatar into a non-square shape
     UpdateFixedSize(false);
     SetBorderRound(UiSize(m_nCorner, m_nCorner));
 }
@@ -172,7 +172,7 @@ void Avatar::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
     if (!m_strTextId.empty() && bRedraw) {
-        //文字内容随语言变化，需要重绘
+        //Text content changes with the language, so a redraw is required
         Invalidate();
     }
 }
@@ -348,7 +348,7 @@ void Avatar::GetShapeRound(const UiRect& rc, float& fRoundWidth, float& fRoundHe
         return;
     }
     if (m_shape == AvatarShape::kCircle) {
-        //圆形：半径随控件矩形实时计算（非正方形区域时自然成为椭圆），不受 DPI 缩放时机影响
+        //Circle: radius is calculated in real time from the control rectangle (naturally becomes an ellipse for non-square areas) and is unaffected by DPI scaling timing
         fRoundWidth = (float)rc.Width() / 2.0f;
         fRoundHeight = (float)rc.Height() / 2.0f;
     }
@@ -405,7 +405,7 @@ UiColor Avatar::GetAvatarBkColor() const
 
 std::string Avatar::GetStateColorName(ControlStateType stateType) const
 {
-    //回退顺序与 StateColorMap::PaintStateColor 保持一致
+    //Fallback order matches StateColorMap::PaintStateColor
     if ((stateType == kControlStatePressed) && GetStateColor(kControlStatePressed).empty()) {
         stateType = kControlStateHovered;
     }
@@ -434,7 +434,7 @@ void Avatar::PaintBkColor(IRender* pRender)
     float fRoundWidth = 0.0f;
     float fRoundHeight = 0.0f;
     GetShapeRound(rc, fRoundWidth, fRoundHeight);
-    //bkcolor2 设置时按渐变填充，否则纯色填充
+    //Fill with a gradient when bkcolor2 is set; otherwise fill with a solid color
     UiColor bkColor2;
     std::string strBkColor2 = GetBkColor2();
     if (!strBkColor2.empty()) {
@@ -492,7 +492,7 @@ void Avatar::PaintText(IRender* pRender)
     if (rc.IsEmpty()) {
         return;
     }
-    //按头像形状裁剪内容，避免图片的方角溢出
+    //Clip content according to the avatar shape to prevent square image corners from overflowing
     float fRoundWidth = 0.0f;
     float fRoundHeight = 0.0f;
     GetShapeRound(GetRect(), fRoundWidth, fRoundHeight);
@@ -517,13 +517,13 @@ void Avatar::PaintCoverImage(IRender* pRender, Image* pImage, const UiRect& rcCo
     LoadImageInfo(*pImage);
     const std::shared_ptr<ImageInfo>& imageInfo = pImage->GetImageInfo();
     if ((imageInfo == nullptr) || (imageInfo->GetWidth() <= 0) || (imageInfo->GetHeight() <= 0)) {
-        //图片未加载成功（异步加载/解码失败）：交给 PaintImage 处理错误标记与延迟绘制
+        //Image not loaded successfully (asynchronous loading/decoding failed): let PaintImage handle the error marker and deferred painting
         PaintImage(pRender, pImage, "", DUI_NOSET_VALUE, nullptr, &rcContent, nullptr);
         return;
     }
     const float fImageWidth = (float)imageInfo->GetWidth();
     const float fImageHeight = (float)imageInfo->GetHeight();
-    //cover：等比放大到覆盖整个内容矩形，居中裁切溢出部分
+    //cover: scale proportionally up to cover the entire content rectangle and center-crop the overflow
     const float fScale = std::max((float)rcContent.Width() / fImageWidth,
                                   (float)rcContent.Height() / fImageHeight);
     const int32_t nDestWidth = std::max<int32_t>(1, static_cast<int32_t>(fImageWidth * fScale + 0.5f));
@@ -548,7 +548,7 @@ void Avatar::PaintContainImage(IRender* pRender, Image* pImage, const UiRect& rc
     const float fImageWidth = (float)imageInfo->GetWidth();
     const float fImageHeight = (float)imageInfo->GetHeight();
     const int32_t nMaxSide = std::max<int32_t>(1, std::min(rcContent.Width(), rcContent.Height()) * m_nIconScale / 100);
-    //contain：等比缩小到完整落在图标方框内
+    //contain: scale proportionally down to fit completely inside the icon box
     const float fScale = std::min((float)nMaxSide / fImageWidth, (float)nMaxSide / fImageHeight);
     const int32_t nDestWidth = std::max<int32_t>(1, static_cast<int32_t>(fImageWidth * fScale + 0.5f));
     const int32_t nDestHeight = std::max<int32_t>(1, static_cast<int32_t>(fImageHeight * fScale + 0.5f));
@@ -576,7 +576,7 @@ void Avatar::PaintAvatarText(IRender* pRender, const UiRect& rcContent)
         return;
     }
     const int32_t nBaseFontSize = std::max<int32_t>(1, pBaseFont->FontSize());
-    //目标字号换算为字体缩放百分比，复用同一个 fontId（不新增全局字体 ID，也不受主题字号上限限制）
+    //Convert the target font size into a font zoom percentage, reusing the same fontId (no new global font ID is added, and it is not limited by the theme font-size cap)
     uint32_t nZoom = static_cast<uint32_t>(std::max<int32_t>(1, static_cast<int32_t>(
         static_cast<int64_t>(nTargetFontSize) * 100 / nBaseFontSize)));
     const uint32_t nInitialZoom = nZoom;
@@ -585,7 +585,7 @@ void Avatar::PaintAvatarText(IRender* pRender, const UiRect& rcContent)
         return;
     }
 
-    //测量后按可用区域等比缩小字号（下限为初始字号的 30%），最后仍超出则由省略号收尾
+    //After measuring, scale the font size down proportionally to fit the available area (lower limit is 30% of the initial font size); if it still overflows, truncate with an ellipsis
     MeasureStringParam measureParam;
     measureParam.pFont = pFont;
     measureParam.uFormat = TEXT_SINGLELINE | TEXT_HCENTER | TEXT_VCENTER;
@@ -615,7 +615,7 @@ void Avatar::PaintAvatarText(IRender* pRender, const UiRect& rcContent)
 
     UiColor textColor = GetUiColor(m_strTextColor);
     if (textColor.GetARGB() == 0) {
-        //语义色缺失时的兜底色，避免文字完全不可见
+        //Fallback color when the semantic color is missing, to avoid text being completely invisible
         textColor = UiColor(UiColors::Black);
     }
     DrawStringParam drawParam;
@@ -632,7 +632,7 @@ void Avatar::PaintBorder(IRender* pRender)
         return;
     }
     if (m_shape != AvatarShape::kCircle) {
-        //方形：交给基类处理 border_round 圆角描边与 border_dash_style
+        //Square: let the base class handle border_round corner strokes and border_dash_style
         BaseClass::PaintBorder(pRender);
         return;
     }
@@ -660,7 +660,7 @@ void Avatar::PaintBorder(IRender* pRender)
         !IsFloatEqual(borderSize.left, borderSize.right) ||
         !IsFloatEqual(borderSize.left, borderSize.top) ||
         !IsFloatEqual(borderSize.left, borderSize.bottom)) {
-        //圆形头像只支持四边等宽的边框；非等宽时不做绘制，避免出现方形边线
+        //Circular avatars only support borders with equal width on all four sides; do not draw otherwise to avoid square edges
         return;
     }
 

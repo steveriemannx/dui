@@ -40,7 +40,7 @@ Pagination::Pagination(Window* pWindow) :
 
 Pagination::~Pagination()
 {
-    //取消尚未执行的重建定时器
+    // Cancel the pending rebuild timer
     m_rebuildFlag.Cancel();
 }
 
@@ -141,7 +141,7 @@ void Pagination::SetAttribute(const std::string& strName, const std::string& str
     }
 }
 
-// ---- 数据模型 ----
+// ---- Data model ----
 
 void Pagination::ClampCurrentPage()
 {
@@ -162,7 +162,7 @@ void Pagination::EmitPageChanged(int32_t nOldPage, int32_t nOldPageSize)
     if (m_bMuteEvent) {
         return;
     }
-    //页码通过 pEventData 携带（栈上临时对象，仅在本次同步派发期间有效）
+    // Page number is carried through pEventData (a stack temporary valid only during this synchronous dispatch)
     PaginationValue value;
     value.page = m_nCurrentPage;
     value.oldPage = nOldPage;
@@ -270,7 +270,7 @@ void Pagination::SetButtonClass(const std::string& strClass)
     }
 }
 
-// ---- 每页条数选择器 ----
+// ---- Page size selector ----
 
 void Pagination::SetShowPageSize(bool bShow)
 {
@@ -292,7 +292,7 @@ void Pagination::SetPageSize(int32_t nPageSize)
     if (m_nTotalCount > 0) {
         SetPageCount((m_nTotalCount + m_nPageSize - 1) / m_nPageSize);
     }
-    //切换每页条数后回到第 1 页
+    // Return to page 1 after changing the page size
     if (m_nPageCount > 0) {
         m_nCurrentPage = 1;
     }
@@ -391,7 +391,7 @@ std::string Pagination::FormatPageSizeText(int32_t nPageSize) const
     if (strFormat.empty()) {
         strFormat = "%d";
     }
-    //使用文本替换而不是 printf，避免格式串中出现其他 % 转义导致未定义行为
+    // Use text replacement instead of printf to avoid undefined behavior caused by other % escapes in the format string
     const std::string strValue = StringUtil::Printf("%d", nPageSize);
     if (strFormat.find("%d") == std::string::npos) {
         return strFormat + strValue;
@@ -408,7 +408,7 @@ Control* Pagination::CreatePageSizeCombo()
     }
 
     std::vector<int32_t> options = m_pageSizeOptions;
-    //当前每页条数不在候选项内时补到最前面，保证选择框能正确回显
+    // When the current page size is not among the candidates, prepend it to ensure the selector shows the correct value
     if ((m_nPageSize > 0) && (std::find(options.begin(), options.end(), m_nPageSize) == options.end())) {
         options.insert(options.begin(), m_nPageSize);
     }
@@ -434,7 +434,7 @@ Control* Pagination::CreatePageSizeCombo()
             nSelIndex = nItemIndex;
         }
     }
-    //未设置每页条数时，默认选中第一个候选项
+    // When no page size is set, select the first candidate by default
     if ((nSelIndex == Box::InvalidIndex) && !options.empty()) {
         nSelIndex = 0;
         m_nPageSize = options[0];
@@ -466,19 +466,19 @@ Control* Pagination::CreatePageSizeCombo()
 void Pagination::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //多语言切换后，每页条数候选项的文本需要重新生成
+    // After a language change, the text of the page size candidates must be regenerated
     if (m_bShowPageSize && !m_strPageSizeFormatId.empty()) {
         RequestRebuild();
     }
 }
 
-// ---- 按钮重建 ----
+// ---- Button rebuild ----
 
 void Pagination::RequestRebuild()
 {
     m_bRebuildPending = true;
-    //使用一次性定时器，把重建推迟到当前事件派发返回之后，
-    //避免在子控件（页码按钮）自身的点击事件中删除该子控件
+    // Use a one-shot timer to defer the rebuild until after the current event dispatch returns,
+    // avoiding deletion of a child control (page button) inside its own click event
     m_rebuildFlag.Cancel();
     std::function<void()> callback = UiBind(&Pagination::OnRebuildTimer, this);
     GlobalManager::Instance().Timer().AddTimer(m_rebuildFlag.GetWeakFlag(), callback, 1, 1);
@@ -495,7 +495,7 @@ void Pagination::OnRebuildTimer()
 
 std::vector<int32_t> Pagination::CalcVisiblePages() const
 {
-    std::vector<int32_t> pages; //0 表示省略号
+    std::vector<int32_t> pages; // 0 represents an ellipsis
     const int32_t nTotal = m_nPageCount;
     if (nTotal <= 0) {
         return pages;
@@ -511,7 +511,7 @@ std::vector<int32_t> Pagination::CalcVisiblePages() const
         return pages;
     }
 
-    //除首页、末页与两个省略号外的中间页码数量
+    // Number of middle page numbers other than the first page, last page and two ellipses
     int32_t nMiddles = nMax - 4;
     if (nMiddles < 1) {
         nMiddles = 1;
@@ -521,7 +521,7 @@ std::vector<int32_t> Pagination::CalcVisiblePages() const
     int32_t nEnd = m_nCurrentPage + (nMiddles - nHalf - 1);
 
     if (nStart <= 2) {
-        //靠近首页：左侧不显示省略号
+        // Near the first page: no ellipsis on the left
         nStart = 2;
         nEnd = nStart + nMiddles - 1;
         if (nEnd > (nTotal - 1)) {
@@ -537,7 +537,7 @@ std::vector<int32_t> Pagination::CalcVisiblePages() const
         pages.push_back(nTotal);
     }
     else if (nEnd >= (nTotal - 1)) {
-        //靠近末页：右侧不显示省略号
+        // Near the last page: no ellipsis on the right
         nEnd = nTotal - 1;
         nStart = nEnd - nMiddles + 1;
         if (nStart < 2) {
@@ -553,7 +553,7 @@ std::vector<int32_t> Pagination::CalcVisiblePages() const
         pages.push_back(nTotal);
     }
     else {
-        //中间：两侧均显示省略号
+        // Middle: ellipses on both sides
         pages.push_back(1);
         pages.push_back(0);
         for (int32_t i = nStart; i <= nEnd; ++i) {
@@ -572,7 +572,7 @@ Control* Pagination::CreateTextButton(const std::string& strText)
         return nullptr;
     }
     Button* pButton = new Button(pWindow);
-    //导航 / 省略按钮是普通 Button，不能用页码按钮类（其含 selected_* 等 CheckBox 专有属性，Button 不认识会触发断言）
+    // Navigation / ellipsis buttons are plain Buttons and cannot use the page button class (it contains CheckBox-specific attributes such as selected_*, which Button does not recognize and would assert)
     pButton->SetClass("pagination_nav_btn");
     pButton->SetText(strText);
     if (m_nButtonWidth > 0) {
@@ -605,7 +605,7 @@ Control* Pagination::CreatePageButton(int32_t nPage, bool bSelected)
         pCheckBox->SetFixedHeight(UiFixedInt(m_nButtonHeight), false, true);
     }
 
-    //点击页码：跳转；已选中页码被再次点击会触发"取消选中"，此时重新选回
+    // Clicking a page number jumps to it; clicking an already selected page number triggers "deselect", so select it again
     pCheckBox->AttachSelect([this, nPage](const EventArgs& /*args*/) -> bool {
         GoTo(nPage);
         return true;
@@ -628,14 +628,14 @@ Control* Pagination::CreatePageButton(int32_t nPage, bool bSelected)
 
 void Pagination::RebuildButtons()
 {
-    //先移除全部旧按钮
+    // Remove all old buttons first
     RemoveAllItems();
     if ((m_nPageCount <= 0) || (GetWindow() == nullptr)) {
         Invalidate();
         return;
     }
 
-    //首页 / 上一页
+    // First page / previous page
     if (m_bShowFirstLast) {
         if (Control* pFirst = CreateTextButton(m_strFirstText)) {
             pFirst->AttachClick([this](const EventArgs& /*args*/) -> bool {
@@ -653,7 +653,7 @@ void Pagination::RebuildButtons()
         }
     }
 
-    //页码按钮（含省略号）
+    // Page number buttons (including ellipses)
     const std::vector<int32_t> pages = CalcVisiblePages();
     for (int32_t nPage : pages) {
         if (nPage == 0) {
@@ -664,7 +664,7 @@ void Pagination::RebuildButtons()
         }
     }
 
-    //下一页 / 末页
+    // Next page / last page
     if (m_bShowPrevNext) {
         if (Control* pNext = CreateTextButton(m_strNextText)) {
             pNext->AttachClick([this](const EventArgs& /*args*/) -> bool {
@@ -682,7 +682,7 @@ void Pagination::RebuildButtons()
         }
     }
 
-    //每页条数选择器（可选功能，默认不显示）
+    // Page size selector (optional feature, hidden by default)
     if (m_bShowPageSize) {
         CreatePageSizeCombo();
     }

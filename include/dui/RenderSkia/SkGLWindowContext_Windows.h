@@ -11,10 +11,10 @@
 #include "include/core/SkSurface.h"
 #include "tools/window/GLWindowContext.h"
 
-// DisplayParams.fGrContextOptions 类型为GrContextOptions:
-// 在GR_TEST_UTILS宏定义和不定义的情况下，结构体大小会不同，如果不一致会导致程序崩溃，注意检查该宏定义的一致性
+// DisplayParams.fGrContextOptions has type GrContextOptions:
+// The struct size differs depending on whether the GR_TEST_UTILS macro is defined; a mismatch can crash the program, so verify that the macro definition is consistent
 #ifndef SK_GL
-    #error 请检查宏定义：SK_GL与Skia库的编译选项保持一致
+    #error Please check the macro definition: SK_GL must be consistent with the Skia build options
 #endif
 
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
@@ -25,8 +25,8 @@ class UiRect;
 class IRender;
 class IRenderPaint;
 
-/** 该类的来源：skia\tools\window\win\GLWindowContext_win.cpp，做了修改
-*   函数和变量命名规则与Skia一致，以便于后续同步代码时方便比对代码修改。
+/** This class is derived from skia\tools\window\win\GLWindowContext_win.cpp with modifications
+*   Function and variable naming follows Skia conventions to make it easy to compare modifications when syncing code later.
 */
 class SkGLWindowContext_Windows: public skwindow::internal::GLWindowContext
 {
@@ -37,26 +37,26 @@ public:
     virtual ~SkGLWindowContext_Windows() override;
 
 public:
-    /** 绘制并刷新到屏幕（Render的实现已经与窗口关联）, 同步完成
-    * @param [in] pRender 渲染引擎的接口
-    * @param [in] pRenderPaint 界面绘制所需的回调接口
+    /** Paint and present to the screen (the Render implementation is already associated with the window), synchronously
+    * @param [in] pRender Render engine interface
+    * @param [in] pRenderPaint Callback interface required for UI painting
     */
     bool PaintAndSwapBuffers(IRender* pRender, IRenderPaint* pRenderPaint);
 
-    /** 后备缓冲的内容是否完整有效（有效时可以直接提交到窗口，无需重新绘制）
+    /** Whether the back buffer content is complete and valid (when valid, it can be committed directly to the window without repainting)
     */
     bool IsBackBufferValid() const;
 
-    /** 将本窗口的OpenGL上下文设置为当前上下文
-    * @return 成功返回true，失败返回false
-    * @note 同一线程内可能存在多个使用OpenGL绘制的窗口，而每个线程只能有一个当前上下文，
-    *       所有访问OpenGL的入口（绘制、读取后台缓冲、销毁等）都必须先调用该函数；
-    *       离屏渲染复用窗口上下文时，也需要先调用该函数（因此为public）
+    /** Set this window's OpenGL context as the current context
+    * @return Returns true on success, false on failure
+    * @note A thread may contain multiple windows that draw with OpenGL, while each thread can have only one current context;
+    *       all OpenGL access entry points (painting, reading the back buffer, destroying, etc.) must first call this function;
+    *       off-screen rendering reusing the window context must also call this function first (hence it is public)
     */
     bool MakeCurrent();
 
 protected:
-    /// 重写父类方法，请参考父类声明
+    /// Override parent class methods; please refer to the parent class declaration
     virtual void resize(int w, int h) override;
     virtual void onSwapBuffers() override;
     virtual sk_sp<SkSurface> getBackbufferSurface() override;
@@ -64,59 +64,59 @@ protected:
     virtual void onDestroyContext() override;
 
 private:
-    /** 释放窗口的DC
+    /** Release the window DC
     */
     void ReleaseWindowDC();
 
-    /** 获取窗口后台缓冲对应的SkSurface（惰性创建并缓存，窗口缩放后重建）
-    * @return 返回包装窗口默认帧缓冲的SkSurface；窗口尺寸无效或上下文不可用时返回nullptr
-    * @note 该函数必须在本窗口的OpenGL上下文为当前上下文时调用
+    /** Get the SkSurface corresponding to the window back buffer (created lazily and cached; rebuilt after the window is resized)
+    * @return Returns the SkSurface wrapping the window's default framebuffer; returns nullptr if the window size is invalid or the context is unavailable
+    * @note This function must be called while this window's OpenGL context is current
     */
     sk_sp<SkSurface> GetWindowSurface();
 
-    /** 获取创建Skia绘制表面时使用的采样数
-    * 正常情况下使用WGL像素格式报告的采样数（即多重采样数）；
-    * 当GPU不支持多重采样的渲染目标时，退化为单采样（见m_bSingleSampleSurfaces）
+    /** Get the sample count used when creating Skia draw surfaces
+    * Normally uses the sample count reported by the WGL pixel format (i.e. the multisample count);
+    * when the GPU does not support multisampled render targets, falls back to single sampling (see m_bSingleSampleSurfaces)
     */
     int GetSurfaceSampleCount() const;
 
 private:
-    /** 窗口句柄
+    /** Window handle
     */
     HWND m_hWnd;
 
-    /** 创建OpenGL上下文时使用的窗口DC，与上下文生命周期一致
+    /** The window DC used when creating the OpenGL context; matches the context lifetime
     */
     HDC m_hDC;
 
-    /** OpenGL的渲染上下文
+    /** OpenGL rendering context
     */
     HGLRC m_fHGLRC;
 
-    /** 持久化的GPU绘制表面（FBO）
-    * 界面（全量与局部）都绘制到该表面，然后把整幅内容拷贝到窗口的后台缓冲：
-    *  1. 局部增量刷新时，每帧只重绘脏区域，其余内容来自上一帧，
-    *     避免每帧重绘整个窗口（大窗口下的小动画可显著降低CPU/GPU占用）；
-    *  2. 全量重绘时该表面被完整覆盖，内容在帧间仍然有效，
-    *     使得窗口暴露（遮挡恢复、最小化还原）时可以直接提交，不需要重绘整棵控件树。
-    * 该表面只在窗口尺寸变化、上下文销毁时重建，不再因全量重绘而释放
+    /** Persistent GPU draw surface (FBO)
+    * Both full and partial UI updates are drawn to this surface, and then the whole content is copied to the window back buffer:
+    *  1. For partial incremental refresh, only the dirty region is repainted each frame and the rest comes from the previous frame,
+    *     avoiding repainting the entire window every frame (small animations in large windows can significantly reduce CPU/GPU usage);
+    *  2. For a full repaint, this surface is completely overwritten and its content remains valid across frames,
+    *     so when the window is exposed (uncovering, restore from minimize) it can be committed directly without repainting the whole control tree.
+    * This surface is rebuilt only when the window size changes or the context is destroyed, and is no longer released on full repaints
     */
     sk_sp<SkSurface> m_persistentSurface;
 
-    /** 窗口后台缓冲（OpenGL默认帧缓冲，即FBO 0）对应的SkSurface
-    * 注：不能使用基类的getBackbufferSurface()，因为基类按"当前绑定的FBO"来包装，
-    *     而持久化表面创建或使用后，当前绑定的FBO可能已经不是窗口的默认帧缓冲
+    /** The SkSurface corresponding to the window back buffer (OpenGL default framebuffer, i.e. FBO 0)
+    * Note: do not use the base class getBackbufferSurface(), because the base class wraps according to the "currently bound FBO",
+    *     and after the persistent surface is created or used, the currently bound FBO may no longer be the window's default framebuffer
     */
     sk_sp<SkSurface> m_windowSurface;
 
-    /** 是否需要完整重绘（首次绘制、尺寸变化、持久化表面重建后为true）
+    /** Whether a full repaint is needed (true on first paint, size change, or after the persistent surface is rebuilt)
     */
     bool m_bNeedFullRedraw;
 
-    /** 是否退化为单采样的绘制表面
-    * 部分GPU支持多重采样的窗口缓冲（默认帧缓冲），但不支持多重采样的渲染目标（渲染到纹理），
-    * 此时按像素格式报告的采样数创建Skia的绘制表面会失败，导致整个GL后端不可用；
-    * 这种情况下退化为单采样表面，保证GL后端可用（只是失去MSAA的抗锯齿效果）
+    /** Whether the draw surface falls back to single sampling
+    * Some GPUs support multisampled window buffers (default framebuffer) but not multisampled render targets (render-to-texture),
+    * in which case creating a Skia draw surface with the sample count reported by the pixel format fails, making the entire GL backend unusable;
+    * in that case it falls back to a single-sampled surface so the GL backend remains usable (only losing MSAA anti-aliasing)
     */
     bool m_bSingleSampleSurfaces;
 };

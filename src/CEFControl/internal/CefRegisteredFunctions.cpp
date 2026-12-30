@@ -17,16 +17,16 @@ bool RenderRegisteredFunctions::AddJsFunction(const CefString& function_name, co
     FrameFunctionMap& frameFunctionMap = m_renderJsFunctionMap[function_name];
     auto iter = frameFunctionMap.find(frame_id);
     if (iter != frameFunctionMap.end()) {
-        //已经存在
+        // Already exists
         if (enable_replace) {
-            frameFunctionMap[frame_id] = function; //允许覆盖
+            frameFunctionMap[frame_id] = function; // Overwriting allowed
         }
         else {
-            bRet = false;//不允许覆盖
+            bRet = false;// Overwriting not allowed
         }
     }
     else {
-        //不存在, 添加
+        // Does not exist; add it
         frameFunctionMap[frame_id] = function;
     }
     return bRet;
@@ -94,8 +94,8 @@ void RenderRegisteredFunctions::RemoveJsFunctionByFrame(CefRefPtr<CefFrame> fram
         return;
     }
 
-    // 由于本类中每一个 render 和 browser 进程都独享一份实例，而不是单例模式
-    // 所以这里获取的 browser 都是全局唯一的，可以根据这个 browser 获取所有 frame 和 context
+    // Because each render and browser process has its own instance of this class rather than sharing a singleton,
+    // the browser obtained here is globally unique, and all frames and contexts can be obtained through it
     auto browser = frame->GetBrowser();
     ASSERT(browser != nullptr);
     if (browser == nullptr) {
@@ -111,11 +111,11 @@ void RenderRegisteredFunctions::RemoveJsFunctionByFrame(CefRefPtr<CefFrame> fram
             FrameFunctionMap& frameFunctionMap = iter->second;            
             for (auto pos = frameFunctionMap.begin(); pos != frameFunctionMap.end();) {
 #if CEF_VERSION_MAJOR <= 109
-                //CEF 109版本
+                // CEF 109
                 int64 identifier = StringUtil::StringToInt64(pos->first.c_str());
                 auto child_frame = browser->GetFrame(identifier);
 #else
-                //CEF 高版本
+                // Newer CEF versions
                 auto child_frame = browser->GetFrameByIdentifier(pos->first);
 #endif
                 if (child_frame.get() && (child_frame->GetV8Context() != nullptr) && child_frame->GetV8Context()->IsSame(frameContext)) {
@@ -153,16 +153,16 @@ bool BrowserRegisteredFunctions::AddCppFunction(const CefString& function_name, 
     BrowserFunctionMap& browserFunctionMap = m_browserCppFunctionMap[function_name];
     auto iter = browserFunctionMap.find(browser_id);
     if (iter != browserFunctionMap.end()) {
-        //已经存在
+        // Already exists
         if (enable_replace) {
-            browserFunctionMap[browser_id] = function; //允许覆盖
+            browserFunctionMap[browser_id] = function; // Overwriting allowed
         }
         else {
-            bRet = false;//不允许覆盖
+            bRet = false;// Overwriting not allowed
         }
     }
     else {
-        //不存在, 添加
+        // Does not exist; add it
         browserFunctionMap[browser_id] = function;
     }
     return bRet;

@@ -9,7 +9,7 @@ namespace ui
 {
 namespace
 {
-/** 获取用于日志显示的图片路径
+/** Gets the image path for log display
 */
 std::string GetLogImagePath(const FilePath& imageFilePath)
 {
@@ -29,13 +29,13 @@ bool CheckImageSizeLimit(const ImageLoadLimits& limits,
                          const FilePath& imageFilePath,
                          const std::string& formatName)
 {
-    //使用uint64_t计算，避免32位下 width * height 溢出后绕过检查
+    //Use uint64_t to avoid width * height overflowing on 32-bit systems and bypassing the check
     const uint64_t nPixels = (uint64_t)nWidth * (uint64_t)nHeight;
     const uint64_t nFrames = (nFrameCount > 0) ? (uint64_t)nFrameCount : 1;
     const bool bWidthExceeded = (nWidth > 0) && (nWidth > limits.m_nMaxWidth);
     const bool bHeightExceeded = (nHeight > 0) && (nHeight > limits.m_nMaxHeight);
     const bool bPixelsExceeded = (nPixels > limits.m_nMaxPixels);
-    //用除法比较，避免 nPixels * nFrames 溢出
+    //Use division for the comparison to avoid nPixels * nFrames overflowing
     const bool bTotalPixelsExceeded = (nPixels > limits.m_nMaxTotalPixels / nFrames);
     const bool bFramesExceeded = (nFrameCount > limits.m_nMaxFrames);
     if (!bWidthExceeded && !bHeightExceeded && !bPixelsExceeded &&
@@ -43,10 +43,10 @@ bool CheckImageSizeLimit(const ImageLoadLimits& limits,
         return true;
     }
 
-    //日志中的总像素数做饱和处理，避免溢出
+    //Saturate the total pixel count in the log to avoid overflow
     const uint64_t nTotalPixels = (nPixels > (UINT64_MAX / nFrames)) ? UINT64_MAX : (nPixels * nFrames);
-    std::string log = "[image] 拒绝加载：" + GetLogImagePath(imageFilePath);
-    log += StringUtil::Printf("（格式：%s，尺寸：%ux%u，帧数：%u，总像素：%llu，超过图片加载限制）",
+    std::string log = "[image] Refusing to load: " + GetLogImagePath(imageFilePath);
+    log += StringUtil::Printf(" (format: %s, size: %ux%u, frames: %u, total pixels: %llu, image load limit exceeded)",
                               formatName.c_str(), nWidth, nHeight, nFrameCount,
                               (unsigned long long)nTotalPixels);
     LogUtil::OutputLine(log);
@@ -63,8 +63,8 @@ bool CheckImageFileSizeLimit(const ImageLoadLimits& limits,
     }
     const uint32_t nFileSizeMb = (uint32_t)(nFileSize >> 20);
     const uint32_t nMaxFileSizeMb = (uint32_t)(limits.m_nMaxFileSize >> 20);
-    std::string log = "[image] 拒绝加载：" + GetLogImagePath(imageFilePath);
-    log += StringUtil::Printf("（格式：%s，文件大小：%uMB，超过上限：%uMB）",
+    std::string log = "[image] Refusing to load: " + GetLogImagePath(imageFilePath);
+    log += StringUtil::Printf(" (format: %s, file size: %uMB, limit exceeded: %uMB)",
                               formatName.c_str(), nFileSizeMb, nMaxFileSizeMb);
     LogUtil::OutputLine(log);
     return false;
@@ -97,7 +97,7 @@ void ScaleImageSizeToLimit(const ImageLoadLimits& limits,
     nNewWidth = std::max<uint32_t>(nNewWidth, 1);
     nNewHeight = std::max<uint32_t>(nNewHeight, 1);
 
-    //浮点取整后可能仍略微超过像素上限，逐像素缩小较大的一边
+    //After floating-point rounding the pixel limit may still be slightly exceeded; shrink the larger side pixel by pixel
     while (((uint64_t)nNewWidth * (uint64_t)nNewHeight) > limits.m_nMaxPixels) {
         if (nNewWidth >= nNewHeight) {
             if (nNewWidth <= 1) {

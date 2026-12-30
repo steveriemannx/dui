@@ -7,16 +7,16 @@
 
 namespace ui
 {
-/** 单帧位图图片的延迟解码实现
-*   加载阶段只解析图片的宽度和高度等基本信息，像素解码放到异步解码线程中执行，
-*   用于让加载阶段的解码器（BMP/DIB、ICO 等）也能走异步解码流程，避免在UI线程做整体解码
+/** Delayed decoding implementation for single-frame bitmap images
+*   The loading stage only parses basic information such as image width and height; pixel decoding is performed on an asynchronous decoding thread,
+*   so that load-stage decoders (BMP/DIB, ICO, etc.) can also use the asynchronous decoding flow and avoid full decoding on the UI thread.
 */
 class Image_DelayBitmap : public IBitmapImage
 {
 public:
-    /** 执行像素解码的回调函数（在解码线程中执行）
-    * @param [out] imageData 返回解码后的图像数据
-    * @return 返回true表示解码成功，否则返回false
+    /** Callback that performs pixel decoding (executed on the decoding thread)
+    * @param [out] imageData Returns the decoded image data
+    * @return Returns true if decoding succeeds; otherwise false
     */
     using DecodeFunction = std::function<bool(UiImageData& imageData)>;
 
@@ -24,107 +24,107 @@ public:
     Image_DelayBitmap();
     virtual ~Image_DelayBitmap() override;
 
-    /** 初始化图片信息（不执行像素解码）
-    * @param [in] nWidth 原图宽度（从图片文件头解析得到，未按缩放比例换算）
-    * @param [in] nHeight 原图高度（从图片文件头解析得到，未按缩放比例换算）
-    * @param [in] fImageSizeScale 原图加载的缩放比例
-    * @param [in] bAsyncDecode 是否支持异步线程解码
-    * @param [in] decodeFunction 执行像素解码的回调函数
-    * @return 返回true表示初始化成功
+    /** Initialize image information (without performing pixel decoding)
+    * @param [in] nWidth Original image width (parsed from the image file header, not scaled)
+    * @param [in] nHeight Original image height (parsed from the image file header, not scaled)
+    * @param [in] fImageSizeScale Scale factor applied when loading the original image
+    * @param [in] bAsyncDecode Whether asynchronous thread decoding is supported
+    * @param [in] decodeFunction Callback that performs pixel decoding
+    * @return Returns true if initialization succeeds
     */
     bool InitImage(uint32_t nWidth, uint32_t nHeight, float fImageSizeScale,
                    bool bAsyncDecode, DecodeFunction decodeFunction);
 
 public:
-    /** 获取图片宽度（按缩放比例换算后的绘制宽度）
+    /** Get the image width (drawing width after applying the scale factor)
     */
     virtual uint32_t GetWidth() const override;
 
-    /** 获取图片高度（按缩放比例换算后的绘制高度）
+    /** Get the image height (drawing height after applying the scale factor)
     */
     virtual uint32_t GetHeight() const override;
 
-    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
+    /** Width and height scale factor applied when loading the original image (1.0f means no scaling)
     */
     virtual float GetImageSizeScale() const override;
 
-    /** 获取位图
-    * @param [out] bDecodeError 返回值代表是否遇到图片解码错误
-    * @return 返回位图的接口指针，如果返回nullptr并且bDecodeError为false表示图片尚未完成解码（多线程解码的情况下）
-    *                          如果返回nullptr并且bDecodeError为true代表图片解码出现错误
+    /** Get the bitmap
+    * @param [out] bDecodeError Returns whether an image decoding error occurred
+    * @return Returns the bitmap interface pointer. If it returns nullptr and bDecodeError is false, the image has not finished decoding (in the multithreaded decoding case);
+    *                           if it returns nullptr and bDecodeError is true, an image decoding error occurred.
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(bool* bDecodeError) override;
 
 public:
-    /** 是否支持延迟解码数据
+    /** Whether delayed data decoding is supported
     */
     virtual bool IsDelayDecodeEnabled() const override;
 
-    /** 延迟解码图片数据是否完成
+    /** Whether delayed decoding of the image data is complete
     */
     virtual bool IsDelayDecodeFinished() const override;
 
-    /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
+    /** Get the index of the image frame whose delayed decoding has completed (0-based)
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
-    /** 设置异步解码的状态
+    /** Set the asynchronous decoding state
     */
     virtual void SetAsyncDecoding(bool bDecoding) override;
 
-    /** 延迟解码图片数据（可以在多线程中调用）
+    /** Decode image data lazily (can be called from multiple threads)
     */
     virtual bool DelayDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) override;
 
-    /** 合并延迟解码图片数据的结果
+    /** Merge the results of delayed image data decoding
     */
     virtual bool MergeDelayDecodeData() override;
 
 private:
-    /** 执行像素解码，并生成位图数据（可以在多线程中调用）
+    /** Perform pixel decoding and generate bitmap data (can be called from multiple threads)
     */
     std::shared_ptr<IBitmap> DecodeToBitmap();
 
 private:
-    /** 图片绘制宽度（原图宽度按缩放比例换算后的值）
+    /** Image drawing width (original width after applying the scale factor)
     */
     uint32_t m_nWidth;
 
-    /** 图片绘制高度（原图高度按缩放比例换算后的值）
+    /** Image drawing height (original height after applying the scale factor)
     */
     uint32_t m_nHeight;
 
-    /** 原图加载时的缩放比例
+    /** Scale factor applied when loading the original image
     */
     float m_fImageSizeScale;
 
-    /** 是否支持异步线程解码
+    /** Whether asynchronous thread decoding is supported
     */
     bool m_bAsyncDecode;
 
-    /** 执行像素解码的回调函数
+    /** Callback that performs pixel decoding
     */
     DecodeFunction m_decodeFunction;
 
-    /** 是否遇到解码错误（工作线程写入，UI线程仅在非解码期间读取）
+    /** Whether a decoding error occurred (written by the worker thread; read by the UI thread only when not decoding)
     */
     std::atomic<bool> m_bDecodeError;
 
-    /** 是否正在异步解码中（UI线程提交任务前置位，工作线程结束时清除）
+    /** Whether asynchronous decoding is in progress (set by the UI thread before submitting a task; cleared by the worker thread when it finishes)
     */
     std::atomic<bool> m_bAsyncDecoding;
 
-    /** 是否已经完成延迟解码（工作线程写入m_pDelayBitmap后置位，供UI线程安全判断解码状态）
+    /** Whether delayed decoding has completed (set by the worker thread after writing m_pDelayBitmap, allowing the UI thread to safely check decoding status)
     */
     std::atomic<bool> m_bDelayDecoded;
 
-    /** 位图数据（UI线程访问）
+    /** Bitmap data (accessed by the UI thread)
     */
     std::shared_ptr<IBitmap> m_pBitmap;
 
-    /** 位图数据（延迟解码，工作线程写入，UI线程在m_bDelayDecoded置位后读取）
+    /** Bitmap data (delayed decoding; written by the worker thread, read by the UI thread after m_bDelayDecoded is set)
     */
     std::shared_ptr<IBitmap> m_pDelayBitmap;
 };

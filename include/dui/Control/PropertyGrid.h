@@ -21,38 +21,38 @@
 
 namespace ui
 {
-/** 属性表控件的支持的属性
+/** Properties supported by the property grid control
 */
 class PropertyGridGroup;
 class PropertyGridProperty;
-class PropertyGridTextProperty;         //文本和数字
-class PropertyGridComboProperty;        //下拉框
-class PropertyGridFontProperty;         //字体名称
-class PropertyGridFontSizeProperty;     //字体大小
-class PropertyGridColorProperty;        //颜色
-class PropertyGridDateTimeProperty;     //日期时间
-class PropertyGridIPAddressProperty;    //IP地址
-class PropertyGridHotKeyProperty;       //热键
-class PropertyGridFileProperty;         //文件路径
-class PropertyGridDirectoryProperty;    //文件夹
-class PropertyGridBoolProperty;         //布尔值（复选框）
-class PropertyGridNumberProperty;       //数值
-class PropertyGridMultiLineTextProperty;//多行文本
+class PropertyGridTextProperty;         //Text and number
+class PropertyGridComboProperty;        //Combo box
+class PropertyGridFontProperty;         //Font name
+class PropertyGridFontSizeProperty;     //Font size
+class PropertyGridColorProperty;        //Color
+class PropertyGridDateTimeProperty;     //Date and time
+class PropertyGridIPAddressProperty;    //IP address
+class PropertyGridHotKeyProperty;       //Hot key
+class PropertyGridFileProperty;         //File path
+class PropertyGridDirectoryProperty;    //Folder
+class PropertyGridBoolProperty;         //Boolean value (checkbox)
+class PropertyGridNumberProperty;       //Numeric value
+class PropertyGridMultiLineTextProperty;//Multi-line text
 
-/** 属性的参数 (支持多语言版)
+/** Property parameters (multilingual supported)
 */
 struct PropertyGridParam
 {
-    std::string m_propertyName;     //属性的名称
-    std::string m_propertyNameId;   //属性的名称ID（支持多语言版）
-    std::string m_propertyValue;    //属性的取值
-    std::string m_propertyValueId;  //属性的取值ID（支持多语言版）
-    std::string m_description;      //属性的描述信息
-    std::string m_descriptionId;    //属性的描述信息ID（支持多语言版）
-    size_t m_nPropertyData = 0; //用户自定义数据
+    std::string m_propertyName;     //Property name
+    std::string m_propertyNameId;   //Property name ID (multilingual supported)
+    std::string m_propertyValue;    //Property value
+    std::string m_propertyValueId;  //Property value ID (multilingual supported)
+    std::string m_description;      //Property description
+    std::string m_descriptionId;    //Property description ID (multilingual supported)
+    size_t m_nPropertyData = 0; //User-defined data
 };
 
-/** 属性表控件
+/** Property grid control
 */
 class DUI_API PropertyGrid : public VBox
 {
@@ -60,96 +60,96 @@ class DUI_API PropertyGrid : public VBox
 public:
     explicit PropertyGrid(Window* pWindow);
 
-    /** 获取控件类型
+    /** Get the control type
     */
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Called when DPI changes; update control size and layout
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, consistent with Dpi().GetScale()
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
 public:
-    /** 设置是否显示表头
-    * @param [in] bEnable true表示显示表头，false表示隐藏表头
-    * @param [in] sLeftColumn 表头左侧一列的名称
-    * @param [in] sRightColumn 表头右侧一列的名称
-    * @param [in] bTextId true表示上述名称为文本ID（支持多语言版），false为普通文本
+    /** Set whether to show the header
+    * @param [in] bEnable true shows the header, false hides the header
+    * @param [in] sLeftColumn Name of the left header column
+    * @param [in] sRightColumn Name of the right header column
+    * @param [in] bTextId true means the names above are text IDs (multilingual supported), false means plain text
     */
     void SetEnableHeaderCtrl(bool bEnable,
                              const std::string& sLeftColumn = "", 
                              const std::string& sRightColumn = "",
                              bool bTextId = false);
-    /** 判断当前是否显示表头
+    /** Determine whether the header is currently shown
     */
     bool IsEnableHeaderCtrl() const { return m_bHeaderCtrl; }
 
-    /** 获取Header接口
+    /** Get the Header interface
     */
     Control* GetHeaderCtrl() const { return m_pHeaderCtrl; }
 
-    /** 获取Header中的左侧一列
+    /** Get the left column in the Header
     */
     Label* GetHeaderLeft() const { return m_pHeaderLeft; }
 
-    /** 获取Header中的右侧一列
+    /** Get the right column in the Header
     */
     Label* GetHeaderRight() const { return m_pHeaderRight; }
 
-    /** 获取Header中的分割条
+    /** Get the splitter bar in the Header
     */
     Split* GetHeaderSplit() const { return m_pHeaderSplit; }
 
 public:
-    /** 增加一个分组
-    * @param [in] groupName 分组的名称
-    * @param [in] description 分组的描述信息
-    * @param [in] nGroupData 用户自定义数据
-    * @return 返回该分组的接口，可用于添加属性
+    /** Add a group
+    * @param [in] groupName Group name
+    * @param [in] description Group description
+    * @param [in] nGroupData User-defined data
+    * @return Returns the group interface, which can be used to add properties
     */
     PropertyGridGroup* AddGroup(const std::string& groupName, 
                                 const std::string& description = "",
                                 size_t nGroupData = 0);
 
-    /** 增加一个分组（支持多语言版）
-    * @param [in] groupNameId 分组的名称ID
-    * @param [in] descriptionId 分组的描述信息ID
-    * @param [in] nGroupData 用户自定义数据
-    * @return 返回该分组的接口，可用于添加属性
+    /** Add a group (multilingual supported)
+    * @param [in] groupNameId Group name ID
+    * @param [in] descriptionId Group description ID
+    * @param [in] nGroupData User-defined data
+    * @return Returns the group interface, which can be used to add properties
     */
     PropertyGridGroup* AddGroupById(const std::string& groupNameId, 
                                     const std::string& descriptionId = "",
                                     size_t nGroupData = 0);
 
-    /** 获取所有的分组
-    * @param [out] groups 返回当前所有的分组列表
+    /** Get all groups
+    * @param [out] groups Returns the current list of all groups
     */
     void GetGroups(std::vector<PropertyGridGroup*>& groups) const;
 
-    /** 删除分组
-    * @param [in] pGroup 待删除的分组
+    /** Remove a group
+    * @param [in] pGroup The group to remove
     */
     bool RemoveGroup(PropertyGridGroup* pGroup);
 
-    /** 删除所有分组
+    /** Remove all groups
     */
     void RemoveAllGroups();
 
-    /** 添加一个属性(由调用方创建属性)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] pProperty 属性接口
+    /** Add a property (created by the caller)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] pProperty Property interface
     */
     bool AddProperty(PropertyGridGroup* pGroup, PropertyGridProperty* pProperty);
 
-    /** 增加一个属性(文本、数字类型)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (text, number type)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridTextProperty* AddTextProperty(PropertyGridGroup* pGroup,
                                               const std::string& propertyName, 
@@ -157,14 +157,14 @@ public:
                                               const std::string& description = "",
                                               size_t nPropertyData = 0);
 
-    /** 增加一个属性(文本、数字类型)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (text, number type) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridTextProperty* AddTextPropertyById(PropertyGridGroup* pGroup,
                                                   const std::string& propertyNameId, 
@@ -173,20 +173,20 @@ public:
                                                   size_t nPropertyData = 0,
                                                   bool bPropertyValueId = true);
 
-    /** 增加一个属性(文本、数字类型)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值
+    /** Add a property (text, number type) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value of this property
     */
     PropertyGridTextProperty* AddTextProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
     
 
-    /** 增加一个属性(下拉框)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (combo box)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridComboProperty* AddComboProperty(PropertyGridGroup* pGroup,
                                                 const std::string& propertyName, 
@@ -194,14 +194,14 @@ public:
                                                 const std::string& description = "",
                                                 size_t nPropertyData = 0);
 
-    /** 增加一个属性(下拉框)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (combo box) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridComboProperty* AddComboPropertyById(PropertyGridGroup* pGroup,
                                                     const std::string& propertyNameId, 
@@ -210,19 +210,19 @@ public:
                                                     size_t nPropertyData = 0,
                                                     bool bPropertyValueId = true);
 
-    /** 增加一个属性(下拉框)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (combo box) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridComboProperty* AddComboProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(字体名称)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值（字体名称）
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (font name)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (font name)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridFontProperty* AddFontProperty(PropertyGridGroup* pGroup,
                                               const std::string& propertyName, 
@@ -230,14 +230,14 @@ public:
                                               const std::string& description = "",
                                               size_t nPropertyData = 0);
 
-    /** 增加一个属性(字体名称)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值（字体名称）或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (font name) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value (font name) or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridFontProperty* AddFontPropertyById(PropertyGridGroup* pGroup,
                                                   const std::string& propertyNameId, 
@@ -246,19 +246,19 @@ public:
                                                   size_t nPropertyData = 0,
                                                   bool bPropertyValueId = true);
 
-    /** 增加一个属性(字体名称)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (font name) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridFontProperty* AddFontProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(字体大小)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值（字体大小）
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (font size)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (font size)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridFontSizeProperty* AddFontSizeProperty(PropertyGridGroup* pGroup,
                                                       const std::string& propertyName, 
@@ -266,14 +266,14 @@ public:
                                                       const std::string& description = "",
                                                       size_t nPropertyData = 0);
 
-    /** 增加一个属性(字体大小)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值（字体大小）或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (font size) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value (font size) or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridFontSizeProperty* AddFontSizePropertyById(PropertyGridGroup* pGroup,
                                                           const std::string& propertyNameId, 
@@ -282,19 +282,19 @@ public:
                                                           size_t nPropertyData = 0,
                                                           bool bPropertyValueId = true);
 
-    /** 增加一个属性(字体大小)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (font size) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridFontSizeProperty* AddFontSizeProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(颜色)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值（字体大小）
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (color)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (font size)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridColorProperty* AddColorProperty(PropertyGridGroup* pGroup,
                                                 const std::string& propertyName, 
@@ -302,14 +302,14 @@ public:
                                                 const std::string& description = "",
                                                 size_t nPropertyData = 0);
 
-    /** 增加一个属性(颜色)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (color) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridColorProperty* AddColorPropertyById(PropertyGridGroup* pGroup,
                                                     const std::string& propertyNameId, 
@@ -318,20 +318,20 @@ public:
                                                     size_t nPropertyData = 0,
                                                     bool bPropertyValueId = true);
 
-    /** 增加一个属性(颜色)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (color) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridColorProperty* AddColorProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(日期时间)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] dateTimeValue 属性的值（日期时间值）
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] editFormat 日期的编辑格式
-    * @return 返回该属性的接口
+    /** Add a property (date and time)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] dateTimeValue Property value (date and time value)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @param [in] editFormat Editing format for the date
+    * @return Returns the property interface
     */
     PropertyGridDateTimeProperty* AddDateTimeProperty(PropertyGridGroup* pGroup,
                                                       const std::string& propertyName, 
@@ -340,15 +340,15 @@ public:
                                                       size_t nPropertyData = 0,
                                                       DateTime::EditFormat editFormat = DateTime::EditFormat::kDateCalendar);
 
-    /** 增加一个属性(日期时间)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称
-    * @param [in] dateTimeValue 属性的值（日期时间值）或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] editFormat 日期的编辑格式
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (date and time) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] dateTimeValue Property value (date and time value) or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] editFormat Editing format for the date
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridDateTimeProperty* AddDateTimePropertyById(PropertyGridGroup* pGroup,
                                                           const std::string& propertyNameId, 
@@ -358,20 +358,20 @@ public:
                                                           bool bPropertyValueId = true,
                                                           ui::DateTime::EditFormat editFormat = ui::DateTime::EditFormat::kDateCalendar);
 
-    /** 增加一个属性(日期时间)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (date and time) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridDateTimeProperty* AddDateTimeProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param,
                                                       ui::DateTime::EditFormat editFormat = ui::DateTime::EditFormat::kDateCalendar);
    
-    /** 增加一个属性(IP地址)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (IP address)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridIPAddressProperty* AddIPAddressProperty(PropertyGridGroup* pGroup,
                                                         const std::string& propertyName, 
@@ -379,14 +379,14 @@ public:
                                                         const std::string& description = "",
                                                         size_t nPropertyData = 0);
 
-    /** 增加一个属性(IP地址)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (IP address) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridIPAddressProperty* AddIPAddressPropertyById(PropertyGridGroup* pGroup,
                                                             const std::string& propertyNameId, 
@@ -395,19 +395,19 @@ public:
                                                             size_t nPropertyData = 0,
                                                             bool bPropertyValueId = true);
 
-    /** 增加一个属性(IP地址)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (IP address) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridIPAddressProperty* AddIPAddressProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(热键)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (hot key)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridHotKeyProperty* AddHotKeyProperty(PropertyGridGroup* pGroup,
                                                   const std::string& propertyName, 
@@ -415,14 +415,14 @@ public:
                                                   const std::string& description = "",
                                                   size_t nPropertyData = 0);
 
-    /** 增加一个属性(热键)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (hot key) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridHotKeyProperty* AddHotKeyPropertyById(PropertyGridGroup* pGroup,
                                                       const std::string& propertyNameId, 
@@ -431,23 +431,23 @@ public:
                                                       size_t nPropertyData = 0,
                                                       bool bPropertyValueId = true);
 
-    /** 增加一个属性(热键)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (hot key) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridHotKeyProperty* AddHotKeyProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(文件路径)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值(文件路径)
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bOpenFileDialog true表示打开文件，false表示保存文件
-    * @param [in] fileTypes 对话框可以打开或保存的文件类型
-    * @param [in] nFileTypeIndex 选择的文件类型，有效范围：[0, fileTypes.size())
-    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx"
-    * @return 返回该属性的接口
+    /** Add a property (file path)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (file path)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bOpenFileDialog true opens a file, false saves a file
+    * @param [in] fileTypes File types that can be opened or saved in the dialog
+    * @param [in] nFileTypeIndex Selected file type, valid range: [0, fileTypes.size())
+    * @param [in] defaultExt Default file type, e.g. "doc;docx"
+    * @return Returns the property interface
     */
     PropertyGridFileProperty* AddFileProperty(PropertyGridGroup* pGroup,
                                               const std::string& propertyName, 
@@ -459,18 +459,18 @@ public:
                                               int32_t nFileTypeIndex = -1,
                                               const std::string& defaultExt = "");
 
-    /** 增加一个属性(文件路径)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值(文件路径)或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bOpenFileDialog true表示打开文件，false表示保存文件
-    * @param [in] fileTypes 对话框可以打开或保存的文件类型
-    * @param [in] nFileTypeIndex 选择的文件类型，有效范围：[0, fileTypes.size())
-    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx"
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (file path) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value (file path) or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bOpenFileDialog true opens a file, false saves a file
+    * @param [in] fileTypes File types that can be opened or saved in the dialog
+    * @param [in] nFileTypeIndex Selected file type, valid range: [0, fileTypes.size())
+    * @param [in] defaultExt Default file type, e.g. "doc;docx"
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridFileProperty* AddFilePropertyById(PropertyGridGroup* pGroup,
                                                   const std::string& propertyNameId, 
@@ -483,9 +483,9 @@ public:
                                                   int32_t nFileTypeIndex = -1,
                                                   const std::string& defaultExt = "");
 
-    /** 增加一个属性(文件路径)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (file path) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridFileProperty* AddFileProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param,
                                               bool bOpenFileDialog = true,
@@ -493,13 +493,13 @@ public:
                                               int32_t nFileTypeIndex = -1,
                                               const std::string& defaultExt = "");
 
-    /** 增加一个属性(文件夹)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (folder)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridDirectoryProperty* AddDirectoryProperty(PropertyGridGroup* pGroup,
                                                         const std::string& propertyName, 
@@ -507,14 +507,14 @@ public:
                                                         const std::string& description = "",
                                                         size_t nPropertyData = 0);
 
-    /** 增加一个属性(文件夹)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyNameId 属性的名称ID
-    * @param [in] propertyValue 属性的值或者属性值的ID，参见bPropertyValueId参数说明
-    * @param [in] descriptionId 属性的描述信息ID
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bPropertyValueId true表示propertyValue的值时属性值的资源ID（支持多语言版），false表示为普通文本值
-    * @return 返回该属性的接口
+    /** Add a property (folder) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyNameId Property name ID
+    * @param [in] propertyValue Property value or property value ID; see bPropertyValueId
+    * @param [in] descriptionId Property description ID
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bPropertyValueId true means propertyValue is a resource ID for the property value (multilingual supported), false means a plain text value
+    * @return Returns the property interface
     */
     PropertyGridDirectoryProperty* AddDirectoryPropertyById(PropertyGridGroup* pGroup,
                                                             const std::string& propertyNameId,
@@ -523,19 +523,19 @@ public:
                                                             size_t nPropertyData = 0,
                                                             bool bPropertyValueId = true);
 
-    /** 增加一个属性(文件夹)(支持多语言版)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] param 该属性的取值设置参数
+    /** Add a property (folder) (multilingual supported)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] param Value setting parameters for this property
     */
     PropertyGridDirectoryProperty* AddDirectoryProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(布尔值，使用复选框编辑)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值（"true"/"false"）
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (boolean value, edited with a checkbox)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value ("true"/"false")
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridBoolProperty* AddBoolProperty(PropertyGridGroup* pGroup,
                                               const std::string& propertyName,
@@ -543,7 +543,7 @@ public:
                                               const std::string& description = "",
                                               size_t nPropertyData = 0);
 
-    /** 增加一个属性(布尔值)(支持多语言版)
+    /** Add a property (boolean value) (multilingual supported)
     */
     PropertyGridBoolProperty* AddBoolPropertyById(PropertyGridGroup* pGroup,
                                                   const std::string& propertyNameId,
@@ -552,17 +552,17 @@ public:
                                                   size_t nPropertyData = 0,
                                                   bool bPropertyValueId = false);
 
-    /** 增加一个属性(布尔值)(支持多语言版)
+    /** Add a property (boolean value) (multilingual supported)
     */
     PropertyGridBoolProperty* AddBoolProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(数值)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (numeric value)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridNumberProperty* AddNumberProperty(PropertyGridGroup* pGroup,
                                                   const std::string& propertyName,
@@ -570,7 +570,7 @@ public:
                                                   const std::string& description = "",
                                                   size_t nPropertyData = 0);
 
-    /** 增加一个属性(数值)(支持多语言版)
+    /** Add a property (numeric value) (multilingual supported)
     */
     PropertyGridNumberProperty* AddNumberPropertyById(PropertyGridGroup* pGroup,
                                                       const std::string& propertyNameId,
@@ -579,17 +579,17 @@ public:
                                                       size_t nPropertyData = 0,
                                                       bool bPropertyValueId = false);
 
-    /** 增加一个属性(数值)(支持多语言版)
+    /** Add a property (numeric value) (multilingual supported)
     */
     PropertyGridNumberProperty* AddNumberProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 增加一个属性(多行文本，使用Ctrl+Enter提交)
-    * @param [in] pGroup 该属性所属的分组
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @return 返回该属性的接口
+    /** Add a property (multi-line text, submitted with Ctrl+Enter)
+    * @param [in] pGroup The group the property belongs to
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @return Returns the property interface
     */
     PropertyGridMultiLineTextProperty* AddMultiLineTextProperty(PropertyGridGroup* pGroup,
                                                                 const std::string& propertyName,
@@ -597,7 +597,7 @@ public:
                                                                 const std::string& description = "",
                                                                 size_t nPropertyData = 0);
 
-    /** 增加一个属性(多行文本)(支持多语言版)
+    /** Add a property (multi-line text) (multilingual supported)
     */
     PropertyGridMultiLineTextProperty* AddMultiLineTextPropertyById(PropertyGridGroup* pGroup,
                                                                     const std::string& propertyNameId,
@@ -606,309 +606,309 @@ public:
                                                                     size_t nPropertyData = 0,
                                                                     bool bPropertyValueId = false);
 
-    /** 增加一个属性(多行文本)(支持多语言版)
+    /** Add a property (multi-line text) (multilingual supported)
     */
     PropertyGridMultiLineTextProperty* AddMultiLineTextProperty(PropertyGridGroup* pGroup, const PropertyGridParam& param);
 
-    /** 设置左侧一列的宽度
-    * @param [in] nLeftColumnWidth 左侧一列的宽度
-    * @param [in] bNeedDpiScale 是否需要对列宽值进行DPI自适应
+    /** Set the width of the left column
+    * @param [in] nLeftColumnWidth Width of the left column
+    * @param [in] bNeedDpiScale Whether to DPI-scale the column width value
     */
     void SetLeftColumnWidth(int32_t nLeftColumnWidth, bool bNeedDpiScale);
 
-    /** 获取左侧一列的宽度值
+    /** Get the width of the left column
     */
     int32_t GetLeftColumnWidth() const;
 
-    /** 设置属性值的字体Id（正常状态）
+    /** Set the font ID of the property value (normal state)
     */
     void SetPropertyNormalFontId(const std::string& fontId);
 
-    /** 获取属性值的字体ID（正常状态）
+    /** Get the font ID of the property value (normal state)
     */
     std::string GetPropertyNormalFontId() const;
 
-    /** 设置属性值的字体Id（已修改状态）
+    /** Set the font ID of the property value (modified state)
     */
     void SetPropertyModifiedFontId(const std::string& fontId);
 
-    /** 获取属性值的字体ID（已修改状态）
+    /** Get the font ID of the property value (modified state)
     */
     std::string GetPropertyModifiedFontId() const;
 
 public:
-    /** 设置是否显示描述区域
+    /** Set whether to show the description area
     */
     void SetEnableDescriptionArea(bool bEnable);
 
-    /** 判断是否显示描述区域
+    /** Determine whether to show the description area
     */
     bool IsEnableDescriptionArea() const { return m_bDescriptionArea; }
 
-    /** 设置描述区域的高度值
-    * @param [in] nHeight 高度值
-    * @param [in] bNeedDpiScale 是否需要对列宽值进行DPI自适应
+    /** Set the height of the description area
+    * @param [in] nHeight Height value
+    * @param [in] bNeedDpiScale Whether to DPI-scale the column width value
     */
     void SetDescriptionAreaHeight(int32_t nHeight, bool bNeedDpiScale);
 
-    /** 获取当前描述区域的高度值
+    /** Get the current height of the description area
     */
     int32_t GetDescriptionAreaHeight() const;
 
-    /** 获取描述控件的接口
+    /** Get the description control interface
     */
     RichText* GetDescriptionArea() const { return m_pDescriptionArea; }
 
-    /** 描述控件的分割条接口
-    *   @return 返回描述区域下方的分割条指针，若 XML 中未声明 `dui_property_grid_description_area_split` 子控件则返回 nullptr
+    /** Splitter bar interface for the description control
+    *   @return Returns the splitter bar pointer below the description area, or nullptr if the `dui_property_grid_description_area_split` child control is not declared in XML
     */
     Split* GetDescriptionAreaSplit() const { return m_pDescriptionAreaSplit; }
 
-    /** 描述区是否可用（XML 中声明了 dui_property_grid_description_area 子控件）
+    /** Whether the description area is available (the dui_property_grid_description_area child control is declared in XML)
     */
     bool IsDescriptionArea() const { return m_bDescriptionArea; }
 
 public:
-    /** 获取属性表的树控件接口（用于管理数据）
+    /** Get the tree control interface of the property grid (used to manage data)
     */
     TreeView* GetTreeView() const { return m_pTreeView; }
 
-    /** 横向网格线的宽度
-    * @param [in] nLineWidth 网格线的宽度，如果为0表示不显示横向网格线
-    * @param [in] bNeedDpiScale 如果为true表示需要对宽度进行DPI自适应
+    /** Width of horizontal grid lines
+    * @param [in] nLineWidth Width of grid lines; 0 means horizontal grid lines are not displayed
+    * @param [in] bNeedDpiScale If true, the width needs DPI scaling
     */
     void SetRowGridLineWidth(float fLineWidth, bool bNeedDpiScale);
     float GetRowGridLineWidth() const;
 
-    /** 横向网格线的颜色
-    * @param [in] color 横向网格线的颜色
+    /** Color of horizontal grid lines
+    * @param [in] color Color of horizontal grid lines
     */
     void SetRowGridLineColor(const std::string& color);
     std::string GetRowGridLineColor() const;
 
-    /** 纵向网格线的宽度
-    * @param [in] nLineWidth 网格线的宽度，如果为0表示不显示纵向网格线
-    * @param [in] bNeedDpiScale 如果为true表示需要对宽度进行DPI自适应
+    /** Width of vertical grid lines
+    * @param [in] nLineWidth Width of grid lines; 0 means vertical grid lines are not displayed
+    * @param [in] bNeedDpiScale If true, the width needs DPI scaling
     */
     void SetColumnGridLineWidth(float nLineWidth, bool bNeedDpiScale);
     float GetColumnGridLineWidth() const;
 
-    /** 纵向网格线的颜色
-    * @param [in] color 纵向网格线的颜色
+    /** Color of vertical grid lines
+    * @param [in] color Color of vertical grid lines
     */
     void SetColumnGridLineColor(const std::string& color);
     std::string GetColumnGridLineColor() const;
 
-    /** 表头的Class
+    /** Class of the header
     */
     void SetHeaderClass(const std::string& headerClass);
     std::string GetHeaderClass() const;
 
-    /** 分组的Class
+    /** Class of groups
     */
     void SetGroupClass(const std::string& groupClass);
     std::string GetGroupClass() const;
 
-    /** 分组的文本控件Class
+    /** Class of the group text control
     */
     void SetGroupLabelClass(const std::string& groupLabelClass);
     std::string GetGroupLabelClass() const;
 
-    /** 属性的Class
+    /** Class of properties
     */
     void SetPropertyClass(const std::string& propertyClass);
     std::string GetPropertyClass() const;
 
-    /** 属性的名称文本控件Class
+    /** Class of the property name text control
     */
     void SetPropertyNameLabelClass(const std::string& propertyNameLabelClass);
     std::string GetPropertyNameLabelClass() const;
 
-    /** 属性的值文本控件Class
+    /** Class of the property value text control
     */
     void SetPropertyValueLabelClass(const std::string& propertyValueLabelClass);
     std::string GetPropertyValueLabelClass() const;
 
-    /** 属性的编辑框Class（文本类属性）
+    /** Class of the property edit box (text-type properties)
     */
     void SetPropertyEditClass(const std::string& editClass);
     std::string GetPropertyEditClass() const;
 
-    /** 属性的下拉框Class
+    /** Class of the property combo box
     */
     void SetPropertyComboClass(const std::string& comboClass);
     std::string GetPropertyComboClass() const;
 
-    /** 颜色的下拉框按钮Class
+    /** Class of the color combo box button
     */
     void SetPropertyComboButtonClass(const std::string& comboButtonClass);
     std::string GetPropertyComboButtonClass() const;
 
-    /** 日期时间控件的Class
+    /** Class of the date and time control
     */
     void SetPropertyDateTimeClass(const std::string& dateTimeClass);
     std::string GetPropertyDateTimeClass() const;
 
-    /** IP地址控件的Class
+    /** Class of the IP address control
     */
     void SetPropertyIPAddressClass(const std::string& ipAddressClass);
     std::string GetPropertyIPAddressClass() const;
 
-    /** 热键控件的Class
+    /** Class of the hot key control
     */
     void SetPropertyHotKeyClass(const std::string& hotKeyClass);
     std::string GetPropertyHotKeyClass() const;
 
-    /** 属性值中的按钮Class（文件/目录属性的浏览按钮）
+    /** Class of buttons in property values (browse buttons for file/directory properties)
     */
     void SetPropertyButtonClass(const std::string& buttonClass);
     std::string GetPropertyButtonClass() const;
 
-    /** 数字调节按钮的Class（依次为：容器、向上按钮、向下按钮，用逗号分隔）
+    /** Class of numeric spin buttons (in order: container, up button, down button, comma-separated)
     */
     void SetPropertySpinClass(const std::string& spinClass);
     std::string GetPropertySpinClass() const;
 
-    /** 布尔属性使用的复选框Class
+    /** Class of the checkbox used by boolean properties
     */
     void SetPropertyCheckBoxClass(const std::string& checkBoxClass);
     std::string GetPropertyCheckBoxClass() const;
 
-    /** 多行文本属性使用的编辑框Class
+    /** Class of the edit box used by multi-line text properties
     */
     void SetPropertyMultiLineEditClass(const std::string& editClass);
     std::string GetPropertyMultiLineEditClass() const;
 
-    /** 监听所有属性值变化事件（args.pSender为发生变化的属性控件）
-    * 注意：属性值变化事件由属性控件冒泡上来，内部使用AttachBubbledEvent实现
+    /** Listen to all property value change events (args.pSender is the property control that changed)
+    * Note: Property value change events bubble up from property controls; implemented internally using AttachBubbledEvent
     */
     void AttachValueChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachBubbledEvent(kEventValueChanged, callback, callbackID); }
 
-    /** 展开所有分组
+    /** Expand all groups
     */
     void ExpandAllGroups();
 
-    /** 折叠所有分组
+    /** Collapse all groups
     */
     void CollapseAllGroups();
 
-    /** 设置所有分组的展开状态
-    * @param [in] bExpand true表示展开，false表示折叠
+    /** Set the expansion state of all groups
+    * @param [in] bExpand true expands, false collapses
     */
     void SetExpandAllGroups(bool bExpand);
 
-    /** 按属性名称排序（同一分组内的属性排序）
-    * @param [in] bAscending true表示升序，false表示降序
+    /** Sort properties by property name (properties within the same group are sorted)
+    * @param [in] bAscending true sorts ascending, false sorts descending
     */
     void SortProperties(bool bAscending = true);
 
-    /** 设置是否在鼠标悬停属性名称时，显示属性描述信息
+    /** Set whether to show the property description when hovering over a property name
     */
     void SetShowDescriptionToolTip(bool bShow);
     bool IsShowDescriptionToolTip() const { return m_bShowDescriptionToolTip; }
 
-    /** 设置过滤关键字（按属性名称或分组名称过滤，为空表示不过滤）
+    /** Set the filter keyword (filters by property name or group name; empty means no filtering)
     */
     void SetFilterText(const std::string& filterText);
     std::string GetFilterText() const { return m_filterText.c_str(); }
 
-    /** 是否启用过滤框（需要配置文件中包含搜索框控件）
+    /** Whether to enable the filter box (requires a search box control in the configuration file)
     */
     bool IsFilterEnabled() const { return m_pSearchBox != nullptr; }
 
-    /** 显示或者隐藏过滤框（需要配置文件中包含搜索框控件）
-    * @param [in] bEnable true表示显示过滤框，false表示隐藏过滤框
+    /** Show or hide the filter box (requires a search box control in the configuration file)
+    * @param [in] bEnable true shows the filter box, false hides the filter box
     */
     void SetEnableFilterBox(bool bEnable);
 
-    /** 过滤框当前是否可见
+    /** Whether the filter box is currently visible
     */
     bool IsFilterBoxVisible() const;
 
-    /** 在描述区域显示一条提示信息（例如属性值校验失败的信息）
-    * @param [in] message 提示信息，为空时恢复显示当前选中项的描述信息
+    /** Show a hint message in the description area (for example, an error message for failed property value validation)
+    * @param [in] message Hint message; when empty, restores the description of the currently selected item
     */
     void ShowDescriptionMessage(const std::string& message);
 
-    /** 重置所有属性值为默认值
+    /** Reset all property values to their default values
     */
     void ResetAllValues();
 
-    /** 是否有属性被修改
+    /** Whether any property has been modified
     */
     bool IsModified() const;
 
-    /** 获取所有被修改的属性
+    /** Get all modified properties
     */
     void GetModifiedProperties(std::vector<PropertyGridProperty*>& properties) const;
 
-    /** 保存所有属性的当前值到XML文件
+    /** Save the current values of all properties to an XML file
     */
     bool SaveValuesToFile(const FilePath& filePath) const;
 
-    /** 从XML文件加载属性的值
+    /** Load property values from an XML file
     */
     bool LoadValuesFromFile(const FilePath& filePath);
 
-    /** 根据当前语言自动调整左侧列宽（取所有属性名称中最宽的文本）
-    * @param [in] nMinWidth 最小列宽（像素），小于等于0表示不限制
-    * @param [in] nMaxWidth 最大列宽（像素），小于等于0表示不限制
-    * @param [in] nExtraWidth 额外增加的宽度（像素），用于图标与右侧留白
-    * @return 返回调整后的左侧列宽（像素）
+    /** Automatically adjust the left column width according to the current language (using the widest text among all property names)
+    * @param [in] nMinWidth Minimum column width (in pixels); values <= 0 mean no limit
+    * @param [in] nMaxWidth Maximum column width (in pixels); values <= 0 mean no limit
+    * @param [in] nExtraWidth Extra width added (in pixels), used for icons and right-side padding
+    * @return Returns the adjusted left column width (in pixels)
     */
     int32_t AutoAdjustLeftColumnWidth(int32_t nMinWidth = 0, int32_t nMaxWidth = 0, int32_t nExtraWidth = 24);
 
 protected:
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override;
 
-    /** 绘制子控件
+    /** Draw child controls
     */
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) override;
 
-    /** 绘制网格线
+    /** Draw grid lines
     */
     void PaintGridLines(IRender* pRender);
 
-    /** 语言发生变化，刷新界面文字显示相关的内容
-    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    /** Called when the language changes; refresh content related to UI text display
+    * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
     virtual void OnLanguageChanged(bool bRedraw) override;
 
-    /** 树控件的滚动位置发生变化
+    /** Called when the scroll position of the tree control changes
     */
     void OnTreeViewScrollPosChanged();
 
 public:
-    /** 刷新描述区域显示的内容（依据当前选中的分组或者属性）
+    /** Refresh the content displayed in the description area (based on the currently selected group or property)
     */
     void UpdateDescriptionArea();
 
 protected:
 
-    /** 拖动列表头改变列宽的事件响应函数
+    /** Event handler for dragging the list header to change column width
     */
     void OnHeaderColumnResized();
 
-    /** 调整一个属性节点的列宽
+    /** Adjust the column width of a property node
     */
     void ResizePropertyColumn(TreeNode* pPropertyNode, int32_t nLeftColumnWidth);
 
-    /** 更新所有属性名称控件的悬停提示（显示属性描述信息）
+    /** Update the hover tooltips of all property name controls (showing property descriptions)
     */
     void UpdateDescriptionToolTips();
 
-    /** 获取当前选中的属性（未选中属性时返回nullptr）
+    /** Get the currently selected property (returns nullptr when no property is selected)
     */
     PropertyGridProperty* GetSelectedProperty() const;
 
 private:
-    /** 获取左侧列宽的值
+    /** Get the left column width value
     */
     int32_t GetLeftColumnWidthValue() const;
 
-    /** 添加属性（内部实现，统一处理创建后添加失败时的资源清理）
+    /** Add a property (internal implementation; centrally handles resource cleanup if adding fails after creation)
     */
     template<typename TProperty, typename... TArgs>
     TProperty* AddPropertyImpl(PropertyGridGroup* pGroup, const PropertyGridParam& param, TArgs&&... args)
@@ -922,169 +922,169 @@ private:
     }
 
 private:
-    /** 配置XML文件
+    /** Configuration XML file
     */
     UiString m_configXml;
 
 private:
-    /** 是否显示Header
+    /** Whether to show the Header
     */
     bool m_bHeaderCtrl;
 
-    /** Header接口
+    /** Header interface
     */
     Control* m_pHeaderCtrl;
 
-    /** Header中的左侧一列
+    /** Left column in the Header
     */
     Label* m_pHeaderLeft;
 
-    /** Header中的右侧一列
+    /** Right column in the Header
     */
     Label* m_pHeaderRight;
 
-    /** Header中的分割条
+    /** Splitter bar in the Header
     */
     Split* m_pHeaderSplit;
 
-    /** 左侧一列的宽度
+    /** Width of the left column
     */
     int32_t m_nLeftColumnWidth;
 
 private:
-    /** 描述控件的分割条
+    /** Splitter bar of the description control
     */
     Split* m_pDescriptionAreaSplit;
 
-    /** 描述控件
+    /** Description control
     */
     RichText* m_pDescriptionArea;
 
-    /** 是否显示描述区域
+    /** Whether to show the description area
     */
     bool m_bDescriptionArea;
 
 private:
-    /** 属性表的树控件接口
+    /** Tree control interface of the property grid
     */
     TreeView* m_pTreeView;
 
-    /** 当前选中的分组或者属性的索引（用于刷新描述区域的显示内容）
+    /** Index of the currently selected group or property (used to refresh the description area display)
     */
     size_t m_nSelectedItemIndex;
 
-    /** 表头的Class
+    /** Class of the header
     */
     UiString m_headerClass;
 
-    /** 分组的Class
+    /** Class of groups
     */
     UiString m_groupClass;
 
-    /** 分组的Class
+    /** Class of groups
     */
     UiString m_groupLabelClass;
 
-    /** 属性的Class
+    /** Class of properties
     */
     UiString m_propertyClass;
 
-    /** 属性的名称文本控件Class
+    /** Class of the property name text control
     */
     UiString m_propertyNameLabelClass;
 
-    /** 属性的值文本控件Class
+    /** Class of the property value text control
     */
     UiString m_propertyValueLabelClass;
 
-    /** 属性的编辑框Class（文本类属性）
+    /** Class of the property edit box (text-type properties)
     */
     UiString m_propertyEditClass;
 
-    /** 属性的下拉框Class
+    /** Class of the property combo box
     */
     UiString m_propertyComboClass;
 
-    /** 颜色的下拉框按钮Class
+    /** Class of the color combo box button
     */
     UiString m_propertyComboButtonClass;
 
-    /** 日期时间控件的Class
+    /** Class of the date and time control
     */
     UiString m_propertyDateTimeClass;
 
-    /** IP地址控件的Class
+    /** Class of the IP address control
     */
     UiString m_propertyIPAddressClass;
 
-    /** 热键控件的Class
+    /** Class of the hot key control
     */
     UiString m_propertyHotKeyClass;
 
-    /** 属性值中的按钮Class
+    /** Class of buttons in property values
     */
     UiString m_propertyButtonClass;
 
-    /** 数字调节按钮的Class
+    /** Class of numeric spin buttons
     */
     UiString m_propertySpinClass;
 
-    /** 布尔属性使用的复选框Class
+    /** Class of the checkbox used by boolean properties
     */
     UiString m_propertyCheckBoxClass;
 
-    /** 多行文本属性使用的编辑框Class
+    /** Class of the edit box used by multi-line text properties
     */
     UiString m_propertyMultiLineEditClass;
 
-    /** 是否在鼠标悬停属性名称时，显示属性描述信息
+    /** Whether to show the property description when hovering over a property name
     */
     bool m_bShowDescriptionToolTip;
 
-    /** 是否显示过滤框
+    /** Whether to show the filter box
     */
     bool m_bEnableFilterBox;
 
-    /** 是否显式设置过过滤框的显示状态（用于覆盖配置文件中的初始状态）
+    /** Whether the filter box visibility has been explicitly set (used to override the initial state in the configuration file)
     */
     bool m_bEnableFilterBoxSet;
 
-    /** 过滤关键字（为空表示不过滤）
+    /** Filter keyword (empty means no filtering)
     */
     UiString m_filterText;
 
-    /** 过滤框控件（配置文件中声明了搜索框控件时有效）
+    /** Filter box control (effective when a search box control is declared in the configuration file)
     */
     ControlPtrT<RichEdit> m_pSearchBox;
 
 private:
-    /** 属性值的字体Id（正常状态）
+    /** Font ID of the property value (normal state)
     */
     UiString m_propertyNormalFontId;
 
-    /** 属性值的字体Id（已修改状态）
+    /** Font ID of the property value (modified state)
     */
     UiString m_propertyModifiedFontId;
 
 private:
-    /** 横向网格线的宽度
+    /** Width of horizontal grid lines
     */
     float m_fRowGridLineWidth;
 
-    /** 横向网格线的颜色
+    /** Color of horizontal grid lines
     */
     UiString m_rowGridLineColor;
 
-    /** 纵向网格线的宽度
+    /** Width of vertical grid lines
     */
     float m_fColumnGridLineWidth;
 
-    /** 纵向网格线的颜色
+    /** Color of vertical grid lines
     */
     UiString m_columnGridLineColor;
 };
 
-/** 属性表的分组, 基本结构
+/** Group of the property grid, basic structure
 *   <PropertyGridGroup>
 *        <HBox>
 *            <LabelBox/>
@@ -1095,27 +1095,27 @@ class DUI_API PropertyGridGroup : public TreeNode
 {
     typedef TreeNode BaseClass;
 public:
-    /** 构造一个组
-    * @param [in] pWindow 关联的窗口
+    /** Construct a group
+    * @param [in] pWindow Associated window
     */
     explicit PropertyGridGroup(Window* pWindow);
 
-    /** 构造一个组（不支持多语言版）
-    * @param [in] groupName 组的名称
-    * @param [in] description 组的描述信息
-    * @param [in] nGroupData 用户自定义数据
+    /** Construct a group (multilingual not supported)
+    * @param [in] groupName Group name
+    * @param [in] description Group description
+    * @param [in] nGroupData User-defined data
     */
     PropertyGridGroup(Window* pWindow,
                       const std::string& groupName,
                       const std::string& description = "",
                       size_t nGroupData = 0);
 
-    /** 构造一个组（支持多语言版）
-    * @param [in] bGroupNameId true表示groupName为语言ID（支持多语言版），false表示为普通文本
-    * @param [in] groupName 组的名称
-    * @param [in] bDescriptionId true表示description为语言ID（支持多语言版），false表示为普通文本
-    * @param [in] description 组的描述信息    
-    * @param [in] nGroupData 用户自定义数据
+    /** Construct a group (multilingual supported)
+    * @param [in] bGroupNameId true means groupName is a language ID (multilingual supported), false means plain text
+    * @param [in] groupName Group name
+    * @param [in] bDescriptionId true means description is a language ID (multilingual supported), false means plain text
+    * @param [in] description Group description
+    * @param [in] nGroupData User-defined data
     */
     PropertyGridGroup(Window* pWindow,
                       bool bGroupNameId,
@@ -1125,154 +1125,154 @@ public:
                       size_t nGroupData = 0);
 
 public:
-    /** 获取属性名称
+    /** Get the property name
     */
     std::string GetGroupName() const;
 
-    /** 设置属性名称文本
+    /** Set the property name text
     */
     void SetGroupName(const std::string& groupName);
 
-    /** 获取属性名称ID
+    /** Get the property name ID
     */
     std::string GetGroupNameId() const;
 
-    /** 设置属性名称文本ID
+    /** Set the property name text ID
     */
     void SetGroupNameId(const std::string& groupNameId);
 
-    /** 获取组的描述信息
+    /** Get the group description
     */
     std::string GetDescription() const;
 
-    /** 设置组的描述属性
+    /** Set the group description property
     */
     void SetDescription(const std::string& description);
 
-    /** 获取组的描述信息ID
+    /** Get the group description ID
     */
     std::string GetDescriptionId() const;
 
-    /** 设置组的描述属性ID
+    /** Set the group description property ID
     */
     void SetDescriptionId(const std::string& descriptionId);
 
-    /** 获取用户自定义数据
+    /** Get user-defined data
     */
     size_t GetGroupData() const { return m_nGroupData; }
 
-    /** 设置用户自定义数据
+    /** Set user-defined data
     */
     void SetGroupData(size_t nGroupData) { m_nGroupData = nGroupData; }
 
-    /** 获取属性名称的显示控件
+    /** Get the display control for the property name
     */
     LabelBox* GetLabelBox() const { return m_pLabelBox.get(); }
 
-    /** 获取分组下的所有属性
-    * @param [out] properties 返回当前所有的分组列表
+    /** Get all properties in the group
+    * @param [out] properties Returns the current list of all groups
     */
     void GetProperties(std::vector<PropertyGridProperty*>& properties) const;
 
-    /** 删除该分组下的属性
-    * @param [in] pProperty 需要删除的属性接口
+    /** Remove a property from this group
+    * @param [in] pProperty Property interface to remove
     */
     bool RemoveProperty(PropertyGridProperty* pProperty);
 
-    /** 删除该分组下的所有属性
+    /** Remove all properties from this group
     */
     void RemoveAllProperties();
 
-    /** 设置该分组下所有属性的只读状态（批量接口）
-    * @param [in] bReadOnly true表示只读，false表示可编辑
+    /** Set the read-only state of all properties in this group (batch interface)
+    * @param [in] bReadOnly true means read-only, false means editable
     */
     void SetReadOnly(bool bReadOnly);
 
-    /** 该分组是否只读
+    /** Whether this group is read-only
     */
     bool IsReadOnly() const { return m_bReadOnly; }
 
-    /** 启用或者禁用该分组下所有属性（批量接口）
-    * @param [in] bEnable true表示启用，false表示禁用（禁用后属性不可编辑，显示为灰色）
+    /** Enable or disable all properties in this group (batch interface)
+    * @param [in] bEnable true enables, false disables (disabled properties are not editable and are displayed in gray)
     */
     void SetEnableProperties(bool bEnable);
 
-    /** 该分组下的属性是否处于启用状态
+    /** Whether properties in this group are enabled
     */
     bool IsPropertiesEnabled() const { return m_bPropertiesEnabled; }
 
-    /** 设置关联的属性页接口
+    /** Set the associated property page interface
     */
     void SetPropertyGrid(PropertyGrid* pPropertyGrid);
 
-    /** 获取关联的属性页接口
+    /** Get the associated property page interface
     */
     PropertyGrid* GetPropertyGrid() const;
 
 protected:
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override;
 
 private:
-    /** 关联的属性页接口
+    /** Associated property page interface
     */
     ControlPtrT<PropertyGrid> m_pPropertyGrid;
 
-    /** 分组的名称
+    /** Group name
     */
     UiString m_groupName;
 
-    /** 分组名称的多语版ID
+    /** Multilingual ID of the group name
     */
     UiString m_groupNameId;
 
-    /** 组的描述信息
+    /** Group description
     */
     UiString m_description;
 
-    /** 组的描述信息的多语版ID
+    /** Multilingual ID of the group description
     */
     UiString m_descriptionId;
 
-    /** 用户自定义数据
+    /** User-defined data
     */
     size_t m_nGroupData;
 
-    /** 属性名称的显示控件
+    /** Display control for the property name
     */
     ControlPtrT<LabelBox> m_pLabelBox;
 
-    /** 该分组是否只读
+    /** Whether this group is read-only
     */
     bool m_bReadOnly;
 
-    //该分组下的属性是否处于启用状态
+    //Whether properties in this group are enabled
     bool m_bPropertiesEnabled;
 };
 
-/** 属性的类型
+/** Property type
 */
 enum class PropertyGridPropertyType
 {
-    kNone,        //无具体类型，基类
-    kText,        //普通文本
-    kCombo,        //下拉框
-    kFont,        //字体名称
-    kFontSize,  //字体大小
-    kColor,        //颜色
-    kDateTime,    //日期时间
-    kIPAddress,    //IP地址
-    kHotKey,    //热键
-    kFile,        //文件路径
-    kDirectory,    //文件夹
-    kBool,          //布尔值（使用复选框编辑）
-    kNumber,        //数值（整数或者浮点数）
-    kMultiLineText, //多行文本
-    kCustom        //用户自定义的类型，比如自己实现一个子类
+    kNone,        //No specific type; base class
+    kText,        //Plain text
+    kCombo,        //Combo box
+    kFont,        //Font name
+    kFontSize,  //Font size
+    kColor,        //Color
+    kDateTime,    //Date and time
+    kIPAddress,    //IP address
+    kHotKey,    //Hot key
+    kFile,        //File path
+    kDirectory,    //Folder
+    kBool,          //Boolean value (edited with a checkbox)
+    kNumber,        //Numeric value (integer or floating point)
+    kMultiLineText, //Multi-line text
+    kCustom        //User-defined type, for example a custom subclass
 };
 
-/** 属性表的属性, 基本结构
+/** Property of the property grid, basic structure
 *   <PropertyGridProperty>
 *        <HBox>
 *            <LabelBox/>
@@ -1285,17 +1285,17 @@ class DUI_API PropertyGridProperty: public TreeNode
     typedef TreeNode BaseClass;
     friend class PropertyGrid;
 public:
-    /** 构造一个属性
-    * @param [in] pWindow 关联的窗口
+    /** Construct a property
+    * @param [in] pWindow Associated window
     */
     explicit PropertyGridProperty(Window* pWindow);
 
-    /** 构造一个属性(不支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual not supported)
+    * @param [in] pWindow Associated window
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridProperty(Window* pWindow, 
                          const std::string& propertyName,
@@ -1303,15 +1303,15 @@ public:
                          const std::string& description = "",
                          size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridProperty(Window* pWindow,
                          bool bPropertyNameId,
@@ -1322,332 +1322,332 @@ public:
                          const std::string& description,
                          size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const 
     { 
         return PropertyGridPropertyType::kNone; 
     }
 
-    /** 获取属性名称
+    /** Get the property name
     */
     std::string GetPropertyName() const;
 
-    /** 设置属性名称 
+    /** Set the property name
     */
     void SetPropertyName(const std::string& propertyName);
 
-    /** 获取属性名称ID(支持多语言版)
+    /** Get the property name ID (multilingual supported)
     */
     std::string GetPropertyNameId() const;
 
-    /** 设置属性名称ID(支持多语言版)
+    /** Set the property name ID (multilingual supported)
     */
     void SetPropertyNameId(const std::string& propertyNameId);
 
-    /** 获取属性值(原值)
+    /** Get the property value (original value)
     */
     std::string GetPropertyValue() const;
 
-    /** 设置属性值(原值)
+    /** Set the property value (original value)
     */
     void SetPropertyValue(const std::string& propertyValue);
 
-    /** 获取属性值ID(原值)(支持多语言版)
+    /** Get the property value ID (original value) (multilingual supported)
     */
     std::string GetPropertyValueId() const;
 
-    /** 设置属性值ID(原值)(支持多语言版)
+    /** Set the property value ID (original value) (multilingual supported)
     */
     void SetPropertyValueId(const std::string& propertyValueId);
 
-    /** 当前是否正在使用属性值ID
+    /** Whether a property value ID is currently being used
     */
     bool UsingPropertyValueId() const;
 
-    /** 设置属性的默认值（未设置时，"重置"会恢复为原值）
+    /** Set the property's default value (if not set, "Reset" restores the original value)
     */
     void SetDefaultValue(const std::string& defaultValue);
     std::string GetDefaultValue() const;
 
-    /** 重置属性值为默认值（未设置默认值时恢复为原值），并清除"已修改"的显示状态
+    /** Reset the property value to the default value (restores the original value if no default is set) and clear the "modified" display state
     */
     virtual void ResetPropertyValue();
 
-    /** 属性值是否已修改（当前值与原值不一致）
+    /** Whether the property value has been modified (current value differs from original value)
     */
     bool IsModified() const;
 
-    /** 设置属性值校验函数
-    * @param [in] validator 校验函数：参数为新的属性值，返回值为空表示校验通过；否则返回错误信息
+    /** Set the property value validation function
+    * @param [in] validator Validation function: takes the new property value; an empty return value means validation passed, otherwise it returns an error message
     */
     void SetValueValidator(std::function<std::string(const std::string&)> validator);
 
-    /** 获取最近一次校验失败的提示信息（校验通过时为空）
+    /** Get the message from the most recent validation failure (empty when validation passed)
     */
     std::string GetLastErrorText() const;
 
-    /** 获取属性的描述信息
+    /** Get the property description
     */
     std::string GetDescription() const;
 
-    /** 设置属性的描述信息
+    /** Set the property description
     */
     void SetDescription(const std::string& description);
 
-    /** 获取属性的描述信息ID(支持多语言版)
+    /** Get the property description ID (multilingual supported)
     */
     std::string GetDescriptionId() const;
 
-    /** 设置属性的描述信息ID(支持多语言版)
+    /** Set the property description ID (multilingual supported)
     */
     void SetDescriptionId(const std::string& descriptionId);
 
-    /** 获取用户自定义数据
+    /** Get user-defined data
     */
     size_t GetPropertyData() const { return m_nPropertyData; }
 
-    /** 设置用户自定义数据
+    /** Set user-defined data
     */
     void SetPropertyData(size_t nPropertyData) { m_nPropertyData = nPropertyData; }
 
-    /** 获取属性名称和属性值所在容器控件，可用于设置背景色等
+    /** Get the container control holding the property name and value; can be used to set background color etc.
     */
     HBox* GetHBox() const { return m_pHBox.get(); }
 
-    /** 获取属性名称的显示控件, 父控件是GetHBox()
+    /** Get the display control for the property name; its parent control is GetHBox()
     */
     LabelBox* GetLabelBoxLeft() const { return m_pLabelBoxLeft.get(); }
 
-    /** 获取属性值的显示控件, 父控件是GetHBox()
+    /** Get the display control for the property value; its parent control is GetHBox()
     */
     LabelBox* GetLabelBoxRight() const { return m_pLabelBoxRight.get(); }
 
-    /** 设置只读模式
+    /** Set read-only mode
     */
     void SetReadOnly(bool bReadOnly);
 
-    /** 是否为只读模式
+    /** Whether read-only mode is enabled
     */
     bool IsReadOnly() const { return m_bReadOnly; }
 
-    /** 获取新的属性值（修改后的属性值, 如果无修改则返回原值）
+    /** Get the new property value (modified property value; returns original value if unmodified)
     */
     virtual std::string GetPropertyNewValue() const;
 
-    /** 设置属性的当前值（模拟编辑结果，用于加载配置等场景）
-    * @param [in] newValue 新的属性值
-    * @return 返回true表示设置成功，返回false表示被只读状态或者校验函数拦截
+    /** Set the current property value (simulates an edit result; used for loading configuration etc.)
+    * @param [in] newValue New property value
+    * @return Returns true if set successfully, false if blocked by read-only state or the validation function
     */
     virtual bool SetPropertyNewValue(const std::string& newValue);
 
-    /** 设置关联的属性页接口
+    /** Set the associated property page interface
     */
     void SetPropertyGrid(PropertyGrid* pPropertyGrid);
 
-    /** 获取关联的属性页接口
+    /** Get the associated property page interface
     */
     PropertyGrid* GetPropertyGrid() const;
 
-    /** 监听属性值变化事件（以文本形式通知属性值的变化）
-    * @param [in] callback 要绑定的回调函数，wParam是(WPARAM)&oldText，lParam是(LPARAM)&newText，oldText和newText变量类型都是std::string
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listen to property value change events (notifies property value changes as text)
+    * @param [in] callback Callback to bind; wParam is (WPARAM)&oldText, lParam is (LPARAM)&newText, and oldText and newText are both std::string
+    * @param [in] callbackID ID corresponding to the callback (used to remove the callback)
     */
     void AttachValueChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
 protected:
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override;
 
-    /** 消息处理函数（拦截回车键，用于进入编辑状态）
-    * @param [in] msg 消息内容
+    /** Message handler (intercepts the Enter key to enter edit state)
+    * @param [in] msg Message content
     */
     virtual void HandleEvent(const EventArgs& msg) override;
 
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool /*bEnable*/) {}
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool /*bShow*/, bool /*bCancel*/) { return nullptr; }
 
-    /** 旧的属性值发生了变化
+    /** The old property value has changed
     */
     virtual void OnPropertyValueChanged() {}
 
-    /** 属性值发生了变化（编辑触发）
-    * @param [in] oldText 旧的文本内容
-    * @param [in] newText 新的文本内容
-    * @return 返回true表示继续触发属性值变化事件，返回false表示拦截属性值变化事件
+    /** The property value has changed (triggered by editing)
+    * @param [in] oldText Old text content
+    * @param [in] newText New text content
+    * @return Returns true to continue triggering property value change events, false to block them
     */
     virtual bool OnPropertyTextChanged(const std::string& /*oldText*/, const std::string& /*newText*/) { return true; }
 
-    /** 滚动条发生了滚动(用于处理弹出式子窗口的位置问题)
+    /** The scroll bar scrolled (used to handle positioning of popup child windows)
     */
     virtual void OnScrollPosChanged() {}
 
-    /** 获取编辑控件的Margin.right（避免滚动条遮挡编辑控件）
+    /** Get Margin.right of the edit control (to avoid the scroll bar covering the edit control)
     */
     int32_t GetEditControlMarginRight() const;
 
-    /** 获取属性值编辑控件的样式Class（优先使用PropertyGrid中配置的样式）
-    * @param [in] defaultClass 未配置时使用的默认Class
+    /** Get the style Class of the property value edit control (prefers the style configured in PropertyGrid)
+    * @param [in] defaultClass Default Class used when none is configured
     */
     std::string GetValueEditorClass(const std::string& defaultClass) const;
 
-    /** 获取属性值中按钮的样式Class（优先使用PropertyGrid中配置的样式）
-    * @param [in] defaultClass 未配置时使用的默认Class
+    /** Get the style Class of buttons in property values (prefers the style configured in PropertyGrid)
+    * @param [in] defaultClass Default Class used when none is configured
     */
     std::string GetValueButtonClass(const std::string& defaultClass) const;
 
-    /** 获取数字调节按钮的样式Class（优先使用PropertyGrid中配置的样式）
-    * @param [in] defaultClass 未配置时使用的默认Class
+    /** Get the style Class of numeric spin buttons (prefers the style configured in PropertyGrid)
+    * @param [in] defaultClass Default Class used when none is configured
     */
     std::string GetValueSpinClass(const std::string& defaultClass) const;
 
 protected:
-    /** 设置属性值的文本(显示控件)，用于编辑属性后更新显示控件的文本内容
-    * @param [in] text 文本内容
-    * @param [in] bChanged 是否标记为变化
-    * @param [in] bTriggerEvent 是否触发变化事件（回调函数）
-    * @return 返回true表示设置成功，返回false表示被校验函数拦截（显示内容已恢复为原值）
+    /** Set the property value text (display control); used to update the display control text after editing the property
+    * @param [in] text Text content
+    * @param [in] bChanged Whether to mark as changed
+    * @param [in] bTriggerEvent Whether to trigger the change event (callback)
+    * @return Returns true if set successfully, false if blocked by the validation function (display content has been restored to the original value)
     */
     bool SetPropertyText(const std::string& text, bool bChanged, bool bTriggerEvent = true);
 
-    /** 获取属性值文本(显示控件)
+    /** Get the property value text (display control)
     */
     std::string GetPropertyText() const;
 
-    /** 设置属性值的文字颜色(显示控件)
-    * @param [in] text 文本内容
+    /** Set the text color of the property value (display control)
+    * @param [in] text Text content
     */
     void SetPropertyTextColor(const std::string& textColor);
 
-    /** 将焦点设置到属性值文本显示控件
+    /** Move focus to the property value text display control
     */
     void SetPropertyFocus();
 
-    /** 进入编辑状态：显示并聚焦编辑控件（同时处理编辑控件的右边距）
+    /** Enter edit state: show and focus the edit control (also handles the edit control's right margin)
     */
     void BeginEdit();
 
-    /** 结束编辑状态
-    * @param [in] bCancel true表示取消编辑（恢复原来的值），false表示应用编辑结果
-    * @param [in] bMoveFocus true表示将焦点移回属性值显示控件
+    /** End edit state
+    * @param [in] bCancel true cancels editing (restores the original value), false applies the edit result
+    * @param [in] bMoveFocus true moves focus back to the property value display control
     */
     void FinishEdit(bool bCancel, bool bMoveFocus = true);
 
-    /** 更新属性值显示控件是否参与TAB键切换
-    * @param [in] bEditing true表示正在编辑（编辑期间该属性不参与TAB键切换，避免TAB回到本属性）
+    /** Update whether the property value display control participates in TAB key navigation
+    * @param [in] bEditing true means editing is in progress (during editing this property does not participate in TAB navigation, to avoid TAB returning to this property)
     */
     void UpdateValueLabelTabStop(bool bEditing);
 
-    /** 在属性值的LabelBox中添加控件
+    /** Add a control to the property value's LabelBox
     */
     bool AddPropertySubItem(Control* pControl);
 
-    /** 在属性值的LabelBox中移除控件
+    /** Remove a control from the property value's LabelBox
     */
     bool RemovePropertySubItem(Control* pControl);
 
-    /** 判断属性值的LabelBox中是否包含控件
+    /** Determine whether the property value's LabelBox contains a control
     */
     bool HasPropertySubItem(Control* pControl) const;
 
 private:
-    /** 更新属性值的显示文本与字体（不触发事件，不做校验）
-    * @param [in] text 要显示的文本内容
-    * @param [in] bChanged true表示按"已修改"的字体显示，false表示按正常字体显示
+    /** Update the property value's display text and font (does not trigger events or perform validation)
+    * @param [in] text Text content to display
+    * @param [in] bChanged true displays with the "modified" font, false displays with the normal font
     */
     void UpdatePropertyDisplayText(const std::string& text, bool bChanged);
 
 private:
-    /** 属性的默认值
+    /** Default value of the property
     */
     UiString m_defaultValue;
 
-    /** 属性值校验函数
+    /** Property value validation function
     */
     std::function<std::string(const std::string&)> m_valueValidator;
 
-    /** 最近一次校验失败的提示信息
+    /** Message from the most recent validation failure
     */
     UiString m_lastErrorText;
 
 private:
-    /** 关联的属性页接口
+    /** Associated property page interface
     */
     ControlPtrT<PropertyGrid> m_pPropertyGrid;
 
-    /** 属性的名称
+    /** Property name
     */
     UiString m_propertyName;
 
-    /** 属性的名称ID
+    /** Property name ID
     */
     UiString m_propertyNameId;
 
-    /** 属性的值
+    /** Property value
     */
     UiString m_propertyValue;
 
-    /** 属性的值ID
+    /** Property value ID
     */
     UiString m_propertyValueId;
 
-    /** 属性的描述信息
+    /** Property description
     */
     UiString m_description;
 
-    /** 属性的描述信息ID
+    /** Property description ID
     */
     UiString m_descriptionId;
 
-    /** 用户自定义数据
+    /** User-defined data
     */
     size_t m_nPropertyData;
 
-    /** 属性名称和属性值所在容器控件
+    /** Container control holding the property name and value
     */
     ControlPtrT<HBox> m_pHBox;
 
-    /** 属性名称的显示控件
+    /** Display control for the property name
     */
     ControlPtrT<LabelBox> m_pLabelBoxLeft;
 
-    /** 属性值的显示控件
+    /** Display control for the property value
     */
     ControlPtrT<LabelBox> m_pLabelBoxRight;
 
-    /** 只读模式
+    /** Read-only mode
     */
     bool m_bReadOnly;
 };
 
-/** 文本类型的属性：使用RichEdit编辑
+/** Text-type property: edited with RichEdit
 */
 class DUI_API PropertyGridTextProperty : public PropertyGridProperty
 {
     typedef PropertyGridProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridTextProperty(Window* pWindow,
                              const std::string& propertyName,
@@ -1655,15 +1655,15 @@ public:
                              const std::string& description = "",
                              size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridTextProperty(Window* pWindow,
                              bool bPropertyNameId,
@@ -1674,130 +1674,130 @@ public:
                              const std::string& description,
                              size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridTextProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kText;
     }
 
-    /** 获取新的属性值（修改后的属性值, 如果无修改则返回原值）
+    /** Get the new property value (modified property value; returns original value if unmodified)
     */
     virtual std::string GetPropertyNewValue() const override;
 
-    /** 设置属性的当前值（模拟编辑结果）
+    /** Set the current value of the property (simulates an edit result)
     */
     virtual bool SetPropertyNewValue(const std::string& newValue) override;
 
-    /** 重置属性值为默认值
+    /** Reset the property value to the default value
     */
     virtual void ResetPropertyValue() override;
 
-    /** 获取编辑框控件
+    /** Get the edit box control
     */
     RichEdit* GetRichEdit() const { return m_pRichEdit.get(); }
 
-    /** 设置新的文本
-    * @param [in] newText 新的文本内容
-    * @return 返回true表示设置成功，返回false表示被只读状态或者校验函数拦截
+    /** Set new text
+    * @param [in] newText New text content
+    * @return Returns true if set successfully, false if blocked by read-only state or the validation function
     */
     bool SetNewTextValue(const std::string& newText);
 
-    /** 设置密码模式（显示 ***）
-     * @param[in] bPasswordMode 设置为 true 让控件显示内容为 ***，false 为显示正常内容
+    /** Set password mode (displays ***)
+     * @param[in] bPasswordMode Set to true to display *** in the control, false to display normal content
      */
     void SetPasswordMode(bool bPasswordMode);
 
-    /** 是否为密码模式
+    /** Whether password mode is enabled
     */
     bool IsPasswordMode() const { return m_bPasswordMode; }
 
-    /** 设置是否支持Spin控件
-    * @param [in] bEnable true表示支持Spin控件，false表示不支持Spin控件
-    * @param [in] nMin 表示设置数字的最小值
-    * @param [in] nMax 表示设置数字的最大值，如果 nMin和nMax同时为0, 表示不设置数字的最小值和最大值
+    /** Set whether Spin control is supported
+    * @param [in] bEnable true supports the Spin control, false does not support the Spin control
+    * @param [in] nMin Sets the minimum numeric value
+    * @param [in] nMax Sets the maximum numeric value; if nMin and nMax are both 0, no minimum or maximum is set
     */
     void SetEnableSpin(bool bEnable, int64_t nMin = 0, int64_t nMax = 0);
 
 protected:
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
-    /** 语言发生变化，刷新界面文字显示相关的内容
-    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    /** Called when the language changes; refresh content related to UI text display
+    * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
     virtual void OnLanguageChanged(bool bRedraw) override;
 
-    /** 旧的属性值发生了变化
+    /** The old property value has changed
     */
     virtual void OnPropertyValueChanged() override;
 
-    /** 将编辑框中的文本转换为属性值显示控件中的文本（默认原样返回）
-    * @param [in] editText 编辑框中的文本
+    /** Convert text in the edit box to text in the property value display control (returns it unchanged by default)
+    * @param [in] editText Text in the edit box
     */
     virtual std::string ConvertToDisplayText(const std::string& editText) const;
 
 private:
-    /** 编辑框控件(用于修改属性)
+    /** Edit box control (used to modify the property)
     */
     ControlPtrT<RichEdit> m_pRichEdit;
 
-    /** 编辑前的旧值
+    /** Old value before editing
     */
     UiString m_oldText;
 
-    /** 密码模式
+    /** Password mode
     */
     bool m_bPasswordMode;
 
-    /** 是否有编辑过
+    /** Whether it has been edited
     */
     bool m_bTextEdited;
 
-    /** 属性的真实文本内容（密码模式下显示为掩码，此处保存真实值）
+    /** Real text content of the property (displayed as a mask in password mode; stores the real value here)
     */
     UiString m_realText;
 
-    /** 是否启用Spin控件
+    /** Whether the Spin control is enabled
     */
     bool m_bSpinEnable;
 
-    /** Spin控件的最小值
+    /** Minimum value of the Spin control
     */
     int64_t m_nSpinMin;
 
-    /** Spin控件的最大值
+    /** Maximum value of the Spin control
     */
     int64_t m_nSpinMax;
 };
 
-/** 下拉框类型的属性：使用Combo编辑
+/** Combo box-type property: edited with Combo
 */
 class DUI_API PropertyGridComboProperty : public PropertyGridProperty
 {
     typedef PropertyGridProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridComboProperty(Window* pWindow, 
                               const std::string& propertyName,
@@ -1805,15 +1805,15 @@ public:
                               const std::string& description = "",
                               size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridComboProperty(Window* pWindow,
                               bool bPropertyNameId,
@@ -1824,128 +1824,128 @@ public:
                               const std::string& description,
                               size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridComboProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kCombo;
     }
 
-    /** 获取新的属性值（修改后的属性值, 如果无修改则返回原值）
+    /** Get the new property value (modified property value; returns original value if unmodified)
     */
     virtual std::string GetPropertyNewValue() const override;
 
-    /** 增加一个下拉框选项
-    * @param [in] optionText 下拉框列表项的内容
-    * @return 返回该子项的下标值
+    /** Add a combo box option
+    * @param [in] optionText Content of the combo box list item
+    * @return Returns the index of the item
     */
     size_t AddOption(const std::string& optionText);
 
-    /** 增加一个下拉框选项(支持多语言版)
-    * @param [in] optionTextId 下拉框列表项的内容ID
-    * @return 返回该子项的下标值
+    /** Add a combo box option (multilingual supported)
+    * @param [in] optionTextId Content ID of the combo box list item
+    * @return Returns the index of the item
     */
     size_t AddOptionById(const std::string& optionTextId);
 
-    /** 获取下拉框选项的格式
+    /** Get the format of the combo box options
     */
     size_t GetOptionCount() const;
 
-    /** 获取下拉表子项的文本
-    * @param [in] nIndex 子项的下标值，有效范围：[0, GetOptionCount())
+    /** Get the text of a combo box item
+    * @param [in] nIndex Item index, valid range: [0, GetOptionCount())
     */
     std::string GetOption(size_t nIndex) const;
 
-    /** 设置子项关联的数据
-    * @param [in] nIndex 子项的下标值，有效范围：[0, GetOptionCount())
-    * @param [in] nOptionData 关联数据
+    /** Set data associated with an item
+    * @param [in] nIndex Item index, valid range: [0, GetOptionCount())
+    * @param [in] nOptionData Associated data
     */
     void SetOptionData(size_t nIndex, size_t nOptionData);
 
-    /** 获取子项关联的数据
-    * @param [in] nIndex 子项的下标值，有效范围：[0, GetOptionCount())
+    /** Get data associated with an item
+    * @param [in] nIndex Item index, valid range: [0, GetOptionCount())
     */
     size_t GetOptionData(size_t nIndex) const;
 
-    /** 获取是否包含子项关联的数据
-    * @param [in] nIndex 子项的下标值，有效范围：[0, GetOptionCount())
+    /** Get whether items have associated data
+    * @param [in] nIndex Item index, valid range: [0, GetOptionCount())
     */
     bool HasOptionData(size_t nIndex) const;
 
-    /** 删除指定的子项
-    * @param [in] nIndex 子项的下标值，有效范围：[0, GetOptionCount())
+    /** Remove the specified item
+    * @param [in] nIndex Item index, valid range: [0, GetOptionCount())
     */
     bool RemoveOption(size_t nIndex);
 
-    /** 删除所有子项
+    /** Remove all items
     */
     void RemoveAllOptions();
 
-    /** 获取当前选择项索引
-     * @return 返回当前选择项索引, (如果无有效索引，则返回Box::InvalidIndex)
+    /** Get the currently selected item index
+    * @return Returns the current selected item index (returns Box::InvalidIndex if no valid index exists)
      */
     size_t GetCurSel() const;
 
-    /** 选择一个子项, 触发选择事件
-     * @param [in] nIndex 要选择的子项索引，有效范围：[0, GetOptionCount())
-     * @param [in] bTriggerEvent true表示触发变化事件，false表示不触发变化事件
-     * @return 返回 true 表示成功，否则为 false
+    /** Select an item and trigger the selection event
+    * @param [in] nIndex Index of the item to select, valid range: [0, GetOptionCount())
+    * @param [in] bTriggerEvent true triggers the change event, false does not trigger it
+    * @return Returns true on success, otherwise false
      */
     bool SetCurSel(size_t nIndex, bool bTriggerEvent = true);
 
-    /** 设置为列表模式
-    * @param [in] bListMode true表示不支持编辑文本，只能从下拉表中选择；false表示允许编辑，允许选择
+    /** Set to list mode
+    * @param [in] bListMode true means text editing is not supported and only selection from the drop-down list is allowed; false means editing and selection are both allowed
     */
     void SetComboListMode(bool bListMode);
 
-    /** 同步列表选项内容到显示文本（保持选择与显示一致）
-    * @param [in] bTriggerEvent 当属性值相比原值变化时，是否触发属性值变化事件
+    /** Synchronize list option content to the display text (keep selection and display consistent)
+    * @param [in] bTriggerEvent Whether to trigger property value change events when the property value differs from its original value
     */
     void UpdateEditText(bool bTriggerEvent);
 
-    /** 当前是否正在编辑状态
+    /** Whether currently in edit state
     */
     bool IsComboEditing() const;
 
-    /** 获取下拉框接口
+    /** Get the combo box interface
     */
     Combo* GetCombo() const { return m_pCombo.get(); }
 
 protected:
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
-    /** 滚动条发生了滚动(用于处理弹出式子窗口的位置问题)
+    /** The scroll bar scrolled (used to handle positioning of popup child windows)
     */
     virtual void OnScrollPosChanged() override;
 
-    /** 语言发生变化，刷新界面文字显示相关的内容
-    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    /** Called when the language changes; refresh content related to UI text display
+    * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
     virtual void OnLanguageChanged(bool bRedraw) override;
 
-    /** 旧的属性值发生了变化
+    /** The old property value has changed
     */
     virtual void OnPropertyValueChanged() override;
 
 private:
-    /** 下拉框选项（编辑控件未创建时先暂存，创建后再回放到下拉框中）
+    /** Combo box options (stored temporarily until the edit control is created, then replayed into the combo box)
     */
     struct ComboOption
     {
@@ -1955,54 +1955,54 @@ private:
         bool m_bHasData = false;
     };
 
-    /** 将暂存的选项回放到下拉框控件中
+    /** Replay the temporarily stored options into the combo box control
     */
     void ApplyComboOptions();
 
-    /** 下拉框接口
+    /** Combo box interface
     */
     ControlPtrT<Combo> m_pCombo;
 
-    /** 编辑前，原来的显示文本（以支持取消编辑）
+    /** Original display text before editing (to support cancelling edits)
     */
     UiString m_oldText;
 
-    /** 编辑前，原来选择的列表项
+    /** Original selected list item before editing
     */
     size_t m_oldSelItem;
 
-    /** 是否触发编辑操作
+    /** Whether to trigger an edit operation
     */
     bool m_bComboEdited;
 
-    /** 当前是否正在编辑状态
+    /** Whether currently in edit state
     */
     bool m_bComboEditing;
 
-    /** 下拉框选项列表（与下拉框控件中的选项保持同步）
+    /** Combo box option list (kept in sync with options in the combo box control)
     */
     std::vector<ComboOption> m_optionList;
 
-    /** 当前选择的列表项（编辑控件未创建时暂存）
+    /** Currently selected list item (stored temporarily until the edit control is created)
     */
     size_t m_curSel;
 
-    /** 是否为列表模式
+    /** Whether list mode is enabled
     */
     bool m_bListMode;
 };
 
-/** 设置字体名称的属性
+/** Font name property
 */
 class DUI_API PropertyGridFontProperty : public PropertyGridComboProperty
 {
     typedef PropertyGridComboProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值(原字体名称)
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (original font name)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridFontProperty(Window* pWindow,
                              const std::string& propertyName,
@@ -2010,15 +2010,15 @@ public:
                              const std::string& description = "",
                              size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridFontProperty(Window* pWindow,
                              bool bPropertyNameId,
@@ -2029,67 +2029,67 @@ public:
                              const std::string& description,
                              size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridFontProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kFont;
     }
 
-    /** 获取新的字体值（修改后的属性值, 如果无修改则返回原值）
+    /** Get the new font value (modified property value; returns original value if unmodified)
     */
     virtual std::string GetPropertyNewValue() const override;
 
-    /** 是否校验字体名称是否合理（在列表中的字体名称为合法值，其他为非法值）
-    * @param [in] bValidation true表示检查新值是否合理（默认值），false表示不检查
+    /** Whether to validate whether the font name is valid (font names in the list are valid, others are invalid)
+    * @param [in] bValidation true checks whether the new value is valid (default), false does not check
     */
     void SetFontNameValidation(bool bValidation);
 
 protected:
 
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override;
 
-    /** 属性值发生了变化（编辑触发）
-    * @param [in] oldText 旧的文本内容
-    * @param [in] newText 新的文本内容
-    * @return 返回true表示继续触发属性值变化事件，返回false表示拦截属性值变化事件
+    /** The property value has changed (triggered by editing)
+    * @param [in] oldText Old text content
+    * @param [in] newText New text content
+    * @return Returns true to continue triggering property value change events, false to block them
     */
     virtual bool OnPropertyTextChanged(const std::string& oldText, const std::string& newText) override;
 
 private:
-    /** 字体列表
+    /** Font list
     */
     std::vector<std::string> m_fontNameList;
 
-    /** 当前是否正在校验属性值的有效性
+    /** Whether property value validity is currently being validated
     */
     bool m_bCheckingNewValue;
 
-    /** 是否检查字体名称是否合法
+    /** Whether to check whether the font name is valid
     */
     bool m_bFontNameValidation;
 };
 
-/** 设置字体大小的属性
+/** Font size property
 */
 class DUI_API PropertyGridFontSizeProperty : public PropertyGridComboProperty
 {
     typedef PropertyGridComboProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值(原字体名称)
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (original font name)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridFontSizeProperty(Window* pWindow, 
                                  const std::string& propertyName,
@@ -2097,15 +2097,15 @@ public:
                                  const std::string& description = "",
                                  size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridFontSizeProperty(Window* pWindow,
                                  bool bPropertyNameId,
@@ -2116,132 +2116,132 @@ public:
                                  const std::string& description,
                                  size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridFontSizeProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kFontSize;
     }
 
-    /** 获取新的字体大小值, 显示值（修改后的属性值, 如果无修改则返回原值）
+    /** Get the new font size value, display value (modified property value; returns original value if unmodified)
     */
     virtual std::string GetPropertyNewValue() const override;
 
 public:
-    /** 设置字体大小列表（可以覆盖内置的默认列表），字体大小值未进行DPI缩放
-    * @param [in] fontSizeList 字体大小列表
+    /** Set the font size list (can override the built-in default list); font size values are not DPI-scaled
+    * @param [in] fontSizeList Font size list
     */
     void SetFontSizeList(const std::vector<FontSizeInfo>& fontSizeList);
 
-    /** 获取字体大小列表，字体大小值未进行DPI缩放
-    * @param [out] fontSizeList 字体大小列表
+    /** Get the font size list; font size values are not DPI-scaled
+    * @param [out] fontSizeList Font size list
     */
     void GetFontSizeList(std::vector<FontSizeInfo>& fontSizeList) const;
 
-    /** 获取字体大小列表，字体大小值已经完成进行DPI缩放
-    * @param [out] fontSizeList 字体大小列表
+    /** Get the font size list; font size values have been DPI-scaled
+    * @param [out] fontSizeList Font size list
     */
     void GetDpiFontSizeList(std::vector<FontSizeInfo>& dpiFontSizeList) const;
 
-    /** 重新填充字体列表（删除原有的值，填充新的值）
+    /** Repopulate the font list (remove existing values and fill in new values)
     */
     void UpdateFontSizeOptionList();
 
-    /** 是否校验字体大小是否合理（在列表中的字体大小为合法值，其他为非法值）
-    * @param [in] bValidation true表示检查新值是否合理（默认值），false表示不检查
+    /** Whether to validate whether the font size is valid (font sizes in the list are valid, others are invalid)
+    * @param [in] bValidation true checks whether the new value is valid (default), false does not check
     */
     void SetFontSizeValidation(bool bValidation);
 
 public:
-    /** 获取字体大小值，浮点数，未做DPI自适应值
-    * @return 如果从列表中选择，返回值为非空；如果未能从列表中选择，则返回空
+    /** Get the font size value as a float without DPI adaptation
+    * @return If selected from the list, returns a non-empty value; if not selected from the list, returns empty
     */
     std::string GetFontSize() const;
 
-    /** 获取字体大小值，浮点数，已做DPI自适应值
-    * @return 如果从列表中选择，返回值为非空；如果未能从列表中选择，则返回空
+    /** Get the font size value as a float with DPI adaptation applied
+    * @return If selected from the list, returns a non-empty value; if not selected from the list, returns empty
     */
     std::string GetDpiFontSize() const;
 
-    /** 获取字体大小显示名称对应的字体大小值，浮点数，未做DPI自适应值
-    * @param [in] fontSizeName 比如："五号"
+    /** Get the font size value corresponding to a font size display name, as a float without DPI adaptation
+    * @param [in] fontSizeName For example: "Size 5"
     */
     std::string GetFontSize(const std::string& fontSizeName) const;
 
-    /** 获取字体大小显示名称对应的字体大小值，浮点数，未做DPI自适应值
-    * @param [in] fontSizeNameId 字体名称的语言ID
+    /** Get the font size value corresponding to a font size display name, as a float without DPI adaptation
+    * @param [in] fontSizeNameId Language ID of the font name
     */
     std::string GetFontSizeById(const std::string& fontSizeNameId) const;
 
-    /** 获取字体大小显示名称对应的字体大小值，浮点数，已做DPI自适应值
-    * @param [in] fontSizeName 比如："五号"
+    /** Get the font size value corresponding to a font size display name, as a float with DPI adaptation applied
+    * @param [in] fontSizeName For example: "Size 5"
     */
     std::string GetDpiFontSize(const std::string& fontSizeName) const;
 
-    /** 获取字体大小显示名称对应的字体大小值，浮点数，已做DPI自适应值
-    * @param [in] fontSizeNameId 字体名称的语言ID
+    /** Get the font size value corresponding to a font size display name, as a float with DPI adaptation applied
+    * @param [in] fontSizeNameId Language ID of the font name
     */
     std::string GetDpiFontSizeById(const std::string& fontSizeNameId) const;
 
 protected:
 
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override;
 
-    /** 语言发生变化，刷新界面文字显示相关的内容
-    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    /** Called when the language changes; refresh content related to UI text display
+    * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
     virtual void OnLanguageChanged(bool bRedraw) override;
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Called when DPI changes; update control size and layout
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, consistent with Dpi().GetScale()
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** 属性值发生了变化（编辑触发）
-    * @param [in] oldText 旧的文本内容
-    * @param [in] newText 新的文本内容
-    * @return 返回true表示继续触发属性值变化事件，返回false表示拦截属性值变化事件
+    /** The property value has changed (triggered by editing)
+    * @param [in] oldText Old text content
+    * @param [in] newText New text content
+    * @return Returns true to continue triggering property value change events, false to block them
     */
     virtual bool OnPropertyTextChanged(const std::string& oldText, const std::string& newText) override;
 
 private:
-    /** 字体大小(填充到List)
+    /** Font size (populated into the List)
     */
     std::vector<FontSizeInfo> m_fillFontSizeList;
 
-    /** 字体大小(外部设置)
+    /** Font size (externally set)
     */
     std::vector<FontSizeInfo> m_externfontSizeList;
 
-    /** 当前是否正在校验属性值的有效性
+    /** Whether property value validity is currently being validated
     */
     bool m_bCheckingNewValue;
 
-    /** 是否检查字体大小是否合法
+    /** Whether to check whether the font size is valid
     */
     bool m_bFontSizeValidation;
 };
 
-/** 设置颜色的属性
+/** Color property
 */
 class DUI_API PropertyGridColorProperty : public PropertyGridProperty
 {
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值(原字体名称)
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (original font name)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridColorProperty(Window* pWindow, 
                               const std::string& propertyName,
@@ -2249,15 +2249,15 @@ public:
                               const std::string& description = "",
                               size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridColorProperty(Window* pWindow,
                               bool bPropertyNameId,
@@ -2268,84 +2268,84 @@ public:
                               const std::string& description,
                               size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridColorProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kColor;
     }
 
-    /** 获取颜色选择控件接口
+    /** Get the color picker control interface
     */
     ComboButton* GetComboButton() const { return m_pComboButton.get(); }
 
 protected:
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
-    /** 滚动条发生了滚动(用于处理弹出式子窗口的位置问题)
+    /** The scroll bar scrolled (used to handle positioning of popup child windows)
     */
     virtual void OnScrollPosChanged() override;
 
 public:
-    /** 重置属性值为默认值
+    /** Reset the property value to the default value
     */
     virtual void ResetPropertyValue() override;
 
 private:
-    /** 初始化设置颜色的Combo按钮
+    /** Initialize the color Combo button
     */
     void InitColorCombo();
 
-    /** 显示拾色器窗口
+    /** Show the color picker window
     */
     void ShowColorPicker();
 
-    /** 设置选择颜色
+    /** Set the selected color
     */
     void OnSelectColor(const std::string& color);
 
-    /** 绘制子控件（在属性值右侧绘制当前颜色的色块）
+    /** Draw child controls (draws the current color swatch to the right of the property value)
     */
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) override;
 
 private:
-    /** 颜色选择控件
+    /** Color picker control
     */
     ControlPtrT<ComboButton> m_pComboButton;
 
-    /** 旧值
+    /** Old value
     */
     UiString m_oldColor;
 };
 
-/** 设置日期时间的属性(仅Windows平台提供此功能)
+/** Date and time property (only available on Windows)
 */
 class DUI_API PropertyGridDateTimeProperty : public PropertyGridProperty
 {
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] dateTimeValue 日期时间的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] editFormat 日期时间的格式
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] dateTimeValue Date and time value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @param [in] editFormat Date and time format
     */
     PropertyGridDateTimeProperty(Window* pWindow, 
                                  const std::string& propertyName,
@@ -2355,16 +2355,16 @@ public:
                                  DateTime::EditFormat editFormat = DateTime::EditFormat::kDateCalendar);
 
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bDateTimeValueId true表示dateTimeValue为文本ID, false表示为普通文本
-    * @param [in] dateTimeValue 日期时间的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] editFormat 日期时间的格式
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bDateTimeValueId true means dateTimeValue is a text ID, false means plain text
+    * @param [in] dateTimeValue Date and time value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
+    * @param [in] editFormat Date and time format
     */
     PropertyGridDateTimeProperty(Window* pWindow,
                                  bool bPropertyNameId,
@@ -2376,67 +2376,67 @@ public:
                                  size_t nPropertyData = 0,
                                  DateTime::EditFormat editFormat = DateTime::EditFormat::kDateCalendar);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
-    * @param [in] editFormat 日期时间的格式
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
+    * @param [in] editFormat Date and time format
     */
     PropertyGridDateTimeProperty(Window* pWindow, const PropertyGridParam& param,
                                  DateTime::EditFormat editFormat = DateTime::EditFormat::kDateCalendar);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kDateTime;
     }
 
-    /** 获取日期时间控件接口
+    /** Get the date and time control interface
     */
     DateTime* GetDateTime() const { return m_pDateTime.get(); }
 
 protected:
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
-    /** 滚动条发生了滚动(用于处理弹出式子窗口的位置问题)
+    /** The scroll bar scrolled (used to handle positioning of popup child windows)
     */
     virtual void OnScrollPosChanged() override;
 
 private:
-    /** 日期时间控件接口
+    /** Date and time control interface
     */
     ControlPtrT<DateTime> m_pDateTime;
 
-    /** 日期时间的格式
+    /** Date and time format
     */
     DateTime::EditFormat m_editFormat;
 
-    /** 开始编辑前的值（用于取消编辑时恢复）
+    /** Value before editing started (used to restore when cancelling editing)
     */
     UiString m_oldText;
 };
 
-/** 设置IP地址的属性
+/** IP address property
 */
 class DUI_API PropertyGridIPAddressProperty : public PropertyGridProperty
 {
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridIPAddressProperty(Window* pWindow, 
                                   const std::string& propertyName,
@@ -2444,15 +2444,15 @@ public:
                                   const std::string& description = "",
                                   size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridIPAddressProperty(Window* pWindow,
                                   bool bPropertyNameId,
@@ -2463,62 +2463,62 @@ public:
                                   const std::string& description,
                                   size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridIPAddressProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kIPAddress;
     }
 
-    /** 获取IP地址控件接口
+    /** Get the IP address control interface
     */
     IPAddress* GetIPAddress() const { return m_pIPAddress.get(); }
 
-    /** 设置新的IP地址
-    * @param [in] newIP 新的IP地址
+    /** Set a new IP address
+    * @param [in] newIP New IP address
     */
     void SetNewIPAddressValue(const std::string& newIP);
 
 protected:
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
 private:
-    /** IP地址控件
+    /** IP address control
     */
     ControlPtrT<IPAddress> m_pIPAddress;
 
-    /** 开始编辑前的值（用于取消编辑时恢复）
+    /** Value before editing started (used to restore when cancelling editing)
     */
     UiString m_oldText;
 };
 
-/** 设置热键的属性
+/** Hot key property
 */
 class DUI_API PropertyGridHotKeyProperty : public PropertyGridProperty
 {
 public:
-    /** 构造一个属性
-    @param [in] propertyName 属性的名称
-    @param [in] propertyValue 属性的值
-    @param [in] description 属性的描述信息
-    @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    @param [in] propertyName Property name
+    @param [in] propertyValue Property value
+    @param [in] description Property description
+    @param [in] nPropertyData User-defined data
     */
     PropertyGridHotKeyProperty(Window* pWindow, 
                                const std::string& propertyName,
@@ -2526,15 +2526,15 @@ public:
                                const std::string& description = "",
                                size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridHotKeyProperty(Window* pWindow,
                                bool bPropertyNameId,
@@ -2545,66 +2545,66 @@ public:
                                const std::string& description,
                                size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridHotKeyProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kHotKey;
     }
 
-    /** 获取热键控件接口
+    /** Get the hot key control interface
     */
     HotKey* GetHotKey() const { return m_pHotKey.get(); }
 
 protected:
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
-    * @param [in] bShow 表示显示编辑控件，false表示隐藏编辑控件
-    * @param [in] bCancel true表示取消编辑，false表示应用编辑
-    * @return 返回编辑控件的接口
+    /** Show or hide the edit box control
+    * @param [in] bShow true shows the edit control, false hides the edit control
+    * @param [in] bCancel true cancels editing, false applies editing
+    * @return Returns the edit control interface
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
 private:
-    /** 热键控件
+    /** Hot key control
     */
     ControlPtrT<HotKey> m_pHotKey;
 
-    /** 开始编辑前的值（用于取消编辑时恢复）
+    /** Value before editing started (used to restore when cancelling editing)
     */
     UiString m_oldText;
 
-    /** 开始编辑前的热键值[由MAKEWORD(wVirtualKeyCode, wModifiers)生成]，用于判断值是否发生变化
+    /** Hot key value before editing started [generated by MAKEWORD(wVirtualKeyCode, wModifiers)], used to determine whether the value changed
     */
     uint16_t m_nOldHotKeyValue = 0;
 };
 
-/** 设置文件路径属性
+/** File path property
 */
 class DUI_API PropertyGridFileProperty : public PropertyGridTextProperty
 {
     typedef PropertyGridTextProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值(文件的路径)
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bOpenFileDialog true表示打开文件，false表示保存文件
-    * @param [in] fileTypes 对话框可以打开或保存的文件类型
-    * @param [in] nFileTypeIndex 选择的文件类型，有效范围：[0, fileTypes.size())
-    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx"
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (file path)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bOpenFileDialog true opens a file, false saves a file
+    * @param [in] fileTypes File types that can be opened or saved in the dialog
+    * @param [in] nFileTypeIndex Selected file type, valid range: [0, fileTypes.size())
+    * @param [in] defaultExt Default file type, e.g. "doc;docx"
     */
     PropertyGridFileProperty(Window* pWindow, 
                              const std::string& propertyName,
@@ -2617,19 +2617,19 @@ public:
                              const std::string& defaultExt = "");
 
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
-    * @param [in] bOpenFileDialog true表示打开文件，false表示保存文件
-    * @param [in] fileTypes 对话框可以打开或保存的文件类型
-    * @param [in] nFileTypeIndex 选择的文件类型，有效范围：[0, fileTypes.size())
-    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx"
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
+    * @param [in] bOpenFileDialog true opens a file, false saves a file
+    * @param [in] fileTypes File types that can be opened or saved in the dialog
+    * @param [in] nFileTypeIndex Selected file type, valid range: [0, fileTypes.size())
+    * @param [in] defaultExt Default file type, e.g. "doc;docx"
     */
     PropertyGridFileProperty(Window* pWindow,
                             bool bPropertyNameId,
@@ -2644,13 +2644,13 @@ public:
                             int32_t nFileTypeIndex = -1,
                             const std::string& defaultExt = "");
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
-    * @param [in] bOpenFileDialog true表示打开文件，false表示保存文件
-    * @param [in] fileTypes 对话框可以打开或保存的文件类型
-    * @param [in] nFileTypeIndex 选择的文件类型，有效范围：[0, fileTypes.size())
-    * @param [in] defaultExt 默认的文件类型, 举例："doc;docx"
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
+    * @param [in] bOpenFileDialog true opens a file, false saves a file
+    * @param [in] fileTypes File types that can be opened or saved in the dialog
+    * @param [in] nFileTypeIndex Selected file type, valid range: [0, fileTypes.size())
+    * @param [in] defaultExt Default file type, e.g. "doc;docx"
     */
     PropertyGridFileProperty(Window* pWindow, const PropertyGridParam& param,
                              bool bOpenFileDialog = true,
@@ -2659,55 +2659,55 @@ public:
                              const std::string& defaultExt = "");
 
 protected:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kFile;
     }
 
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 点击了浏览按钮
+    /** Browse button clicked
     */
     virtual void OnBrowseButtonClicked();
 
 private:
-    /** 浏览按钮
+    /** Browse button
     */
     ControlPtrT<Button> m_pBrowseBtn;
 
-    /** true表示打开文件，false表示保存文件
+    /** true opens a file, false saves a file
     */
     bool m_bOpenFileDialog;
 
-    /** 文件类型过滤器
+    /** File type filter
     */
     std::vector<FileDialog::FileType> m_fileTypes;
 
-    /** 选择的文件类型下标值
+    /** Index of the selected file type
     */
     int32_t m_nFileTypeIndex;
 
-    /** 默认的文件类型
+    /** Default file type
     */
     std::string m_defaultExt;
 };
 
-/** 设置文件夹属性
+/** Folder property
 */
 class DUI_API PropertyGridDirectoryProperty : public PropertyGridTextProperty
 {
     typedef PropertyGridTextProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值(文件夹路径)
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value (folder path)
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridDirectoryProperty(Window* pWindow, 
                                   const std::string& propertyName,
@@ -2715,15 +2715,15 @@ public:
                                   const std::string& description = "",
                                   size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridDirectoryProperty(Window* pWindow,
                                   bool bPropertyNameId,
@@ -2734,46 +2734,46 @@ public:
                                   const std::string& description,
                                   size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridDirectoryProperty(Window* pWindow, const PropertyGridParam& param);
 
 protected:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kDirectory;
     }
 
-    /** 设置是否允许存在编辑框控件
-    * @param [in] bEnable true表示允许存在编辑框控件，false表示不允许存在编辑框控件
+    /** Set whether an edit box control is allowed
+    * @param [in] bEnable true allows an edit box control, false disallows an edit box control
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 点击了浏览按钮
+    /** Browse button clicked
     */
     virtual void OnBrowseButtonClicked();
 
 private:
-    /** 浏览按钮
+    /** Browse button
     */
     ControlPtrT<Button> m_pBrowseBtn;
 };
 
-/** 布尔类型的属性：使用复选框编辑
+/** Boolean-type property: edited with a checkbox
 */
 class DUI_API PropertyGridBoolProperty : public PropertyGridProperty
 {
     typedef PropertyGridProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值（"true"或者"false"）
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value ("true" or "false")
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridBoolProperty(Window* pWindow,
                              const std::string& propertyName,
@@ -2781,15 +2781,15 @@ public:
                              const std::string& description = "",
                              size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridBoolProperty(Window* pWindow,
                              bool bPropertyNameId,
@@ -2800,77 +2800,77 @@ public:
                              const std::string& description,
                              size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridBoolProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kBool;
     }
 
-    /** 获取新的属性值（修改后的属性值, 如果无修改则返回原值）
+    /** Get the new property value (modified property value; returns original value if unmodified)
     */
     virtual std::string GetPropertyNewValue() const override;
 
-    /** 设置属性的当前值（模拟编辑结果）
+    /** Set the current value of the property (simulates an edit result)
     */
     virtual bool SetPropertyNewValue(const std::string& newValue) override;
 
-    /** 设置布尔值
-    * @param [in] bValue 布尔值
-    * @param [in] bTriggerEvent 是否触发属性值变化事件
-    * @return 返回true表示设置成功，返回false表示被只读状态或者校验函数拦截
+    /** Set the boolean value
+    * @param [in] bValue Boolean value
+    * @param [in] bTriggerEvent Whether to trigger property value change events
+    * @return Returns true if set successfully, false if blocked by read-only state or the validation function
     */
     bool SetBoolValue(bool bValue, bool bTriggerEvent = true);
 
-    /** 获取布尔值（依据当前显示的取值解析）
+    /** Get the boolean value (parsed from the currently displayed value)
     */
     bool GetBoolValue() const;
 
-    /** 获取复选框控件
+    /** Get the checkbox control
     */
     CheckBox* GetCheckBox() const { return m_pCheckBox.get(); }
 
-    /** 重置属性值为默认值
+    /** Reset the property value to the default value
     */
     virtual void ResetPropertyValue() override;
 
 protected:
-    /** 设置是否允许存在编辑框控件
+    /** Set whether an edit box control is allowed
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
+    /** Show or hide the edit box control
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
 private:
-    /** 复选框控件(用于修改属性)
+    /** Checkbox control (used to modify the property)
     */
     ControlPtrT<CheckBox> m_pCheckBox;
 
-    /** 编辑前的旧值
+    /** Old value before editing
     */
     bool m_bOldValue;
 };
 
-/** 数值类型的属性：使用RichEdit编辑，可配置取值范围、精度与Spin步长
+/** Numeric-type property: edited with RichEdit; supports configurable value range, precision and Spin step
 */
 class DUI_API PropertyGridNumberProperty : public PropertyGridTextProperty
 {
     typedef PropertyGridTextProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridNumberProperty(Window* pWindow,
                                const std::string& propertyName,
@@ -2878,15 +2878,15 @@ public:
                                const std::string& description = "",
                                size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridNumberProperty(Window* pWindow,
                                bool bPropertyNameId,
@@ -2897,88 +2897,88 @@ public:
                                const std::string& description,
                                size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridNumberProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
         return PropertyGridPropertyType::kNumber;
     }
 
-    /** 设置数值的取值范围与精度
-    * @param [in] bInteger true表示整数（默认），false表示浮点数
-    * @param [in] fMin 最小值
-    * @param [in] fMax 最大值
-    * @param [in] nPrecision 小数位数（浮点数有效，取值范围[0,6]）
-    * @param [in] fStep 步长（整数类型启用Spin控件时有效）
+    /** Set the numeric value range and precision
+    * @param [in] bInteger true means integer (default), false means floating point
+    * @param [in] fMin Minimum value
+    * @param [in] fMax Maximum value
+    * @param [in] nPrecision Number of decimal places (effective for floating point; range [0,6])
+    * @param [in] fStep Step size (effective for integer types when the Spin control is enabled)
     */
     void SetNumberRange(bool bInteger, double fMin, double fMax, int32_t nPrecision = 0, double fStep = 1.0);
 
-    /** 是否为整数类型
+    /** Whether it is an integer type
     */
     bool IsInteger() const { return m_bInteger; }
 
-    /** 设置属性的当前值（模拟编辑结果，会按取值范围与精度规范化）
+    /** Set the current value of the property (simulates an edit result; normalized by range and precision)
     */
     virtual bool SetPropertyNewValue(const std::string& newValue) override;
 
 protected:
-    /** 设置是否允许存在编辑框控件
+    /** Set whether an edit box control is allowed
     */
     virtual void EnableEditControl(bool bEnable) override;
 
-    /** 显示或者隐藏编辑框控件
+    /** Show or hide the edit box control
     */
     virtual Control* ShowEditControl(bool bShow, bool bCancel) override;
 
 private:
-    /** 按取值范围与精度规范化数值文本（非法输入返回空字符串）
+    /** Normalize numeric text by range and precision (returns an empty string for invalid input)
     */
     std::string FormatNumberText(const std::string& text) const;
 
 private:
-    /** 是否为整数类型
+    /** Whether it is an integer type
     */
     bool m_bInteger;
 
-    /** 是否已经设置取值范围（未设置时不限制取值范围）
+    /** Whether the value range has been set (no range limit when not set)
     */
     bool m_bRangeSet;
 
-    /** 最小值
+    /** Minimum value
     */
     double m_fMin;
 
-    /** 最大值
+    /** Maximum value
     */
     double m_fMax;
 
-    /** 小数位数（浮点数有效）
+    /** Number of decimal places (effective for floating point)
     */
     int32_t m_nPrecision;
 
-    /** 步长（整数类型启用Spin控件时有效）
+    /** Step size (effective for integer types when the Spin control is enabled)
     */
     double m_fStep;
 };
 
-/** 多行文本类型的属性：使用多行RichEdit编辑（Enter换行，Ctrl+Enter提交）
+/** Multi-line text property: edited with a multi-line RichEdit (Enter inserts a newline, Ctrl+Enter submits)
 */
 class DUI_API PropertyGridMultiLineTextProperty : public PropertyGridTextProperty
 {
     typedef PropertyGridTextProperty BaseClass;
 public:
-    /** 构造一个属性
-    * @param [in] propertyName 属性的名称
-    * @param [in] propertyValue 属性的值
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property
+    * @param [in] propertyName Property name
+    * @param [in] propertyValue Property value
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridMultiLineTextProperty(Window* pWindow,
                                       const std::string& propertyName,
@@ -2986,15 +2986,15 @@ public:
                                       const std::string& description = "",
                                       size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] bPropertyNameId true表示propertyName为文本ID, false表示为普通文本
-    * @param [in] propertyName 属性的名称
-    * @param [in] bPropertyValueId true表示propertyValue为文本ID, false表示为普通文本
-    * @param [in] propertyValue 属性的值
-    * @param [in] bDescriptionId true表示description为文本ID, false表示为普通文本
-    * @param [in] description 属性的描述信息
-    * @param [in] nPropertyData 用户自定义数据
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] bPropertyNameId true means propertyName is a text ID, false means plain text
+    * @param [in] propertyName Property name
+    * @param [in] bPropertyValueId true means propertyValue is a text ID, false means plain text
+    * @param [in] propertyValue Property value
+    * @param [in] bDescriptionId true means description is a text ID, false means plain text
+    * @param [in] description Property description
+    * @param [in] nPropertyData User-defined data
     */
     PropertyGridMultiLineTextProperty(Window* pWindow,
                                       bool bPropertyNameId,
@@ -3005,14 +3005,14 @@ public:
                                       const std::string& description,
                                       size_t nPropertyData = 0);
 
-    /** 构造一个属性(支持多语言版)
-    * @param [in] pWindow 关联的窗口
-    * @param [in] param 关联的参数
+    /** Construct a property (multilingual supported)
+    * @param [in] pWindow Associated window
+    * @param [in] param Associated parameters
     */
     PropertyGridMultiLineTextProperty(Window* pWindow, const PropertyGridParam& param);
 
 public:
-    /** 获取属性类型
+    /** Get the property type
     */
     virtual PropertyGridPropertyType GetPropertyType() const override
     {
@@ -3020,11 +3020,11 @@ public:
     }
 
 protected:
-    /** 初始化函数
+    /** Initialization function
     */
     virtual void OnInit() override;
 
-    /** 将编辑的文本转换为显示文本（多行文本转换为单行预览）
+    /** Convert edited text to display text (multi-line text converted to a single-line preview)
     */
     virtual std::string ConvertToDisplayText(const std::string& editText) const override;
 };

@@ -14,24 +14,24 @@
 namespace ui
 {
 
-//只支持Unicode版本
+// Unicode version only
 #if !defined(_UNICODE) && (_RICHEDIT_VER >= 0x0500)
   #undef MSFTEDIT_CLASS
   #define MSFTEDIT_CLASS    "RICHEDIT50W"
 #endif
 
-/** RichEdit 控件的主要功能封装（来自 WTL 源码），功能要点如下：
-*  1. 封装 Windows RichEdit 控件的常用操作（文本、格式、剪贴板、OLE 等）
+/** Main functionality wrapper for the RichEdit control (from WTL source), with these key features:
+*  1. Wraps common Windows RichEdit control operations (text, formatting, clipboard, OLE, etc.)
 */
 class DUI_API RichEditCtrl
 {
 public:
-//构造函数
+// Constructor
     RichEditCtrl(): m_pTextServices(nullptr)
     { }
 
 
-//属性
+// Properties
     static LPCTSTR GetWndClassName()
     {
 #if (_RICHEDIT_VER >= 0x0500)
@@ -101,7 +101,7 @@ public:
         return (DWORD)TxSendMessage(EM_SETOPTIONS, wOperation, dwOptions);
     }
 
-    //注意：lpszBuffer 的第一个字必须包含缓冲区的大小！
+    // Note: the first word of lpszBuffer must contain the buffer size!
     int GetLine(int nIndex, LPWSTR lpszBuffer) const
     {
         ASSERT(m_pTextServices != nullptr);
@@ -214,7 +214,7 @@ public:
         return (LONG)TxSendMessage(EM_GETSELTEXT, 0, (LPARAM)lpstrBuff);
     }
 
-    /** 是否有选择文本
+    /** Whether any text is selected
     */
     BOOL HasSelText() const
     {
@@ -593,7 +593,7 @@ public:
         return (BOOL)TxSendMessage(EM_SETTYPOGRAPHYOPTIONS, wOptions, wMask);
     }
 
-    //操作（设置最大字符格式，与 SetLimitText 相同）
+    // Operations (sets the maximum text length, same as SetLimitText)
     void LimitText(LONG nChars = 0)
     {
         ASSERT(m_pTextServices != nullptr);
@@ -732,7 +732,7 @@ public:
         return (DWORD)TxSendMessage(EM_FINDWORDBREAK, nCode, nStartChar);
     }
 
-    //其他操作
+    // Other operations
     void ScrollCaret()
     {
         ASSERT(m_pTextServices != nullptr);
@@ -754,7 +754,7 @@ public:
         //return InsertText(this->GetWindowTextLength(), lpstrText, bCanUndo);
     }
 
-    //剪贴板操作
+    // Clipboard operations
     BOOL Undo()
     {
         ASSERT(m_pTextServices != nullptr);
@@ -785,7 +785,7 @@ public:
         TxSendMessage(WM_PASTE, 0, 0L);
     }
 
-    //OLE 支持
+    // OLE support
     IRichEditOle* GetOleInterface() const
     {
         ASSERT(m_pTextServices != nullptr);
@@ -947,7 +947,7 @@ public:
 #endif // (_RICHEDIT_VER >= 0x0800)
 
 private:
-    /** TextServices 接口
+    /** TextServices interface
     */
     ITextServices* m_pTextServices;
 };

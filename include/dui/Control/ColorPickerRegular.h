@@ -5,7 +5,7 @@
 
 namespace ui
 {
-/** 颜色选择器：常用颜色
+/** Color picker: common colors
 */
 class ColorPickerRegularProvider;
 class DUI_API ColorPickerRegular : public VirtualVTileListBox
@@ -15,45 +15,45 @@ public:
     explicit ColorPickerRegular(Window* pWindow);
     virtual ~ColorPickerRegular() override;
 
-    /** 获取控件类型
+    /** Get the control type
     */
     virtual std::string GetType() const override;
 
-    /** 选择一个颜色
+    /** Select a color
     */
     void SelectColor(const UiColor& color);
 
-    /** 获取当前选择的颜色
+    /** Get the currently selected color
     */
     UiColor GetSelectedColor() const;
 
-    /** 监听选择颜色的事件
-    * @param [in] callback 选择颜色变化时的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明:
-    *    wParam: 当前新选择的颜色值，可以用UiColor((uint32_t)wParam)生成颜色
-    *    lParam: 原来旧选择的颜色值，可以用UiColor((uint32_t)lParam)生成颜色
+    /** Listen for color selection events
+    * @param [in] callback Callback invoked when the selected color changes
+    * @param [in] callbackID ID corresponding to the callback (used to remove the callback)
+    * Parameter description:
+    *    wParam: Newly selected color value; use UiColor((uint32_t)wParam) to create the color
+    *    lParam: Previously selected color value; use UiColor((uint32_t)lParam) to create the color
     */
     void AttachSelectColor(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelectColor, callback, callbackID); }
 
-    /** 设置控件位置
+    /** Set control position
     */
     virtual void SetPos(UiRect rc) override;
 
-    /** 设置显示列数
+    /** Set the number of displayed columns
     */
     void SetColumns(int32_t nColumns);
 
-    /** 设置属性
+    /** Set attributes
     */
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
 private:
-    /** 常用颜色数据提供者
+    /** Common color data provider
     */
     std::unique_ptr<ColorPickerRegularProvider> m_regularColors;
 
-    /** 原来设置的元素控件大小
+    /** Size of the originally configured element control
     */
     UiSize m_szItem;
 };

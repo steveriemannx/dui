@@ -23,7 +23,7 @@ public:
 
     /** Destructor
     */
-    virtual ~ExplorerView() override;
+    virtual ~ExplorerView();
 
 public:
     /** Replace the original list with a new file list

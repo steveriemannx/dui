@@ -23,7 +23,7 @@ Breadcrumb::Breadcrumb(Window* pWindow) :
     m_nHoveredIndex(-1),
     m_nPressedIndex(-1)
 {
-    //各状态默认色（语义色名，不写死色值）
+    //Default colors for each state (semantic color names; no hard-coded color values)
     m_strSeparator = "\u203A"; // ›
     m_strItemColor = "color_blue";
     m_strCurrentColor = "text_default";
@@ -60,7 +60,7 @@ void Breadcrumb::SetAttribute(const std::string& strName, const std::string& str
     else if ((strName == "current") || (strName == "current_index") || (strName == "currentindex")) {
         const int32_t nIndex = StringUtil::StringToInt32(strValue);
         m_nCurrentIndex = (nIndex < 0) ? -1 : nIndex;
-        //属性顺序可能与条目数据无关：条目已存在时才立即钳位
+        //Property order may be independent of item data: clamp immediately only when items already exist
         if (!m_items.empty()) {
             ClampCurrentIndex();
         }
@@ -122,7 +122,7 @@ void Breadcrumb::SetAttribute(const std::string& strName, const std::string& str
 void Breadcrumb::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //语言切换时，重新解析多语言数据绑定（item_text_id）
+    //On language change, re-parse multi-language data bindings (item_text_id)
     if (!m_strItemTextIds.empty()) {
         ParseItemsField(m_strItemTextIds, true);
     }
@@ -130,14 +130,14 @@ void Breadcrumb::OnLanguageChanged(bool bRedraw)
 
 void Breadcrumb::ParseItemsField(const std::string& strValue, bool bTranslate)
 {
-    //只有文本字段：整体替换，避免残留旧条目
+    //Text field only: replace all to avoid leftover old items
     m_items.clear();
     std::vector<std::string> parts = StringUtil::Split(strValue, "|");
     for (const std::string& part : parts) {
         std::string s = part;
         StringUtil::Trim(s);
         if (bTranslate && !s.empty()) {
-            //多语言ID模式：按 STRID 从语言文件取实际文本
+            //Multi-language ID mode: look up actual text from the language file by STRID
             s = GlobalManager::GetTextById(s);
         }
         Item item;
@@ -150,7 +150,7 @@ void Breadcrumb::ParseItemsField(const std::string& strValue, bool bTranslate)
 
 void Breadcrumb::ParseDisabledItems(const std::string& strValue)
 {
-    //统一分隔符：把逗号替换为竖线，再按 `|` 拆分
+    //Normalize separators: replace commas with vertical bars, then split by `|`
     std::string str = strValue;
     std::replace(str.begin(), str.end(), ',', '|');
     std::vector<std::string> parts = StringUtil::Split(str, "|");
@@ -175,7 +175,7 @@ void Breadcrumb::ClampCurrentIndex()
         m_nCurrentIndex = -1;
         return;
     }
-    //-1 表示自动跟随最后一项，保持不变
+    //-1 means automatically follow the last item; leave unchanged
     if (m_nCurrentIndex < 0) {
         return;
     }
@@ -206,7 +206,7 @@ void Breadcrumb::SetCurrentIndex(size_t nIndex)
     }
     const size_t nOld = GetCurrentIndex();
     const bool bChanged = (nTarget != nOld);
-    //显式设置（即使值相同，也从"自动跟随末项"转为固定当前项）
+    //Explicit set (even with the same value, switches from "auto-follow last item" to a fixed current item)
     m_nCurrentIndex = static_cast<int32_t>(nTarget);
     if (!bChanged) {
         return;
@@ -252,7 +252,7 @@ void Breadcrumb::EmitCurrentChanged(size_t nOldIndex)
     if (m_bMuteEvent) {
         return;
     }
-    //当前项通过 pEventData 携带（栈上临时对象，仅在本次同步派发期间有效）
+    //Current item is passed via pEventData (temporary stack object, valid only during this synchronous dispatch)
     BreadcrumbValue value;
     value.currentIndex = GetCurrentIndex();
     value.oldIndex = nOldIndex;
@@ -276,7 +276,7 @@ bool Breadcrumb::InsertItem(size_t index, const std::string& text)
     Item item;
     item.text = text;
     m_items.insert(m_items.begin() + index, item);
-    //显式当前索引指向的条目被插入元素挤到后面时，索引跟随其后移
+    //When the item pointed to by the explicit current index is shifted by an insertion, the index follows it
     if ((m_nCurrentIndex >= 0) && (static_cast<size_t>(m_nCurrentIndex) >= index)) {
         ++m_nCurrentIndex;
     }
@@ -511,7 +511,7 @@ void Breadcrumb::BuildLayout(IRender* pRender, const UiRect& rc)
     const int32_t nPadding = Dpi().GetScaleInt(m_nItemPadding);
     const int32_t nSpacing = Dpi().GetScaleInt(m_nSpacing);
 
-    //测量每个条目与分隔符的宽度（当前项使用加粗字体，需按对应字体测量）
+    //Measure the width of each item and separator (the current item uses a bold font and must be measured with that font)
     const size_t nCurrent = GetCurrentIndex();
     std::vector<int32_t> itemWidths;
     itemWidths.reserve(m_items.size());
@@ -531,7 +531,7 @@ void Breadcrumb::BuildLayout(IRender* pRender, const UiRect& rc)
         nTotalWidth += nSeparatorCount * (nSeparatorWidth + nSpacing * 2);
     }
 
-    //宽度不足时右对齐（左端由 AutoClip 裁剪），保证末项/当前项可见
+    //Right-align when width is insufficient (left side clipped by AutoClip) to keep the last/current item visible
     int32_t x = rc.left;
     if (nTotalWidth > rc.Width()) {
         x = rc.right - nTotalWidth;
@@ -593,7 +593,7 @@ void Breadcrumb::PaintStateImages(IRender* pRender)
 
     for (const LayoutEntry& entry : m_layout) {
         if (entry.nItemIndex < 0) {
-            //分隔符不参与交互，固定使用分隔符颜色
+            //Separators are not interactive and always use the separator color
             DrawBreadcrumbText(pRender, m_strSeparator, entry.rc,
                                TEXT_HCENTER | TEXT_SINGLELINE | TEXT_VCENTER,
                                GetUiColor(m_strSeparatorColor), m_strFont);
@@ -605,7 +605,7 @@ void Breadcrumb::PaintStateImages(IRender* pRender)
         const bool bPressed = (m_nPressedIndex == entry.nItemIndex);
         const bool bHovered = (m_nHoveredIndex == entry.nItemIndex);
 
-        //胶囊背景：仅在悬停/按下时绘制，悬停优先于普通态
+        //Capsule background: drawn only on hover/press; hover takes priority over normal state
         std::string strBgColor;
         if (bPressed) {
             strBgColor = m_strPressedBgColor;
@@ -625,7 +625,7 @@ void Breadcrumb::PaintStateImages(IRender* pRender)
             }
         }
 
-        //文本颜色优先级：禁用 > 按下 > 悬停 > 当前 > 普通
+        //Text color priority: disabled > pressed > hovered > current > normal
         UiColor textColor;
         if (bDisabled) {
             textColor = GetUiColor(m_strDisabledColor);
@@ -643,7 +643,7 @@ void Breadcrumb::PaintStateImages(IRender* pRender)
             textColor = GetUiColor(m_strItemColor);
         }
 
-        //当前项使用加粗字体，突出"当前层级"
+        //Current item uses a bold font to highlight the "current level"
         const std::string& strFontId = (nIndex == nCurrent) ? m_strCurrentFont : m_strFont;
 
         UiRect rcText = entry.rc;
@@ -690,7 +690,7 @@ bool Breadcrumb::ButtonDown(const EventArgs& msg)
     if (IsEnabled() && IsMouseEnabled() && m_bClickToJump && !m_items.empty()) {
         const int32_t nHit = HitTestItem(msg.ptMouse);
         if ((nHit >= 0) && IsItemInteractive(static_cast<size_t>(nHit))) {
-            //记录按下态，并获取鼠标焦点，使按住期间持续收到鼠标消息以结束按下态
+            //Record pressed state and capture mouse focus so mouse messages continue to be received while held to end the pressed state
             m_nPressedIndex = nHit;
             SetMouseFocused(true);
             Invalidate();
@@ -713,7 +713,7 @@ bool Breadcrumb::ButtonUp(const EventArgs& msg)
 bool Breadcrumb::MouseMove(const EventArgs& msg)
 {
     if (msg.eventType == kEventMouseMove) {
-        //更新悬停项（仅可交互的祖先项参与）
+        //Update hovered item (only interactive ancestor items participate)
         int32_t nHit = -1;
         if (IsEnabled() && IsMouseEnabled() && m_bClickToJump && !m_items.empty()) {
             nHit = HitTestItem(msg.ptMouse);

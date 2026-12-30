@@ -28,7 +28,7 @@ PlaceHolder::PlaceHolder(Window* pWindow) :
     m_pEstResult(nullptr),
     m_bEnableVars(true)
 {
-    //控件的高度和宽度值，默认设置为拉伸
+    //Height and width values of the control; default to stretch
     m_cxyFixed.cx.SetStretch();
     m_cxyFixed.cy.SetStretch();
 }
@@ -104,7 +104,7 @@ bool PlaceHolder::HasName() const
 void PlaceHolder::SetName(const std::string& strName)
 {
     if (strName.empty()) {
-        //名称为空时，仅清除已有的名称(不创建数据)
+        //When the name is empty, only clear the existing name (do not create data)
         if (m_pData != nullptr) {
             m_pData->m_sName.clear();
         }
@@ -332,14 +332,14 @@ void PlaceHolder::SetMinWidth(int32_t cx, bool bNeedDpiScale)
     }
 
     if ((GetMinWidth() == cx) && (GetMaxWidth() >= cx)) {
-        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
+        //Return directly when the value is unchanged and the min <= max invariant is not broken, avoiding data allocation for default values
         return;
     }
     CheckPlaceHolderData();
     m_pData->m_cxyMin.cx = cx;
     if (m_pData->m_cxyMax.cx < cx) {
-        //最小宽度超过最大宽度时，两者同步收敛为同一个值：
-        //保证 min <= max 始终成立，且设置结果与 SetMinWidth/SetMaxWidth 的调用顺序无关
+        //When minimum width exceeds maximum width, both converge synchronously to the same value:
+        //ensuring min <= max always holds and the result is independent of the SetMinWidth/SetMaxWidth call order
         m_pData->m_cxyMax.cx = cx;
     }
     if (!m_bFloat) {
@@ -358,10 +358,10 @@ int32_t PlaceHolder::GetMaxWidth() const
         if (m_pData->m_cxyMax.cx >= m_pData->m_cxyMin.cx) {
             return m_pData->m_cxyMax.cx;
         }
-        //容错：正常情况下不会出现max < min，仅当内部状态异常时以min为准，避免下游std::clamp的未定义行为
+        //Defensive check: max < min should not occur normally; when internal state is abnormal, use min to avoid undefined behavior in downstream std::clamp
         return m_pData->m_cxyMin.cx;
     }
-    return INT32_MAX;// 返回默认值
+    return INT32_MAX;// Return the default value
 }
 
 void PlaceHolder::SetMaxWidth(int32_t cx, bool bNeedDpiScale)
@@ -374,14 +374,14 @@ void PlaceHolder::SetMaxWidth(int32_t cx, bool bNeedDpiScale)
         Dpi().ScaleInt(cx);
     }
     if ((GetMaxWidth() == cx) && (GetMinWidth() <= cx)) {
-        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
+        //Return directly when the value is unchanged and the min <= max invariant is not broken, avoiding data allocation for default values
         return;
     }
     CheckPlaceHolderData();
     m_pData->m_cxyMax.cx = cx;
     if (m_pData->m_cxyMin.cx > cx) {
-        //最大宽度小于最小宽度时，两者同步收敛为同一个值：
-        //保证 min <= max 始终成立，且设置结果与 SetMinWidth/SetMaxWidth 的调用顺序无关
+        //When maximum width is less than minimum width, both converge synchronously to the same value:
+        //ensuring min <= max always holds and the result is independent of the SetMinWidth/SetMaxWidth call order
         m_pData->m_cxyMin.cx = cx;
     }
     if (!m_bFloat) {
@@ -410,14 +410,14 @@ void PlaceHolder::SetMinHeight(int32_t cy, bool bNeedDpiScale)
         Dpi().ScaleInt(cy);
     }
     if ((GetMinHeight() == cy) && (GetMaxHeight() >= cy)) {
-        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
+        //Return directly when the value is unchanged and the min <= max invariant is not broken, avoiding data allocation for default values
         return;
     }
     CheckPlaceHolderData();
     m_pData->m_cxyMin.cy = cy;
     if (m_pData->m_cxyMax.cy < cy) {
-        //最小高度超过最大高度时，两者同步收敛为同一个值：
-        //保证 min <= max 始终成立，且设置结果与 SetMinHeight/SetMaxHeight 的调用顺序无关
+        //When minimum height exceeds maximum height, both converge synchronously to the same value:
+        //ensuring min <= max always holds and the result is independent of the SetMinHeight/SetMaxHeight call order
         m_pData->m_cxyMax.cy = cy;
     }
     if (!m_bFloat) {
@@ -436,10 +436,10 @@ int32_t PlaceHolder::GetMaxHeight() const
         if (m_pData->m_cxyMax.cy >= m_pData->m_cxyMin.cy) {
             return m_pData->m_cxyMax.cy;
         }
-        //容错：正常情况下不会出现max < min，仅当内部状态异常时以min为准，避免下游std::clamp的未定义行为
+        //Defensive check: max < min should not occur normally; when internal state is abnormal, use min to avoid undefined behavior in downstream std::clamp
         return m_pData->m_cxyMin.cy;
     }
-    return INT32_MAX; //返回默认值
+    return INT32_MAX; //Return the default value
 }
 
 void PlaceHolder::SetMaxHeight(int32_t cy, bool bNeedDpiScale)
@@ -452,14 +452,14 @@ void PlaceHolder::SetMaxHeight(int32_t cy, bool bNeedDpiScale)
         Dpi().ScaleInt(cy);
     }
     if ((GetMaxHeight() == cy) && (GetMinHeight() <= cy)) {
-        //值未变化，且不破坏 min <= max 的不变量时直接返回，避免为默认值创建数据块
+        //Return directly when the value is unchanged and the min <= max invariant is not broken, avoiding data allocation for default values
         return;
     }
     CheckPlaceHolderData();
     m_pData->m_cxyMax.cy = cy;
     if (m_pData->m_cxyMin.cy > cy) {
-        //最大高度小于最小高度时，两者同步收敛为同一个值：
-        //保证 min <= max 始终成立，且设置结果与 SetMinHeight/SetMaxHeight 的调用顺序无关
+        //When maximum height is less than minimum height, both converge synchronously to the same value:
+        //ensuring min <= max always holds and the result is independent of the SetMinHeight/SetMaxHeight call order
         m_pData->m_cxyMin.cy = cy;
     }
     if (!m_bFloat) {
@@ -560,7 +560,7 @@ void PlaceHolder::SetEnableControlPadding(bool bEnable)
         return;
     }
     m_bEnableControlPadding = bEnable;
-    //该属性决定内边距是否应用到内部的子控件，变化后需要重新布局
+    //This attribute determines whether padding is applied to internal child controls; re-layout is needed when it changes
     if (!m_bFloat) {
         ArrangeAncestor();
     }
@@ -576,7 +576,7 @@ bool PlaceHolder::IsEnableControlPadding() const
 
 UiPadding PlaceHolder::GetControlPadding() const
 {
-    //控件本身禁止应用内边距时，返回空
+    //Return empty when the control itself is disallowed from applying padding
     UiPadding rcPadding;
     if (IsEnableControlPadding()) {        
         rcPadding = GetPadding();
@@ -615,7 +615,7 @@ void PlaceHolder::ArrangeAncestor()
             parent->ArrangeSelf();
         }
         else {
-            //说明root具有AutoAdjustSize属性
+            //The root has the AutoAdjustSize attribute
             m_pWindow->GetRoot()->ArrangeSelf();
         }
     }
@@ -647,10 +647,10 @@ void PlaceHolder::SetArranged(bool bArranged)
 
 void PlaceHolder::SetRect(const UiRect& rc)
 {
-    //所有调整矩形区域的操作，最终都会通过这里设置
+    //All operations that adjust the rect area ultimately set it here
     m_uiRect = rc;
     if ((GetParent() != nullptr) && IsFloat()) {
-        //浮动控件，则需要记录和父控件相对位置和大小
+        //For float controls, the position and size relative to the parent control must be recorded
         UiRect rcParent = GetParent()->GetRect();
 
         CheckPlaceHolderData();
@@ -674,7 +674,7 @@ void PlaceHolder::SetRowSpan(int32_t rowSpan)
         }
         CheckPlaceHolderData();
         m_pData->m_rowSpan = ui::TruncateToInt16(nNewSpan);
-        //合并的单元格数量变化后，GridLayout需要重新计算行列尺寸
+        //After the number of merged cells changes, GridLayout needs to recalculate row and column sizes
         if (!m_bFloat) {
             ArrangeAncestor();
         }
@@ -702,7 +702,7 @@ void PlaceHolder::SetColumnSpan(int32_t colSpan)
         }
         CheckPlaceHolderData();
         m_pData->m_colSpan = ui::TruncateToInt16(nNewSpan);
-        //合并的单元格数量变化后，GridLayout需要重新计算行列尺寸
+        //After the number of merged cells changes, GridLayout needs to recalculate row and column sizes
         if (!m_bFloat) {
             ArrangeAncestor();
         }
@@ -750,7 +750,7 @@ void PlaceHolder::Invalidate()
         return;
     }
 
-    //如果包含box-shadow，则需要包括其绘制外展区域
+    //If a box-shadow is present, its expanded drawing region must also be included
     UiRect rcInvalidate = GetBoxShadowExpandedRect(GetRect());
     if (!rcInvalidate.IsEmpty()) {
         ui::UiPoint scrollBoxOffset = GetScrollOffsetInScrollBox();
@@ -767,10 +767,10 @@ void PlaceHolder::InvalidateRect(const UiRect& rc)
         return;
     }
 
-    //如果包含box-shadow，则需要包括其绘制外展区域
+    //If a box-shadow is present, its expanded drawing region must also be included
     UiRect rcInvalidate = GetBoxShadowExpandedRect(GetRect());
     if (!rc.IsEmpty()) {
-        //取交集
+        //Take intersection
         rcInvalidate.Intersect(rc);
     }
     if (!rcInvalidate.IsEmpty()) {
@@ -790,11 +790,11 @@ UiRect PlaceHolder::GetBoxShadowExpandedRect(const UiRect& rc) const
 void PlaceHolder::RelayoutOrRedraw()
 {
     if ((GetFixedWidth().IsAuto()) || (GetFixedHeight().IsAuto())) {
-        //如果当前控件的宽高有的是AUTO的，需要父控件Box进行布局重排（一般在可能引起布局变化时调用），布局重排后会进行重绘
+        //If the current control has any AUTO width or height, the parent Box needs to re-layout (typically called when layout may change); redraw occurs after re-layout
         ArrangeAncestor();
     }
     else {
-        //仅仅进行重绘制
+        //Only redraw
         Invalidate();
     }
 }
@@ -804,15 +804,15 @@ UiPoint PlaceHolder::GetScrollOffsetInScrollBox() const
     UiPoint scrollPos;
     Control* parent = GetParent();
     while (parent != nullptr) {
-        //注意：此处使用IsScrollBox()判断，避免在重绘、布局等高频路径上使用dynamic_cast(RTTI)带来的性能开销
+        //Note: IsScrollBox() is used here to avoid the performance overhead of dynamic_cast (RTTI) on hot paths such as redraw and layout
         if (parent->IsScrollBox()) {
-            //容错：确认类型判断与实际的继承关系一致，避免static_cast转换到错误的类型（Release版本中该断言不参与编译）
+            //Defensive check: confirm the type check matches the actual inheritance to avoid static_cast to the wrong type (this assertion is not compiled in Release builds)
             ASSERT(dynamic_cast<ScrollBox*>(parent) != nullptr);
             ScrollBox* pScrollBox = static_cast<ScrollBox*>(parent);
             if (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid()) {
-                //此父控件是ScrollBox，并且父控件存在横向滚动条或者纵向滚动条
+                //This parent is a ScrollBox and has a horizontal or vertical scrollbar
                 if (IsFloat() && (pScrollBox == GetParent())) {
-                    //当前控件是浮动的，父控件是ScrollBox，不计入统计
+                    //The current control is float and its parent is a ScrollBox; it is not counted
                 }
                 else {
                     const UiSize childScrollOffset = pScrollBox->GetScrollOffsetForChild(this);
@@ -831,19 +831,19 @@ UiSize64 PlaceHolder::GetScrollOffsetInScrollBox64() const
     UiSize64 scrollPos;
     Control* parent = GetParent();
     while (parent != nullptr) {
-        //注意：此处使用IsScrollBox()判断，避免在重绘、布局等高频路径上使用dynamic_cast(RTTI)带来的性能开销
+        //Note: IsScrollBox() is used here to avoid the performance overhead of dynamic_cast (RTTI) on hot paths such as redraw and layout
         if (parent->IsScrollBox()) {
-            //容错：确认类型判断与实际的继承关系一致，避免static_cast转换到错误的类型（Release版本中该断言不参与编译）
+            //Defensive check: confirm the type check matches the actual inheritance to avoid static_cast to the wrong type (this assertion is not compiled in Release builds)
             ASSERT(dynamic_cast<ScrollBox*>(parent) != nullptr);
             ScrollBox* pScrollBox = static_cast<ScrollBox*>(parent);
             if (pScrollBox->IsVScrollBarValid() || pScrollBox->IsHScrollBarValid()) {
-                //此父控件是ScrollBox，并且父控件存在横向滚动条或者纵向滚动条
+                //This parent is a ScrollBox and has a horizontal or vertical scrollbar
                 if (IsFloat() && (pScrollBox == GetParent())) {
-                    //当前控件是浮动的，父控件是ScrollBox，不计入统计
+                    //The current control is float and its parent is a ScrollBox; it is not counted
                 }
                 else {
-                    //注意：与32位版本保持同一口径，使用GetScrollOffset64ForChild，
-                    //以便ScrollBox子类(如冻结列)重写不同子控件的偏移量
+                    //Note: keep the same semantics as the 32-bit version by using GetScrollOffset64ForChild,
+                    //so ScrollBox subclasses (such as frozen columns) can override offsets for different child controls
                     const UiSize64 childScrollOffset = pScrollBox->GetScrollOffset64ForChild(this);
                     scrollPos.cx += childScrollOffset.cx;
                     scrollPos.cy += childScrollOffset.cy;

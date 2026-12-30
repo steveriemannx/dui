@@ -16,316 +16,316 @@ class FullscreenBox;
 class ControlFinder;
 class DpiManager;
 
-/** 窗口根节点管理器类
+/** Window root node manager class
 *
-*  负责管理窗口的根容器、窗口阴影以及控件全屏状态的核心组件
+*  Core component responsible for managing the window's root container, window shadow, and control fullscreen state
 *
-*  该类封装了Window类中与根节点(root)、阴影(shadow)和控件全屏(control fullscreen)相关的
-*  所有成员变量和业务逻辑，用于减少Window类的代码复杂度，提高代码的可维护性
+*  This class encapsulates all member variables and business logic related to the root node, shadow,
+*  and control fullscreen in the Window class, reducing Window class complexity and improving maintainability
 *
-*  主要功能包括:
-*  - 窗口根容器的管理（AttachBox、GetRoot、GetXmlRoot等）
-*  - 窗口阴影的管理（创建、销毁、属性设置等）
-*  - 控件全屏功能的管理（进入、退出全屏状态）
-*  - 窗口最大化/还原时的边距调整
+*  Main features include:
+*  - Management of the window root container (AttachBox, GetRoot, GetXmlRoot, etc.)
+*  - Management of the window shadow (creation, destruction, property settings, etc.)
+*  - Management of the control fullscreen feature (entering and exiting fullscreen state)
+*  - Margin adjustment when the window is maximized/restored
 *
-*  使用方式:
-*  Window类持有WindowRoot的智能指针，通过WindowRoot间接管理上述功能
+*  Usage:
+*  The Window class holds a smart pointer to WindowRoot and manages the above features indirectly through it
 */
 class DUI_API WindowRoot
 {
 public:
-    /** 构造函数
-    * @param [in] pWindow 关联的窗口指针，不能为空
+    /** Constructor
+    * @param [in] pWindow Associated window pointer, must not be null
     */
     explicit WindowRoot(Window* pWindow);
 
-    /** 禁用拷贝构造函数
+    /** Copy constructor is disabled
     */
     WindowRoot(const WindowRoot& r) = delete;
 
-    /** 禁用赋值运算符
+    /** Assignment operator is disabled
     */
     WindowRoot& operator=(const WindowRoot& r) = delete;
 
-    /** 析构函数
-    *  负责清理根容器和阴影资源
+    /** Destructor
+    *  Cleans up the root container and shadow resources
     */
     ~WindowRoot();
 
 public:
-    /** 获取窗口的根容器
-    * @return 返回窗口根容器的指针，可能是阴影容器（当AttachShadow被调用后），
-    *         也可能是XML配置的原始Box容器
+    /** Gets the window's root container
+    * @return Pointer to the window root container; may be the shadow container (after AttachShadow is called),
+    *         or the original Box container configured in XML
     */
     Box* GetRoot() const;
 
-    /** 获取XML配置的原始根容器
-    * @return 返回XML文件中配置的Box容器，不包含阴影容器
+    /** Gets the original root container configured in XML
+    * @return The Box container configured in the XML file, excluding the shadow container
     */
     Box* GetXmlRoot() const;
 
-    /** 绑定窗口的根容器
-    * @param [in] pRoot 要绑定的根容器指针
-    * @return 绑定成功返回true，否则返回false
-    * @note 会先清理旧的根容器，然后设置新的根容器，并更新控件查找器
+    /** Binds the window's root container
+    * @param [in] pRoot Root container pointer to bind
+    * @return true on success, false otherwise
+    * @note Clears the old root container first, then sets the new root container and updates the control finder
     */
     bool AttachBox(Box* pRoot);
 
 public:
-    /** 获取窗口阴影对象指针
-    * @return 返回阴影对象的指针
-    * @note 当处于控件全屏状态时，如果根容器是FullscreenBox类型，返回nullptr
+    /** Gets the window shadow object pointer
+    * @return Pointer to the shadow object
+    * @note In control fullscreen state, returns nullptr if the root container is a FullscreenBox
     */
     Shadow* GetShadow() const;
 
-    /** 创建窗口阴影对象
-    * @param [in] bLayeredWindow 是否为分层窗口
-    *         true - 分层窗口（如透明窗口）
-    *         false - 普通窗口
-    * @note 如果阴影已存在则不会重复创建
+    /** Creates the window shadow object
+    * @param [in] bLayeredWindow Whether it is a layered window
+    *         true - layered window (such as a transparent window)
+    *         false - normal window
+    * @note If the shadow already exists, it is not created again
     */
     void CreateShadow(bool bLayeredWindow);
 
 public:
-    /** 判断当前是否处于控件全屏状态
-    * @return 处于控件全屏状态返回true，否则返回false
+    /** Determines whether control fullscreen state is currently active
+    * @return true if in control fullscreen state, false otherwise
     */
     bool IsControlFullscreen() const;
 
 public:
-    /** 设置要全屏显示的控件
-    * @param [in] pFullscreenControl 需要全屏显示的控件指针
-    * @param [in] exitButtonClass 退出全屏按钮的Class名称，如果为空则不显示退出按钮
-    * @return 设置成功返回true，失败返回false
-    * @note 全屏后可以通过ExitControlFullscreen()函数退出全屏状态
+    /** Sets the control to display in fullscreen
+    * @param [in] pFullscreenControl Pointer to the control to display in fullscreen
+    * @param [in] exitButtonClass Class name of the exit-fullscreen button; if empty, no exit button is shown
+    * @return true on success, false on failure
+    * @note After entering fullscreen, ExitControlFullscreen() can be used to exit
     */
     bool SetFullscreenControl(Control* pFullscreenControl, const std::string& exitButtonClass);
 
-    /** 获取当前全屏显示的控件
-    * @return 返回当前全屏显示的控件指针，如果没有则返回nullptr
+    /** Gets the control currently displayed in fullscreen
+    * @return Pointer to the control currently displayed in fullscreen, or nullptr if none
     */
     Control* GetFullscreenControl() const;
 
-    /** 退出控件的全屏显示状态
-    *  恢复到控件全屏前的窗口状态
+    /** Exits the control's fullscreen display state
+    *  Restores the window state from before the control entered fullscreen
     */
     void ExitControlFullscreen();
 
 public:
-    /** 处理窗口最大化事件, 当窗口从正常状态或最小化状态切换到最大化状态时调用
+    /** Handles the window maximized event, called when the window switches from normal or minimized to maximized
     */
     void ProcessWindowMaximized();
 
-    /** 处理窗口还原事件, 当窗口从最大化状态切换到正常状态时调用
+    /** Handles the window restored event, called when the window switches from maximized to normal
     */
     void ProcessWindowRestored();
 
-    /** 处理窗口大小变化事件
+    /** Handles the window resized event
     */
     void ProcessWindowResized();
 
-    /** 处理窗口进入全屏状态事件, 当窗口进入全屏模式时调用 
+    /** Handles the window enter fullscreen event, called when the window enters fullscreen mode
     */
     void ProcessWindowEnterFullscreen();
 
-    /** 处理窗口退出全屏状态事件, 当窗口退出全屏模式时调用
+    /** Handles the window exit fullscreen event, called when the window exits fullscreen mode
     */
     void ProcessWindowExitFullscreen();
 
-    /** 处理全屏按钮的鼠标移动事件
-    * @param [in] pt 当前鼠标位置，客户区坐标
-    * @note 用于实现全屏按钮的动态显示/隐藏效果
+    /** Handles mouse move events for the fullscreen button
+    * @param [in] pt Current mouse position in client coordinates
+    * @note Used to implement dynamic show/hide of the fullscreen button
     */
     void ProcessFullscreenButtonMouseMove(const UiPoint& pt);
 
 public:
-    /** 将阴影附加到窗口的根容器
-    * @param [in] pXmlRoot XML配置的原始根容器
-    * @return 如果阴影已附加返回阴影Box，否则返回原始根容器
+    /** Attaches the shadow to the window's root container
+    * @param [in] pXmlRoot Original root container configured in XML
+    * @return The shadow Box if attached, otherwise the original root container
     */
     Box* AttachShadow(Box* pXmlRoot);
 
-    /** 设置是否附加阴影效果
-    * @param [in] bShadowAttached true-启用阴影，false-禁用阴影
-    * @note 设置后会自动调用ProcessWindowShadowTypeChanged处理绑定逻辑
+    /** Sets whether the shadow effect is attached
+    * @param [in] bShadowAttached true to enable shadow, false to disable shadow
+    * @note Setting it automatically calls ProcessWindowShadowTypeChanged to handle binding logic
     */
     void SetShadowAttached(bool bShadowAttached);
 
-    /** 获取是否已附加阴影效果
-    * @return 已附加阴影返回true，否则返回false
+    /** Gets whether the shadow effect is attached
+    * @return true if shadow is attached, false otherwise
     */
     bool IsShadowAttached() const;
 
-    /** 设置阴影类型
-    * @param [in] nShadowType 阴影类型
-    * @see ShadowType 枚举定义了所有可用的阴影类型
+    /** Sets the shadow type
+    * @param [in] nShadowType Shadow type
+    * @see The ShadowType enum defines all available shadow types
     */
     void SetShadowType(ShadowType nShadowType);
 
-    /** 获取当前阴影类型
-    * @return 返回当前设置的阴影类型
+    /** Gets the current shadow type
+    * @return The currently set shadow type
     */
     ShadowType GetShadowType() const;
 
-    /** 获取阴影图片属性
-    * @return 返回阴影图片的路径字符串
+    /** Gets the shadow image property
+    * @return Path string of the shadow image
     */
     std::string GetShadowImage() const;
 
-    /** 设置阴影图片
-    * @param [in] shadowImage 阴影图片的路径
+    /** Sets the shadow image
+    * @param [in] shadowImage Path of the shadow image
     */
     void SetShadowImage(const std::string& shadowImage);
 
-    /** 设置阴影边框大小（未经过DPI缩放）
-    * @param [in] nShadowBorderSize 阴影边框大小，单位像素
+    /** Sets the shadow border size (not DPI-scaled)
+    * @param [in] nShadowBorderSize Shadow border size in pixels
     */
     void SetShadowBorderSize(int32_t nShadowBorderSize);
 
-    /** 获取阴影边框大小（未经过DPI缩放）
-    * @return 返回阴影边框大小，单位像素
+    /** Gets the shadow border size (not DPI-scaled)
+    * @return Shadow border size in pixels
     */
     int32_t GetShadowBorderSize() const;
 
-    /** 设置阴影边框颜色
-    * @param [in] shadowBorderColor 阴影边框颜色，ARGB格式字符串
+    /** Sets the shadow border color
+    * @param [in] shadowBorderColor Shadow border color as an ARGB-format string
     */
     void SetShadowBorderColor(const std::string& shadowBorderColor);
 
-    /** 获取阴影边框颜色
-    * @return 返回阴影边框颜色字符串
+    /** Gets the shadow border color
+    * @return Shadow border color string
     */
     std::string GetShadowBorderColor() const;
 
-    /** 获取当前的阴影九宫格属性（已做过DPI缩放）
-    * @return 如果阴影未附加或者窗口处于最大化状态，返回空九宫格 UiPadding(0,0,0,0)，
-    *         否则返回已缩放的九宫格属性
+    /** Gets the current shadow nine-slice corner properties (DPI-scaled)
+    * @return Empty UiPadding(0,0,0,0) if the shadow is not attached or the window is maximized,
+    *         otherwise the scaled nine-slice properties
     */
     UiPadding GetCurrentShadowCorner() const;
 
-    /** 获取已设置的阴影九宫格属性（未经过DPI缩放）
-    * @return 返回通过SetShadowCorner设置的九宫格属性
+    /** Gets the configured shadow nine-slice properties (not DPI-scaled)
+    * @return The nine-slice properties set via SetShadowCorner
     */
     UiPadding GetShadowCorner() const;
 
-    /** 设置阴影九宫格描述
-    * @param [in] rcShadowCorner 阴影图片的九宫格属性，未经DPI缩放
+    /** Sets the shadow nine-slice description
+    * @param [in] rcShadowCorner Nine-slice properties of the shadow image, not DPI-scaled
     */
     void SetShadowCorner(const UiPadding& rcShadowCorner);
 
-    /** 设置阴影圆角大小（未经过DPI缩放）
-    * @param [in] szBorderRound 阴影的圆角大小
+    /** Sets the shadow corner radius (not DPI-scaled)
+    * @param [in] szBorderRound Shadow corner radius
     */
     void SetShadowBorderRound(UiSize szBorderRound);
 
-    /** 获取阴影圆角大小（未经过DPI缩放）
-    * @return 返回阴影的圆角大小
+    /** Gets the shadow corner radius (not DPI-scaled)
+    * @return Shadow corner radius
     */
     UiSize GetShadowBorderRound() const;
 
-    /** 设置阴影是否支持窗口贴边操作
-    * @param [in] bEnable true-启用贴边，false-禁用贴边
-    * @note 贴边功能允许窗口吸附在屏幕边缘
+    /** Sets whether the shadow supports window snapping to screen edges
+    * @param [in] bEnable true to enable snapping, false to disable snapping
+    * @note Snapping allows the window to attach to screen edges
     */
     void SetEnableShadowSnap(bool bEnable);
 
-    /** 获取阴影是否支持窗口贴边操作
-    * @return 启用贴边返回true，否则返回false
+    /** Gets whether the shadow supports window snapping to screen edges
+    * @return true if snapping is enabled, false otherwise
     */
     bool IsEnableShadowSnap() const;
 
 public:
-    /** 设置窗口贴边属性
-    * @param [in] bLeftSnap 左侧贴边
-    * @param [in] bRightSnap 右侧贴边
-    * @param [in] bTopSnap 上侧贴边
-    * @param [in] bBottomSnap 下侧贴边
+    /** Sets the window snap properties
+    * @param [in] bLeftSnap Snap to the left edge
+    * @param [in] bRightSnap Snap to the right edge
+    * @param [in] bTopSnap Snap to the top edge
+    * @param [in] bBottomSnap Snap to the bottom edge
     */
     void SetWindowPosSnap(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap);
 
-    /** 清理图片缓存
-    *  清理根容器及其子控件的图片缓存，释放内存
-    * @note 如果存在阴影Box，也会清理阴影Box的图片缓存
+    /** Clears image caches
+    *  Clears image caches of the root container and its child controls to free memory
+    * @note If a shadow Box exists, its image cache is cleared as well
     */
     void ClearImageCache();
 
-    /** DPI缩放比例发生变化时，更新相关属性
-    * @param [in] dpi DPI管理器引用
-    * @param [in] nOldScaleFactor 旧的DPI缩放百分比
-    * @param [in] nNewScaleFactor 新的DPI缩放百分比
+    /** Updates related properties when the DPI scale factor changes
+    * @param [in] dpi DPI manager reference
+    * @param [in] nOldScaleFactor Old DPI scale percentage
+    * @param [in] nNewScaleFactor New DPI scale percentage
     */
     void ChangeDpiScale(const DpiManager& dpi, uint32_t nOldScaleFactor, uint32_t nNewScaleFactor);
 
 public:
-    /** 设置控件查找器指针
-    * @param [in] pControlFinder 控件查找器指针
-    * @note 用于在AttachBox时自动更新控件查找器的根节点
+    /** Sets the control finder pointer
+    * @param [in] pControlFinder Control finder pointer
+    * @note Used to automatically update the control finder's root node during AttachBox
     */
     void SetControlFinder(ControlFinder* pControlFinder);
 
-    /** 释放所有资源
+    /** Releases all resources
     */
     void Clear();
 
 private:
-    /** 处理窗口阴影类型变化事件, 当窗口阴影类型发生改变时被调用
+    /** Handles the window shadow type changed event, called when the window shadow type changes
     */
     void ProcessWindowShadowTypeChanged();
 
-    /** 进入控件全屏模式（内部函数）
-    * @param [in] pFullscreenControl 需要全屏的控件
-    * @param [in] exitButtonClass 退出全屏按钮的Class名称
-    * @return 成功返回true，失败返回false
-    * @note 负责创建FullscreenBox并完成全屏设置
+    /** Enters control fullscreen mode (internal function)
+    * @param [in] pFullscreenControl Control to display in fullscreen
+    * @param [in] exitButtonClass Class name of the exit-fullscreen button
+    * @return true on success, false on failure
+    * @note Creates the FullscreenBox and performs the fullscreen setup
     */
     bool EnterControlFullscreen(Control* pFullscreenControl, const std::string& exitButtonClass);
 
-    /** 获取窗口最大化时的外边距（内部函数）
-    * @note 根据当前窗口大小和屏幕工作区计算并设置外边距
+    /** Gets the window margin when maximized (internal function)
+    * @note Calculates and sets the margin based on the current window size and screen work area
     */
     UiMargin GetWindowMaximizedMargin() const;
 
-    /** 清理根容器
-    *  删除并清空当前的根容器指针
+    /** Clears the root container
+    *  Deletes and resets the current root container pointer
     */
     void ClearRoot();
 
-    /** 清理阴影对象
-    *  重置并销毁阴影对象
+    /** Clears the shadow object
+    *  Resets and destroys the shadow object
     */
     void ClearShadow();
 
-    /** 更新系统阴影边框/窗口边框/全屏/最大化时对应的外边距，避免内容被遮盖
+    /** Updates the margin for system shadow borders, window borders, fullscreen, and maximized states to avoid content being obscured
     */
     void UpdateXmlRootMargin();
 
 private:
-    /** 关联的窗口指针
+    /** Associated window pointer
     */
     Window* m_pWindow;
 
-    /** 窗口根容器指针
-    *  可能是XML配置的原始Box，也可能被阴影Box包装
+    /** Window root container pointer
+    *  May be the original Box configured in XML, or wrapped by a shadow Box
     */
     BoxPtr m_pRoot;
 
-    /** 窗口阴影对象
-    *  管理窗口的阴影效果
+    /** Window shadow object
+    *  Manages the window's shadow effect
     */
     std::unique_ptr<Shadow> m_shadow;
 
-    /** 当前是否处于控件全屏状态
-    *  true-处于控件全屏状态，false-普通状态
+    /** Whether control fullscreen state is currently active
+    *  true - in control fullscreen state, false - normal state
     */
     bool m_bControlFullscreen;
 
-    /** 根容器的原始Margin值
+    /** Original Margin value of the root container
     */
     UiMargin m_rcXmlRootMargin;
 
-    /** 控件查找器指针
-    *  用于快速查找控件
+    /** Control finder pointer
+    *  Used to quickly find controls
     */
     ControlFinder* m_pControlFinder;
 };

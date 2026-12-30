@@ -50,10 +50,10 @@ public:
     // Mouse tracking state
     bool m_bMouseTracking;
 
-    //Tooltip信息
+    //Tooltip information
     TOOLINFO m_ToolTip;
 
-    //Tooltip显示的文本内容（m_ToolTip.lpszText指向该缓冲区，编码与该接口的A/W版本匹配）
+    //Text content shown by the tooltip (m_ToolTip.lpszText points to this buffer; its encoding matches the A/W version of the interface)
     StringConvert::DWindowText m_toolTipText;
 
     // ToolTip window
@@ -114,14 +114,14 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
     if (text.empty()) {
         return;
     }
-    //如果超过长度，则截断
-    //注意：使用不带A/W后缀的Win32接口，文本按编译模式转换为该接口期望的编码
+    //Truncate if it exceeds the length limit
+    //Note: use Win32 interfaces without an A/W suffix; the text is converted according to the compilation mode to the encoding expected by the interface
     StringConvert::DWindowText newText = StringConvert::ToWindowText(text);
     if (newText.size() > TOOLTIP_MAX_LEN) {
         newText.resize(TOOLTIP_MAX_LEN);
 #if !defined(UNICODE) && !defined(_UNICODE)
-        // 非Unicode编译时文本为本地Ansi编码：截断可能落在多字节字符中间，
-        //逐字节回退，直到剩余内容是当前代码页下的合法字符串。
+        // When compiling as non-Unicode, the text uses local ANSI encoding: truncation may fall in the middle of a multibyte character,
+        // so step back byte by byte until the remaining content is a valid string under the current code page.
         while (!newText.empty() &&
                (::MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, newText.c_str(), (int)newText.size(), nullptr, 0) == 0)) {
             newText.pop_back();
@@ -154,7 +154,7 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
     m_ToolTip.hwnd = hParentWnd;
     m_ToolTip.uId = (UINT_PTR)hParentWnd;
     m_ToolTip.hinst = hModule;
-    //文本内容由成员变量保存，避免m_ToolTip.lpszText指向局部变量的内存
+    //The text content is stored in a member variable to avoid m_ToolTip.lpszText pointing to local variable memory
     m_toolTipText = newText;
     m_ToolTip.lpszText = const_cast<LPTSTR>(m_toolTipText.c_str());
     m_ToolTip.rect.left = rect.left;
@@ -176,7 +176,7 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
         ::SendMessage(m_hwndTooltip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&m_ToolTip);
     }
     else if (bTextChanged) {
-        //Tooltip已显示且文本发生变化时，更新显示的文本
+        //When the tooltip is already shown and the text has changed, update the displayed text
         ::SendMessage(m_hwndTooltip, TTM_UPDATETIPTEXT, 0, (LPARAM)&m_ToolTip);
     }
     ::SendMessage(m_hwndTooltip, TTM_TRACKPOSITION, 0, (LPARAM)(DWORD)MAKELONG(trackPos.x, trackPos.y));

@@ -151,7 +151,7 @@ void Stepper::OnLanguageChanged()
 
 void Stepper::ParseItemsField(const std::string& strValue, int32_t nField, bool bTranslate)
 {
-    //按 `|` 分隔步骤，逐条填充指定字段；不足的步骤自动补空步骤
+    //Split steps by `|` and fill the specified fields one by one; missing steps are automatically padded with empty steps
     std::vector<std::string> parts = StringUtil::Split(strValue, "|");
     size_t nIndex = 0;
     for (const std::string& part : parts) {
@@ -599,7 +599,7 @@ bool Stepper::ButtonDown(const EventArgs& msg)
     }
     UiRect rc = GetRect();
     rc.Deflate(GetControlPadding());
-    //msg.ptMouse 是窗口客户区坐标，控件可能位于滚动容器内，需要补齐滚动偏移
+    //msg.ptMouse is in window client coordinates; the control may be inside a scrolling container, so scroll offset must be added
     UiPoint ptMouse(msg.ptMouse);
     ptMouse.Offset(GetScrollOffsetInScrollBox());
     if (m_bClickToJump) {
@@ -633,7 +633,7 @@ bool Stepper::MouseMove(const EventArgs& msg)
         if (IsEnabled() && IsMouseEnabled() && m_bClickToJump && !m_steps.empty()) {
             UiRect rc = GetRect();
             rc.Deflate(GetControlPadding());
-            //msg.ptMouse 是窗口客户区坐标，需要补齐滚动偏移
+            //msg.ptMouse is in window client coordinates; the control may be inside a scrolling container, so scroll offset must be added
             UiPoint ptMouse(msg.ptMouse);
             ptMouse.Offset(GetScrollOffsetInScrollBox());
             nHit = HitTestStep(rc, m_steps.size(), ptMouse);

@@ -41,7 +41,7 @@ NavigationViewItem::NavigationViewItem(Window* pWindow) :
     m_headerTextColor("text_muted"),
     m_separatorColor("border_window")
 {
-    //可交互条目默认纳入TAB键焦点循环（是否真正参与还取决于 IsSelectable()）
+    // Interactive items are included in the TAB focus cycle by default (actual participation also depends on IsSelectable())
     SetTabStop(true);
 }
 
@@ -211,7 +211,7 @@ void NavigationViewItem::OnLanguageChanged()
 
 uint32_t NavigationViewItem::GetControlFlags() const
 {
-    //可选中且可用时允许 Tab 聚焦（用于键盘导航）
+    // Allow Tab focus when selectable and enabled (for keyboard navigation)
     return (IsSelectable() && IsEnabled() && IsKeyboardEnabled() && IsAllowTabStop()) ? UIFLAG_TABSTOP : UIFLAG_DEFAULT;
 }
 
@@ -1071,7 +1071,7 @@ bool NavigationView::RemoveNavItem(NavigationViewItem* pItem, bool bRemovePage)
     // Remove it from its container (may be the list or the fixed bottom area)
     bool bRemoved = false;
     const std::string strPage = pItem->GetPageName();
-    //先从导航项列表中解除登记，再移除控件（移除后控件可能被销毁）
+    // Unregister from the navigation item list first, then remove the control (it may be destroyed after removal)
     UnregisterNavItem(pItem);
     if (m_pItemHost != nullptr) {
         bRemoved = m_pItemHost->RemoveItem(pItem);
@@ -1092,7 +1092,7 @@ bool NavigationView::RemoveNavItem(NavigationViewItem* pItem, bool bRemovePage)
         }
     }
 
-    //控件从容器移除后由容器负责销毁，调用方不需要再 delete
+    // After a control is removed from its container, the container is responsible for destroying it; the caller does not need to delete it again
     return bRemoved;
 }
 

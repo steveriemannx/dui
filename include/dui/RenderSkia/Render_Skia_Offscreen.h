@@ -9,16 +9,16 @@ class GrDirectContext;
 
 namespace ui 
 {
-/** 离屏渲染实现（不关联任何窗口，因此不实现IRenderWindow接口）
+/** Offscreen rendering implementation (not associated with any window, so the IRenderWindow interface is not implemented)
 */
 class Render_Skia_Offscreen : public Render_Skia
 {
 public:
-    /** 构造函数
-    * @param [in] nWidth 画布宽度（物理像素），可以为0
-    * @param [in] nHeight 画布高度（物理像素），可以为0
-    * @param [in] backendType 后台绘制方式
-    * @param [in] alphaType 画布的Alpha类型
+    /** Constructor
+    * @param [in] nWidth Canvas width (physical pixels), can be 0
+    * @param [in] nHeight Canvas height (physical pixels), can be 0
+    * @param [in] backendType Backend rendering method
+    * @param [in] alphaType Alpha type of the canvas
     */
     Render_Skia_Offscreen(uint32_t nWidth, uint32_t nHeight,
                           RenderBackendType backendType = RenderBackendType::kRaster_BackendType,
@@ -28,66 +28,66 @@ public:
     virtual ~Render_Skia_Offscreen() override;
 
 public:
-    /** 离屏画布支持的最大边长（像素）
+    /** Maximum edge length supported by the offscreen canvas (pixels)
     */
     static constexpr int32_t kMaxOffscreenSize = 16384;
 
-    /** 获取后台渲染的类型
+    /** Get the backend rendering type
     */
     virtual RenderBackendType GetRenderBackendType() const override;
 
-    /** 大小发生变化（会重建画布，原有内容不保留）
-    * @param [in] width 画布宽度（物理像素），可以为0
-    * @param [in] height 画布高度（物理像素），可以为0
-    * @return 成功返回true；尺寸非法或创建失败时返回false
+    /** Size changed (the canvas is recreated; existing content is not preserved)
+    * @param [in] width Canvas width (physical pixels), can be 0
+    * @param [in] height Canvas height (physical pixels), can be 0
+    * @return Returns true on success; returns false if the size is invalid or creation fails
     */
     virtual bool Resize(int32_t width, int32_t height) override;
 
-    /** 获取宽度
+    /** Get width
     */
     virtual int32_t GetWidth() const override;
 
-    /** 获取高度
+    /** Get height
     */
     virtual int32_t GetHeight() const override;
 
-    /** 复制一个新的渲染对象
+    /** Clone a new render object
     */
     virtual std::unique_ptr<IRender> Clone() const override;
 
-    /** 获取SkSurface接口
+    /** Get the SkSurface interface
     */
     virtual SkSurface* GetSkSurface() const override;
 
-    /** 获取SkCanvas接口
+    /** Get the SkCanvas interface
     */
     virtual SkCanvas* GetSkCanvas() const override;
 
-    /** 判断离屏画布是否已创建成功（宽高为0时返回false）
+    /** Check whether the offscreen canvas has been created successfully (returns false when width or height is 0)
     */
     bool IsValid() const;
 
 private:
-    /** 创建/重建画布
+    /** Create/recreate the canvas
     */
     bool CreateSurface(int32_t width, int32_t height);
 
 private:
-    /** 离屏画布
+    /** Offscreen canvas
     */
     sk_sp<SkSurface> m_skSurface;
 
-    /** 后台绘制方式
+    /** Backend rendering method
     */
     RenderBackendType m_backendType;
 
-    /** 画布的Alpha类型
+    /** Alpha type of the canvas
     */
     AlphaType m_alphaType;
 
-    /** GPU后端使用的图形上下文（Raster后端为nullptr）
-    * 注：使用sk_sp持有引用，避免共享的窗口上下文被销毁后访问已释放的对象；
-    *     上下文被废弃(abandonContext)后，Skia的绘制调用会变成安全的空操作
+    /** Graphics context used by the GPU backend (nullptr for the Raster backend)
+    * Note: sk_sp is used to hold a reference, avoiding access to a released object after the shared window context is destroyed;
+    *     after the context is abandoned (abandonContext), Skia drawing calls become safe no-ops
     */
     sk_sp<GrDirectContext> m_pGrContext;
 };

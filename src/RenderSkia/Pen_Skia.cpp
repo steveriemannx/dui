@@ -99,7 +99,7 @@ IPen::LineJoin Pen_Skia::GetLineJoin() const
 void Pen_Skia::SetDashStyle(DashStyle style)
 {
     m_dashStyle = style;
-    //切换预设样式时，清除自定义虚线样式（以最后一次设置为准）
+    // When switching to a preset style, clear the custom dash pattern (the last setting wins)
     m_dashPattern.clear();
 }
 
@@ -112,7 +112,7 @@ void Pen_Skia::SetDashPattern(const float* intervals, int32_t count)
 {
     m_dashPattern.clear();
     if ((intervals == nullptr) || (count <= 0) || ((count % 2) != 0)) {
-        //传0或非法参数表示清除自定义虚线样式
+        // Passing 0 or invalid arguments clears the custom dash pattern
         return;
     }
     m_dashPattern.assign(intervals, intervals + count);
@@ -135,7 +135,7 @@ bool Pen_Skia::IsAntiAlias() const
 
 void Pen_Skia::SetMiterLimit(float fMiterLimit)
 {
-    //斜接限制的合法取值为大于等于1
+    // Valid miter limit values are greater than or equal to 1
     m_fMiterLimit = std::max(fMiterLimit, 1.0f);
 }
 

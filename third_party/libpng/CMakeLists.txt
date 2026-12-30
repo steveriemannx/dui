@@ -158,8 +158,8 @@ if(PNG_BUILD_ZLIB)
 endif()
 
 # Find the zlib library.
-# 顶层构建时 ZLIB::ZLIB 已由 dui/third_party/CMakeLists.txt 提供（指向 dui-zlib），
-# 独立构建时仍通过 find_package 查找
+# In the top-level build, ZLIB::ZLIB is already provided by dui/third_party/CMakeLists.txt (pointing to dui-zlib);
+# standalone builds still locate it with find_package
 if(NOT TARGET ZLIB::ZLIB)
     find_package(ZLIB REQUIRED)
 endif()

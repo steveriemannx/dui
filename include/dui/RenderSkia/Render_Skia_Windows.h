@@ -13,23 +13,23 @@ namespace skwindow {
 namespace ui 
 {
 #if defined(_MSC_VER)
-//C4250: Render_Skia_Windows 同时继承 Render_Skia（实现）和 IRenderWindow（接口，虚继承 IRender），
-//由于虚基类的支配关系（dominance），编译器通过 Render_Skia 的实现继承 IRender 的成员；
-//这是本设计的预期结构，屏蔽该警告。
+//C4250: Render_Skia_Windows inherits both Render_Skia (implementation) and IRenderWindow (interface, virtually inheriting IRender),
+//Due to virtual base dominance, the compiler inherits IRender members through the Render_Skia implementation;
+//This is the intended structure of this design, so suppress this warning.
 #pragma warning(push)
 #pragma warning(disable: 4250)
 #endif
 
-/** 渲染引擎接口的Windows实现
+/** Windows implementation of the render engine interface
 */
 class Render_Skia_Windows : public Render_Skia, public IRenderWindow
 {
 public:
-    /** 构造函数
-    * @param [in] hWnd 关联的窗口句柄，可以为nullptr
-    * @param [in] backendType 后台绘制方式
-    * @param [in] nMsaaSampleCount MSAA的采样数（0表示使用默认值；最小值1，非法值按1处理）
-    * @param [in] bDisableVsync 是否禁用垂直同步（true表示禁用，false表示启用）
+    /** Constructor
+    * @param [in] hWnd Associated window handle; may be nullptr
+    * @param [in] backendType Backend rendering mode
+    * @param [in] nMsaaSampleCount MSAA sample count (0 means use the default; minimum is 1, invalid values are treated as 1)
+    * @param [in] bDisableVsync Whether to disable vertical sync (true disables it, false enables it)
     */
     Render_Skia_Windows(HWND hWnd, RenderBackendType backendType,
                         int32_t nMsaaSampleCount = 0, bool bDisableVsync = kDefaultDisableVsync);
@@ -38,96 +38,96 @@ public:
     virtual ~Render_Skia_Windows() override;
 
 public:
-    /** 获取后台渲染的类型
+    /** Get the backend rendering type
     */
     virtual RenderBackendType GetRenderBackendType() const override;
 
-    /** 大小发生变化
+    /** Size changed
     */
     virtual bool Resize(int32_t width, int32_t height) override;
 
-    /** 获取宽度
+    /** Get the width
     */
     virtual int32_t GetWidth() const override;
 
-    /** 获取高度
+    /** Get the height
     */
     virtual int32_t GetHeight() const override;
 
-    /** 复制一个新的渲染对象
+    /** Clone a new render object
     */
     virtual std::unique_ptr<IRender> Clone() const override;
 
-    /** 绘制并刷新到屏幕（Render的实现已经与窗口关联）, 同步完成
-    * @param [in] pRenderPaint 界面绘制所需的回调接口
+    /** Paint and present to the screen (the Render implementation is already associated with the window), completed synchronously
+    * @param [in] pRenderPaint Callback interface required for painting the UI
     */
     virtual bool PaintAndSwapBuffers(IRenderPaint* pRenderPaint) override;
 
-    /** 窗口的后备缓冲内容是否完整有效
+    /** Whether the window back buffer content is complete and valid
     */
     virtual bool IsBackBufferValid() const override;
 
-    /** 获取DC句柄，当不使用后，需要调用ReleaseDC接口释放资源（仅Windows平台支持）
-    * @param [in] hWnd 窗口句柄
-    * @return 返回窗口句柄关联的DC句柄
+    /** Get a DC handle; call ReleaseRenderDC to release resources when no longer needed (Windows platform only)
+    * @param [in] hWnd Window handle
+    * @return Returns the DC handle associated with the window handle
     */
     virtual HDC GetRenderDC(HWND hWnd) override;
 
-    /** 释放DC资源（仅Windows平台支持）
-    * @param [in] hdc 需要释放的DC句柄
+    /** Release DC resources (Windows platform only)
+    * @param [in] hdc DC handle to release
     */
     virtual void ReleaseRenderDC(HDC hdc) override;
 
-    /** 设置窗口的形状为圆角矩形
-    * @param [in] rcWnd 需要设置RGN的区域，坐标为屏幕坐标
-    * @param [in] rx 圆角的宽度，其值不能为0
-    * @param [in] ry 圆角的高度，其值不能为0
-    * @param [in] bRedraw 是否重绘
+    /** Set the window shape to a rounded rectangle
+    * @param [in] rcWnd Region to set the RGN for, in screen coordinates
+    * @param [in] rx Width of the rounded corners; must not be 0
+    * @param [in] ry Height of the rounded corners; must not be 0
+    * @param [in] bRedraw Whether to redraw
     */
     virtual bool SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw) override;
 
-    /** 设置窗口的形状为直角矩形
-    * @param [in] rcWnd 需要设置RGN的区域，坐标为屏幕坐标
-    * @param [in] bRedraw 是否重绘
+    /** Set the window shape to a sharp rectangle
+    * @param [in] rcWnd Region to set the RGN for, in screen coordinates
+    * @param [in] bRedraw Whether to redraw
     */
     virtual bool SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw) override;
 
-    /** 清除窗口的形状设置, 恢复为系统默认形状
-    * @param [in] bRedraw 是否重绘
+    /** Clear the window shape setting and restore the system default shape
+    * @param [in] bRedraw Whether to redraw
     */
     virtual void ClearWindowRgn(bool bRedraw) override;
 
-    /** 获取SkSurface接口
+    /** Get the SkSurface interface
     */
     virtual SkSurface* GetSkSurface() const override;
 
-    /** 获取SkCanvas接口
+    /** Get the SkCanvas interface
     */
     virtual SkCanvas* GetSkCanvas() const override;
     
 private:
-    /** 删除DC
+    /** Release the DC
     */
     void DeleteDC();
 
 private:
-    /** WindowContext对象
+    /** WindowContext object
     */
     std::unique_ptr<skwindow::WindowContext> m_pWindowContext;
 
-    /** 后台绘制方式
+    /** Backend rendering mode
     */
     RenderBackendType m_backendType;
 
-    /** 关联的窗口句柄
+    /** Associated window handle
     */
     HWND m_hWnd;
 
-    /** 关联的DC句柄
+    /** Associated DC handle
     */
     HDC m_hDC;
 
-    /** 该DC原来的位图
+    /** Original bitmap of the DC
     */
     HGDIOBJ m_hOldObj;
 };

@@ -49,16 +49,16 @@ void ImageDecoderFactory::Clear()
 std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodeParam& decodeParam)
 {
     PerformanceUtil statPerformance("ImageDecoderFactory::LoadImageData");
-    const bool bHasFileData = (decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty(); //图片文件数据
-    //图片文件路径：必须使用ToString()（编码跟随std::string，非Unicode时为UTF-8），
-    //不能用NativePathA()（非Unicode时为本地Ansi编码），否则含中文等字符的路径会被错误处理
+    const bool bHasFileData = (decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty(); //Image file data
+    //Image file path: must use ToString() (encoding follows std::string, UTF-8 when non-Unicode),
+    //cannot use NativePathA() (local ANSI encoding when non-Unicode), otherwise paths containing Chinese or other characters are handled incorrectly
     const std::string imageFilePath = decodeParam.m_imageFilePath.ToString();
     ASSERT(!imageFilePath.empty() || bHasFileData);
     if (imageFilePath.empty() && !bHasFileData) {
         return nullptr;
     }
 
-    //检查图片文件的字节数是否超过限制（防止图片解压炸弹；在解码前检查，避免读取超大文件）
+    //Check whether the image file byte count exceeds the limit (prevents image decompression bombs; checked before decoding to avoid reading oversized files)
     uint64_t nFileSize = bHasFileData ? (uint64_t)decodeParam.m_pFileData->size() : 0;
     if ((nFileSize == 0) && !imageFilePath.empty()) {
         nFileSize = decodeParam.m_imageFilePath.GetFileSize();
@@ -72,9 +72,9 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
         }
     }
 
-    //文件头数据，用做图片格式的签名校验
+    //File header data, used for image format signature validation
     const std::vector<uint8_t>& signatureData = bHasFileData ? *decodeParam.m_pFileData : decodeParam.m_fileHeaderData; 
-    std::vector<std::shared_ptr<IImageDecoder>> untriedDecoders;//未尝试的解码器
+    std::vector<std::shared_ptr<IImageDecoder>> untriedDecoders;//Decoders not yet tried
 
     std::unique_ptr<IImage> pImageData;
     for (std::shared_ptr<IImageDecoder> pImageDecoder : m_imageDecoders) {
@@ -84,7 +84,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
         }
         bool bCanDecode = false;
         if (!imageFilePath.empty()) {
-            //文件名不为空, 优先按文件后缀匹配解码器
+            //File name is not empty; match decoders by file extension first
             if (pImageDecoder->CanDecode(imageFilePath)) {
                 if (signatureData.empty()) {
                     bCanDecode = true;
@@ -95,7 +95,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
             }
         }
         else if (!signatureData.empty()) {
-            //文件名为空，按文件数据签名匹配解码器
+            //File name is empty; match decoders by file data signature
             if (pImageDecoder->CanDecode(signatureData.data(), signatureData.size())) {
                 bCanDecode = true;
             }
@@ -106,7 +106,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
                 break;
             }
             else if (bHasFileData && decodeParam.m_pFileData->empty()) {
-                //使用文件数据加载图片文件时出错，不再尝试（一般是图片文件数据有问题）
+                //Error loading image file using file data; do not try further (usually a problem with the image file data)
                 return nullptr;
             }
         }
@@ -115,7 +115,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
         }
     }
     if ((pImageData == nullptr) && !signatureData.empty() && !untriedDecoders.empty()) {
-        //如果按扩展名无法匹配，则按图片数据流尝试加载(从而使得扩展名与文件格式不一致的情况下，也能正常加载图片)
+        //If matching by extension fails, try loading by the image data stream (so images can still be loaded when the extension does not match the file format)
         for (std::shared_ptr<IImageDecoder> pImageDecoder : untriedDecoders) {
             if (pImageDecoder->CanDecode(signatureData.data(), signatureData.size())) {
                 pImageData = pImageDecoder->LoadImageData(decodeParam);
@@ -123,7 +123,7 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
                     break;
                 }
                 else if (bHasFileData && decodeParam.m_pFileData->empty()) {
-                    //使用文件数据加载图片文件时出错，不再尝试（一般是图片文件数据有问题）
+                    //Error loading image file using file data; do not try further (usually a problem with the image file data)
                     break;
                 }
             }
@@ -136,11 +136,11 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
 {
     std::shared_ptr<IBitmap> pBitmap;
     ImageDecodeParam newDecodeParam = decodeParam;
-    newDecodeParam.m_bLoadAllFrames = false;//只加载单帧图片，不支持多帧
-    newDecodeParam.m_bAsyncDecode = false;  //不支持异步线程解码
+    newDecodeParam.m_bLoadAllFrames = false;//Load only a single frame; multi-frame is not supported
+    newDecodeParam.m_bAsyncDecode = false;  //Asynchronous thread decoding is not supported
     std::shared_ptr<IImage> pImage = LoadImageData(newDecodeParam);
     if (!newDecodeParam.m_bLoadLimitExceeded) {
-        ASSERT(pImage != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
+        ASSERT(pImage != nullptr); //Assert when image loading fails (not asserted when rejected for exceeding the image load limit)
     }
     if (pImage != nullptr) {
         ASSERT((pImage->GetImageType() == ImageType::kImageBitmap) || (pImage->GetImageType() == ImageType::kImageSvg));

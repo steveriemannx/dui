@@ -12,31 +12,31 @@
 namespace ui
 {
 
-/** 通知消息的窗口类名称
+/** Window class name for notification messages
 */
 #define DUI_SYSTEM_NOTIFICATION_WINDOW_CLASS "SystemNotificationMessageWindow"
 
-/** 临时托盘图标的自定义消息ID
+/** Custom message ID for the temporary tray icon
 */
 #define WM_SYSTEM_NOTIFICATION_MESSAGE (WM_USER + 1100)
 
 namespace
 {
-/** 通知消息窗口句柄（首次显示通知时创建）
+/** Notification message window handle (created when showing a notification for the first time)
 */
 HWND g_notificationWnd = nullptr;
 
-/** 通知ID -> 临时托盘图标ID
+/** Notification ID -> temporary tray icon ID
 */
 std::map<uint32_t, UINT> g_notificationTrayIds;
 
-/** 下一个可用的通知ID
+/** Next available notification ID
 */
 uint32_t g_nextNotificationId = 1;
 
-/** 清理指定通知的临时托盘图标
-* @param [in] notificationId 通知ID
-* @return 找到并清理返回true，否则返回false
+/** Clean up the temporary tray icon for the specified notification
+* @param [in] notificationId Notification ID
+* @return Returns true if found and cleaned up; otherwise returns false
 */
 bool CleanupNotification(uint32_t notificationId)
 {
@@ -57,14 +57,14 @@ bool CleanupNotification(uint32_t notificationId)
     return true;
 }
 
-/** 通知消息窗口的过程函数
+/** Window procedure for the notification message window
 */
 LRESULT CALLBACK NotificationWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     switch (uMsg) {
     case WM_SYSTEM_NOTIFICATION_MESSAGE:
         {
-            //通知被点击、超时或隐藏时，清理临时托盘图标
+            // Clean up the temporary tray icon when the notification is clicked, times out, or is hidden
             UINT uMouseMsg = LOWORD(lParam);
             if ((uMouseMsg == NIN_BALLOONUSERCLICK) ||
                 (uMouseMsg == NIN_BALLOONTIMEOUT) ||
@@ -74,7 +74,7 @@ LRESULT CALLBACK NotificationWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM
         }
         return 0;
     case WM_TIMER:
-        //达到显示时长后清理临时托盘图标
+        // Clean up the temporary tray icon after the display duration is reached
         CleanupNotification(static_cast<uint32_t>(wParam));
         return 0;
     default:
@@ -83,7 +83,7 @@ LRESULT CALLBACK NotificationWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM
     return ::DefWindowProc(hWnd, uMsg, wParam, lParam);
 }
 
-/** 确保通知消息窗口已创建
+/** Ensure the notification message window has been created
 */
 bool EnsureNotificationWindow()
 {
@@ -108,13 +108,13 @@ bool EnsureNotificationWindow()
 
 bool SystemNotification::IsSupported()
 {
-    //Windows 7及以上系统均支持托盘气泡通知
+    // Windows 7 and later support tray balloon notifications
     return true;
 }
 
 bool SystemNotification::RequestPermission()
 {
-    //Windows原生实现无需单独申请通知权限（受系统通知设置控制）
+    // The native Windows implementation does not need to request notification permission separately (controlled by system notification settings)
     return true;
 }
 
@@ -134,11 +134,11 @@ uint32_t SystemNotification::Show(const std::string& title, const std::string& c
         notificationId = g_nextNotificationId++;
     }
     const UINT trayId = static_cast<UINT>(notificationId);
-    //注意：使用不带A/W后缀的Win32接口，文本按编译模式转换为该接口期望的编码
+    // Note: use Win32 APIs without the A/W suffix; text is converted to the encoding expected by that API according to the compilation mode
     const StringConvert::DWindowText titleT = StringConvert::ToWindowText(title);
     const StringConvert::DWindowText contentT = StringConvert::ToWindowText(content);
 
-    //1. 创建一个临时托盘图标，用于承载气泡通知
+    // 1. Create a temporary tray icon to host the balloon notification
     NOTIFYICONDATA nid = { 0 };
     nid.cbSize = sizeof(NOTIFYICONDATA);
     nid.hWnd = g_notificationWnd;
@@ -151,7 +151,7 @@ uint32_t SystemNotification::Show(const std::string& title, const std::string& c
 
     BOOL bRet = ::Shell_NotifyIcon(NIM_ADD, &nid);
     if (!bRet) {
-        //资源管理器重启等情况下可能添加失败，先删除再重试
+        // Adding may fail after Explorer restarts, etc.; delete first and then retry
         ::Shell_NotifyIcon(NIM_DELETE, &nid);
         bRet = ::Shell_NotifyIcon(NIM_ADD, &nid);
     }
@@ -160,7 +160,7 @@ uint32_t SystemNotification::Show(const std::string& title, const std::string& c
     }
     g_notificationTrayIds[notificationId] = trayId;
 
-    //2. 通过气泡通知显示内容
+    // 2. Display content via balloon notification
     NOTIFYICONDATA balloon = { 0 };
     balloon.cbSize = sizeof(NOTIFYICONDATA);
     balloon.hWnd = g_notificationWnd;
@@ -176,7 +176,7 @@ uint32_t SystemNotification::Show(const std::string& title, const std::string& c
         return 0;
     }
 
-    //3. 显示时长结束后自动清理临时托盘图标
+    // 3. Automatically clean up the temporary tray icon after the display duration ends
     ::SetTimer(g_notificationWnd, notificationId, (timeoutMs == 0) ? 5000 : timeoutMs, nullptr);
     return notificationId;
 }
@@ -191,7 +191,7 @@ bool SystemNotification::Remove(uint32_t notificationId)
 
 void SystemNotification::RemoveAll()
 {
-    //先复制ID列表，CleanupNotification 会修改 g_notificationTrayIds，避免遍历时失效
+    // Copy the ID list first; CleanupNotification modifies g_notificationTrayIds, avoiding invalidation during iteration
     std::vector<uint32_t> notificationIds;
     notificationIds.reserve(g_notificationTrayIds.size());
     for (const auto& notification : g_notificationTrayIds) {

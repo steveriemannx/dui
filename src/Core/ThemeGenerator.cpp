@@ -18,27 +18,27 @@ ThemeGenerator::ThemeGenerator()
     : m_hue(143.24)
     , m_base(0.0143)
     , m_isDark(false)
-    // 背景色参数
+    // Background color parameters
     , m_bgLightL(0.97)
     , m_bgLightLScale(-0.95)
     , m_bgDarkL(0.17)
     , m_bgDarkLScale(0.78)
     , m_bgBaseChroma(1.0)
-    // 前景色参数
+    // Foreground color parameters
     , m_fgLightL(0.22)
     , m_fgLightLScale(0.72)
     , m_fgDarkL(0.92)
     , m_fgDarkLScale(-0.75)
     , m_fgBaseChroma(0.15)
-    // Surface层参数
+    // Surface layer parameters
     , m_surfaceLightOffset(0.025)
     , m_surfaceDarkOffset(0.07)
     , m_surfaceBaseChroma(1.0)
-    // Accent参数
+    // Accent parameters
     , m_accentLightL(0.6204)
     , m_accentDarkL(0.68)
     , m_accentC(0.195)
-    // 带彩色选项（默认全部为true）
+    // Chromatic color options (all true by default)
     , m_bgColored(true)
     , m_fgColored(true)
     , m_surfaceColored(true)
@@ -137,12 +137,12 @@ bool ThemeGenerator::IsSurfaceColored() const
 
 void ThemeGenerator::ResetParams()
 {
-    // 重置所有参数为默认值
+    // Reset all parameters to defaults
     SetBgParams(0.97, 0.17, 1.0);
     SetFgParams(0.22, 0.92, 0.15);
     SetSurfaceParams(0.025, 0.07, 1.0);
     SetAccentParams(0.6204, 0.68, 0.195);
-    // 重置带彩色选项为默认值
+    // Reset chromatic color options to defaults
     m_bgColored = true;
     m_fgColored = true;
     m_surfaceColored = true;
@@ -150,9 +150,9 @@ void ThemeGenerator::ResetParams()
 
 std::string ThemeGenerator::GetBackgroundColor(double hue, double base, bool isDark)
 {
-    // 使用成员变量计算背景色
+    // Compute the background color from member variables
     double baseChroma = m_bgColored ? (base * m_bgBaseChroma) : 0.0;
-    // 实际使用的色相值，无彩色时色相不影响结果
+    // Actual hue used; for achromatic colors the hue does not affect the result
     double effectiveHue = m_bgColored ? hue : 0.0;
 
     double bgL;
@@ -168,7 +168,7 @@ std::string ThemeGenerator::GetBackgroundColor(double hue, double base, bool isD
 
 std::string ThemeGenerator::GetForegroundColor(double hue, double base, bool isDark)
 {
-    // 使用成员变量计算前景色
+    // Compute the foreground color from member variables
     double fgChroma = m_fgColored ? (base * m_fgBaseChroma) : 0.0;
     double effectiveHue = m_fgColored ? hue : 0.0;
 
@@ -185,7 +185,7 @@ std::string ThemeGenerator::GetForegroundColor(double hue, double base, bool isD
 
 std::string ThemeGenerator::GetSurfaceColor(double hue, double base, bool isDark, int surfaceLevel)
 {
-    // 使用成员变量计算Surface颜色
+    // Compute the Surface color from member variables
     double surfaceChroma = m_surfaceColored ? (base * m_surfaceBaseChroma) : 0.0;
     double effectiveHue = m_surfaceColored ? hue : 0.0;
 
@@ -197,8 +197,8 @@ std::string ThemeGenerator::GetSurfaceColor(double hue, double base, bool isDark
         bgL = m_bgLightL + base * m_bgLightLScale;
     }
 
-    // 浅色模式: offset为负，表面色随层级增加而变暗
-    // 深色模式: offset为正，表面色随层级增加而变亮
+    // Light mode: negative offset; surface colors get darker as the level increases
+    // Dark mode: positive offset; surface colors get lighter as the level increases
     double offset = isDark ? m_surfaceDarkOffset : -m_surfaceLightOffset;
     double sfL = bgL + offset * surfaceLevel;
 
@@ -256,7 +256,7 @@ std::string ThemeGenerator::GetStateColor(const std::string& baseColor, const st
         }
     }
     else if (state == "focused") {
-        //强调色
+        //Accent color
         return GetGeneratedColor("--accent");
     }
     else {
@@ -269,27 +269,27 @@ std::string ThemeGenerator::GetStateColor(const std::string& baseColor, const st
 std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const std::string& adjustStr,
                                              const std::string& originColor) const
 {
-    // 非法颜色或公式为空时直接返回原颜色
+    // Return the original color directly if the color is invalid or the formula is empty
     if (baseColor.empty() || adjustStr.empty()) {
         return baseColor;
     }
 
-    // 解析 ARGB 格式
+    // Parse ARGB format
     uint8_t alpha, r, g, b;
     if (!ColorConverter::ParseHexColor(baseColor, alpha, r, g, b)) {
         return baseColor;
     }
 
-    // 解析 alpha 为 0~1 范围
+    // Parse alpha into the 0~1 range
     double currentAlpha = alpha / 255.0;
 
-    // RGB 转 HSL（注意：使用 HSL 而不是 OKLCH，与 JS 算法保持一致）
+    // Convert RGB to HSL (note: uses HSL rather than OKLCH, consistent with the JS algorithm)
     double h, s, l;
     ColorConverter::RGBToHSL(r, g, b, h, s, l);
 
-    // 确定色相调整的基准：
-    // 派生公式是在输入主题的基础上编写的，如果输入主题中该基础色为无彩色（如灰度色），
-    // 公式中的色相调整实际表示“绝对色相”；否则复用到彩色主题时会产生错误色相。
+    // Determine the baseline for hue adjustment:
+    // Derivation formulas are written based on the input theme; if the base color in the input theme is achromatic (such as a grayscale color),
+    // the hue adjustment in the formula effectively means "absolute hue"; otherwise reusing it on a colored theme produces the wrong hue.
     double hueBase = h;
     if (!originColor.empty()) {
         uint8_t originAlpha, originR, originG, originB;
@@ -302,14 +302,14 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
         }
     }
 
-    // 当前 RGB 值（用于 invert 操作）
+    // Current RGB values (used for the invert operation)
     uint8_t currentR = r, currentG = g, currentB = b;
 
-    // 解析公式，按逗号分隔得到多个操作
+    // Parse the formula, splitting by commas into multiple operations
     std::istringstream adjustStream(adjustStr);
     std::string adjustment;
     while (std::getline(adjustStream, adjustment, ',')) {
-        // 去除首尾空白
+        // Trim leading and trailing whitespace
         size_t start = adjustment.find_first_not_of(" \t");
         if (start == std::string::npos) continue;
         size_t end = adjustment.find_last_not_of(" \t");
@@ -317,38 +317,38 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
 
         if (adjustment.empty()) continue;
 
-        // 解析属性名（lightness / saturation / hue / alpha / invert）
-        // 和运算符（+ / - / * / =）以及百分比数值
+        // Parse the property name (lightness / saturation / hue / alpha / invert)
+        // and operator (+ / - / * / =) and percentage value
         char op = '+';
         std::string property;
         std::string valueStr;
 
         size_t colonPos = adjustment.find(':');
         if (colonPos != std::string::npos) {
-            // 格式: "property:opvalue" 或 "property: value"
+            // Format: "property:opvalue" or "property: value"
             property = adjustment.substr(0, colonPos);
             valueStr = adjustment.substr(colonPos + 1);
 
-            // 去除属性名前后空白
+            // Trim whitespace around the property name
             size_t pStart = property.find_first_not_of(" \t");
             size_t pEnd = property.find_last_not_of(" \t");
             if (pStart != std::string::npos) {
                 property = property.substr(pStart, pEnd - pStart + 1);
             }
 
-            // 去除数值前后空白
+            // Trim whitespace around the value
             size_t vStart = valueStr.find_first_not_of(" \t");
             size_t vEnd = valueStr.find_last_not_of(" \t");
             if (vStart != std::string::npos) {
                 valueStr = valueStr.substr(vStart, vEnd - vStart + 1);
             }
 
-            // 提取运算符
+            // Extract the operator
             if (!valueStr.empty()) {
                 op = valueStr[0];
                 if (op == '+' || op == '-' || op == '*' || op == '=') {
                     valueStr = valueStr.substr(1);
-                    // 去除数值前空白
+                    // Trim whitespace before the value
                     size_t vvStart = valueStr.find_first_not_of(" \t");
                     if (vvStart != std::string::npos) {
                         valueStr = valueStr.substr(vvStart);
@@ -357,23 +357,23 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
             }
         }
         else {
-            // 没有冒号，可能是 "invert" 这样的无值属性
+            // No colon; may be a valueless property such as "invert"
             property = adjustment;
         }
 
         if (property.empty()) continue;
 
-        // invert 是无参数操作，直接反转 RGB 三通道
+        // invert is a parameterless operation that directly inverts the three RGB channels
         if (property == "invert") {
             currentR = 255 - currentR;
             currentG = 255 - currentG;
             currentB = 255 - currentB;
-            // 重新计算 HSL
+            // Recompute HSL
             ColorConverter::RGBToHSL(currentR, currentG, currentB, h, s, l);
             continue;
         }
 
-        // 其他属性需要数值
+        // Other properties require a value
         double percent = 0.0;
         if (!valueStr.empty()) {
             try {
@@ -384,12 +384,12 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
             }
         }
 
-        // 归一化为 0~1 范围
+        // Normalize to the 0~1 range
         double delta = percent / 100.0;
 
-        // 应用操作（+ - * =）
+        // Apply the operation (+ - * =)
         if (property == "lightness") {
-            // 亮度：0~100% → 内部 0~1
+            // Lightness: 0~100% → internal 0~1
             double newValue = l;
             switch (op) {
                 case '+': newValue = l + delta; break;
@@ -400,7 +400,7 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
             l = std::max(0.0, std::min(1.0, newValue));
         }
         else if (property == "saturation") {
-            // 饱和度：0~100% → 内部 0~1
+            // Saturation: 0~100% → internal 0~1
             double newValue = s;
             switch (op) {
                 case '+': newValue = s + delta; break;
@@ -411,7 +411,7 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
             s = std::max(0.0, std::min(1.0, newValue));
         }
         else if (property == "alpha") {
-            // 透明度：0~100% → 内部 0~1
+            // Opacity: 0~100% → internal 0~1
             double newValue = currentAlpha;
             switch (op) {
                 case '+': newValue = currentAlpha + delta; break;
@@ -422,8 +422,8 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
             currentAlpha = std::max(0.0, std::min(1.0, newValue));
         }
         else if (property == "hue") {
-            // 色相：0~100% → 内部 0~360
-            // 公式 0~100% → 内部映射为 0~360°（以输入主题基础色的色相为基准）
+            // Hue: 0~100% → internal 0~360
+            // Formula 0~100% → internally mapped to 0~360° (relative to the input theme base color's hue)
             double hueNormalized = hueBase / 360.0;
             double newValue = hueNormalized;
             switch (op) {
@@ -432,17 +432,17 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
                 case '*': newValue = hueNormalized * delta; break;
                 case '=': newValue = delta; break;
             }
-            // 强制夹紧到 [0, 1)
+            // Force clamp to [0, 1)
             newValue = std::max(0.0, std::min(0.999999, newValue));
             h = newValue * 360.0;
         }
     }
 
-    // 转换回 RGB
+    // Convert back to RGB
     uint8_t finalR, finalG, finalB;
     ColorConverter::HSLToRGB(h, s, l, finalR, finalG, finalB);
 
-    // Alpha 限制在 0~1（对应 0~255）
+    // Clamp Alpha to 0~1 (corresponding to 0~255)
     currentAlpha = std::max(0.0, std::min(1.0, currentAlpha));
     uint8_t finalAlpha = static_cast<uint8_t>(std::round(currentAlpha * 255.0));
 
@@ -451,7 +451,7 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
 
 std::pair<std::string, std::string> ThemeGenerator::DetectColorState(const std::string& colorName) const
 {
-    //注意：顺序很重要，长后缀必须放在其前缀之前（如"_hovered"要在"_hover"之前）
+    //Note: order matters; longer suffixes must come before their prefixes (for example, "_hovered" before "_hover")
     std::vector<std::string> states = {"_default", "_normal", "_disabled", "_pressed", "_hovered",
                                       "_selected", "_prompt", "_focused", "_inactive", "_hover"};
     for (const auto& state : states) {
@@ -493,9 +493,9 @@ std::string ThemeGenerator::EnsureContrast(const std::string& textColor, const s
         return textColor;
     }
 
-    // 根据背景明度确定调整方向：
-    // 浅色背景(bgLuminance > 0.5)：需要让文字更暗(L减小)
-    // 深色背景(bgLuminance <= 0.5)：需要让文字更亮(L增大)
+    // Determine the adjustment direction from background luminance:
+    // Light background (bgLuminance > 0.5): make text darker (decrease L)
+    // Dark background (bgLuminance <= 0.5): make text lighter (increase L)
     const bool bgIsLight = (bgLuminance > 0.5);
     const double LStep = bgIsLight ? -0.05 : 0.05;
 
@@ -503,14 +503,14 @@ std::string ThemeGenerator::EnsureContrast(const std::string& textColor, const s
     int iteration = 0;
 
     while (iteration < maxIterations) {
-        // 调整L值
+        // Adjust the L value
         L = L + LStep;
 
-        // 钳制到 [0, 1] 范围
+        // Clamp to the [0, 1] range
         if (L < 0.0) L = 0.0;
         if (L > 1.0) L = 1.0;
 
-        // 如果已经达到目标方向极端值，停止迭代
+        // Stop iterating if the extreme value in the target direction has already been reached
         if (bgIsLight && L <= 0.0) break;
         if (!bgIsLight && L >= 1.0) break;
 
@@ -521,7 +521,7 @@ std::string ThemeGenerator::EnsureContrast(const std::string& textColor, const s
             return testColor;
         }
 
-        // 如果已无法再继续调整（到达极限），停止
+        // Stop if no further adjustment is possible (limit reached)
         if ((bgIsLight && L <= 0.0) || (!bgIsLight && L >= 1.0)) {
             break;
         }
@@ -541,45 +541,45 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     m_generatedColors.clear();
 
     // =========================================================================
-    // 核心颜色计算
+    // Core color computation
     // =========================================================================
-    // 遵循《UI主题颜色生成规范》：
-    //   1) 主题采用7级背景色等级，浅色主题从最浅(#FFFFFF)到最深(#D6D9DD)【深色主题则相反】
-    //   2) 数字越小颜色越浅，数字越大颜色越深
-    //   3) 同一等级内所有控件/区域使用完全相同的背景色
-    //   4) 编辑框最浅，标题栏最深
-    //   5) 深色主题沿用相同等级，颜色深度方向相反（数字越大颜色越浅）
+    // Follows the "UI Theme Color Generation Specification":
+    //   1) The theme uses 7 background color levels; light theme runs from lightest (#FFFFFF) to darkest (#D6D9DD) [opposite for dark theme]
+    //   2) Smaller numbers mean lighter colors; larger numbers mean darker colors
+    //   3) All controls/areas within the same level use exactly the same background color
+    //   4) Edit boxes are lightest, title bars are darkest
+    //   5) Dark themes use the same levels with the depth direction reversed (larger numbers are lighter)
     // =========================================================================
 
-    // Surface层（7级背景色等级）
-    // 浅色模式：level越大颜色越深；深色模式：level越大颜色越浅
-    std::string surface1 = GetSurfaceColor(hue, base, isDark, -3); //比窗口颜色浅的更多
-    std::string surface2 = GetSurfaceColor(hue, base, isDark, -1); //比窗口颜色浅
-    std::string surface3 = GetBackgroundColor(hue, base, isDark);  //窗口背景，为标准色
+    // Surface layer (7 background color levels)
+    // Light mode: larger level means darker; dark mode: larger level means lighter
+    std::string surface1 = GetSurfaceColor(hue, base, isDark, -3); //Lighter than the window color
+    std::string surface2 = GetSurfaceColor(hue, base, isDark, -1); //Lighter than the window color
+    std::string surface3 = GetBackgroundColor(hue, base, isDark);  //Window background, the standard color
     std::string surface4 = GetSurfaceColor(hue, base, isDark, 1);
     std::string surface5 = GetSurfaceColor(hue, base, isDark, 2);
     std::string surface6 = GetSurfaceColor(hue, base, isDark, 3);
     std::string surface7 = GetSurfaceColor(hue, base, isDark, 4);
 
-    // 等级3（主窗口/对话框客户区背景、Tab页面内容区域）
+    // Level 3 (main window/dialog client area background, Tab page content area)
     std::string windowBg = surface3;
 
-    // 前景色：与最深背景色形成对比的文字颜色
+    // Foreground color: text color contrasting with the darkest background color
     std::string foregroundColor = GetForegroundColor(hue, base, isDark);
 
-    // Accent颜色（强调色）：用于按钮、链接等关键元素
+    // Accent color: used for key elements such as buttons and links
     double accentL = isDark ? m_accentDarkL : m_accentLightL;
     std::string accentColor = ColorConverter::OKLCHToARGB(accentL, m_accentC, hue, 255);
 
-    // Accent前景色：浅色模式接近白色，深色模式接近黑色
+    // Accent foreground: near white in light mode, near black in dark mode
     double accentFgL = isDark ? 0.14 : 0.99;
     std::string accentForeground = ColorConverter::OKLCHToARGB(accentFgL, 0, hue, 255);
 
     // =========================================================================
-    // 写入颜色到 m_generatedColors
+    // Write colors into m_generatedColors
     // =========================================================================
 
-    // 7级背景色
+    // 7 background color levels
     m_generatedColors["--surface_1"] = surface1;
     m_generatedColors["--surface_2"] = surface2;
     m_generatedColors["--surface_3"] = surface3;
@@ -587,21 +587,21 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     m_generatedColors["--surface_5"] = surface5;
     m_generatedColors["--surface_6"] = surface6;
     m_generatedColors["--surface_7"] = surface7;
-    m_generatedColors["--background"] = windowBg;                //窗口的被景色
-    m_generatedColors["--foreground"] = foregroundColor;         //窗口的前景色
-    m_generatedColors["--accent"] = accentColor;                 //强调色
-    m_generatedColors["--accent_foreground"] = accentForeground; //强调色的前景色
-    m_generatedColors["--success"] = ColorConverter::OKLCHToARGB(0.65, 0.16, 152, 255);  // 成功色
-    m_generatedColors["--warning"] = ColorConverter::OKLCHToARGB(0.68, 0.18, 80, 255);   // 警告色
-    m_generatedColors["--error"] = ColorConverter::OKLCHToARGB(0.65, 0.18, 25, 255);     // 失败/错误/危险色
+    m_generatedColors["--background"] = windowBg;                //Window background color
+    m_generatedColors["--foreground"] = foregroundColor;         //Window foreground color
+    m_generatedColors["--accent"] = accentColor;                 //Accent color
+    m_generatedColors["--accent_foreground"] = accentForeground; //Accent foreground color
+    m_generatedColors["--success"] = ColorConverter::OKLCHToARGB(0.65, 0.16, 152, 255);  // Success color
+    m_generatedColors["--warning"] = ColorConverter::OKLCHToARGB(0.68, 0.18, 80, 255);   // Warning color
+    m_generatedColors["--error"] = ColorConverter::OKLCHToARGB(0.65, 0.18, 25, 255);     // Failure/error/danger color
 
     // =========================================================================
-    // 基础色（basic_color）
-    // 固定色保持不变；派生色由派生步骤处理；其余彩色基础色在目标主题与输入
-    // 主题模式不一致时做明度迁移，否则派生自基础色的颜色会停留在输入主题的明度。
-    // 中性色（灰度）在浅色/深色主题中通常保持相同值，不做调整。
+    // Base colors (basic_color)
+    // Fixed colors remain unchanged; derived colors are handled by the derivation step; remaining chromatic base colors in the target theme and input
+    // theme modes that differ have their lightness migrated; otherwise colors derived from base colors stay at the input theme's lightness.
+    // Neutral colors (grayscale) usually keep the same value in light/dark themes and are not adjusted.
     // =========================================================================
-    //收集被其他颜色引用为基础色的颜色（只有这些颜色需要随主题模式迁移明度）
+    //Collect colors referenced as base colors by other colors (only these colors need lightness migration with the theme mode)
     std::set<std::string> referencedBaseNames;
     for (const auto& pair : m_loadedConfigs) {
         if (!pair.second.derived_from.empty()) {
@@ -625,13 +625,13 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
                 ColorConverter::RGBToOKLCH(r, g, b, L, C, H)) {
                 double newL = L;
                 if (isDark) {
-                    //深色主题：提升彩色基础色的明度
+                    //Dark theme: increase the lightness of chromatic base colors
                     if (L < 0.72) {
                         newL = std::min(0.88, L + 0.10);
                     }
                 }
                 else {
-                    //浅色主题：降低彩色基础色的明度
+                    //Light theme: decrease the lightness of chromatic base colors
                     if (L > 0.40) {
                         newL = std::max(0.30, L - 0.10);
                     }
@@ -645,29 +645,29 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     }
 
     // =========================================================================
-    // 筛选出需要处理的颜色（去除基础色/派生色/固定色）
+    // Filter colors to process (exclude base/derived/fixed colors)
     // =========================================================================
     std::map<std::string, ThemeColorConfig> generatedConfigs;
     for (const auto& pair : m_loadedConfigs) {
         const std::string& colorName = pair.first;
         const ThemeColorConfig& attrs = pair.second;
         if (attrs.fixed) {
-            //固定属性，不需要生成颜色
+            //Fixed attributes; no color generation needed
             continue;
         }
         if (attrs.category == "basic_color") {
-            //基础色，不需要生成颜色
+            //Base colors; no color generation needed
             continue;
         }
         if (!attrs.derived_from.empty()) {
-            //继承自其他颜色的颜色，不需要生成颜色
+            //Colors inherited from other colors; no color generation needed
             continue;
         }
         if (!attrs.m_state.empty()) {
-            //有状态的颜色，按BaseName生成
+            //Stateful colors are generated by BaseName
             generatedConfigs[attrs.m_baseName] = attrs;
             if ((attrs.m_state == "normal") || (attrs.m_state == "default")) {
-                generatedConfigs[colorName] = attrs; //仅保留正常状态的颜色值
+                generatedConfigs[colorName] = attrs; //Keep only normal-state color values
             }
         }
         else {
@@ -675,25 +675,25 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
         }
     }
 
-    // 根据规则生成颜色(对于含有状态的颜色，只生成BaseName的颜色值)
+    // Generate colors according to rules (for stateful colors, generate only the BaseName color value)
     for (const auto& pair : generatedConfigs) {
         const std::string& colorName = pair.first;
         const ThemeColorConfig& attrs = pair.second;
         std::string colorValue;
         if (attrs.support_accent) {
-            //支持强调色的，使用强调色
+            //If accent color is supported, use the accent color
             colorValue = accentColor;
         }
         else if (attrs.category == "bg_color") {
-            //未明确分类的背景色，默认使用主窗口背景
+            //Unclassified background colors default to the main window background
             colorValue = windowBg;
         }
         else if (attrs.category == "border_color") {
-            //未明确分类的边框色，使用等级4
+            //Unclassified border colors use level 4
             colorValue = surface4;
         }
         else if (attrs.category == "text_color") {
-            //文本颜色使用前景色
+            //Text colors use the foreground color
             colorValue = foregroundColor;
         }
         if (!colorValue.empty()) {
@@ -707,23 +707,23 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     }
 
     // =========================================================================
-    // 根据7级规范分配背景色到具体控件(对于含有状态的颜色，只生成BaseName的颜色值)
+    // Assign background colors to specific controls per the 7-level specification (for stateful colors, generate only the BaseName color value)
     // =========================================================================
-    // 规范等级    颜色变量     典型色值     控件/区域
+    // Spec level    Color variable   Typical value   Controls/areas
     // ----------------------------------------------------------------
-    // 等级1(最浅) surface0    #FFFFFF     编辑框 Edit/LineEdit, RichEdit, ComboBox编辑区, CheckBox方框, RadioButton圆圈
-    // 等级2       surface1    #F8F9FA     列表 ListCtrl/ListView, 树 TreeView, 列表框 ListBox, 数据表格 Grid/DataGrid
-    // 等级3       surface2    #F0F0F0     主窗口/对话框客户区背景, Tab页面内容区域
-    // 等级4       surface3    #EDEFF2     通用容器面板 Panel/Widget, GroupBox内部区域
-    // 等级5       surface4    #E5E7EB     Button默认态, Switch, Progress背景, Slider槽, ComboBox整体背景, StatusBar
-    // 等级6       surface5    #DFE1E5     MenuBar, ToolBar, Tab标签条背景
-    // 等级7(最深)  surface6    #D6D9DD     窗口标题栏 TitleBar/Caption
+    // Level 1 (lightest) surface0    #FFFFFF     Edit box Edit/LineEdit, RichEdit, ComboBox edit area, CheckBox box, RadioButton circle
+    // Level 2       surface1    #F8F9FA     List ListCtrl/ListView, Tree TreeView, ListBox, Grid/DataGrid
+    // Level 3       surface2    #F0F0F0     Main window/dialog client area background, Tab page content area
+    // Level 4       surface3    #EDEFF2     Generic container panels Panel/Widget, GroupBox interior area
+    // Level 5       surface4    #E5E7EB     Button normal state, Switch, Progress background, Slider track, ComboBox background, StatusBar
+    // Level 6       surface5    #DFE1E5     MenuBar, ToolBar, Tab strip background
+    // Level 7 (darkest) surface6    #D6D9DD     Window title bar TitleBar/Caption
     // ----------------------------------------------------------------
 
-    // 等级1：编辑框区域（最浅，#FFFFFF）
+    // Level 1: Edit box areas (lightest, #FFFFFF)
     m_generatedColors["bg_richedit"] = surface1;
 
-    // 等级2：列表/树/表格
+    // Level 2: Lists/trees/tables
     m_generatedColors["bg_list"] = surface2;
     m_generatedColors["bg_list_item"] = surface2;
 
@@ -734,50 +734,50 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     m_generatedColors["bg_tree_view"] = surface2;
     m_generatedColors["bg_tree_view_node"] = surface2;
 
-    // 等级3：主窗口/对话框客户区背景、Tab页面内容区域
+    // Level 3: Main window/dialog client area background, Tab page content area
     m_generatedColors["bg_window_main"] = windowBg;
-    m_generatedColors["bg_window_card"] = surface2; //比标准窗口的颜色浅
+    m_generatedColors["bg_window_card"] = surface2; //Lighter than the standard window color
 
     m_generatedColors["bg_container"] = surface3;
     m_generatedColors["bg_content"] = surface3;
     m_generatedColors["bg_overlay"] = surface3;
     m_generatedColors["bg_address_bar"] = surface3;
 
-    // 等级4：通用容器面板 Panel/Widget, GroupBox内部区域
+    // Level 4: Generic container panels Panel/Widget, GroupBox interior area
     m_generatedColors["bg_header"] = surface4;
 
 
-    // 等级5：按钮、Switch、Progress、Slider、ComboBox整体、StatusBar
+    // Level 5: Buttons, Switch, Progress, Slider, ComboBox as a whole, StatusBar
     m_generatedColors["bg_btn_window"] = surface5;
     m_generatedColors["bg_btn"] = surface5;
-    m_generatedColors["border_btn"] = surface7; //按钮边框色
+    m_generatedColors["border_btn"] = surface7; //Button border color
     m_generatedColors["bg_combo"] = surface5;
     m_generatedColors["bg_progress_track"] = surface5;
 
-    // 等级6：MenuBar、ToolBar、Tab标签条背景
+    // Level 6: MenuBar, ToolBar, Tab strip background
     m_generatedColors["bg_menu_bar"] = surface6;
     m_generatedColors["bg_tab_ctrl"] = surface6;
     m_generatedColors["bg_property_grid"] = surface6;
 
-    // 等级7（最深）：窗口标题栏 / 窗口边框
+    // Level 7 (darkest): Window title bar / window border
     m_generatedColors["bg_titlebar"] = surface7;
     m_generatedColors["border_window"] = surface7;
 
-    // 边框色：通常使用比背景色深一级的颜色
+    // Border colors: usually one level darker than the background color
     m_generatedColors["border_control"] = surface4;
     m_generatedColors["border_group_box"] = surface4;
 
-    // 分割线：颜色比边框线更深一些
+    // Dividers: slightly darker than border lines
     m_generatedColors["bg_split"] = surface6;
     m_generatedColors["border_split_level1"] = surface6;
     m_generatedColors["border_split_level2"] = surface7;
 
-    // 窗口关闭按钮 - 使用错误色
+    // Window close button - use the error color
     m_generatedColors["bg_btn_window_close"] = m_generatedColors["--error"];
 
-    //将基础名称的颜色同步到对应的正常状态颜色：
-    //主题中的实际颜色名通常带状态后缀（如 bg_btn_normal、bg_list_item_normal），
-    //而上面对表面层级的分配使用的是基础名称（如 bg_btn、bg_list_item），此处保持一致。
+    //Synchronize base-name colors to their normal-state colors:
+    //Actual color names in themes usually have state suffixes (such as bg_btn_normal, bg_list_item_normal),
+    //whereas the surface level assignment above uses base names (such as bg_btn, bg_list_item); keep them consistent here.
     for (const auto& pair : m_loadedConfigs) {
         const ThemeColorConfig& attrs = pair.second;
         if ((attrs.m_state != "normal") && (attrs.m_state != "default")) {
@@ -792,9 +792,9 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
         }
     }
 
-    //说明：生成过程中会额外记录以"--"开头的语义中间变量（如 --background/--surface_1），
-    //      以及部分仅用于内部查找的颜色名，它们不会输出到主题XML中，
-    //      因此这里不再校验"生成的颜色个数不变"。
+    //Note: generation additionally records semantic intermediate variables starting with "--" (such as --background/--surface_1),
+    //      as well as some color names used only for internal lookup; they are not written to the theme XML,
+    //      so the check "generated color count unchanged" is no longer performed here.
 }
 
 std::string ThemeGenerator::GetGeneratedColor(const std::string& colorName) const
@@ -816,19 +816,19 @@ bool ThemeGenerator::LoadConfigFromXml(const std::string& inputXml)
     pugi::xml_parse_result result;
 
     if (inputXml.front() == ('<')) {
-        //按文件数据加载
-        m_originalXmlContent = inputXml; // 保存原始XML内容，用于后续精确替换value值
+        //Load from file data
+        m_originalXmlContent = inputXml; // Save the original XML content for precise value replacement later
         result = doc.load_buffer(inputXml.c_str(), inputXml.size());
     }
     else {
-        //按文件路径加载
-        //注意：inputXml是UTF-8编码的路径，不能直接用std::ifstream/pugi的文件接口打开（Windows平台的窄字符文件接口
-        //按本地Ansi编码解释路径，含中文等字符的路径会打开失败），这里统一通过FileUtil读取文件数据
+        //Load from file path
+        //Note: inputXml is a UTF-8 encoded path and cannot be opened directly with std::ifstream/pugi file APIs (on Windows, narrow-character file APIs
+        //interpret paths as local ANSI encoding, so paths containing Chinese or other non-ANSI characters fail to open); read file data through FileUtil uniformly here
         std::vector<uint8_t> fileData;
         if (!FileUtil::ReadFileData(FilePath(inputXml), fileData) || fileData.empty()) {
             return false;
         }
-        // 保存原始XML内容，用于后续精确替换value值
+        // Save the original XML content for precise value replacement later
         m_originalXmlContent.assign((const char*)fileData.data(), fileData.size());
         result = doc.load_buffer(m_originalXmlContent.c_str(), m_originalXmlContent.size());
     }
@@ -908,8 +908,8 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
     std::map<std::string, std::string> processedColors;
     std::set<std::string> resolvingColors;
 
-    //目标主题与输入主题模式相反时，状态色的明度调整方向需要镜像：
-    //浅色主题中“悬浮/按下”等状态通常变暗，深色主题中则应变亮（反之亦然）
+    //When the target theme mode is opposite to the input theme mode, the lightness adjustment direction for state colors must be mirrored:
+    //In light themes, states such as hover/pressed usually darken, while in dark themes they lighten (and vice versa)
     const bool inputDark = (m_themeMeta.properties.find("theme_style") != m_themeMeta.properties.end()) &&
                            (m_themeMeta.properties.at("theme_style") == "dark");
     const bool mirrorStateAdjust = (isDark != inputDark);
@@ -943,10 +943,10 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         return result;
     };
 
-    //颜色解析函数：按“固定色 → 派生色 → 显式生成色 → 状态变体 → 原始值”的优先级计算颜色值
+    //Color resolution function: computes colors with priority "fixed color → derived color → explicitly generated color → state variant → original value"
     std::function<std::string(const std::string&)> resolveColor;
 
-    //查找基础颜色：优先使用已完成解析的颜色，其次递归解析配置中的颜色，最后使用生成的核心颜色集
+    //Look up base colors: prefer already resolved colors, then recursively resolve colors from config, and finally use the generated core color set
     auto lookupBaseColor = [&](const std::string& colorName) -> std::string {
         auto itProcessed = processedColors.find(colorName);
         if (itProcessed != processedColors.end()) {
@@ -973,24 +973,24 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
         const ThemeColorConfig& attrs = itConfig->second;
 
-        //第1步：固定颜色永远保持原值，不参与任何主题生成计算
+        //Step 1: Fixed colors always keep their original values and do not participate in theme generation
         if (attrs.fixed) {
             processedColors[colorName] = attrs.value;
             return attrs.value;
         }
 
-        //防止派生链出现循环引用
+        //Prevent cyclic references in the derivation chain
         if (resolvingColors.find(colorName) != resolvingColors.end()) {
             return attrs.value;
         }
         resolvingColors.insert(colorName);
 
         std::string value;
-        //第2步：派生色，递归解析基础色后应用调整公式（派生定义优先于名称中的状态后缀）
+        //Step 2: Derived colors: recursively resolve the base color, then apply the adjustment formula (derived definitions take precedence over state suffixes in names)
         if (!attrs.derived_from.empty()) {
             std::string baseColor = lookupBaseColor(attrs.derived_from);
             if (baseColor.empty()) {
-                //基础色带状态后缀时，尝试使用其基础名称的颜色
+                //When a base color has a state suffix, try using the color of its base name
                 auto [baseState, baseName] = DetectColorState(attrs.derived_from);
                 if (!baseState.empty() && !baseName.empty() && (baseName != attrs.derived_from)) {
                     baseColor = lookupBaseColor(baseName);
@@ -1001,7 +1001,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
                 if (!adjust.empty() && mirrorStateAdjust && !attrs.m_state.empty()) {
                     adjust = mirrorLightness(adjust);
                 }
-                //取输入主题中基础色的原始值，作为色相调整的基准
+                //Take the original base color value from the input theme as the hue adjustment baseline
                 std::string originColor;
                 auto itOrigin = m_loadedConfigs.find(attrs.derived_from);
                 if (itOrigin != m_loadedConfigs.end()) {
@@ -1010,14 +1010,14 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
                 value = adjust.empty() ? baseColor : ApplyAdjustments(baseColor, adjust, originColor);
             }
         }
-        //第3步：直接生成的颜色（核心颜色、按分类生成的颜色、正常状态的颜色）
+        //Step 3: Directly generated colors (core colors, category-generated colors, normal-state colors)
         if (value.empty()) {
             auto itGenerated = m_generatedColors.find(colorName);
             if (itGenerated != m_generatedColors.end()) {
                 value = itGenerated->second;
             }
         }
-        //第4步：状态变体，基于基础颜色计算
+        //Step 4: State variants, computed from the base color
         if (value.empty()) {
             auto [state, baseName] = DetectColorState(colorName);
             if (!state.empty() && !baseName.empty() && (baseName != colorName)) {
@@ -1027,7 +1027,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
                 }
             }
         }
-        //第5步：兜底，保留输入主题中的原始颜色值
+        //Step 5: Fallback: keep the original color value from the input theme
         if (value.empty()) {
             value = attrs.value;
         }
@@ -1036,12 +1036,12 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         return value;
     };
 
-    //逐个解析所有颜色（派生链会自动按依赖顺序递归解析）
+    //Resolve all colors one by one (derivation chains are resolved recursively in dependency order)
     for (const auto& pair : m_loadedConfigs) {
         resolveColor(pair.first);
     }
 
-    // 第6步：保留原颜色的透明度（固定颜色不处理）
+    // Step 6: Preserve the original color's alpha (fixed colors excluded)
     for (const auto& pair : m_loadedConfigs) {
         const std::string& colorName = pair.first;
         if (pair.second.fixed) {
@@ -1065,7 +1065,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
     }
 
-    // 第7步：对比度检查和修正（固定颜色不处理）
+    // Step 7: Contrast checking and correction (fixed colors excluded)
     for (const auto& pair : processedColors) {
         const std::string& colorName = pair.first;
 
@@ -1097,7 +1097,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
     }
 
-    // 第8步：精确替换原始XML中的value值（保持原始格式和顺序）
+    // Step 8: Precisely replace value entries in the original XML (preserving original format and order)
     std::string result = m_originalXmlContent;
 
     for (const auto& pair : processedColors) {
@@ -1127,9 +1127,9 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         result = result.substr(0, valueStart) + newValue + result.substr(valueEnd);
     }
 
-    //第9步：修正主题的浅色/深色属性
-    //生成的XML基于原始主题文件（通常是浅色主题），需要按实际生成结果修正Theme节点的style和name，
-    //否则窗口加载生成的主题后，无法识别深色主题（影响IsColorThemeDarkMode相关的控件绘制逻辑）
+    //Step 9: Correct the theme's light/dark properties
+    //The generated XML is based on the original theme file (usually a light theme); the Theme node's style and name must be corrected to match the actual result,
+    //otherwise, after loading the generated theme, the window cannot recognize a dark theme (affecting control painting logic related to IsColorThemeDarkMode)
     const std::string newStyle = isDark ? "dark" : "light";
     const std::string newThemeName = isDark ? "Dark" : "Light";
     size_t themePos = result.find("<Theme ");
@@ -1155,7 +1155,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
             result.replace(themePos, themeEnd - themePos, themeTag);
         }
     }
-    //同步ThemeMeta中的基础亮度信息
+    //Synchronize base brightness information in ThemeMeta
     const std::string oldLuminance = isDark ? "name=\"base_luminance\" value=\"light\"" : "name=\"base_luminance\" value=\"dark\"";
     const std::string newLuminance = isDark ? "name=\"base_luminance\" value=\"dark\"" : "name=\"base_luminance\" value=\"light\"";
     size_t luminancePos = result.find(oldLuminance);
@@ -1163,7 +1163,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         result.replace(luminancePos, oldLuminance.size(), newLuminance);
     }
 
-    //同步ThemeMeta中的基础颜色与强调色
+    //Synchronize base color and accent color in ThemeMeta
     auto replaceMetaValue = [&result](const std::string& propertyName, const std::string& newValue) {
         if (newValue.empty()) {
             return;
@@ -1182,14 +1182,14 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
     };
     replaceMetaValue("base_color", GetGeneratedColor("--background"));
     replaceMetaValue("accent_color", GetGeneratedColor("--accent"));
-    //同步ThemeMeta中的主题描述，避免深色主题仍显示浅色主题的描述文本
+    //Synchronize the theme description in ThemeMeta so dark themes do not still show the light theme description
     replaceMetaValue("description", isDark ?
                      "Dark theme with base control styles for nim-dui framework" :
                      "Light theme with base control styles for nim-dui framework");
 
-    //同步文件头注释中的主题模式描述
-    const std::string oldModeText = isDark ? "浅色主题" : "深色主题";
-    const std::string newModeText = isDark ? "深色主题" : "浅色主题";
+    //Synchronize the theme mode description in the file header comment
+    const std::string oldModeText = isDark ? "light theme" : "dark theme";
+    const std::string newModeText = isDark ? "dark theme" : "light theme";
     size_t modePos = result.find(oldModeText);
     while (modePos != std::string::npos) {
         result.replace(modePos, oldModeText.size(), newModeText);

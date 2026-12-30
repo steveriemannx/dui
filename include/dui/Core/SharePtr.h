@@ -29,32 +29,32 @@ public:
     {
     #ifdef _DEBUG
         ASSERT(this->GetRefCount() == 1);
-        // 非法值，用于在delete后再次复用时触发断言
+        // Invalid value, used to trigger an assertion if the object is reused after delete
         m_nRefCnt.store(0, std::memory_order_relaxed);
     #endif
     }
 
-    /** 如果调用者是唯一的所有者，可能返回true。
-     *  该函数可确保之前所有者的操作均已完成。
+    /** May return true if the caller is the only owner.
+     *  This function guarantees that all operations of previous owners have completed.
      */
     bool Unique() const
     {
         if (1 == m_nRefCnt.load(std::memory_order_acquire)) {
-            // 只有当返回true时才真正需要acquire屏障：它可防止依赖Unique()结果的代码
-            // 在之前所有所有者完全执行完Release()之前运行。
+            // The acquire barrier is only really needed when returning true: it prevents code depending on Unique()
+            // from running before all previous owners have fully completed Release().
             return true;
         }
         return false;
     }
 
-    /** 增加引用计数，必须与一次Release()调用配对使用。
+    /** Increment the reference count; must be paired with a Release() call.
     */
     void AddRef() const
     {
 #ifdef _DEBUG
         ASSERT(this->GetRefCount() > 0);
 #endif
-        // 无需内存屏障。
+        // No memory barrier is needed.
         (void)m_nRefCnt.fetch_add(+1, std::memory_order_relaxed);
     }
 
@@ -66,10 +66,10 @@ public:
 #ifdef _DEBUG
         ASSERT(this->GetRefCount() > 0);
 #endif
-        // 此处的release屏障可替代我们在ref()中"本应"执行的所有release操作。
+        // The release barrier here replaces all release operations we "should have" performed in ref().
         if (1 == m_nRefCnt.fetch_add(-1, std::memory_order_acq_rel)) {
-            // 与unique()类似，acquire屏障只在成功时才需要，
-            // 用于确保decrement之前不会执行OnInternalDispose()中的代码。
+            // Similar to unique(), the acquire barrier is only needed on success,
+            // ensuring that code in OnInternalDispose() does not run before the decrement.
             this->OnInternalDispose();
         }
     }
@@ -77,7 +77,7 @@ public:
 private:
 
 #ifdef _DEBUG
-    /** 获取引用计数，仅用于调试。
+    /** Get the reference count; for debugging only.
     */
     int32_t GetRefCount() const {
         return m_nRefCnt.load(std::memory_order_relaxed);
@@ -85,7 +85,7 @@ private:
 #endif
 
     /**
-     *  当引用计数减为0时被调用。
+     *  Called when the reference count drops to 0.
      */
     virtual void OnInternalDispose() const {
     #ifdef _DEBUG
@@ -104,7 +104,7 @@ private:
 };
 
 ///////////////////////////////////////////////////////////////////////////////
-/** 检查参数是否非空，若非空则调用 obj->AddRef() 并返回 obj。
+/** Check whether the argument is non-null; if so, call obj->AddRef() and return obj.
  */
 template <typename T> static inline T* SafeAddRef(T* obj) {
     if (obj) {
@@ -113,7 +113,7 @@ template <typename T> static inline T* SafeAddRef(T* obj) {
     return obj;
 }
 
-/** 检查参数是否非空，若非空则调用 obj->Release()
+/** Check whether the argument is non-null; if so, call obj->Release()
  */
 template <typename T> static inline void SafeRelease(T* obj) {
     if (obj) {
@@ -135,10 +135,10 @@ public:
         ASSERT(m_nRefCnt.load(std::memory_order_relaxed) == 1);
     }
 
-    // 实现与 SkRefCntBase 基本相同，所需的内存屏障也相同：
-    //   - Unique() 在返回true时需要acquire，返回false时不需要屏障；
-    //   - AddRef() 不需要任何屏障；
-    //   - Release() 需要release屏障，如果要执行delete则需要acquire。
+    // The implementation is basically the same as SkRefCntBase, with the same required memory barriers:
+    //   - Unique() needs acquire when returning true, and no barrier when returning false;
+    //   - AddRef() needs no barriers;
+    //   - Release() needs a release barrier, and if delete is to be performed, an acquire barrier.
     bool Unique() const { return 1 == m_nRefCnt.load(std::memory_order_acquire); }
     void AddRef() const { (void)m_nRefCnt.fetch_add(+1, std::memory_order_relaxed); }
     void Release() const
@@ -168,8 +168,8 @@ private:
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 
-/** 智能指针类，用于包装支持 AddRef()/Release() 接口的类。
- *  可用于继承自 RefCount/NVRefCount 的类。
+/** Smart pointer class for wrapping classes that support the AddRef()/Release() interface.
+ *  It can be used for classes inheriting from RefCount/NVRefCount.
  */
 template <typename T>
 class SharePtr
@@ -181,7 +181,7 @@ public:
     constexpr SharePtr(std::nullptr_t) : m_ptr(nullptr) {}
 
     /**
-     *  通过调用AddRef()共享底层对象，使参数对象和新建的SharePtr都持有该对象的引用。
+     *  Share the underlying object by calling AddRef(), so that both the argument object and the newly created SharePtr hold a reference to it.
      */
     SharePtr(const SharePtr<T>& that) : m_ptr(SafeAddRef(that.get())) {}
     template <typename U,
@@ -189,8 +189,8 @@ public:
     SharePtr(const SharePtr<U>& that) : m_ptr(SafeAddRef(that.get())) {}
 
     /**
-     *  将底层对象从参数对象移动到新建的SharePtr。此后只有新的SharePtr持有该对象的引用，
-     *  参数对象将指向空。不会调用ref()或unref()。
+     *  Transfer the underlying object from the argument object to the newly created SharePtr. Afterwards only the new SharePtr holds a reference,
+     *  and the argument object points to null. ref() or unref() is not called.
      */
     SharePtr(SharePtr<T>&& that) : m_ptr(that.release()) {}
     template <typename U,
@@ -198,13 +198,13 @@ public:
     SharePtr(SharePtr<U>&& that) : m_ptr(that.release()) {}
 
     /**
-     *  将裸指针交由新建的SharePtr接管。
-     *  不会调用ref()或unref()。
+     *  Pass a raw pointer to the newly created SharePtr to take ownership.
+     *  ref() or unref() is not called.
      */
     explicit SharePtr(T* obj) : m_ptr(obj) {}
 
     /**
-     *  对底层对象指针调用Release()。
+     *  Call Release() on the underlying object pointer.
      */
     ~SharePtr() {
         SafeRelease(m_ptr);
@@ -216,8 +216,8 @@ public:
     SharePtr<T>& operator=(std::nullptr_t) { this->reset(); return *this; }
 
     /**
-     *  通过调用ref()共享参数对象所引用的底层对象。如果该SharePtr此前持有某个对象的引用
-     *  （即不为空），则会对该对象调用unref()。
+     *  Share the underlying object referenced by the argument by calling ref(). If this SharePtr previously held a reference to an object
+     *  (i.e. is not null), unref() is called on that object.
      */
     SharePtr<T>& operator=(const SharePtr<T>& that) {
         if ((this != &that) && (m_ptr != that.get())) {
@@ -235,8 +235,8 @@ public:
     }
 
     /**
-     *  将底层对象从参数对象移动到该SharePtr。如果该SharePtr此前持有另一个对象的引用，
-     *  则会对该对象调用unref()。不会调用ref()。
+     *  Move the underlying object from the argument object to this SharePtr. If this SharePtr previously held a reference to another object,
+     *  unref() is called on that object. ref() is not called.
      */
     SharePtr<T>& operator=(SharePtr<T>&& that) {
         if (this == &that) {
@@ -263,8 +263,8 @@ public:
     T* operator->() const { return m_ptr; }
 
     /**
-     *  接管新的裸指针，并对此前持有的对象（如果不为空）调用unref()。
-     *  不会调用ref()。
+     *  Take over a new raw pointer and call unref() on the previously held object (if not null).
+     *  ref() is not called.
      */
     void reset(T* ptr = nullptr) {
         if (m_ptr == ptr) {
@@ -279,9 +279,9 @@ public:
     }
 
     /**
-     *  返回裸指针，并将内部对象指针置为nullptr。
-     *  调用者必须接管该对象的所有权，并自行管理其引用计数。
-     *  不会调用unref()。
+     *  Return the raw pointer and set the internal object pointer to nullptr.
+     *  The caller must take ownership of the object and manage its reference count itself.
+     *  unref() is not called.
      */
     [[nodiscard]] T* release() {
         T* ptr = m_ptr;
@@ -289,7 +289,7 @@ public:
         return ptr;
     }
 
-    /** 与另一个SharePtr交换所持有的对象指针
+    /** Swap the held object pointer with another SharePtr
     */
     void swap(SharePtr<T>& that) /*noexcept*/ {
         using std::swap;
@@ -300,13 +300,13 @@ private:
     T* m_ptr;
 };
 
-/** 交换两个SharePtr对象所持有的对象指针
+/** Swap the object pointers held by two SharePtr objects
 */
 template <typename T> inline void swap(SharePtr<T>& a, SharePtr<T>& b) /*noexcept*/ {
     a.swap(b);
 }
 
-/** 判断两个SharePtr是否指向同一个对象
+/** Determine whether two SharePtr objects point to the same object
 */
 template <typename T, typename U> inline bool operator==(const SharePtr<T>& a, const SharePtr<U>& b) {
     return a.get() == b.get();
@@ -318,7 +318,7 @@ template <typename T> inline bool operator==(std::nullptr_t, const SharePtr<T>& 
     return !b;
 }
 
-/** 判断两个SharePtr是否指向不同的对象
+/** Determine whether two SharePtr objects point to different objects
 */
 template <typename T, typename U> inline bool operator!=(const SharePtr<T>& a, const SharePtr<U>& b) {
     return a.get() != b.get();
@@ -335,9 +335,9 @@ auto operator<<(std::basic_ostream<C, CT>& os, const SharePtr<T>& sp) -> decltyp
     return os << sp.get();
 }
 
-/** 创建SharePtr对象（使用new创建T类型的对象，并交由SharePtr接管）
-* @param [in] args 构造T类型对象所需的参数
-* @return 返回新创建的SharePtr对象
+/** Create a SharePtr object (creates an object of type T with new and hands it to SharePtr)
+* @param [in] args Arguments needed to construct the T object
+* @return Returns the newly created SharePtr object
 */
 template <typename T, typename... Args>
 SharePtr<T> make_share_ptr(Args&&... args) {
@@ -345,9 +345,9 @@ SharePtr<T> make_share_ptr(Args&&... args) {
 }
 
 /**
- *  返回包装指定指针的SharePtr，并对该指针（如果不为空）调用ref。
+ *  Return a SharePtr wrapping the specified pointer, and call ref on the pointer (if not null).
  *
- *  这与SharePtr构造函数的语义不同：构造函数只是包装指针，相当于"接管"它。
+ *  This differs from the SharePtr constructor semantics: the constructor merely wraps the pointer, equivalent to "taking over" it.
  */
 template <typename T> SharePtr<T> ref_share_ptr(T* obj) {
     return SharePtr<T>(SafeAddRef(obj));

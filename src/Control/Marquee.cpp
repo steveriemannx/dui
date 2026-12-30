@@ -242,7 +242,7 @@ void Marquee::PaintText(IRender* pRender)
     }
     const std::string text = GetText();
     if (text.empty()) {
-        //文本为空时不再需要滚动，避免定时器持续重绘
+        // No scrolling is needed when the text is empty; avoid continuous timer redraws
         if (m_bScrolling) {
             m_bScrolling = false;
             StopTimer();

@@ -19,7 +19,7 @@
 
 namespace ui
 {
-/** CEF模块子进程的入口函数（macOS平台）
+/** Entry function for the CEF module subprocess (macOS platform)
 */
 int RunMain(int argc, char* argv[])
 {

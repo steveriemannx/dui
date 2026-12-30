@@ -10,7 +10,7 @@ namespace ui
 void AttributeUtil::SkipSepChar(wchar_t*& pPtr)
 {
     if ((pPtr != nullptr) && (*pPtr != L'\0')) {
-        //跳过分隔字符，但避免跳过尾0，防止字符串越界
+        //Skip the separator character, but do not skip the terminating NUL to prevent reading past the string
         ++pPtr;
     }
 }
@@ -18,7 +18,7 @@ void AttributeUtil::SkipSepChar(wchar_t*& pPtr)
 void AttributeUtil::SkipSepChar(char*& pPtr)
 {
     if ((pPtr != nullptr) && (*pPtr != '\0')) {
-        //跳过分隔字符，但避免跳过尾0，防止字符串越界
+        //Skip the separator character, but do not skip the terminating NUL to prevent reading past the string
         ++pPtr;
     }
 }
@@ -177,7 +177,7 @@ void AttributeUtil::ParseRectValue(const char* strValue, UiRect& rect, bool bChe
     }
 }
 
-// 辅助函数：查找字符在字符串中的位置，返回下标（未找到返回-1）
+// Helper function: find the position of a character in a string and return its index (-1 if not found)
 static int32_t FindCharIndexInString(std::string::value_type ch, const std::string& str)
 {
     std::string::size_type pos = str.find(ch);
@@ -188,94 +188,94 @@ bool AttributeUtil::ParseAttributeList(const std::string& strList, std::vector<s
                                        const std::string& seperateStartChars,
                                        const std::string& seperateEndChars)
 {
-    // 清空输出列表，避免残留数据
+    // Clear the output list to avoid stale data
     attributeList.clear();
 
-    // 示例：normal_image={file='public/button/window-minimize.svg' width='24'} hovered_color="AliceBlue" pressed_color='Lavender'
+    // Example: normal_image={file='public/button/window-minimize.svg' width='24'} hovered_color="AliceBlue" pressed_color='Lavender'
     std::string sName;
     std::string sValue;
     const std::string::value_type* pstrList = strList.c_str();
 
-    // 失败场景1：空指针/空字符串
+    // Failure case 1: null pointer / empty string
     if (pstrList == nullptr || *pstrList == '\0') {
         return false;
     }
 
-    // 失败场景2：起始分隔符为空
+    // Failure case 2: start delimiter is empty
     ASSERT(!seperateStartChars.empty());
     if (seperateStartChars.empty()) {
         return false;
     }
 
-    // 失败场景3：起始/结束分隔符长度不匹配
+    // Failure case 3: start and end delimiter lengths do not match
     ASSERT(!seperateEndChars.empty() && (seperateStartChars.size() == seperateEndChars.size()));
     if (seperateEndChars.empty() || seperateStartChars.size() != seperateEndChars.size()) {
         return false;
     }
 
-    // 标记是否至少解析出一个有效属性（避免空解析返回true）
+    // Track whether at least one valid attribute was parsed (so empty parses do not return true)
     bool hasValidAttribute = false;
 
     while (*pstrList != '\0') {
         sName.clear();
         sValue.clear();
 
-        // 1. 读取等号前面的内容，作为属性名
+        // 1. Read the content before the equals sign as the attribute name
         while (*pstrList != '\0' && *pstrList != '=') {
             sName += *pstrList++;
         }
 
-        // 失败场景4：遍历完未找到等号（属性名后无等号）
+        // Failure case 4: reached the end without finding an equals sign (no equals sign after the attribute name)
         if (*pstrList != '=') {
-            // 如果已解析出有效属性，返回true；否则返回false
+            // Return true if a valid attribute has been parsed; otherwise return false
             return hasValidAttribute;
         }
 
-        // 2. 跳到等号后，检查起始分隔符
-        pstrList++; // 跳过等号
-        // 失败场景5：等号后无内容
+        // 2. Advance past the equals sign and check the start delimiter
+        pstrList++; // Skip the equals sign
+        // Failure case 5: no content after the equals sign
         if (*pstrList == '\0') {
             return hasValidAttribute;
         }
 
-        // 3. 查找当前字符是否是支持的起始分隔符，并获取对应结束分隔符
+        // 3. Check whether the current character is a supported start delimiter and get the matching end delimiter
         int32_t sepIndex = FindCharIndexInString(*pstrList, seperateStartChars);
         ASSERT(sepIndex != -1);
-        // 失败场景6：不是合法起始分隔符
+        // Failure case 6: not a valid start delimiter
         if (sepIndex == -1) {
             return hasValidAttribute;
         }
         std::string::value_type endSepChar = seperateEndChars[sepIndex];
 
-        // 4. 跳到起始分隔符后，读取属性值（直到遇到对应的结束分隔符）
-        pstrList++; // 跳过起始分隔符
+        // 4. Advance past the start delimiter and read the attribute value (until the matching end delimiter)
+        pstrList++; // Skip the start delimiter
         while (*pstrList != '\0' && *pstrList != endSepChar) {
             sValue += *pstrList++;
         }
 
-        // 失败场景7：未找到结束分隔符
+        // Failure case 7: end delimiter not found
         ASSERT(*pstrList == endSepChar);
         if (*pstrList != endSepChar) {
             return hasValidAttribute;
         }
 
-        // 5. 处理属性名（去除前后空白），添加到结果列表
+        // 5. Process the attribute name (trim leading/trailing whitespace) and add it to the result list
         sName = StringUtil::Trim(sName);
-        if (!sName.empty()) { // 过滤空属性名
+        if (!sName.empty()) { // Filter out empty attribute names
             attributeList.push_back(std::make_pair(sName, sValue));
-            hasValidAttribute = true; // 标记有有效属性
+            hasValidAttribute = true; // Mark that a valid attribute exists
         }
 
-        // 6. 跳到结束分隔符后，处理后续字符
-        pstrList++; // 跳过结束分隔符
+        // 6. Advance past the end delimiter and process subsequent characters
+        pstrList++; // Skip the end delimiter
 
-        // 7. 跳过后续的所有空白字符（兼容多空格场景）
+        // 7. Skip all following whitespace characters (supports multiple spaces)
         while (*pstrList != '\0' && *pstrList == ' ') {
             pstrList++;
         }
     }
 
-    // 正常遍历完成：有有效属性返回true，无则返回false
+    // Traversal completed normally: return true if valid attributes exist, otherwise false
     return hasValidAttribute;
 }
 
@@ -292,11 +292,11 @@ std::tuple<int32_t, float> AttributeUtil::ParseString(const wchar_t* strValue, w
     float xPercent = StringUtil::StringToFloat(strValue, &pstr);
     ASSERT(pstr != nullptr);
     if ((pstr != nullptr) && (*pstr == L'%')) {
-        //该值是百分比，跳过'%'字符
+        //The value is a percentage; skip the '%' character
         pstr++;
     }
     else {
-        //不是百分比, 而是整型值
+        //Not a percentage, but an integer value
         xPercent = 0.0f;
         xValue = StringUtil::StringToInt32(strValue, &pstr, 10);
         ASSERT(pstr != nullptr);
@@ -320,11 +320,11 @@ std::tuple<int32_t, float> AttributeUtil::ParseString(const char* strValue, char
     float xPercent = StringUtil::StringToFloat(strValue, &pstr);
     ASSERT(pstr != nullptr);
     if ((pstr != nullptr) && (*pstr == '%')) {
-        //该值是百分比，跳过'%'字符
+        //The value is a percentage; skip the '%' character
         pstr++;
     }
     else {
-        //不是百分比, 而是整型值
+        //Not a percentage, but an integer value
         xPercent = 0.0f;
         xValue = StringUtil::StringToInt32(strValue, &pstr, 10);
         ASSERT(pstr != nullptr);
@@ -340,8 +340,8 @@ void AttributeUtil::ParseWindowSize(const Window* pWindow, const std::string::va
                                     bool* pScaledCX, bool* pScaledCY,
                                     bool* pPercentCX, bool* pPercentCY)
 {
-    //支持的格式：size="1200,800",或者size="50%,50%",或者size="1200,50%",size="50%,800"
-    //百分比是指屏幕宽度或者高度的百分比
+    //Supported formats: size="1200,800", or size="50%,50%", or size="1200,50%", size="50%,800"
+    //Percentages refer to a percentage of the screen width or height
     UiRect rcWork;
     if (pWindow != nullptr) {
         pWindow->GetMonitorWorkRect(rcWork);
@@ -355,13 +355,13 @@ void AttributeUtil::ParseWindowSize(const Window* pWindow, const std::string::va
     AttributeUtil::SkipSepChar(pstr);
     std::tuple<int32_t, float> y = ParseString(pstr, &pstr);
 
-    //获取有效的百分比值
+    //Get a valid percentage value
     auto GetValidPercent = [](const std::tuple<int32_t, float>& xy) -> float {
         float fPercent = std::get<1>(xy);
         fPercent /= 100.0f;
         ASSERT((fPercent >= 0.0001f) && (fPercent < 1.0001f));
         if ((fPercent < 0.0001f) || (fPercent > 1.0001f)) {
-            //如果遇到无效百分比，则默认设置为窗口大小的75%
+            //If an invalid percentage is encountered, default to 75% of the window size
             fPercent = 0.75f;
         }
         return fPercent;
@@ -434,9 +434,9 @@ void AttributeUtil::ValidateWindowSize(const Window* pWindow, int32_t& nWindowWi
     else {
         WindowBase::GetPrimaryMonitorWorkRect(rcWork);
     }
-    //工作区为空(显示器信息获取失败)时不裁剪，否则会把窗口尺寸压成0
+    //Do not clamp when the work area is empty (monitor information retrieval failed); otherwise the window size would be squeezed to 0
     if (!rcWork.IsEmpty()) {
-        //如果超过宽度，就按屏幕的95%来确定大小（避免占满整个屏幕，导致该状态与最大化状态无法区分）
+        //If it exceeds the width, size it to 95% of the screen (to avoid filling the entire screen and making this state indistinguishable from maximized)
         if (nWindowWidth > rcWork.Width()) {
             nWindowWidth = (int32_t)(rcWork.Width() * 0.95);
         }

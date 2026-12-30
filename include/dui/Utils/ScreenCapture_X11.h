@@ -7,15 +7,15 @@
 
 namespace ui
 {
-/** 屏幕截图（Linux X11的实现）
- *  通过X11抓取窗口所在显示器的整屏内容并转换为位图；仅Linux/FreeBSD平台编译。
+/** Screen capture (Linux X11 implementation)
+ *  Captures the entire display containing the window via X11 and converts it to a bitmap; compiled only on Linux/FreeBSD.
  */
 class DUI_API ScreenCapture_X11
 {
 public:
-    /** 抓一张窗口所在屏幕的截图
-    * @param [in] pWindow 窗口，不可为nullptr；为nullptr时直接返回nullptr
-    * @return 返回抓取到的屏幕位图；参数非法、无法连接X服务器或抓取失败时返回nullptr
+    /** Captures a screenshot of the screen containing the window
+    * @param [in] pWindow Window; must not be nullptr; returns nullptr immediately if it is nullptr
+    * @return Returns the captured screen bitmap; returns nullptr if the argument is invalid, the X server cannot be connected to, or capture fails
     */
     static std::shared_ptr<IBitmap> CaptureBitmap(const Window* pWindow);
 };

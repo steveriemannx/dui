@@ -9,95 +9,95 @@
 namespace ui
 {
 
-/** 文本运行结果（run）：一段命中同一字体的连续字形
+/** Text run result (run): a contiguous sequence of glyphs that hit the same font
  *
- * 设计目的：把"字符 -> 字形 -> 命中字体"的解析结果从栈上临时变量变成可传递的数据，
- *          由测量/布局阶段产出（BuildGlyphRuns / LayoutText），绘制阶段直接批量提交（DrawGlyphRuns），
- *          避免同一段文本在测量和绘制时各解析一次。
+ * Design goal: turn the "character -> glyph -> hit font" resolution result from stack temporaries into transferable data,
+ *          produced by the measurement/layout stage (BuildGlyphRuns / LayoutText) and submitted in batches directly by the drawing stage (DrawGlyphRuns),
+ *          avoiding resolving the same text twice during measurement and drawing.
  *
- * 生命周期：m_pGlyphs / m_pAdvances 指向 TextGlyphRunList 内部的缓冲区，
- *          TextGlyphRunList 被 Clear 或析构后即失效，调用方不要单独保存本结构。
+ * Lifetime: m_pGlyphs / m_pAdvances point to buffers inside TextGlyphRunList,
+ *          and become invalid once TextGlyphRunList is cleared or destroyed; callers must not store this struct separately.
  */
 struct TextGlyphRun
 {
-    /** 命中的字体接口（含回退字体）；调用方无法获取时为 nullptr
+    /** Hit font interface (including fallback fonts); nullptr if the caller cannot obtain it
     */
     const IFont*     m_pFont = nullptr;
 
-    /** 命中的Skia字体句柄，绘制时直接使用
+    /** Hit Skia font handle, used directly when drawing
     */
     const SkFont*    m_pSkFont = nullptr;
 
-    /** 字形数组（批量），指向 TextGlyphRunList 内部缓冲区
+    /** Glyph array (batch), pointing to buffers inside TextGlyphRunList
     */
     const SkGlyphID* m_pGlyphs = nullptr;
 
-    /** 每个字形的步进宽度（与 m_pGlyphs 一一对应），指向 TextGlyphRunList 内部缓冲区
+    /** Advance width of each glyph (one-to-one with m_pGlyphs), pointing to buffers inside TextGlyphRunList
     */
     const SkScalar*  m_pAdvances = nullptr;
 
-    /** 每个字形相对 run 起点的偏移（与 m_pGlyphs 一一对应），指向 TextGlyphRunList 内部缓冲区
-    * 仅在构建 run 时启用 positions 模式时有效，非空时优先于 m_pAdvances
+    /** Offset of each glyph relative to the run start (one-to-one with m_pGlyphs), pointing to buffers inside TextGlyphRunList
+    * Only valid when positions mode is enabled while building the run; when non-null it takes precedence over m_pAdvances
     */
     const SkPoint*   m_pPositions = nullptr;
 
-    /** run 起点X坐标（第一个字形的绘制位置）
+    /** Run start X coordinate (drawing position of the first glyph)
     */
     SkScalar         m_x = 0;
 
-    /** run 基线Y坐标
+    /** Run baseline Y coordinate
     */
     SkScalar         m_y = 0;
 
-    /** 字形个数
+    /** Number of glyphs
     */
     uint32_t         m_nCount = 0;
 
-    /** 是否旋转90度绘制（纵向文本路径使用）
+    /** Whether to draw rotated 90 degrees (used by the vertical text path)
     */
     bool             m_bRotate90 = false;
 };
 
-/** 一行文本的布局结果：断行边界 + 该行的绘制用 run 范围
+/** Layout result of one line of text: line break boundary + the range of runs used for drawing this line
  *
- * 由 DrawSkiaText::LayoutText 一次产出：断行只做一次，行宽与字形解析结果同时得到，
- * 绘制阶段直接按 run 批量提交，不再重新断行/测量。
- * run 的 x 为相对本行起点的偏移，y 为占位值（绘制时由调用方给出行的基线坐标）。
+ * Produced in one pass by DrawSkiaText::LayoutText: line breaking is done only once, and line width and glyph resolution results are obtained together;
+ * the drawing stage submits runs in batches directly, without re-breaking or re-measuring lines.
+ * A run's x is the offset relative to the start of this line, and y is a placeholder value (the caller supplies the line's baseline coordinate when drawing).
  */
 struct TextLineLayout
 {
-    /** 本行占用的字节数（含行尾空白与换行符）
+    /** Number of bytes occupied by this line (including trailing whitespace and line break characters)
      */
     size_t   m_nByteLength = 0;
 
-    /** 行尾不绘制部分的字节数（空白或换行符）
+    /** Number of bytes of the non-drawn trailing part of the line (whitespace or line break characters)
      */
     size_t   m_nTrailing = 0;
 
-    /** 本行可绘制内容的宽度（字形步进宽度之和，用于水平对齐）
+    /** Width of the drawable content of this line (sum of glyph advance widths, used for horizontal alignment)
      */
     SkScalar m_fWidth = 0;
 
-    /** 本行第一个 run 在 TextGlyphRunList 中的下标
+    /** Index of this line's first run in TextGlyphRunList
      */
     size_t   m_nRunStart = 0;
 
-    /** 本行包含的 run 个数
+    /** Number of runs contained in this line
      */
     size_t   m_nRunCount = 0;
 };
 
-/** 文本运行结果列表：持有所有 run 的字形与宽度缓冲区
+/** List of text run results: owns the glyph and width buffers of all runs
  *
- * 用法（游标方式，适合逐字符解析的场景）：
+ * Usage (cursor style, suitable for character-by-character parsing):
  *   runs.BeginRun(pFont, pSkFont, x, y);
- *   runs.AddGlyph(glyphId, advance);   // 可调用多次
+ *   runs.AddGlyph(glyphId, advance);   // may be called multiple times
  *   runs.EndRun();
  *
- * 用法（整段方式，适合已有解析结果的场景）：
+ * Usage (whole-segment style, suitable when resolution results already exist):
  *   runs.AddRun(pFont, pSkFont, pGlyphs, pAdvances, nCount, x, y);
  *
- * 缓冲区在 Clear 时只清空计数、保留容量，因此跨帧复用时不会反复分配内存。
+ * Buffers only clear the count and retain capacity on Clear, so reusing across frames does not repeatedly allocate memory.
  */
 class TextGlyphRunList
 {
@@ -107,103 +107,103 @@ public:
     TextGlyphRunList& operator=(const TextGlyphRunList&) = delete;
     ~TextGlyphRunList() = default;
 
-    /** 清空全部 run（保留已分配的缓冲区，便于跨帧复用）
+    /** Clear all runs (retains allocated buffers for reuse across frames)
     */
     void Clear();
 
-    /** 判断是否没有有效的 run
+    /** Determine whether there are no valid runs
     */
     bool IsEmpty() const { return m_nRunCount == 0; }
 
-    /** 获取 run 的个数
+    /** Get the number of runs
     */
     size_t GetRunCount() const { return m_nRunCount; }
 
-    /** 获取指定下标的 run
-    * @param [in] nIndex run 下标，必须小于 GetRunCount()
+    /** Get the run at the specified index
+    * @param [in] nIndex Run index, must be less than GetRunCount()
     */
     const TextGlyphRun& GetRun(size_t nIndex) const;
 
-    /** 是否处于 BeginRun 与 EndRun 之间
+    /** Whether currently between BeginRun and EndRun
     */
     bool IsInRun() const { return m_bInRun; }
 
-    /** 开始一个新的 run（若上一个 run 未结束，会先自动结束它）
-    * @param [in] pFont 命中的字体接口，可以为 nullptr
-    * @param [in] pSkFont 命中的Skia字体句柄，可以为 nullptr
-    * @param [in] x run 起点X坐标
-    * @param [in] y 基线Y坐标
-    * @param [in] bRotate90 是否旋转90度绘制
-    * @param [in] bUsePositions 是否启用positions模式（每个字形携带相对run起点的偏移，优先于步进宽度）
+    /** Begin a new run (if the previous run has not ended, it is ended automatically first)
+    * @param [in] pFont Hit font interface, may be nullptr
+    * @param [in] pSkFont Hit Skia font handle, may be nullptr
+    * @param [in] x Run start X coordinate
+    * @param [in] y Baseline Y coordinate
+    * @param [in] bRotate90 Whether to draw rotated 90 degrees
+    * @param [in] bUsePositions Whether to enable positions mode (each glyph carries an offset relative to the run start, taking precedence over advance widths)
     */
     void BeginRun(const IFont* pFont, const SkFont* pSkFont,
                   SkScalar x, SkScalar y, bool bRotate90 = false, bool bUsePositions = false);
 
-    /** 向当前 run 追加一个字形（需先调用 BeginRun）
-    * @param [in] glyphId 字形ID
-    * @param [in] advance 该字形的步进宽度
-    * @param [in] offset 字形相对run起点的偏移（仅在positions模式下有效）
+    /** Append a glyph to the current run (BeginRun must be called first)
+    * @param [in] glyphId Glyph ID
+    * @param [in] advance Advance width of this glyph
+    * @param [in] offset Offset of the glyph relative to the run start (valid only in positions mode)
     */
     void AddGlyph(SkGlyphID glyphId, SkScalar advance, const SkPoint& offset = SkPoint());
 
-    /** 结束当前 run（回填字形/宽度指针与计数；没有字形的 run 会被丢弃）
+    /** End the current run (fills back the glyph/width pointers and count; runs with no glyphs are discarded)
     */
     void EndRun();
 
-    /** 直接追加一个完整的 run（字形与宽度数据会被拷贝）
-    * @param [in] pFont 命中的字体接口，可以为 nullptr
-    * @param [in] pSkFont 命中的Skia字体句柄，可以为 nullptr
-    * @param [in] pGlyphs 字形数组
-    * @param [in] pAdvances 步进宽度数组，可以为 nullptr（此时按 0 处理）
-    * @param [in] nCount 字形个数
-    * @param [in] x run 起点X坐标
-    * @param [in] y 基线Y坐标
-    * @param [in] bRotate90 是否旋转90度绘制
+    /** Append a complete run directly (glyph and width data are copied)
+    * @param [in] pFont Hit font interface, may be nullptr
+    * @param [in] pSkFont Hit Skia font handle, may be nullptr
+    * @param [in] pGlyphs Glyph array
+    * @param [in] pAdvances Advance width array, may be nullptr (treated as 0)
+    * @param [in] nCount Number of glyphs
+    * @param [in] x Run start X coordinate
+    * @param [in] y Baseline Y coordinate
+    * @param [in] bRotate90 Whether to draw rotated 90 degrees
     */
     void AddRun(const IFont* pFont, const SkFont* pSkFont,
                 const SkGlyphID* pGlyphs, const SkScalar* pAdvances, uint32_t nCount,
                 SkScalar x, SkScalar y, bool bRotate90 = false);
 
-    /** 获取所有 run 的宽度之和（按步进宽度累加）
+    /** Get the sum of widths of all runs (accumulated by advance width)
     */
     SkScalar GetTotalWidth() const;
 
 private:
-    /** 单个 run 的数据：run 头信息 + 自己持有的字形/宽度缓冲区
+    /** Data of a single run: run header + its own glyph/width buffers
     */
     struct RunData
     {
-        /** run 头信息（其中的指针在 EndRun 时回填）
+        /** Run header (its pointers are filled back in EndRun)
         */
         TextGlyphRun m_run;
 
-        /** 字形缓冲区
+        /** Glyph buffer
         */
         FastVector<SkGlyphID> m_glyphs;
 
-        /** 步进宽度缓冲区（与 m_glyphs 一一对应）
+        /** Advance width buffer (one-to-one with m_glyphs)
         */
         FastVector<SkScalar> m_advances;
 
-        /** 字形偏移缓冲区（与 m_glyphs 一一对应，仅positions模式下使用）
+        /** Glyph offset buffer (one-to-one with m_glyphs, used only in positions mode)
         */
         FastVector<SkPoint> m_positions;
 
-        /** 是否启用positions模式
+        /** Whether positions mode is enabled
         */
         bool m_bUsePositions = false;
     };
 
 private:
-    /** 已分配的 run 缓冲区（下标小于 m_nRunCount 的是有效 run，其余是复用池）
+    /** Allocated run buffer (entries with index less than m_nRunCount are valid runs; the rest are a reuse pool)
     */
     std::vector<RunData> m_runPool;
 
-    /** 有效 run 的个数
+    /** Number of valid runs
     */
     size_t m_nRunCount = 0;
 
-    /** 是否处于 BeginRun 与 EndRun 之间
+    /** Whether currently between BeginRun and EndRun
     */
     bool m_bInRun = false;
 };

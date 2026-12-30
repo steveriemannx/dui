@@ -12,7 +12,7 @@ namespace ui
 
 namespace
 {
-/** 将 AlphaType 转换为 Skia 的 Alpha 类型
+/** Converts AlphaType to Skia's alpha type
 */
 SkAlphaType ToSkAlphaType(AlphaType alphaType)
 {
@@ -27,7 +27,7 @@ SkAlphaType ToSkAlphaType(AlphaType alphaType)
     }
 }
 
-/** 将 Skia 的 Alpha 类型转换为 AlphaType
+/** Converts Skia's alpha type to AlphaType
 */
 AlphaType FromSkAlphaType(SkAlphaType alphaType)
 {
@@ -50,23 +50,23 @@ Bitmap_Skia::Bitmap_Skia()
 
 Bitmap_Skia::~Bitmap_Skia()
 {
-    //先释放 SkImage 缓存，再释放 SkBitmap（asImage 内部虽然 clone 了像素，
-    //但显式 reset 更清晰，避免析构顺序依赖）
+    //Release the SkImage cache first, then the SkBitmap (although asImage clones pixels internally,
+    //an explicit reset is clearer and avoids dependence on destruction order)
     m_pSkImageCache.reset();
     m_pSkBitmap.reset();
 }
 
 sk_sp<SkImage> Bitmap_Skia::GetSkImage() const
 {
-    //懒创建 + 跨帧复用：
-    //  Bitmap_Skia 持有 mutable m_pSkImageCache，内容稳定时后续调用直接返回同一个 SkImage 对象；
-    //  SkImage 的 uniqueID 每次 DrawImage 都相同 → Skia Ganesh 纹理缓存命中 → GPU 纹理只上传一次
+    //Lazy creation + cross-frame reuse:
+    //  Bitmap_Skia holds mutable m_pSkImageCache; while content is stable, later calls return the same SkImage object directly;
+    //  SkImage's uniqueID is the same on every DrawImage → Skia Ganesh texture cache hit → GPU texture uploaded only once
     if (m_pSkImageCache == nullptr) {
         if (m_pSkBitmap == nullptr || !m_pSkBitmap->readyToDraw()) {
             return nullptr;
         }
-        //用 asImage() 从 SkBitmap 创建 SkImage——内部 clone 像素副本，
-        //保证 SkImage 不依赖 SkBitmap 后续的像素修改；SkBitmap 内容变更后我们会 reset 缓存
+        //Create SkImage from SkBitmap with asImage() — it clones the pixel buffer internally,
+        //ensuring SkImage does not depend on later SkBitmap pixel modifications; we reset the cache after SkBitmap content changes
         m_pSkImageCache = m_pSkBitmap->asImage();
     }
     return m_pSkImageCache;
@@ -84,21 +84,21 @@ bool Bitmap_Skia::Init(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits
     if ((nWidth == 0) || (nHeight == 0)) {
         return false;
     }
-    //位图内容即将完全替换，先失效 SkImage 缓存
+    //Bitmap content is about to be fully replaced; invalidate the SkImage cache first
     InvalidateSkImageCache();
 
     m_fImageSizeScale = fImageSizeScale;
     if (ImageUtil::NeedResizeImage(fImageSizeScale)) {
-        //调整图像大小
+        //Resize image
         const uint32_t nNewWidth = ImageUtil::GetScaledImageSize(nWidth, fImageSizeScale);
         const uint32_t nNewHeight = ImageUtil::GetScaledImageSize(nHeight, fImageSizeScale);
         if (pPixelBits == nullptr) {
-            //无图像数据
+            //No image data
             return InitImage(nNewWidth, nNewHeight, nullptr, alphaType);
         }
         else {
-            //有图像数据，执行图片大小调整（无多余数据拷贝）
-            // 安全计算 buffer 大小（避免 uint32_t 乘法溢出）
+            //Has image data; perform image resize (no extra data copy)
+            // Safely compute buffer size (avoid uint32_t multiplication overflow)
             if (nHeight > 0 && nWidth > (SIZE_MAX / 4 / (size_t)nHeight)) {
                 ASSERT(!"Bitmap_Skia::Init: source image too large");
                 return false;
@@ -132,7 +132,7 @@ bool Bitmap_Skia::Init(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits
                 return false;
             }
             else {
-                //更新图片的透明通道数据
+                //Update the image's alpha channel data
                 UpdateAlphaFlag((uint8_t*)pOutPixelBits);
                 return true;
             }            
@@ -150,7 +150,7 @@ bool Bitmap_Skia::InitImage(uint32_t nWidth, uint32_t nHeight, const void* pPixe
         return false;
     }
 
-    //位图内容即将完全替换，先失效 SkImage 缓存
+    //Bitmap content is about to be fully replaced; invalidate the SkImage cache first
     InvalidateSkImageCache();
 
     m_pSkBitmap->reset();
@@ -167,9 +167,9 @@ bool Bitmap_Skia::InitImage(uint32_t nWidth, uint32_t nHeight, const void* pPixe
         m_pSkBitmap->reset();
         return false;
     }
-    //复制图片数据到位图
+    //Copy image data into the bitmap
     if (pPixelBits != nullptr) {
-        // 安全计算拷贝大小（避免 uint32_t 乘法溢出）
+        // Safely compute copy size (avoid uint32_t multiplication overflow)
         if (nHeight > 0 && nWidth > (SIZE_MAX / 4 / (size_t)nHeight)) {
             ASSERT(!"Bitmap_Skia::InitImage: image too large");
             m_pSkBitmap->reset();
@@ -179,7 +179,7 @@ bool Bitmap_Skia::InitImage(uint32_t nWidth, uint32_t nHeight, const void* pPixe
         ::memcpy(pBits, pPixelBits, copyLen);
     }
     
-    //更新图片的透明通道数据
+    //Update the image's alpha channel data
     UpdateAlphaFlag((uint8_t*)pBits);
     return true;
 }
@@ -255,7 +255,7 @@ void Bitmap_Skia::UnLockPixelBits()
     if (pPixelBits != nullptr) {
         UpdateAlphaFlag((uint8_t*)pPixelBits);
     }
-    //用户写像素已完成，SkBitmap 内容可能已变，失效 SkImage 缓存
+    //User pixel writes are complete; SkBitmap content may have changed, so invalidate the SkImage cache
     InvalidateSkImageCache();
 }
 
@@ -292,19 +292,19 @@ void Bitmap_Skia::UpdateAlphaFlag(uint8_t* pPixelBits)
         return;
     }
     if (m_pSkBitmap->info().alphaType() == SkAlphaType::kOpaque_SkAlphaType) {
-        //指定为不透明图片，将所有像素的 Alpha 通道填充为 255
-        //优化：避免 i*nWidth+j 重复乘法，使用指针递增
-        //同时避免内层循环索引乘法溢出
+        //Marked as an opaque image: fill the Alpha channel of all pixels with 255
+        //Optimization: avoid repeated i*nWidth+j multiplication by using pointer increments
+        //Also avoids index multiplication overflow in the inner loop
         const size_t totalPixels = (size_t)nWidth * (size_t)nHeight;
-        //溢出保护（每像素 4 字节，总字节数 = totalPixels * 4）
+        //Overflow protection (4 bytes per pixel; total bytes = totalPixels * 4)
         if (totalPixels > (SIZE_MAX / 4)) {
             ASSERT(!"Bitmap_Skia::UpdateAlphaFlag: too many pixels");
             return;
         }
-        constexpr uint32_t kOpaquePixel = 0xFF000000u; // ARGB 格式：A=0xFF
+        constexpr uint32_t kOpaquePixel = 0xFF000000u; // ARGB format: A=0xFF
         uint32_t* pPixel = reinterpret_cast<uint32_t*>(pPixelBits);
         for (size_t i = 0; i < totalPixels; ++i) {
-            // 仅设置 alpha 通道（高字节），保留 RGB 不变
+            // Set only the alpha channel (high byte), keeping RGB unchanged
             pPixel[i] |= kOpaquePixel;
         }
     }

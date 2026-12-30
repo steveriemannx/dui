@@ -8,7 +8,7 @@
 
 namespace pugi
 {
-    //XML 解析器相关定义
+    //XML parser related definitions
     class xml_node;
 }
 
@@ -18,155 +18,155 @@ namespace ui
 class DpiManager;
 class Window;
 
-/** XML 中窗口(Window 节点)属性的解析结果
+/** Parsed result of window (Window node) attributes in XML
 *
-*   本结构只保存"解析后的原始值"，不做任何默认值推导：
-*   - 每个属性都配有 m_bXxxDefined 标志：true 表示 XML 中定义了该属性且取值有效；
-*   - 未定义的属性，其取值保持结构体中的默认值，调用方不应读取；
-*   - 属性名称的匹配不区分大小写，并支持历史别名（如 sizebox、shadowattached 等）。
+*   This structure stores only "raw parsed values" and performs no default-value inference:
+*   - Each attribute has an m_bXxxDefined flag: true means the attribute is defined in XML and its value is valid;
+*   - For undefined attributes, values retain the struct defaults and callers should not read them;
+*   - Attribute name matching is case-insensitive and supports legacy aliases (such as sizebox, shadowattached, etc.).
 *
-*   解析结果与 XML 中属性的书写顺序无关，同一份配置只会被解析一次。
+*   The parse result is independent of attribute order in XML, and the same configuration is parsed only once.
 */
 struct DUI_API WindowAttributeValues
 {
-    /** 是否使用系统的标题栏
+    /** Whether to use the system title bar
     */
     bool m_bUseSystemCaption = false;
     bool m_bUseSystemCaptionDefined = false;
 
-    /** 窗口四边可拉伸范围信息
+    /** Resizable border range information for the four sides of the window
     */
     UiRect m_rcSizeBox;
     bool m_bSizeBoxDefined = false;
 
-    /** 标题栏区域信息
+    /** Title bar area information
     */
     UiRect m_rcCaption;
     bool m_bCaptionDefined = false;
 
-    /** 是否启用贴边布局菜单
+    /** Whether to enable the snap layout menu
     */
     bool m_bEnableSnapLayoutMenu = false;
     bool m_bEnableSnapLayoutMenuDefined = false;
 
-    /** 是否启用系统菜单
+    /** Whether to enable the system menu
     */
     bool m_bEnableSysMenu = false;
     bool m_bEnableSysMenuDefined = false;
 
-    /** 系统菜单区域信息
+    /** System menu area information
     */
     UiRect m_rcSysMenuRect;
     bool m_bSysMenuRectDefined = false;
 
-    /** 窗口图标
+    /** Window icon
     */
     std::string m_windowIcon;
     bool m_bWindowIconDefined = false;
 
-    /** 窗口标题文本
+    /** Window title text
     */
     std::string m_windowText;
     bool m_bWindowTextDefined = false;
 
-    /** 窗口标题的文本ID（多语言）
+    /** Text ID for the window title (localization)
     */
     std::string m_windowTextId;
     bool m_bWindowTextIdDefined = false;
 
-    /** 窗口圆角大小
+    /** Window corner radius
     */
     UiSize m_szRoundCorner;
     bool m_bRoundCornerDefined = false;
 
-    /** 窗口配置的size是否包含阴影
+    /** Whether the size configured for the window includes the shadow
     */
     bool m_bSizeContainShadow = false;
     bool m_bSizeContainShadowDefined = false;
 
-    /** 是否支持阴影效果（未定义时按"支持阴影"处理，与原有逻辑一致）
+    /** Whether shadow effects are supported (defaults to "shadow supported" when undefined, consistent with the original logic)
     */
     bool m_bShadowAttached = true;
     bool m_bShadowAttachedDefined = false;
 
-    /** 阴影类型（解析失败时保持kShadowDefault，且Defined为false）
+    /** Shadow type (remains kShadowDefault on parse failure, with Defined false)
     */
     ShadowType m_nShadowType = ShadowType::kShadowDefault;
     bool m_bShadowTypeDefined = false;
 
-    /** 阴影图片属性
+    /** Shadow image attribute
     */
     std::string m_shadowImage;
     bool m_bShadowImageDefined = false;
 
-    /** 阴影九宫格属性（未经DPI缩放）
+    /** Shadow nine-slice attribute (not DPI-scaled)
     */
     UiPadding m_rcShadowCorner;
     bool m_bShadowCornerDefined = false;
 
-    /** 阴影的圆角大小（未经DPI缩放）
+    /** Shadow corner radius (not DPI-scaled)
     */
     UiSize m_szShadowBorderRound;
     bool m_bShadowBorderRoundDefined = false;
 
-    /** 阴影的边框大小（未经DPI缩放）
+    /** Shadow border size (not DPI-scaled)
     */
     int32_t m_nShadowBorderSize = 0;
     bool m_bShadowBorderSizeDefined = false;
 
-    /** 阴影的边框颜色
+    /** Shadow border color
     */
     std::string m_shadowBorderColor;
     bool m_bShadowBorderColorDefined = false;
 
-    /** 阴影是否支持窗口贴边操作
+    /** Whether the shadow supports window snap operations
     */
     bool m_bEnableShadowSnap = false;
     bool m_bEnableShadowSnapDefined = false;
 
-    /** 是否为层窗口
+    /** Whether this is a layered window
     */
     bool m_bLayeredWindow = false;
     bool m_bLayeredWindowDefined = false;
 
-    /** 窗口透明度（0 - 255），仅当使用层窗口时有效
+    /** Window transparency (0 - 255), valid only when using a layered window
     */
     int32_t m_nAlpha = 255;
     bool m_bAlphaDefined = false;
 
-    /** 窗口不透明度（0 - 255），该值在SetLayeredWindowAttributes函数中作为参数使用
+    /** Window opacity (0 - 255); this value is used as a parameter in SetLayeredWindowAttributes
     */
     int32_t m_nOpacity = 255;
     bool m_bOpacityDefined = false;
 
-    /** 是否启用窗口的拖放操作
+    /** Whether to enable window drag-and-drop
     */
     bool m_bEnableDragDrop = false;
     bool m_bEnableDragDropDefined = false;
 
-    /** 后台绘制方式
+    /** Backend rendering method
     */
     RenderBackendType m_renderBackendType = RenderBackendType::kRaster_BackendType;
     bool m_bRenderBackendTypeDefined = false;
 
-    /** 是否开启垂直同步（仅对OpenGL绘制方式有效）
+    /** Whether to enable vertical sync (valid only for OpenGL rendering)
     */
     bool m_bVsync = true;
     bool m_bVsyncDefined = false;
 
-    /** MSAA采样数（仅对OpenGL绘制方式有效）
+    /** MSAA sample count (valid only for OpenGL rendering)
     */
     int32_t m_nMsaaSampleCount = 0;
     bool m_bMsaaDefined = false;
 
-    /** 期望的SDL Render名称（可选参数）
+    /** Desired SDL Render name (optional parameter)
     */
     std::string m_sdlRenderName;
     bool m_bSdlRenderNameDefined = false;
 
-    /** 窗口的初始大小
-    *   m_bSizeScaledCX/CY 表示 m_szSize 的宽/高是否已经过DPI缩放；
-    *   m_bSizePercentCX/CY 表示 m_szSize 的宽/高是否为屏幕百分比的计算结果。
+    /** Initial window size
+    *   m_bSizeScaledCX/CY indicates whether the width/height of m_szSize have been DPI-scaled;
+    *   m_bSizePercentCX/CY indicates whether the width/height of m_szSize are calculated as screen percentages.
     */
     UiSize m_szSize;
     bool m_bSizeDefined = false;
@@ -175,51 +175,51 @@ struct DUI_API WindowAttributeValues
     bool m_bSizePercentCX = false;
     bool m_bSizePercentCY = false;
 
-    /** 窗口最小大小（未经DPI缩放）
+    /** Minimum window size (not DPI-scaled)
     */
     UiSize m_szMinSize;
     bool m_bMinSizeDefined = false;
 
-    /** 窗口最大大小（未经DPI缩放）
+    /** Maximum window size (not DPI-scaled)
     */
     UiSize m_szMaxSize;
     bool m_bMaxSizeDefined = false;
 
-    /** XML 中不认识的属性名称（用于配置错误预警）
+    /** Attribute names not recognized in XML (used for configuration error warnings)
     */
     std::vector<std::string> m_unknownAttributes;
 
-    /** 配置告警信息（属性值非法或配置冲突时的纠正说明，由调用方统一输出）
+    /** Configuration warning messages (correction notes for invalid attribute values or configuration conflicts, output uniformly by the caller)
     */
     std::vector<std::string> m_warnings;
 };
 
-/** 单趟解析 XML 中窗口(Window 节点)的全部属性
-* @param [in] root Window节点（XML的根节点）
-* @param [out] values 解析结果（解析前会被重置）
-* @param [in] pWindow 关联的窗口，用于解析size属性（百分比按窗口所在屏幕计算），可以为nullptr
-* @return 当root是有效的"Window"节点时返回true，否则返回false
+/** Parse all attributes of a window (Window node) in XML in a single pass
+* @param [in] root Window node (root node of the XML)
+* @param [out] values Parse result (reset before parsing)
+* @param [in] pWindow Associated window used to parse the size attribute (percentages are calculated based on the screen containing the window); may be nullptr
+* @return Returns true when root is a valid "Window" node; otherwise false
 */
 bool DUI_API ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValues& values,
                                            const Window* pWindow = nullptr);
 
-/** 阴影推导的输入参数（不读取窗口状态，便于复用与测试）
+/** Input parameters for shadow resolution (does not read window state, for easy reuse and testing)
 */
 struct DUI_API ShadowResolveParam
 {
-    /** 窗口是否支持系统阴影（对应 NativeWnd()->IsSystemShadowSupported()）
+    /** Whether the window supports system shadows (corresponds to NativeWnd()->IsSystemShadowSupported())
     */
     bool m_bSystemShadowSupported = false;
 
-    /** 窗口当前是否为分层窗口（用于判断自绘阴影是否可用）
+    /** Whether the window is currently a layered window (used to determine whether self-drawn shadows are available)
     */
     bool m_bLayeredWindow = false;
 
-    /** 当前有效的渲染后端是否为GL（GL有效时不允许分层窗口与自绘阴影）
+    /** Whether the currently active rendering backend is GL (layered windows and self-drawn shadows are not allowed when GL is active)
     */
     bool m_bGlBackendActive = false;
 
-    /** 是否为SDL构建（SDL下 layered_window 表示 SDL_WINDOW_TRANSPARENT，不使用操作系统分层窗口）
+    /** Whether this is an SDL build (under SDL, layered_window means SDL_WINDOW_TRANSPARENT and does not use OS layered windows)
     */
 #if defined (DUI_BUILD_FOR_SDL)
     bool m_bSdlTransparent = true;
@@ -227,11 +227,11 @@ struct DUI_API ShadowResolveParam
     bool m_bSdlTransparent = false;
 #endif
 
-    /** SDL透明窗口是否受平台/Render支持（非SDL构建时忽略该字段）
+    /** Whether SDL transparent windows are supported by the platform/Render (ignored in non-SDL builds)
     */
     bool m_bSdlTransparentSupported = true;
 
-    /** 自绘阴影是否必须使用分层窗口（Windows非SDL为true，SDL为false）
+    /** Whether self-drawn shadows must use a layered window (true for Windows non-SDL, false for SDL)
     */
 #if defined (DUI_BUILD_FOR_SDL)
     bool m_bLayeredRequiredForSelfDrawnShadow = false;
@@ -240,94 +240,94 @@ struct DUI_API ShadowResolveParam
 #endif
 };
 
-/** 阴影属性的推导结果
+/** Resolution result of shadow attributes
 */
 struct DUI_API ShadowAttributes
 {
-    /** 最终是否支持阴影效果
+    /** Whether shadow effects are ultimately supported
     */
     bool m_bShadowAttached = true;
 
-    /** 最终的阴影类型（不会等于 ShadowType::kShadowDefault）
+    /** Final shadow type (will not equal ShadowType::kShadowDefault)
     */
     ShadowType m_nShadowType = ShadowType::kShadowDefault;
 
-    /** 最终的阴影九宫格属性（未经DPI缩放）
-    *   阴影未启用时为全0
+    /** Final shadow nine-slice attribute (not DPI-scaled)
+    *   All zeros when shadows are not enabled
     */
     UiPadding m_rcShadowCorner;
 };
 
-/** 推导窗口的阴影属性（纯函数，不依赖窗口对象）
-*   规则：
-*   1. shadow_attached 未定义时默认为true；显式设置为false时，九宫格属性被清空；
-*   2. 使用系统标题栏时，有效阴影被关闭（请求值保留，并记录告警）；
-*   3. shadow_type 未定义或者配置为"default"时，系统支持系统阴影则使用系统阴影，否则使用自绘默认阴影；
-*   4. GL有效时，自绘阴影切换为系统阴影（支持时）或None（请求值保留，并记录告警）；
-*   5. Windows非SDL且分层窗口被关闭时，自绘阴影无法工作，有效阴影被关闭（请求值保留，并记录告警）；
-*   6. shadow_corner 未定义或者解析结果为空时，使用阴影类型对应的默认九宫格属性。
-* @param [out] pWarnings 配置冲突的告警信息，可以为nullptr
+/** Resolve window shadow attributes (pure function, does not depend on the window object)
+*   Rules:
+*   1. shadow_attached defaults to true when undefined; when explicitly set to false, the nine-slice attribute is cleared;
+*   2. When the system title bar is used, the effective shadow is disabled (requested value is preserved and a warning is recorded);
+*   3. When shadow_type is undefined or configured as "default", use the system shadow if the system supports it; otherwise use the default self-drawn shadow;
+*   4. When GL is active, self-drawn shadows switch to system shadows (if supported) or None (requested value preserved and a warning recorded);
+*   5. On Windows non-SDL, when the layered window is disabled, self-drawn shadows cannot work and the effective shadow is disabled (requested value preserved and a warning recorded);
+*   6. When shadow_corner is undefined or the parse result is empty, use the default nine-slice attribute corresponding to the shadow type.
+* @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
 */
 ShadowAttributes DUI_API ResolveShadowAttributes(const WindowAttributeValues& values,
                                                     const ShadowResolveParam& param,
                                                     std::vector<std::string>* pWarnings = nullptr);
 
-/** 层窗口属性推导的结果
+/** Resolution result of layered window attributes
 */
 struct DUI_API LayeredWindowAttributes
 {
-    /** 最终的层窗口状态
+    /** Final layered window state
     */
     bool m_bIsLayeredWindow = false;
 
-    /** 层窗口状态是否有效（false表示无需改变窗口的层窗口属性）
+    /** Whether the layered window state is valid (false means the window's layered window attribute does not need to change)
     */
     bool m_bIsLayeredWindowDefined = false;
 
-    /** 有效的窗口透明度；m_bAlphaDefined为true表示需要设置该值
+    /** Effective window transparency; m_bAlphaDefined true means this value needs to be set
     */
     int32_t m_nAlpha = 255;
     bool m_bAlphaDefined = false;
 
-    /** 有效的窗口不透明度；m_bOpacityDefined为true表示需要设置该值
+    /** Effective window opacity; m_bOpacityDefined true means this value needs to be set
     */
     int32_t m_nOpacity = 255;
     bool m_bOpacityDefined = false;
 };
 
-/** 推导窗口的层窗口与透明度属性（纯函数，不依赖窗口对象）
-*   规则（与创建窗口时的推导保持一致）：
-*   1. 显式配置的 layered_window 优先；显式false不会被opacity/alpha重新打开；
-*   2. 未配置时（Windows非SDL）：opacity < 255 或 alpha < 255 时默认开启层窗口；
-*   3. 未配置时（Windows非SDL）：系统标题栏或GL后端有效时默认关闭层窗口；
-*   4. 未配置时（Windows非SDL）：启用阴影且阴影类型需要层窗口，则默认开启层窗口；
-*   5. Windows非SDL下，系统标题栏、GL后端与层窗口互斥，同时配置时层窗口被关闭（记录告警）；
-*   6. SDL构建下，未显式配置 layered_window 时默认开启透明窗口；系统标题栏不强制关闭透明窗口；
-*   7. SDL下 opacity 不依赖透明窗口，alpha 依赖透明窗口；
-*   8. 非分层窗口不支持透明度/不透明度（SDL下opacity例外），冲突时只关闭有效值并告警。
-* @param [out] pWarnings 配置冲突的告警信息，可以为nullptr
+/** Resolve window layered-window and transparency attributes (pure function, does not depend on the window object)
+*   Rules (consistent with the resolution during window creation):
+*   1. Explicitly configured layered_window takes precedence; an explicit false will not be re-enabled by opacity/alpha;
+*   2. When unconfigured (Windows non-SDL): layered window is enabled by default when opacity < 255 or alpha < 255;
+*   3. When unconfigured (Windows non-SDL): layered window is disabled by default when the system title bar or GL backend is active;
+*   4. When unconfigured (Windows non-SDL): if shadows are enabled and the shadow type requires a layered window, layered window is enabled by default;
+*   5. On Windows non-SDL, system title bar, GL backend, and layered window are mutually exclusive; if configured together, the layered window is disabled (a warning is recorded);
+*   6. In SDL builds, when layered_window is not explicitly configured, transparent windows are enabled by default; the system title bar does not force transparent windows off;
+*   7. Under SDL, opacity does not depend on transparent windows, while alpha does;
+*   8. Non-layered windows do not support transparency/opacity (except opacity under SDL); on conflict, only effective values are disabled and a warning is emitted.
+* @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
 */
 LayeredWindowAttributes DUI_API ResolveLayeredWindowAttributes(const WindowAttributeValues& values,
                                                                   const ShadowResolveParam& param,
                                                                   std::vector<std::string>* pWarnings = nullptr);
 
-/** 渲染后端推导的输入参数（窗口的默认配置或全局配置）
+/** Input parameters for render backend resolution (window default configuration or global configuration)
 */
 struct DUI_API RenderBackendResolveParam
 {
-    /** 默认的后台绘制方式
+    /** Default backend rendering method
     */
     RenderBackendType m_defaultBackendType = RenderBackendType::kRaster_BackendType;
 
-    /** 默认的MSAA采样数
+    /** Default MSAA sample count
     */
     int32_t m_nDefaultMsaaSampleCount = 0;
 
-    /** 默认是否关闭垂直同步
+    /** Whether vertical sync is disabled by default
     */
     bool m_bDefaultDisableVsync = kDefaultDisableVsync;
 
-    /** 平台/构建是否支持GL后端（Windows非SDL为true；SDL与其他平台为false）
+    /** Whether the platform/build supports the GL backend (true for Windows non-SDL; false for SDL and other platforms)
     */
 #if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
     bool m_bGlSupported = true;
@@ -336,112 +336,112 @@ struct DUI_API RenderBackendResolveParam
 #endif
 };
 
-/** 渲染后端属性的推导结果
+/** Resolution result of render backend attributes
 */
 struct DUI_API RenderBackendAttributes
 {
-    /** 最终的绘制方式
+    /** Final rendering method
     */
     RenderBackendType m_backendType = RenderBackendType::kRaster_BackendType;
 
-    /** 最终的MSAA采样数
+    /** Final MSAA sample count
     */
     int32_t m_nMsaaSampleCount = 0;
 
-    /** 最终是否关闭垂直同步
+    /** Whether vertical sync is ultimately disabled
     */
     bool m_bDisableVsync = kDefaultDisableVsync;
 
-    /** 是否因平台/构建不支持GL而归一为CPU绘制（调用方负责输出日志）
+    /** Whether normalized to CPU rendering because the platform/build does not support GL (caller outputs logs)
     */
     bool m_bFallbackToRaster = false;
 };
 
-/** 推导窗口的渲染后端属性（纯函数，不依赖窗口对象）
-*   规则：
-*   1. render_backend_type、msaa、vsync 逐字段解析：XML > 默认配置（全局配置）；
-*   2. 平台/构建不支持GL时，有效后端归一为CPU，MSAA与垂直同步复位，并记录告警；
-*   3. GL与分层窗口/透明度/自绘阴影的冲突由分层窗口与阴影的 Resolve 按顺序关闭，此处不做降级。
-* @param [out] pWarnings 配置冲突的告警信息，可以为nullptr
+/** Resolve window render backend attributes (pure function, does not depend on the window object)
+*   Rules:
+*   1. Resolve render_backend_type, msaa, vsync field by field: XML > default configuration (global configuration);
+*   2. When the platform/build does not support GL, the effective backend is normalized to CPU, MSAA and vsync are reset, and a warning is recorded;
+*   3. Conflicts between GL and layered windows/transparency/self-drawn shadows are disabled in order by the Layered Window and Shadow Resolve functions; no fallback is done here.
+* @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
 */
 RenderBackendAttributes DUI_API ResolveRenderBackendAttributes(const WindowAttributeValues& values,
                                                                   const RenderBackendResolveParam& param,
                                                                   std::vector<std::string>* pWarnings = nullptr);
 
-/** 窗口属性的统一Resolve结果（按文档规定的顺序：标题栏 → 渲染后端 → 阴影 → 分层窗口）
+/** Unified Resolve result for window attributes (in the order specified by the documentation: title bar -> render backend -> shadow -> layered window)
 */
 struct DUI_API ResolvedWindowAttributes
 {
-    /** 渲染后端 */
+    /** Render backend */
     RenderBackendAttributes m_render;
 
-    /** 阴影 */
+    /** Shadow */
     ShadowAttributes m_shadow;
 
-    /** 分层窗口与透明度 */
+    /** Layered window and transparency */
     LayeredWindowAttributes m_layered;
 };
 
-/** 统一 Resolve 窗口属性（纯函数，不依赖窗口对象）
-*   按固定顺序执行：确定渲染后端 → 确定阴影 → 最后确定分层窗口；
-*   高优先级步骤只关闭低优先级属性的有效值，不修改请求值，所有冲突都会记录告警。
-*   创建前与创建后使用同一套规则，避免两套推导结果不一致。
-* @param [in] renderParam 渲染后端的默认配置（全局配置）
-* @param [in] param 平台能力与当前窗口状态
-* @param [out] pWarnings 配置冲突的告警信息，可以为nullptr
+/** Unified Resolve of window attributes (pure function, does not depend on the window object)
+*   Executed in fixed order: determine render backend -> determine shadow -> finally determine layered window;
+*   Higher-priority steps only disable effective values of lower-priority attributes without modifying requested values; all conflicts are recorded as warnings.
+*   The same rule set is used before and after creation to avoid inconsistent results between two resolutions.
+* @param [in] renderParam Default configuration for the render backend (global configuration)
+* @param [in] param Platform capabilities and current window state
+* @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
 */
 ResolvedWindowAttributes DUI_API ResolveWindowAttributes(const WindowAttributeValues& values,
                                                             const RenderBackendResolveParam& renderParam,
                                                             const ShadowResolveParam& param,
                                                             std::vector<std::string>* pWarnings = nullptr);
 
-/** 窗口初始大小推导的输入参数
+/** Input parameters for resolving the initial window size
 */
 struct DUI_API WindowInitSizeResolveParam
 {
-    /** 有效的最小窗口大小（未经DPI缩放）
+    /** Effective minimum window size (not DPI-scaled)
     */
     UiSize m_szMinSize;
 
-    /** 有效的最大窗口大小（未经DPI缩放）
+    /** Effective maximum window size (not DPI-scaled)
     */
     UiSize m_szMaxSize;
 
-    /** min/max是否已经过DPI缩放
-    *   false：min/max直接来自XML，需要按DPI缩放；
-    *   true：min/max来自窗口的当前设置，已经是缩放后的值（应用属性时使用）。
+    /** Whether min/max have been DPI-scaled
+    *   false: min/max come directly from XML and need DPI scaling;
+    *   true: min/max come from the window's current settings and are already scaled values (used when applying attributes).
     */
     bool m_bMinMaxScaled = false;
 
-    /** 有效的阴影九宫格属性（未经DPI缩放）
+    /** Effective shadow nine-slice attribute (not DPI-scaled)
     */
     UiPadding m_rcShadowCorner;
 
-    /** 是否支持阴影效果
+    /** Whether shadow effects are supported
     */
     bool m_bShadowAttached = true;
 
-    /** 窗口配置的size是否包含阴影
+    /** Whether the size configured for the window includes the shadow
     */
     bool m_bSizeContainShadow = false;
 
-    /** 窗口是否处于最大化状态
+    /** Whether the window is maximized
     */
     bool m_bWindowMaximized = false;
 
-    /** 关联的窗口，用于校验窗口大小的上限，可以为nullptr（此时按主显示器计算）
+    /** Associated window used to validate the upper limit of the window size; may be nullptr (in which case the primary display is used)
     */
     const Window* m_pWindow = nullptr;
 };
 
-/** 推导窗口的初始大小（纯函数）
-*   规则（与创建窗口时的计算保持一致）：
-*   1. min/max 尚未缩放时先按DPI缩放，然后对 size 做夹取；
-*   2. size 未做DPI缩放时进行缩放；
-*   3. size 不包含阴影时，按阴影九宫格向四周扩展（百分比宽度/高度不扩展）；
-*   4. 最后校验窗口大小，避免超出所在屏幕的工作区。
-* @param [out] pWarnings 配置冲突的告警信息，可以为nullptr
-* @return 返回最终的窗口大小；当XML未配置size属性时，返回空的大小
+/** Resolve the initial window size (pure function)
+*   Rules (consistent with the calculation during window creation):
+*   1. When min/max have not been scaled yet, scale them by DPI first, then clamp size against them;
+*   2. Scale size if it has not been DPI-scaled;
+*   3. When size does not include the shadow, expand on all sides according to the shadow nine-slice (percentage width/height are not expanded);
+*   4. Finally validate the window size to avoid exceeding the work area of the containing screen.
+* @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
+* @return Returns the final window size; when the XML has no size attribute, returns an empty size
 */
 UiSize DUI_API ResolveWindowInitSize(const WindowAttributeValues& values,
                                         const WindowInitSizeResolveParam& param,

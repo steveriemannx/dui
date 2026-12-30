@@ -22,7 +22,7 @@ public:
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
 protected:
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override the base class method to provide customized functionality; refer to the base class declaration
     virtual void OnInit() override;
     
 protected:

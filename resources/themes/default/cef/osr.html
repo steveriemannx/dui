@@ -2,15 +2,15 @@
 <head>
 <meta charset="UTF-8" />
 <script>
-/* 界面语言：优先使用地址栏参数 lang=zh|en，否则跟随浏览器语言（中文环境显示中文，其他语言显示英文） */
+/* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
 window.__demoLang = (function () {
   const m = /[?&]lang=(zh|en)/i.exec(location.search);
   if (m) { return m[1].toLowerCase(); }
   return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
 })();
-/* 动态文案：中文用 zh，英文用 en */
+/* Dynamic text: use zh for Chinese and en for English. */
 window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en; };
-/* 静态文案：英文环境下按字典替换文本节点 */
+/* Static text: in English mode, replace text nodes from the dictionary. */
 document.addEventListener('DOMContentLoaded', function () {
   if (window.__demoLang === 'zh') { return; }
   const dict = {
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 function showDialog() {
   const dialog = document.getElementById('myDialog');
-  dialog.showModal(); // 使用HTML5原生dialog API
+  dialog.showModal(); // Use the native HTML5 dialog API.
 }
 
 function closeDialog() {
@@ -88,7 +88,7 @@ function closeDialog() {
 }
 </script>
 
-<!-- 需禁用CEF原生控件 -->
+<!-- Native CEF controls must be disabled. -->
 <select size="5" style="margin-top:30px">
   <option>选项1</option>
   <option>选项2</option>
@@ -96,15 +96,15 @@ function closeDialog() {
 </select>
 
 <script>
-// 通过window.open触发弹出层
+// Trigger a popup via window.open.
 function showPopup() {
-  // 必须设置尺寸参数，CEF才会识别为弹窗
+  // Size parameters are required for CEF to recognize it as a popup.
   window.open('', '_blank', 'width=300,height=200');
 }
 </script>
 <button onclick="showPopup()">触发弹窗</button>
 
-<!-- type=date触发的原生控件 -->
+<!-- Native control triggered by type=date. -->
 <input type="date" 
        onclick="this.showPicker()"
        style="padding:8px">
@@ -112,7 +112,7 @@ function showPopup() {
 <script>
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  // 模拟浏览器右键菜单行为
+  // Simulate browser context menu behavior.
   window.open('about:blank', '_blank', 'popup=yes');
 });
 </script>

@@ -18,14 +18,14 @@
 
 namespace ui {
 
-/** 创建GL实现的WindowContext（定义在Render_Skia_Windows.cpp中）
+/** Creates the GL-based WindowContext (defined in Render_Skia_Windows.cpp)
 */
 std::unique_ptr<skwindow::WindowContext> MakeGLForWin(HWND hWnd, std::unique_ptr<const skwindow::DisplayParams> params);
 
 namespace {
 
-/** 当前线程的窗口GL上下文列表（可能存在多个使用OpenGL绘制的窗口，后注册的优先复用）
-* 注：这里故意使用不会在线程退出时析构的堆对象，避免线程退出时与GL上下文、隐藏窗口的析构顺序冲突
+/** List of window GL contexts for the current thread (multiple windows may draw with OpenGL; later-registered ones are reused first)
+* Note: Deliberately uses heap objects that are not destroyed on thread exit, to avoid destruction-order conflicts with GL contexts and hidden windows on thread exit
 */
 std::vector<skwindow::WindowContext*>& GetWindowContexts()
 {
@@ -34,21 +34,21 @@ std::vector<skwindow::WindowContext*>& GetWindowContexts()
     return *pWindowContexts;
 }
 
-/** 后台GL上下文（隐藏窗口 + GL上下文）
+/** Background GL context (hidden window + GL context)
 */
 struct BackgroundGLContext
 {
-    /** 隐藏窗口句柄
+    /** Hidden window handle
     */
     HWND m_hWnd = nullptr;
 
-    /** GL上下文
+    /** GL context
     */
     std::unique_ptr<skwindow::WindowContext> m_pWindowContext;
 
     ~BackgroundGLContext()
     {
-        //先释放GL上下文，再销毁承载它的隐藏窗口
+        //Release the GL context first, then destroy the hidden window that hosts it
         m_pWindowContext.reset();
         if (m_hWnd != nullptr) {
             ::DestroyWindow(m_hWnd);
@@ -57,15 +57,15 @@ struct BackgroundGLContext
     }
 };
 
-/** 当前线程的后台GL上下文
+/** Background GL context for the current thread
 */
 thread_local std::unique_ptr<BackgroundGLContext> g_pBackgroundContext;
 
-/** 是否已经尝试创建过后台GL上下文
+/** Whether creation of the background GL context has been attempted
 */
 thread_local bool g_bBackgroundTried = false;
 
-/** 创建用于承载GL上下文的隐藏窗口
+/** Creates the hidden window used to host the GL context
 */
 HWND CreateHiddenWindow()
 {
@@ -88,7 +88,7 @@ HWND CreateHiddenWindow()
                             0, 0, 1, 1, nullptr, nullptr, hInstance, nullptr);
 }
 
-/** 获取当前线程的后台GL上下文（惰性创建）
+/** Gets the background GL context for the current thread (lazily created)
 */
 skwindow::WindowContext* GetBackgroundContext()
 {
@@ -126,17 +126,17 @@ bool OffscreenGLContext::IsSupported()
 
 GrDirectContext* OffscreenGLContext::GetDirectContext()
 {
-    //优先复用当前线程已存在的窗口GL上下文（后注册的窗口优先）
+    //Prefer reusing an existing window GL context on the current thread (later-registered windows first)
     std::vector<skwindow::WindowContext*>& windowContexts = GetWindowContexts();
     for (auto it = windowContexts.rbegin(); it != windowContexts.rend(); ++it) {
         skwindow::WindowContext* pContext = *it;
         if (pContext == nullptr) {
             continue;
         }
-        //窗口的GL上下文必须成为当前上下文，离屏渲染才能真正复用它的GrDirectContext
+        //The window's GL context must be made current for off-screen rendering to truly reuse its GrDirectContext
         SkGLWindowContext_Windows* pGlContext = dynamic_cast<SkGLWindowContext_Windows*>(pContext);
         if ((pGlContext != nullptr) && !pGlContext->MakeCurrent()) {
-            //该窗口的上下文不可用（窗口已销毁等），尝试下一个
+            //This window's context is unavailable (window destroyed, etc.); try the next one
             continue;
         }
         GrDirectContext* pDirectContext = pContext->directContext();

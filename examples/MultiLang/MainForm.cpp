@@ -14,8 +14,7 @@ void MainForm::OnInitWindow()
                 ofs << "count=" << pFontMgr->GetFontCount() << "\n";
                 uint32_t nCount = pFontMgr->GetFontCount();
                 for (uint32_t i = 0; i < nCount && i < 4000; ++i) {
-                    std::string name;
-                    pFontMgr->GetFontName(i, name);
+                    std::string name = pFontMgr->GetFontName(i);
                     std::string utf8 = ui::StringConvert::TToUTF8(name);
                     if (utf8.find("YaHei") != std::string::npos || utf8.find("Segoe") != std::string::npos ||
                         utf8.find("Sim") != std::string::npos || utf8.find("Noto") != std::string::npos ||

@@ -5,15 +5,15 @@
 
 namespace ui
 {
-/** 系统阴影类型（具体实现，不同的操作系统平台是不同的）
+/** System shadow type (implementation differs across operating system platforms)
 */
 enum class NativeWindowShadowType
 {
-    kShadowSystemDisabled   = -1,   //禁用操作系统的阴影
-    kShadowSystemDefault    =  0,   //操作系统的默认阴影（默认圆角）
-    kShadowSystemDoNotRound =  1,   //操作系统的阴影，直角
-    kShadowSystemRound      =  2,   //操作系统的阴影，圆角
-    kShadowSystemSmallRound =  3,   //操作系统的阴影，小圆角
+    kShadowSystemDisabled   = -1,   //Disable the operating system shadow
+    kShadowSystemDefault    =  0,   //Operating system default shadow (rounded corners by default)
+    kShadowSystemDoNotRound =  1,   //Operating system shadow with square corners
+    kShadowSystemRound      =  2,   //Operating system shadow with rounded corners
+    kShadowSystemSmallRound =  3,   //Operating system shadow with slightly rounded corners
 };
 
 } // namespace ui

@@ -20,22 +20,22 @@ namespace ui
 
 namespace
 {
-    /** 缓存的文件图标（按扩展名共享）
+    /** Cached file icons (shared by file extension)
     */
     struct CachedFileIcon
     {
-        uint32_t m_nIconID = 0;  //图标ID
-        std::string m_typeName;      //文件类型显示名称
+        uint32_t m_nIconID = 0;  //Icon ID
+        std::string m_typeName;      //File type display name
     };
 
-    /** 比较两个显示名称（忽略大小写），用于目录内容的排序
+    /** Compare two display names (case-insensitive), used for sorting directory contents
     */
     bool CompareDisplayName(const DirectoryTree::PathInfo& lhs, const DirectoryTree::PathInfo& rhs)
     {
         return StringUtil::StringICompare(lhs.m_displayName, rhs.m_displayName) < 0;
     }
 
-    /** 将驱动器的类型转换为设备类型
+    /** Convert a drive type to a device type
     */
     DirectoryTree::DeviceType GetDeviceTypeFromDrive(const std::string& drivePath)
     {
@@ -55,17 +55,17 @@ namespace
         return DirectoryTree::DeviceType::UNKNOWN;
     }
 
-    /** 通过Shell获取指定路径的图标ID（调用方需要保证图标管理器可用）
-    * @param [in] shellPath 传给Shell的路径
-    * @param [in] bLargeIcon 是否为大图标
-    * @param [in] bNeedTypeName 是否需要获取文件类型名称
-    * @param [out] typeName 返回文件类型名称（可为nullptr）
-    * @return 返回图标ID，0表示获取失败
+    /** Get the icon ID of the specified path through Shell (caller must ensure the icon manager is available)
+    * @param [in] shellPath Path passed to Shell
+    * @param [in] bLargeIcon Whether to use a large icon
+    * @param [in] bNeedTypeName Whether to retrieve the file type name
+    * @param [out] typeName Returns the file type name (may be nullptr)
+    * @return Icon ID; 0 means retrieval failed
     */
     uint32_t GetShellIconID(const std::string& shellPath, bool bLargeIcon, bool bNeedTypeName, std::string* typeName)
     {
         DWORD flags = (bLargeIcon ? SHGFI_LARGEICON : SHGFI_SMALLICON);
-        //必须显式指定SHGFI_ICON，否则Shell不会返回图标句柄
+        //SHGFI_ICON must be specified explicitly; otherwise Shell will not return an icon handle
         flags |= SHGFI_ICON;
         if (bNeedTypeName) {
             flags |= SHGFI_TYPENAME;
@@ -90,23 +90,23 @@ namespace
 
 struct DirectoryTreeImpl::TImpl
 {
-    /** ("Shell32.dll") 句柄
+    /** ("Shell32.dll") handle
     */
     HMODULE m_hShell32Dll = nullptr;
 
-    /** 共享的文件夹图标(大图标)
+    /** Shared folder icon (large icon)
     */
     uint32_t m_nLargeFolderIconID = 0;
 
-    /** 共享的文件夹图标(小图标)
+    /** Shared folder icon (small icon)
     */
     uint32_t m_nSmallFolderIconID = 0;
 
-    /** 共享的"计算机"图标(小图标)
+    /** Shared "Computer" icon (small icon)
     */
     uint32_t m_nMyComputerIconID = 0;
 
-    /** 文件图标缓存（Key: 大小前缀 + 小写扩展名）
+    /** File icon cache (Key: size prefix + lowercase extension)
     */
     std::map<std::string, CachedFileIcon> m_fileIconCache;
 };
@@ -119,7 +119,7 @@ DirectoryTreeImpl::DirectoryTreeImpl(DirectoryTree* pTree):
 
 DirectoryTreeImpl::~DirectoryTreeImpl()
 {
-    //释放所有共享图标
+    //Release all shared icons
     if (m_impl->m_nLargeFolderIconID != 0) {
         GlobalManager::Instance().Icon().RemoveIcon(m_impl->m_nLargeFolderIconID);
         m_impl->m_nLargeFolderIconID = 0;
@@ -191,7 +191,7 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
         return false;
     }
 
-    //优先使用SHGetKnownFolderPath获取路径（Vista及以上）
+    //Prefer SHGetKnownFolderPath to get the path (Vista and later)
     std::string folder;
     typedef HRESULT(WINAPI* PFnSHGetKnownFolderPath)(REFKNOWNFOLDERID, DWORD, HANDLE, PWSTR*);
     PFnSHGetKnownFolderPath pfnSHGetKnownFolderPath = nullptr;
@@ -204,7 +204,7 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
         }
     }
 
-    //回退到SHGetFolderPath
+    //Fall back to SHGetFolderPath
     if (folder.empty() && (csidl >= 0)) {
         WCHAR szPath[MAX_PATH] = { 0 };
         if (::SHGetFolderPathW(nullptr, csidl, nullptr, SHGFP_TYPE_CURRENT, szPath) == S_OK) {
@@ -216,7 +216,7 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
     }
     filePath = FilePath(folder);
 
-    //获取显示名称与图标
+    //Get display name and icon
     SHFILEINFOW shFileInfo;
     memset(&shFileInfo, 0, sizeof(shFileInfo));
     std::wstring folderW = StringConvert::TToWString(folder);
@@ -271,7 +271,7 @@ uint32_t DirectoryTreeImpl::GetFolderIconID(bool bLargeIcon)
 {
     uint32_t& nIconID = bLargeIcon ? m_impl->m_nLargeFolderIconID : m_impl->m_nSmallFolderIconID;
     if (nIconID == 0) {
-        //用系统目录获取一次文件夹图标，之后所有文件夹共享该图标
+        //Get the folder icon once from the system directory, then share it across all folders
         std::string shellPath;
         WCHAR szWindowsDir[MAX_PATH] = { 0 };
         if (::GetWindowsDirectoryW(szWindowsDir, MAX_PATH) > 0) {
@@ -364,7 +364,7 @@ void DirectoryTreeImpl::GetFolderContents(const FilePath& path,
         const bool bFolder = (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
         if (bFolder) {
             if (findData.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-                //跳过目录符号链接/联接点，避免递归
+                //Skip directory symbolic links/junctions to avoid recursion
                 continue;
             }
             DirectoryTree::PathInfo pathInfo;
@@ -417,7 +417,7 @@ void DirectoryTreeImpl::GetDiskInfoList(const std::weak_ptr<WeakFlag>& weakFlag,
         }
         DiskUtils::DiskInfo diskInfo;
         if (!DiskUtils::GetLogicalDriveInfo(pathInfo.m_filePath.ToString(), diskInfo)) {
-            //获取失败时释放该磁盘的图标，避免资源泄漏
+            //Release the disk icon on failure to avoid resource leaks
             if ((pathInfo.m_nIconID != 0) && !pathInfo.m_bIconShared) {
                 GlobalManager::Instance().Icon().RemoveIcon(pathInfo.m_nIconID);
             }
@@ -439,10 +439,10 @@ void DirectoryTreeImpl::GetDiskInfoList(const std::weak_ptr<WeakFlag>& weakFlag,
         info.m_freeBytes = diskInfo.m_freeBytes;
         diskInfoList.push_back(std::move(info));
 
-        //图标所有权已转移到diskInfoList
+        //Icon ownership has been transferred to diskInfoList
         pathInfo.m_nIconID = 0;
     }
-    //释放剩余未转移的图标
+    //Release remaining icons that were not transferred
     DirectoryTree::ClearPathInfoList(pathInfoList);
 }
 
@@ -452,7 +452,7 @@ bool DirectoryTreeImpl::NeedShowDirPath(const FilePath& path, bool bShowHiddenFi
         return true;
     }
 
-    //驱动器根目录总是显示
+    //Drive root directories are always displayed
     std::string nativePath = path.ToString();
     if ((nativePath.size() == 3) && (nativePath[1] == (':')) && (nativePath[2] == ('\\'))) {
         wchar_t ch = nativePath[0];
@@ -468,8 +468,8 @@ bool DirectoryTreeImpl::NeedShowDirPath(const FilePath& path, bool bShowHiddenFi
         return false;
     }
 
-    //注意：使用ToStringW()直接获取UTF16编码的路径，不能写成TToWString(path.NativePathA())：
-    //非Unicode编译时NativePathA()返回本地Ansi编码的字符串，会被当作UTF-8转换而失败，导致含中文等字符的路径判断错误
+    //Note: use ToStringW() to get the UTF-16 encoded path directly; do not write TToWString(path.NativePathA()):
+    //In non-Unicode builds, NativePathA() returns a locally ANSI-encoded string, which is then converted as UTF-8 and fails, causing path checks with Chinese and other characters to be wrong
     std::wstring pathW = path.ToStringW();
     DWORD attributes = ::GetFileAttributesW(pathW.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {

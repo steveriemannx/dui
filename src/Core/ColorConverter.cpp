@@ -39,7 +39,7 @@ std::string ColorConverter::RGBToHex(uint8_t alpha, uint8_t r, uint8_t g, uint8_
 
 void ColorConverter::RGBToHSL(uint8_t r, uint8_t g, uint8_t b, double& h, double& s, double& l)
 {
-    // 归一化到 0~1
+    // Normalize to 0~1
     double rf = r / 255.0;
     double gf = g / 255.0;
     double bf = b / 255.0;
@@ -48,10 +48,10 @@ void ColorConverter::RGBToHSL(uint8_t r, uint8_t g, uint8_t b, double& h, double
     double minVal = std::min({rf, gf, bf});
     double delta = maxVal - minVal;
 
-    // 明度
+    // Lightness
     l = (maxVal + minVal) / 2.0;
 
-    // 饱和度
+    // Saturation
     if (delta < 1e-10) {
         s = 0.0;
         h = 0.0;
@@ -60,7 +60,7 @@ void ColorConverter::RGBToHSL(uint8_t r, uint8_t g, uint8_t b, double& h, double
 
     s = (l <= 0.5) ? (delta / (maxVal + minVal)) : (delta / (2.0 - maxVal - minVal));
 
-    // 色相
+    // Hue
     if (maxVal == rf) {
         h = 60.0 * (fmod(((gf - bf) / delta), 6.0));
     }
@@ -78,18 +78,18 @@ void ColorConverter::RGBToHSL(uint8_t r, uint8_t g, uint8_t b, double& h, double
 
 void ColorConverter::HSLToRGB(double h, double s, double l, uint8_t& r, uint8_t& g, uint8_t& b)
 {
-    // 饱和度和明度限制在 [0, 1]
+    // Clamp saturation and lightness to [0, 1]
     s = std::max(0.0, std::min(1.0, s));
     l = std::max(0.0, std::min(1.0, l));
 
-    // 色相归一化到 [0, 360)
+    // Normalize hue to [0, 360)
     h = fmod(h, 360.0);
     if (h < 0.0) {
         h += 360.0;
     }
 
     if (s < 1e-10) {
-        // 灰度
+        // Grayscale
         uint8_t gray = static_cast<uint8_t>(std::round(l * 255.0));
         r = g = b = gray;
         return;
@@ -130,7 +130,7 @@ double ColorConverter::GetRelativeLuminance(uint8_t r, uint8_t g, uint8_t b)
     double gs = g / 255.0;
     double bs = b / 255.0;
 
-    //WCAG相对亮度计算：先做sRGB伽马解码，再加权求和
+    // WCAG relative luminance: apply sRGB gamma decoding first, then take a weighted sum
     rs = (rs > 0.03928) ? std::pow((rs + 0.055) / 1.055, 2.4) : (rs / 12.92);
     gs = (gs > 0.03928) ? std::pow((gs + 0.055) / 1.055, 2.4) : (gs / 12.92);
     bs = (bs > 0.03928) ? std::pow((bs + 0.055) / 1.055, 2.4) : (bs / 12.92);
@@ -201,7 +201,7 @@ int ColorConverter::RGBToOKLCH(double red, double green, double blue, double* L,
 
 std::string ColorConverter::OKLCHToARGB(double L, double C, double H, uint8_t alpha)
 {
-    //默认使用黑色，避免转换失败时使用未初始化的颜色分量
+    // Default to black to avoid using uninitialized color components if conversion fails
     uint8_t r = 0;
     uint8_t g = 0;
     uint8_t b = 0;

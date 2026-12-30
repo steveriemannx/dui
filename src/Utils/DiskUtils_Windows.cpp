@@ -19,7 +19,7 @@ bool DiskUtils::GetLogicalDriveList(std::vector<std::string>& driveList)
         return false;
     }
     const std::wstring::value_type* driveStr = tempBuf;
-    //数组必须由 unique_ptr<T[]> 托管，否则析构时调用 delete 而不是 delete[]，属于未定义行为
+    // The array must be managed by unique_ptr<T[]>; otherwise delete (not delete[]) is called on destruction, which is undefined behavior
     std::unique_ptr<std::wstring::value_type[]> spBuf;
     if (dwSize > maxBufLen) {
         std::wstring::value_type* szBuf = new std::wstring::value_type[dwSize + 2];
@@ -127,8 +127,8 @@ std::string DiskUtils::GetDriveFromDirectoryPath(const std::string& path)
     if (path[1] != ':') {
         return std::string();
     }
-    //标准格式："C:\\"或者"C:/"时取前三个字符；"C:"或者相对盘符路径"C:abc"时补上路径分隔符，
-    //避免返回"C:a"这类无效盘符
+    // Standard format: for "C:\\" or "C:/", take the first three characters; for "C:" or a relative drive path like "C:abc", append a path separator,
+    // to avoid returning invalid drive paths like "C:a"
     if ((path.size() >= 3) && ((path[2] == '\\') || (path[2] == '/'))) {
         return path.substr(0, 3);
     }
@@ -145,7 +145,7 @@ std::string DiskUtils::GetMaxFreeSpaceLocalDisk()
         std::wstring driveW = ui::StringConvert::TToWString(driveList[i]);
         UINT uType = ::GetDriveTypeW(driveW.c_str());
         if (uType != DRIVE_FIXED) {
-            //只需要本地磁盘
+            // Local disks only
             continue;
         }
 

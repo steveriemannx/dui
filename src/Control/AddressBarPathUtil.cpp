@@ -13,7 +13,7 @@ namespace ui
 
 namespace
 {
-/** 是否为目录分隔符（Windows下同时接受'/'与'\\'）
+/** Whether the character is a directory separator (on Windows both '/' and '\\' are accepted)
 */
 bool IsDirSeparator(std::string::value_type ch)
 {
@@ -25,7 +25,7 @@ bool IsDirSeparator(std::string::value_type ch)
 }
 
 #ifdef DUI_BUILD_FOR_WIN
-/** 判断字符串是否以指定前缀开头（不区分大小写）
+/** Check whether a string starts with the specified prefix (case-insensitive)
 */
 bool StartsWithNoCase(const std::string& text, const std::string& prefix)
 {
@@ -37,7 +37,7 @@ bool StartsWithNoCase(const std::string& text, const std::string& prefix)
 }
 #endif
 
-/** 按目录分隔符拆分路径组件（跳过空组件）
+/** Split path components by directory separators (skip empty components)
 */
 std::vector<std::string> SplitPathComponents(const std::string& path, size_t nStartIndex)
 {
@@ -66,7 +66,7 @@ std::string ExpandAddressBarUserPath(const std::string& path)
     if (path.empty() || (path[0] != '~')) {
         return path;
     }
-    //仅处理"~"或者"~/..."、"~\\..."形式，避免把"~abc"这类普通文件名当作主目录
+    // Only handle "~" or "~/...", "~\\..." forms; avoid treating ordinary names like "~abc" as home directory
     if ((path.size() > 1) && !IsDirSeparator(path[1])) {
         return path;
     }
@@ -100,19 +100,19 @@ std::string NormalizeAddressBarHistoryPath(const std::string& path)
     }
     result = ExpandAddressBarUserPath(result);
 #ifdef DUI_BUILD_FOR_WIN
-    //去掉末尾多余的路径分隔符，保留盘符根（如"C:\"）
+    // Remove trailing redundant separators, keeping drive roots (e.g. "C:\")
     while ((result.size() >= 2) && IsDirSeparator(result.back())) {
         if ((result.size() == 3) && (result[1] == ':')) {
             break;
         }
         result.pop_back();
     }
-    //仅输入盘符时统一补上根分隔符（如"C:"归一化为"C:\"）
+    // When only a drive letter is entered, add the root separator (e.g. normalize "C:" to "C:\")
     if ((result.size() == 2) && (result[1] == ':')) {
         result += '\\';
     }
 #else
-    //Unix：保留根"/"，其余去掉末尾多余的'/'
+    // Unix: keep the root "/"; otherwise remove trailing redundant '/'
     while ((result.size() > 1) && (result.back() == '/')) {
         result.pop_back();
     }
@@ -137,7 +137,7 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
         return;
     }
 
-    //展开以"~"开头的用户主目录路径
+    // Expand user home directory paths starting with "~"
     std::string pathText = ExpandAddressBarUserPath(addressPath);
     FilePath filePath(pathText);
     filePath.NormalizeFilePath();
@@ -145,14 +145,14 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
     pathText = filePath.ToString();
 
 #ifdef DUI_BUILD_FOR_WIN
-    //盘符路径（C:、C:\\...）与UNC路径（\\\\server\\...）均视为绝对路径
+    // Drive paths (C:, C:\\...) and UNC paths (\\\\server\\...) are treated as absolute paths
     const bool bAbsolutePath = ((pathText.size() >= 2) && (pathText[1] == ':')) ||
                                ((pathText.size() >= 2) && IsDirSeparator(pathText[0]) && IsDirSeparator(pathText[1]));
 #else
     const bool bAbsolutePath = !pathText.empty() && (pathText[0] == '/');
 #endif
     if (!bAbsolutePath) {
-        //相对路径：仅按分隔符拆分为普通路径段，不生成根段
+        // Relative path: split only by separators into normal segments; do not generate a root segment
         std::string fullPath;
         for (const std::string& part : SplitPathComponents(pathText, 0)) {
             if (fullPath.empty()) {
@@ -183,7 +183,7 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
     }
 
 #ifdef DUI_BUILD_FOR_WIN
-    //解析根路径：支持盘符、UNC(\\\\server\\share)、扩展长度路径(\\\\?\\、\\\\?\\UNC\\)
+    // Parse root path: supports drive letters, UNC (\\\\server\\share), extended-length paths (\\\\?\\, \\\\?\\UNC\\)
     std::string rootPath;
     std::string rootDisplay;
     size_t nRootEnd = 0;
@@ -205,12 +205,12 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
             }
             nRootEnd = nShareEnd;
             rootPath = pathText.substr(0, nShareEnd);
-            //显示为普通的UNC根：\\\\server\\share
+            // Display as a normal UNC root: \\\\server\\share
             rootDisplay = std::string("\\\\") + pathText.substr(nPrefixLen, nShareEnd - nPrefixLen);
         }
     }
     else if (StartsWithNoCase(pathText, "\\\\?\\")) {
-        //\\\\?\\C:\\... 或 \\\\?\\Volume{GUID}\\...
+        // \\\\?\\C:\\... or \\\\?\\Volume{GUID}\\...
         const size_t nPrefixLen = 4;
         size_t nNameEnd = pathText.find_first_of("\\/", nPrefixLen);
         if (nNameEnd == std::string::npos) {
@@ -242,21 +242,21 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
         }
     }
     else {
-        //盘符根：C:\\...
+        // Drive root: C:\\...
         nRootEnd = 2;
         rootPath = pathText.substr(0, 2);
         rootDisplay = rootPath;
         bDriveRoot = true;
     }
 
-    //根段
+    // Root segment
     AddressBarPathSegment rootSegment;
     rootSegment.m_fullPath = rootPath;
     if (!rootPath.empty() && !IsDirSeparator(rootPath.back())) {
         rootSegment.m_fullPath += FilePath::GetPathSeparator();
     }
     if (bDriveRoot) {
-        //查询卷名（\\\\?\\ 前缀的盘符使用普通路径查询）
+        // Query volume name (drive letters with the \\\\?\\ prefix use a normal path for the query)
         std::string diskPath = rootPath;
         if (StartsWithNoCase(diskPath, "\\\\?\\")) {
             diskPath = diskPath.substr(4);
@@ -267,7 +267,7 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
         DiskUtils::DiskInfo diskInfo;
         DiskUtils::GetLogicalDriveInfo(diskPath, diskInfo);
         if (!diskInfo.m_volumeName.empty()) {
-            //卷名通常已包含盘符（如“本地磁盘 (C:)”），优先显示卷名
+            // Volume names usually include the drive letter (e.g. "Local Disk (C:)"); prefer the volume name
             rootDisplay = diskInfo.m_volumeName;
         }
     }
@@ -277,7 +277,7 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
     rootSegment.m_bComputer = false;
     segments.push_back(rootSegment);
 
-    //根路径下的各级子路径
+    // Subpaths under the root path
     std::string currentPath = rootSegment.m_fullPath;
     for (const std::string& part : SplitPathComponents(pathText, nRootEnd)) {
         currentPath += part;
@@ -291,7 +291,7 @@ void BuildAddressBarPathSegments(const std::string& addressPath,
         currentPath += FilePath::GetPathSeparator();
     }
 #else
-    //Unix：根为"/"
+    // Unix: root is "/"
     AddressBarPathSegment rootSegment;
     rootSegment.m_fullPath = "/";
     rootSegment.m_displayName = "/";

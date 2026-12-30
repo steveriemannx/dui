@@ -5,54 +5,54 @@
 
 namespace ui 
 {
-/** 控件图片类型与状态图片的映射
+/** Mapping between control image types and state images
 */
 class DUI_API StateImageMap
 {
 public:
     StateImageMap();
 
-    /** 设置关联的控件接口
+    /** Set the associated control interface
     */
     void SetControl(Control* pControl);
 
-    /** 设置图片属性
-    * @param [in] stateImageType 图片类型，比如正常状态前景图片、背景图片；选择状态的前景图片、背景图片等
-    * @param [in] stateType 图片状态，比如正常、焦点、按下、禁用状态等
-    * @param [in] strImagePath 图片属性字符串
-    * @param [in] dpi DPI缩放管理接口
+    /** Set image attributes
+    * @param [in] stateImageType Image type, such as foreground/background image in the normal state, foreground/background image in the selected state, etc.
+    * @param [in] stateType Image state, such as normal, focused, pressed, disabled, etc.
+    * @param [in] strImagePath Image attribute string
+    * @param [in] dpi DPI scaling manager interface
     */
     void SetImageString(StateImageType stateImageType, 
                         ControlStateType stateType, 
                         const std::string& strImagePath,
                         const DpiManager& dpi);
 
-    /** 获取图片属性
-    *@param [in] stateImageType 图片类型，比如正常状态前景图片、背景图片；选择状态的前景图片、背景图片等
-    *@param [in] stateType 图片状态，比如正常、焦点、按下、禁用状态等
+    /** Get image attributes
+    *@param [in] stateImageType Image type, such as foreground/background image in the normal state, foreground/background image in the selected state, etc.
+    *@param [in] stateType Image state, such as normal, focused, pressed, disabled, etc.
     */
     std::string GetImageString(StateImageType stateImageType, ControlStateType stateType) const;
 
-    /** 是否含有Hovered状态的图片
+    /** Whether there is an image for the Hovered state
     */
     bool HasHotImage() const { return HasHoveredImage(); }
     bool HasHoveredImage() const;
 
-    /** 是否状态图片
+    /** Whether there are state images
     */
     bool HasStateImages(void) const;
 
-    /** 是否含有指定类型的图片
+    /** Whether there is an image of the specified type
     */
     bool HasStateImage(StateImageType stateImageType) const;
 
-    /** 绘制指定类型、指定状态的图片
-    * @param [in] pRender 绘制接口
-    * @param [in] stateImageType 图片类型
-    * @param [in] stateType 控件状态，用于选择绘制哪个图片
-    * @param [in] sImageModify 图片的附加属性
-    * @param [out] pDestRect 返回图片绘制的最终目标矩形区域
-    * @return 绘制成功返回true, 否则返回false
+    /** Draw the image of the specified type and state
+    * @param [in] pRender Render interface
+    * @param [in] stateImageType Image type
+    * @param [in] stateType Control state, used to select which image to draw
+    * @param [in] sImageModify Additional attributes of the image
+    * @param [out] pDestRect Returns the final destination rectangle for drawing the image
+    * @return Returns true if drawing succeeded, otherwise false
     */
     bool PaintStateImage(IRender* pRender, 
                          StateImageType stateImageType, 
@@ -60,39 +60,39 @@ public:
                          const std::string& sImageModify = "",
                          UiRect* pDestRect = nullptr);
     
-    /** 获取用于估算Control控件大小（宽和高）的图片接口
+    /** Get the image interface used to estimate the size (width and height) of the Control
     */
     Image* GetEstimateImage(StateImageType stateImageType) const;
 
-    /** 获取指定图片类型和状态的图片接口
+    /** Get the image interface for the specified image type and state
     */
     Image* GetStateImage(StateImageType stateImageType, ControlStateType stateType) const;
 
-    /** 获取所有图片接口
+    /** Get interfaces for all images
     */
     void GetAllImages(std::vector<Image*>& allImages) const;
 
-    /** 清除所有图片类型的缓存，释放资源
+    /** Clear the cache for all image types and release resources
     */
     void ClearImageCache();
 
-    /** 停止所有图片的动画
+    /** Stop animations of all images
     */
     void StopImageAnimation();
 
-    /** 暂停播放动画
+    /** Pause animation playback
      */
     void PauseImageAnimation();
 
-    /** 获取指定名称的图片接口
+    /** Get the image interface with the specified name
     */
     Image* FindImageByName(const std::string& imageName) const;
 
 private:
-    //关联的控件接口
+    //Associated control interface
     Control* m_pControl;
 
-    //每个图片类型的状态图片(正常状态前景图片、背景图片；选择状态的前景图片、背景图片)
+    //State images for each image type (foreground/background images in the normal state; foreground/background images in the selected state)
     std::map<StateImageType, StateImage> m_stateImageMap;
 };
 

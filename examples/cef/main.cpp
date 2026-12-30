@@ -93,14 +93,9 @@ void App::OnInit()
 {
     // Create a centered window with a default shadow
     CefForm* window = new CefForm();
-    uint32_t dwExStyle = 0;
-    if (ui::CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        dwExStyle |= ui::kWS_EX_LAYERED;
-    }
     ui::WindowCreateParam createWndParam;
     createWndParam.m_className = "cef";
     createWndParam.m_windowTitle = createWndParam.m_className;
-    createWndParam.m_dwExStyle = dwExStyle;
     createWndParam.m_bCenterWindow = true;
     window->CreateWnd(nullptr, createWndParam);
     SetMainWindow(window);

@@ -6,60 +6,60 @@
 
 namespace ui
 {
-/** 主题风格
+/** Theme style
 */
 enum class ThemeStyle
 {
-    kUnknown,  //未知主题
-    kBase,     //基础主题
-    kLight,    //浅色主题
-    kDark      //深色主题
+    kUnknown,  // Unknown theme
+    kBase,     // Base theme
+    kLight,    // Light theme
+    kDark      // Dark theme
 };
 
-/** 主题类型
+/** Theme type
 */
 enum class ThemeType
 {
-    kUnknown,  //未知主题
-    kColor,    //颜色主题
-    kIcon,     //图标主题
-    kCombined  //组合主题（颜色+图标）
+    kUnknown,  // Unknown theme
+    kColor,    // Color theme
+    kIcon,     // Icon theme
+    kCombined  // Combined theme (color + icon)
 };
 
-/** 主题元数据
+/** Theme metadata
 */
 struct ThemeInfo
 {
-    /** 主题显示名称
+    /** Theme display name
     */
     std::string m_themeName;
 
-    /** 主题的颜色风格
+    /** Theme color style
     */
     ThemeStyle m_themeStyle;
 
-    /** 主题的类型
+    /** Theme type
     */
     ThemeType m_themeType;
 
-    /** 主题资源路径
+    /** Theme resource path
     */
     FilePath m_themePath;
 
-    /** 是否为默认主题
+    /** Whether it is the default theme
     */
     bool m_bDefaultTheme;
 
-    /** 是否为已选择主题
+    /** Whether it is the selected theme
     */
     bool m_bSelectedTheme;
 };
 
-/** 主题变化回调函数
+/** Theme change callback function
 */
 typedef std::function<void(const ThemeInfo& themeInfo)> ThemeChangedCallback;
 
-/** 主题管理器
+/** Theme manager
 */
 class DUI_API ThemeManager
 {
@@ -67,260 +67,260 @@ public:
     ThemeManager();
 
 public:
-    /** 初始化主题管理器
-    * @param [in] themeRootFullPath 主题资源所在的根路径
-    *                           当使用zip文件时，为相对路径，格式示例：resources/themes
-    *                           当使用本地文件时，为绝对路径，格式示例：<程序所在目录的绝对路径>/resources/themes
-    * @param [in] defaultThemePath 主题的默认资源路径
-    * @param [in] globalXmlFileName 全局资源描述XML文件的文件名，默认为："global.xml"
+    /** Initializes the theme manager
+    * @param [in] themeRootFullPath Root path of the theme resources
+    *                           When using a zip file, this is a relative path, e.g. resources/themes
+    *                           When using local files, this is an absolute path, e.g. <absolute path of program directory>/resources/themes
+    * @param [in] defaultThemePath Default resource path of the theme
+    * @param [in] globalXmlFileName File name of the global resource description XML file; default: "global.xml"
     */
     bool InitTheme(const FilePath& themeRootFullPath,
                    const FilePath& defaultThemePath,
                    const std::string& globalXmlFileName);
 
-    /** 获取主题资源的根目录: 返回绝对路径
+    /** Gets the root directory of theme resources: returns an absolute path
     */
     const FilePath& GetThemeRootPath() const;
 
-    /** 获取默认资源路径: 返回值示例"default"
+    /** Gets the default resource path; example return value: "default"
     */
     const FilePath& GetDefaultThemePath() const;
 
-    /** 获取默认资源路径：返回值示例：global.xml
+    /** Gets the default resource path; example return value: global.xml
     */
     const std::string& GetGlobalXmlFileName() const;
 
 public:
-    /** 设置主题切换回调函数（供UI控件刷新使用）
-    * @param [in] callback 主题变化回调函数
-    * @param [in] callbackId 回调函数ID，用于删除回调函数
+    /** Sets a theme change callback (used by UI controls to refresh)
+    * @param [in] callback Theme change callback function
+    * @param [in] callbackId Callback ID, used to remove the callback
     */
     void AddThemeChangeCallback(ThemeChangedCallback callback, size_t callbackId = 0);
 
-    /** 删除主题切换回调函数
-    * @param [in] callback 主题变化回调函数
-    * @param [in] callbackId 回调函数ID，用于删除回调函数
+    /** Removes a theme change callback
+    * @param [in] callback Theme change callback function
+    * @param [in] callbackId Callback ID, used to remove the callback
     */
     void RemoveThemeChangeCallback(ThemeChangedCallback callback, size_t callbackId = 0);
 
-    /** 获取主题资源信息列表(获取的主题内容，不包括默认主题)
-    * @param [in] themePathList 需要获取的主题路径（比如"color_dark"）列表，如果为空则获取主题根目录下的所有可用主题列表
-    * @param [out] themeInfoList 返回所有的主题资源信息列表
+    /** Gets the theme resource info list (retrieved themes, excluding the default theme)
+    * @param [in] themePathList List of theme paths to retrieve (e.g. "color_dark"); if empty, retrieves all available themes under the theme root directory
+    * @param [out] themeInfoList Returns the list of all theme resource information
     */
     bool GetAllThemes(const std::vector<FilePath>& themePathList,
                       std::vector<ThemeInfo>& themeInfoList) const;
 
-    /** 切换颜色主题（立即生效），该主题的类型应该是Color或者Combined
-    * @param [in] themePath 主题资源所在的路径，比如"color_light"为默认浅色主题，"color_dark"为默认深色主题
+    /** Switches the color theme (takes effect immediately); the theme type should be Color or Combined
+    * @param [in] themePath Path of the theme resources, e.g. "color_light" for the default light theme and "color_dark" for the default dark theme
     */
     bool SwitchColorTheme(const FilePath& themePath);
 
-    /** 切换图标主题（立即生效），该主题的类型应该是Icon或者Combined
-    * @param [in] themePath 主题资源所在的路径，格式参考SwitchColorTheme函数的对应参数
+    /** Switches the icon theme (takes effect immediately); the theme type should be Icon or Combined
+    * @param [in] themePath Path of the theme resources; see the corresponding parameter of SwitchColorTheme for the format
     */
     bool SwitchIconTheme(const FilePath& themePath);
 
-    /** 当前是否正在切换主题
+    /** Whether a theme switch is currently in progress
     */
     bool IsSwitchingTheme() const;
 
 public:
-    /** 获取当前主题的颜色风格
+    /** Gets the color style of the current theme
     */
     ThemeStyle GetCurrentThemeStyle() const;
 
-    /** 当前默认主题信息
+    /** Current default theme information
     */
     const ThemeInfo& GetDefaultThemeInfo() const;
 
-    /** 获取当前选择的颜色主题信息
+    /** Gets the currently selected color theme information
     */
     const ThemeInfo& GetCurrentColorThemeInfo() const;
 
-    /** 获取当前选择的图标主题信息
+    /** Gets the currently selected icon theme information
     */
     const ThemeInfo& GetCurrentIconThemeInfo() const;
 
 public:
-    /** 获取资源文件文件路径或者数据（当使用zip资源压缩包时返回文件数据）
-    * @param [in] resFilePath 资源文件路径（配置路径）
-    * @param [in] windowResPath 窗口资源子目录, 用于查找资源文件（当不指定文件路径时）
-    * @param [out] resFileFullPath 返回该资源资源的完整文件路径
-    * @param [out] resFileData 返回资源文件的数据
+    /** Gets the resource file path or data (returns file data when using a zip resource archive)
+    * @param [in] resFilePath Resource file path (configured path)
+    * @param [in] windowResPath Window resource subdirectory, used to look up resources when no file path is specified
+    * @param [out] resFileFullPath Returns the full file path of the resource
+    * @param [out] resFileData Returns the resource file data
     */
     bool GetResFile(const FilePath& resFilePath,
                     const FilePath& windowResPath,
                     FilePath& resFileFullPath,
                     std::vector<uint8_t>& resFileData) const;
 
-    /** 判断是否存在资源文件
-    * @param [in] resFilePath 资源资源的文件路径（配置路径）
-    * @param [in] windowResPath 窗口资源子目录, 用于查找资源文件（当不指定文件路径时）
+    /** Determines whether the resource file exists
+    * @param [in] resFilePath File path of the resource (configured path)
+    * @param [in] windowResPath Window resource subdirectory, used to look up resources when no file path is specified
     */
     bool IsResFileExists(const FilePath& resFilePath, const FilePath& windowResPath) const;
 
-    /** 根据资源加载方式，返回对应的资源路径
-     * @param [in] windowResPath 窗口对应的资源相对目录，比如："controls\\"
-     * @param [in] windowXmlPath 窗口对应XML所在的相对目录，比如："controls\\menu\\"
-     * @param [in] resPath 资源文件路径，比如："public/button/btn_wnd_gray_min_hovered.png"
-     * @param [out] bLocalPath 返回true表示文件为本地路径，返回false表示文件为zip压缩包内路径
-     * @param [out] bResPath 返回true表示文件在程序资源路径内，返回false表示文件不在程序资源路径内
-     * @return 返回可用的完整的资源路径，如果资源路径不存在，则返回空
-               返回有效的路径格式如下：
-              （1）如果是使用ZIP压缩包，返回："resources\themes\default\public\button\btn_wnd_gray_min_hovered.png"
-              （2）如果未使用ZIP压缩包，返回："<程序所在目录>\resources\themes\default\public\button\btn_wnd_gray_min_hovered.png"
+    /** Returns the corresponding resource path according to the resource loading mode
+     * @param [in] windowResPath Relative resource directory of the window, e.g. "controls\\"
+     * @param [in] windowXmlPath Relative directory where the window XML resides, e.g. "controls\\menu\\"
+     * @param [in] resPath Resource file path, e.g. "public/button/btn_wnd_gray_min_hovered.png"
+     * @param [out] bLocalPath Returns true if the file is a local path, false if it is a path inside the zip archive
+     * @param [out] bResPath Returns true if the file is inside the program resource path, false if it is not
+     * @return Returns the full available resource path; returns empty if the resource path does not exist
+               Valid returned path formats are as follows:
+              (1) If a ZIP archive is used, returns: "resources\themes\default\public\button\btn_wnd_gray_min_hovered.png"
+              (2) If no ZIP archive is used, returns: "<program directory>\resources\themes\default\public\button\btn_wnd_gray_min_hovered.png"
      */
     FilePath FindExistsResFullPath(const FilePath& windowResPath, const FilePath& windowXmlPath,
                                    const FilePath& resPath, bool& bLocalPath, bool& bResPath) const;
 
 public:
-    /** 判断一个路径是否在public子目录中
+    /** Determines whether a path is inside the public subdirectory
     */
     bool IsResInPublicPath(const FilePath& resPath) const;
 
-    /** 获取资源搜索路径
-    * @param [in] windowResPath 窗口的资源路径，比如basic示例程序的窗口资源目录名是"basic"
-    * @param [out] resFileSearchPathList 返回资源搜索路径，按优先级排序
+    /** Gets the resource search paths
+    * @param [in] windowResPath Resource path of the window, e.g. the window resource directory name is "basic" in the basic example
+    * @param [out] resFileSearchPathList Returns the resource search paths, ordered by priority
     */
     void GetResFileSearchPath(const FilePath& windowResPath, std::vector<FilePath>& resFileSearchPathList) const;
 
-    /** 获取资源搜索路径
-    * @param [in] windowResPath 窗口的资源路径，比如basic示例程序的窗口资源目录名是"controls"
-    * @param [in] windowXmlPath 窗口对应XML所在的相对目录，比如："controls\\menu\\"
-    * @param [in] bPublicFirst 优先在公共目录查找，窗口目录作为低优先级
-    * @param [out] resFileSearchPathList 返回资源搜索路径，按优先级排序
+    /** Gets the resource search paths
+    * @param [in] windowResPath Resource path of the window, e.g. the window resource directory name is "controls" in the basic example
+    * @param [in] windowXmlPath Relative directory where the window XML resides, e.g. "controls\\menu\\"
+    * @param [in] bPublicFirst Searches the public directory first, with the window directory at lower priority
+    * @param [out] resFileSearchPathList Returns the resource search paths, ordered by priority
     */
     void GetResFileSearchPathEx(const FilePath& windowResPath,
                                 const FilePath& windowXmlPath,
                                 bool bPublicFirst,
                                 std::vector<FilePath>& resFileSearchPathList) const;
 
-    /** 清空
+    /** Clears everything
     */
     void Clear();
 
 public:
-    /** 获取与系统相同颜色的主题路径（深色主题或者浅色主题）
+    /** Gets the theme path matching the system color scheme (dark theme or light theme)
     */
     FilePath GetSystemColorThemePath();
 
-    /** 设置默认的浅色主题路径, 仅在GetSystemColorThemePath中使用
-     *  如果不使用默认值，该函数需要在GlobalManager::Startup函数前调用，启动时的主题颜色跟随系统功能才能生效
+    /** Sets the default light theme path; used only by GetSystemColorThemePath
+     *  If not using the default value, this function must be called before GlobalManager::Startup for the startup theme color to follow the system
      */
     void SetLightColorPath(const std::string& lightColorPath);
 
-    /** 设置默认的深色主题路径, 仅在GetSystemColorThemePath中使用
-     *  如果不使用默认值，该函数需要在GlobalManager::Startup函数前调用，启动时的主题颜色跟随系统功能才能生效
+    /** Sets the default dark theme path; used only by GetSystemColorThemePath
+     *  If not using the default value, this function must be called before GlobalManager::Startup for the startup theme color to follow the system
      */
     void SetDarkColorPath(const std::string& darkColorPath);
 
 public:
-    /** 将字符串转换为主题类型
+    /** Converts a string to a theme type
     */
     ThemeType GetThemeTypeValue(std::string themeType) const;
 
-    /** 将字符串转换为主题风格
+    /** Converts a string to a theme style
     */
     ThemeStyle GetThemeStyleValue(std::string themeStyle) const;
 
 private:
-    /** 检查图片文件路径是否存在
-    * @param [in,out] imageFullPath 如果不存在清空，如果存在保留
-    * @param [out] bLocalPath 返回true表示文件为本地路径，返回false表示文件为zip压缩包内路径
+    /** Checks whether the image file path exists
+    * @param [in,out] imageFullPath Cleared if it does not exist, kept if it exists
+    * @param [out] bLocalPath Returns true if the file is a local path, false if it is a path inside the zip archive
     */
     void CheckImagePath(FilePath& imageFullPath, bool& bLocalPath) const;
 
-    /** 获取资源文件路径或者数据（当使用zip资源压缩包时返回文件数据）
-    * @param [in] resFilePath 资源的文件路径（配置路径）
-    * @param [in] windowResPath 窗口资源子目录, 用于查找资源文件（当不指定文件路径时）
-    * @param [out] pResFileFullPath 返回该资源资源的完整文件路径
-    * @param [out] pResFileData 返回资源文件的数据
+    /** Gets the resource file path or data (returns file data when using a zip resource archive)
+    * @param [in] resFilePath File path of the resource (configured path)
+    * @param [in] windowResPath Window resource subdirectory, used to look up resources when no file path is specified
+    * @param [out] pResFileFullPath Returns the full file path of the resource
+    * @param [out] pResFileData Returns the resource file data
     */
     bool GetResFileData(const FilePath& ResFilePath,
                         const FilePath& windowResPath,
                         FilePath* pResFileFullPath,
                         std::vector<uint8_t>* pResFileData) const;
 
-    /** 切换颜色主题或者图标主题（立即生效）
-    * @param [in] themePath 主题资源所在的路径
-    * @param [in] destThemeType 主题类型
+    /** Switches the color theme or icon theme (takes effect immediately)
+    * @param [in] themePath Path of the theme resources
+    * @param [in] destThemeType Theme type
     */
     bool SwitchTheme(const FilePath& themePath, ThemeType destThemeType);
 
-    /** 获取本地文件系统中，主题根目录下的子目录
+    /** Gets the subdirectories under the theme root directory in the local file system
     */
     bool GetLocalThemePathList(const FilePath& themeRootPath,
                                const std::vector<FilePath>& themePathList,
                                std::vector<FilePath>& localThemePathList) const;
 
-    /** 获取Zip压缩包中，主题根目录下的子目录
+    /** Gets the subdirectories under the theme root directory in the ZIP archive
     */
     bool GetZipThemePathList(const FilePath& themeRootPath,
                              const std::vector<FilePath>& themePathList,
                              std::vector<FilePath>& localThemePathList) const;
 
-    /** 解析出XML中定义的主题信息
+    /** Parses the theme information defined in XML
     */
     bool ParseXmlThemeInfo(const FilePath& configXmlFile,
                            const std::vector<uint8_t>& configXmlData,
                            const FilePath& themePath,
                            ThemeInfo& themeInfo) const;
 
-    /** 检查资源搜索路径，确保目录存在
+    /** Checks the resource search paths to ensure the directories exist
     */
     void CheckResSearchPathList(std::vector<FilePath>& resFileSearchPathList) const;
 
 private:
-    /** 主题资源的根目录
-     *  当使用zip文件时，为相对路径，格式示例："resources/themes"
-     *  当使用本地文件时，为绝对路径，格式示例："<程序所在目录的绝对路径>/resources/themes"
+    /** Root directory of theme resources
+     *  When using a zip file, this is a relative path, e.g. "resources/themes"
+     *  When using local files, this is an absolute path, e.g. "<absolute path of program directory>/resources/themes"
      */
     FilePath m_themeRootPath;
 
-    /** 默认资源路径，格式示例："default"
+    /** Default resource path, e.g. "default"
     */
     FilePath m_defaultThemePath;
 
-    /** 全局资源描述XML文件的文件名，默认为："global.xml"
+    /** File name of the global resource description XML file; default: "global.xml"
     */
     std::string m_globalXmlFileName;
 
-    //回调函数关联数据
+    // Callback associated data
     struct ThemeChangedEventData
     {
         ThemeChangedCallback m_callback;
         size_t m_callbackId;
 
-        //比较操作符
+        // Comparison operator
         bool operator == (const ThemeChangedEventData& r) const { return m_callbackId == r.m_callbackId; }
     };
 
-    /** 主题切换回调函数
+    /** Theme change callback function
     */
     std::vector<ThemeChangedEventData> m_themeChangedCallbacks;
 
 private:
-    /** 当前默认主题信息
+    /** Current default theme information
     */
     ThemeInfo m_defaultThemeInfo;
 
-    /** 当前选择的颜色主题信息
+    /** Currently selected color theme information
     */
     ThemeInfo m_colorThemeInfo;
 
-    /** 当前选择的图标主题信息
+    /** Currently selected icon theme information
     */
     ThemeInfo m_iconThemeInfo;
 
-    /** 默认的浅色主题路径
+    /** Default light theme path
     */
     std::string m_lightColorPath;
 
-    /** 默认的深色主题路径
+    /** Default dark theme path
     */
     std::string m_darkColorPath;
 
-    /** 当前正在切换主题
+    /** Whether a theme switch is currently in progress
     */
     bool m_bSwitchingTheme;
 };

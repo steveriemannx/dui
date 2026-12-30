@@ -13,11 +13,11 @@
 
 namespace ui
 {
-/** 检查ICO目录项的数量与尺寸是否超过限制
-* @param [in] loadLimits 图片加载限制
-* @param [in] iconInfoList 图标项信息列表
-* @param [in] imageFilePath 图片路径（仅用于日志）
-* @return 返回true表示未超过限制
+/** Check whether the number and size of ICO directory entries exceed limits
+* @param [in] loadLimits Image loading limits
+* @param [in] iconInfoList Icon item information list
+* @param [in] imageFilePath Image path (for logging only)
+* @return Returns true if the limits are not exceeded
 */
 static bool CheckIcoLimit(const ImageLoadLimits& loadLimits,
                           const std::vector<ImageDecoderUtil::IcoImageInfo>& iconInfoList,
@@ -32,7 +32,7 @@ static bool CheckIcoLimit(const ImageLoadLimits& loadLimits,
         nMaxWidth = std::max(nMaxWidth, iconInfo.m_nWidth);
         nMaxHeight = std::max(nMaxHeight, iconInfo.m_nHeight);
     }
-    //目录项数量按帧数限制处理
+    // Treat the directory entry count using the frame count limit
     return CheckImageSizeLimit(loadLimits, nMaxWidth, nMaxHeight,
                                (uint32_t)iconInfoList.size(), imageFilePath, "ICO/CUR");
 }
@@ -61,7 +61,7 @@ bool ImageDecoder_ICO::CanDecode(const std::string& imageFilePath) const
 
 bool ImageDecoder_ICO::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    //ICO/CUR格式签名
+    // ICO/CUR format signatures
     static const uint8_t icoSignature[] = { 0x00, 0x00, 0x01, 0x00 };
     static const uint8_t curSignature[] = { 0x00, 0x00, 0x02, 0x00 };
     if ((data == nullptr) || (dataLen < sizeof(icoSignature))) {
@@ -75,7 +75,7 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageData(const ImageDecodeParam& 
 {
     float fImageSizeScale = decodeParam.m_fImageSizeScale;
     uint32_t nIconSize = decodeParam.m_nIconSize;
-    int32_t nFrameDelayMs = decodeParam.m_nIconFrameDelayMs; // 每帧的时间间隔，毫秒
+    int32_t nFrameDelayMs = decodeParam.m_nIconFrameDelayMs; // Time interval per frame, in milliseconds
     bool bIconAsAnimation = decodeParam.m_bIconAsAnimation;
     if (nIconSize == 0) {
         nIconSize = bIconAsAnimation ? 48 : 32;
@@ -83,19 +83,19 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageData(const ImageDecodeParam& 
 
     std::unique_ptr<IImage> pImage;
     std::vector<UiImageData> imageData;
-    //计算期望大小
+    // Calculate the desired size
     const uint32_t nIconSizeScaled = ImageUtil::GetScaledImageSize(nIconSize, fImageSizeScale);
 
     if (decodeParam.m_bAsyncDecode && !bIconAsAnimation && (nIconSizeScaled > 0)) {
-        //异步解码：加载阶段只解析ICO文件的目录信息，像素解码放到解码线程中执行
+        // Asynchronous decoding: loading only parses the ICO file directory; pixel decoding runs on a decoding thread
         pImage = LoadImageDataAsync(decodeParam, nIconSizeScaled);
         if (pImage != nullptr) {
             return pImage;
         }
-        //解析失败时，回退到同步解码
+        // Fall back to synchronous decoding if parsing fails
     }
 
-    //同步解码：先解析目录信息并检查限制，避免目录项过多导致大量内存分配
+    // Synchronous decoding: parse directory information and check limits first, avoiding large memory allocations from too many directory entries
     std::vector<uint8_t> localFileData;
     const std::vector<uint8_t>* pIcoFileData = nullptr;
     if ((decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty()) {
@@ -126,7 +126,7 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageData(const ImageDecodeParam& 
     
     if (bLoaded) {
         ASSERT(!imageData.empty());
-        //检查加载结果的数量与尺寸是否超过限制
+        // Check whether the count and size of loaded results exceed limits
         {
             uint32_t nMaxWidth = 0;
             uint32_t nMaxHeight = 0;
@@ -167,7 +167,7 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageData(const ImageDecodeParam& 
 std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageDataAsync(const ImageDecodeParam& decodeParam,
                                                             uint32_t nIconSizeScaled)
 {
-    //获取ICO文件的数据（文件路径的情况下，需要读入到内存，用于解析目录信息）
+    // Get ICO file data (for file paths, read into memory to parse directory information)
     std::shared_ptr<std::vector<uint8_t>> pFileData;
     if ((decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty()) {
         pFileData = decodeParam.m_pFileData;
@@ -183,12 +183,12 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageDataAsync(const ImageDecodePa
         return nullptr;
     }
 
-    //只解析目录信息，选择需要显示的图标项
+    // Parse only directory information and select the icon item to display
     std::vector<ImageDecoderUtil::IcoImageInfo> iconInfoList;
     if (!ImageDecoderUtil::GetIcoImageInfo(*pFileData, iconInfoList)) {
         return nullptr;
     }
-    //检查目录项数量与尺寸是否超过限制（必须在像素解码之前）
+    // Check whether the count and size of directory entries exceed limits (must happen before pixel decoding)
     if (!CheckIcoLimit(decodeParam.m_loadLimits, iconInfoList, decodeParam.m_imageFilePath)) {
         decodeParam.m_bLoadLimitExceeded = true;
         return nullptr;
@@ -202,7 +202,7 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageDataAsync(const ImageDecodePa
         return nullptr;
     }
 
-    //计算图片的缩放比例（与原实现保持一致）
+    // Calculate the image scaling ratio (consistent with the original implementation)
     const float fImageSizeScale = static_cast<float>(nIconSizeScaled) / iconInfo.m_nWidth;
     std::shared_ptr<Image_DelayBitmap> pDelayBitmap = std::make_shared<Image_DelayBitmap>();
     Image_DelayBitmap::DecodeFunction decodeFunction =

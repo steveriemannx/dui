@@ -19,9 +19,9 @@ ClickThrough::~ClickThrough()
 {
 }
 
-/** 激活指定的应用
-* 注意：NSRunningApplication没有activate方法(macOS 14起新增的是NSApplication.activate)，
-*      这里必须使用activateWithOptions，该接口在所有版本上均可用(14起该选项被忽略但接口仍有效)
+/** Activate the specified application
+* Note: NSRunningApplication has no activate method (macOS 14 added NSApplication.activate),
+*      so activateWithOptions must be used here; it is available on all versions (from 14 onward the option is ignored but the API is still valid)
 */
 static void MacOS_ActivateApplication(NSRunningApplication* app)
 {
@@ -34,9 +34,9 @@ static void MacOS_ActivateApplication(NSRunningApplication* app)
 #pragma clang diagnostic pop
 }
 
-/** 激活指定窗口编号对应的窗口
-* 同一进程的其它窗口直接提升该窗口；其它进程的窗口通过激活其所属应用带到前台
-* @return 处理成功时返回true
+/** Activate the window with the specified window number
+* Other windows of the same process are raised directly; windows of other processes are brought to the front by activating their owning application
+* @return Returns true on success
 */
 static bool MacOS_ActivateWindowByNumber(NSInteger windowNumber) 
 {
@@ -75,7 +75,7 @@ static bool MacOS_ActivateWindowByNumber(NSInteger windowNumber)
     }
 
     if (targetPID == [[NSProcessInfo processInfo] processIdentifier]) {
-        //当前进程的其它窗口：激活应用不会把指定的窗口提升到前面，直接提升该窗口
+        // Other windows of the current process: activating the application will not raise the specified window, so raise it directly
         for (NSWindow* window in [NSApp windows]) {
             if ([window windowNumber] == windowNumber) {
                 [window makeKeyAndOrderFront:nil];
@@ -105,17 +105,17 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& /*ptMouse*
         return false;
     }
     
-    // 当前处理的窗口
+    // The window being processed
     NSWindow* currentWindow = pNSWindow;
 
-    //调用AppKit接口时可能出现异常(例如接口在特定系统版本上不可用)，
-    //这里统一捕获，避免异常传播到C++代码导致进程退出
+    // Calling AppKit APIs may throw exceptions (e.g. an API is unavailable on a particular OS version),
+    // so catch them uniformly here to avoid exceptions propagating into C++ code and terminating the process
     @try {
-        //使用鼠标的当前位置作为屏幕坐标：windowNumberAtPoint:要求的是Cocoa屏幕坐标
-        //(原点在主屏幕左下角)，该坐标与dui窗口坐标的单位、DPI缩放无关，避免换算误差
+        // Use the current mouse position as screen coordinates: windowNumberAtPoint: expects Cocoa screen coordinates
+        // (origin at the bottom-left of the main screen); these coordinates are independent of dui window coordinate units and DPI scaling, avoiding conversion errors
         NSPoint screenPoint = [NSEvent mouseLocation];
 
-        //以当前窗口为界，只查询位于当前窗口下方的窗口(当前窗口不参与命中)
+        // Limited by the current window, query only windows below the current window (the current window is excluded from hit-testing)
         NSInteger currentWindowNumber = [currentWindow windowNumber];
         NSInteger windowNumber = 0;
         if (currentWindowNumber != 0) {
@@ -123,7 +123,7 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& /*ptMouse*
                                belowWindowWithWindowNumber:currentWindowNumber];
         }
         if (windowNumber == 0) {
-            //兜底方案：临时让当前窗口忽略鼠标事件后重新查询(例如当前窗口不在窗口服务器的Z序中)
+            // Fallback: temporarily make the current window ignore mouse events and query again (e.g. when the current window is not in the window server's Z-order)
             BOOL originalIgnoresMouseEvents = [currentWindow ignoresMouseEvents];
             [currentWindow setIgnoresMouseEvents:YES];
             windowNumber = [NSWindow windowNumberAtPoint:screenPoint
@@ -131,22 +131,22 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& /*ptMouse*
             [currentWindow setIgnoresMouseEvents:originalIgnoresMouseEvents];
         }
         if (windowNumber == currentWindowNumber) {
-            //未找到当前窗口下方的其它窗口
+            // No other window below the current window was found
             windowNumber = 0;
         }
 
-        // 如果点击到其他窗口，则激活该窗口
+        // If another window was clicked, activate that window
         if (windowNumber != 0) {
             bool bActivated = MacOS_ActivateWindowByNumber(windowNumber);
             if (!bActivated) {
-                LogUtil::OutputLine("ClickThroughWindow: 激活窗口失败(NSRunningApplication)");
+                LogUtil::OutputLine("ClickThroughWindow: Failed to activate window (NSRunningApplication)");
             }
             return bActivated;
         }
     }
     @catch (NSException* exception) {
         (void)exception;
-        LogUtil::OutputLine("ClickThroughWindow: 处理异常(NSException)");
+        LogUtil::OutputLine("ClickThroughWindow: Exception occurred (NSException)");
     }
     return false;
 }

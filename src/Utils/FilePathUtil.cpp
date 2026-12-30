@@ -52,7 +52,7 @@ FilePath FilePathUtil::NormalizeFilePath(const FilePath& filePath)
 std::string FilePathUtil::NormalizeFilePath(const std::string& filePath)
 {
 #ifdef DUI_BUILD_FOR_WIN
-    //Windows平台
+    //Windows platform
     std::wstring nativePath;
     try {
 #ifdef DUI_UNICODE
@@ -75,7 +75,7 @@ std::string FilePathUtil::NormalizeFilePath(const std::string& filePath)
 #endif
 
 #else
-    //Linux平台
+    //Linux platform
     std::string nativePath;
     try {
         std::filesystem::path file_path(filePath);
@@ -94,8 +94,8 @@ bool FilePathUtil::CreateOneDirectory(const std::string& filePath)
         if (filePath.empty()) {
             return false;
         }
-        //参数是std::string，非Unicode编译时是UTF-8编码，而std::filesystem::path的narrow构造函数按本地Ansi编码解释，
-        //直接构造时含中文等字符的路径会创建失败，因此Windows平台先转换为UTF16编码的路径
+        //The parameter is std::string; when not compiled with Unicode it is UTF-8 encoded, while the narrow constructor of std::filesystem::path interprets it as local ANSI encoding,
+        //so paths containing Chinese or other non-ASCII characters fail to be created when constructed directly; therefore on Windows convert to a UTF16-encoded path first
 #ifdef DUI_BUILD_FOR_WIN
         bCreated = std::filesystem::create_directory(StringConvert::TToWString(filePath));
 #else
@@ -114,8 +114,8 @@ bool FilePathUtil::CreateDirectories(const std::string& filePath)
         if (filePath.empty()) {
             return false;
         }
-        //参数是std::string，非Unicode编译时是UTF-8编码，而std::filesystem::path的narrow构造函数按本地Ansi编码解释，
-        //直接构造时含中文等字符的路径会创建失败，因此Windows平台先转换为UTF16编码的路径
+        //The parameter is std::string; when not compiled with Unicode it is UTF-8 encoded, while the narrow constructor of std::filesystem::path interprets it as local ANSI encoding,
+        //so paths containing Chinese or other non-ASCII characters fail to be created when constructed directly; therefore on Windows convert to a UTF16-encoded path first
 #ifdef DUI_BUILD_FOR_WIN
         bCreated = std::filesystem::create_directories(StringConvert::TToWString(filePath));
 #else
@@ -134,13 +134,13 @@ std::string FilePathUtil::GetFileExtension(const std::string& filePath)
 #else
     const size_t sepPos = filePath.find_last_of("/");
 #endif
-    //文件名部分的起始位置(路径以分隔符结尾时，文件名部分为空)
+    //Start position of the file name part (when the path ends with a separator, the file name part is empty)
     const size_t nameBegin = (sepPos == std::string::npos) ? 0 : (sepPos + 1);
     if (nameBegin >= filePath.size()) {
         return std::string();
     }
-    //性能优化：只取文件名部分的下标进行查找，避免原来对整个路径字符串的拷贝
-    //同时避免路径以分隔符结尾时，把目录名中的"."误判为扩展名
+    //Performance optimization: only use the index of the file name part for lookup, avoiding copying the entire path string as before
+    //also avoids misidentifying a "." in the directory name as an extension when the path ends with a separator
     const size_t dotPos = filePath.rfind('.');
     if ((dotPos == std::string::npos) || (dotPos < nameBegin) || ((dotPos + 1) >= filePath.size())) {
         return std::string();
@@ -161,11 +161,11 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
             break;
         }
         if (nRet < nSize) {
-            //获取成功，截断到实际长度
+            //Obtained successfully; truncate to the actual length
             dirPath.resize(nRet);
             break;
         }
-        //返回值等于缓冲区大小表示缓冲区不足(路径被截断)，扩大缓冲区后重试，避免长路径被静默截断
+        //A return value equal to the buffer size means the buffer is insufficient (path truncated); expand the buffer and retry to avoid silently truncating long paths
         dirPath.resize((size_t)nSize * 2, 0);
     }
     FilePath currentDir(dirPath);
@@ -186,18 +186,18 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
     mib[0] = CTL_KERN;
     mib[1] = KERN_PROC;
     mib[2] = KERN_PROC_PATHNAME;
-    mib[3] = -1;  // -1表示当前进程
+    mib[3] = -1;  // -1 means current process
 
-    // 首先获取路径所需的缓冲区大小
+    // First get the buffer size required for the path
     size_t len = 0;
     if ((sysctl(mib, 4, nullptr, &len, nullptr, 0) == -1) || (len == 0)) {
-        // 出错时使用当前工作目录
+        // On error, use the current working directory
         std::string dirPath = std::filesystem::current_path().native();
         FilePath filePath(dirPath);
         filePath.NormalizeDirectoryPath();
         return filePath;
     }
-    // 分配缓冲区并获取实际路径
+    // Allocate the buffer and get the actual path
     char* path = new char[len];
     if (sysctl(mib, 4, path, &len, nullptr, 0) == -1) {
         delete[] path;
@@ -207,7 +207,7 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
         return filePath;
     }
 
-    // 处理获取到的路径
+    // Process the obtained path
     std::filesystem::path exeFullPath(path);
     delete[] path;
 

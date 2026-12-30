@@ -51,45 +51,45 @@ public:
     */
     void SetTextChanged();
 
-    /** 关联控件的窗口发生变化（同步RichText关联的窗口，避免每次测量/绘制都切换窗口）
-    * @param [in] pOwner 关联的控件接口
+    /** The window of the associated control has changed (synchronize the window associated with RichText to avoid switching windows on every measurement/paint)
+    * @param [in] pOwner The associated control interface
     */
     void OnWindowChanged(Control* pOwner);
 
-    /** 去除富文本标记，返回纯文本
-     *  用于纵向文本的降级绘制，以及富文本模式的ToolTip显示
+    /** Strip rich text markup and return plain text
+     *  Used for fallback painting of vertical text and for ToolTip display in rich text mode
      */
     static std::string ToPlainText(const std::string& strRichText);
 
 private:
-    /** 同步RichText关联的窗口（仅在窗口真正变化时才切换，避免重复解析文本）
-    * @param [in] pOwner 关联的控件接口
+    /** Synchronize the window associated with RichText (switch only when the window actually changes, to avoid reparsing the text)
+    * @param [in] pOwner The associated control interface
     */
     void SyncWindow(Control* pOwner);
 
-    /** 获取纵向文本降级显示时使用的纯文本（带缓存，避免每帧解析）
+    /** Get the plain text used for fallback rendering of vertical text (cached to avoid parsing every frame)
     */
     const std::string& GetPlainText(const std::string& strText);
 
-    /** 同步文字绘制属性
-    * @param [in] uFormat 文字的格式，参见 enum DrawStringFormat 类型定义
-    * @param [in] fSpacingMul 行间距倍数: 字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小）
-    * @param [in] fSpacingAdd 行间距附加量: 是固定的附加像素值（默认值通常为 0）
-    * @param [in] fLetterSpacing 两个相邻字符之间的间隔（像素，已经完成DPI缩放）
-    * @param [in] fontId 默认的字体ID
+    /** Synchronize text drawing properties
+    * @param [in] uFormat Text format; see the enum DrawStringFormat definition
+    * @param [in] fSpacingMul Line spacing multiplier: a multiple of the font size (default is usually 1.0, i.e. 100% of the font size)
+    * @param [in] fSpacingAdd Additional line spacing: a fixed additional pixel value (default is usually 0)
+    * @param [in] fLetterSpacing Spacing between adjacent characters (in pixels, already DPI-scaled)
+    * @param [in] fontId Default font ID
     */
     void UpdateTextDrawProps(uint32_t uFormat, float fSpacingMul, float fSpacingAdd, float fLetterSpacing, const std::string& fontId);
 
 private:
-    /** RichText模式使用的实现与缓存（仅在需要时创建，普通文本模式不占用这部分内存）
+    /** Implementation and cache used in RichText mode (created only when needed; plain text mode does not occupy this memory)
     */
     struct RichTextState;
 
-    /** 获取RichText状态，首次使用时创建
+    /** Get the RichText state, created on first use
     */
     RichTextState& EnsureRichTextState();
 
-    /** RichText相关状态（延迟创建，普通文本模式为空指针）
+    /** RichText related state (created lazily; nullptr in plain text mode)
     */
     std::unique_ptr<RichTextState> m_pRichTextState;
 };

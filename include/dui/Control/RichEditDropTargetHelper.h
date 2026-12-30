@@ -8,35 +8,35 @@ namespace ui
 
 class RichEdit2;
 
-/** RichEdit控件的拖放目标类的辅助函数
+/** Helper functions for the RichEdit control drop target class
  */
 class RichEditDropTargetHelper
 {
 public:
-    /** 构造函数
-     * @param [in] pRichEdit 关联的RichEdit2控件指针
+    /** Constructor
+     * @param [in] pRichEdit Pointer to the associated RichEdit2 control
      */
     explicit RichEditDropTargetHelper(RichEdit2* pRichEdit, const std::vector<std::string>& dropTextList);
 
 public:
-    /** 检查文本是否满足拖入条件
-     * @param [in] clientPt 客户区坐标
-     * @return 文本有效返回true，否则返回false
-     * @note 检查单行/多行模式、数字模式、限制字符等
+    /** Check whether the text meets the drop conditions
+     * @param [in] clientPt Client-area coordinates
+     * @return true if the text is valid, otherwise false
+     * @note Checks single-line/multi-line mode, numeric mode, restricted characters, etc.
      */
     bool CheckDropText(const UiPoint& clientPt) const;
 
-    /** 检查是否需要滚动视图，按需滚动
-     * @param [in] clientPt 客户区坐标
+    /** Check whether the view needs to scroll and scroll on demand
+     * @param [in] clientPt Client-area coordinates
      */
     void CheckTextScroll(const UiPoint& clientPt);
 
 private:
-    /** 关联的RichEdit2控件指针
+    /** Pointer to the associated RichEdit2 control
     */
     RichEdit2* m_pRichEdit;
 
-    /** 拖入的文本列表
+    /** List of dropped text
     */
     const std::vector<std::string>& m_dropTextList;
 };

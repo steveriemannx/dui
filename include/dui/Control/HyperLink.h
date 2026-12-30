@@ -16,7 +16,7 @@ public:
     {
     }
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Overrides the base class methods to provide specialized behavior; see the base class declarations
     virtual std::string GetType() const override { return DUI_CTR_HYPER_LINK; }
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override
     {
@@ -33,31 +33,31 @@ public:
         if (!IsActivatable()) {
             return;
         }
-        //wParam 指向控件成员 URL 的缓冲区，仅在本次同步事件派发期间有效
-        //（不再指向局部副本，避免事件返回后指针悬空）
+        // wParam points to the buffer of the control member URL and is valid only during this synchronous event dispatch
+        // (it no longer points to a local copy, avoiding a dangling pointer after the event returns)
         SendEvent(kEventLinkClick, (WPARAM)m_url.c_str());
     }
 
 public:
-    /** 设置URL
+    /** Sets the URL
     */
     void SetUrl(const std::string& url)
     {
         m_url = url;
         if (IsShowUrlTooltip()) {
-            //更新Tooltip
+            // Update the tooltip
             SetShowUrlTooltip(IsShowUrlTooltip());
         }
     }
 
-    /** 获取URL
+    /** Gets the URL
     */
     std::string GetUrl() const
     {
         return m_url.c_str();
     }
 
-    /** 是否设置URL为tooltip
+    /** Sets whether to show the URL as a tooltip
     */
     void SetShowUrlTooltip(bool bShowUrlTooltip)
     {
@@ -70,7 +70,7 @@ public:
         }
     }
 
-    /** 是否显示URL为tootip
+    /** Gets whether the URL is shown as a tooltip
     */
     bool IsShowUrlTooltip() const
     {

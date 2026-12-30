@@ -18,7 +18,7 @@ DllManager& DllManager::Instance()
 DllManager::~DllManager()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
-    // 程序退出时自动释放所有加载的DLL
+    // Automatically release all loaded DLLs when the program exits
     for (auto& pair : m_cache) {
         ::FreeLibrary(pair.second);
     }
@@ -31,15 +31,15 @@ HMODULE DllManager::LoadDll(const std::string& dllPath)
         return nullptr;
     }
     std::lock_guard<std::mutex> lock(m_mutex);
-    // 已缓存，直接返回
+    // Cached, return directly
     auto it = m_cache.find(dllPath);
     if (it != m_cache.end()) {
         return it->second;
     }
 
-    // 未缓存，执行加载
-    // 注意：dllPath是std::string，非Unicode编译时为UTF-8编码，直接传给LoadLibrary（Ansi版本）会导致含非ASCII字符的路径加载失败，
-    // 因此统一转换为UTF16后使用宽字符接口加载
+    // Not cached, perform loading
+    // Note: dllPath is std::string; in non-Unicode builds it is UTF-8 encoded, and passing it directly to LoadLibrary (Ansi version) causes paths with non-ASCII characters to fail to load,
+    // so it is uniformly converted to UTF16 and loaded via the wide-character interface
     HMODULE hMod = ::LoadLibraryW(StringConvert::TToWString(dllPath).c_str());
     if (hMod != nullptr) {
         m_cache[dllPath] = hMod;
@@ -55,7 +55,7 @@ bool DllManager::FreeDll(const std::string& dllPath)
         return false;
     }
 
-    // 释放并从缓存移除
+    // Release and remove from the cache
     ::FreeLibrary(it->second);
     m_cache.erase(it);
     return true;

@@ -10,53 +10,53 @@
 
 namespace ui 
 {
-/** 单例DLL加载管理器，全局缓存DLL模块，避免重复加载
- *  负责统一托管所有DLL的加载与卸载，相同DLL只会加载一次。
+/** Singleton DLL load manager that globally caches DLL modules to avoid loading them repeatedly.
+ *  It uniformly manages loading and unloading of all DLLs; the same DLL is loaded only once.
  */
 class DUI_API DllManager
 {
 public:
-    //! 禁用拷贝构造
+    //! Disallow copy construction
     DllManager(const DllManager&) = delete;
-    //! 禁用赋值运算符
+    //! Disallow assignment operator
     DllManager& operator=(const DllManager&) = delete;
-    //! 禁用移动构造
+    //! Disallow move construction
     DllManager(DllManager&&) = delete;
-    //! 禁用移动赋值
+    //! Disallow move assignment
     DllManager& operator=(DllManager&&) = delete;
 
 public:
-    /** 获取单例实例
-     * @return 单例引用
+    /** Gets the singleton instance
+     * @return Singleton reference
      */
     static DllManager& Instance();
 
-    /** 加载DLL（内部缓存，不重复加载；线程安全，可多线程调用）
-     *  加载后可以不立即卸载DLL，如果不立即卸载DLL，则在进程退出时统一释放
-     * @param [in] dllPath DLL路径，为空时直接返回nullptr
-     * @return 模块句柄，加载失败返回nullptr
+    /** Loads a DLL (cached internally, not loaded repeatedly; thread-safe and callable from multiple threads)
+     *  The DLL does not need to be unloaded immediately after loading; if not unloaded immediately, it is released uniformly when the process exits
+     * @param [in] dllPath DLL path; returns nullptr directly if empty
+     * @return Module handle, or nullptr on load failure
      */
     HMODULE LoadDll(const std::string& dllPath);
 
 private:
-    /** 立即卸载DLL，并从缓存中移除(不对外提供此函数，避免误卸载DLL)
-     * @param [in] dllPath DLL路径
-     * @return 成功返回true，失败（未找到）返回false
+    /** Unloads a DLL immediately and removes it from the cache (not exposed publicly to prevent accidental unloading)
+     * @param [in] dllPath DLL path
+     * @return Returns true on success, false if not found
      */
     bool FreeDll(const std::string& dllPath);
 
 private:
-    //! 私有构造（单例）
+    //! Private constructor (singleton)
     DllManager();
-    //! 析构函数，自动释放所有DLL
+    //! Destructor that automatically releases all DLLs
     ~DllManager();
 
 private:
-    /** 线程安全互斥锁
+    /** Thread-safe mutex
     */
     mutable std::mutex m_mutex;
 
-    /** DLL缓存：路径 → 模块句柄
+    /** DLL cache: path → module handle
     */
     std::unordered_map<std::string, HMODULE> m_cache;
 };

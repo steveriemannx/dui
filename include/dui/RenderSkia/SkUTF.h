@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-//该文件原始文件的出处：skia/src/base/SkUTF.h
+//Origin of the original file: skia/src/base/SkUTF.h
 
 namespace ui
 {

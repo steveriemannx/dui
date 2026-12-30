@@ -23,101 +23,101 @@
 namespace ui
 {
 
-/** 32位颜色值，格式为 0xAARRGGBB（A 为 Alpha，R/G/B 为各颜色分量）
+/** 32-bit color value in 0xAARRGGBB format (A is Alpha, R/G/B are color components)
  */
 typedef uint32_t Color8888;
 
-/** GIF 动画帧序列的解码与绘制辅助类，功能要点如下：
- *  1. 初始化时解析 GIF 数据，并缓存每帧的处置方式（Disposal）与循环次数
- *  2. 支持将指定帧绘制到外部提供的像素缓冲区，含透明色处理与帧间内容恢复
- *  3. 提供画面宽度、高度、帧总数、循环次数等基础信息
- *  说明：本类不负责释放外部传入的 GifFileType 对象
+/** Helper class for decoding and drawing GIF animation frame sequences. Key features:
+ *  1. Parses GIF data during initialization and caches each frame's disposal method and loop count
+ *  2. Supports drawing a specified frame into an externally provided pixel buffer, including transparency handling and inter-frame content restoration
+ *  3. Provides basic information such as image width, height, total frame count, and loop count
+ *  Note: This class is not responsible for freeing the externally passed GifFileType object
  */
 class FrameSequence_gif{
 public:
     FrameSequence_gif();
     ~FrameSequence_gif();
 
-    /** 初始化：解析传入的 GIF 数据并缓存各帧信息
-    * @param [in] gif 已经打开的 GIF 文件对象，本类不负责释放该对象
-    * @return 返回 true 表示解析成功，否则返回 false
+    /** Initialize: parse the given GIF data and cache per-frame information
+    * @param [in] gif Already opened GIF file object; this class is not responsible for freeing it
+    * @return Returns true if parsing succeeds, otherwise false
     */
     bool Init(GifFileType* gif);
 
-    /** 清空已解析的帧缓存与内部状态（不释放传入的 GifFileType 对象）
+    /** Clear the parsed frame cache and internal state (does not free the passed GifFileType object)
     */
     void Clear();
 
-    /** 获取 GIF 画面的宽度（像素）
-    * @return 返回画面宽度，未初始化时返回0
+    /** Get GIF image width (pixels)
+    * @return Returns image width, or 0 if not initialized
     */
     int GetWidth() const {
         return mGif ? mGif->SWidth : 0;
     }
 
-    /** 获取 GIF 画面的高度（像素）
-    * @return 返回画面高度，未初始化时返回0
+    /** Get GIF image height (pixels)
+    * @return Returns image height, or 0 if not initialized
     */
     int GetHeight() const {
         return mGif ? mGif->SHeight : 0;
     }
 
-    /** 判断 GIF 背景色是否为完全不透明
-    * @return 返回 true 表示背景完全不透明，否则返回 false
+    /** Check whether the GIF background color is fully opaque
+    * @return Returns true if the background is fully opaque, otherwise false
     */
     bool IsOpaque() const;
 
-    /** 获取 GIF 的帧总数
-    * @return 返回帧总数，未初始化时返回0
+    /** Get the total number of frames in the GIF
+    * @return Returns total frame count, or 0 if not initialized
     */
     int GetFrameCount() const {
         return mGif ? mGif->ImageCount : 0;
     }
 
-    /** 获取 GIF 中配置的循环次数
-    * @return 返回循环次数；-1 表示 GIF 中未指定循环次数
+    /** Get the loop count configured in the GIF
+    * @return Returns loop count; -1 means no loop count is specified in the GIF
     */
     int GetDefaultLoopCount() const {
         return mLoopCount;
     }
 
-    /** 绘制指定帧到像素缓冲区
-    * @param [in] frameNr 要绘制的帧索引，范围：[0, GetFrameCount())
-    * @param [out] outputPtr 输出像素缓冲区，尺寸需能容纳 width * height 个像素
-    * @param [in] outputPixelStride 输出缓冲区每行的像素跨度（相邻两行起始位置的像素距离）
-    * @param [in] previousFrameNr 上一次绘制的帧索引，-1 表示首次绘制（用于增量绘制与帧恢复）
-    * @return 返回 true 表示绘制成功，否则返回 false
+    /** Draw the specified frame into the pixel buffer
+    * @param [in] frameNr Frame index to draw, range: [0, GetFrameCount())
+    * @param [out] outputPtr Output pixel buffer; size must be able to hold width * height pixels
+    * @param [in] outputPixelStride Pixel stride per row in the output buffer (pixel distance between the starts of adjacent rows)
+    * @param [in] previousFrameNr Index of the previously drawn frame, -1 means first draw (used for incremental drawing and frame restoration)
+    * @return Returns true if drawing succeeds, otherwise false
     */
     bool DrawFrame(int frameNr, Color8888* outputPtr, int outputPixelStride, int previousFrameNr);
 
 private:
-    /** 获取关联的 GIF 文件对象
+    /** Get the associated GIF file object
     */
     GifFileType* getGif() const { return mGif; }
 
-    /** 获取 GIF 的背景色
+    /** Get the GIF background color
     */
     Color8888 getBackgroundColor() const { return mBgColor; }
 
-    /** 判断指定帧的数据是否需要保留（供后续帧恢复使用）
+    /** Check whether the specified frame's data needs to be retained (for restoration by later frames)
     */
     bool getPreservedFrame(int frameIndex) const { return mPreservedFrames[frameIndex]; }
 
-    /** 获取指定帧需要恢复的保留帧索引，-1 表示无需恢复
+    /** Get the retained frame index that the specified frame needs to restore; -1 means no restoration is needed
     */
     int getRestoringFrame(int frameIndex) const { return mRestoringFrames[frameIndex]; }
 
 private:
-    /** 保存当前输出缓冲区的内容到内部保留缓冲区
-    * @param [in] outputPtr 输出像素缓冲区
-    * @param [in] outputPixelStride 输出缓冲区每行的像素跨度
-    * @param [in] frameNr 当前帧索引
+    /** Save the current output buffer contents to the internal retained buffer
+    * @param [in] outputPtr Output pixel buffer
+    * @param [in] outputPixelStride Pixel stride per row in the output buffer
+    * @param [in] frameNr Current frame index
     */
     void savePreserveBuffer(Color8888* outputPtr, int outputPixelStride, int frameNr);
 
-    /** 将内部保留缓冲区的内容恢复到输出缓冲区
-    * @param [out] outputPtr 输出像素缓冲区
-    * @param [in] outputPixelStride 输出缓冲区每行的像素跨度
+    /** Restore the internal retained buffer contents to the output buffer
+    * @param [out] outputPtr Output pixel buffer
+    * @param [in] outputPixelStride Pixel stride per row in the output buffer
     */
     void restorePreserveBuffer(Color8888* outputPtr, int outputPixelStride);
 
@@ -126,10 +126,10 @@ private:
     int mLoopCount;
     Color8888 mBgColor;
 
-    // 每帧一个 bool 值：为 true 表示该帧的数据会被后续 DISPOSE_PREVIOUS 帧使用（需要保留）
+    // One bool per frame: true means the frame data will be used by a later DISPOSE_PREVIOUS frame (must be retained)
     bool* mPreservedFrames;
 
-    // 每帧一个 int 值：值 >= 0 时表示该帧需要恢复的保留帧索引
+    // One int per frame: a value >= 0 is the retained frame index that the frame needs to restore
     int* mRestoringFrames;
 
 private:

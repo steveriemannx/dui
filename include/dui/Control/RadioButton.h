@@ -7,21 +7,21 @@
 namespace ui
 {
 
-/** 单选按钮控件（推荐名称，XML 节点名 RadioButton）
+/** Radio button control (recommended name, XML node name RadioButton)
 
-    RadioButton 与 Option 是同一实现的两种标签，不存在任何行为差异：
-    本类仅重写 GetType()，组互斥、group 属性解析、选中事件全部继承自
-    OptionTemplate，因此基类的改动对两者同时生效，无需同步维护两份实现。
+    RadioButton and Option are two labels for the same implementation, with no behavioral difference:
+    this class only overrides GetType(); group exclusivity, group attribute parsing, and the checked event are all inherited from
+    OptionTemplate, so changes to the base class take effect for both without maintaining two implementations.
 
-    - 新代码推荐使用 RadioButton / <RadioButton>；
-    - Option / <Option> 是历史名称，作为 XML 资源兼容名永久保留；
-    - 两者共用 Window 的同一张 OptionGroup 表：同名 group 下跨两类仍然互斥。
+    - New code is recommended to use RadioButton / <RadioButton>;
+    - Option / <Option> is a legacy name kept permanently as an XML resource compatibility name;
+    - Both share the same OptionGroup table in Window: the same group name is mutually exclusive across both types.
 
-    容器形态与 Option 一一对应，均注册为 XML 节点：
-      RadioButton       / <RadioButton>       继承 Control
-      RadioButtonBox    / <RadioButtonBox>    继承 Box
-      RadioButtonHBox   / <RadioButtonHBox>   继承 HBox
-      RadioButtonVBox   / <RadioButtonVBox>   继承 VBox
+    Container forms correspond one-to-one with Option and are all registered as XML nodes:
+      RadioButton       / <RadioButton>       inherits Control
+      RadioButtonBox    / <RadioButtonBox>    inherits Box
+      RadioButtonHBox   / <RadioButtonHBox>   inherits HBox
+      RadioButtonVBox   / <RadioButtonVBox>   inherits VBox
 */
 template<typename InheritType = Control>
 class RadioButtonTemplate : public OptionTemplate<InheritType>
@@ -30,10 +30,10 @@ class RadioButtonTemplate : public OptionTemplate<InheritType>
 public:
     explicit RadioButtonTemplate(Window* pWindow);
 
-    /// 重写父类方法：仅更换控件类型名，其余功能与父类完全一致
+    /// Override the parent class method: only change the control type name; all other functionality is identical to the parent
     virtual std::string GetType() const override;
 
-    //本类不新增成员，所属组的清理由基类析构函数负责
+    // This class adds no members; cleanup of the owning group is handled by the base class destructor
 };
 
 template<typename InheritType>
@@ -54,19 +54,19 @@ inline std::string RadioButtonTemplate<HBox>::GetType() const { return DUI_CTR_R
 template<>
 inline std::string RadioButtonTemplate<VBox>::GetType() const { return DUI_CTR_RADIOBUTTONVBOX; }
 
-/** 单选按钮（XML 节点名 RadioButton）
+/** Radio button (XML node name RadioButton)
 */
 typedef RadioButtonTemplate<Control> RadioButton;
 
-/** 单选按钮容器（XML 节点名 RadioButtonBox）
+/** Radio button container (XML node name RadioButtonBox)
 */
 typedef RadioButtonTemplate<Box> RadioButtonBox;
 
-/** 水平布局的单选按钮容器（XML 节点名 RadioButtonHBox）
+/** Horizontally arranged radio button container (XML node name RadioButtonHBox)
 */
 typedef RadioButtonTemplate<HBox> RadioButtonHBox;
 
-/** 垂直布局的单选按钮容器（XML 节点名 RadioButtonVBox）
+/** Vertically arranged radio button container (XML node name RadioButtonVBox)
 */
 typedef RadioButtonTemplate<VBox> RadioButtonVBox;
 

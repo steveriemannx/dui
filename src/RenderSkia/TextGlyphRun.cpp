@@ -23,7 +23,7 @@ void TextGlyphRunList::BeginRun(const IFont* pFont, const SkFont* pSkFont,
                                 SkScalar x, SkScalar y, bool bRotate90, bool bUsePositions)
 {
     if (m_bInRun) {
-        //上一个 run 未结束，先结束它
+        //The previous run was not ended; end it first
         EndRun();
     }
     if (m_nRunCount >= m_runPool.size()) {
@@ -71,7 +71,7 @@ void TextGlyphRunList::EndRun()
     }
     RunData& runData = m_runPool[m_nRunCount - 1];
     if (runData.m_glyphs.empty()) {
-        //没有字形的 run 没有意义，直接丢弃
+        //Runs with no glyphs are meaningless; discard them directly
         --m_nRunCount;
         return;
     }

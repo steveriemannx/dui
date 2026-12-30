@@ -9,7 +9,7 @@
 
 namespace ui {
 
-//创建WebView控件的回调函数
+// Callback function for creating the WebView control
 static Control* DuilibCreateWebView2Control(const std::string& className)
 {
     Control* pControl = nullptr;
@@ -53,7 +53,7 @@ bool WebView2Manager::Initialize(const std::string& userDataFolder,
     m_additionalBrowserArguments = additionalBrowserArguments;
     m_browserExecutableFolder = browserExecutableFolder;
 
-    //添加窗口WebView2控件的回调函数
+    // Add the callback function for creating the window's WebView2 control
     GlobalManager::Instance().AddCreateControlCallback(DuilibCreateWebView2Control);
     return true;
 }
@@ -102,10 +102,10 @@ void WebView2Manager::SetLanguage(const std::string& language)
 
 std::string WebView2Manager::GetLanguage() const
 {
-    //WebView2控件，在一个进程内不支持混合语言的页面，如果页面语言不匹配，则页面无法加载
-    static std::string language = m_language; //此处必须使用static变量，否则切换语言后，新开标签页面都无法显示
+    // The WebView2 control does not support pages in mixed languages within one process; if the page language does not match, the page cannot load
+    static std::string language = m_language; // Must be a static variable here; otherwise newly opened tab pages cannot display after switching language
     if (language.empty()) {
-        //获取当前的默认语言: 如"zh-CN"、"en-US"等
+        // Get the current default language, such as "zh-CN", "en-US", etc.
         language = GlobalManager::GetTextById(DUI_LANGUAGE_NAME);
         if (!language.empty()) {
             StringUtil::ReplaceAll("_", "-", language);

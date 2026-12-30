@@ -178,9 +178,9 @@ CefString CefControl::GetURL()
 std::string CefControl::GetUTF8URL()
 {
     if (m_pBrowserHandler.get() && m_pBrowserHandler->GetBrowser().get()) {
-        //CefString::ToString() 在所有平台均返回 UTF-8 字符串：
-        //Windows 上 CefString 底层为宽字符，Linux/macOS 上底层为 UTF-8，
-        //因此不能统一按 wchar_t* 转换（否则非 Windows 平台会得到乱码）
+        //CefString::ToString() returns a UTF-8 string on all platforms:
+        //On Windows CefString is wide-character based; on Linux/macOS it is UTF-8 based,
+        //so it cannot be uniformly converted via wchar_t* (otherwise non-Windows platforms would produce garbled text)
         return GetURL().ToString();
     }
     return std::string();
@@ -191,7 +191,7 @@ CefString CefControl::GetMainURL(const CefString& url)
     std::string temp = url.ToString();
     size_t end_pos = temp.find('#');
     if (end_pos != std::string::npos) {
-        //只保留"#"号前面的地址
+        //Keep only the address before the "#"
         temp.resize(end_pos);
     }
     return CefString(temp.c_str());
@@ -277,7 +277,7 @@ bool CefControl::OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& 
 {
     if (m_jsBridge.get()) {
         if (m_jsCallbackThreadId != -1) {
-            //当前不在回调线程，转接到回调线程执行（使用弱回调，避免控件销毁后再执行）
+            //Currently not on the callback thread; dispatch to the callback thread (using a weak callback to avoid executing after the control is destroyed)
             GlobalManager::Instance().Thread().PostTask(m_jsCallbackThreadId, ToWeakCallback([this, cpp_callback_id, json_string]()
                 {
                     m_jsBridge->ExecuteCppCallbackFunc(cpp_callback_id, json_string);
@@ -705,11 +705,11 @@ void CefControl::OnDownloadImageFinished(const CefString& image_url,
         }
     };
     if (!GlobalManager::Instance().IsInUIThread()) {
-        //当前在CEF的UI线程，需要转接到主进程的UI线程
+        //Currently on the CEF UI thread; need to dispatch to the main process UI thread
         GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback(doCallback));
     }
     else {
-        //已经在主进程的UI线程，直接处理（否则回调不会被执行）
+        //Already on the main process UI thread; handle directly (otherwise the callback will not be executed)
         doCallback();
     }
 }
@@ -1187,7 +1187,7 @@ bool CefControl::IsCallbackExists(CefCallbackID nCallbackID)
     case CefCallbackID::OnResourceResponse:         return m_pfnResourceResponse != nullptr;
     case CefCallbackID::OnResourceLoadComplete:     return m_pfnResourceLoadComplete != nullptr;
     case CefCallbackID::OnProtocolExecution:        return m_pfnProtocolExecution != nullptr;
-    //只关联了主页面 URL 变化回调时，也需要接收 OnAddressChange 事件
+    //Even when only the main page URL change callback is attached, OnAddressChange events must still be received
     case CefCallbackID::OnAddressChange:            return (m_pfnUrlChange != nullptr) || (m_pfnMainUrlChange != nullptr);
     case CefCallbackID::OnFaviconURLChange:         return m_pfnFaviconURLChange != nullptr;
     case CefCallbackID::OnFullscreenModeChange:     return m_pfnFullscreenModeChange != nullptr;

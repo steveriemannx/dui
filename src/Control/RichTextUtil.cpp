@@ -65,7 +65,7 @@ bool ContainsRichTextAlignValue(const std::string& text, const std::string::valu
 RichTextTextAlign ParseRichTextTextAlign(const std::string& text)
 {
     RichTextTextAlign alignValue;
-    //水平方向："center"作为"hcenter"的别名
+    // Horizontal direction: "center" is an alias for "hcenter"
     if (ContainsRichTextAlignValue(text, "left")) {
         alignValue.m_nHAlign = 0;
     }
@@ -77,7 +77,7 @@ RichTextTextAlign ParseRichTextTextAlign(const std::string& text)
         alignValue.m_nHAlign = 2;
     }
 
-    //垂直方向
+    // Vertical direction
     if (ContainsRichTextAlignValue(text, "top")) {
         alignValue.m_nVAlign = 0;
     }
@@ -88,7 +88,7 @@ RichTextTextAlign ParseRichTextTextAlign(const std::string& text)
         alignValue.m_nVAlign = 2;
     }
 
-    //两端对齐（justify）：不属于水平对齐方式的枚举值，单独记录
+    // Justify: not part of the horizontal alignment enum values; recorded separately
     alignValue.m_bJustify = ContainsRichTextAlignValue(text, "justify");
     return alignValue;
 }
@@ -141,7 +141,7 @@ bool IsSupportedRichTextTags(const std::string& text)
 
 bool IsRichTextBlockTagName(const std::string& tagName)
 {
-    //标签名称不区分大小写
+    // Tag names are case-insensitive
     const std::string lowerTagName = StringUtil::MakeLowerString(tagName);
     return (lowerTagName == "p") ||
            (lowerTagName == "h1") || (lowerTagName == "h2") || (lowerTagName == "h3") ||
@@ -164,7 +164,7 @@ int8_t ParseRichTextHAlignValue(const std::string& alignValue)
 {
     std::string align = alignValue;
     StringUtil::Trim(align);
-    //取值不区分大小写（兼容 align="Center" 等写法）
+    // Values are case-insensitive (compatible with forms such as align="Center")
     StringUtil::LowerString(align);
     if (align == "center") {
         return 1;
@@ -219,11 +219,11 @@ bool IsRichTextLinkUrlDifferentFromText(const std::wstring_view& linkText, const
 std::string TrimRichText(const std::string& text, RichTextTrimPolicy policy)
 {
     if (policy == RichTextTrimPolicy::kNone) {
-        //不处理
+        // No processing
         return text;
     }
 
-    //回车/换行：替换为1个空格（TAB保留，用于绘制制表位）
+    // Carriage return/newline: replaced with a single space (TAB is preserved for drawing tab stops)
     std::string tempText = text;
     for (std::string::value_type& ch : tempText) {
         if ((ch == '\r') || (ch == '\n')) {
@@ -232,7 +232,7 @@ std::string TrimRichText(const std::string& text, RichTextTrimPolicy policy)
     }
 
     if (policy == RichTextTrimPolicy::kKeepOne) {
-        //把连续的空白压缩为一个空格
+        // Collapse consecutive whitespace into a single space
         std::string result;
         result.reserve(tempText.size());
         for (std::string::value_type ch : tempText) {
@@ -248,7 +248,7 @@ std::string TrimRichText(const std::string& text, RichTextTrimPolicy policy)
         tempText.swap(result);
     }
     else {
-        //去掉左右两侧的空格，但保留跨文本节点的词间空格
+        // Trim leading and trailing spaces, but preserve inter-word spaces across text nodes
         const bool bFirstSpace = !tempText.empty() && (tempText.front() == ' ');
         const bool bLastSpace = !tempText.empty() && (tempText.back() == ' ');
         StringUtil::Trim(tempText);
@@ -271,19 +271,19 @@ std::string TrimRichText(const std::string& text, RichTextTrimPolicy policy)
 
 void TrimRichTextSlices(std::vector<std::wstring_view>& textViews)
 {
-    //跨文本节点的空格处理：保留词间的一个空格，去掉整段文本开头和结尾的空格
+    // Whitespace handling across text nodes: keep one space between words and remove leading/trailing spaces of the whole text
     bool bPrevSpace = true;
     for (std::wstring_view& textView : textViews) {
         if (textView.empty()) {
             continue;
         }
         if ((textView.size() == 1) && (textView[0] == L'\n')) {
-            //换行后，下一行开头的空格需要去掉
+            // After a newline, leading spaces of the next line must be removed
             bPrevSpace = true;
             continue;
         }
         if (bPrevSpace) {
-            //上一个文本片段已经以空格结尾，本片段开头的空格全部去掉
+            // The previous text slice already ends with a space; remove all leading spaces of this slice
             size_t nCount = 0;
             while ((nCount < textView.size()) && (textView[nCount] == L' ')) {
                 ++nCount;
@@ -291,7 +291,7 @@ void TrimRichTextSlices(std::vector<std::wstring_view>& textViews)
             textView.remove_prefix(nCount);
         }
         else {
-            //本片段开头的连续空格最多保留一个
+            // Keep at most one leading consecutive space in this slice
             size_t nCount = 0;
             while ((nCount < textView.size()) && (textView[nCount] == L' ')) {
                 ++nCount;
@@ -300,7 +300,7 @@ void TrimRichTextSlices(std::vector<std::wstring_view>& textViews)
                 textView.remove_prefix(nCount - 1);
             }
         }
-        //本片段结尾的连续空格最多保留一个
+        // Keep at most one trailing consecutive space in this slice
         if (textView.size() > 1) {
             size_t nCount = 0;
             while ((nCount + 1 < textView.size()) &&

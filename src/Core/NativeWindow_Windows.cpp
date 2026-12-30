@@ -178,8 +178,8 @@ bool NativeWindow_Windows::CreateWnd(NativeWindow_Windows* pParentWindow,
 
     //Register the window class
     HMODULE hModule = GetResModuleHandle();
-    //注意：使用不带A/W后缀的Win32接口，字符串按编译模式转换为该接口期望的编码
-    //（Unicode编译时接口为W版、字符串为UTF16；非Unicode编译时接口为A版、字符串为本地Ansi编码）
+    //Note: Use Win32 interfaces without the A/W suffix; strings are converted according to the build mode to the encoding expected by the interface
+    //(In Unicode builds the interface is the W version and strings are UTF-16; in non-Unicode builds the interface is the A version and strings use local ANSI encoding)
     StringConvert::DWindowText className = StringConvert::ToWindowText(createParam.m_className);
     WNDCLASSEX wc = { 0 };
     wc.cbSize = sizeof(WNDCLASSEX);
@@ -245,7 +245,7 @@ bool NativeWindow_Windows::CreateWnd(NativeWindow_Windows* pParentWindow,
     //Parent window handle
     m_hParentWnd = pParentWindow != nullptr ? pParentWindow->GetHWND() : nullptr;
 
-    //窗口标题
+    //Window title
     StringConvert::DWindowText windowTitle = StringConvert::ToWindowText(m_createParam.m_windowTitle);
     HWND hWnd = ::CreateWindowEx(m_createParam.m_dwExStyle,
                                  className.c_str(),
@@ -485,8 +485,8 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
 
     //Register the window class
     HMODULE hModule = GetResModuleHandle();
-    //注意：使用不带A/W后缀的Win32接口，字符串按编译模式转换为该接口期望的编码
-    //（Unicode编译时接口为W版、字符串为UTF16；非Unicode编译时接口为A版、字符串为本地Ansi编码）
+    //Note: Use Win32 interfaces without the A/W suffix; strings are converted according to the build mode to the encoding expected by the interface
+    //(In Unicode builds the interface is the W version and strings are UTF-16; in non-Unicode builds the interface is the A version and strings use local ANSI encoding)
     StringConvert::DWindowText className = StringConvert::ToWindowText(pParentWindow->m_createParam.m_className);
     WNDCLASSEX wc = { 0 };
     wc.cbSize = sizeof(WNDCLASSEX);
@@ -532,12 +532,12 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
         }
     }
     if (m_bLayeredWindowSetBeforeCreate) {
-        //创建窗口前用户显式设置过分层窗口属性时，优先于父窗口的默认推导
+        //If the user explicitly set layered window attributes before window creation, those take precedence over defaults derived from the parent window
         if (m_bIsLayeredWindow && ::IsWindows8OrGreater()) {
             m_createParam.m_dwExStyle |= WS_EX_LAYERED;
         }
         else {
-            //Windows 7及更早版本的子窗口不支持分层窗口，这里保持非分层窗口
+            //Windows 7 and earlier do not support layered child windows; keep the window non-layered here
             m_createParam.m_dwExStyle &= ~WS_EX_LAYERED;
         }
     }
@@ -546,7 +546,7 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
     m_hParentWnd = pParentWindow->GetHWND();
     m_bChildWindow = true;
 
-    //窗口标题
+    //Window title
     StringConvert::DWindowText windowTitle = StringConvert::ToWindowText(m_createParam.m_windowTitle);
     HWND hWnd = ::CreateWindowEx(m_createParam.m_dwExStyle,
                                  className.c_str(),
@@ -611,35 +611,35 @@ void NativeWindow_Windows::SyncCreateWindowAttributes(const WindowCreateAttribut
         m_bUseSystemCaption = true;
     }
 
-    //初始化层窗口属性：
-    //优先级从高到低：创建前用户显式设置 > 窗口XML配置 > 不透明度 > 默认值
-    //注意：m_createParam.m_dwExStyle 中的 WS_EX_LAYERED 不参与决策，外部传入的值会被忽略
+    //Initialize layered window attributes:
+    //Priority from high to low: user explicit setting before creation > window XML configuration > opacity > default value
+    //Note: WS_EX_LAYERED in m_createParam.m_dwExStyle does not participate in the decision; externally passed values are ignored
     m_createParam.m_dwExStyle &= ~WS_EX_LAYERED;
     bool bLayeredWindow = false;
     if (m_bLayeredWindowSetBeforeCreate) {
-        //创建窗口前，用户显式调用过SetLayeredWindow，以其值为准
+        //If the user explicitly called SetLayeredWindow before window creation, use that value
         bLayeredWindow = m_bIsLayeredWindow;
     }
     else if (createAttributes.m_bIsLayeredWindowDefined) {
         bLayeredWindow = createAttributes.m_bIsLayeredWindow;
     }
     else if (createAttributes.m_bLayeredWindowOpacityDefined && (createAttributes.m_nLayeredWindowOpacity != 255)) {
-        //XML未显式设置layered_window，但设置了不透明度时，需要层窗口
+        //If XML did not explicitly set layered_window but opacity was set, a layered window is needed
         bLayeredWindow = true;
     }
     else if (createAttributes.m_bLayeredWindowAlphaDefined && (createAttributes.m_nLayeredWindowAlpha != 255)) {
-        //XML未显式设置layered_window，但设置了透明度时，需要层窗口
+        //If XML did not explicitly set layered_window but transparency was set, a layered window is needed
         bLayeredWindow = true;
     }
 
-    //使用系统标题栏时，关闭层窗口（创建前API显式设置除外）
+    //When using the system title bar, disable the layered window (except when explicitly set by the API before creation)
     if (!m_bLayeredWindowSetBeforeCreate &&
         createAttributes.m_bUseSystemCaptionDefined && createAttributes.m_bUseSystemCaption) {
         bLayeredWindow = false;
     }
 
     m_bIsLayeredWindow = bLayeredWindow;
-    //"创建前设置"标志在窗口创建成功后由InitNativeWindow清除，创建失败时保留请求值
+    //The "set before creation" flag is cleared by InitNativeWindow after successful window creation, and the requested value is retained on creation failure
     if (bLayeredWindow) {
         m_createParam.m_dwExStyle |= WS_EX_LAYERED;
     }
@@ -714,8 +714,8 @@ void NativeWindow_Windows::InitNativeWindow()
         return;
     }
 
-    //检查并更新层窗口属性：
-    //窗口创建后，以窗口实际样式为准，保证内部状态与系统状态一致
+    //Check and update layered window attributes:
+    //After window creation, use the window's actual style as the source of truth to keep internal state consistent with system state
     bool bChanged = false;
     SetLayeredWindowStyle(m_bIsLayeredWindow, bChanged);
     m_bIsLayeredWindow = (::GetWindowLong(m_hWnd, GWL_EXSTYLE) & WS_EX_LAYERED) != 0;
@@ -748,9 +748,9 @@ void NativeWindow_Windows::InitNativeWindow()
 
 void NativeWindow_Windows::ClearNativeWindow()
 {
-    //窗口销毁后，绘制状态失效
+    //After the window is destroyed, the drawing state is invalid
     m_bContentDirty = false;
-    //注销平板消息
+    //Unregister the tablet message
     HWND hWnd = GetHWND();
     if (hWnd != nullptr) {
         UnregisterTouchWindowWrapper(hWnd);
@@ -775,7 +775,7 @@ void NativeWindow_Windows::ClearNativeWindow()
     }
     m_hWnd = nullptr;
 
-    //窗口已销毁：重置层窗口状态，避免后续查询到过期的状态
+    //Window already destroyed: reset layered window state to avoid subsequent queries returning stale state
     m_bIsLayeredWindow = false;
     m_bLayeredWindowSetBeforeCreate = false;
 }
@@ -842,14 +842,14 @@ int32_t NativeWindow_Windows::GetCloseParam() const
 bool NativeWindow_Windows::SetLayeredWindow(bool bIsLayeredWindow, bool bRedraw)
 {
     if (bIsLayeredWindow && IsChildWindow() && !::IsWindows8OrGreater()) {
-        //Windows 7及更早版本，仅顶级窗口支持WS_EX_LAYERED样式，子窗口设置该样式无效。
-        //此时如果仍然更新内部状态，系统窗口样式与内部状态会不一致，导致IsLayeredWindow()的断言失败，
-        //并且绘制流程会按分层窗口处理（无法绘制到窗口上），因此这里直接拒绝该请求。
+        //On Windows 7 and earlier, only top-level windows support WS_EX_LAYERED; setting this style on child windows has no effect.
+        //If internal state is updated anyway, the system window style and internal state become inconsistent, causing the IsLayeredWindow() assertion to fail,
+        //and the drawing flow would treat it as a layered window (unable to draw onto the window), so reject this request directly here.
         return false;
     }
 
     if (!IsWindow()) {
-        //窗口尚未创建：记录请求值并同步到窗口创建参数，创建窗口时优先于XML配置使用
+        //Window not yet created: record the requested value and sync it to window creation parameters, taking precedence over XML configuration at creation
         m_bLayeredWindowSetBeforeCreate = true;
         m_bIsLayeredWindow = bIsLayeredWindow;
         if (bIsLayeredWindow) {
@@ -863,16 +863,16 @@ bool NativeWindow_Windows::SetLayeredWindow(bool bIsLayeredWindow, bool bRedraw)
 
     bool bChanged = false;
     if (!SetLayeredWindowStyle(bIsLayeredWindow, bChanged)) {
-        //样式设置失败：不更新内部状态，保持与系统窗口样式一致
+        //Style setting failed: do not update internal state, keeping it consistent with the system window style
         return false;
     }
     m_bIsLayeredWindow = bIsLayeredWindow;
     if (bIsLayeredWindow && bChanged && (m_nLayeredWindowOpacity != 255)) {
-        //重新启用分层窗口时，系统已丢弃之前设置的分层窗口属性（不透明度），需要恢复
+        //When re-enabling the layered window, the system has discarded previously set layered window attributes (opacity), so they must be restored
         ::SetLayeredWindowAttributes(m_hWnd, 0, m_nLayeredWindowOpacity, LWA_ALPHA);
     }
     if (bRedraw && bChanged) {
-        // 强制窗口重绘
+        // Force window redraw
         m_bContentDirty = true;        
         ::SetWindowPos(m_hWnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
         ::RedrawWindow(m_hWnd, NULL, NULL, RDW_FRAME | RDW_INTERNALPAINT | RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
@@ -968,7 +968,7 @@ void NativeWindow_Windows::SetLayeredWindowOpacity(int32_t nAlpha)
     const uint8_t nOpacity = static_cast<uint8_t>(nAlpha);
     bool bRet = false;
     if (nOpacity == 255) {
-        //255表示不透明：该值在非分层窗口下也有意义，直接更新缓存
+        //255 means opaque: this value is also meaningful for non-layered windows; update the cache directly
         m_nLayeredWindowOpacity = nOpacity;
         COLORREF crKey = 0;
         BYTE bAlpha = 0;
@@ -980,12 +980,12 @@ void NativeWindow_Windows::SetLayeredWindowOpacity(int32_t nAlpha)
         }
     }
     else {
-        //设置不透明度要求窗口已经是分层窗口（设置分层窗口的工作由调用方负责）
+        //Setting opacity requires the window to already be a layered window (the caller is responsible for setting the layered window)
         ASSERT(IsLayeredWindow());
         bRet = ::SetLayeredWindowAttributes(m_hWnd, 0, nOpacity, LWA_ALPHA) != FALSE;
         ASSERT_UNUSED_VARIABLE(bRet);
         if (bRet) {
-            //只有设置成功时才更新缓存，避免查询到未实际生效的值
+            //Update the cache only when setting succeeds, avoiding queries returning values that did not actually take effect
             m_nLayeredWindowOpacity = nOpacity;
         }
     }
@@ -1002,17 +1002,17 @@ void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption, bool bTri
     if (IsChildWindow() || (m_pOwner == nullptr)) {
         return;
     }
-    //记录设置前的状态：属性值未变化时，跳过重绘等非必要动作（风格设置与回调仍需执行）
+    //Record the state before setting: when the attribute value is unchanged, skip unnecessary actions such as redraw (style setting and callbacks still execute)
     const bool bOldUseSystemCaption = IsUseSystemCaption();
     m_bUseSystemCaption = bUseSystemCaption;
     const bool bCaptionChanged = (IsUseSystemCaption() != bOldUseSystemCaption);
     bool bChanged = false;
 
-    //使用系统默认标题栏, 需要增加标题栏风格
+    //When using the system default title bar, the title bar style must be added
     if (IsWindow()) {
         UINT oldStyleValue = (UINT)::GetWindowLong(GetHWND(), GWL_STYLE);
         if (IsUseSystemCaption()) {
-            //开启系统标题栏
+            //Enable system title bar
             UINT newStyleValue = oldStyleValue;
             if (oldStyleValue & WS_POPUP) {
                 //Popup window
@@ -1027,20 +1027,20 @@ void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption, bool bTri
             }
         }
         else {
-            //关闭系统标题栏
+            //Disable system title bar
             UpdateMinMaxBoxStyle();
         }
         
     }
-    //记录分层窗口状态：仅用于判断是否需要重绘
+    //Record layered window state: used only to determine whether a redraw is needed
     const bool bOldLayeredWindow = IsLayeredWindow();
     if (IsUseSystemCaption() && bOldLayeredWindow) {
-        //使用系统标题栏与分层窗口互斥：这里必须关闭层窗口属性，
-        //不能受"外部设置过分层窗口属性"标志的限制，否则互斥规则会失效
+        //System title bar and layered window are mutually exclusive: layered window attributes must be turned off here,
+        //and must not be limited by the "explicitly set layered window attribute" flag, otherwise the mutual exclusion rule would fail
         SetLayeredWindow(false, false);
     }
 
-    //需要先给客户端回调，修改自绘标题栏的状态    
+    //Notify client callbacks first to modify the custom title bar state
     if (bTrigerChangedCallback) {
         std::weak_ptr<WeakFlag> ownerFlag = m_pOwner->GetWeakFlag();
         m_pOwner->OnNativeUseSystemCaptionBarChanged();
@@ -1049,17 +1049,17 @@ void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption, bool bTri
         }
     }
 
-    //强制窗口重绘（标题栏状态或者分层窗口状态变化时需要）
+    //Force window redraw (needed when title bar state or layered window state changes)
     if ((bChanged || bCaptionChanged || (bOldLayeredWindow != IsLayeredWindow())) && ::IsWindow(m_hWnd)) {
         m_bContentDirty = true;
         ::SetWindowPos(m_hWnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
 
-        //重新激活窗口的非客户区绘制
+        //Reactivate non-client area drawing for the window
         if (IsWindowForeground()) {
             KeepParentActive();
         }
-        //标题栏状态切换会改变客户区大小，且回调中可能修改控件可见性（如隐藏自绘标题栏）；
-        //这里需要再次强制重绘：确保后续一次绘制使用新的客户区大小重新布局，避免界面停留在旧布局状态
+        //Switching the title bar state changes the client area size, and callbacks may change control visibility (e.g. hiding a custom title bar);
+        //force another redraw here to ensure the next draw re-lays out with the new client area size, avoiding the UI remaining in the old layout state
         m_bContentDirty = true;
         ::RedrawWindow(m_hWnd, NULL, NULL, RDW_FRAME | RDW_INTERNALPAINT | RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
     }
@@ -1099,8 +1099,8 @@ bool NativeWindow_Windows::ShowWindow(ShowWindowCommands nCmdShow)
         nWindowCmdShow = SW_SHOWMINIMIZED;
         break;
     case kSW_SHOW_MAXIMIZED:
-        //Windows 下 SW_MAXIMIZE 不依赖 WS_MAXIMIZEBOX，且最大化后的窗口状态与实际状态一致，
-        //不存在 SDL/X11 下"请求被窗口管理器忽略"的问题，因此不做能力拦截(与 SDL 后端不同)
+        //On Windows, SW_MAXIMIZE does not depend on WS_MAXIMIZEBOX, and the maximized window state matches the actual state,
+        //so there is no "request ignored by the window manager" issue as under SDL/X11; therefore no capability interception is done (unlike the SDL backend)
         nWindowCmdShow = SW_SHOWMAXIMIZED;
         break;
     case kSW_SHOW_NOACTIVATE:
@@ -1299,8 +1299,8 @@ bool NativeWindow_Windows::IsWindowAlwaysOnTop() const
 bool NativeWindow_Windows::SetWindowForeground()
 {
     ASSERT(::IsWindow(m_hWnd));
-    //使用局部句柄：SetForegroundWindow会同步派发激活消息，回调中窗口可能被销毁，
-    //之后不能再访问成员变量m_hWnd
+    //Use a local handle: SetForegroundWindow dispatches activation messages synchronously, and the window may be destroyed during callbacks,
+    //so the member variable m_hWnd must not be accessed afterward
     const HWND hWnd = m_hWnd;
     if (::GetForegroundWindow() != hWnd) {
         ::SetForegroundWindow(hWnd);
@@ -1316,8 +1316,8 @@ bool NativeWindow_Windows::IsWindowForeground() const
 bool NativeWindow_Windows::SetWindowFocus()
 {
     ASSERT(::IsWindow(m_hWnd));
-    //使用局部句柄：SetFocus会同步派发焦点消息，回调中窗口可能被销毁，
-    //之后不能再访问成员变量m_hWnd
+    //Use a local handle: SetFocus dispatches focus messages synchronously, and the window may be destroyed during callbacks,
+    //so the member variable m_hWnd must not be accessed afterward
     const HWND hWnd = m_hWnd;
     if (::GetFocus() != hWnd) {
         ::SetFocus(hWnd);
@@ -1328,8 +1328,8 @@ bool NativeWindow_Windows::SetWindowFocus()
 bool NativeWindow_Windows::KillWindowFocus()
 {
     ASSERT(::IsWindow(m_hWnd));
-    //使用局部句柄：SetFocus会同步派发焦点消息，回调中窗口可能被销毁，
-    //之后不能再访问成员变量m_hWnd
+    //Use a local handle: SetFocus dispatches focus messages synchronously, and the window may be destroyed during callbacks,
+    //so the member variable m_hWnd must not be accessed afterward
     const HWND hWnd = m_hWnd;
     if (::GetFocus() == hWnd) {
         ::SetFocus(nullptr);
@@ -1344,7 +1344,7 @@ bool NativeWindow_Windows::IsWindowFocused() const
 
 bool NativeWindow_Windows::IsWindowActive() const
 {
-    //GetActiveWindow()只查询当前线程的活动窗口，符合单UI线程的场景
+    //GetActiveWindow() only queries the active window of the current thread, which fits the single-UI-thread scenario
     return ::IsWindow(m_hWnd) && (::GetActiveWindow() == m_hWnd);
 }
 
@@ -1460,12 +1460,12 @@ bool NativeWindow_Windows::IsWindowMaximizable() const
     if (!::IsWindow(m_hWnd)) {
         return false;
     }
-    //子窗口(嵌入到父窗口中的窗口)：不具备最大化的能力
+    //Child windows (windows embedded in a parent window): cannot be maximized
     if (IsChildWindow()) {
         return false;
     }
-    //窗口风格不含 WS_MAXIMIZEBOX：固定尺寸的窗口(不可调整大小)，系统标题栏的最大化按钮不可用
-    //(但 ShowWindow(SW_MAXIMIZE) 仍可正常最大化窗口，因此 Windows 后端不对该请求做能力拦截)
+    //Window style does not include WS_MAXIMIZEBOX: fixed-size window (not resizable), the system title bar's maximize button is disabled
+    //(but ShowWindow(SW_MAXIMIZE) can still maximize the window normally, so the Windows backend does not intercept this request by capability)
     const LONG_PTR dwStyle = ::GetWindowLongPtr(m_hWnd, GWL_STYLE);
     return (dwStyle & WS_MAXIMIZEBOX) != 0;
 }
@@ -1475,12 +1475,12 @@ bool NativeWindow_Windows::IsWindowFullscreenSupported() const
     if (!::IsWindow(m_hWnd)) {
         return false;
     }
-    //子窗口(嵌入到父窗口中的窗口)：不具备全屏的能力
+    //Child windows (windows embedded in a parent window): cannot enter fullscreen
     if (IsChildWindow()) {
         return false;
     }
-    //全屏是修改窗口风格并铺满显示器，不依赖 WS_MAXIMIZEBOX，
-    //固定尺寸的窗口、弹出式窗口(如屏幕取色器)都可以正常全屏
+    //Fullscreen modifies window styles and fills the display; it does not depend on WS_MAXIMIZEBOX,
+    //so fixed-size windows and popup windows (such as screen color pickers) can all enter fullscreen normally
     return true;
 }
 
@@ -1577,7 +1577,7 @@ bool NativeWindow_Windows::SetWindowIconByIcoFile(const FilePath& iconFilePath)
     //Large icon
     int32_t cxIcon = GetSystemMetricsForDpiWrapper(SM_CXICON, uDpi);
     int32_t cyIcon = GetSystemMetricsForDpiWrapper(SM_CYICON, uDpi);
-    //注意：使用不带A/W后缀的Win32接口，路径按编译模式转换为该接口期望的编码
+    //Note: Use Win32 interfaces without the A/W suffix; paths are converted according to the build mode to the encoding expected by the interface
     StringConvert::DWindowText iconFilePathT = StringConvert::ToWindowText(iconFilePath.ToString());
     HICON hIcon = (HICON)::LoadImage(nullptr, iconFilePathT.c_str(), IMAGE_ICON, cxIcon, cyIcon, LR_DEFAULTCOLOR | LR_LOADFROMFILE | LR_SHARED);
     if (StringUtil::IsEqualNoCase(iconFilePath.GetFileExtension(), ".ico")) {
@@ -1622,8 +1622,8 @@ bool NativeWindow_Windows::SetWindowIcon(const std::vector<uint8_t>& iconFileDat
 void NativeWindow_Windows::SetText(const std::string& strText)
 {
     ASSERT(::IsWindow(m_hWnd));
-    //注意：使用不带A/W后缀的Win32接口，字符串按编译模式转换为该接口期望的编码：
-    //Unicode编译时接口为W版、字符串为UTF16；非Unicode编译时接口为A版、字符串为本地Ansi编码
+    //Note: Use Win32 interfaces without the A/W suffix; strings are converted according to the build mode to the encoding expected by the interface:
+    //In Unicode builds the interface is the W version and strings are UTF-16; in non-Unicode builds the interface is the A version and strings use local ANSI encoding
     ::SetWindowText(m_hWnd, StringConvert::ToWindowText(strText).c_str());
 }
 
@@ -1733,7 +1733,7 @@ void NativeWindow_Windows::Invalidate(const UiRect& rcItem)
     if (m_hWnd == nullptr) {
         return;
     }
-    //界面内容发生了变化，需要重新绘制（而不是只重新提交后备缓冲）
+    //The UI content has changed and needs to be redrawn (not merely re-submitting the back buffer)
     m_bContentDirty = true;
     RECT rc = { rcItem.left, rcItem.top, rcItem.right, rcItem.bottom };
     ::InvalidateRect(m_hWnd, &rc, FALSE);
@@ -1779,14 +1779,14 @@ public:
         return false;
     }
 
-    /** 是否只需要重新提交后备缓冲内容（不重新绘制界面）
+    /** Whether only the back buffer contents need to be re-submitted (without redrawing the UI)
     */
     virtual bool IsPresentOnly() const override
     {
         return m_bPresentOnly;
     }
 
-    /** 回调接口，获取当前窗口的透明度值
+    /** Callback interface to get the current window's transparency value
     */
     virtual uint8_t GetLayeredWindowAlpha() override
     {
@@ -1812,9 +1812,9 @@ public:
         return !rcUpdate.IsEmpty();
     }
 
-    /** 获取界面需要绘制的区域列表（多个不连续的脏矩形），以实现更精细的局部绘制
-    * @param [out] rcUpdateList 返回需要绘制的矩形列表（客户区坐标）
-    * @return 返回true表示支持局部绘制，返回false表示不支持局部绘制
+    /** Get the list of regions in the UI that need to be drawn (multiple disjoint dirty rectangles) for finer partial drawing
+    * @param [out] rcUpdateList Returns the list of rectangles to draw (client area coordinates)
+    * @return Returns true if partial drawing is supported, false if not
     */
     virtual bool GetUpdateRects(std::vector<UiRect>& rcUpdateList) const override
     {
@@ -1829,7 +1829,7 @@ public:
         }
         bool bRet = false;
         if (::GetUpdateRgn(hWnd, hRgn, FALSE) != ERROR) {
-            //获取区域的矩形列表
+            //Get the rectangle list of the region
             DWORD dwSize = ::GetRegionData(hRgn, 0, nullptr);
             if (dwSize > 0) {
                 std::vector<uint8_t> regionData(dwSize);
@@ -1837,7 +1837,7 @@ public:
                 if (::GetRegionData(hRgn, dwSize, pRgnData) > 0) {
                     const RECT* pRects = (const RECT*)(pRgnData->Buffer);
                     const DWORD nRectCount = pRgnData->rdh.nCount;
-                    //脏矩形数量上限，超过上限时退化为单矩形（避免控件绘制时的判断开销过大）
+                    //Upper limit on dirty rectangle count; degenerate to a single rectangle when exceeded (to avoid excessive per-control drawing check overhead)
                     const DWORD kMaxUpdateRects = 12;
                     if (nRectCount <= kMaxUpdateRects) {
                         rcUpdateList.reserve(nRectCount);
@@ -1851,7 +1851,7 @@ public:
                 }
             }
             if (rcUpdateList.empty()) {
-                //退化处理：使用更新区域的并集边界
+                //Degenerate handling: use the union bounding box of the update region
                 UiRect rcUpdate;
                 if (GetUpdateRect(rcUpdate)) {
                     rcUpdateList.push_back(rcUpdate);
@@ -1880,14 +1880,14 @@ LRESULT NativeWindow_Windows::OnPaintMsg(UINT uMsg, WPARAM wParam, LPARAM lParam
             if (m_pOwner != nullptr) {
                 UiRect rcPaint(rectUpdate.left, rectUpdate.top, rectUpdate.right, rectUpdate.bottom);
                 NativeMsg nativeMsg = NativeMsg(WM_PAINT, (WPARAM)m_hWnd, 0);
-                //应用层负责完成绘制：先清除内容变化标志，绘制过程中若又产生新的变化，标志会被重新置位
+                //The application layer is responsible for drawing: clear the content-changed flag first; if new changes occur during drawing, the flag will be set again
                 m_bContentDirty = false;
                 m_pOwner->OnNativePaintMsg(rcPaint, nativeMsg, bHandled);
                 bPaint = true;
             }
         }
         else {
-            //正常模式，由内部负责绘制流程管理
+            //Normal mode: the internal code manages the drawing flow
             IRenderWindow* pRender = m_pOwner->OnNativeGetRender();
             ASSERT(pRender != nullptr);
             if (pRender != nullptr) {
@@ -1896,22 +1896,22 @@ LRESULT NativeWindow_Windows::OnPaintMsg(UINT uMsg, WPARAM wParam, LPARAM lParam
                 renderPaint.m_pOwner = m_pOwner;
                 renderPaint.m_nativeMsg = NativeMsg(uMsg, wParam, lParam);
                 renderPaint.m_bHandled = bHandled;
-                //记录本次绘制前的内容变化标志，并在绘制前清除：
-                //绘制过程中若再次产生内容变化（如控件位置调整），标志会被重新置位，不能在此后的绘制成功时被清除
+                //Record the content-changed flag before this draw and clear it before drawing:
+                //If content changes occur again during drawing (e.g. control position adjustments), the flag is set again and must not be cleared when a later draw succeeds
                 const bool bContentDirty = m_bContentDirty;
                 m_bContentDirty = false;
-                //没有内容变化（如窗口暴露、遮挡恢复）且后备缓冲内容完整有效时，
-                //只重新提交后备缓冲，不重新绘制界面
+                //When there is no content change (e.g. window exposure, occlusion recovery) and the back buffer contents are complete and valid,
+                //only re-submit the back buffer without redrawing the UI
                 renderPaint.m_bPresentOnly = CanPresentBackBufferOnly(pRender->IsBackBufferValid(), bContentDirty, false);
                 bPaint = pRender->PaintAndSwapBuffers(&renderPaint);
                 bHandled = renderPaint.m_bHandled;
                 if (!bPaint) {
-                    //绘制失败：保留内容变化标志，下次继续绘制
+                    //Draw failed: keep the content-changed flag so it will be drawn again next time
                     m_bContentDirty = m_bContentDirty || bContentDirty;
                 }
             }
             else {
-                //无法获取渲染对象：结束绘制，避免WM_PAINT消息空转
+                //Unable to obtain a render object: end drawing to avoid spinning on WM_PAINT
                 bPaint = false;
             }
         }
@@ -2229,8 +2229,8 @@ bool NativeWindow_Windows::UnregisterHotKey(int32_t id)
 
 /** The property name of the window handle
 */
-static const TCHAR* sPropName  = TEXT("DuiLibWindow");     // 属性名称(校验指针)
-static const TCHAR* sPropName2 = TEXT("DuiLibWindow2");    // 属性名称(进程ID)
+static const TCHAR* sPropName  = TEXT("DuiLibWindow");     // Property name (pointer validation)
+static const TCHAR* sPropName2 = TEXT("DuiLibWindow2");    // Property name (process ID)
 
 LRESULT CALLBACK NativeWindow_Windows::__WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -2248,7 +2248,7 @@ LRESULT CALLBACK NativeWindow_Windows::__WndProc(HWND hWnd, UINT uMsg, WPARAM wP
     else {
         pThis = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hWnd, GWLP_USERDATA));
 #ifdef _DEBUG
-        //校验是否一致
+        //Check whether they match
         ASSERT((NativeWindow_Windows*)::GetProp(hWnd, sPropName) == pThis);
         if (pThis != nullptr) {
             ASSERT(::GetProp(hWnd, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId());
@@ -2304,7 +2304,7 @@ INT_PTR CALLBACK NativeWindow_Windows::__DialogProc(HWND hWnd, UINT uMsg, WPARAM
         if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL) {
             NativeWindow_Windows* pThis = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hWnd, GWLP_USERDATA));
 #ifdef _DEBUG
-            //校验是否一致
+            //Check whether they match
             ASSERT((NativeWindow_Windows*)::GetProp(hWnd, sPropName) == pThis);
             if (pThis != nullptr) {
                 ASSERT(::GetProp(hWnd, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId());
@@ -2329,7 +2329,7 @@ LRESULT CALLBACK NativeWindow_Windows::__DialogWndProc(HWND hWnd, UINT uMsg, WPA
 {
     NativeWindow_Windows* pThis = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hWnd, GWLP_USERDATA));
 #ifdef _DEBUG
-    //校验是否一致
+    //Check whether they match
     ASSERT((NativeWindow_Windows*)::GetProp(hWnd, sPropName) == pThis);
     if (pThis != nullptr) {
         ASSERT(::GetProp(hWnd, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId());
@@ -2443,7 +2443,7 @@ LRESULT NativeWindow_Windows::ProcessInternalMessage(UINT uMsg, WPARAM wParam, L
     LRESULT lResult = 0;
     bHandled = false;
     bool bInternalMsg = true;
-    //窗口对象的生命周期标志：激活/焦点等消息的处理过程中，回调可能销毁窗口
+    //Window object lifetime flag: callbacks may destroy the window while handling activation/focus messages
     const bool bHasOwner = (m_pOwner != nullptr);
     const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
     switch (uMsg)
@@ -2497,10 +2497,10 @@ LRESULT NativeWindow_Windows::ProcessInternalMessage(UINT uMsg, WPARAM wParam, L
 
     if (bInternalMsg && !bHandled) {
         if (bHasOwner && ownerFlag.expired()) {
-            //窗口在处理回调时已被销毁，不再调用默认窗口过程，避免访问已释放的对象
+            //The window was destroyed while processing the callback; do not call the default window procedure to avoid accessing freed objects
             return lResult;
         }
-        //调用窗口函数，然后不再继续传递此消息
+        //Call the window procedure and do not pass this message on
         bHandled = true;
         lResult = CallDefaultWindowProc(uMsg, wParam, lParam);
     }
@@ -2532,11 +2532,11 @@ INativeWindow* NativeWindow_Windows::WindowBaseFromPoint(const UiPoint& pt, bool
             pWindow = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hWnd, GWLP_USERDATA));
             if (pWindow != nullptr) {
                 if (::GetProp(hWnd, sPropName2) != (HANDLE)(size_t)::GetCurrentProcessId()) {
-                    //校验失败：不是dui的窗口
+                    //Validation failed: not a dui window
                     pWindow = nullptr;
                 }
                 else if ((NativeWindow_Windows*)::GetProp(hWnd, sPropName) != pWindow) {
-                    //校验失败：不是dui的窗口
+                    //Validation failed: not a dui window
                     pWindow = nullptr;
                 }
                 else if (pWindow->m_hWnd != hWnd) {
@@ -2559,27 +2559,27 @@ LRESULT NativeWindow_Windows::OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lPa
 {
     ASSERT_UNUSED_VARIABLE(uMsg == WM_ACTIVATE);
     const bool bActive = (LOWORD(wParam) != WA_INACTIVE);
-    //继续默认处理（保持系统原有的激活行为）
+    //Continue default handling (preserve the system's original activation behavior)
     bHandled = false;
     if (m_pOwner == nullptr) {
         return 0;
     }
-    //窗口对象的生命周期标志：回调中可能销毁窗口，之后不能再访问成员
+    //Window object lifetime flag: callbacks may destroy the window, after which no members may be accessed
     const std::weak_ptr<WeakFlag> ownerFlag = m_pOwner->GetWeakFlag();
     if (!bActive) {
-        //菜单、下拉框、浮层、Toast等弹出窗口是本窗口所拥有的窗口(Owner链上包含本窗口):
-        //它们成为前台窗口时，本窗口只是把前台让给了自己的子窗口，不属于真正的"失去激活"，
-        //忽略该通知，避免主窗口标题栏、边框等错误地切换为非激活外观。
-        //注意: 同时参考WM_ACTIVATE的lParam与GetForegroundWindow()，二者任一命中即视为子窗口，
-        //     以避免激活过程中前台窗口尚未更新时出现误判
+        //Menu, combo box, popup, Toast and other popup windows are windows owned by this window (contained in the Owner chain):
+        //when they become the foreground window, this window has only yielded foreground to its own child window and has not really "lost activation";
+        //ignore this notification to avoid the main window title bar, borders, etc. wrongly switching to an inactive appearance.
+        //Note: check both WM_ACTIVATE's lParam and GetForegroundWindow(); if either matches, treat it as a child window,
+        //      to avoid misjudgment during activation when the foreground window has not been updated yet
         const HWND hActiveFromMsg = reinterpret_cast<HWND>(lParam);
         if (IsOwnedWindow(hActiveFromMsg) || IsOwnedWindow(::GetForegroundWindow())) {
             return 0;
         }
-        //真正的失活：通知Owner链上的窗口同步更新激活状态
+        //Real deactivation: notify windows in the Owner chain to synchronize activation state
         NotifyOwnerChainDeactivated();
         if (ownerFlag.expired()) {
-            //窗口在失活回调中被销毁，不能再访问m_pOwner
+            //The window was destroyed during the deactivation callback; m_pOwner must not be accessed
             return 0;
         }
     }
@@ -2629,10 +2629,10 @@ LRESULT NativeWindow_Windows::OnNcCalcSizeMsg(UINT uMsg, WPARAM /*wParam*/, LPAR
     return 0;
 }
 
-/** 计算客户区坐标系下的标题栏矩形
-* @param [in] rcClient 客户区矩形(已排除阴影区域)
-* @param [in] rcCaption 标题栏范围(以客户区左上角为基准，其中bottom表示标题栏高度)
-* @return 标题栏矩形
+/** Calculate the title bar rectangle in client area coordinates
+* @param [in] rcClient Client area rectangle (shadow area already excluded)
+* @param [in] rcCaption Title bar bounds (relative to the client area's top-left corner; bottom represents the title bar height)
+* @return Title bar rectangle
 */
 static UiRect GetCaptionRect(const UiRect& rcClient, const UiRect& rcCaption)
 {
@@ -2644,47 +2644,47 @@ static UiRect GetCaptionRect(const UiRect& rcClient, const UiRect& rcCaption)
     return rcCaptionRect;
 }
 
-/** 计算调整窗口大小的命中结果
-* @param [in] pt 鼠标位置(客户区坐标)
-* @param [in] rcClient 客户区矩形(已排除阴影区域)
-* @param [in] rcSizeBox 调整大小的边框范围
-* @param [out] nHitTest 命中结果(HTTOP/HTBOTTOM/HTLEFT/HTRIGHT及其组合)
-* @return true 表示命中调整大小的边框，false 表示未命中
+/** Calculate the hit test result for window resizing
+* @param [in] pt Mouse position (client area coordinates)
+* @param [in] rcClient Client area rectangle (shadow area already excluded)
+* @param [in] rcSizeBox Resize border bounds
+* @param [out] nHitTest Hit test result (HTTOP/HTBOTTOM/HTLEFT/HTRIGHT and combinations)
+* @return true if the resize border is hit, false if not
 */
 static bool GetResizeHitTestResult(const UiPoint& pt, const UiRect& rcClient, const UiRect& rcSizeBox, LRESULT& nHitTest)
 {
-    //阴影区域不属于客户区，不参与命中判断
+    //The shadow area is not part of the client area and does not participate in hit testing
     if (!rcClient.ContainsPt(pt)) {
         return false;
     }
-    //边框命中区域：客户区边界向内rcSizeBox的范围，水平/垂直方向可两两组合成四个角
+    //Border hit area: the range within rcSizeBox inset from the client area edges; horizontal/vertical sides combine pairwise into four corners
     const bool bTop = pt.y < (rcClient.top + rcSizeBox.top);
     const bool bBottom = pt.y > (rcClient.bottom - rcSizeBox.bottom);
     const bool bLeft = pt.x < (rcClient.left + rcSizeBox.left);
     const bool bRight = pt.x > (rcClient.right - rcSizeBox.right);
     if (bTop && bLeft) {
-        nHitTest = HTTOPLEFT;//在窗口边框的左上角
+        nHitTest = HTTOPLEFT;//Top-left corner of the window border
     }
     else if (bTop && bRight) {
-        nHitTest = HTTOPRIGHT;//在窗口边框的右上角
+        nHitTest = HTTOPRIGHT;//Top-right corner of the window border
     }
     else if (bBottom && bLeft) {
-        nHitTest = HTBOTTOMLEFT;//在窗口边框的左下角
+        nHitTest = HTBOTTOMLEFT;//Bottom-left corner of the window border
     }
     else if (bBottom && bRight) {
-        nHitTest = HTBOTTOMRIGHT;//在窗口边框的右下角
+        nHitTest = HTBOTTOMRIGHT;//Bottom-right corner of the window border
     }
     else if (bTop) {
-        nHitTest = HTTOP;//在窗口的上水平边框中
+        nHitTest = HTTOP;//In the top horizontal border of the window
     }
     else if (bBottom) {
-        nHitTest = HTBOTTOM;//在窗口的下水平边框中
+        nHitTest = HTBOTTOM;//In the bottom horizontal border of the window
     }
     else if (bLeft) {
-        nHitTest = HTLEFT;//在窗口的左边框中
+        nHitTest = HTLEFT;//In the left border of the window
     }
     else if (bRight) {
-        nHitTest = HTRIGHT;//在窗口的右边框中
+        nHitTest = HTRIGHT;//In the right border of the window
     }
     else {
         return false;
@@ -2696,31 +2696,31 @@ LRESULT NativeWindow_Windows::OnNcHitTestMsg(UINT uMsg, WPARAM /*wParam*/, LPARA
 {
     ASSERT_UNUSED_VARIABLE(uMsg == WM_NCHITTEST);
     if (IsUseSystemCaption()) {
-        //使用系统标题栏时，不需要处理，由系统默认处理
+        //When using the system title bar, no handling is needed; let the system handle it by default
         bHandled = false;
         return 0;
     }
 
     bHandled = true;
-    //全屏状态下，整个窗口都在工作区中
+    //In fullscreen state, the entire window is within the work area
     if (IsWindowFullscreen()) {
         return HTCLIENT;
     }
 
-    //把鼠标位置(屏幕坐标)转换为客户区坐标
+    //Convert the mouse position (screen coordinates) to client area coordinates
     UiPoint pt;
     pt.x = GET_X_LPARAM(lParam);
     pt.y = GET_Y_LPARAM(lParam);
     ScreenToClient(pt);
 
-    //客户区域：排除阴影部分区域
+    //Client area: exclude the shadow area
     UiRect rcClient;
     GetClientRect(rcClient);
     UiPadding rcCorner;
     m_pOwner->OnNativeGetShadowCorner(rcCorner);
     rcClient.Deflate(rcCorner);
 
-    //1. 调整窗口大小的边框(最大化状态不可调整)
+    //1. Window resize borders (not resizable when maximized)
     if (!IsWindowMaximized()) {
         LRESULT nHitTest = HTCLIENT;
         if (GetResizeHitTestResult(pt, rcClient, m_pOwner->OnNativeGetSizeBox(), nHitTest)) {
@@ -2728,21 +2728,21 @@ LRESULT NativeWindow_Windows::OnNcHitTestMsg(UINT uMsg, WPARAM /*wParam*/, LPARA
         }
     }
 
-    //2. 阴影区域不属于窗口的可交互区域(不能拖动、不能双击)，统一返回HTCLIENT
+    //2. The shadow area is not an interactive area of the window (cannot drag, cannot double-click); uniformly return HTCLIENT
     if (!rcClient.ContainsPt(pt)) {
         return HTCLIENT;
     }
 
-    //3. 标题栏区域
+    //3. Title bar area
     UiRect rcCaption;
     m_pOwner->OnNativeGetCaptionRect(rcCaption);
     const UiRect rcCaptionRect = GetCaptionRect(rcClient, rcCaption);
     if (!rcCaptionRect.ContainsPt(pt)) {
-        //其他，在工作区中
+        //Otherwise, in the work area
         return HTCLIENT;
     }
 
-    //3.1 系统菜单区域(例如点击标题栏左侧的窗口图标)
+    //3.1 System menu area (e.g. clicking the window icon on the left of the title bar)
     UiRect sysMenuRect;
     m_pOwner->OnNativeGetSysMenuRect(sysMenuRect);
     sysMenuRect.Offset(rcClient.left, rcClient.top);
@@ -2751,17 +2751,17 @@ LRESULT NativeWindow_Windows::OnNcHitTestMsg(UINT uMsg, WPARAM /*wParam*/, LPARA
         return HTSYSMENU;
     }
 
-    //3.2 最大化/还原按钮：显示贴靠布局菜单(需要系统支持)
+    //3.2 Maximize/restore button: shows the snap layout menu (requires system support)
     if (IsEnableSnapLayoutMenu() && m_pOwner->OnNativeIsPtInMaximizeRestoreButton(pt)) {
         return HTMAXBUTTON;
     }
 
-    //3.3 放在标题栏上的控件(例如按钮)，视为工作区
+    //3.3 Controls placed on the title bar (e.g. buttons) are treated as the work area
     if (m_pOwner->OnNativeIsPtInCaptionBarControl(pt)) {
         return HTCLIENT;
     }
 
-    //3.4 其余部分为标题栏，由系统实现拖动与双击最大化/还原
+    //3.4 The rest is the title bar, where the system handles dragging and double-click maximize/restore
     return HTCAPTION;
 }
 
@@ -2826,7 +2826,7 @@ LRESULT NativeWindow_Windows::OnDpiChangedMsg(UINT uMsg, WPARAM wParam, LPARAM l
 {
     ASSERT_UNUSED_VARIABLE(uMsg == WM_DPICHANGED);
     bHandled = false;
-    //DPI变化后需要重新绘制界面
+    //After a DPI change, the UI needs to be redrawn
     m_bContentDirty = true;
     std::weak_ptr<WeakFlag> windowFlag = m_pOwner->GetWeakFlag();
 
@@ -3117,7 +3117,7 @@ LRESULT NativeWindow_Windows::ProcessWindowMessage(UINT uMsg, WPARAM wParam, LPA
     }
     case WM_SIZE:
     {
-        //窗口尺寸变化后需要重新绘制界面
+        //After the window size changes, the UI needs to be redrawn
         m_bContentDirty = true;
         WindowSizeType sizeType = static_cast<WindowSizeType>(wParam);
         UiSize newWindowSize;
@@ -3147,9 +3147,9 @@ LRESULT NativeWindow_Windows::ProcessWindowMessage(UINT uMsg, WPARAM wParam, LPA
     }
     case WM_MOUSEACTIVATE:
     {
-        //不抢焦点的窗口（浮层、弹出层等，WS_EX_NOACTIVATE）被点击时不激活自身：
-        //否则会夺走父窗口的键盘焦点，导致浮层展开期间无法继续在编辑框输入，
-        //并可能使父窗口误判"焦点转移到其它窗口"而提前关闭浮层
+        //Windows that do not steal focus (popups, overlays, etc., WS_EX_NOACTIVATE) do not activate themselves when clicked:
+        //otherwise they would take keyboard focus away from the parent window, preventing continued typing in edit boxes while the popup is open,
+        //and may cause the parent window to mistakenly think "focus moved to another window" and close the popup early
         if (IsWindowNoActivate()) {
             bHandled = true;
             lResult = MA_NOACTIVATE;
@@ -3572,7 +3572,7 @@ bool NativeWindow_Windows::IsOwnedWindow(HWND hWnd) const
     if (!::IsWindow(hWnd) || !::IsWindow(m_hWnd)) {
         return false;
     }
-    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
+    //Search upward along the Owner chain; the maximum Owner chain depth serves as protection against infinite loops from abnormal data
     const int32_t kMaxOwnerDepth = 64;
     HWND hOwner = hWnd;
     for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
@@ -3592,11 +3592,11 @@ void NativeWindow_Windows::NotifyOwnerChainDeactivated()
     if (m_pOwner == nullptr) {
         return;
     }
-    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
+    //Lifetime flag of the current window: notification callbacks may destroy the current window as well
     const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
     const HWND hForeground = ::GetForegroundWindow();
     HWND hOwner = ::GetWindow(m_hWnd, GW_OWNER);
-    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
+    //Search upward along the Owner chain; the maximum Owner chain depth serves as protection against infinite loops from abnormal data
     const int32_t kMaxOwnerDepth = 64;
     for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
         NativeWindow_Windows* pOwnerWindow = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hOwner, GWLP_USERDATA));
@@ -3605,15 +3605,15 @@ void NativeWindow_Windows::NotifyOwnerChainDeactivated()
             ((NativeWindow_Windows*)::GetProp(hOwner, sPropName) == pOwnerWindow) &&
             (pOwnerWindow->m_hWnd == hOwner) &&
             (pOwnerWindow->m_pOwner != nullptr)) {
-            //前台窗口属于该Owner(是其自身或被其拥有的窗口)时，该Owner保持激活；
-            //否则该Owner确实已不在前台，需要同步切换为非激活状态
+            //When the foreground window belongs to this Owner (is itself or a window it owns), the Owner remains active;
+            //otherwise this Owner is truly no longer in the foreground and must switch synchronously to the inactive state
             if ((hForeground != hOwner) && !pOwnerWindow->IsOwnedWindow(hForeground)) {
-                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
+                //Lifetime flag of the ancestor window: callbacks may destroy that ancestor window
                 const std::weak_ptr<WeakFlag> ownerFlag = pOwnerWindow->m_pOwner->GetWeakFlag();
                 bool bHandled = false;
                 pOwnerWindow->m_pOwner->OnNativeActivateMsg(false, NativeMsg(WM_ACTIVATE, WA_INACTIVE, 0), bHandled);
                 if (selfFlag.expired() || ownerFlag.expired()) {
-                    //回调中窗口被销毁，Owner链已不可靠，停止继续访问
+                    //The window was destroyed during the callback; the Owner chain is no longer reliable, so stop accessing further
                     return;
                 }
             }
@@ -3840,15 +3840,15 @@ bool NativeWindow_Windows::IsSystemShadowSupported() const
         return false;
     }
     if (!IsWindow()) {
-        //窗口尚未创建：无法判断窗口样式，按系统能力判断，创建后由窗口属性应用流程按实际样式重新推导
+        //Window not yet created: window style cannot be determined; judge by system capability, and after creation the window attribute application flow re-derives based on actual style
         return true;
     }
     if (IsChildWindow()) {
-        //子窗口无法使用系统阴影
+        //Child windows cannot use system shadows
         return false;
     }
-    //DWM 只为含有非客户区边框的窗口绘制阴影：
-    //包含 WS_THICKFRAME（可调整边框），或者同时包含 WS_BORDER 和 WS_DLGFRAME（即完整的 WS_CAPTION）时才有阴影
+    //DWM draws shadows only for windows with a non-client border:
+    //shadows exist only when WS_THICKFRAME (resizable border) is present, or both WS_BORDER and WS_DLGFRAME (a complete WS_CAPTION) are present
     const LONG_PTR nStyle = ::GetWindowLongPtr(m_hWnd, GWL_STYLE);
     return (((nStyle & WS_THICKFRAME) != 0) || ((nStyle & WS_CAPTION) == WS_CAPTION));
 }
@@ -3868,12 +3868,12 @@ bool NativeWindow_Windows::SetSystemShadowType(NativeWindowShadowType nativeShad
     }
     if ((nativeShadowType == NativeWindowShadowType::kShadowSystemDefault) ||
         (nativeShadowType == NativeWindowShadowType::kShadowSystemDoNotRound)) {
-        //这两个值时，窗口不能是分层窗口，否则会变成无阴影的状态
+        //With these two values, the window must not be layered, otherwise it becomes shadowless
         ASSERT(!IsLayeredWindow());
     }
     if (ModifyDwmStyle(m_hWnd, nativeShadowType)) {
         m_systemShadowType = nativeShadowType;
-        //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+        //When enabling system shadows, the RGN must be cleared, otherwise display is incorrect (the caller is responsible for handling this)
         return true;
     }
     return false;

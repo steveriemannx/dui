@@ -12,13 +12,13 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <pwd.h>
-#include <libproc.h>  // macOS 特有的进程相关头文件
+#include <libproc.h>  // macOS-specific process-related header
 
 namespace ui
 {
-/** 跨进程单例的实现（通信部分，macOS实现）
-*  1. 使用用户临时目录下的锁文件（fcntl 写锁）检测是否已有实例在运行；
-*  2. 使用 Unix 域套接字（SOCK_STREAM）把新进程的启动参数传递给已运行的实例。
+/** Cross-process singleton implementation (communication part, macOS implementation)
+*  1. Uses a lock file in the user's temp directory (fcntl write lock) to detect whether an instance is already running;
+*  2. Uses a Unix domain socket (SOCK_STREAM) to pass the new process's startup parameters to the running instance.
 */
 class DUI_API ProcessSingletonImpl: public ProcessSingleton
 {
@@ -40,8 +40,8 @@ protected:
     ProcessSingletonImpl& operator=(const ProcessSingletonImpl&) = delete;
 
 public:
-    /** 初始化功能组件：创建运行时目录和锁文件，并对锁文件加写锁
-    * @note 锁已被其他进程占用（已有实例在运行）时直接返回，不抛出异常；其他错误抛出 std::system_error
+    /** Initialize components: create the runtime directory and lock file, and acquire a write lock on the lock file
+    * @note Returns directly without throwing if the lock is held by another process (an instance is already running); other errors throw std::system_error
     */
     virtual void InitializePlatformComponents() override final
     {
@@ -49,10 +49,10 @@ public:
             std::string strRuntimeDir = GetUserRuntimePath();
             CreateDirectoryRecursive(strRuntimeDir);
 
-            // macOS 需要更严格的临时文件路径
+            // macOS requires stricter temporary file paths
             std::string strLockFile = strRuntimeDir + "/" + m_strAppName + ".lock";
             
-            // macOS 需要先 unlink 已存在的文件
+            // macOS requires unlinking an existing file first
             ::unlink(strLockFile.c_str());
             
             m_nLockFile = ::open(strLockFile.c_str(), O_RDWR | O_CREAT, 0600);
@@ -60,7 +60,7 @@ public:
                 throw std::system_error(errno, std::system_category(), "Open lock file failed");
             }
 
-            // macOS 推荐使用 fcntl 而非 flock
+            // macOS recommends using fcntl rather than flock
             struct flock fl;
             fl.l_start = 0;
             fl.l_len = 0;
@@ -70,12 +70,12 @@ public:
             
             if (::fcntl(m_nLockFile, F_SETLK, &fl) == -1) {
                 if (errno == EAGAIN || errno == EACCES) {
-                    return;  // 已存在实例
+                    return;  // An instance already exists
                 }
                 throw std::system_error(errno, std::system_category(), "File lock failed");
             }
 
-            // macOS 需要显式设置文件权限
+            // macOS requires setting file permissions explicitly
             ::fchmod(m_nLockFile, 0600);
         }
         catch (const std::exception& ex) {
@@ -84,17 +84,17 @@ public:
         }
     }
 
-    /** 检查是否有其他进程正在运行
-    * @return 返回 true 表示锁已被其他进程占用（已有实例在运行），否则返回 false
+    /** Check whether another process is running
+    * @return Returns true if the lock is held by another process (an instance is already running), otherwise false
     */
     virtual bool PlatformCheckInstance() override final
     {
         return errno == EAGAIN || errno == EACCES;
     }
 
-    /** 向已经运行的进程发送数据（通过 Unix 域套接字）
-    * @param [in] strData 已经序列化的协议数据
-    * @return 返回 true 表示数据全部写入成功，否则返回 false（如套接字连接失败）
+    /** Send data to the running process (via a Unix domain socket)
+    * @param [in] strData Serialized protocol data
+    * @return Returns true if all data was written successfully, otherwise false (e.g., socket connection failure)
     */
     virtual bool PlatformSendData(const std::string& strData) override final
     {
@@ -107,10 +107,10 @@ public:
             sockaddr_un addr = { 0 };
             addr.sun_family = AF_UNIX;
             
-            // macOS 对 socket 路径长度限制更严格
+            // macOS has stricter limits on socket path length
             std::string strSocketPath = GetUserRuntimePath() + "/" + m_strAppName + ".sock";
             if (strSocketPath.size() > sizeof(addr.sun_path) - 1) {
-                strSocketPath = "/tmp/" + m_strAppName + ".sock";  // 回退到/tmp
+                strSocketPath = "/tmp/" + m_strAppName + ".sock";  // Fall back to /tmp
             }
             
             ::strlcpy(addr.sun_path, strSocketPath.c_str(), sizeof(addr.sun_path));
@@ -130,7 +130,7 @@ public:
         }
     }
 
-    /** 监听其他进程启动的事件：创建并绑定 Unix 域套接字，接收并解析数据后通过回调通知调用方
+    /** Listen for other processes starting: create and bind a Unix domain socket, receive and parse data, then notify the caller via callback
     */
     virtual void PlatformListen() override final
     {
@@ -143,7 +143,7 @@ public:
             sockaddr_un addr = { 0 };
             addr.sun_family = AF_UNIX;
             
-            // 处理 macOS 的 socket 路径长度限制
+            // Handle macOS socket path length limits
             std::string strSocketPath = GetUserRuntimePath() + "/" + m_strAppName + ".sock";
             if (strSocketPath.size() > sizeof(addr.sun_path) - 1) {
                 strSocketPath = "/tmp/" + m_strAppName + ".sock";
@@ -151,7 +151,7 @@ public:
             
             ::strlcpy(addr.sun_path, strSocketPath.c_str(), sizeof(addr.sun_path));
 
-            // macOS 需要先 unlink 已存在的 socket
+            // macOS requires unlinking an existing socket first
             ::unlink(strSocketPath.c_str());
             
             if (::bind(m_nSocket, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
@@ -159,7 +159,7 @@ public:
                 throw std::system_error(errno, std::system_category(), "Socket bind failed");
             }
 
-            // macOS 需要显式设置权限
+            // macOS requires setting permissions explicitly
             ::fchmod(m_nSocket, 0600);
             
             if (::listen(m_nSocket, 5) == -1) {
@@ -172,7 +172,7 @@ public:
                 if (nClient == -1) continue;
 
                 char pBuffer[ProcessSingletonData::MAX_DATA_SIZE + sizeof(ProcessSingletonData::ProtocolHeader)] = { 0 };
-                ssize_t nRead = ::recv(nClient, pBuffer, sizeof(pBuffer), 0);  // macOS 不需要 MSG_NOSIGNAL
+                ssize_t nRead = ::recv(nClient, pBuffer, sizeof(pBuffer), 0);  // macOS does not need MSG_NOSIGNAL
                 if (nRead > 0) {
                     try {
                         auto vecArgs = ProcessSingletonData::DeserializeData(std::string(pBuffer, nRead));
@@ -193,12 +193,12 @@ public:
         }
     }
     
-    /** 清理功能组件：解锁并关闭锁文件、关闭监听套接字，并等待监听线程退出
+    /** Clean up components: unlock and close the lock file, close the listening socket, and wait for the listener thread to exit
     */
     virtual void CleanupPlatformComponents() override final
     {
         if (m_nLockFile != -1) {
-            // macOS 使用 fcntl 解锁
+            // macOS uses fcntl to unlock
             struct flock fl;
             fl.l_start = 0;
             fl.l_len = 0;
@@ -220,30 +220,30 @@ public:
     }
 
 private:
-    /** 获取当前用户的运行时目录（优先 $TMPDIR，其次 $HOME/Library/Caches，最后回退到 /tmp）
-    * @return 返回运行时目录的路径（不保证目录已存在）
+    /** Get the current user's runtime directory (prefers $TMPDIR, then $HOME/Library/Caches, finally falls back to /tmp)
+    * @return Returns the runtime directory path (the directory is not guaranteed to exist)
     */
     std::string GetUserRuntimePath() 
     {
-        // macOS 优先使用 $TMPDIR
+        // macOS prefers $TMPDIR
         const char* pszTmpDir = ::getenv("TMPDIR");
         if (pszTmpDir && *pszTmpDir) {
             return std::string(pszTmpDir) + ".cppapp_" + m_strAppName;
         }
 
-        // 其次是 $HOME/Library/Caches
+        // Next is $HOME/Library/Caches
         struct passwd* pwd = ::getpwuid(getuid());
         if (pwd && pwd->pw_dir) {
             return std::string(pwd->pw_dir) + "/Library/Caches/.cppapp_" + m_strAppName;
         }
 
-        // 最后回退到 /tmp
+        // Finally fall back to /tmp
         return "/tmp/.cppapp_" + m_strAppName + "_" + std::to_string(getuid());
     }
     
-    /** 逐级创建目录（权限 0700），已存在的目录会被跳过
-    * @param [in] strPath 需要创建的目录路径
-    * @throw std::system_error 创建目录失败时抛出
+    /** Create directories level by level (permissions 0700); existing directories are skipped
+    * @param [in] strPath Directory path to create
+    * @throw std::system_error Thrown when directory creation fails
     */
     static void CreateDirectoryRecursive(const std::string& strPath)
     {
@@ -258,7 +258,7 @@ private:
     }
     
 private:
-    // macOS 实现
+    // macOS implementation
     int m_nLockFile = -1;
     int m_nSocket = -1;
 };

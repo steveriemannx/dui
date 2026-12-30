@@ -1038,7 +1038,7 @@ std::shared_ptr<ui::IBitmap> BrowserForm::GenerateWebPageBitmap(ui::CefControl* 
         rcSource.right = rcSource.left + spBitmap->GetWidth();
         rcSource.bottom = rcSource.top + spBitmap->GetHeight();
 
-        render->DrawImageRect(rcPaint, spBitmap.get(), rcDest, rcSource);
+        render->DrawImageRect(rcPaint, spBitmap.get(), rcDest, rcSource, 255, nullptr);
         return std::shared_ptr<ui::IBitmap>(render->MakeImageSnapshot());
     }
     return nullptr;

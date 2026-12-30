@@ -40,7 +40,7 @@ namespace fs = std::filesystem;
 
 // ---------- UTF-8 / CJK helpers ----------
 
-// U+4E00..U+9FFF ("一".."鿿", i.e. the CJK Unified Ideographs used in the
+// U+4E00..U+9FFF (the CJK Unified Ideographs range used in the
 // Python original) are 3-byte UTF-8 sequences with a leading byte 0xE4..0xE9.
 static bool isCjk(const std::string& s, size_t i) {
     if (i + 3 > s.size()) return false;

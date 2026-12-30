@@ -56,16 +56,16 @@ public:
     */
     void SetDisplayScaleForWindow(const WindowBase* pWindow);
 
-    /** 设置窗口的DPI缩放比，初始化DPI管理器
-    * @param [in] fDisplayScale 界面缩放比，1.0f表示无缩放
-    * @param [in] fPixelDensity 窗口像素密度，1.0f表示无缩放（仅SDL实现时有效）
+    /** Set the window DPI scale and initialize the DPI manager
+    * @param [in] fDisplayScale UI scale factor; 1.0f means no scaling
+    * @param [in] fPixelDensity Window pixel density; 1.0f means no scaling (only effective in the SDL implementation)
     */
     void SetDisplayScale(float fDisplayScale, float fPixelDensity);
 
-    /** 比较DPI缩放比与现在的值相比是否变化
-    * @param [in] fDisplayScale 目标界面缩放比
-    * @param [in] fPixelDensity 目标窗口像素密度
-    * @return 返回true表示缩放比发生变化，返回false表示未变化
+    /** Compare the DPI scale with the current value to see whether it changed
+    * @param [in] fDisplayScale Target UI scale factor
+    * @param [in] fPixelDensity Target window pixel density
+    * @return Returns true if the scale changed, false if unchanged
     */
     bool IsDisplayScaleChanged(float fDisplayScale, float fPixelDensity) const;
 
@@ -117,29 +117,29 @@ public:
     void ScaleInt(int32_t& nValue) const;
     void ScaleInt(uint32_t& nValue) const;
 
-    /** 获取按当前界面缩放比缩放后的整数
+    /** Get the integer scaled by the current UI scale factor
     */
     int32_t GetScaleInt(int32_t nValue) const;
     uint32_t GetScaleInt(uint32_t nValue) const;
 
-    /** 将按旧界面缩放比计算的整数，换算到当前界面缩放比下
-    * @param [in] nValue 按旧缩放比计算的数值
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的数值
+    /** Convert an integer computed with the old UI scale factor to the current UI scale factor
+    * @param [in] nValue The value computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the value converted to the current scale factor
     */
     int32_t GetScaleInt(int32_t nValue, uint32_t nOldScaleFactor) const;
     uint32_t GetScaleInt(uint32_t nValue, uint32_t nOldScaleFactor) const;
 
-    /** 获取按当前界面缩放比缩放后的浮点值
+    /** Get the floating-point value scaled by the current UI scale factor
     */
     float GetScaleFloat(int32_t nValue) const;
     float GetScaleFloat(uint32_t nValue) const;
     float GetScaleFloat(float fValue) const;
 
-    /** 将按旧界面缩放比计算的浮点值，换算到当前界面缩放比下
-    * @param [in] fValue 按旧缩放比计算的数值
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的数值
+    /** Convert a floating-point value computed with the old UI scale factor to the current UI scale factor
+    * @param [in] fValue The value computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the value converted to the current scale factor
     */
     float GetScaleFloat(float fValue, uint32_t nOldScaleFactor) const;
 
@@ -147,14 +147,14 @@ public:
     */
     void ScaleSize(UiSize& size) const;
 
-    /** 获取按当前界面缩放比缩放后的UiSize
+    /** Get the UiSize scaled by the current UI scale factor
     */
     UiSize GetScaleSize(UiSize size) const;
 
-    /** 将按旧界面缩放比计算的UiSize，换算到当前界面缩放比下
-    * @param [in] size 按旧缩放比计算的尺寸
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的尺寸
+    /** Convert a UiSize computed with the old UI scale factor to the current UI scale factor
+    * @param [in] size The size computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the size converted to the current scale factor
     */
     UiSize GetScaleSize(UiSize size, uint32_t nOldScaleFactor) const;
 
@@ -162,10 +162,10 @@ public:
     */
     void ScalePoint(UiPoint& point) const;
 
-    /** 将按旧界面缩放比计算的UiPoint，换算到当前界面缩放比下
-    * @param [in] point 按旧缩放比计算的坐标点
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的坐标点
+    /** Convert a UiPoint computed with the old UI scale factor to the current UI scale factor
+    * @param [in] point The point computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the point converted to the current scale factor
     */
     UiPoint GetScalePoint(UiPoint point, uint32_t nOldScaleFactor) const;
 
@@ -175,70 +175,70 @@ public:
     void ScalePadding(UiPadding& padding) const;
     void ScaleMargin(UiMargin& margin) const;
 
-    /** 将按旧界面缩放比计算的矩形，换算到当前界面缩放比下
-    * @param [in] rect 按旧缩放比计算的矩形
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的矩形
+    /** Convert a rectangle computed with the old UI scale factor to the current UI scale factor
+    * @param [in] rect The rectangle computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the rectangle converted to the current scale factor
     */
     UiRect GetScaleRect(UiRect rect, uint32_t nOldScaleFactor) const;
 
-    /** 将按旧界面缩放比计算的内边距，换算到当前界面缩放比下
-    * @param [in] padding 按旧缩放比计算的内边距
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的内边距
+    /** Convert padding computed with the old UI scale factor to the current UI scale factor
+    * @param [in] padding The padding computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the padding converted to the current scale factor
     */
     UiPadding GetScalePadding(UiPadding padding, uint32_t nOldScaleFactor) const;
 
-    /** 将按旧界面缩放比计算的外边距，换算到当前界面缩放比下
-    * @param [in] margin 按旧缩放比计算的外边距
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的外边距
+    /** Convert margin computed with the old UI scale factor to the current UI scale factor
+    * @param [in] margin The margin computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the margin converted to the current scale factor
     */
     UiMargin GetScaleMargin(UiMargin margin, uint32_t nOldScaleFactor) const;
 
 public:
     /// Related API interfaces for high-DPI screen support
 
-    /** 根据界面缩放比来缩放窗口大小相关数值（同时处理窗口像素密度）
+    /** Scale values related to window size according to the UI scale factor (also handles window pixel density)
     */
     void ScaleWindowSize(int32_t& windowSize) const;
 
-    /** 将窗口大小还原为缩放前的数值（同时处理窗口像素密度）
+    /** Restore window size values to their pre-scale values (also handles window pixel density)
     */
     void UnscaleWindowSize(int32_t& windowSize) const;
 
-    /** 获取按当前界面缩放比缩放后的窗口大小（同时处理窗口像素密度）
+    /** Get the window size scaled by the current UI scale factor (also handles window pixel density)
     */
     int32_t GetScaleWindowSize(int32_t windowSize) const;
 
-    /** 获取还原后的窗口大小（同时处理窗口像素密度）
+    /** Get the restored window size (also handles window pixel density)
     */
     int32_t GetUnscaleWindowSize(int32_t windowSize) const;
 
-    /** 将按旧界面缩放比计算的窗口大小，换算到当前界面缩放比下
-    * @param [in] windowSize 按旧缩放比计算的窗口大小
-    * @param [in] nOldScaleFactor 旧的界面缩放百分比
-    * @return 返回换算到当前缩放比后的窗口大小
+    /** Convert a window size computed with the old UI scale factor to the current UI scale factor
+    * @param [in] windowSize The window size computed with the old scale factor
+    * @param [in] nOldScaleFactor The old UI scale percentage
+    * @return Returns the window size converted to the current scale factor
     */
     int32_t GetScaleWindowSize(int32_t windowSize, uint32_t nOldScaleFactor) const;
 
-    /** 根据界面缩放比来缩放窗口大小（UiSize 版本）
+    /** Scale values related to window size according to the UI scale factor (UiSize version)
     */
     void ScaleWindowSize(UiSize& windowSize) const;
 
-    /** 将窗口大小还原为缩放前的数值（UiSize 版本）
+    /** Restore window size values to their pre-scale values (UiSize version)
     */
     void UnscaleWindowSize(UiSize& windowSize) const;
 
-    /** 获取按当前界面缩放比缩放后的窗口大小（UiSize 版本）
+    /** Get the window size scaled by the current UI scale factor (UiSize version)
     */
     UiSize GetScaleWindowSize(UiSize windowSize) const;
 
-    /** 获取还原后的窗口大小（UiSize 版本）
+    /** Get the restored window size (UiSize version)
     */
     UiSize GetUnscaleWindowSize(UiSize windowSize) const;
 
-    //将客户区尺寸转换为窗口尺寸(仅换算大小：除以窗口像素密度)
+    //Convert client area size to window size (size conversion only: divide by window pixel density)
     void ClientSizeToWindowSize(int32_t& pt) const;
     void ClientSizeToWindowSize(UiPoint& pt) const;
     void ClientSizeToWindowSize(UiSize& size) const;
@@ -246,12 +246,12 @@ public:
     void ClientSizeToWindowSize(UiPadding& padding) const;
     void ClientSizeToWindowSize(UiMargin& margin) const;
 
-    /** 将客户区尺寸（物理像素）转换为DIP尺寸（同时处理像素密度与界面缩放比）
+    /** Convert client area size (physical pixels) to DIP size (handles both pixel density and UI scale factor)
     */
     int32_t GetDipSizeFromClientSize(int32_t clientSize) const;
     UiSize GetDipSizeFromClientSize(UiSize clientSize) const;
 
-    //将窗口尺寸转换为客户区尺寸(仅换算大小：乘以窗口像素密度)
+    //Convert window size to client area size (size conversion only: multiply by window pixel density)
     void WindowSizeToClientSize(int32_t& pt) const;
     void WindowSizeToClientSize(UiPoint& pt) const;
     void WindowSizeToClientSize(UiSize& size) const;
@@ -260,12 +260,12 @@ public:
     void WindowSizeToClientSize(UiMargin& margin) const;
 
 public:
-    /** 将已经做过DPI缩放的整数还原为原数值（即恢复到缩放比为1.0f条件下的原值）
+    /** Restore an already DPI-scaled integer to its original value (i.e. the original value at scale factor 1.0f)
     */
     void UnscaleInt(int32_t& nValue) const;
     void UnscaleInt(uint32_t& nValue) const;
 
-    /** 获取还原后的整数（恢复到缩放比为1.0f条件下的原值）
+    /** Get the restored integer (restored to the original value at scale factor 1.0f)
     */
     int32_t GetUnscaleInt(int32_t nValue) const;
     uint32_t GetUnscaleInt(uint32_t nValue) const;
@@ -273,11 +273,11 @@ public:
     /** Convert a client-area size (physical pixels) to DIP size. */
 
 public:
-    /** MulDiv 函数封装
-    * @param [in] nNumber 被乘数
-    * @param [in] nNumerator 乘数
-    * @param [in] nDenominator 除数
-    * @return 如果nDenominator为0，返回-1；否则返回nNumber * nNumerator / nDenominator的运算结果, 可确保运算中间结果不越界，并且计算结果有四舍五入
+    /** Wrapper for the MulDiv function
+    * @param [in] nNumber Multiplicand
+    * @param [in] nNumerator Multiplier
+    * @param [in] nDenominator Divisor
+    * @return If nDenominator is 0, returns -1; otherwise returns the result of nNumber * nNumerator / nDenominator, ensuring intermediate results do not overflow and the result is rounded
     */
     static int32_t MulDiv(int32_t nNumber, int32_t nNumerator, int32_t nDenominator);
     static uint32_t MulDiv(uint32_t nNumber, uint32_t nNumerator, uint32_t nDenominator);

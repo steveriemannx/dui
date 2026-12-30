@@ -6,57 +6,57 @@
 namespace ui
 {
 
-/** 文件读写工具类（全部为静态函数）
- *  提供以二进制方式读取整个文件或文件头数据，以及写入二进制数据、宽字符串、窄字符串内容的功能；
- *  所有函数均不抛出异常，成功返回true，失败返回false。
+/** File read/write utility class (all static functions)
+ *  Provides reading an entire file or file header data in binary mode, and writing binary data, wide-string data, and narrow-string data;
+ *  all functions do not throw exceptions and return true on success and false on failure.
  */
 class DUI_API FileUtil
 {
 public:
-    /** 读取文件内容（全部内容）
-    * @param [in] filePath 本地文件路径(绝对路径)
-    * @param [out] fileData 输出参数，文件数据，按二进制数据读取；读取前会先清空该缓冲区
-    * @return 读取成功返回true（文件为空时也返回true，此时fileData为空）；打开文件失败或读取长度不完整时返回false
+    /** Reads the file contents (the entire file)
+    * @param [in] filePath Local file path (absolute path)
+    * @param [out] fileData Output parameter, file data read as binary; the buffer is cleared before reading
+    * @return true on success (also true for an empty file, when fileData is empty); false if opening the file fails or the read length is incomplete
     */
     static bool ReadFileData(const FilePath& filePath, std::vector<uint8_t>& fileData);
 
-    /** 读取文件头部分数据内容（部分内容）
-    * @param [in] filePath 本地文件路径(绝对路径)
-    * @param [in] nReadSize 读取的数据长度（单位：字节，必须大于0；大于文件实际长度时按文件实际长度读取）
-    * @param [out] fileHeaderData 输出参数，文件头数据，按二进制数据读取；读取前会先清空该缓冲区
-    * @return 读取成功返回true（文件为空时也返回true，此时fileHeaderData为空）；
-    *         nReadSize为0、打开文件失败或读取长度不完整时返回false
+    /** Reads the file header data (partial contents)
+    * @param [in] filePath Local file path (absolute path)
+    * @param [in] nReadSize Number of bytes to read (must be greater than 0; if greater than the actual file length, the actual file length is read)
+    * @param [out] fileHeaderData Output parameter, file header data read as binary; the buffer is cleared before reading
+    * @return true on success (also true for an empty file, when fileHeaderData is empty);
+    *         false if nReadSize is 0, opening the file fails, or the read length is incomplete
     */
     static bool ReadFileHeaderData(const FilePath& filePath, uint32_t nReadSize, std::vector<uint8_t>& fileHeaderData);
 
-    /** 读取文件内容（全部内容）到调用方提供的缓冲区，避免中转缓冲区带来的额外内存拷贝
-    * @param [in] filePath 本地文件路径(绝对路径)
-    * @param [in] buffer 接收数据的缓冲区（由调用方分配）
-    * @param [in] bufferSize 缓冲区大小（单位：字节，必须大于0）
-    * @param [out] nReadSize 实际读取的数据长度（单位：字节）
-    * @return 读取成功且读满bufferSize个字节时返回true；参数无效、打开文件失败或读取长度不完整时返回false
+    /** Reads the file contents (the entire file) into a caller-provided buffer, avoiding the extra memory copy of an intermediate buffer
+    * @param [in] filePath Local file path (absolute path)
+    * @param [in] buffer Buffer that receives the data (allocated by the caller)
+    * @param [in] bufferSize Buffer size in bytes (must be greater than 0)
+    * @param [out] nReadSize Actual number of bytes read
+    * @return true if reading succeeds and fills bufferSize bytes; false if a parameter is invalid, opening the file fails, or the read length is incomplete
     */
     static bool ReadFileDataToBuffer(const FilePath& filePath, void* buffer, size_t bufferSize, size_t& nReadSize);
 
-    /** 写入文件内容（二进制数据）
-    * @param [in] filePath 本地文件路径(绝对路径)
-    * @param [in] fileData 文件数据，按字节原样写入
-    * @return 写入成功返回true（fileData为空时创建空文件也返回true）；打开文件失败或写入长度不完整时返回false
+    /** Writes file contents (binary data)
+    * @param [in] filePath Local file path (absolute path)
+    * @param [in] fileData File data, written byte-for-byte as-is
+    * @return true on success (also true when creating an empty file with empty fileData); false if opening the file fails or the written length is incomplete
     */
     static bool WriteFileData(const FilePath& filePath, const std::vector<uint8_t>& fileData);
 
-    /** 写入文件内容（宽字符串数据）
-    * @param [in] filePath 本地文件路径(绝对路径)
-    * @param [in] fileData 文件数据，按字符类型原样写入（Windows平台为UTF16，其他平台为UTF32），
-    *                      不做编码转换，也不写入BOM头
-    * @return 写入成功返回true（fileData为空时创建空文件也返回true）；打开文件失败或写入长度不完整时返回false
+    /** Writes file contents (wide-string data)
+    * @param [in] filePath Local file path (absolute path)
+    * @param [in] fileData File data, written as-is using the character type (UTF-16 on Windows, UTF-32 on other platforms),
+    *                      with no encoding conversion and no BOM written
+    * @return true on success (also true when creating an empty file with empty fileData); false if opening the file fails or the written length is incomplete
     */
     static bool WriteFileData(const FilePath& filePath, const std::wstring& fileData);
 
-    /** 写入文件内容（窄字符串数据）
-    * @param [in] filePath 本地文件路径(绝对路径)
-    * @param [in] fileData 文件数据，按字节原样写入，不做编码转换，也不写入BOM头
-    * @return 写入成功返回true（fileData为空时创建空文件也返回true）；打开文件失败或写入长度不完整时返回false
+    /** Writes file contents (narrow-string data)
+    * @param [in] filePath Local file path (absolute path)
+    * @param [in] fileData File data, written byte-for-byte as-is, with no encoding conversion and no BOM written
+    * @return true on success (also true when creating an empty file with empty fileData); false if opening the file fails or the written length is incomplete
     */
     static bool WriteFileData(const FilePath& filePath, const std::string& fileData);
 };

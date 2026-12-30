@@ -168,7 +168,7 @@ void Box::PaintChild(IRender* pRender, const UiRect& rcPaint)
             }            
         }
     }
-    //焦点框统一在 AlphaPaint 中绘制(位于边框之后)，此处不再绘制
+    // The focus rectangle is drawn uniformly in AlphaPaint (after the border); do not draw it here
 }
 
 void Box::OnSetEnabled(bool bChanged)
@@ -297,8 +297,8 @@ Control* Box::FindControlInItems(const std::vector<Control*>& items,
     UiPoint boxPt(ptMouse);
     boxPt.Offset(scrollPos);
     UiRect rc = GetRectWithoutPadding();
-    //浮动子控件按float坐标独立定位（可位于padding区域内，如Panel标题栏槽位），
-    //其子树命中的控件不受正文区矩形约束，否则标题栏上的按钮会被误判为不可命中
+    // Floating child controls are positioned independently by float coordinates (they may lie inside the padding area, e.g. a Panel title bar slot),
+    // and controls hit in their subtree are not constrained by the body rectangle; otherwise buttons on the title bar would be misjudged as non-hit-testable
     if ((uFlags & UIFIND_TOP_FIRST) != 0) {
         // Reverse order
         for (int32_t it = (int32_t)items.size() - 1; it >= 0; --it) {
@@ -425,10 +425,10 @@ bool Box::SetItemIndex(Control* pControl, size_t iIndex)
         if( *it == pControl ) {
             const size_t nOldIndex = static_cast<size_t>(it - m_items.begin());
             if (nOldIndex == iIndex) {
-                //索引未变化，不需要调整顺序和重新布局
+                // The index did not change; no reordering or relayout is needed
                 return true;
             }
-            //先调整顺序，再重新布局（原来先Arrange再调整顺序，导致布局使用的是调整前的位置）
+            // Reorder first, then relayout (previously Arrange was called before reordering, so layout used the pre-reorder positions)
             m_items.erase(it);
             m_items.insert(m_items.begin() + iIndex, pControl);
             Arrange();
@@ -538,7 +538,7 @@ void Box::RemoveAllItems()
     if (m_bAutoDestroyChild) {
         for(Control* pControl : items) {
             if (pControl != nullptr) {
-                //与DoRemoveItem保持一致：销毁前通知控件（已先从m_items中移除，回调中重入安全）
+                // Keep consistent with DoRemoveItem: notify the control before destroying it (already removed from m_items, so reentrancy in callbacks is safe)
                 if (pControl->HasDestroyEventCallback()) {
                     pControl->SendEvent(kEventDestroy);
                 }

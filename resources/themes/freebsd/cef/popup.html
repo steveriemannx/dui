@@ -1,9 +1,51 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CEF弹出窗口测试页面</title>
+    <script>
+        /* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
+        window.__demoLang = (function () {
+            const m = /[?&]lang=(zh|en)/i.exec(location.search);
+            if (m) { return m[1].toLowerCase(); }
+            return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+        })();
+        /* Dynamic text: use zh for Chinese and en for English. */
+        window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en; };
+        /* Static text: in English mode, replace text nodes and the page title from the dictionary. */
+        document.addEventListener('DOMContentLoaded', function () {
+            document.documentElement.lang = window.__demoLang === 'zh' ? 'zh-CN' : 'en';
+            if (window.__demoLang === 'zh') { return; }
+            const dict = {
+                'CEF弹出窗口测试页面': 'CEF Popup Window Test Page',
+                'CEF弹出窗口测试工具': 'CEF Popup Window Test Tool',
+                '多种方式触发弹出窗口，用于测试CefLifeSpanHandler': 'Trigger popups in multiple ways to test CefLifeSpanHandler',
+                '基本弹出窗口测试': 'Basic Popup Tests',
+                '链接方式弹出(blank)': 'Link target=_blank',
+                '自定义大小弹出窗口': 'Popup with Custom Size',
+                '空白弹出窗口': 'Blank Popup',
+                '特殊弹出场景测试': 'Special Popup Cases',
+                '弹出后自动关闭': 'Auto-close after Opening',
+                '多窗口弹出(3个)': 'Multiple Popups (3)',
+                '带交互功能的弹出窗': 'Interactive Popup',
+                '关闭所有弹出窗口': 'Close All Popups',
+                '弹出窗口状态': 'Popup Status',
+                '尚未打开任何弹出窗口': 'No popup has been opened yet',
+                '已打开的弹出窗口:': 'Opened popups:',
+                'CEF弹出窗口测试页面 © 2023': 'CEF Popup Window Test Page © 2023'
+            };
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+            let node;
+            while ((node = walker.nextNode())) {
+                const key = node.nodeValue.trim();
+                if (Object.prototype.hasOwnProperty.call(dict, key)) {
+                    node.nodeValue = node.nodeValue.replace(key, dict[key]);
+                }
+            }
+            document.title = dict[document.title] || document.title;
+        });
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
     <script>
@@ -39,7 +81,7 @@
         </header>
 
         <main class="space-y-8">
-            <!-- 基本弹出窗口测试 -->
+            <!-- Basic popup tests -->
             <section class="card">
                 <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
                     <i class="fa fa-external-link-square text-primary mr-2"></i>
@@ -47,7 +89,7 @@
                 </h2>
                 
                 <div class="grid md:grid-cols-2 gap-4">
-                    <!-- 1. 链接方式弹出 -->
+                    <!-- 1. Open via link -->
                     <a href="https://example.com" 
                        target="_blank" 
                        class="btn-pop inline-block bg-primary hover:bg-primary/90 text-white text-center py-3 px-4 rounded-lg">
@@ -55,18 +97,18 @@
                     </a>
                     
                     <!-- 2. JavaScript window.open() -->
-                    <button onclick="openPopup('https://example.com', '测试弹出窗口', 'width=600,height=400')"
+                    <button onclick="openPopup('https://example.com', window.__t('测试弹出窗口', 'Test Popup'), 'width=600,height=400')"
                             class="btn-pop w-full bg-primary hover:bg-primary/90 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-window-maximize mr-1"></i> JS window.open()
                     </button>
                     
-                    <!-- 3. 带参数的弹出窗口 -->
+                    <!-- 3. Popup with size parameters -->
                     <button onclick="openCustomPopup()"
                             class="btn-pop w-full bg-primary hover:bg-primary/90 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-sliders mr-1"></i> 自定义大小弹出窗口
                     </button>
                     
-                    <!-- 4. 无地址弹出窗口 -->
+                    <!-- 4. Popup without a URL -->
                     <button onclick="openEmptyPopup()"
                             class="btn-pop w-full bg-primary hover:bg-primary/90 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-file-o mr-1"></i> 空白弹出窗口
@@ -74,7 +116,7 @@
                 </div>
             </section>
 
-            <!-- 特殊弹出窗口测试 -->
+            <!-- Special popup cases -->
             <section class="card">
                 <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
                     <i class="fa fa-cogs text-primary mr-2"></i>
@@ -82,25 +124,25 @@
                 </h2>
                 
                 <div class="grid md:grid-cols-2 gap-4">
-                    <!-- 1. 弹出后自动关闭 -->
+                    <!-- 1. Auto-close after opening -->
                     <button onclick="openAndClosePopup()"
                             class="btn-pop w-full bg-secondary hover:bg-secondary/90 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-times-circle mr-1"></i> 弹出后自动关闭
                     </button>
                     
-                    <!-- 2. 多窗口弹出 -->
+                    <!-- 2. Multiple popups -->
                     <button onclick="openMultiplePopups()"
                             class="btn-pop w-full bg-secondary hover:bg-secondary/90 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-clone mr-1"></i> 多窗口弹出(3个)
                     </button>
                     
-                    <!-- 3. 带功能的弹出窗口 -->
+                    <!-- 3. Functional popup -->
                     <button onclick="openFunctionalPopup()"
                             class="btn-pop w-full bg-secondary hover:bg-secondary/90 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-cog mr-1"></i> 带交互功能的弹出窗
                     </button>
                     
-                    <!-- 4. 关闭所有弹出窗口 -->
+                    <!-- 4. Close all popups -->
                     <button onclick="closeAllPopups()"
                             class="btn-pop w-full bg-gray-700 hover:bg-gray-800 text-white py-3 px-4 rounded-lg">
                         <i class="fa fa-window-close mr-1"></i> 关闭所有弹出窗口
@@ -108,7 +150,7 @@
                 </div>
             </section>
 
-            <!-- 弹出窗口状态 -->
+            <!-- Popup status -->
             <section class="card bg-blue-50 border border-blue-100">
                 <h2 class="text-xl font-semibold text-gray-800 mb-4">弹出窗口状态</h2>
                 <div id="popupStatus" class="text-gray-700 min-h-[60px] p-3 bg-white rounded border border-gray-200">
@@ -127,35 +169,35 @@
     </div>
 
     <script>
-        // 存储所有弹出窗口的引用
+        // Store references to all popups.
         const popups = [];
         let popupCount = 0;
 
-        // 更新弹出窗口状态显示
+        // Update the popup status display.
         function updatePopupStatus() {
             const statusEl = document.getElementById('popupStatus');
             const listEl = document.getElementById('popupList');
             const popupsEl = document.getElementById('popups');
             
             if (popups.length === 0) {
-                statusEl.textContent = '尚未打开任何弹出窗口';
+                statusEl.textContent = window.__t('尚未打开任何弹出窗口', 'No popup has been opened yet');
                 listEl.classList.add('hidden');
                 return;
             }
             
-            statusEl.textContent = `当前打开了 ${popups.length} 个弹出窗口`;
+            statusEl.textContent = window.__t(`当前打开了 ${popups.length} 个弹出窗口`, `Opened ${popups.length} popup window(s)`);
             listEl.classList.remove('hidden');
             
-            // 清空列表并重新添加
+            // Clear the list and repopulate it.
             popupsEl.innerHTML = '';
             popups.forEach((popup, index) => {
                 const li = document.createElement('li');
-                li.textContent = `弹出窗口 #${index + 1}: ${popup.url || '空白页面'}`;
+                li.textContent = window.__t(`弹出窗口 #${index + 1}: ${popup.url || '空白页面'}`, `Popup #${index + 1}: ${popup.url || 'about:blank'}`);
                 popupsEl.appendChild(li);
             });
         }
 
-        // 基础弹出窗口
+        // Basic popup.
         function openPopup(url, name, features) {
             const popup = window.open(url, name, features);
             if (popup) {
@@ -163,7 +205,7 @@
                 popups.push(popup);
                 updatePopupStatus();
                 
-                // 监听弹出窗口关闭事件
+                // Watch for the popup close event.
                 const checkClosed = setInterval(() => {
                     if (popup.closed) {
                         clearInterval(checkClosed);
@@ -175,15 +217,15 @@
                     }
                 }, 500);
             } else {
-                alert('弹出窗口被浏览器阻止，请允许弹出窗口后重试');
+                alert(window.__t('弹出窗口被浏览器阻止，请允许弹出窗口后重试', 'The popup was blocked by the browser. Please allow popups and try again'));
             }
         }
 
-        // 自定义大小的弹出窗口
+        // Popup with a custom size.
         function openCustomPopup() {
             const width = 800;
             const height = 600;
-            // 计算屏幕居中位置
+            // Calculate the centered position on screen.
             const left = (window.screen.width - width) / 2;
             const top = (window.screen.height - height) / 2;
             
@@ -191,19 +233,19 @@
             openPopup('https://example.com', `customPopup_${Date.now()}`, features);
         }
 
-        // 空白弹出窗口
+        // Blank popup.
         function openEmptyPopup() {
             openPopup('about:blank', `emptyPopup_${Date.now()}`, 'width=400,height=300');
         }
 
-        // 弹出后自动关闭
+        // Auto-close after opening.
         function openAndClosePopup() {
             const popup = window.open('https://example.com', `autoClosePopup_${Date.now()}`, 'width=500,height=300');
             if (popup) {
                 popups.push(popup);
                 updatePopupStatus();
                 
-                // 3秒后自动关闭
+                // Auto-close after 3 seconds.
                 setTimeout(() => {
                     if (!popup.closed) {
                         popup.close();
@@ -215,11 +257,11 @@
                     }
                 }, 3000);
             } else {
-                alert('弹出窗口被浏览器阻止，请允许弹出窗口后重试');
+                alert(window.__t('弹出窗口被浏览器阻止，请允许弹出窗口后重试', 'The popup was blocked by the browser. Please allow popups and try again'));
             }
         }
 
-        // 打开多个弹出窗口
+        // Open multiple popups.
         function openMultiplePopups() {
             for (let i = 0; i < 3; i++) {
                 const width = 400;
@@ -232,19 +274,19 @@
             }
         }
 
-        // 带交互功能的弹出窗口
+        // Popup with interactive features.
         function openFunctionalPopup() {
             const popup = window.open('about:blank', `functionalPopup_${Date.now()}`, 'width=600,height=400');
             if (popup) {
                 popups.push(popup);
                 updatePopupStatus();
                 
-                // 向弹出窗口写入内容
+                // Write content into the popup.
                 popup.document.write(`
                     <!DOCTYPE html>
                     <html>
                     <head>
-                        <title>功能弹出窗口</title>
+                        <title>${window.__t('功能弹出窗口', 'Functional Popup')}</title>
                         <style>
                             body { font-family: Arial, sans-serif; padding: 20px; }
                             .container { text-align: center; }
@@ -254,35 +296,35 @@
                     </head>
                     <body>
                         <div class="container">
-                            <h2>功能弹出窗口</h2>
-                            <p>这是一个带有交互功能的弹出窗口</p>
-                            <p id="counter">计数: 0</p>
-                            <button onclick="window.opener.incrementCounter(this)">增加计数</button>
+                            <h2>${window.__t('功能弹出窗口', 'Functional Popup')}</h2>
+                            <p>${window.__t('这是一个带有交互功能的弹出窗口', 'This is a popup window with interactive features')}</p>
+                            <p id="counter">${window.__t('计数: 0', 'Count: 0')}</p>
+                            <button onclick="window.opener.incrementCounter(this)">${window.__t('增加计数', 'Increase')}</button>
                             <br><br>
-                            <button onclick="window.close()">关闭窗口</button>
+                            <button onclick="window.close()">${window.__t('关闭窗口', 'Close Window')}</button>
                         </div>
                     </body>
                     </html>
                 `);
                 popup.document.close();
             } else {
-                alert('弹出窗口被浏览器阻止，请允许弹出窗口后重试');
+                alert(window.__t('弹出窗口被浏览器阻止，请允许弹出窗口后重试', 'The popup was blocked by the browser. Please allow popups and try again'));
             }
         }
 
-        // 用于功能弹出窗口的计数函数
+        // Counter function for the functional popup.
         function incrementCounter(button) {
             const popup = button.ownerDocument.defaultView;
             const counterEl = popup.document.getElementById('counter');
             let count = parseInt(counterEl.textContent.split(': ')[1]);
             count++;
-            counterEl.textContent = `计数: ${count}`;
+            counterEl.textContent = window.__t('计数: ' + count, 'Count: ' + count);
         }
 
-        // 关闭所有弹出窗口
+        // Close all popups.
         function closeAllPopups() {
             if (popups.length === 0) {
-                alert('没有打开的弹出窗口');
+                alert(window.__t('没有打开的弹出窗口', 'There is no opened popup'));
                 return;
             }
             
@@ -295,7 +337,7 @@
             updatePopupStatus();
         }
 
-        // 初始化
+        // Initialize.
         window.onload = updatePopupStatus;
     </script>
 </body>

@@ -940,7 +940,7 @@ void ListCtrlReportView::PaintChild(IRender* pRender, const UiRect& rcPaint)
             UiRect rcControlRect = pControl->GetRect();
             UiRect rUnion;
             if (UiRect::Intersect(rUnion, rcTopControls, rcControlRect)) {
-                //有交集，需要设置裁剪，避免绘制置顶元素与其他元素重叠的区域
+                //There is an intersection: set clipping to avoid painting the area where pinned elements overlap other elements
                 nClipState = pRender->ClipRect(rUnion, false);
             }
         }
@@ -1382,7 +1382,7 @@ UiSize ListCtrlReportView::GetScrollOffsetForChild(const PlaceHolder* pChild) co
 UiSize64 ListCtrlReportView::GetScrollOffset64ForChild(const PlaceHolder* pChild) const
 {
     UiSize64 scrollOffset = BaseClass::GetScrollOffset64ForChild(pChild);
-    //冻结列区域内的子控件固定显示在视口左侧、不随横向滚动移动：横向偏移量按0计
+    //Child controls in the frozen column area stay pinned at the left of the viewport and do not move with horizontal scrolling: use a horizontal offset of 0
     if ((scrollOffset.cx != 0) && IsChildInFrozenColumn(pChild)) {
         scrollOffset.cx = 0;
     }
@@ -1883,8 +1883,8 @@ void ListCtrlReportView::AdjustSubItemWidth(const std::map<size_t, int32_t>& sub
         return;
     }
 
-    //入参与子项宽度均以“表头列序号”为键；隐藏列不会生成子项，
-    //因此需要把列序号换算为子项序号（仅可见列参与编号），否则宽度会设置到错误的可见列
+    //Both the input and sub-item widths are keyed by header column index; hidden columns do not generate sub-items,
+    //so column indices must be converted to sub-item indices (only visible columns are numbered); otherwise widths would be applied to the wrong visible column
     std::map<size_t, size_t> columnToSubItemIndex;
     ListCtrlHeader* pHeaderCtrl = (m_pListCtrl != nullptr) ? m_pListCtrl->GetHeaderCtrl() : nullptr;
     if (pHeaderCtrl != nullptr) {
@@ -1911,7 +1911,7 @@ void ListCtrlReportView::AdjustSubItemWidth(const std::map<size_t, int32_t>& sub
             if (pHeaderCtrl != nullptr) {
                 auto iter = columnToSubItemIndex.find(widthPair.first);
                 if (iter == columnToSubItemIndex.end()) {
-                    //列不存在或已隐藏，无需调整
+                    //Column does not exist or is hidden; no adjustment needed
                     continue;
                 }
                 nSubItemIndex = iter->second;

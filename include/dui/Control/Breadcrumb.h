@@ -6,53 +6,53 @@
 
 namespace ui {
 
-/** Breadcrumb 当前项变化数据（用于 kEventValueChanged 事件，pEventData 指向本结构）
+/** Breadcrumb current item change data (used for the kEventValueChanged event; pEventData points to this struct)
 */
 struct BreadcrumbValue
 {
-    size_t currentIndex = 0; //新的当前项索引
-    size_t oldIndex = 0;     //变化前的当前项索引
+    size_t currentIndex = 0; // New current item index
+    size_t oldIndex = 0;     // Current item index before the change
 };
 
-/** Breadcrumb 面包屑导航控件（继承 Control，纯自绘）
+/** Breadcrumb navigation control (inherits Control, fully custom-drawn)
  *
- *  用于文件 / 目录路径、站点层级、设置页层级等导航场景：
- *  用一行可点击的祖先路径 + 当前项，表达"我在哪一层、怎么回到上层"。
- *  与 AddressBar（浏览器地址栏）、Stepper（流程状态机）语义不同，故独立实现。
+ *  Used for navigation scenarios such as file/directory paths, site hierarchies, and settings page hierarchies:
+ *  shows a row of clickable ancestor paths plus the current item, expressing "which level I am at and how to return to an upper level".
+ *  Its semantics differ from AddressBar (browser address bar) and Stepper (process state machine), so it is implemented separately.
  *
- *  数据模型：条目文本按 `|` 分隔；当前项默认跟随最后一项，
- *  也可由 `current` 属性或 C++ API 显式指定；被禁用的条目不可点击。
+ *  Data model: item texts are separated by `|`; the current item follows the last item by default,
+ *  but can also be specified explicitly via the `current` attribute or the C++ API; disabled items cannot be clicked.
  *
- *  XML 属性：
- *  - item_text：条目文本，`|` 分隔多条
- *  - item_text_id：条目文本的多语言 ID，`|` 分隔多条（语言切换自动刷新）
- *  - current / current_index：当前项索引（0 起），默认 -1 = 自动跟随最后一项
- *  - separator / separator_text：条目之间的分隔符，默认 "›"
- *  - spacing：分隔符两侧的间距（像素，DPI 缩放），默认 4
- *  - item_padding：条目点击区域左右内边距（像素，DPI 缩放），默认 6
- *  - item_round：悬停/按下胶囊背景的圆角半径（像素，DPI 缩放），默认 4
- *  - click_to_jump：是否允许点击祖先项切换当前项，默认 true
- *  - disabled_items：禁用项索引列表，`|` 或 `,` 分隔，如 "1|2"
- *  - item_color / current_color / hovered_color / pressed_color / disabled_color：各状态文本颜色
- *  - hover_bg_color / pressed_bg_color：悬停/按下状态的胶囊背景色（留空则不绘制背景）
- *  - separator_color：分隔符颜色
- *  - font：普通条目与分隔符的字体 ID，默认 system_regular_14
- *  - current_font：当前项字体 ID，默认 system_bold_14（加粗强调）
+ *  XML attributes:
+ *  - item_text: item texts, separated by `|`
+ *  - item_text_id: multi-language IDs for item texts, separated by `|` (automatically refreshed on language switch)
+ *  - current / current_index: current item index (0-based), defaults to -1 = automatically follow the last item
+ *  - separator / separator_text: separator between items, default "›"
+ *  - spacing: spacing on both sides of the separator (pixels, DPI-scaled), default 4
+ *  - item_padding: left/right inner padding of the item click area (pixels, DPI-scaled), default 6
+ *  - item_round: corner radius of the hover/pressed capsule background (pixels, DPI-scaled), default 4
+ *  - click_to_jump: whether clicking an ancestor item switches the current item, default true
+ *  - disabled_items: list of disabled item indices, separated by `|` or `,`, such as "1|2"
+ *  - item_color / current_color / hovered_color / pressed_color / disabled_color: text color for each state
+ *  - hover_bg_color / pressed_bg_color: capsule background color for hover/pressed states (leave empty to draw no background)
+ *  - separator_color: separator color
+ *  - font: font ID for normal items and separators, default system_regular_14
+ *  - current_font: font ID for the current item, default system_bold_14 (bold emphasis)
  *
- *  说明：宽度不足时整体右对齐绘制（左端裁剪），保证末项 / 当前项可见；
- *        文本颜色优先级：禁用 > 按下 > 悬停 > 当前 > 普通；
- *        可交互条目悬停/按下时绘制圆角胶囊背景，当前项以加粗字体区分层级。
+ *  Notes: when the width is insufficient, drawing is right-aligned as a whole (cropped at the left) to keep the last/current item visible;
+ *         text color priority: disabled > pressed > hovered > current > normal;
+ *         interactive items draw a rounded capsule background when hovered/pressed, and the current item is distinguished by bold font.
  */
 class DUI_API Breadcrumb : public Control
 {
     typedef Control BaseClass;
 
 public:
-    /** 条目数据
+    /** Item data
     */
     struct Item
     {
-        std::string text; //条目文本
+        std::string text; // Item text
     };
 
 public:
@@ -61,315 +61,315 @@ public:
     Breadcrumb& operator=(const Breadcrumb& r) = delete;
     ~Breadcrumb() override;
 
-    /** 获取控件类型
+    /** Get the control type
     */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Set XML attributes
     */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 绘制面包屑内容
+    /** Draw the breadcrumb content
     */
     void PaintStateImages(IRender* pRender) override;
 
-    /** 语言切换时刷新多语言数据绑定
+    /** Refresh multi-language data bindings when the language changes
     */
     void OnLanguageChanged(bool bRedraw) override;
 
-    /** 鼠标左键按下：点击祖先项切换当前项
+    /** Left mouse button down: click an ancestor item to switch the current item
     */
     bool ButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标左键抬起：结束按下态
+    /** Left mouse button up: end the pressed state
     */
     bool ButtonUp(const EventArgs& msg) override;
 
-    /** 鼠标移动：更新悬停项（用于 hover 态与光标）
+    /** Mouse move: update the hovered item (for hover state and cursor)
     */
     bool MouseMove(const EventArgs& msg) override;
 
-    /** 鼠标离开控件：清除悬停/按下态
+    /** Mouse leave control: clear hover/pressed states
     */
     bool MouseLeave(const EventArgs& msg) override;
 
 public:
-    /** 追加一个条目
+    /** Append an item
     */
     void AddItem(const std::string& text);
 
-    /** 在指定位置插入条目
+    /** Insert an item at the specified position
     */
     bool InsertItem(size_t index, const std::string& text);
 
-    /** 删除指定条目
+    /** Remove the specified item
     */
     bool RemoveItemAt(size_t index);
 
-    /** 清空所有条目（同时清空禁用集合）
+    /** Clear all items (also clears the disabled set)
     */
     void ClearItems();
 
-    /** 批量设置条目（替换全部）
+    /** Set items in bulk (replace all)
     */
     void SetItems(const std::vector<Item>& items);
 
-    /** 获取条目数量
+    /** Get the number of items
     */
     size_t GetItemCount() const { return m_items.size(); }
 
-    /** 获取指定条目
+    /** Get the specified item
     */
     const Item* GetItemAt(size_t index) const;
 
-    /** 获取全部条目
+    /** Get all items
     */
     const std::vector<Item>& GetItems() const { return m_items; }
 
-    /** 获取当前项索引（已钳位到有效范围；空数据时返回 0）
+    /** Get the current item index (clamped to the valid range; returns 0 when empty)
     */
     size_t GetCurrentIndex() const;
 
-    /** 设置当前项索引（自动钳位，索引变化时触发 kEventValueChanged 事件）
+    /** Set the current item index (automatically clamped; triggers the kEventValueChanged event when the index changes)
     */
     void SetCurrentIndex(size_t nIndex);
 
-    /** 设置当前项索引（不触发事件，供程序内部同步使用）
+    /** Set the current item index (does not trigger events; for internal synchronization)
     */
     void SetCurrentIndexNoEvent(size_t nIndex);
 
-    /** 跳转到指定条目（目标禁用或索引越界时返回 false，触发事件）
+    /** Jump to the specified item (returns false if the target is disabled or the index is out of range; triggers events)
     */
     bool GoTo(size_t nIndex);
 
-    /** 跳转到指定条目（不触发事件）
+    /** Jump to the specified item (does not trigger events)
     */
     bool GoToNoEvent(size_t nIndex);
 
-    /** 设置指定条目是否禁用
+    /** Set whether the specified item is disabled
     */
     void SetItemEnabled(size_t index, bool bEnabled);
 
-    /** 获取指定条目是否可用（未禁用）
+    /** Get whether the specified item is available (not disabled)
     */
     bool IsItemEnabled(size_t index) const;
 
-    /** 批量设置禁用条目（替换全部）
+    /** Set disabled items in bulk (replace all)
     */
     void SetDisabledItems(const std::vector<size_t>& disabledItems);
 
-    /** 获取禁用条目列表
+    /** Get the list of disabled items
     */
     const std::vector<size_t>& GetDisabledItems() const { return m_disabledItems; }
 
-    /** 设置分隔符文本
+    /** Set the separator text
     */
     void SetSeparator(const std::string& strSeparator);
 
-    /** 获取分隔符文本
+    /** Get the separator text
     */
     const std::string& GetSeparator() const { return m_strSeparator; }
 
-    /** 设置分隔符两侧间距（像素，自动 DPI 缩放）
+    /** Set the spacing on both sides of the separator (pixels, automatically DPI-scaled)
     */
     void SetSpacing(int32_t nSpacing);
 
-    /** 获取分隔符两侧间距（未缩放原始值）
+    /** Get the spacing on both sides of the separator (unscaled raw value)
     */
     int32_t GetSpacing() const { return m_nSpacing; }
 
-    /** 设置条目点击区域左右内边距（像素，自动 DPI 缩放）
+    /** Set the left/right inner padding of the item click area (pixels, automatically DPI-scaled)
     */
     void SetItemPadding(int32_t nPadding);
 
-    /** 获取条目点击区域左右内边距（未缩放原始值）
+    /** Get the left/right inner padding of the item click area (unscaled raw value)
     */
     int32_t GetItemPadding() const { return m_nItemPadding; }
 
-    /** 设置是否允许点击祖先项跳转
+    /** Set whether clicking an ancestor item is allowed to jump
     */
     void SetClickToJump(bool bEnable);
 
-    /** 获取是否允许点击祖先项跳转
+    /** Get whether clicking an ancestor item is allowed to jump
     */
     bool IsClickToJump() const { return m_bClickToJump; }
 
-    /** 设置可点击条目颜色（语义色名或颜色值）
+    /** Set the clickable item color (semantic color name or color value)
     */
     void SetItemColor(const std::string& strColor);
 
-    /** 获取可点击条目颜色
+    /** Get the clickable item color
     */
     const std::string& GetItemColor() const { return m_strItemColor; }
 
-    /** 设置当前项颜色
+    /** Set the current item color
     */
     void SetCurrentColor(const std::string& strColor);
 
-    /** 获取当前项颜色
+    /** Get the current item color
     */
     const std::string& GetCurrentColor() const { return m_strCurrentColor; }
 
-    /** 设置悬停项颜色
+    /** Set the hovered item color
     */
     void SetHoveredColor(const std::string& strColor);
 
-    /** 获取悬停项颜色
+    /** Get the hovered item color
     */
     const std::string& GetHoveredColor() const { return m_strHoveredColor; }
 
-    /** 设置按下项颜色
+    /** Set the pressed item color
     */
     void SetPressedColor(const std::string& strColor);
 
-    /** 获取按下项颜色
+    /** Get the pressed item color
     */
     const std::string& GetPressedColor() const { return m_strPressedColor; }
 
-    /** 设置禁用项颜色
+    /** Set the disabled item color
     */
     void SetDisabledColor(const std::string& strColor);
 
-    /** 获取禁用项颜色
+    /** Get the disabled item color
     */
     const std::string& GetDisabledColor() const { return m_strDisabledColor; }
 
-    /** 设置分隔符颜色
+    /** Set the separator color
     */
     void SetSeparatorColor(const std::string& strColor);
 
-    /** 获取分隔符颜色
+    /** Get the separator color
     */
     const std::string& GetSeparatorColor() const { return m_strSeparatorColor; }
 
-    /** 设置字体 ID
+    /** Set the font ID
     */
     void SetFont(const std::string& strFontId);
 
-    /** 获取字体 ID
+    /** Get the font ID
     */
     const std::string& GetFont() const { return m_strFont; }
 
-    /** 设置当前项字体 ID（加粗强调）
+    /** Set the current item font ID (bold emphasis)
     */
     void SetCurrentFont(const std::string& strFontId);
 
-    /** 获取当前项字体 ID
+    /** Get the current item font ID
     */
     const std::string& GetCurrentFont() const { return m_strCurrentFont; }
 
-    /** 设置悬停胶囊背景色（留空则不绘制背景）
+    /** Set the hovered capsule background color (leave empty to draw no background)
     */
     void SetHoveredBgColor(const std::string& strColor);
 
-    /** 获取悬停胶囊背景色
+    /** Get the hovered capsule background color
     */
     const std::string& GetHoveredBgColor() const { return m_strHoveredBgColor; }
 
-    /** 设置按下胶囊背景色（留空则不绘制背景）
+    /** Set the pressed capsule background color (leave empty to draw no background)
     */
     void SetPressedBgColor(const std::string& strColor);
 
-    /** 获取按下胶囊背景色
+    /** Get the pressed capsule background color
     */
     const std::string& GetPressedBgColor() const { return m_strPressedBgColor; }
 
-    /** 设置胶囊背景圆角半径（像素，自动 DPI 缩放）
+    /** Set the capsule background corner radius (pixels, automatically DPI-scaled)
     */
     void SetItemRound(int32_t nRound);
 
-    /** 获取胶囊背景圆角半径（未缩放原始值）
+    /** Get the capsule background corner radius (unscaled raw value)
     */
     int32_t GetItemRound() const { return m_nItemRound; }
 
-    /** 监听当前项变化事件
-    * @param [in] callback 当前项变化后的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明：
-    *   wParam: 3（面包屑模式标记）
+    /** Listen for current item change events
+    * @param [in] callback Callback invoked after the current item changes
+    * @param [in] callbackID ID corresponding to this callback (used to remove the callback)
+    * Parameter description:
+    *   wParam: 3 (breadcrumb mode marker)
     *   lParam: 0
-    *   pEventData: 指向 BreadcrumbValue（含 currentIndex / oldIndex），
-    *               仅在本次回调派发期间有效，请勿保存该指针
+    *   pEventData: points to BreadcrumbValue (containing currentIndex / oldIndex);
+    *               valid only during this callback dispatch; do not store the pointer
     */
     void AttachCurrentChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
 private:
-    /** 布局条目（绘制与命中检测共用）
+    /** Layout entry (shared by drawing and hit testing)
     */
     struct LayoutEntry
     {
-        int32_t nItemIndex = -1; //条目索引；-1 表示分隔符
-        UiRect rc;               //条目/分隔符的绘制与命中矩形
+        int32_t nItemIndex = -1; // Item index; -1 indicates a separator
+        UiRect rc;               // Rectangle for drawing and hit testing the item/separator
     };
 
-    /** 解析 XML 数据绑定字段（`|` 分隔，整体替换）
-    * @param [in] strValue 字段值字符串
-    * @param [in] bTranslate 是否为多语言 ID 模式（每个分段按 STRID 从语言文件取实际文本）
+    /** Parse XML data binding fields (`|` separated, replace all)
+    * @param [in] strValue Field value string
+    * @param [in] bTranslate Whether this is multi-language ID mode (each segment is resolved via STRID from the language file)
     */
     void ParseItemsField(const std::string& strValue, bool bTranslate = false);
 
-    /** 解析禁用条目索引列表
+    /** Parse the list of disabled item indices
     */
     void ParseDisabledItems(const std::string& strValue);
 
-    /** 派发当前项变化事件（m_bMuteEvent 为 true 时不派发）
-    * @param [in] nOldIndex 变化前的索引
+    /** Dispatch the current item change event (not dispatched when m_bMuteEvent is true)
+    * @param [in] nOldIndex Index before the change
     */
     void EmitCurrentChanged(size_t nOldIndex);
 
-    /** 把显式当前索引钳位到有效范围（-1 表示自动跟随末项，保持不变）
+    /** Clamp the explicit current index to the valid range (-1 means follow the last item automatically; left unchanged)
     */
     void ClampCurrentIndex();
 
-    /** 判断条目是否可交互（可点击祖先项）
+    /** Determine whether an item is interactive (clickable ancestor item)
     */
     bool IsItemInteractive(size_t index) const;
 
-    /** 获取指定条目是否被禁用
+    /** Get whether the specified item is disabled
     */
     bool IsItemDisabled(size_t index) const;
 
-    /** 测量文本宽度
-    * @param [in] strFontId 测量使用的字体 ID
+    /** Measure text width
+    * @param [in] strFontId Font ID used for measurement
     */
     int32_t MeasureTextWidth(IRender* pRender, const std::string& strText, const std::string& strFontId);
 
-    /** 计算布局并更新 m_layout（绘制时调用）
+    /** Compute layout and update m_layout (called when drawing)
     */
     void BuildLayout(IRender* pRender, const UiRect& rc);
 
-    /** 命中检测：返回鼠标所在的条目索引，未命中返回 -1
+    /** Hit test: returns the item index under the mouse, or -1 if none
     */
     int32_t HitTestItem(const UiPoint& ptMouse) const;
 
-    /** 绘制文本（封装 DrawStringParam）
-    * @param [in] strFontId 绘制使用的字体 ID
+    /** Draw text (wraps DrawStringParam)
+    * @param [in] strFontId Font ID used for drawing
     */
     void DrawBreadcrumbText(IRender* pRender, const std::string& strText, const UiRect& rc, uint32_t uFormat,
                             UiColor textColor, const std::string& strFontId);
 
-    /** 按悬停项更新鼠标光标
+    /** Update the mouse cursor based on the hovered item
     */
     void UpdateCursor(int32_t nHoveredIndex);
 
 private:
-    /** 全部条目
+    /** All items
     */
     std::vector<Item> m_items;
 
-    /** 禁用条目索引集合
+    /** Set of disabled item indices
     */
     std::vector<size_t> m_disabledItems;
 
-    /** 多语言条目 ID 串（item_text_id 的原始值，语言切换时重新解析）
+    /** Multi-language item ID string (raw value of item_text_id, re-parsed on language switch)
     */
     std::string m_strItemTextIds;
 
-    /** 分隔符文本
+    /** Separator text
     */
     std::string m_strSeparator;
 
-    /** 各状态文本颜色（语义色名或颜色值）
+    /** Text color for each state (semantic color name or color value)
     */
     std::string m_strItemColor;
     std::string m_strCurrentColor;
@@ -378,52 +378,52 @@ private:
     std::string m_strDisabledColor;
     std::string m_strSeparatorColor;
 
-    /** 悬停 / 按下状态的胶囊背景色（留空则不绘制）
+    /** Capsule background color for hover / pressed states (leave empty to draw none)
     */
     std::string m_strHoveredBgColor;
     std::string m_strPressedBgColor;
 
-    /** 字体 ID（普通条目与分隔符）
+    /** Font ID (normal items and separators)
     */
     std::string m_strFont;
 
-    /** 当前项字体 ID（加粗强调）
+    /** Current item font ID (bold emphasis)
     */
     std::string m_strCurrentFont;
 
-    /** 当前项索引（-1 表示自动跟随最后一项）
+    /** Current item index (-1 means automatically follow the last item)
     */
     int32_t m_nCurrentIndex;
 
-    /** 分隔符两侧间距（DPI 缩放前原始值）
+    /** Spacing on both sides of the separator (raw value before DPI scaling)
     */
     int32_t m_nSpacing;
 
-    /** 条目点击区域左右内边距（DPI 缩放前原始值）
+    /** Left/right inner padding of the item click area (raw value before DPI scaling)
     */
     int32_t m_nItemPadding;
 
-    /** 胶囊背景圆角半径（DPI 缩放前原始值）
+    /** Capsule background corner radius (raw value before DPI scaling)
     */
     int32_t m_nItemRound;
 
-    /** 是否允许点击祖先项跳转
+    /** Whether clicking an ancestor item is allowed to jump
     */
     bool m_bClickToJump;
 
-    /** 是否抑制事件派发（NoEvent 期间为 true）
+    /** Whether event dispatch is suppressed (true during NoEvent)
     */
     bool m_bMuteEvent;
 
-    /** 当前悬停的条目索引（-1 表示无）
+    /** Currently hovered item index (-1 means none)
     */
     int32_t m_nHoveredIndex;
 
-    /** 当前按下的条目索引（-1 表示无）
+    /** Currently pressed item index (-1 means none)
     */
     int32_t m_nPressedIndex;
 
-    /** 最近一次绘制得到的布局（用于命中检测）
+    /** Layout from the most recent draw (used for hit testing)
     */
     std::vector<LayoutEntry> m_layout;
 };

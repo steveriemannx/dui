@@ -31,19 +31,19 @@ public:
     */
     std::string GetIPAddress() const;
 
-    /** 四段是否均已填写（不校验数值范围）
+    /** Whether all four segments have been filled in (without validating the value range)
      */
     bool IsComplete() const;
 
-    /** 是否为完整且合法的IP地址（四段均已填写，且每段为 0~255 的纯数字）
+    /** Whether this is a complete and valid IP address (all four segments are filled in, and each segment is a pure number from 0 to 255)
      */
     bool IsValid() const;
 
-    /** 清空IP地址
+    /** Clear the IP address
      */
     void ClearIPAddress();
 
-    /** 是否处于聚焦状态（任一段编辑框获得焦点即为聚焦）
+    /** Whether the control is focused (focused when any segment edit box has focus)
      */
     virtual bool IsFocused() const override;
 
@@ -62,54 +62,54 @@ protected:
     */
     void OnKillFocusEvent(RichEdit* pRichEdit, Control* pNewFocus);
 
-    /** 编辑框的文本变化事件
+    /** Text change event of an edit box
     */
     void OnSegmentTextChanged(size_t index);
 
-    /** 编辑框的按键事件
-     * @return 返回 true 表示该按键未被本控件消费，继续交给编辑框默认处理；
-     *         返回 false 表示已消费该按键，编辑框不再处理
+    /** Key event of an edit box
+     * @return Returning true means the key was not consumed by this control and continues to the edit box's default handling;
+     *         returning false means the key has been consumed and the edit box will not process it further
      */
     bool OnSegmentKeyDown(size_t index, const EventArgs& msg);
 
-    /** 编辑框获取焦点事件
+    /** Focus gained event of an edit box
     */
     void OnSegmentSetFocus(size_t index);
 
 private:
-    /** 让指定段的编辑框获得焦点
-     * @param[in] bSelectAll 是否全选该段的内容
-     * @param[in] bCaretAtStart 未全选时，光标是否置于段首（为 false 时置于段尾）
+    /** Give the edit box of the specified segment focus
+     * @param[in] bSelectAll Whether to select all content of that segment
+     * @param[in] bCaretAtStart When not selecting all, whether to place the caret at the start of the segment (at the end when false)
      */
     void FocusSegment(size_t index, bool bSelectAll, bool bCaretAtStart = false);
 
-    /** 静默应用四段数值（不触发文本变化事件）
-     * @param[in] values 四段数值（已限制在 0~255）
+    /** Silently apply the values of the four segments (without triggering text change events)
+     * @param[in] values Values of the four segments (already clamped to 0~255)
      */
     void ApplyIPAddress(const int32_t values[4]);
 
-    /** 获取四段编辑框的原始文本（以 '.' 拼接，如 "1..0.1"），用于判断值是否真正变化
+    /** Get the raw text of the four segment edit boxes (joined with '.', e.g. "1..0.1"), used to determine whether the value actually changed
     */
     std::string GetSegmentText() const;
 
-    /** 刷新各段编辑框的背景色（当前聚焦的段高亮显示）
+    /** Refresh the background color of each segment edit box (the currently focused segment is highlighted)
     */
     void UpdateSegmentBkColor();
 
-    /** 当前IP地址发生变化时，对外发送文本变化事件
+    /** Send a text change event externally when the current IP address changes
     */
     void NotifyValueChanged();
 
-    /** 获取指定段的数值
+    /** Get the value of the specified segment
     */
     int32_t GetSegmentNumber(size_t index) const;
 
-    /** 设置指定段的数值
+    /** Set the value of the specified segment
     */
     void SetSegmentNumber(size_t index, int32_t nValue);
 
 private:
-    /** 编辑框列表（由本控件创建并持有，不支持外部调用 RemoveAllItems 移除）
+    /** Edit box list (created and owned by this control; external calls to RemoveAllItems are not supported)
     */
     std::vector<RichEdit*> m_editList;
 
@@ -117,23 +117,23 @@ private:
     */
     RichEdit* m_pLastFocus;
 
-    /** IP地址的初始值缓存（仅用于初始化前设置的值，初始化后以各段编辑框的文本为准）
+    /** Initial value cache of the IP address (only used for values set before initialization; after initialization the text of each segment edit box takes precedence)
     */
     UiString m_ipAddress;
 
-    /** 上次对外通知的四段原始文本（用于判断值是否真正变化）
+    /** Raw text of the four segments last notified externally (used to determine whether the value actually changed)
     */
     UiString m_lastIPAddress;
 
-    /** 当前聚焦的段索引，-1 表示没有聚焦的段
+    /** Index of the currently focused segment; -1 means no segment is focused
     */
     int32_t m_nFocusIndex;
 
-    /** 是否允许空值（为 true 时，四段都为空则 GetIPAddress 返回空字符串）
+    /** Whether empty values are allowed (when true, if all four segments are empty, GetIPAddress returns an empty string)
     */
     bool m_bAllowEmpty;
 
-    /** 每段编辑框的宽度（逻辑像素）
+    /** Width of each segment edit box (logical pixels)
     */
     int32_t m_nSegmentWidth;
 };

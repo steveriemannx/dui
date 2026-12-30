@@ -138,7 +138,7 @@ std::string FilePath::NativePathA() const
         return std::string();
     }
 #ifdef DUI_BUILD_FOR_WIN
-    //转换为本机编码类型的字符串
+    // Convert to a string in the native encoding type
     return StringConvert::UnicodeToMBCS(m_filePath.native());
 #else
     return m_filePath.native();
@@ -233,11 +233,11 @@ FilePath FilePath::GetParentPath() const
 
 void FilePath::FormatPathAsDirectory()
 {
-    //确保路径最后字符是分割字符
+    // Ensure the last character of the path is a separator character
     const std::filesystem::path::string_type& filePath = m_filePath.native();
     if (!filePath.empty()) {
         if (filePath.back() != GetPathSeparator()) {
-            //结尾不是路径分隔符的话，追加路径分隔符
+            // If the end is not a path separator, append a path separator
             m_filePath += GetPathSeparatorStr();
         }
     }    
@@ -258,7 +258,7 @@ void FilePath::TrimRightPathSeparator()
     }
     if (!str.empty() && str[str.size() - 1] == FilePath::GetPathSeparator()) {
         std::filesystem::path::string_type filePath = str.substr(0, str.size() - 1);
-        //避免把根目录(如"C:\\"、UNC共享根目录)裁剪成盘符相对路径("C:")，否则会改变路径语义
+        // Avoid trimming a root directory (such as "C:\\" or a UNC share root) into a drive-relative path ("C:"), which would change path semantics
         if (filePath == m_filePath.root_name().native()) {
             return;
         }
@@ -269,10 +269,10 @@ void FilePath::TrimRightPathSeparator()
 void FilePath::NormalizeDirectoryPath()
 {
     if (!m_filePath.empty()) {
-        //路径规范化
+        // Path normalization
         NormalizeFilePath();
 
-        //确保路径最后字符是分割字符
+        // Ensure the last character of the path is a separator character
         FormatPathAsDirectory();
     }
 }
@@ -280,7 +280,7 @@ void FilePath::NormalizeDirectoryPath()
 void FilePath::NormalizeFilePath()
 {
     try {
-        //只对绝对路径进行规则化处理，相对路径在规则化的时候，会有错误的结果
+        // Only normalize absolute paths; normalizing relative paths produces incorrect results
         if (m_filePath.is_absolute()) {
 #ifndef DUI_BUILD_FOR_WIN
             if (m_filePath.native().find('\\') != std::filesystem::path::string_type::npos) {
@@ -293,7 +293,7 @@ void FilePath::NormalizeFilePath()
             m_bLexicallyNormal = true;
         }
         else {
-            //将"/"替换成"\\"
+            // Replace "/" with "\\"
             m_filePath.make_preferred();
             m_bLexicallyNormal = false;
         }
@@ -324,7 +324,7 @@ bool FilePath::IsSubDirectory(const FilePath& parentPath) const
         return false;
     }
 #if !defined (DUI_BUILD_FOR_LINUX_LIKE)
-    //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
+    // Windows/macOS file names are case-insensitive, while Linux/FreeBSD are case-sensitive
     parentStr = StringUtil::MakeLowerString(parentStr);
     childStr = StringUtil::MakeLowerString(childStr);
 #endif
@@ -398,7 +398,7 @@ FilePath& FilePath::operator /= (const FilePath& rightPath)
 FilePath& FilePath::operator += (const FilePath& rightPath)
 {
     if (&rightPath == this) {
-        //自拼接时右侧路径与自身是同一个对象，先拷贝一份再拼接，避免修改过程中读取同一对象
+        // When concatenating with itself, the right path is the same object; copy it first before concatenating to avoid reading the same object during modification
         const std::filesystem::path rightPathCopy(rightPath.m_filePath);
         m_filePath += rightPathCopy;
     }
@@ -438,7 +438,7 @@ bool FilePath::operator == (const FilePath& otherPath) const noexcept
 bool FilePath::operator < (const FilePath& otherPath) const noexcept
 {
 #ifdef _DEBUG
-    //如果是绝对路径，应使用规范化的路径，避免不一致
+    // For absolute paths, the normalized path should be used to avoid inconsistency
     if (m_filePath.is_absolute()) {
         ASSERT(m_bLexicallyNormal);
     }

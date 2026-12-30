@@ -35,8 +35,8 @@ bool ImageDecoder_LOTTIE::CanDecode(const uint8_t* data, size_t dataLen) const
     if ((data == nullptr) || (dataLen == 0)) {
         return false;
     }
-    //LOTTIE是JSON格式：跳过UTF-8 BOM和空白字符后，第一个有效字符应该是'{'
-    //这样可避免把其他格式(如BMP)的图片数据误判为LOTTIE格式，减少无用的解码尝试
+    // LOTTIE is JSON format: after skipping the UTF-8 BOM and whitespace, the first valid character should be '{'
+    // This avoids misclassifying image data of other formats (such as BMP) as LOTTIE and reduces useless decode attempts
     size_t nPos = 0;
     if ((dataLen >= 3) && (data[0] == 0xEF) && (data[1] == 0xBB) && (data[2] == 0xBF)) {
         nPos = 3;
@@ -69,11 +69,11 @@ std::unique_ptr<IImage> ImageDecoder_LOTTIE::LoadImageData(const ImageDecodePara
     }
     
     if (!decodeParam.m_bLoadAllFrames || (pImageLOTTIE->GetFrameCount() == 1)) {
-        //单帧，加载位图图片
+        // Single frame, load bitmap image
         return Image_Bitmap::MakeImage(pAnimationImage);
     }
     else {
-        //多帧图片
+        // Multi-frame image
         std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
         return pImage;
     }

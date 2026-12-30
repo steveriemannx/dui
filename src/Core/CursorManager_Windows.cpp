@@ -204,8 +204,8 @@ bool CursorManager::SetImageCursor(const Window* pWindow, const FilePath& curIma
             }
         }
         else {
-            //使用本地文件
-            //注意：使用不带A/W后缀的Win32接口，路径按编译模式转换为该接口期望的编码
+            // Use a local file
+            // Note: use the Win32 API without an A/W suffix; the path is converted to the encoding expected by that API according to the build mode
             StringConvert::DWindowText cursorFilePathT = StringConvert::ToWindowText(cursorFullPath.ToString());
             hCursor = (HCURSOR)::LoadImage(nullptr, cursorFilePathT.c_str(), IMAGE_CURSOR, 0, 0, LR_DEFAULTSIZE | LR_LOADFROMFILE);
             ASSERT(hCursor != nullptr);

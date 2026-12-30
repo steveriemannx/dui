@@ -54,7 +54,7 @@ public:
     TagInput& operator=(const TagInput& r) = delete;
     virtual ~TagInput() override = default;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class methods to provide personalized functionality; please refer to the parent class declaration
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
@@ -175,11 +175,11 @@ private:
     */
     bool m_bAllowDuplicate;
 
-    /** 是否正在删除标签（用于 kEventTagRemoved 回调中的重入保护）
+    /** Whether a tag is currently being removed (used for reentrancy protection in the kEventTagRemoved callback)
     */
     bool m_bRemovingTag;
 
-    /** 最多标签个数（0 表示不限制）
+    /** Maximum number of tags (0 means no limit)
     */
     int32_t m_nMaxCount;
 

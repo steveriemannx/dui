@@ -50,7 +50,7 @@ void AnimationPlayer::Init()
     m_pEasingFunctions.reset();
     m_easingFunctionType = EasingFunctionType::EaseInOutCubic;
 
-    //物理动画的默认参数（0/<0 表示使用 PhysicsAnimation 的全局默认值）
+    //Default parameters for physics animation (0/<0 means use PhysicsAnimation's global defaults)
     m_physicsType = AnimationPhysicsType::kNone;
     m_springStiffness = 0.0;
     m_springDamping = 0.0;
@@ -94,13 +94,13 @@ bool AnimationPlayer::IsPhysicsEnabled() const
 void AnimationPlayer::SetEndValue(int32_t endValue)
 {
     if (m_pSpringSimulation != nullptr) {
-        //弹簧动画播放中：直接修改目标值，从当前状态平滑过渡，不会回跳
+        //Spring animation is playing: modify the target value directly; it transitions smoothly from the current state without jumping back
         m_endValue = endValue;
         m_pSpringSimulation->SetTarget(static_cast<double>(endValue));
         return;
     }
     if (!m_bPlaying || (m_pEasingFunctions == nullptr) || m_bReversePlay) {
-        //未在正向播放中，直接更新结束值
+        //Not playing forward; update the end value directly
         m_endValue = endValue;
         return;
     }
@@ -112,7 +112,7 @@ void AnimationPlayer::SetEndValue(int32_t endValue)
 
 void AnimationPlayer::Retarget(int32_t nNewEndValue)
 {
-    //计算当前的真实播放进度
+    //Calculate the current actual playback progress
     double nProgress = 1.0;
     if (m_playTotalMillSeconds > 0) {
         const double nElapsedMs = static_cast<double>(AnimationScheduler::GetTimeMillSeconds() - m_startTimeMillSeconds);
@@ -129,7 +129,7 @@ void AnimationPlayer::Retarget(int32_t nNewEndValue)
     if (nFrameIntervalMs <= 0) {
         nFrameIntervalMs = 1000 / 60;
     }
-    //使用剩余的播放时间播放到新的结束值
+    //Use the remaining playback time to play to the new end value
     int32_t nRemainMillSeconds = static_cast<int32_t>(std::llround((1.0 - nProgress) * static_cast<double>(m_playTotalMillSeconds)));
     if (nRemainMillSeconds <= nFrameIntervalMs) {
         nRemainMillSeconds = nFrameIntervalMs;
@@ -139,7 +139,7 @@ void AnimationPlayer::Retarget(int32_t nNewEndValue)
         nFrameCount = 1;
     }
 
-    //以当前播放值作为新起点，避免数值回跳
+    //Use the current playback value as the new start point to avoid value jumps
     m_startValue = m_currentValue;
     m_endValue = nNewEndValue;
     m_playTotalMillSeconds = nRemainMillSeconds;
@@ -213,7 +213,7 @@ void AnimationPlayer::ReverseContinue()
 void AnimationPlayer::StartTimer(bool bContinueMode, bool bOldReversePlay)
 {
     if (IsPhysicsEnabled()) {
-        //物理动画：惯性动画没有明确的目标值，起止值相同也仍然需要按初速度滑行
+        //Physics animation: inertia animation has no explicit target value, so it still needs to slide by initial velocity even when start and end values are equal
         StartPhysics();
         return;
     }
@@ -224,21 +224,21 @@ void AnimationPlayer::StartTimer(bool bContinueMode, bool bOldReversePlay)
 
     int32_t timerIntervalMs = m_frameIntervalMillSeconds;
     if (timerIntervalMs <= 0) {
-        timerIntervalMs = 1000 / 60;//默认按每秒60帧播放
+        timerIntervalMs = 1000 / 60;//Play at 60 frames per second by default
     }
 
     int32_t totalMillSeconds = m_totalMillSeconds;
     if (totalMillSeconds <= 0) {
-        totalMillSeconds = 180; //默认按动画总时常为180毫秒播放
+        totalMillSeconds = 180; //Play with a default total animation duration of 180 milliseconds
     }
 
-    //计算帧数
+    //Calculate the frame count
     int32_t frameCount = totalMillSeconds / timerIntervalMs;
     if (frameCount < 1) {
         frameCount = 1;
     }
 
-    //检查是否应继续操作（不重新开始播放，而是继续操作）
+    //Check whether to continue (do not restart playback, but continue from where it left off)
     if (m_pEasingFunctions == nullptr) {
         bContinueMode = false;
     }
@@ -251,7 +251,7 @@ void AnimationPlayer::StartTimer(bool bContinueMode, bool bOldReversePlay)
         if ((m_pEasingFunctions->GetFrameCount() != frameCount) ||
             (m_pEasingFunctions->GetStartValue() != nStartValue) ||
             (m_pEasingFunctions->GetEndValue() != nEndValue)) {
-            //重要的参数已经变化，重新开始
+            //Important parameters have changed; restart
             bContinueMode = false;
         }
     }
@@ -259,10 +259,10 @@ void AnimationPlayer::StartTimer(bool bContinueMode, bool bOldReversePlay)
     m_playTotalMillSeconds = totalMillSeconds;
     m_pEasingFunctions = std::make_unique<EasingFunctions>(m_startValue, m_endValue, frameCount, m_easingFunctionType);
     if (bContinueMode) {
-        //继续上次的开始播放
+        //Continue the previous playback
         double nProgress = m_playProgress;
         if (bOldReversePlay != m_bReversePlay) {
-            //切换播放方向时，进度取反（使用浮点进度，避免整数帧取整导致的数值跳变）
+            //When reversing playback direction, negate the progress (use floating-point progress to avoid value jumps caused by integer frame rounding)
             nProgress = 1.0 - nProgress;
         }
         if (nProgress < 0.0) {
@@ -277,20 +277,20 @@ void AnimationPlayer::StartTimer(bool bContinueMode, bool bOldReversePlay)
             m_frameIndex = frameCount;
         }
         m_currentValue = m_pEasingFunctions->GetEasingValue(nProgress);
-        //按已播放的进度反推播放起点时间，保证剩余时长与真实时间一致
+        //Derive the playback start time from the elapsed progress to keep the remaining duration consistent with real time
         m_startTimeMillSeconds = AnimationScheduler::GetTimeMillSeconds() - static_cast<int64_t>(nProgress * totalMillSeconds);
     }
     else {
-        //重新开始
+        //Restart
         m_frameIndex = 0;
         m_playProgress = 0.0;
         m_currentValue = m_startValue;
         m_startTimeMillSeconds = AnimationScheduler::GetTimeMillSeconds();
     }
-    //注册到动画调度器，由全局唯一的定时器统一驱动（同一帧内所有动画使用相同的时间基准）
+    //Register with the animation scheduler, driven uniformly by the single global timer (all animations in the same frame share the same time base)
     AnimationScheduler::Instance().Register(this, m_weakFlagOwner.GetWeakFlag());
 
-    //首次调用，初始化当前的值（避免延迟调用导致的错误，比如设置控件大小、位置时，必须做初始化，否则会出现异常）
+    //First call: initialize the current value (avoids errors caused by delayed calls, e.g. control size/position must be initialized or anomalies occur)
     if (m_playCallback) {
         m_playCallback(m_currentValue);
     }
@@ -304,7 +304,7 @@ void AnimationPlayer::StartPhysics()
     m_currentValue = m_startValue;
     m_playTotalMillSeconds = m_totalMillSeconds;
     if (m_playTotalMillSeconds <= 0) {
-        //物理动画没有固定时长，这里只作为兜底上限（正常情况下会先自然静止）
+        //Physics animation has no fixed duration; this is only a fallback upper limit (normally it comes to rest naturally first)
         m_playTotalMillSeconds = 3000;
     }
     m_startTimeMillSeconds = AnimationScheduler::GetTimeMillSeconds();
@@ -343,14 +343,14 @@ void AnimationPlayer::StartPhysics()
     }
 
     if (!HasPhysicsSimulation()) {
-        //没有可用的物理积分器，按普通动画完成处理
+        //No physics integrator available; treat as normal animation completion
         Complete();
         return;
     }
-    //注册到动画调度器，由全局唯一的定时器统一驱动
+    //Register with the animation scheduler, driven uniformly by the single global timer
     AnimationScheduler::Instance().Register(this, m_weakFlagOwner.GetWeakFlag());
 
-    //首次调用，初始化当前的值
+    //First call: initialize the current value
     if (m_playCallback) {
         m_playCallback(m_currentValue);
     }
@@ -363,7 +363,7 @@ void AnimationPlayer::OnTickPhysics(int64_t nNowMillSeconds)
     if (deltaSeconds <= 0.0) {
         return;
     }
-    //UI线程卡顿时限制单帧步进，避免物理积分产生过大的跳变
+    //Limit the per-frame step when the UI thread stalls, avoiding excessive jumps in physics integration
     if (deltaSeconds > 0.1) {
         deltaSeconds = 0.1;
     }
@@ -378,8 +378,8 @@ void AnimationPlayer::OnTickPhysics(int64_t nNowMillSeconds)
     }
     const int32_t newCurrentValue = static_cast<int32_t>(std::llround(dValue));
 
-    //回调函数的副本与对象存活标志：回调中可能销毁 AnimationPlayer（控件被删除），
-    //回调返回后不能直接访问任何成员变量，只能通过本地的存活标志判断对象是否仍然有效
+    //Copy of the callback and object-alive flag: the callback may destroy AnimationPlayer (control deleted),
+    //so no member variables may be accessed directly after the callback returns; use only the local alive flag to determine whether the object is still valid
     const std::weak_ptr<WeakFlag> aliveFlag = m_weakFlagOwner.GetWeakFlag();
     const int64_t nStartTimeBefore = m_startTimeMillSeconds;
     SpringSimulation* pSpringBefore = m_pSpringSimulation.get();
@@ -388,13 +388,13 @@ void AnimationPlayer::OnTickPhysics(int64_t nNowMillSeconds)
     if (playCallback && (newCurrentValue != m_currentValue)) {
         playCallback(newCurrentValue);
         if (aliveFlag.expired()) {
-            //回调中动画已被清理、停止或者对象已被销毁，不再访问成员变量
+            //During the callback the animation was cleared or stopped, or the object was destroyed; do not access member variables again
             return;
         }
         if ((m_pSpringSimulation.get() != pSpringBefore) ||
             (m_pInertiaSimulation.get() != pInertiaBefore) ||
             (m_startTimeMillSeconds != nStartTimeBefore)) {
-            //回调中重新启动了动画，本次计算结果作废
+            //The animation was restarted during the callback; this computation result is discarded
             return;
         }
     }
@@ -405,19 +405,19 @@ void AnimationPlayer::OnTickPhysics(int64_t nNowMillSeconds)
     }
     if (!bFinished && (m_playTotalMillSeconds > 0) &&
         ((nNowMillSeconds - m_startTimeMillSeconds) >= static_cast<int64_t>(m_playTotalMillSeconds))) {
-        //达到兜底时长：弹簧在阻尼较小时可能长时间达不到静止条件，这里强制结束，
-        //避免动画定时器长时间空转（惯性动画在积分器内部已按该时长处理）
+        //Fallback duration reached: with low damping, the spring may never satisfy the rest condition for a long time, so force- terminate here
+        //to avoid the animation timer spinning for a long time (inertia animation already handles this duration inside the integrator)
         bFinished = true;
     }
     m_currentValue = newCurrentValue;
-    //记录近似进度（物理动画没有固定时长，仅供外部查询参考）
+    //Record approximate progress (physics animation has no fixed duration; for external queries only)
     m_playProgress = (m_playTotalMillSeconds > 0) ?
         (static_cast<double>(nNowMillSeconds - m_startTimeMillSeconds) / static_cast<double>(m_playTotalMillSeconds)) : 0.0;
     if (m_playProgress > 1.0) {
         m_playProgress = 1.0;
     }
     if (bFinished) {
-        //弹簧动画结束时对齐到目标值；惯性动画保留停止时的实际值（如滚动到边界）
+        //Align to the target value when spring animation ends; inertia animation keeps the actual value at stop (e.g. scrolling to the boundary)
         Complete(m_pSpringSimulation != nullptr);
     }
 }
@@ -433,8 +433,8 @@ void AnimationPlayer::OnTick(int64_t nNowMillSeconds)
         return;
     }
     const int32_t nFrameCount = m_pEasingFunctions->GetFrameCount();
-    //按真实时间计算播放进度：定时器触发延迟或UI线程卡顿时，直接跳到当前应有的进度，
-    //保证动画的总时长准确（原来的实现每次只把帧序号+1，卡顿会让动画整体变慢）
+    //Calculate playback progress from real time: when the timer fires late or the UI thread stalls, jump directly to the progress that should be current,
+    //keeping the animation's total duration accurate (the original implementation only incremented the frame number each time, so stalls would slow the whole animation)
     double nProgress = 1.0;
     if (m_playTotalMillSeconds > 0) {
         const double nElapsedMs = static_cast<double>(nNowMillSeconds - m_startTimeMillSeconds);
@@ -446,31 +446,31 @@ void AnimationPlayer::OnTick(int64_t nNowMillSeconds)
     if (nProgress > 1.0) {
         nProgress = 1.0;
     }
-    //记录当前进度（回调中可能触发反向/继续播放，需要用到该进度做平滑衔接）
+    //Record the current progress (the callback may trigger reverse/continue playback, which needs this progress for smooth transitions)
     m_playProgress = nProgress;
-    //同步帧序号，供反向播放/继续播放时反推进度使用
+    //Sync the frame number for back-calculating progress during reverse/continue playback
     m_frameIndex = static_cast<int32_t>(std::round(nProgress * static_cast<double>(nFrameCount)));
     if (m_frameIndex > nFrameCount) {
         m_frameIndex = nFrameCount;
     }
     const int32_t newCurrentValue = m_pEasingFunctions->GetEasingValue(nProgress);
 
-    // 回调函数的副本与对象存活标志：回调中可能销毁 AnimationPlayer（控件被删除），
-    // 回调返回后不能直接访问任何成员变量，只能通过本地的存活标志判断对象是否仍然有效
+    // Copy of the callback and object-alive flag: the callback may destroy AnimationPlayer (control deleted),
+    // so no member variables may be accessed directly after the callback returns; use only the local alive flag to determine whether the object is still valid
     const std::weak_ptr<WeakFlag> aliveFlag = m_weakFlagOwner.GetWeakFlag();
-    //记录本次播放的状态标记：回调中可能重启动画（继续/反向播放），
-    //此时本帧计算出的进度已经作废，不能再按 nProgress 判定播放完成
+    //Record this playback state flag: the callback may restart the animation (continue/reverse playback),
+    //in which case the progress calculated for this frame is stale and cannot be used with nProgress to determine completion
     const int64_t nStartTimeBefore = m_startTimeMillSeconds;
     const EasingFunctions* pEasingBefore = m_pEasingFunctions.get();
     AnimationPlayCallback playCallback = m_playCallback;
     if (playCallback && (newCurrentValue != m_currentValue)) {
         playCallback(newCurrentValue);
         if (aliveFlag.expired()) {
-            // 回调中动画已被清理、停止或者对象已被销毁，不再访问成员变量
+            // During the callback the animation was cleared or stopped, or the object was destroyed; do not access member variables again
             return;
         }
         if ((m_pEasingFunctions.get() != pEasingBefore) || (m_startTimeMillSeconds != nStartTimeBefore)) {
-            //回调中重新启动了动画，本次进度作废，等下一帧按新的起始时间重新计算
+            //The animation was restarted during the callback; this progress is discarded; wait for the next frame to recalculate from the new start time
             return;
         }
     }
@@ -481,7 +481,7 @@ void AnimationPlayer::OnTick(int64_t nNowMillSeconds)
     }
     m_currentValue = newCurrentValue;
     if (nProgress >= 1.0) {
-        //播放完成（按进度判断，确保结束时取到精确的结束值）
+        //Playback complete (judged by progress to ensure the exact end value is obtained at completion)
         Complete();
     }
 }
@@ -494,14 +494,14 @@ void AnimationPlayer::ReverseAllValue()
 
 void AnimationPlayer::Complete(bool bSnapToEnd)
 {
-    // 先缓存回调，避免回调中 AnimationPlayer 被销毁后的悬空调用
+    // Cache the callback first to avoid a dangling call if AnimationPlayer is destroyed during the callback
     AnimationCompleteCallback completeCallback = m_completeCallback;
     if (bSnapToEnd) {
         m_currentValue = m_endValue;
     }
     m_playProgress = 1.0;
     m_bPlaying = false;
-    // 先释放 easing 函数与物理积分器资源，让回调中如需重启也能正确初始化
+    // Release the easing function and physics integrator resources first, so a callback restart can initialize correctly
     m_pEasingFunctions.reset();
     m_pSpringSimulation.reset();
     m_pInertiaSimulation.reset();

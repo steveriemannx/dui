@@ -50,10 +50,10 @@ bool FilterCombo::OnEditTextChanged(const ui::EventArgs& /*args*/)
     std::string editText = GetText();
     //Convert to lowercase so that the comparison is case-insensitive
     editText = StringUtil::MakeLowerString(editText);
-    //先过滤列表，再显示下拉窗口：
-    //过滤后列表项数量会变化，下拉窗口的高度也随之变化；
-    //Wayland下弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整尺寸不会生效，
-    //因此必须在显示前完成过滤，使下拉窗口以正确的高度创建。
+    //Filter the list first, then show the dropdown window:
+    //After filtering, the number of list items changes, and the dropdown window height changes accordingly;
+    //Under Wayland, a popup window (xdg_popup) fixes its size when shown, and resizing after showing has no effect,
+    //so filtering must complete before showing, so the dropdown window is created with the correct height.
     FilterComboList(editText);
     ShowComboList();
     return true;

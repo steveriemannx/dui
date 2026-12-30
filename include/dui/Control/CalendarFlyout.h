@@ -14,15 +14,15 @@ namespace ui
 class Calendar;
 class SpinBox;
 
-/** 日历上一月/下一月导航按钮：自绘矢量 chevron（左/右），替代原先依赖字体的 ‹ / › 字符。
+/** Calendar previous/next month navigation button: custom-drawn vector chevron (left/right), replacing the previous font-dependent ‹ / › characters.
  *
- *  背景：原实现用 text="&#x2039;"(‹) / "&#x203A;"(›) 作为导航箭头。这两枚字符属"通用标点"区块，
- *        依赖运行字体有对应字形；在字体缺失或回退链不达的环境下可能变豆腐块。
- *        改为矢量绘制（IRender + IPath）后，全平台一致、字体内存无关。
+ *  Background: the original implementation used text="&#x2039;"(‹) / "&#x203A;"(›) as navigation arrows. These two characters belong to the "General Punctuation" block
+ *        and depend on the runtime font having the corresponding glyphs; they may render as tofu boxes when the font is missing or the fallback chain cannot reach a suitable font.
+ *        After switching to vector drawing (IRender + IPath), rendering is consistent across platforms and independent of font memory.
  *
- *  行为：图标颜色跟随按钮文本当前状态色（普通/悬停/按下）；方向由 XML 的 direction 属性指定
- *        （left=上一月，right=下一月，left_year/right_year=上一年/下一年，双 chevron）。
- *        导航按钮在浮层生命周期内始终可用，故始终绘制。
+ *  Behavior: the icon color follows the button text's current state color (normal/hovered/pushed); direction is specified by the XML direction attribute
+ *        (left=previous month, right=next month, left_year/right_year=previous year/next year, double chevron).
+ *        Navigation buttons remain available throughout the flyout's lifetime, so they are always drawn.
  */
 class DUI_API CalendarNavButton : public Button
 {
@@ -30,10 +30,10 @@ class DUI_API CalendarNavButton : public Button
 public:
     enum class Direction
     {
-        kLeft,      // 上一月：‹
-        kRight,     // 下一月：›
-        kLeftYear,  // 上一年：«
-        kRightYear, // 下一年：»
+        kLeft,      // Previous month: ‹
+        kRight,     // Next month: ›
+        kLeftYear,  // Previous year: «
+        kRightYear, // Next year: »
     };
 
     explicit CalendarNavButton(Window* pWindow) : Button(pWindow), m_direction(Direction::kLeft) {}
@@ -124,45 +124,45 @@ public:
     */
     void SetDateLimit(const std::string& minDate, const std::string& maxDate);
 
-    /** 设置时间选择模式（必须在 ShowAt 之前调用）
-    * @param [in] bShowCalendar true=日历+时间；false=仅时间选择（无日历）
-    * @param [in] bShowSeconds true=显示秒列；false=仅时:分
+    /** Set the time selection mode (must be called before ShowAt)
+    * @param [in] bShowCalendar true=calendar+time; false=time selection only (no calendar)
+    * @param [in] bShowSeconds true=show the seconds column; false=hours:minutes only
     */
     void SetTimeMode(bool bShowCalendar, bool bShowSeconds);
 
-    /** 设置业务禁用日期
-    * @param [in] disabledDates 列表文本，多个项用 ',' 或 ';' 分隔；
-    *            每项为 yyyy-mm-dd 或 yyyy-mm-dd~yyyy-mm-dd；非法项忽略
+    /** Set application-disabled dates
+    * @param [in] disabledDates List text; separate multiple items with ',' or ';';
+    *            each item is yyyy-mm-dd or yyyy-mm-dd~yyyy-mm-dd; invalid items are ignored
     */
     void SetDisabledDates(const std::string& disabledDates);
 
-    /** 清空业务禁用日期
+    /** Clear application-disabled dates
     */
     void ClearDisabledDates();
 
-    /** 设置每周禁用的星期
-    * @param [in] disabledWeekdays 列表文本，多个项用 ',' 或 ';' 分隔；
-    *            每项为 sunday/sun/0 ... saturday/sat/6（0=周日）
+    /** Set disabled weekdays
+    * @param [in] disabledWeekdays List text; separate multiple items with ',' or ';';
+    *            each item is sunday/sun/0 ... saturday/sat/6 (0=Sunday)
     */
     void SetDisabledWeekdays(const std::string& disabledWeekdays);
 
-    /** 清空每周禁用的星期
+    /** Clear disabled weekdays
     */
     void ClearDisabledWeekdays();
 
-    /** 日期时间选择完成事件回调类型（时间模式下点击"确定"时触发）
-    * @param [in] dateTime 完整日期时间（已归一化）
+    /** Callback type for the date-time selection completed event (fired when "OK" is clicked in time mode)
+    * @param [in] dateTime Complete date-time (normalized)
     */
     typedef std::function<void(const struct tm& dateTime)> DateTimeSelectedEvent;
 
-    /** 监听日期时间选择完成事件
+    /** Listen for the date-time selection completed event
     */
     void AttachDateTimeSelected(const DateTimeSelectedEvent& callback);
 
-    /** 日期选择完成事件回调类型（选择日期/范围后自动关闭前触发）
-    * @param [in] wParam 0=单选模式，1=范围模式
-    * @param [in] lParam 单选模式时为选中日期的 time_t 值；范围模式时无意义。
-    * @note 该回调仅适用于单选模式；范围模式请改用 DateSelectedExEvent（可读取完整 64 位起止值）。
+    /** Callback type for the date selection completed event (fired after selecting a date/range and before closing automatically)
+    * @param [in] wParam 0=single mode, 1=range mode
+    * @param [in] lParam In single mode, the time_t value of the selected date; meaningless in range mode.
+    * @note This callback applies only to single mode; for range mode use DateSelectedExEvent instead (which can read the complete 64-bit start/end values).
     */
     typedef std::function<void(WPARAM wParam, LPARAM lParam)> DateSelectedEvent;
 
@@ -190,10 +190,10 @@ public:
     void AttachDateCleared(const DateClearedEvent& callback);
 
 public:
-    //WindowImplBase 接口
-    //注意：不要重写 GetSkinFolder/GetSkinFile——Flyout 基类实现返回 m_skinFolder（父窗口资源路径）
-    //和 m_xml（ShowAt 传入的内嵌 XML），重写为空会导致窗口 XML 加载失败、创建被销毁
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    //WindowImplBase interface
+    //Note: do not override GetSkinFolder/GetSkinFile — the Flyout base class implementation returns m_skinFolder (the parent window resource path)
+    //and m_xml (the embedded XML passed to ShowAt); overriding them to return empty will cause window XML loading to fail and creation to be destroyed
+    /// Override base class methods to provide custom behavior; see the base class declaration
     virtual void OnInitWindow() override;
 
     /** Keyboard navigation: intercept the arrow keys/PgUp/PgDn/Enter/Space and forward them to the inner Calendar;
@@ -206,23 +206,23 @@ private:
     */
     void InitControls();
 
-    /** 按当前模式生成浮层 XML（日历/日历+时间/仅时间）
+    /** Generate the flyout XML for the current mode (calendar/calendar+time/time only)
     */
     std::string BuildXml() const;
 
-    /** 组合当前选择的完整日期时间（已归一化）
+    /** Compose the complete currently selected date-time (normalized)
     */
     struct tm ComposeValue() const;
 
-    /** 确定按钮点击
+    /** OK button click
     */
     void OnOkClicked();
 
-    /** 取消按钮点击
+    /** Cancel button click
     */
     void OnCancelClicked();
 
-    /** 更新标题文本（根据当前视图模式）
+    /** Update the title text (according to the current view mode)
     */
     void UpdateTitle();
 
@@ -234,15 +234,15 @@ private:
     */
     void OnNextClicked();
 
-    /** 上一年点击处理（月视图下按年切换）
+    /** Previous year click handler (switches by year in month view)
     */
     void OnPrevYearClicked();
 
-    /** 下一年点击处理（月视图下按年切换）
+    /** Next year click handler (switches by year in month view)
     */
     void OnNextYearClicked();
 
-    /** 标题点击（切换视图模式）
+    /** Title click handler (switch view mode)
     */
     void OnTitleClicked();
 
@@ -291,21 +291,21 @@ private:
     std::string m_minDate;
     std::string m_maxDate;
 
-    /** 业务禁用日期列表文本
+    /** Application-disabled dates list text
     */
     std::string m_disabledDates;
 
-    /** 每周禁用的星期列表文本
+    /** Disabled weekdays list text
     */
     std::string m_disabledWeekdays;
 
-    /** 时间选择模式：是否显示时间/是否显示日历/是否显示秒
+    /** Time selection mode: whether to show time / calendar / seconds
     */
     bool m_bTimeMode;
     bool m_bShowCalendar;
     bool m_bShowSeconds;
 
-    /** 内部控件指针
+    /** Inner control pointers
     */
     Button* m_pTitleBtn;
     Control* m_pPrevYearBtn;
@@ -315,7 +315,7 @@ private:
     SpinBox* m_pMinSpin;
     SpinBox* m_pSecSpin;
 
-    /** 日期时间选择完成回调（时间模式）
+    /** Date-time selection completed callbacks (time mode)
     */
     std::vector<DateTimeSelectedEvent> m_dateTimeSelectedCallbacks;
 

@@ -9,7 +9,7 @@ namespace ui
 
 namespace
 {
-/** 解析 XML 中的 icon 属性（忽略大小写、下划线与连字符；无法识别时回退为警告图标）
+/** Parse the icon attribute in XML (case-insensitive, ignoring underscores and hyphens; falls back to the warning icon if unrecognized)
 */
 PopconfirmIcon ParseIcon(const std::string& strValue)
 {
@@ -31,7 +31,7 @@ PopconfirmIcon ParseIcon(const std::string& strValue)
     return PopconfirmIcon::kWarning;
 }
 
-/** 解析 XML 中的 ok_type 属性（忽略大小写、下划线与连字符；无法识别时回退为主色按钮）
+/** Parse the ok_type attribute in XML (case-insensitive, ignoring underscores and hyphens; falls back to the primary-color button if unrecognized)
 */
 PopconfirmOkType ParseOkType(const std::string& strValue)
 {
@@ -47,14 +47,14 @@ PopconfirmOkType ParseOkType(const std::string& strValue)
     return PopconfirmOkType::kPrimary;
 }
 
-/** 多语言键：确定 */
+/** Localization key: OK */
 const std::string& GetOkLangId()
 {
     static const std::string kOkId("STRID_PUBLIC_STRING_OK");
     return kOkId;
 }
 
-/** 多语言键：取消 */
+/** Localization key: Cancel */
 const std::string& GetCancelLangId()
 {
     static const std::string kCancelId("STRID_PUBLIC_STRING_CANCEL");
@@ -65,7 +65,7 @@ const std::string& GetCancelLangId()
 Popconfirm::Popconfirm(Window* pWindow) :
     BaseClass(pWindow)
 {
-    //按钮文案默认取框架的多语言键，随语言切换自动生效
+    // Button text defaults to the framework localization keys and follows language switching automatically
     m_strOkTextId = GetOkLangId();
     m_strCancelTextId = GetCancelLangId();
 }
@@ -86,7 +86,7 @@ void Popconfirm::SetAttribute(const std::string& strName, const std::string& str
         SetDescriptionId(strValue);
     }
     else if ((strName == "content") ) {
-        //兼容从 Popover 迁移过来的写法：Popconfirm 的描述文本即原 Popover 的正文
+        // Compatible with usage migrated from Popover: the Popconfirm description text is the original Popover body text
         SetDescription(strValue);
     }
     else if ((strName == "content_id") || (strName == "contentid")) {
@@ -123,7 +123,7 @@ void Popconfirm::SetAttribute(const std::string& strName, const std::string& str
 
 void Popconfirm::SetDescription(const std::string& strDescription)
 {
-    //描述变化只影响下次打开：已打开的卡片保持原内容，避免闪烁
+    // Description changes only affect the next opening: an already open card keeps its content to avoid flicker
     m_strDescription = strDescription;
     m_strDescriptionId.clear();
 }
@@ -144,7 +144,7 @@ void Popconfirm::SetDescriptionId(const std::string& strDescriptionId)
 
 void Popconfirm::SetIcon(PopconfirmIcon icon)
 {
-    //图标影响卡片 XML 的结构，已显示的卡片保持原样，下次打开时生效
+    // The icon affects the card XML structure; an already shown card stays unchanged and takes effect on next opening
     m_icon = icon;
 }
 
@@ -152,7 +152,7 @@ void Popconfirm::SetOkText(const std::string& strText)
 {
     m_strOkText = strText;
     if (!strText.empty()) {
-        //显式设置了字面文本：多语言 ID 让位（否则 ID 优先生效，设置看起来"没反应"）
+        // Literal text explicitly set: the localization ID yields (otherwise the ID takes precedence and the setting appears to have "no effect")
         m_strOkTextId.clear();
     }
     else {
@@ -211,7 +211,7 @@ void Popconfirm::SetCancelTextId(const std::string& strTextId)
 
 void Popconfirm::SetShowCancel(bool bShowCancel)
 {
-    //按钮行影响卡片 XML 的结构，已显示的卡片保持原样，下次打开时生效
+    // The button row affects the card XML structure; an already shown card stays unchanged and takes effect on next opening
     m_bShowCancel = bShowCancel;
 }
 
@@ -267,7 +267,7 @@ std::string Popconfirm::GetOkClassName() const
 
 std::string Popconfirm::BuildCardBodyXml() const
 {
-    //标题行：图标 + 标题（标题为空时只显示图标）
+    // Title row: icon + title (when the title is empty, only the icon is shown)
     std::string xml;
     xml += "<HBox width=\"stretch\" height=\"auto\">";
     if (m_icon != PopconfirmIcon::kNone) {
@@ -287,7 +287,7 @@ std::string Popconfirm::BuildCardBodyXml() const
         }
         xml += "<Control class=\"";
         xml += strIconClass;
-        //图标与标题首行文字垂直居中：图标 16、标题行高 20 左右，向下偏移 1 像素即可对齐
+        // Vertically center the icon and the first line of the title text: the icon is 16 and the title line height is about 20, so a 1-pixel downward offset aligns them
         xml += "\" width=\"16\" height=\"16\" margin=\"0,1,8,0\" mouse_enabled=\"false\" tab_stop=\"false\"/>";
     }
     xml += "<Label class=\"popconfirm_title\"";
@@ -295,14 +295,14 @@ std::string Popconfirm::BuildCardBodyXml() const
     xml += "/>";
     xml += "</HBox>";
 
-    //描述（可选）
+    // Description (optional)
     if (!m_strDescription.empty() || !m_strDescriptionId.empty()) {
         xml += "<Label class=\"popconfirm_description\"";
         AppendTextAttribute(xml, GetDescriptionId(), GetDescription());
         xml += " margin=\"0,6,0,0\"/>";
     }
 
-    //按钮行：右对齐；取消按钮在前，确定按钮在后（与 Ant Design 一致）
+    // Button row: right-aligned; Cancel button first, OK button last (consistent with Ant Design)
     xml += "<HBox width=\"auto\" height=\"auto\" halign=\"right\" margin=\"0,12,0,0\">";
     if (m_bShowCancel) {
         xml += "<Button class=\"popconfirm_btn_cancel\" name=\"popconfirm_cancel\"";
@@ -339,7 +339,7 @@ void Popconfirm::InitializeCard(Flyout* pFlyout)
                 }, std::placeholders::_1), 0);
         }
     }
-    //基类负责绑定卡片自身的鼠标进入/离开事件（hover 触发时的关闭时序）
+    // The base class binds the card's own mouse enter/leave events (close timing when triggered by hover)
     BaseClass::InitializeCard(pFlyout);
 }
 

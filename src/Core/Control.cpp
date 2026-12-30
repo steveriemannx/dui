@@ -48,7 +48,7 @@ Control::~Control()
     // Remove from the delayed paint list
     GlobalManager::Instance().Image().RemoveDelayPaintData(this);
 
-    //清理动画相关资源，避免定时器再产生回调，引发错误
+    //Clean up animation-related resources to avoid callbacks from timers after destruction, which would cause errors
     if ((m_pOtherData != nullptr) && (m_pOtherData->m_pAnimationData != nullptr)) {
         if (m_pOtherData->m_pAnimationData->m_animationManager != nullptr) {
             m_pOtherData->m_pAnimationData->m_animationManager->Clear(this);
@@ -62,9 +62,9 @@ Control::~Control()
     }
 
     m_pBkImage.reset();
-    m_pOtherData.reset();//包含动画、拖放、临时渲染、Hovered动画播放器等数据的释放
+    m_pOtherData.reset();//Release data including animations, drag-and-drop, temporary rendering, Hovered animation player, etc.
     m_pEventMapData.reset();
-    m_pStateData.reset();//包含状态颜色映射、状态图片映射
+    m_pStateData.reset();//Includes state color map and state image map
     m_pColorData.reset();
     m_pBorderData.reset();
 }
@@ -124,7 +124,7 @@ std::string Control::GetInactiveColorByArray(const UiString* pColors, ControlSta
         if (!pColors[nIndex].empty()) {
             return pColors[nIndex].c_str();
         }
-        //该状态未配置时，回退到非激活状态的normal颜色
+        //When this state is not configured, fall back to the normal color of the inactive state
         if ((stateType != kControlStateNormal) && !pColors[(size_t)kControlStateNormal].empty()) {
             return pColors[(size_t)kControlStateNormal].c_str();
         }
@@ -142,7 +142,7 @@ bool Control::HasInactiveColorByArray(const UiString* pColors, ControlStateType 
         if (!pColors[nIndex].empty()) {
             return true;
         }
-        //该状态未配置时，回退到非激活状态的normal颜色
+        //When this state is not configured, fall back to the normal color of the inactive state
         if ((stateType != kControlStateNormal) && !pColors[(size_t)kControlStateNormal].empty()) {
             return true;
         }
@@ -178,7 +178,7 @@ bool Control::ParseInactiveAttribute(const std::string& strName, const std::stri
 {
     TInactiveState& inactive = CheckInactiveState();
 
-    //背景色
+    //Background color
     if (strName == "bkcolor") {
         ASSERT(strValue.empty() || HasUiColor(strValue));
         inactive.m_bkColor = strValue;
@@ -186,7 +186,7 @@ bool Control::ParseInactiveAttribute(const std::string& strName, const std::stri
         return true;
     }
 
-    //状态颜色
+    //State color
     if ((strName == "normal_color") || (strName == "normalcolor")) {
         SetInactiveColor(inactive.m_stateColors, kControlStateNormal, strValue);
         return true;
@@ -204,7 +204,7 @@ bool Control::ParseInactiveAttribute(const std::string& strName, const std::stri
         return true;
     }
 
-    //文字颜色
+    //Text color
     if ((strName == "text_color") || (strName == "normal_text_color") || (strName == "normaltextcolor")) {
         SetInactiveColor(inactive.m_textColors, kControlStateNormal, strValue);
         return true;
@@ -222,7 +222,7 @@ bool Control::ParseInactiveAttribute(const std::string& strName, const std::stri
         return true;
     }
 
-    //边框颜色
+    //Border color
     if ((strName == "border_color") || (strName == "bordercolor")) {
         for (int32_t nState = 0; nState < (int32_t)kControlStateCount; ++nState) {
             SetInactiveColor(inactive.m_borderColors, (ControlStateType)nState, strValue);
@@ -246,7 +246,7 @@ bool Control::ParseInactiveAttribute(const std::string& strName, const std::stri
         return true;
     }
 
-    //状态图片
+    //State image
     bool bImageAttr = false;
     ControlStateType imageStateType = kControlStateNormal;
     if ((strName == "normal_image") || (strName == "normalimage")) {
@@ -327,12 +327,12 @@ std::string Control::GetType() const { return DUI_CTR_CONTROL; }
 
 void Control::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
-    ASSERT(GetWindow() != nullptr);//由于需要做DPI感知功能，所以必须先设置关联窗口
+    ASSERT(GetWindow() != nullptr);//Because DPI awareness is required, the associated window must be set first
 
     std::string strValue = GetExpandVarStrings(strValue2);
 
-    //非激活状态属性(前缀"wndinactive_")：与其他属性的语义隔离，只有配置时才创建数据
-    constexpr size_t nInactivePrefixLen = 12;//"wndinactive_"的长度
+    //Inactive state attributes (prefix "wndinactive_"): semantically isolated from other attributes; data is created only when configured
+    constexpr size_t nInactivePrefixLen = 12;//Length of "wndinactive_"
     if ((strName.size() > nInactivePrefixLen) &&
         (strName.compare(0, nInactivePrefixLen, "wndinactive_") == 0)) {
         if (ParseInactiveAttribute(strName.substr(nInactivePrefixLen), strValue)) {
@@ -690,7 +690,7 @@ void Control::SetAttribute(const std::string& strName, const std::string& strVal
         SetMaxHeight(StringUtil::StringToInt32(strValue), true);
     }
     else if ((strName == "name") || (strName == "control_name")) {
-        //control_name 是 name 的别名：Class 中的 name 表示类名，控件名用 control_name 指定
+        //control_name is an alias for name: name on Class means the class name; use control_name to specify the control name
         SetName(strValue);
     }
     else if ((strName == "tooltip_text") || (strName == "tooltiptext")) {
@@ -721,7 +721,7 @@ void Control::SetAttribute(const std::string& strName, const std::string& strVal
         SetVisible(strValue == "true");
     }
     else if (strName == "clip") {
-        //是否按控件矩形裁剪绘制内容（默认true）；值为false时允许内容绘制到矩形外
+        //Whether to clip painted content to the control rectangle (default true); when false, content may be painted outside the rectangle
         SetClip(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "fade_visible") || (strName == "fadevisible")) {
@@ -1162,12 +1162,12 @@ void Control::SetFadeHot(bool bFadeHot)
     if (bFadeHot) {
         std::unique_ptr<AnimationPlayer>& pHoveredPlayer = CheckOtherData().m_pHoveredAnimationPlayer;
         if (pHoveredPlayer != nullptr) {
-            //已经存在动画播放器时，直接复用（其动画类型、起止值、回调、时间参数均与新建的一致），
-            //避免重复分配AnimationPlayer(224字节)和两个回调闭包，降低内存占用与分配开销
+            //If an animation player already exists, reuse it directly (its animation type, start/end values, callbacks and timing parameters match a newly created one),
+            //avoiding repeated allocation of AnimationPlayer (224 bytes) and two callback closures, reducing memory usage and allocation overhead
             if (pHoveredPlayer->GetAnimationType() == AnimationType::kAnimationHovered) {
                 return;
             }
-            //数据异常（类型不一致）时，丢弃旧的播放器并重新创建，保证后续动画逻辑正确
+            //If the data is abnormal (type mismatch), discard the old player and recreate it to keep subsequent animation logic correct
             ASSERT(!"Control::SetFadeHovered: invalid animation type!");
             pHoveredPlayer.reset();
         }
@@ -1660,7 +1660,7 @@ void Control::StopLoading()
         m_pOtherData->m_pLoading->StopLoading();
     }
     if (bLoading) {
-        //仅恢复因开始loading而被禁用的控件状态
+        //Restore only the control states that were disabled by starting loading
         SetEnabled(true);
     }
 }
@@ -1720,7 +1720,7 @@ bool Control::PaintStateImage(IRender* pRender, StateImageType stateImageType,
                               const std::string& sImageModify,
                               UiRect* pDestRect)
 {
-    //非激活状态图片优先，未配置时回退到激活状态的图片
+    //Prefer the inactive state image; fall back to the active state image when not configured
     if (!IsWindowActive()) {
         const TInactiveState* pInactiveState = GetInactiveState();
         if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
@@ -1909,7 +1909,7 @@ ControlStateType Control::GetState() const
 void Control::SetState(ControlStateType controlState)
 {
     if ((controlState < kControlStateNormal) || (controlState >= kControlStateCount)) {
-        //容错：状态值越界时直接忽略，避免后续按状态值索引时越界访问
+        //Fault tolerance: ignore out-of-range state values directly to avoid out-of-bounds access when indexing by state value later
         ASSERT(!"Control::SetState: invalid controlState!");
         return;
     }
@@ -1921,7 +1921,7 @@ void Control::SetState(ControlStateType controlState)
         m_nHoveredAlpha = 255;
     }
     if (GetState() == controlState) {
-        //状态未变化时，只有HoveredAlpha发生变化才需要重绘（PrivateSetState内部会重绘）
+        //When the state has not changed, repaint only if HoveredAlpha changes (PrivateSetState repaints internally)
         if (nOldHoveredAlpha != m_nHoveredAlpha) {
             Invalidate();
         }
@@ -2308,12 +2308,12 @@ void Control::SetToolTipWidth(int32_t nWidth, bool bNeedDpiScale)
         Dpi().ScaleInt(nWidth);
     }
     if ((nWidth == 0) && ((m_pOtherData == nullptr) || (m_pOtherData->m_pTooltip == nullptr))) {
-        //没有ToolTip数据且宽度为默认值(0)时，不需要创建数据块
+        //When there is no ToolTip data and the width is the default value (0), no data block needs to be created
         return;
     }
     if ((m_pOtherData != nullptr) && (m_pOtherData->m_pTooltip != nullptr) &&
         (m_pOtherData->m_pTooltip->m_nTooltipWidth == nWidth)) {
-        //值未变化，无需处理
+        //Value unchanged, nothing to do
         return;
     }
     if (m_pOtherData == nullptr) {
@@ -2569,7 +2569,7 @@ uint32_t Control::GetControlFlags() const
 void Control::SetNoFocus()
 {
     m_bNoFocus = true;
-    //不获取焦点的控件同时禁止参与TAB键切换，避免TAB焦点停靠到无法获得焦点的控件上
+    //Controls that cannot receive focus are also excluded from Tab switching, so Tab focus does not stop on controls that cannot receive focus
     m_bAllowTabstop = false;
     EnsureNoFocus();
 }
@@ -2581,7 +2581,7 @@ void Control::SetShowFocusRect(bool bShowFocusedRect)
     }
     m_bShowFocusedRect = bShowFocusedRect;
     if (IsFocused()) {
-        //属性变化后立即重绘，使焦点框的显示状态马上生效（不需要等下一次其他原因触发的重绘）
+        //Repaint immediately after the property changes so the focus rectangle display state takes effect right away (without waiting for the next repaint triggered by another reason)
         Invalidate();
     }
 }
@@ -3540,7 +3540,7 @@ bool Control::OnSetFocus(const EventArgs& msg)
     }
 #endif
 
-    //焦点视觉只由焦点框表达，不再借用鼠标悬浮(Hovered)状态，避免悬浮高亮被键盘焦点错误复用
+    //Focus visuals are expressed only by the focus rectangle; the Hovered state is no longer borrowed, avoiding mouse hover highlight being incorrectly reused for keyboard focus
     Invalidate();
     return true;
 }
@@ -3551,7 +3551,7 @@ bool Control::OnKillFocus(const EventArgs& msg)
         return true;
     }
     if (GetState() == kControlStatePressed) {
-        //失去焦点时，修复控件状态（如果鼠标按下时，窗口失去焦点，鼠标弹起事件这个控件就收不到了）
+        //Repair the control state on focus loss (if the window lost focus while the mouse was pressed, this control will not receive the mouse-up event)
         SetMouseFocused(false);
         // Stop the Hot state animation
         AnimationPlayer* pHotAnimationPlayer = GetHotAnimationPlayer();
@@ -3782,10 +3782,10 @@ bool Control::PaintImage(IRender* pRender,
         *pPaintedRect = rcImageDect;
     }
     if (rcImageDect.IsEmpty()) {
-        //图片的绘制目标区域为空（控件不可见或者尺寸为0，例如被裁剪到可见区域之外），不需要绘制
+        //The image's drawing target region is empty (the control is invisible or has zero size, e.g. clipped outside the visible area), so no painting is needed
         return false;
     }
-    //设置动画图片的区域
+    //Set the region of the animated image
     duiImage.SetDrawDestRect(rcImageDect);
 
     // Get the bitmap image to paint
@@ -3823,8 +3823,8 @@ bool Control::PaintImage(IRender* pRender,
             }
         }
         else if (pAnimationFrame->m_bDataPending) {
-            //数据尚未准备好（异步解码中），登记延迟绘制，解码完成后重绘
-            //注意：是否异步解码取决于共享的图片数据，不能用当前图片的m_bAsyncLoad判断
+            //Data is not ready yet (asynchronous decoding in progress): register a deferred paint and repaint after decoding completes
+            //Note: whether decoding is asynchronous depends on the shared image data, and cannot be determined by the current image's m_bAsyncLoad
             ASSERT(pAnimationFrame->m_pBitmap == nullptr);
             bDataPending = true;
         }
@@ -3851,8 +3851,8 @@ bool Control::PaintImage(IRender* pRender,
         pBitmap = duiImage.GetCurrentBitmap(bImageStretch, rcImageDect, rcSource, rcSourceCorners, &bDecodeError);
         if (pBitmap == nullptr) {
             if (!bDecodeError) {
-                //位图为空且没有解码错误，说明异步解码尚未完成，登记延迟绘制，解码完成后重绘
-                //注意：是否异步解码取决于共享的图片数据，不能用当前图片的m_bAsyncLoad判断
+                //Bitmap is empty and there is no decode error, which means asynchronous decoding is not yet complete: register a deferred paint and repaint after decoding completes
+                //Note: whether decoding is asynchronous depends on the shared image data, and cannot be determined by the current image's m_bAsyncLoad
                 bDataPending = true;
             }
         }
@@ -3875,7 +3875,7 @@ bool Control::PaintImage(IRender* pRender,
             rcSource.bottom = (int32_t)pBitmap->GetHeight();
         }
 
-        //图片透明度属性
+        //Image opacity attribute
         uint8_t iFade = (nFade == DUI_NOSET_VALUE) ? newImageAttribute.m_nAlpha : static_cast<uint8_t>(nFade);
         ImageDrawParam drawParam;
         drawParam.uFade = iFade;
@@ -3893,7 +3893,7 @@ bool Control::PaintImage(IRender* pRender,
             drawParam.bWindowShadowMode = newImageAttribute.m_bWindowShadowMode;
         }
         else {
-            //矩阵绘制: 对不支持的属性，增加断言，避免出错
+            //Matrix drawing: add assertions for unsupported attributes to avoid errors
             ASSERT(rcSourceCorners.IsZero());
             ASSERT(!newImageAttribute.IsTiledDraw());
         }
@@ -3980,11 +3980,11 @@ std::shared_ptr<IBitmap> Control::CreateSnapshot(bool bIncludeChild)
     if (pRender == nullptr) {
         return nullptr;
     }
-    //快照背景保持透明，仅保留控件自身绘制的内容
+    //The snapshot background stays transparent, keeping only the content painted by the control itself
     pRender->Clear(UiColor());
-    //将控件的坐标映射到快照画布的坐标
+    //Map the control's coordinates to the snapshot canvas coordinates
     const UiPoint ptOldWindowOrg = pRender->OffsetWindowOrg(UiPoint(rcCtrl.left, rcCtrl.top));
-    //控件整体透明度不为255时，使用离屏图层保证绘制结果与屏幕显示一致
+    //When the control's overall opacity is not 255, use an off-screen layer to ensure the painting result matches the screen display
     const bool bNeedLayer = IsAlpha();
     if (bNeedLayer) {
         pRender->SaveLayer(UiRect(), GetAlpha());
@@ -4019,11 +4019,11 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         return;
     }
 
-    UiRect rcTemp; //本控件范围内的脏区域，本次需要绘制的区域
-    if (!pRender->IntersectPaintRect(GetBoxShadowExpandedRect(GetRect()), rcPaint, rcTemp)) {//如果包含box-shadow的区域内为脏区域，就需要进行绘制
+    UiRect rcTemp; //Dirty region within the control bounds; the region to paint this time
+    if (!pRender->IntersectPaintRect(GetBoxShadowExpandedRect(GetRect()), rcPaint, rcTemp)) {//If the dirty region is within the area including box-shadow, painting is needed
         return;
     }
-    UiRect::Intersect(m_rcPaint, rcTemp, GetRect()); //设置m_rcPaint的值
+    UiRect::Intersect(m_rcPaint, rcTemp, GetRect()); //Set the value of m_rcPaint
 
     // Whether the rectangular area is set as the clip area
     const bool bRectClip = IsClip();
@@ -4069,7 +4069,7 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             const UiPoint ptOffset(GetRect().left, GetRect().top);
             const UiPoint ptOldOrg = pTempRender->OffsetWindowOrg(ptOffset);
 
-            //设置剪辑区域：使用栈对象，避免每帧绘制时进行堆内存分配
+            //Set the clip region: use a stack object to avoid heap allocation on every frame
             AutoClip cacheRectClip(pTempRender, GetRect(), bRectClip);
             float fCacheRoundWidth = 0;
             float fCacheRoundHeight = 0;
@@ -4084,9 +4084,9 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             if (IsBordersOnTop()) {
                 PaintBorder(pTempRender);  // Paint the border
             }
-            PaintLoading(pTempRender, rcPaintRect); //绘制Loading图片，无状态，需要在绘制完子控件后再绘制
-            PaintForeColor(pTempRender); //绘制前景色
-            PaintFocusRect(pTempRender); //绘制焦点状态(最后绘制，避免被边框或前景色覆盖)
+            PaintLoading(pTempRender, rcPaintRect); //Paint the Loading image, stateless; must be painted after child controls
+            PaintForeColor(pTempRender); //Paint the foreground color
+            PaintFocusRect(pTempRender); //Paint the focus state (last, to avoid being covered by the border or foreground)
 
             pTempRender->SetWindowOrg(ptOldOrg);
         }
@@ -4097,7 +4097,7 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
             PaintShadow(pRender);
             m_bBoxShadowPainted = true;
         }
-        UiPoint ptOldOrg = pRender->OffsetWindowOrg(renderOffset);//控件的位置偏移，显示为动画效果
+        UiPoint ptOldOrg = pRender->OffsetWindowOrg(renderOffset);//Offset of the control's position, displayed as an animation effect
         AutoClip rectClip(pRender, GetRect(), bRectClip);
         float fRoundWidth = 0;
         float fRoundHeight = 0;
@@ -4124,7 +4124,7 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         UiRect::Intersect(m_rcPaint, rcPaint, GetRect()); // Set the value of m_rcPaint
     }
     else {
-        //清除临时的Render(当使用Hovered动画时，会出现使用Alpha的情况，结束后应清除并释放内存)
+        //Clear the temporary Render (Hovered animation uses Alpha; clear and release memory after it ends)
         TOtherData* pOtherData = GetOtherData();
         if (pOtherData != nullptr) {
             pOtherData->m_pTempRender.reset();
@@ -4145,7 +4145,7 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         float fRoundHeight = 0;
         const bool bRoundClipValid = bRoundClip && GetBorderRound(fRoundWidth, fRoundHeight);
         AutoClip roundClip(pRender, GetRect(), fRoundWidth, fRoundHeight, bRoundClipValid);
-        Paint(pRender, rcPaint);        //绘制控件自身
+        Paint(pRender, rcPaint);        //Paint the control itself
         if (bPaintBoxShadow) {
             // After Paint, immediately reset the flag to avoid affecting other paint logic
             m_bBoxShadowPainted = false;
@@ -4154,9 +4154,9 @@ void Control::AlphaPaint(IRender* pRender, const UiRect& rcPaint)
         if (IsBordersOnTop()) {
             PaintBorder(pRender);       // Paint the border
         }
-        PaintLoading(pRender, rcPaint); //绘制Loading状态，无状态，需要在绘制完子控件后再绘制
-        PaintForeColor(pRender);        //绘制前景色
-        PaintFocusRect(pRender);        //绘制焦点状态(最后绘制，避免被边框或前景色覆盖)
+        PaintLoading(pRender, rcPaint); //Paint the Loading state, stateless; must be painted after child controls
+        PaintForeColor(pRender);        //Paint the foreground color
+        PaintFocusRect(pRender);        //Paint the focus state (last, to avoid being covered by the border or foreground)
 
         pRender->SetWindowOrg(ptOldOrg);// Restore the view origin
     }
@@ -4185,9 +4185,9 @@ void Control::Paint(IRender* pRender, const UiRect& rcPaint)
     PaintStateImages(pRender);    // Paint the background image first, then the foreground image; each image has a specified state: normal state, focus state, pressed state, disabled state
     PaintText(pRender);           // Paint the text
     if (!IsBordersOnTop()) {
-        PaintBorder(pRender);     //绘制边框
+        PaintBorder(pRender);     //Paint the border
     }    
-    //焦点框不在此时绘制：边框需要绘制在焦点框之上，统一在AlphaPaint中于边框之后再绘制焦点框
+    //The focus rectangle is not painted here: the border must be painted above the focus rectangle; it is painted uniformly in AlphaPaint after the border
 }
 
 void Control::PaintShadow(IRender* pRender)
@@ -4228,7 +4228,7 @@ void Control::PaintBkColor(IRender* pRender)
         return;
     }
 
-    //非激活状态背景色：只有配置了有效的颜色值时才使用，否则回退到激活状态的背景色
+    //Inactive state background color: used only when a valid color value is configured; otherwise falls back to the active state background color
     UiColor dwBackColor;
     bool bUseInactiveBkColor = false;
     const TInactiveState* pInactiveState = GetInactiveState();
@@ -4330,9 +4330,9 @@ void Control::PaintForeColor(IRender* pRender)
 
 namespace
 {
-    /** 将绘制线宽对齐到整数像素：高DPI缩放后的线宽(如1.25px)在抗锯齿下会时隐时现
-    * @param [in] fWidth 已经过DPI缩放的线宽
-    * @return 对齐后的线宽；小于1像素的正数按1像素处理
+    /** Align the painted line width to integer pixels: high-DPI scaled line widths (e.g. 1.25px) flicker under anti-aliasing
+    * @param [in] fWidth Line width already DPI-scaled
+    * @return The aligned line width; positive values smaller than 1 pixel are treated as 1 pixel
     */
     float SnapPaintLineWidth(float fWidth)
     {
@@ -4343,13 +4343,13 @@ namespace
         return (fSnapped < 1.0f) ? 1.0f : fSnapped;
     }
 
-    /** 计算焦点框的对比色：用于焦点框主色与控件背景同色时(如Primary按钮)仍能看清焦点框
-    * @param [in] focusColor 焦点框主色
-    * @return 主色偏暗时返回白色，偏亮时返回黑色
+    /** Compute the contrast color of the focus rectangle: used so the focus rectangle remains visible when its primary color matches the control background (e.g. Primary button)
+    * @param [in] focusColor Primary color of the focus rectangle
+    * @return Returns white when the primary color is dark, black when it is light
     */
     UiColor MakeFocusContrastColor(const UiColor& focusColor)
     {
-        //按感知亮度(Rec.601)判断主色的明暗
+        //Judge the lightness of the primary color by perceived luminance (Rec.601)
         const float fLuminance = 0.299f * focusColor.GetR() + 0.587f * focusColor.GetG() + 0.114f * focusColor.GetB();
         return (fLuminance < 128.0f) ? UiColor(UiColors::White) : UiColor(UiColors::Black);
     }
@@ -4366,14 +4366,14 @@ void Control::PaintBorder(IRender* pRender)
         borderColor = GetFocusedBorderColor();
     }
     if (borderColor.empty() && !IsWindowActive()) {
-        //窗口非激活：优先使用非激活状态的边框颜色；颜色值无效时回退到激活状态
+        //Window inactive: prefer the inactive state border color; fall back to the active state when the color value is invalid
         std::string inactiveBorderColor = GetInactiveBorderColor(GetState());
         if (!inactiveBorderColor.empty() && !GetUiColor(inactiveBorderColor).IsEmpty()) {
             borderColor = inactiveBorderColor;
         }
     }
     if (borderColor.empty()) {
-        //窗口激活，或者未配置非激活边框色：使用激活状态的边框颜色
+        //Window active, or no inactive border color configured: use the active state border color
         borderColor = GetBorderColor(GetState());
     }
     if (!borderColor.empty()) {
@@ -4389,14 +4389,14 @@ void Control::PaintBorder(IRender* pRender)
         IsFloatEqual(m_pBorderData->m_rcBorderSize.left, m_pBorderData->m_rcBorderSize.bottom)) {
         // All four borders exist and have the same size, so paint the rectangle directly; rounded rectangle is supported
         if (ShouldBeRoundRectBorders()) {
-            //仅圆角矩形，使用这个函数绘制边线（线宽对齐到整数像素，避免高DPI下线条时隐时现）
+            //Rounded rectangle only: use this function to paint the border lines (line width aligned to integer pixels to avoid flickering under high DPI)
             PaintBorders(pRender, GetRect(), SnapPaintLineWidth(m_pBorderData->m_rcBorderSize.left), dwBorderColor, GetBorderDashStyle());
             bPainted = true;
         }
     }
 
     if(!bPainted) {
-        //非圆角矩形，四个边分别按照设置绘制边线（线宽对齐到整数像素，避免高DPI下线条时隐时现）
+        //Non-rounded rectangle: paint the four edges separately according to the settings (line width aligned to integer pixels to avoid flickering under high DPI)
         const float epsilon = 0.001f;
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.left > epsilon)) {
             // Left border line
@@ -4480,7 +4480,7 @@ void Control::PaintBorders(IRender* pRender, UiRect rcDraw,
     if ((pRender == nullptr) || rcDraw.IsEmpty() || (fBorderSize < 0.1) || (dwBorderColor.GetARGB() == 0)) {
         return;
     }
-    //线宽对齐到整数像素，避免高DPI下缩放后的非整数线宽在抗锯齿下时隐时现
+    //Align the line width to integer pixels to avoid high-DPI scaled fractional line widths flickering under anti-aliasing
     fBorderSize = SnapPaintLineWidth(fBorderSize);
 
     // Paint the border lines
@@ -4582,7 +4582,7 @@ bool Control::HasHoveredState()
 void Control::PaintFocusRect(IRender* pRender)
 {
     if ((pRender != nullptr) && ShouldPaintFocusRect()) {
-        DoPaintFocusRect(pRender);    //绘制焦点状态
+        DoPaintFocusRect(pRender);    //Paint the focus state
     }
 }
 
@@ -4591,12 +4591,12 @@ bool Control::ShouldPaintFocusRect() const
     if (!IsShowFocusedRect() || !IsFocused()) {
         return false;
     }
-    //窗口不是激活状态时(如弹层菜单已打开)，不绘制焦点框，避免焦点框残留在非活动窗口上
+    //When the window is not active (e.g. a popup menu is open), do not paint the focus rectangle to avoid leaving it on inactive windows
     Window* pWindow = GetWindow();
     if ((pWindow == nullptr) || !pWindow->IsWindowFocused()) {
         return false;
     }
-    //与Windows原生行为一致：仅当最近一次输入来自键盘时才显示焦点框，鼠标点击后不显示
+    //Consistent with native Windows behavior: show the focus rectangle only when the most recent input came from the keyboard, not after a mouse click
     return pWindow->IsKeyboardCueVisible();
 }
 
@@ -4606,15 +4606,15 @@ void Control::DoPaintFocusRect(IRender* pRender)
         return;
     }
 
-    //默认焦点框样式与Windows 11原生的焦点指示器保持一致：由外侧对比色描边和内侧强调色描边组成，
-    //即使焦点框颜色与控件背景相同(如Primary按钮)也能看清
+    //The default focus rectangle style matches the native Windows 11 focus indicator: composed of an outer contrast outline and an inner accent outline,
+    //so it stays visible even when the focus rectangle color matches the control background (e.g. Primary button)
     UiColor focusColor;
     const std::string focusRectColor = GetFocusedRectColor();
     if (!focusRectColor.empty()) {
         focusColor = GetUiColor(focusRectColor);
     }
     if (focusColor.IsEmpty()) {
-        //默认使用强调色，其次使用焦点框的默认颜色
+        //Use the accent color by default, otherwise the focus rectangle's default color
         focusColor = GetUiColor("color_accent");
     }
     if (focusColor.IsEmpty()) {
@@ -4629,7 +4629,7 @@ void Control::DoPaintFocusRect(IRender* pRender)
         return;
     }
 
-    //内缩量：边框宽度 + 1个逻辑像素的间隙，使焦点框完整落在边框内侧，不会与边框的抗锯齿边缘互相干扰
+    //Inset: border width + 1 logical pixel gap, so the focus rectangle lies fully inside the border and does not interfere with the border's anti-aliased edge
     float fBorderSize = 0.0f;
     if (m_pBorderData != nullptr) {
         fBorderSize = std::max(std::max(m_pBorderData->m_rcBorderSize.left, m_pBorderData->m_rcBorderSize.right),
@@ -4637,20 +4637,20 @@ void Control::DoPaintFocusRect(IRender* pRender)
     }
     const float fInset = fBorderSize + Dpi().GetScaleFloat(1.0f);
 
-    //圆角：控件设置了圆角时与控件边框保持同心，否则使用焦点环自身的默认圆角
+    //Corner radius: when the control has a corner radius, stay concentric with the control border; otherwise use the focus ring's own default corner radius
     float fRoundWidth = 0.0f;
     float fRoundHeight = 0.0f;
     const bool bHasBorderRound = GetBorderRound(fRoundWidth, fRoundHeight);
-    //焦点环的最小可见圆角：焦点环的内缩量(间隙+两道描边)会消耗控件圆角，
-    //若直接按"控件圆角-内缩量"计算，半径会被减到0而显示为直角(如无圆角的按钮、标签项)
+    //Minimum visible corner radius of the focus ring: the focus ring's inset (gap + two outlines) consumes the control's corner radius,
+    //so computing "control radius - inset" directly would reduce the radius to 0 and show right angles (e.g. buttons/tags without corner radius)
     const float fMinRingRound = Dpi().GetScaleFloat(3.0f);
 
     const float fContrastWidth = SnapPaintLineWidth(Dpi().GetScaleFloat(1.0f));
     const float fPrimaryWidth = SnapPaintLineWidth(Dpi().GetScaleFloat(2.0f));
-    //对比色描边：焦点框主色与控件背景同色时(如Primary按钮的强调色背景)，仅靠主色会完全看不见
+    //Contrast outline: when the focus rectangle's primary color matches the control background (e.g. the accent background of a Primary button), the primary color alone is completely invisible
     const UiColor contrastColor = MakeFocusContrastColor(focusColor);
 
-    //1. 外侧绘制对比色描边
+    //1. Paint the contrast outline on the outside
     {
         const float fOffset = fInset + fContrastWidth * 0.5f;
         UiRectF rcFocusRect((float)rcControl.left, (float)rcControl.top, (float)rcControl.right, (float)rcControl.bottom);
@@ -4660,7 +4660,7 @@ void Control::DoPaintFocusRect(IRender* pRender)
             pRender->DrawRoundRect(rcFocusRect, fRadius, fRadius, contrastColor, fContrastWidth);
         }
     }
-    //2. 内侧绘制焦点框主色描边
+    //2. Paint the focus rectangle primary color outline on the inside
     {
         const float fOffset = fInset + fContrastWidth + fPrimaryWidth * 0.5f;
         UiRectF rcFocusRect((float)rcControl.left, (float)rcControl.top, (float)rcControl.right, (float)rcControl.bottom);
@@ -4782,7 +4782,7 @@ void Control::PaintStateColors(IRender* pRender)
 
 void Control::PaintStateImages(IRender* pRender)
 {
-    //通过Control::PaintStateImage绘制，以便应用非激活状态图片
+    //Painted through Control::PaintStateImage so the inactive state image is applied
     PaintStateImage(pRender, kStateImageBk, GetState());
     PaintStateImage(pRender, kStateImageFore, GetState());
 }
@@ -4896,7 +4896,7 @@ void Control::PauseImageAnimation()
     if (pImageMap != nullptr) {
         pImageMap->PauseImageAnimation();
     }
-    //非激活状态的动画图片同样需要暂停
+    //Animated images in the inactive state must also be paused
     TInactiveState* pInactiveState = GetInactiveState();
     if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
         pInactiveState->m_pStateImages->PauseImageAnimation();
@@ -4917,12 +4917,12 @@ Image* Control::FindImageByName(const std::string& imageName) const
     else {
         StateImageMap* pImageMap = GetStateImageMap();
         if (pImageMap != nullptr) {
-            //状态图片（激活状态）
+            //State image (active state)
             pImage = pImageMap->FindImageByName(imageName);
         }
         if (pImage == nullptr) {
-            //状态图片（非激活状态）：与 PauseImageAnimation 保持一致，
-            //保证 StartImageAnimation/StopImageAnimation 等动画接口也能作用于 wndinactive_* 图片
+            //State image (inactive state): consistent with PauseImageAnimation,
+            //ensuring animation interfaces such as StartImageAnimation/StopImageAnimation also apply to wndinactive_* images
             TInactiveState* pInactiveState = GetInactiveState();
             if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
                 pImage = pInactiveState->m_pStateImages->FindImageByName(imageName);
@@ -5036,16 +5036,16 @@ bool  Control::IsImageAnimationLoaded(const std::string& imageName) const
     return pImage->GetImageInfo() != nullptr;
 }
 
-/** 多帧图片异步解码的预解码窗口：在播放位置前方保留的已解码帧数
+/** Pre-decode window for asynchronous multi-frame image decoding: the number of decoded frames kept ahead of the playback position
 */
 constexpr uint32_t kAsyncDecodeLookahead = 3;
 
-/** 异步解码时单次任务最多解码的帧数：一次解码多帧，减少跨线程调度与UI线程唤醒次数
-*   实际解码帧数还会受到预解码窗口(kAsyncDecodeLookahead)的限制
+/** Maximum number of frames decoded per task during asynchronous decoding: decode multiple frames at once to reduce cross-thread scheduling and UI thread wakeups
+*   The actual number of decoded frames is also limited by the pre-decode window (kAsyncDecodeLookahead)
 */
 constexpr uint32_t kAsyncDecodeBatchSize = 3;
 
-/** 多线程解码的数据结构(异步，在子线程解码)
+/** Data structure for multithreaded decoding (asynchronous, decoded on a worker thread)
 */
 struct Control::TAsyncImageDecode
 {
@@ -5057,9 +5057,9 @@ struct Control::TAsyncImageDecode
     std::string m_imageKey;                   // The KEY of the image data, used to update the UI display
     size_t m_nTaskId = 0;                 // The task ID in the child thread
 
-    bool m_bDecodeExecuted = false;       //释放执行过图片解码操作
-    bool m_bDecodeResult = false;         //异步解码是否成功
-    bool m_bDecodeError = false;          //异步解码是否遇到错误
+    bool m_bDecodeExecuted = false;       //Whether execution has performed an image decode operation
+    bool m_bDecodeResult = false;         //Whether asynchronous decoding succeeded
+    bool m_bDecodeError = false;          //Whether asynchronous decoding encountered an error
 };
 
 /** The implementation function of the multi-threaded decode (the parameter uses the TAsyncImageDecode smart pointer to avoid affecting the reference count of std::shared_ptr<IImage>)
@@ -5084,16 +5084,16 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
         }
     }
 
-    //放在子线程中解码：从图片解码线程中轮询选择，均衡各线程的解码负载
+    //Decode on a worker thread: poll and select from image decode threads to balance the decode load across threads
     GlobalManager& globalManager = GlobalManager::Instance();
     ThreadManager& threadManager = globalManager.Thread();
     int32_t nThreadIdentifier = globalManager.GetNextImageDecodeThread();
     if ((nThreadIdentifier == ui::kThreadNone) && threadManager.HasThread(ui::kThreadWorker)) {
-        //没有可用的图片解码线程时，回退到工作线程
+        //When no image decode thread is available, fall back to a worker thread
         nThreadIdentifier = ui::kThreadWorker;
     }
     if (nThreadIdentifier == ui::kThreadNone) {
-        //没有可用的工作线程时，回退到UI线程（与原有兜底行为一致）
+        //When no worker thread is available, fall back to the UI thread (consistent with the original fallback behavior)
         nThreadIdentifier = ui::kThreadUI;
     }
     // The notification function of the asynchronous decode completion, executed in the main thread
@@ -5103,8 +5103,8 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             if (pAsyncDecoder == nullptr) {
                 return;
             }
-            //此时工作线程的解码操作已经结束，清除"正在异步解码"状态：
-            //既保证UI线程后续可以安全读取/合并解码结果，也避免提前返回时该状态无法被清除
+            //At this point the worker thread's decoding is finished; clear the "asynchronously decoding" state:
+            //this lets the UI thread safely read/merge decode results later, and avoids the state not being cleared on early return
             pAsyncDecoder->m_pImageData->SetAsyncDecoding(false);
             if (!pAsyncDecoder->m_bDecodeExecuted) {
                 // No image decode operation was executed; no further processing is needed
@@ -5116,8 +5116,8 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
                 return;
             }
 
-            //判断发起解码的图片是否已经被切换：图片切换后不再推进播放、不再发送解码事件，
-            //并停止继续解码，实现"切换视图/更换图片时取消图片加载"的效果
+            //Check whether the image that initiated decoding has been switched: after switching images, do not advance playback or send decode events,
+            //and stop further decoding, achieving the effect of "canceling image loading when switching views or replacing images"
             bool bImageChanged = true;
             if (pAsyncDecoder->m_pImage != nullptr) {
                 std::shared_ptr<ImageInfo> pImageInfo = pAsyncDecoder->m_pImage->GetImageInfo();
@@ -5131,8 +5131,8 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             // Notify the related controls to repaint the UI
             GlobalManager::Instance().Image().DelayPaintImage(pAsyncDecoder->m_imageKey);
 
-            //有新帧解码完成时通知播放模块：若当前正因缺帧而等待，则立即推进播放，
-            //避免再多等一个定时器周期
+            //When a new frame finishes decoding, notify the playback module: if it is currently waiting for a missing frame, advance playback immediately,
+            //to avoid waiting for another timer period
             if (!bImageChanged && (pAsyncDecoder->m_pImage != nullptr)) {
                 pAsyncDecoder->m_pImage->OnImageFrameDataReady();
             }
@@ -5143,29 +5143,29 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             if (!bDecodeFinished && bDecodeEnabled &&
                 pAsyncDecoder->m_bDecodeResult &&
                 !pAsyncDecoder->m_bDecodeError) {
-                //多帧图片只保持播放位置前方的预解码窗口，避免把长动画的所有帧都解码后常驻内存
+                //Multi-frame images keep only the pre-decode window ahead of the playback position, avoiding decoding and keeping all frames of long animations in memory
                 const bool bWindowOpen = !bImageChanged &&
                                          ((pAsyncDecoder->m_pImageData->GetImageType() != ImageType::kImageAnimation) ||
                                           IsAsyncDecodeWindowOpen(pAsyncDecoder));
                 if (bWindowOpen) {
-                    //如果未完成，则继续解码下一帧
+                    //If not finished, continue decoding the next frame
                     pAsyncDecoder->m_bDecodeExecuted = false;
                     AsyncDecodeImageData(pAsyncDecoder);
                 }
                 else {
-                    //预解码窗口已关闭（或图片已经切换）：暂停解码，等播放推进到窗口边缘时，
-                    //由图片播放模块请求继续解码
+                    //The pre-decode window has closed (or the image has been switched): pause decoding until playback advances to the window edge,
+                    //then the image playback module requests decoding to continue
                     pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(0);
                 }
                 return;
             }
-            //清除任务ID(仅在完成时清除)
+            //Clear the task ID (cleared only on completion)
             pAsyncDecoder->m_pImageData->SetAsyncDecodeTaskId(0);
 
             if (!bImageChanged && (pAsyncDecoder->m_pControl != nullptr) && (pAsyncDecoder->m_pImage != nullptr)) {
-                bool bDecodeError = true; //默认为解码错误
+                bool bDecodeError = true; //Default to a decode error
                 if (!pAsyncDecoder->m_bDecodeError && bDecodeFinished) {
-                    //解码完成
+                    //Decoding completed
                     bDecodeError = false;
                 }
                 if (pAsyncDecoder->m_bDecodeError) {
@@ -5175,8 +5175,8 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             }
         };
 
-    //确认本次需要解码到的帧索引号：一次解码多帧(最多kAsyncDecodeBatchSize帧)，
-    //减少跨线程调度次数与UI线程的唤醒次数
+    //Determine the frame index to decode up to this time: decode multiple frames at once (at most kAsyncDecodeBatchSize frames),
+    //reducing cross-thread scheduling and UI thread wakeups
     uint32_t nTargetFrameIndex = 0;
     if (pImageData->GetImageType() == ImageType::kImageAnimation) {
         // Multi-frame
@@ -5184,11 +5184,11 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
         if (pAnimationImage != nullptr) {
             const int32_t nFrameCount = pAnimationImage->GetFrameCount();
             if (nFrameCount > 1) {
-                //已经解码完成的帧数
+                //Number of frames already decoded
                 const uint32_t nDecodedCount = pAnimationImage->GetDecodedFrameIndex() + 1;
-                //本次计划解码到的帧数(不含)：按批量大小推进
+                //Target frame count to decode this time (exclusive): advance by the batch size
                 uint32_t nDecodeEnd = nDecodedCount + kAsyncDecodeBatchSize;
-                //受预解码窗口限制：不能超过"播放位置 + 预解码窗口"
+                //Limited by the pre-decode window: cannot exceed "playback position + pre-decode window"
                 uint32_t nCurPlayIndex = 0;
                 if (pAsyncDecoder->m_pImage != nullptr) {
                     nCurPlayIndex = pAsyncDecoder->m_pImage->GetCurrentFrameIndex();
@@ -5204,7 +5204,7 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
                     nDecodeEnd = nFrameCount;
                 }
                 if (nDecodeEnd <= nDecodedCount) {
-                    //预解码窗口已满：暂停解码，等播放推进到窗口边缘时，由图片播放模块请求继续解码
+                    //The pre-decode window is full: pause decoding until playback advances to the window edge, then the image playback module requests decoding to continue
                     pImageData->SetAsyncDecodeTaskId(0);
                     return;
                 }
@@ -5213,13 +5213,13 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
         }
     }
     else {
-        //单帧
+        //Single frame
         nTargetFrameIndex = 0;
     }
 
-    //异步解码的函数，在子线程中执行
+    //Asynchronous decode function executed on a worker thread
     auto AsyncDecodeImageFunction = [pAsyncDecoder, nTargetFrameIndex, AsyncDecodeImageFinishNotify]() {
-            int32_t nUseCount = pAsyncDecoder->m_pImageData.use_count(); //资源引用计数(当计数为1时，表示资源已经释放，不需要再解码)
+            int32_t nUseCount = pAsyncDecoder->m_pImageData.use_count(); //Resource reference count (1 means the resource has been released and no further decoding is needed)
             if ((nUseCount > 1) &&
                 !pAsyncDecoder->m_pImageData->IsAsyncDecodeFinished() &&
                 pAsyncDecoder->m_pImageData->IsAsyncDecodeEnabled()) {
@@ -5244,14 +5244,14 @@ void Control::AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDeco
             ASSERT_UNUSED_VARIABLE(nTaskId > 0);
         };
 
-    //在提交解码任务之前，先在UI线程置位"正在异步解码"状态，
-    //确保UI线程在任务执行期间不会读取/合并工作线程正在写入的解码中间数据
+    //Before submitting the decode task, set the "asynchronously decoding" state on the UI thread,
+    //to ensure the UI thread does not read/merge intermediate decode data being written by the worker thread while the task is running
     pAsyncDecoder->m_pImageData->SetAsyncDecoding(true);
 
-    //放入子线程中，开始解码
+    //Submit to a worker thread to start decoding
     size_t nTaskId = threadManager.PostTask(nThreadIdentifier, AsyncDecodeImageFunction);
     if (nTaskId == 0) {
-        //任务提交失败，恢复状态，避免图片数据一直处于"正在解码"状态
+        //Task submission failed; restore the state to avoid the image data staying in the "decoding" state forever
         pAsyncDecoder->m_pImageData->SetAsyncDecoding(false);
         pAsyncDecoder->m_nTaskId = 0;
         return;
@@ -5273,12 +5273,12 @@ bool Control::IsAsyncDecodeWindowOpen(const std::shared_ptr<TAsyncImageDecode>& 
     if (nFrameCount == 0) {
         return false;
     }
-    //已经解码的帧数
+    //Number of frames already decoded
     const uint32_t nDecodedCount = pAnimationImage->GetDecodedFrameIndex() + 1;
     if (nDecodedCount >= nFrameCount) {
         return false;
     }
-    //当前的播放位置
+    //Current playback position
     uint32_t nCurFrameIndex = 0;
     if (pAsyncDecoder->m_pImage != nullptr) {
         nCurFrameIndex = pAsyncDecoder->m_pImage->GetCurrentFrameIndex();
@@ -5286,7 +5286,7 @@ bool Control::IsAsyncDecodeWindowOpen(const std::shared_ptr<TAsyncImageDecode>& 
     if (nCurFrameIndex >= nFrameCount) {
         nCurFrameIndex = 0;
     }
-    //播放位置之后已经解码的帧数，达到窗口大小时暂停解码
+    //Number of decoded frames after the playback position; pause decoding when the window size is reached
     const uint32_t nDecodedAhead = (nDecodedCount > nCurFrameIndex) ? (nDecodedCount - nCurFrameIndex) : 0;
     return nDecodedAhead < kAsyncDecodeLookahead;
 }
@@ -5302,8 +5302,8 @@ void Control::StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<Image
         return;
     }
     if (pImageData->GetAsyncDecodeTaskId() != 0) {
-        //同一份图片数据被多个控件共享时(缓存命中)，可能已经存在解码任务：
-        //此时不能重复提交，否则多个工作线程会并发解码同一份数据，产生数据竞争
+        //When the same image data is shared by multiple controls (cache hit), a decode task may already exist:
+        //do not submit again, otherwise multiple worker threads would decode the same data concurrently, causing data races
         return;
     }
     std::shared_ptr<TAsyncImageDecode> pAsyncDecoder = std::make_shared<TAsyncImageDecode>();
@@ -5331,14 +5331,14 @@ void Control::RequestAsyncDecodeImage(Image* pImage)
         return;
     }
     if (!pImageData->IsAsyncDecodeEnabled() || pImageData->IsAsyncDecodeFinished()) {
-        //不支持异步解码，或者已经解码完成
+        //Asynchronous decoding is not supported, or decoding is already complete
         return;
     }
     if (pImageData->GetAsyncDecodeTaskId() != 0) {
-        //已经有解码任务在队列中/执行中，无需重复提交
+        //A decode task is already queued/running; no need to submit again
         return;
     }
-    //异步解码尚未完成：启动（或继续）异步解码任务
+    //Asynchronous decoding is not yet complete: start (or continue) the asynchronous decode task
     StartAsyncDecodeImage(*pImage, imageInfo, pImage->GetImagePath());
 }
 
@@ -5411,10 +5411,10 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
         const FilePath windowXmlPath = pWindow->GetXmlPath();
         FilePath imageFullPath = GlobalManager::Instance().GetExistsResFullPath(windowResPath, windowXmlPath, resPath, this, bLocalPath, bResPath);
         if (!imageFullPath.IsEmpty()) {
-            //注意：这里必须直接赋值FilePath，不能经过NativePathA()中转：
-            //非Unicode编译时NativePathA()返回的是本地Ansi编码的字符串，而FilePath的内部数据是UTF16，
-            //把Ansi字符串当作UTF-8字符串转换会导致含中文等字符的路径转换失败（得到空路径），
-            //从而出现"程序路径含中文时图片等资源加载失败"的问题
+            //Note: FilePath must be assigned directly here, not converted through NativePathA():
+            //in non-Unicode builds NativePathA() returns a string in the local Ansi encoding, while FilePath internally stores UTF16,
+            //so converting an Ansi string as UTF-8 fails for paths containing characters such as Chinese (yielding an empty path),
+            //which would cause "failure to load images and other resources when the program path contains Chinese"
             imageLoadPath.m_imageFullPath = imageFullPath;
             if (bLocalPath) {
                 if (bResPath) {
@@ -5479,13 +5479,13 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
         imageInfo = GlobalManager::Instance().Image().GetImage(imageLoadParam, SvgReplaceColorCallbackFunction(), bImageDataFromCache);
         duiImage.SetImageInfo(imageInfo);
         if (imageInfo != nullptr) {
-            //检查并启动多线程解码，在子线程中解码图片数据
+            //Check and start multithreaded decoding to decode image data on a worker thread
             if (!bImageDataFromCache) {
-                //重新加载的图片
+                //Newly reloaded image
                 StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.ToString());
             }
             else {
-                //从缓存中获取的图片：如果尚未完成解码，则继续解码
+                //Image retrieved from cache: if decoding has not finished, continue decoding
                 std::shared_ptr<IImage> pImageData = imageInfo->GetImageData();
                 if ((pImageData != nullptr) &&
                     pImageData->IsAsyncDecodeEnabled() &&
@@ -5546,7 +5546,7 @@ void Control::ClearImageCache()
     if (pImageMap != nullptr) {
         pImageMap->ClearImageCache();
     }
-    //非激活状态的图片同样需要清理缓存：切换颜色主题后，SVG的换色结果会变化
+    //Images in the inactive state must also have their caches cleared: changing the color theme changes SVG color replacement results
     TInactiveState* pInactiveState = GetInactiveState();
     if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
         pInactiveState->m_pStateImages->ClearImageCache();

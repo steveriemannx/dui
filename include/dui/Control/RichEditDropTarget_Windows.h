@@ -11,103 +11,103 @@ namespace ui
 class RichEdit2;
 
 /**
- * @brief RichEdit控件的拖放目标类（Windows平台）
- * @details 实现Windows平台下的文本和文件拖放功能，支持：
- *          - 文本拖放：支持单行/多行模式检查、数字模式检查、限制字符检查
- *          - 文件拖放：支持文件类型过滤
- *          - 光标跟随：拖放过程中光标动态跟随鼠标位置
- *          - 自动滚动：当拖放位置接近编辑框边缘时自动滚动视图
+ * @brief Drop target class for the RichEdit control (Windows platform)
+ * @details Implements text and file drag-and-drop on Windows, supporting:
+ *          - Text drag-and-drop: single-line/multi-line mode checks, numeric mode checks, restricted-character checks
+ *          - File drag-and-drop: file type filtering
+ *          - Cursor following: the cursor follows the mouse position during drag-and-drop
+ *          - Auto-scroll: automatically scrolls the view when the drop position approaches the edit box edge
  */
 class RichEditDropTarget_Windows : public ControlDropTarget_Windows
 {
 public:
-    /** 构造函数
-     * @param [in] pRichEdit 关联的RichEdit2控件指针
+    /** Constructor
+     * @param [in] pRichEdit Pointer to the associated RichEdit2 control
      */
     explicit RichEditDropTarget_Windows(RichEdit2* pRichEdit);
 
-    /** 析构函数
-     * @note 清理拖放状态
+    /** Destructor
+     * @note Cleans up drag-and-drop state
      */
     virtual ~RichEditDropTarget_Windows() override;
 
 public:
     /** IDropTarget::DragEnter
-     * @param [in] pDataObj 数据对象指针
-     * @param [in] grfKeyState 键盘状态
-     * @param [in] pt 屏幕坐标
-     * @param [out] pdwEffect 拖放效果
-     * @return 成功返回S_OK，失败返回S_FALSE
+     * @param [in] pDataObj Data object pointer
+     * @param [in] grfKeyState Keyboard state
+     * @param [in] pt Screen coordinates
+     * @param [out] pdwEffect Drop effect
+     * @return Returns S_OK on success, S_FALSE on failure
      */
     virtual int32_t DragEnter(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect) override;
 
     /** IDropTarget::DragOver
-     * @param [in] grfKeyState 键盘状态
-     * @param [in] pt 屏幕坐标
-     * @param [out] pdwEffect 拖放效果
-     * @return 成功返回S_OK，失败返回S_FALSE
-     * @note 根据拖放位置更新光标位置，并检查是否需要自动滚动
+     * @param [in] grfKeyState Keyboard state
+     * @param [in] pt Screen coordinates
+     * @param [out] pdwEffect Drop effect
+     * @return Returns S_OK on success, S_FALSE on failure
+     * @note Updates the cursor position based on the drop position and checks whether auto-scroll is needed
      */
     virtual int32_t DragOver(uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect) override;
 
     /** IDropTarget::DragLeave
-     * @return 成功返回S_OK
-     * @note 拖放离开时恢复原来的选择状态
+     * @return Returns S_OK on success
+     * @note Restores the original selection state when the drag leaves
      */
     virtual int32_t DragLeave(void) override;
 
     /** IDropTarget::Drop
-     * @param [in] pDataObj 数据对象指针
-     * @param [in] grfKeyState 键盘状态
-     * @param [in] pt 屏幕坐标
-     * @param [out] pdwEffect 拖放效果
-     * @return 成功返回S_OK，失败返回S_FALSE
+     * @param [in] pDataObj Data object pointer
+     * @param [in] grfKeyState Keyboard state
+     * @param [in] pt Screen coordinates
+     * @param [out] pdwEffect Drop effect
+     * @return Returns S_OK on success, S_FALSE on failure
      */
     virtual int32_t Drop(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect) override;
 
 private:
-    /** 清理拖放状态
+    /** Cleans up drag-and-drop state
      */
     void ClearDragStatus();
 
-    /** 检查文本是否满足拖入条件
-     * @param [in] clientPt 客户区坐标
-     * @return 文本有效返回true，否则返回false
-     * @note 检查单行/多行模式、数字模式、限制字符等
+    /** Checks whether text satisfies the drop conditions
+     * @param [in] clientPt Client-area coordinates
+     * @return Returns true if the text is valid, otherwise false
+     * @note Checks single-line/multi-line mode, numeric mode, restricted characters, etc.
      */
     bool CheckDropText(const UiPoint& clientPt) const;
 
-    /** 检查是否需要滚动视图，按需滚动
-     * @param [in] clientPt 客户区坐标
+    /** Checks whether the view needs to scroll and scrolls as needed
+     * @param [in] clientPt Client-area coordinates
      */
     void CheckTextScroll(const UiPoint& clientPt);
 
 private:
-    /** 关联的RichEdit2控件指针
+    /** Pointer to the associated RichEdit2 control
     */
     RichEdit2* m_pRichEdit;
 
-    /** 关联的IDataObject对象
+    /** Associated IDataObject object
     */
     void* m_pDataObj;
 
-    /** 拖入的文本列表
+    /** List of dropped text items
     */
     std::vector<std::string> m_dropTextList;
 
-    /** 拖入的文件列表
+    /** List of dropped files
     */
     std::vector<std::string> m_dropFileList;
 
-    /** 拖放开始前的选择起始位置
+    /** Selection start position before drag-and-drop began
     */
     int32_t m_nStartChar;
 
-    /** 拖放开始前的选择结束位置
+    /** Selection end position before drag-and-drop began
     */
     int32_t m_nEndChar;
 
-    /** 拖放开始前的滚动位置
+    /** Scroll position before drag-and-drop began
     */
     UiSize64 m_scrollPos;
 };

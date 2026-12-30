@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Check that active repository documentation and tooling are English-only.
+"""Check that active repository documentation, tooling and C++ sources are
+English-only.
 
-Localized product resources under resources/ and translation helper data under
-tools/ are intentionally excluded. Legacy C++ comments are not scanned yet;
-that migration is tracked in docs/Roadmap.md.
+Localized product resources under resources/, translation helper data under
+tools/, and tests (which may contain multilingual test data) are intentionally
+excluded.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ NON_ENGLISH_RE = re.compile(
 
 ROOT_TEXT_SUFFIXES = {".md"}
 TOOLING_SUFFIXES = {".md", ".py", ".sh", ".yml", ".yaml", ".cmake", ".in"}
+SOURCE_SUFFIXES = {".h", ".hpp", ".c", ".cpp", ".cc", ".cxx", ".mm", ".inl"}
 ROOT_FILES = ["CMakeLists.txt", "CMakePresets.json"]
 
 
@@ -44,6 +46,9 @@ def candidate_files(root: Path) -> list[Path]:
         (".githooks", {""}),
         ("scripts", TOOLING_SUFFIXES),
         ("cmake", TOOLING_SUFFIXES),
+        ("include", SOURCE_SUFFIXES),
+        ("src", SOURCE_SUFFIXES),
+        ("examples", SOURCE_SUFFIXES),
     ):
         base = root / directory
         if not base.is_dir():
@@ -88,7 +93,7 @@ def main() -> int:
         for error in errors:
             print(f"error: {error}", file=sys.stderr)
         return 1
-    print(f"checked {len(files)} documentation/tooling files: English-only policy satisfied")
+    print(f"checked {len(files)} repository files: English-only policy satisfied")
     return 0
 
 

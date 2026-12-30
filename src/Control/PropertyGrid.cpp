@@ -35,7 +35,7 @@ PropertyGrid::PropertyGrid(Window* pWindow):
     SetRowGridLineWidth(1.0f, true);
     SetColumnGridLineWidth(1.0f, true);
 
-    //设置属性值默认字体
+    //Set the default font for property values
     m_propertyNormalFontId = "system_regular_14";
     m_propertyModifiedFontId = "system_bold_14";
 }
@@ -158,9 +158,9 @@ void PropertyGrid::OnInit()
         return;
     }
     BaseClass::OnInit();
-    //初始化基本结构
+    //Initialize the basic structure
     if (m_configXml.empty()) {
-        //默认的配置文件
+        //Default configuration file
         m_configXml = std::string(DUI_PUBLIC_RES_DIR) + "/property_grid/property_grid.xml";
     }
     ui::GlobalManager::Instance().FillBoxWithCache(this, FilePath(m_configXml.c_str()));
@@ -185,7 +185,7 @@ void PropertyGrid::OnInit()
     m_pTreeView = dynamic_cast<TreeView*>(FindSubControl("dui_property_grid_tree"));
     ASSERT(m_pTreeView != nullptr);
 
-    //挂载拖动响应事件, 调整列的宽度
+    //Attach drag response events to adjust column widths
     if (m_pHeaderSplit != nullptr) {
         m_pHeaderSplit->AttachSplitDraged([this](const EventArgs& /*args*/) {
             OnHeaderColumnResized();
@@ -193,10 +193,10 @@ void PropertyGrid::OnInit()
             });
     }
 
-    //初始化第一列宽度
+    //Initialize the first column width
     SetLeftColumnWidth(GetLeftColumnWidthValue(), false);
 
-    //关联描述区域
+    //Associate the description area
     if ((m_pDescriptionArea != nullptr) && (m_pTreeView != nullptr)) {
         m_pTreeView->AttachSelect([this](const EventArgs& args) {
             m_nSelectedItemIndex = args.wParam;
@@ -205,7 +205,7 @@ void PropertyGrid::OnInit()
             });
     }
 
-    //树控件滚动时，统一处理各属性的弹出子窗口位置（避免每个属性分别注册回调）
+    //When the tree control scrolls, handle popup subwindow positions of all properties uniformly (avoid registering callbacks per property)
     if (m_pTreeView != nullptr) {
         m_pTreeView->AttachScrollPosChanged([this](const EventArgs& /*args*/) {
             OnTreeViewScrollPosChanged();
@@ -213,8 +213,8 @@ void PropertyGrid::OnInit()
             });
     }
 
-    //F2/Enter键：对当前选中的属性进入编辑状态
-    //注意：按键事件是由焦点控件冒泡上来的，需要使用AttachBubbledEvent才能收到
+    //F2/Enter key: put the currently selected property into edit state
+    //Note: key events bubble up from the focused control, so AttachBubbledEvent is needed to receive them
     AttachBubbledEvent(kEventKeyDown, [this](const EventArgs& args) {
         if ((args.vkCode != kVK_F2) && (args.vkCode != kVK_RETURN)) {
             return false;
@@ -223,7 +223,7 @@ void PropertyGrid::OnInit()
         if (pProperty == nullptr) {
             return false;
         }
-        //仅在焦点位于属性树/属性行/属性名称/属性值时响应，避免编辑控件中的按键导致重入
+        //Respond only when focus is on the property tree / property row / property name / property value, to avoid reentrancy from keys in the edit control
         Window* pWindow = GetWindow();
         Control* pFocus = (pWindow != nullptr) ? pWindow->GetFocusControl() : nullptr;
         if ((pFocus != m_pTreeView) && (pFocus != this) && (pFocus != pProperty) &&
@@ -236,7 +236,7 @@ void PropertyGrid::OnInit()
         return true;
         }, 0);
 
-    //过滤框（配置文件中声明了搜索框控件时有效）
+    //Filter box (effective when a search box control is declared in the configuration file)
     m_pSearchBox = dynamic_cast<RichEdit*>(FindSubControl("dui_property_grid_search_box"));
     if (m_pSearchBox != nullptr) {
         m_pSearchBox->AttachEvent(kEventTextChanged, [this](const EventArgs& /*args*/) {
@@ -246,10 +246,10 @@ void PropertyGrid::OnInit()
             return true;
             }, 0);
         if (m_bEnableFilterBoxSet) {
-            //在XML中设置过 enable_filter_box 属性时，初始化后应用该设置
+            //When the enable_filter_box attribute was set in XML, apply that setting after initialization
             SetEnableFilterBox(m_bEnableFilterBox);
         }
-        //过滤框的关闭按钮：点击后关闭过滤框，并清空搜索条件
+        //Filter box close button: clicking closes the filter box and clears the search condition
         Button* pFilterCloseButton = dynamic_cast<Button*>(FindSubControl("dui_property_grid_filter_close"));
         if (pFilterCloseButton != nullptr) {
             pFilterCloseButton->AttachClick([this](const EventArgs& /*args*/) {
@@ -287,7 +287,7 @@ void PropertyGrid::UpdateDescriptionArea()
         }
     }
     if (!name.empty()) {
-        //属性名称需要转义，避免名称中包含的富文本标记被解析
+        //Property names need escaping to avoid rich text markup contained in the name being parsed
         std::string escapedName = name;
         StringUtil::ReplaceAll("&", "&amp;", escapedName);
         StringUtil::ReplaceAll("<", "&lt;", escapedName);
@@ -302,7 +302,7 @@ void PropertyGrid::OnLanguageChanged(bool bRedraw)
     BaseClass::OnLanguageChanged(bRedraw);
     UpdateDescriptionToolTips();
     if (!m_filterText.empty()) {
-        //属性名称可能发生变化，重新应用过滤
+        //Property names may change; re-apply filtering
         SetFilterText(m_filterText.c_str());
     }
     UpdateDescriptionArea();
@@ -323,7 +323,7 @@ void PropertyGrid::OnTreeViewScrollPosChanged()
         if ((pProperty == nullptr) || !pProperty->IsVisible()) {
             continue;
         }
-        //仅处理当前可见的属性，避免属性较多时做无用的遍历
+        //Handle only currently visible properties to avoid useless traversal when there are many properties
         const UiRect itemRect = pProperty->GetRect();
         if (itemRect.IsEmpty() || (itemRect.bottom <= viewRect.top) || (itemRect.top >= viewRect.bottom)) {
             continue;
@@ -336,7 +336,7 @@ void PropertyGrid::PaintChild(IRender* pRender, const UiRect& rcPaint)
 {
     BaseClass::PaintChild(pRender, rcPaint);
 
-    //网格线的绘制
+    //Grid line painting
     PaintGridLines(pRender);
 }
 
@@ -345,8 +345,8 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
     if ((m_pTreeView == nullptr) || (pRender == nullptr)) {
         return;
     }
-    const float fColumnLineWidth = GetColumnGridLineWidth();//纵向边线宽度
-    const float fRowLineWidth = GetRowGridLineWidth();      //横向边线宽度
+    const float fColumnLineWidth = GetColumnGridLineWidth();//Vertical line width
+    const float fRowLineWidth = GetRowGridLineWidth();      //Horizontal line width
     UiColor columnLineColor;
     UiColor rowLineColor;
     std::string color = GetColumnGridLineColor();
@@ -371,14 +371,14 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
         return;
     }
 
-    //横向网格线位置：使用树控件的布局边距（各行由树控件布局）
+    //Horizontal grid line positions: use the tree control's layout margin (each row is laid out by the tree control)
     int32_t nChildMarginY = 0;
     Layout* pLayout = m_pTreeView->GetLayout();
     if (pLayout != nullptr) {
         nChildMarginY = pLayout->GetChildMarginY();
     }
 
-    //滚动条所在区域不绘制横向网格线
+    //Do not paint horizontal grid lines in the scroll bar area
     int32_t nVScrollBarWidth = 0;
     ScrollBar* pVScrollBar = m_pTreeView->GetVScrollBar();
     if ((pVScrollBar != nullptr) && pVScrollBar->IsVisible() && !m_pTreeView->IsVScrollBarAtLeft()) {
@@ -398,17 +398,17 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
         if (itemRect.IsEmpty()) {
             continue;
         }
-        //纵向网格线的位置：取第一个可见属性的左侧单元格的右边界（各行的列宽一致，只需要计算一次）
+        //Vertical grid line position: take the right bound of the left cell of the first visible property (column widths are consistent across rows, so compute once)
         if ((xColumnLine < 0) && (pItem->GetLabelBoxLeft() != nullptr)) {
             xColumnLine = pItem->GetLabelBoxLeft()->GetRect().right;
         }
 
-        //纵坐标位置放在每个子项控件的底部（Header控件的底部不画线）
+        //Vertical coordinate at the bottom of each sub-item control (no line is drawn at the Header control's bottom)
         const UiPoint scrollBoxOffset = pItem->GetScrollOffsetInScrollBox();
         UiRect rcItemRect = itemRect;
         rcItemRect.Offset(-(scrollBoxOffset.x - treeScrollBoxOffset.x), -(scrollBoxOffset.y - treeScrollBoxOffset.y));
         if (rcItemRect.bottom > nLastRowBottom) {
-            //记录最后一个可见行的底部位置，用于限制纵向网格线的绘制范围
+            //Record the bottom position of the last visible row to limit the painting extent of vertical grid lines
             nLastRowBottom = rcItemRect.bottom;
         }
         if (!bDrawRowLine) {
@@ -416,11 +416,11 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
         }
         const int32_t yPos = rcItemRect.bottom + nChildMarginY / 2;
         if (yPos <= viewRect.top) {
-            //位置不在矩形区域内，不需要画线
+            //Position is outside the rectangle region; no line needed
             continue;
         }
         if (yPos > viewRect.bottom) {
-            //已经超越底部边线，不再继续绘制
+            //Already past the bottom edge; stop painting
             break;
         }
 
@@ -436,7 +436,7 @@ void PropertyGrid::PaintGridLines(IRender* pRender)
         pRender->DrawLine(UiPointF(leftRect.left, yPos), UiPointF(rightRect.right, yPos), rowLineColor, fRowLineWidth);
     }
 
-    //绘制纵向网格线：仅绘制到最后一个可见行的底部，避免所有分组折叠后线条贯穿空白区域
+    //Paint vertical grid lines: only down to the bottom of the last visible row, to avoid lines running through blank areas when all groups are collapsed
     int32_t nColumnLineBottom = nLastRowBottom + nChildMarginY;
     if (nColumnLineBottom > viewRect.bottom) {
         nColumnLineBottom = viewRect.bottom;
@@ -469,14 +469,14 @@ void PropertyGrid::OnHeaderColumnResized()
     }
     size_t nCount = pRootNode->GetChildNodeCount();
     for (size_t i = 0; i < nCount; ++i) {
-        //第一层是分组节点，不需要调整
+        //The first level is group nodes; no adjustment needed
         TreeNode* pNode = pRootNode->GetChildNode(i);
         if (pNode == nullptr) {
             continue;
         }
         size_t nChildCount = pNode->GetChildNodeCount();
         for (size_t iChild = 0; iChild < nChildCount; ++iChild) {
-            //第二层是属性节点，需要调整
+            //The second level is property nodes; adjustment needed
             TreeNode* pChildNode = pNode->GetChildNode(iChild);
             if (pChildNode == nullptr) {
                 continue;
@@ -484,7 +484,7 @@ void PropertyGrid::OnHeaderColumnResized()
             ResizePropertyColumn(pChildNode, nLeftColumnWidth);
         }
     }
-    //重绘树控件，避免网格线不刷新
+    //Repaint the tree control so grid lines are refreshed
     m_pTreeView->Invalidate();
 }
 
@@ -518,7 +518,7 @@ void PropertyGrid::SetEnableHeaderCtrl(bool bEnable, const std::string& sLeftCol
         m_pHeaderCtrl->SetVisible(bEnable);
     }
     if (IsEnableHeaderCtrl()) {
-        //文本ID未指定时，使用默认的语言资源ID
+        //When no text ID is specified, use the default language resource ID
         std::string sLeft = sLeftColumn;
         std::string sRight = sRightColumn;
         if (bTextId) {
@@ -555,7 +555,7 @@ void PropertyGrid::SetEnableDescriptionArea(bool bEnable)
     if (m_pDescriptionArea != nullptr) {
         m_pDescriptionArea->SetVisible(bEnable);
     }
-    //描述区域隐藏时，分割条也一并隐藏
+    //When the description area is hidden, hide the splitter as well
     if (m_pDescriptionAreaSplit != nullptr) {
         m_pDescriptionAreaSplit->SetVisible(bEnable);
     }
@@ -578,7 +578,7 @@ int32_t PropertyGrid::GetDescriptionAreaHeight() const
     if (m_pDescriptionArea != nullptr) {
         nHeight = m_pDescriptionArea->GetFixedHeight().GetInt32();
         if (nHeight <= 0) {
-            //没有设置固定高度时，返回实际显示高度
+            //When no fixed height is set, return the actual displayed height
             nHeight = m_pDescriptionArea->GetRect().Height();
         }
     }
@@ -924,7 +924,7 @@ void PropertyGrid::SortProperties(bool bAscending)
                              std::string name2 = StringUtil::MakeUpperString(pProperty2->GetPropertyName());
                              return bAscending ? (name1 < name2) : (name1 > name2);
                          });
-        //重排节点：暂时关闭"自动销毁子控件"，避免移除节点时节点被销毁
+        //Reorder nodes: temporarily disable "auto-destroy child controls" to avoid destroying nodes when they are removed
         m_pTreeView->SetAutoDestroyChild(false);
         pGroup->RemoveAllChildNodes();
         for (PropertyGridProperty* pProperty : properties) {
@@ -932,7 +932,7 @@ void PropertyGrid::SortProperties(bool bAscending)
         }
         m_pTreeView->SetAutoDestroyChild(bAutoDestroy);
     }
-    //节点重排后，重新调整各属性的列宽
+    //After reordering nodes, re-adjust the column widths of each property
     OnHeaderColumnResized();
 }
 
@@ -997,7 +997,7 @@ void PropertyGrid::SetFilterText(const std::string& filterText)
     const std::string filterUpper = StringUtil::MakeUpperString(filterText);
     const bool bFiltering = !filterUpper.empty();
 
-    //先计算各分组的过滤结果
+    //First compute the filter results for each group
     struct GroupFilterState
     {
         PropertyGridGroup* m_pGroup = nullptr;
@@ -1036,22 +1036,22 @@ void PropertyGrid::SetFilterText(const std::string& filterText)
         filterStates.push_back(std::move(state));
     }
 
-    //第一步：更新分组的可见状态（属性节点的可见性依赖于父节点，必须先更新分组）
+    //Step 1: update the visibility of groups (property node visibility depends on the parent node, so groups must be updated first)
     for (const GroupFilterState& state : filterStates) {
         state.m_pGroup->SetVisible(state.m_bGroupVisible);
         if (bFiltering && state.m_bGroupVisible) {
-            //有匹配内容时，展开分组，便于看到过滤结果
+            //When there is matching content, expand the group so filter results are visible
             state.m_pGroup->SetExpand(true, false);
         }
     }
-    //第二步：更新属性的可见状态
+    //Step 2: update the visibility of properties
     for (const GroupFilterState& state : filterStates) {
         for (size_t i = 0; i < state.m_properties.size(); ++i) {
             state.m_properties[i]->SetVisible(state.m_propertyVisible[i]);
         }
     }
 
-    //可见状态变化后，需要重新布局并重绘
+    //After visibility changes, relayout and repaint
     if (m_pTreeView != nullptr) {
         m_pTreeView->Arrange();
         m_pTreeView->Invalidate();
@@ -1063,10 +1063,10 @@ void PropertyGrid::SetEnableFilterBox(bool bEnable)
     m_bEnableFilterBox = bEnable;
     m_bEnableFilterBoxSet = true;
     if (m_pSearchBox == nullptr) {
-        //控件尚未初始化，在OnInit时应用该设置
+        //Control not yet initialized; apply this setting in OnInit
         return;
     }
-    //过滤框所在的整行一起显示/隐藏
+    //Show/hide the entire row containing the filter box together
     Control* pFilterArea = m_pSearchBox->GetParent();
     if ((pFilterArea != nullptr) && (pFilterArea->GetName() == "dui_property_grid_filter_area")) {
         pFilterArea->SetVisible(bEnable);
@@ -1195,7 +1195,7 @@ bool PropertyGrid::SaveValuesToFile(const FilePath& filePath) const
             propertyNode.append_attribute("value") = propertyValue.c_str();
         }
     }
-    //注意：使用宽字符路径（UTF16）保存，窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会保存失败
+    //Note: save with a wide-character path (UTF16); a narrow-character path can only represent characters in the local Ansi encoding, so paths containing Chinese and other characters fail to save under some system code pages
     return doc.save_file(filePath.ToStringW().c_str());
 }
 
@@ -1205,7 +1205,7 @@ bool PropertyGrid::LoadValuesFromFile(const FilePath& filePath)
         return false;
     }
     pugi::xml_document doc;
-    //注意：使用宽字符路径（UTF16）加载，窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会打开失败
+    //Note: load with a wide-character path (UTF16); a narrow-character path can only represent characters in the local Ansi encoding, so paths containing Chinese and other characters fail to open under some system code pages
     pugi::xml_parse_result loadResult = doc.load_file(filePath.ToStringW().c_str());
     if (!loadResult) {
         return false;
@@ -1224,7 +1224,7 @@ bool PropertyGrid::LoadValuesFromFile(const FilePath& filePath)
             if (pGroup == nullptr) {
                 continue;
             }
-            //优先按名称ID匹配（避免切换语言后名称变化导致无法匹配）
+            //Prefer matching by name ID (to avoid failing to match when the name changes after switching languages)
             bool bGroupMatched = false;
             if (!groupNameId.empty()) {
                 bGroupMatched = (pGroup->GetGroupNameId() == groupNameId);
@@ -1277,7 +1277,7 @@ int32_t PropertyGrid::AutoAdjustLeftColumnWidth(int32_t nMinWidth, int32_t nMaxW
         return GetLeftColumnWidth();
     }
 
-    //取所有属性名称中最宽的文本，加上缩进、内边距与额外留白
+    //Take the widest text among all property names, plus indentation, padding and extra whitespace
     int32_t nMaxTextWidth = 0;
     const int32_t nIndent = m_pTreeView->GetIndent();
     const size_t nCount = m_pTreeView->GetItemCount();
@@ -1391,25 +1391,25 @@ void PropertyGrid::RemoveAllGroups()
 
 namespace
 {
-/** 密码模式显示属性值时的掩码字符：●（U+25CF）
-*   以该字符的UTF-8编码为唯一来源，通过StringConvert转换为当前构建模式下std::string的编码：
-*   - Windows Unicode版本：std::string为UTF-16/UTF-32，转换为宽字符；
-*   - Windows MBCS版本：std::string为UTF-8编码（与系统代码页无关），保持UTF-8；
-*   - Linux/macOS/FreeBSD：std::string为UTF-8编码，保持UTF-8。
+/** Mask character for displaying property values in password mode: ● (U+25CF)
+*   Uses the UTF-8 encoding of this character as the single source, converted via StringConvert to the encoding of std::string in the current build mode:
+*   - Windows Unicode build: std::string is UTF-16/UTF-32, converted to wide characters;
+*   - Windows MBCS build: std::string is UTF-8 encoded (independent of the system code page), keep UTF-8;
+*   - Linux/macOS/FreeBSD: std::string is UTF-8 encoded, keep UTF-8.
 */
 const std::string& GetPasswordMaskChar()
 {
-    //"●"（U+25CF）的UTF-8字节序列：E2 97 8F
+    //UTF-8 byte sequence of "●" (U+25CF): E2 97 8F
     static const std::string kPasswordMaskChar = StringConvert::UTF8ToT("\xE2\x97\x8F");
     return kPasswordMaskChar;
 }
 
-/** 生成密码模式的掩码文本：原文本的每个字符显示为一个掩码字符
+/** Generate mask text for password mode: each character of the original text is displayed as one mask character
 */
 std::string MakePasswordMaskText(const std::string& text)
 {
-    //先统一转换为宽字符，再按字符个数生成掩码，避免各构建模式下按字节数统计导致数量不正确：
-    //Windows Unicode版本直接使用UTF-16/UTF-32；Windows MBCS版本与其他平台由StringConvert从UTF-8解码
+    //First convert uniformly to wide characters, then generate the mask by character count, to avoid incorrect counts caused by counting bytes in some build modes:
+    //Windows Unicode builds use UTF-16/UTF-32 directly; Windows MBCS builds and other platforms decode from UTF-8 via StringConvert
     const std::wstring textW = StringConvert::TToWString(text);
     const std::string& maskChar = GetPasswordMaskChar();
     std::string maskText;
@@ -1420,7 +1420,7 @@ std::string MakePasswordMaskText(const std::string& text)
     return maskText;
 }
 
-/** 构造属性的参数（普通文本形式）
+/** Construct property parameters (plain text form)
 */
 PropertyGridParam MakePropertyParam(const std::string& propertyName,
                                     const std::string& propertyValue,
@@ -1435,7 +1435,7 @@ PropertyGridParam MakePropertyParam(const std::string& propertyName,
     return param;
 }
 
-/** 构造属性的参数（文本ID形式）
+/** Construct property parameters (text ID form)
 */
 PropertyGridParam MakePropertyParamById(const std::string& propertyNameId,
                                         const std::string& propertyValue,
@@ -1476,11 +1476,11 @@ bool PropertyGrid::AddProperty(PropertyGridGroup* pGroup, PropertyGridProperty* 
     pProperty->SetClass(GetPropertyClass());
     pProperty->SetPropertyGrid(this);
     if (pGroup->IsReadOnly() && !pProperty->IsReadOnly()) {
-        //分组是只读状态时，新增加的属性也需要设置为只读
+        //When the group is read-only, newly added properties must also be set read-only
         pProperty->SetReadOnly(true);
     }
     if (!pGroup->IsPropertiesEnabled()) {
-        //分组被禁用时，新增加的属性也需要禁用
+        //When the group is disabled, newly added properties must also be disabled
         pProperty->SetEnabled(false);
     }
     if (!pGroup->AddChildNode(pProperty)) {
@@ -1491,7 +1491,7 @@ bool PropertyGrid::AddProperty(PropertyGridGroup* pGroup, PropertyGridProperty* 
         ResizePropertyColumn(pProperty, nLeftColumnWidth);
     }
     if (!m_filterText.empty()) {
-        //过滤状态时，新增的属性也需要应用过滤规则
+        //When filtering is active, newly added properties must also have the filter rule applied
         SetFilterText(m_filterText.c_str());
     }
     return true;
@@ -2035,13 +2035,13 @@ void PropertyGridGroup::OnInit()
     m_pLabelBox->SetMouseEnabled(false);
     m_pLabelBox->SetNoFocus();
 
-    //设置组名称
+    //Set the group name
     m_pLabelBox->SetTextId(m_groupNameId.c_str());
     m_pLabelBox->SetText(m_groupName.c_str());
 
     TreeView* pTreeView = GetTreeView();
     if (pTreeView != nullptr) {
-        //设置与属性对齐
+        //Set alignment with properties
         int32_t nIndent = pTreeView->GetIndent();
         UiPadding rcPadding = m_pLabelBox->GetPadding();
         rcPadding.left += GetDepth() * nIndent;
@@ -2116,8 +2116,8 @@ public:
     {
         SetAutoToolTip(true);
     }
-    /** 消息处理函数
-    * @param [in] msg 消息内容
+    /** Message handler
+    * @param [in] msg Message content
     */
     virtual void HandleEvent(const EventArgs& msg) override
     {
@@ -2130,7 +2130,7 @@ public:
         }
     }
 
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override
     {
@@ -2138,16 +2138,16 @@ public:
             return;
         }
         BaseClass::OnInit();
-        //选中状态由整行的高亮显示，此处不再显示单元格级别的焦点框
+        //Selection is indicated by highlighting the whole row; do not show a cell-level focus rectangle here
         SetShowFocusedRect(false);
     }
 
-    /** 获取控件的属性
+    /** Get the control's properties
     */
     virtual uint32_t GetControlFlags() const override
     {
-        //Box默认不参与TAB键切换，属性值区域需要参与TAB键切换，
-        //以便按TAB键切换到属性值时自动进入编辑状态
+        //Box does not participate in Tab switching by default; the property value area needs to participate in Tab switching,
+        //so pressing Tab to switch to a property value automatically enters edit state
         return IsAllowTabStop() ? UIFLAG_TABSTOP : UIFLAG_DEFAULT;
     }
 };
@@ -2274,7 +2274,7 @@ void PropertyGridProperty::SetPropertyValue(const std::string& propertyValue)
         if (m_pLabelBoxRight != nullptr) {
             m_pLabelBoxRight->SetText(propertyValue);
             m_pLabelBoxRight->SetTextId("");
-            //设置原值时，恢复为正常字体（清除"已修改"的显示状态）
+            //When restoring the original value, restore the normal font (clear the "modified" display state)
             std::string propertyNormalFontId;
             if (m_pPropertyGrid != nullptr) {
                 propertyNormalFontId = m_pPropertyGrid->GetPropertyNormalFontId();
@@ -2300,7 +2300,7 @@ void PropertyGridProperty::SetPropertyValueId(const std::string& propertyValueId
         if (m_pLabelBoxRight != nullptr) {
             m_pLabelBoxRight->SetText("");
             m_pLabelBoxRight->SetTextId(propertyValueId);
-            //设置原值时，恢复为正常字体（清除"已修改"的显示状态）
+            //When restoring the original value, restore the normal font (clear the "modified" display state)
             std::string propertyNormalFontId;
             if (m_pPropertyGrid != nullptr) {
                 propertyNormalFontId = m_pPropertyGrid->GetPropertyNormalFontId();
@@ -2340,9 +2340,9 @@ void PropertyGridProperty::ResetPropertyValue()
     m_propertyValue = newValue;
     m_propertyValueId.clear();
     m_lastErrorText.clear();
-    //重置后与原始值一致，按正常字体显示
+    //After reset it equals the original value; display with normal font
     UpdatePropertyDisplayText(newValue, false);
-    //同步子类中的编辑控件与内部数据
+    //Synchronize the edit control in the subclass with the internal data
     OnPropertyValueChanged();
 }
 
@@ -2409,7 +2409,7 @@ void PropertyGridProperty::OnInit()
 
     m_pLabelBoxLeft = new PropertyGridLabelBox(GetWindow());
     m_pHBox->AddItem(m_pLabelBoxLeft.get());
-    //属性名称不参与TAB键切换，只有属性值可参与TAB键切换
+    //Property names do not participate in Tab switching; only property values participate in Tab switching
     m_pLabelBoxLeft->SetTabStop(false);
     ASSERT(m_pPropertyGrid != nullptr);
     if (m_pPropertyGrid != nullptr) {
@@ -2418,7 +2418,7 @@ void PropertyGridProperty::OnInit()
             m_pLabelBoxLeft->SetClass(nameLabelClass);
         }
     }
-    //属性值
+    //Property value
     m_pLabelBoxLeft->SetText(m_propertyName.c_str());
     m_pLabelBoxLeft->SetTextId(m_propertyNameId.c_str());
 
@@ -2430,7 +2430,7 @@ void PropertyGridProperty::OnInit()
             m_pLabelBoxRight->SetClass(valueLabelClass);
         }
     }
-    //属性值
+    //Property value
     m_pLabelBoxRight->SetText(m_propertyValue.c_str());
     m_pLabelBoxRight->SetTextId(m_propertyValueId.c_str());
 
@@ -2443,7 +2443,7 @@ void PropertyGridProperty::OnInit()
         m_pLabelBoxRight->SetFontId(propertyNormalFontId.c_str());
     }    
 
-    //挂载鼠标左键按下事件
+    //Attach the left mouse button press event
     m_pLabelBoxRight->AttachButtonDown([this](const EventArgs&) {
         if (!IsReadOnly() && IsEnabled()) {
             BeginEdit();
@@ -2451,7 +2451,7 @@ void PropertyGridProperty::OnInit()
         return true;
         });
 
-    //属性值显示控件参与TAB键切换：用TAB键切换焦点到本属性时，自动进入编辑状态
+    //The property value display control participates in Tab switching: when Tab moves focus to this property, automatically enter edit state
     m_pLabelBoxRight->SetTabStop(!IsReadOnly());
     m_pLabelBoxRight->AttachEvent(kEventSetFocus, [this](const EventArgs&) {
         Window* pWindow = GetWindow();
@@ -2462,9 +2462,9 @@ void PropertyGridProperty::OnInit()
         return true;
         }, 0);
 
-    //F2/Enter键的处理，统一由PropertyGrid在收到冒泡的按键事件时处理
+    //F2/Enter key handling is done uniformly by PropertyGrid when it receives the bubbled key event
 
-    //悬停显示属性描述信息
+    //Show property description information on hover
     if ((m_pPropertyGrid != nullptr) && m_pPropertyGrid->IsShowDescriptionToolTip() && (m_pLabelBoxLeft != nullptr)) {
         std::string description = GetDescription();
         if (!description.empty()) {
@@ -2472,8 +2472,8 @@ void PropertyGridProperty::OnInit()
         }
     }
 
-    //编辑控件按需创建（首次点击属性值时创建），此处不再预创建
-    //编辑控件相关的事件，由具体的属性子类在创建编辑控件时挂载
+    //Edit controls are created on demand (on first click of the property value), not pre-created here
+    //Edit control-related events are attached by the concrete property subclass when it creates the edit control
 }
 
 int32_t PropertyGridProperty::GetEditControlMarginRight() const
@@ -2570,7 +2570,7 @@ bool PropertyGridProperty::SetPropertyText(const std::string& text, bool bChange
     }
 
     if (bTriggerEvent && bChanged && (text != oldText)) {
-        //属性值校验：校验失败时，恢复原来的显示内容，并返回失败
+        //Property value validation: on failure, restore the original display content and return failure
         if (m_valueValidator) {
             std::string errorText = m_valueValidator(text);
             m_lastErrorText = errorText;
@@ -2590,9 +2590,9 @@ bool PropertyGridProperty::SetPropertyText(const std::string& text, bool bChange
     UpdatePropertyDisplayText(text, bChanged);
 
     if (bTriggerEvent && bChanged && (text != oldText)) {
-        //回调函数，供子类使用
+        //Callback function for subclasses
         if (OnPropertyTextChanged(oldText, text)) {
-            //触发事件，供应用层使用
+            //Fire the event for the application layer
             SendEvent(kEventValueChanged, (WPARAM)&oldText, (LPARAM)&text);
         }
     }
@@ -2606,7 +2606,7 @@ void PropertyGridProperty::UpdatePropertyDisplayText(const std::string& text, bo
         return;
     }
     m_pLabelBoxRight->SetText(text);
-    m_pLabelBoxRight->SetTextId(""); //需要清空文本ID，因为文本值为空时，会取文本ID的值
+    m_pLabelBoxRight->SetTextId(""); //Need to clear the text ID because when the text value is empty the text ID value would be used
 
     std::string fontId;
     if (m_pPropertyGrid != nullptr) {
@@ -2620,7 +2620,7 @@ void PropertyGridProperty::UpdatePropertyDisplayText(const std::string& text, bo
 void PropertyGridProperty::SetPropertyTextColor(const std::string& textColor)
 {
     if (GetUiColor(textColor).IsEmpty()) {
-        //无效颜色值
+        //Invalid color value
         return;
     }
     ASSERT(m_pLabelBoxRight != nullptr);
@@ -2662,7 +2662,7 @@ void PropertyGridProperty::FinishEdit(bool bCancel, bool bMoveFocus)
 {
     ShowEditControl(false, bCancel);
     if (bMoveFocus) {
-        //编辑结束后，焦点回到属性值显示控件
+        //After editing ends, return focus to the property value display control
         SetPropertyFocus();
     }
 }
@@ -2671,8 +2671,8 @@ void PropertyGridProperty::HandleEvent(const EventArgs& msg)
 {
     if ((msg.eventType == kEventKeyDown) && (msg.vkCode == kVK_RETURN) &&
         !IsReadOnly() && IsEnabled()) {
-        //回车键：进入编辑状态
-        //（ListBoxItem处理回车键后不再向上冒泡，因此需要在本控件中拦截）
+        //Enter key: enter edit state
+        //(ListBoxItem stops bubbling after handling Enter, so it must be intercepted in this control)
         Window* pWindow = GetWindow();
         Control* pFocus = (pWindow != nullptr) ? pWindow->GetFocusControl() : nullptr;
         if ((pFocus == this) || (pFocus == m_pLabelBoxLeft.get()) || (pFocus == m_pLabelBoxRight.get())) {
@@ -2728,10 +2728,10 @@ void PropertyGridProperty::SetReadOnly(bool bReadOnly)
     if (m_bReadOnly != bReadOnly) {
         m_bReadOnly = bReadOnly;
         if (bReadOnly) {
-            //只读时销毁编辑控件；解除只读时按需创建（首次点击属性值时创建）
+            //Destroy the edit control when read-only; create on demand when no longer read-only (on first click of the property value)
             EnableEditControl(false);
         }
-        //只读属性不参与TAB键切换
+        //Read-only properties do not participate in Tab switching
         UpdateValueLabelTabStop(false);
     }
 }
@@ -2740,7 +2740,7 @@ std::string PropertyGridProperty::GetPropertyNewValue() const
 {
     std::string propertyValue = GetPropertyValue();
     if (!IsReadOnly() && (m_pLabelBoxRight != nullptr)) {
-        //非文本类的属性，其显示文本就是当前值（编辑后仅更新显示文本）
+        //For non-text properties, the display text is the current value (only the display text is updated after editing)
         std::string propertyText = m_pLabelBoxRight->GetText();
         if (!propertyText.empty() && (propertyText != propertyValue)) {
             return propertyText;
@@ -2754,7 +2754,7 @@ bool PropertyGridProperty::SetPropertyNewValue(const std::string& newValue)
     if (IsReadOnly()) {
         return false;
     }
-    bool bChanged = (newValue != GetPropertyValue()); //相对原值，是否有修改
+    bool bChanged = (newValue != GetPropertyValue()); //Whether modified relative to the original value
     return SetPropertyText(newValue, bChanged);
 }
 
@@ -2769,7 +2769,7 @@ PropertyGrid* PropertyGridProperty::GetPropertyGrid() const
 }
 
 ////////////////////////////////////////////////////////////////////////////
-/// 控件的基类
+/// Control base class
 template<typename InheritType = Control>
 class PropertyGridEditTemplate : public InheritType
 {
@@ -2777,13 +2777,13 @@ class PropertyGridEditTemplate : public InheritType
 public:
     explicit PropertyGridEditTemplate(Window* pWindow);
 
-    /** 消息处理函数
-    * @param [in] msg 消息内容
+    /** Message handler
+    * @param [in] msg Message content
     */
     virtual void HandleEvent(const EventArgs& msg) override
     {
         if (this->IsDisabledEvents(msg)) {
-            //如果是鼠标键盘消息，并且控件是Disabled的，转发给上层控件
+            //If it is a mouse or keyboard message and the control is Disabled, forward it to the upper control
             Box* pParent = this->GetParent();
             if (pParent != nullptr) {
                 pParent->SendEventMsg(msg);
@@ -2791,7 +2791,7 @@ public:
         }
         else {
             if ((msg.eventType > kEventMouseBegin) && (msg.eventType < kEventMouseEnd)) {
-                //鼠标消息，转给父控件
+                //Mouse message: forward to parent control
                 Box* pParent = this->GetParent();
                 if (pParent != nullptr) {
                     pParent->SendEventMsg(msg);
@@ -2801,7 +2801,7 @@ public:
         }
     }
 
-    /** 初始化函数
+    /** Initialization function
      */
     virtual void OnInit() override
     {
@@ -2820,7 +2820,7 @@ InheritType(pWindow)
 {
 }
 
-/** 编辑框控件
+/** Edit box control
 */
 typedef PropertyGridEditTemplate<RichEdit> PropertyGridRichEdit;
 
@@ -2899,19 +2899,19 @@ void PropertyGridTextProperty::EnableEditControl(bool bEnable)
         m_pRichEdit = nullptr;
         return;
     }
-    //编辑框的属性：在property_grid.xml中定义
+    //Edit box properties: defined in property_grid.xml
     std::string initText;
     if (!m_realText.empty()) {
         initText = m_realText.c_str();
     }
     else {
-        //密码模式下，显示文本是掩码，不能作为编辑框的初始值
+        //In password mode the display text is a mask and cannot be used as the edit box's initial value
         initText = m_bPasswordMode ? GetPropertyValue() : GetPropertyText();
     }
     m_pRichEdit->SetText(initText);
     m_pRichEdit->SetVisible(false);
 
-    //回放密码模式与Spin控件的设置
+    //Replay the password mode and Spin control settings
     if (m_bPasswordMode) {
         m_pRichEdit->SetPasswordMode(true);
         m_pRichEdit->SetFlashPasswordChar(true);
@@ -2921,14 +2921,14 @@ void PropertyGridTextProperty::EnableEditControl(bool bEnable)
         m_pRichEdit->SetEnableSpin(true, spinClass, m_nSpinMin, m_nSpinMax);
     }
 
-    //挂载回车和焦点切换事件
+    //Attach Enter and focus change events
     m_pRichEdit->AttachReturn([this](const EventArgs&) {
-        //回车：应用编辑结果，并退出编辑状态
+        //Enter: apply the edit result and exit edit state
         FinishEdit(false);
         return true;
         });
     m_pRichEdit->AttachEsc([this](const EventArgs&) {
-        //ESC：取消编辑，恢复原来的值
+        //ESC: cancel editing and restore the original value
         FinishEdit(true);
         return true;
         });
@@ -2937,9 +2937,9 @@ void PropertyGridTextProperty::EnableEditControl(bool bEnable)
         return true;
         });
     if (GetPropertyType() == PropertyGridPropertyType::kMultiLineText) {
-        //多行文本：Enter换行，Ctrl+Enter提交修改
-        //备注：此处显式处理，不依赖主题XML中的 want_return_msg / want_ctrl_return 设置，
-        //      避免自定义的编辑框样式导致Ctrl+Enter无法提交
+        //Multi-line text: Enter inserts a newline, Ctrl+Enter commits the modification
+        //Note: handle this explicitly here without relying on want_return_msg / want_ctrl_return in the theme XML,
+        //      to avoid custom edit box styles making Ctrl+Enter unable to commit
         m_pRichEdit->SetWantReturn(true);
         m_pRichEdit->SetWantCtrlReturn(false);
         m_pRichEdit->AttachEvent(kEventKeyDown, [this](const EventArgs& msg) {
@@ -2956,11 +2956,11 @@ void PropertyGridTextProperty::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
     if (!UsingPropertyValueId()) {
-        //未使用多语言版本的属性值ID，无需处理
+        //Property value ID does not use the multilingual version; nothing to handle
         return;
     }
 
-    //使用旧值变化事件处理该事件
+    //Handle this event using the old value changed event
     OnPropertyValueChanged();
 }
 
@@ -2969,7 +2969,7 @@ void PropertyGridTextProperty::OnPropertyValueChanged()
     BaseClass::OnPropertyValueChanged();
 
     if (!m_bTextEdited) {
-        //未编辑过，同步显示和编辑数据
+        //Not edited; synchronize display and edit data
         std::string propValue = GetPropertyValue();
         m_realText = propValue;
         if (m_pRichEdit != nullptr) {
@@ -2992,7 +2992,7 @@ std::string PropertyGridTextProperty::ConvertToDisplayText(const std::string& ed
 
 void PropertyGridTextProperty::ResetPropertyValue()
 {
-    //重置后需要与原始值同步显示，清除编辑状态
+    //After reset, synchronize display with the original value and clear the edit state
     m_bTextEdited = false;
     m_realText.clear();
     BaseClass::ResetPropertyValue();
@@ -3005,7 +3005,7 @@ Control* PropertyGridTextProperty::ShowEditControl(bool bShow, bool bCancel)
             return nullptr;
         }
         if (m_pRichEdit == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pRichEdit == nullptr) {
@@ -3023,14 +3023,14 @@ Control* PropertyGridTextProperty::ShowEditControl(bool bShow, bool bCancel)
         }
         std::string newText;
         if (bCancel) {
-            //取消编辑
+            //Cancel editing
             m_pRichEdit->SetText(m_oldText.c_str());
             newText = m_oldText.c_str();
         }
         else {
             newText = m_pRichEdit->GetText();
         }
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         m_realText = newText;
         std::string displayText = ConvertToDisplayText(newText);
         bool bAccepted = true;
@@ -3041,10 +3041,10 @@ Control* PropertyGridTextProperty::ShowEditControl(bool bShow, bool bCancel)
             bAccepted = SetPropertyText(displayText, bChanged);
         }
         if (!bAccepted) {
-            //被校验函数拦截：回滚编辑数据与显示，保持原来的值
+            //Intercepted by the validation function: roll back the edit data and display, keeping the original value
             m_realText = m_oldText.c_str();
             m_pRichEdit->SetText(m_oldText.c_str());
-            //回滚后是否仍处于"已修改"状态，取决于回滚后的文本与原值是否一致
+            //Whether it is still in the "modified" state after rollback depends on whether the rolled-back text matches the original value
             bChanged = (m_oldText.c_str() != GetPropertyValue());
         }
         m_pRichEdit->SetVisible(false);
@@ -3069,7 +3069,7 @@ void PropertyGridTextProperty::SetPasswordMode(bool bPasswordMode)
         m_pRichEdit->SetFlashPasswordChar(true);
         m_pRichEdit->SetText(text);
     }
-    bool bChanged = (text != GetPropertyValue()); //相对原值，是否有修改
+    bool bChanged = (text != GetPropertyValue()); //Whether modified relative to the original value
     std::string displayText = ConvertToDisplayText(text);
     if (bPasswordMode) {
         SetPropertyText(MakePasswordMaskText(displayText), bChanged);
@@ -3120,7 +3120,7 @@ bool PropertyGridTextProperty::SetNewTextValue(const std::string& newText)
         m_pRichEdit->SetText(newText);
     }
     m_realText = newText;
-    bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+    bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
     std::string displayText = ConvertToDisplayText(newText);
     bool bAccepted = true;
     if (IsPasswordMode()) {
@@ -3130,7 +3130,7 @@ bool PropertyGridTextProperty::SetNewTextValue(const std::string& newText)
         bAccepted = SetPropertyText(displayText, bChanged);
     }
     if (!bAccepted) {
-        //被校验函数拦截：回滚内部数据，并按当前属性值同步显示，避免显示与内部数据不一致
+        //Intercepted by the validation function: roll back internal data and synchronize display with the current property value to avoid display/data inconsistency
         m_bTextEdited = false;
         OnPropertyValueChanged();
     }
@@ -3140,7 +3140,7 @@ bool PropertyGridTextProperty::SetNewTextValue(const std::string& newText)
 ////////////////////////////////////////////////////////////////////////////
 ///
 
-/** 编辑框控件
+/** Edit box control
 */
 typedef PropertyGridEditTemplate<Combo> PropertyGridCombo;
 
@@ -3241,40 +3241,40 @@ void PropertyGridComboProperty::EnableEditControl(bool bEnable)
         m_pCombo = nullptr;
         return;
     }
-    //编辑框的属性：在property_grid.xml中定义
+    //Edit box properties: defined in property_grid.xml
     m_pCombo->SetVisible(false);
     m_pCombo->SetComboType(m_bListMode ? Combo::ComboType::kCombo_DropList : Combo::ComboType::kCombo_DropDown);
 
-    //回放暂存的选项
+    //Replay the cached options
     ApplyComboOptions();
     m_pCombo->SetText(GetPropertyText());
 
-    //挂载事件
+    //Attach events
     m_pCombo->AttachKillFocus([this](const EventArgs&) {
-        //失去焦点后，隐藏组合框
+        //Hide the combo box after losing focus
         ShowEditControl(false, false);
         return true;
         });
     m_pCombo->AttachSelect([this](const EventArgs&) {
-        //选中列表项后，隐藏组合框
+        //Hide the combo box after selecting a list item
         ShowEditControl(false, false);
         return true;
         });
     m_pCombo->AttachWindowClose([this](const EventArgs& args) {
-        //下拉列表关闭后，退出编辑状态（按ESC关闭下拉列表时视为取消）
-        //焦点可能已经被用户点击到其他控件，此处不抢占焦点
+        //After the drop-down list closes, exit edit state (closing the drop-down with ESC is treated as cancel)
+        //Focus may already have been moved to another control by the user; do not steal focus here
         FinishEdit(args.wParam != 0, false);
         return true;
         });
     RichEdit* pRichEdit = m_pCombo->GetEditControl();
     if (pRichEdit != nullptr) {
         pRichEdit->AttachReturn([this](const EventArgs&) {
-            //按回车键后，应用编辑结果并退出编辑状态
+            //Pressing Enter applies the edit result and exits edit state
             FinishEdit(false);
             return true;
             });
         pRichEdit->AttachEsc([this](const EventArgs&) {
-            //按ESC键后，取消编辑并退出编辑状态
+            //Pressing ESC cancels editing and exits edit state
             FinishEdit(true);
             return true;
             });
@@ -3288,7 +3288,7 @@ Control* PropertyGridComboProperty::ShowEditControl(bool bShow, bool bCancel)
             return nullptr;
         }
         if (m_pCombo == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pCombo == nullptr) {
@@ -3306,7 +3306,7 @@ Control* PropertyGridComboProperty::ShowEditControl(bool bShow, bool bCancel)
         if ((m_pCombo == nullptr) || !m_pCombo->IsVisible()) {
             return m_pCombo.get();
         }
-        //取消
+        //Cancel
         if (bCancel) {
             m_pCombo->SetCurSel(m_oldSelItem, false);
             if (m_pCombo->GetCurSel() != m_oldSelItem) {
@@ -3317,14 +3317,14 @@ Control* PropertyGridComboProperty::ShowEditControl(bool bShow, bool bCancel)
         }
 
         std::string newText = m_pCombo->GetText();
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         SetPropertyText(newText, bChanged);
         m_pCombo->SetVisible(false);
         UpdateValueLabelTabStop(false);
         if (!bChanged) {
             m_bComboEdited = false;
         }
-        m_bComboEditing = false; //需要放在最后
+        m_bComboEditing = false; //Must be placed last
     }
     return m_pCombo.get();
 }
@@ -3340,11 +3340,11 @@ void PropertyGridComboProperty::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
     if (!UsingPropertyValueId()) {
-        //未使用多语言版本的属性值ID，无需处理
+        //Property value ID does not use the multilingual version; nothing to handle
         return;
     }
 
-    //使用旧值变化事件处理该事件
+    //Handle this event using the old value changed event
     OnPropertyValueChanged();
 }
 
@@ -3352,11 +3352,11 @@ void PropertyGridComboProperty::OnPropertyValueChanged()
 {
     BaseClass::OnPropertyValueChanged();
     if (m_pCombo != nullptr) {
-        //仅在编辑状态下，或者属性值使用多语言文本ID时，才用下拉框的文本覆盖显示值
-        //避免应用调用SetPropertyValue设置新的显示值时，被下拉框的旧文本覆盖
+        //Only in edit state, or when the property value uses a multilingual text ID, overwrite the display value with the drop-down text
+        //to avoid the old drop-down text overwriting a new display value when the application calls SetPropertyValue
         if (m_pCombo->IsVisible() || UsingPropertyValueId()) {
             std::string newText = m_pCombo->GetText();
-            bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+            bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
             SetPropertyText(newText, bChanged);
         }
     }
@@ -3512,7 +3512,7 @@ void PropertyGridComboProperty::UpdateEditText(bool bTriggerEvent)
     if (m_pCombo != nullptr) {
         m_pCombo->SetText(newText);
     }
-    bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+    bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
     SetPropertyText(newText, bChanged, bTriggerEvent);
 }
 
@@ -3584,7 +3584,7 @@ void PropertyGridFontProperty::OnInit()
         }
         if (nSelItemIndex != Box::InvalidIndex) {
             SetCurSel(nSelItemIndex, false);
-            UpdateEditText(false); //强制同步选项与显示保持一致
+            UpdateEditText(false); //Force synchronization of options and display
         }
     }
 }
@@ -3596,10 +3596,10 @@ void PropertyGridFontProperty::SetFontNameValidation(bool bValidation)
 
 bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldText*/, const std::string& newText)
 {
-    //属性值变化时，校验其值是否有效
+    //When the property value changes, validate whether its value is valid
     bool bRet = true;
     if (m_bCheckingNewValue) {
-        //函数避免重入
+        //Function to avoid reentrancy
         return bRet;
     }
     struct AutoCheckFlag
@@ -3614,7 +3614,7 @@ bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldTex
     };
     AutoCheckFlag checkFlag(&m_bCheckingNewValue);
 
-    //校验新的值，是否合法
+    //Validate whether the new value is legal
     size_t nNewItemIndex = Box::InvalidIndex;
     const size_t nCount = m_fontNameList.size();
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
@@ -3624,7 +3624,7 @@ bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldTex
         }
     }
     if (nNewItemIndex != Box::InvalidIndex) {
-        //合法值，选择对应的列表项，然后退出
+        //Valid value: select the corresponding list item, then exit
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (GetOptionData(nIndex) == nNewItemIndex) {
                 SetCurSel(nIndex, false);
@@ -3635,12 +3635,12 @@ bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldTex
     }
 
     if (!m_bFontNameValidation) {
-        //禁止校验，退出
+        //Validation forbidden: exit
         return bRet;
     }
     /////////////////////////////
 
-    //旧的选项内容
+    //Old option content
     std::string oldFontName;
     const size_t nOldSelItem = GetCurSel();
     if (Box::IsValidItemIndex(nOldSelItem) && HasOptionData(nOldSelItem)) {
@@ -3655,7 +3655,7 @@ bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldTex
     size_t nSelectedIndex = Box::InvalidIndex;
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
         if (m_fontNameList[nIndex] == oldFontName) {
-            //名字相同，选择该项
+            //Same name: select this item
             nSelectedIndex = nIndex;
             break;
         }
@@ -3665,14 +3665,14 @@ bool PropertyGridFontProperty::OnPropertyTextChanged(const std::string& /*oldTex
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (GetOptionData(nIndex) == nSelectedIndex) {
                 SetCurSel(nIndex, false);
-                UpdateEditText(false); //强制同步选项与显示保持一致
+                UpdateEditText(false); //Force synchronization of options and display
                 bChecked = true;
                 break;
             }
         }
     }
     if (bChecked) {
-        bRet = false;//拦截事件
+        bRet = false;//Intercept the event
     }
     return bRet;
 }
@@ -3723,7 +3723,7 @@ void PropertyGridFontSizeProperty::SetFontSizeList(const std::vector<FontSizeInf
 {
     m_externfontSizeList = fontSizeList;
     if (IsInited()) {
-        //已经初始化时，立即刷新选项列表
+        //Already initialized: refresh the option list immediately
         UpdateFontSizeOptionList();
     }
 }
@@ -3746,7 +3746,7 @@ void PropertyGridFontSizeProperty::GetDpiFontSizeList(std::vector<FontSizeInfo>&
 
 void PropertyGridFontSizeProperty::UpdateFontSizeOptionList()
 {
-    //记录旧的选项内容
+    //Record the old option content
     FontSizeInfo oldSelSizeInfo;
     const size_t nOldSelItem = GetCurSel();
     if (Box::IsValidItemIndex(nOldSelItem) && HasOptionData(nOldSelItem)) {
@@ -3760,10 +3760,10 @@ void PropertyGridFontSizeProperty::UpdateFontSizeOptionList()
         propValue.clear();
     }
 
-    //删除所有旧的选项内容
+    //Remove all old option content
     RemoveAllOptions();
 
-    //默认选择项
+    //Default selected item
     size_t nSelItem = Box::InvalidIndex;
 
     std::vector<FontSizeInfo> dpiFontSizeList;
@@ -3778,7 +3778,7 @@ void PropertyGridFontSizeProperty::UpdateFontSizeOptionList()
     }
     m_fillFontSizeList = dpiFontSizeList;
 
-    //设置列表选择
+    //Set list selection
     if (nSelItem != Box::InvalidIndex) {
         SetCurSel(nSelItem, false);
         UpdateEditText(false);
@@ -3786,9 +3786,9 @@ void PropertyGridFontSizeProperty::UpdateFontSizeOptionList()
     else if (!oldSelSizeInfo.fontSizeName.empty()) {
         size_t nSelectedIndex = Box::InvalidIndex;
         for (int32_t nIndex = (int32_t)nCount - 1; nIndex >= 0; --nIndex) {
-            //按倒序匹配
+            //Match in reverse order
             if (std::abs(dpiFontSizeList[nIndex].fFontSize - oldSelSizeInfo.fFontSize) < 0.001f) {
-                //字号相同，选择该项
+                //Same font size: select this item
                 nSelectedIndex = nIndex;
                 break;
             }
@@ -3817,13 +3817,13 @@ void PropertyGridFontSizeProperty::OnInit()
     }
     BaseClass::OnInit();
 
-    //初始化字体列表
+    //Initialize the font list
     UpdateFontSizeOptionList();
 }
 
 void PropertyGridFontSizeProperty::OnLanguageChanged(bool /*bRedraw*/)
 {
-    //重新填充字体列表
+    //Refill the font list
     UpdateFontSizeOptionList();
 }
 
@@ -3831,20 +3831,20 @@ void PropertyGridFontSizeProperty::ChangeDpiScale(uint32_t nOldDpiScale, uint32_
 {
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
     if (!m_fillFontSizeList.empty()) {
-        //更新字体大小的DPI缩放值
+        //Update the DPI-scaled font size value
         GlobalManager::Instance().Font().DpiScaleFontSizeList(m_fillFontSizeList, Dpi());
     }
 }
 
 bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*oldText*/, const std::string& newText)
 {
-    //属性值变化时，校验其值是否有效
+    //When the property value changes, validate whether its value is valid
     bool bRet = true;
     if (m_fillFontSizeList.empty()) {
         return bRet;
     }
     if (m_bCheckingNewValue) {
-        //函数避免重入
+        //Function to avoid reentrancy
         return bRet;
     }
     struct AutoCheckFlag
@@ -3859,7 +3859,7 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
     };
     AutoCheckFlag checkFlag(&m_bCheckingNewValue);
 
-    //校验新的值，是否合法
+    //Validate whether the new value is legal
     size_t nNewItemIndex = Box::InvalidIndex;
     const size_t nCount = m_fillFontSizeList.size();
     for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
@@ -3869,7 +3869,7 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
         }
     }
     if (nNewItemIndex != Box::InvalidIndex) {
-        //合法值，选择对应的列表项，然后退出
+        //Valid value: select the corresponding list item, then exit
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (GetOptionData(nIndex) == nNewItemIndex) {
                 SetCurSel(nIndex, false);
@@ -3880,11 +3880,11 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
     }
 
     if (!m_bFontSizeValidation) {
-        //禁止校验，退出
+        //Validation forbidden: exit
         return bRet;
     }
 
-    //旧的选项内容
+    //Old option content
     FontSizeInfo oldSelSizeInfo;
     const size_t nOldSelItem = GetCurSel();
     if (Box::IsValidItemIndex(nOldSelItem) && HasOptionData(nOldSelItem)) {
@@ -3895,10 +3895,10 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
     }
     size_t nSelectedIndex = Box::InvalidIndex;
     if (IsComboEditing() && !oldSelSizeInfo.fontSizeName.empty()) {
-        //编辑状态下，优先匹配字体名称
+        //In edit state, prefer matching the font name
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (m_fillFontSizeList[nIndex].fontSizeName == oldSelSizeInfo.fontSizeName) {
-                //名字相同，选择该项
+                //Same name: select this item
                 nSelectedIndex = nIndex;
                 break;
             }
@@ -3906,9 +3906,9 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
     }
     if (nSelectedIndex == Box::InvalidIndex) {
         for (int32_t nIndex = (int32_t)nCount - 1; nIndex >= 0; --nIndex) {
-            //按倒序匹配
+            //Match in reverse order
             if (std::abs(m_fillFontSizeList[nIndex].fFontSize - oldSelSizeInfo.fFontSize) < 0.001f) {
-                //字号相同，选择该项
+                //Same font size: select this item
                 nSelectedIndex = nIndex;
                 break;
             }
@@ -3918,7 +3918,7 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
         const std::string oldPropValue = GetPropertyValue();
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (m_fillFontSizeList[nIndex].fontSizeName == oldPropValue) {
-                //选择原值
+                //Select the original value
                 nSelectedIndex = nIndex;
                 break;
             }
@@ -3928,8 +3928,8 @@ bool PropertyGridFontSizeProperty::OnPropertyTextChanged(const std::string& /*ol
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             if (GetOptionData(nIndex) == nSelectedIndex) {
                 SetCurSel(nIndex, false);
-                UpdateEditText(false); //强制同步选项与显示保持一致
-                bRet = false;//拦截事件
+                UpdateEditText(false); //Force synchronization of options and display
+                bRet = false;//Intercept the event
                 break;
             }
         }
@@ -4069,7 +4069,7 @@ void PropertyGridColorProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pComboButton = new ComboButton(GetWindow());
-    //属性：在property_grid.xml中定义    
+    //Properties: defined in property_grid.xml
     m_pComboButton->SetClass(GetValueEditorClass("property_grid_combo_button"));
     if (!AddPropertySubItem(m_pComboButton.get())) {
         delete m_pComboButton.get();
@@ -4083,32 +4083,32 @@ void PropertyGridColorProperty::EnableEditControl(bool bEnable)
     }
     Label* pLabelColor = m_pComboButton->GetLabelBottom();
     if (pLabelColor != nullptr) {
-        pLabelColor->SetBkColor(GetPropertyText());//文本值就是颜色字符串
+        pLabelColor->SetBkColor(GetPropertyText());//The text value is the color string
     }
 
-    //更新字体颜色
-    SetPropertyTextColor(GetPropertyText());//文本值就是颜色字符串
+    //Update font color
+    SetPropertyTextColor(GetPropertyText());//The text value is the color string
 
     m_pComboButton->SetVisible(false);
 
-    //挂载回车和焦点切换事件
+    //Attach Enter and focus change events
     m_pComboButton->AttachKillFocus([this](const EventArgs&) {
         ShowEditControl(false, false);
         return true;
         });
     m_pComboButton->AttachEvent(ui::kEventKeyDown, [this](const EventArgs& args) {
         if (args.vkCode == ui::kVK_ESCAPE) {
-            //取消编辑
+            //Cancel editing
             FinishEdit(true);
         }
         else if (args.vkCode == ui::kVK_RETURN) {
-            //应用编辑结果，并退出编辑状态
+            //Apply the edit result and exit edit state
             FinishEdit(false);
         }
         return true;
         }, 0);
-    //下拉列表关闭后，退出编辑状态（按ESC关闭下拉列表时视为取消）
-    //焦点可能已经被用户点击到其他控件，此处不抢占焦点
+    //After the drop-down list closes, exit edit state (closing the drop-down with ESC is treated as cancel)
+    //Focus may already have been moved to another control by the user; do not steal focus here
     m_pComboButton->AttachWindowClose([this](const EventArgs& args) {
         FinishEdit(args.wParam != 0, false);
         return true;
@@ -4124,7 +4124,7 @@ Control* PropertyGridColorProperty::ShowEditControl(bool bShow, bool bCancel)
             return nullptr;
         }
         if (m_pComboButton == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pComboButton == nullptr) {
@@ -4144,7 +4144,7 @@ Control* PropertyGridColorProperty::ShowEditControl(bool bShow, bool bCancel)
             return m_pComboButton.get();
         }
         if (bCancel) {
-            //取消
+            //Cancel
             OnSelectColor(m_oldColor.c_str());
         }
         std::string newText;
@@ -4152,7 +4152,7 @@ Control* PropertyGridColorProperty::ShowEditControl(bool bShow, bool bCancel)
         if (pColorLabel != nullptr) {            
             newText = pColorLabel->GetText();
         }
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         SetPropertyText(newText, bChanged);
         SetPropertyTextColor(newText);
         m_pComboButton->SetVisible(false);
@@ -4169,15 +4169,15 @@ void PropertyGridColorProperty::PaintChild(IRender* pRender, const UiRect& rcPai
         return;
     }
     if ((m_pComboButton != nullptr) && m_pComboButton->IsVisible()) {
-        //编辑状态下，颜色由编辑控件显示
+        //In edit state, the color is displayed by the edit control
         return;
     }
-    //在属性值右侧绘制当前颜色的色块，使得未进入编辑状态时也能看到颜色
+    //Paint the current color swatch on the right of the property value so the color is visible even when not editing
     const UiColor bkColor = GetUiColor(GetPropertyText());
     if (bkColor.IsEmpty()) {
         return;
     }
-    //属性值单元格的右边界：扣除垂直滚动条占用的宽度（行宽可能延伸到滚动条下方）
+    //Right bound of the property value cell: subtract the width occupied by the vertical scroll bar (row width may extend below the scroll bar)
     int32_t nVScrollBarWidth = 0;
     TreeView* pTreeView = GetTreeView();
     if (pTreeView != nullptr) {
@@ -4192,7 +4192,7 @@ void PropertyGridColorProperty::PaintChild(IRender* pRender, const UiRect& rcPai
     const int32_t nRight = rcLabel.right - nVScrollBarWidth - nMarginRight;
     const int32_t nLeft = nRight - nSize;
     if (nLeft <= rcLabel.left) {
-        //显示区域不足时，不绘制色块
+        //When the display area is insufficient, do not paint the swatch
         return;
     }
     const int32_t nTop = rcLabel.top + (rcLabel.Height() - nSize) / 2;
@@ -4231,10 +4231,10 @@ void PropertyGridColorProperty::InitColorCombo()
 
     ColorPickerRegular* pColorPicker = dynamic_cast<ColorPickerRegular*>(pComboBox->FindSubControl("color_combo_picker"));
     if (pColorPicker != nullptr) {
-        //响应选择颜色事件
+        //Respond to the color selected event
         pColorPicker->AttachSelectColor([this, pColorComboBtn](const EventArgs& args) {
             UiColor newColor((uint32_t)args.wParam);
-            //设置选择后的颜色
+            //Set the selected color
             Label* pLeftColorLabel = pColorComboBtn->GetLabelBottom();
             if (pLeftColorLabel != nullptr) {
                 pLeftColorLabel->SetBkColor(newColor);
@@ -4259,7 +4259,7 @@ void PropertyGridColorProperty::ShowColorPicker()
     if (pColorComboBtn == nullptr) {
         return;
     }
-    Label* pColorLabel = pColorComboBtn->GetLabelBottom();//颜色显示控件
+    Label* pColorLabel = pColorComboBtn->GetLabelBottom();//Color display control
     if (pColorLabel == nullptr) {
         return;
     }
@@ -4267,7 +4267,7 @@ void PropertyGridColorProperty::ShowColorPicker()
     if (pWindow == nullptr) {
         return;
     }
-    std::string oldTextColor = pColorLabel->GetBkColor(); //原来的颜色
+    std::string oldTextColor = pColorLabel->GetBkColor(); //Original color
 
     ColorPicker* pColorPicker = new ColorPicker;
     WindowCreateParam createWndParam;
@@ -4279,7 +4279,7 @@ void PropertyGridColorProperty::ShowColorPicker()
     if (!oldTextColor.empty()) {
         pColorPicker->SetSelectedColor(GetUiColor(oldTextColor));
     }
-    //如果在界面选择颜色，则临时更新控件文本的颜色
+    //Temporarily update the control text color when a color is selected in the UI
     pColorPicker->AttachSelectColor([this, pColorLabel](const ui::EventArgs& args) {
         ui::UiColor newColor = ui::UiColor((uint32_t)args.wParam);
         pColorLabel->SetBkColor(newColor);
@@ -4287,21 +4287,21 @@ void PropertyGridColorProperty::ShowColorPicker()
         return true;
         });
 
-    //窗口关闭事件
+    //Window close event
     pColorPicker->AttachWindowClose([this, pColorPicker, oldTextColor, pColorLabel](const ui::EventArgs& args) {
         ui::UiColor newColor = pColorPicker->GetSelectedColor();
         bool bOk = (args.wParam == kWindowCloseOK) && !newColor.IsEmpty();
         if (bOk) {
-            //如果是"确认"，则设置控件的文本颜色
+            //If it is "Confirm", set the control's text color
             pColorLabel->SetBkColor(newColor);
             OnSelectColor(GetColorString(newColor));
         }
         else {
-            //如果是"取消"或者关闭窗口，则恢复原来的颜色
+            //If it is "Cancel" or the window was closed, restore the original color
             pColorLabel->SetBkColor(oldTextColor);
             OnSelectColor(oldTextColor);
         }
-        //颜色选择结束后，退出编辑状态
+        //After color selection ends, exit edit state
         FinishEdit(!bOk);
         return true;
         });
@@ -4325,7 +4325,7 @@ void PropertyGridColorProperty::OnSelectColor(const std::string& color)
 void PropertyGridColorProperty::ResetPropertyValue()
 {
     PropertyGridProperty::ResetPropertyValue();
-    //同步更新文字颜色与颜色选择控件
+    //Synchronously update the text color and the color selection control
     std::string colorText = GetPropertyText();
     SetPropertyTextColor(colorText);
     OnSelectColor(colorText);
@@ -4333,7 +4333,7 @@ void PropertyGridColorProperty::ResetPropertyValue()
 
 ////////////////////////////////////////////////////////////////////////////
 ///
-/** 日期时间控件
+/** Date/time control
 */
 typedef PropertyGridEditTemplate<DateTime> PropertyGridDateTime;
 
@@ -4387,7 +4387,7 @@ void PropertyGridDateTimeProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pDateTime = new PropertyGridDateTime(GetWindow());
-    //属性：在property_grid.xml中定义
+    //Properties: defined in property_grid.xml
     m_pDateTime->SetClass(GetValueEditorClass("property_grid_date_time"));
     if (!AddPropertySubItem(m_pDateTime.get())) {
         delete m_pDateTime.get();
@@ -4400,18 +4400,18 @@ void PropertyGridDateTimeProperty::EnableEditControl(bool bEnable)
     m_pDateTime->SetVisible(false);
     m_pDateTime->SetText(GetPropertyText());
 
-    //挂载焦点切换事件
+    //Attach focus change events
     m_pDateTime->AttachKillFocus([this](const EventArgs&) {
         ShowEditControl(false, false);
         return true;
         });
-    //回车/ESC键：应用编辑结果/取消编辑
+    //Enter/ESC keys: apply the edit result / cancel editing
     m_pDateTime->AttachEvent(kEventReturn, [this](const EventArgs&) {
         FinishEdit(false);
         return true;
         }, 0);
     m_pDateTime->AttachEvent(kEventEsc, [this](const EventArgs&) {
-        //取消编辑：丢弃日期编辑窗口中的编辑结果
+        //Cancel editing: discard the edit result in the date edit window
         m_pDateTime->CancelEditDateTime();
         FinishEdit(true);
         return true;
@@ -4425,7 +4425,7 @@ Control* PropertyGridDateTimeProperty::ShowEditControl(bool bShow, bool bCancel)
             return nullptr;
         }
         if (m_pDateTime == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pDateTime == nullptr) {
@@ -4445,11 +4445,11 @@ Control* PropertyGridDateTimeProperty::ShowEditControl(bool bShow, bool bCancel)
             return m_pDateTime.get();
         }
         if (bCancel) {
-            //取消编辑，恢复原来的值
+            //Cancel editing and restore the original value
             m_pDateTime->SetDateTimeString(m_oldText.c_str());
         }
         std::string newText = m_pDateTime->GetText();
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         SetPropertyText(newText, bChanged);
         m_pDateTime->SetVisible(false);
         UpdateValueLabelTabStop(false);
@@ -4510,7 +4510,7 @@ void PropertyGridIPAddressProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pIPAddress = new IPAddress(GetWindow());
-    //属性：在property_grid.xml中定义    
+    //Properties: defined in property_grid.xml
     m_pIPAddress->SetClass(GetValueEditorClass("property_grid_ip_address"));
     if (!AddPropertySubItem(m_pIPAddress.get())) {
         delete m_pIPAddress.get();
@@ -4521,18 +4521,18 @@ void PropertyGridIPAddressProperty::EnableEditControl(bool bEnable)
     m_pIPAddress->SetIPAddress(GetPropertyText());
     m_pIPAddress->SetVisible(false);
 
-    //挂载回车和焦点切换事件
+    //Attach Enter and focus change events
     m_pIPAddress->AttachKillFocus([this](const EventArgs&) {
         ShowEditControl(false, false);
         return true;
         });
     m_pIPAddress->AttachEvent(kEventReturn, [this](const EventArgs&) {
-        //回车：应用编辑结果，并退出编辑状态
+        //Enter: apply the edit result and exit edit state
         FinishEdit(false);
         return true;
         }, 0);
     m_pIPAddress->AttachEvent(kEventEsc, [this](const EventArgs&) {
-        //ESC：取消编辑，恢复原来的值
+        //ESC: cancel editing and restore the original value
         FinishEdit(true);
         return true;
         }, 0);
@@ -4545,7 +4545,7 @@ Control* PropertyGridIPAddressProperty::ShowEditControl(bool bShow, bool bCancel
             return nullptr;
         }
         if (m_pIPAddress == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pIPAddress == nullptr) {
@@ -4561,11 +4561,11 @@ Control* PropertyGridIPAddressProperty::ShowEditControl(bool bShow, bool bCancel
             return m_pIPAddress.get();
         }
         if (bCancel) {
-            //取消编辑，恢复原来的值
+            //Cancel editing and restore the original value
             m_pIPAddress->SetIPAddress(m_oldText.c_str());
         }
         std::string newText = m_pIPAddress->GetIPAddress();
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         SetPropertyText(newText, bChanged);
         m_pIPAddress->SetVisible(false);
         UpdateValueLabelTabStop(false);
@@ -4580,7 +4580,7 @@ void PropertyGridIPAddressProperty::SetNewIPAddressValue(const std::string& newI
     }
     m_pIPAddress->SetIPAddress(newIP);
     std::string newText = m_pIPAddress->GetIPAddress();
-    bool bChanged = newText != GetPropertyValue(); //相对原值，是否有修改
+    bool bChanged = newText != GetPropertyValue(); //Whether modified relative to the original value
     SetPropertyText(newText, bChanged);
 }
 
@@ -4630,7 +4630,7 @@ void PropertyGridHotKeyProperty::EnableEditControl(bool bEnable)
         return;
     }
     m_pHotKey = new HotKey(GetWindow());
-    //属性：在property_grid.xml中定义    
+    //Properties: defined in property_grid.xml
     m_pHotKey->SetClass(GetValueEditorClass("property_grid_hot_key"));
     if (!AddPropertySubItem(m_pHotKey.get())) {
         delete m_pHotKey.get();
@@ -4639,18 +4639,18 @@ void PropertyGridHotKeyProperty::EnableEditControl(bool bEnable)
     }
     m_pHotKey->SetVisible(false);
 
-    //挂载回车和焦点切换事件
+    //Attach Enter and focus change events
     m_pHotKey->AttachKillFocus([this](const EventArgs&) {
         ShowEditControl(false, false);
         return true;
         });
     m_pHotKey->AttachEvent(kEventReturn, [this](const EventArgs&) {
-        //回车：应用编辑结果，并退出编辑状态
+        //Enter: apply the edit result and exit edit state
         FinishEdit(false);
         return true;
         }, 0);
     m_pHotKey->AttachEvent(kEventEsc, [this](const EventArgs&) {
-        //ESC：取消编辑，恢复原来的值
+        //ESC: cancel editing and restore the original value
         FinishEdit(true);
         return true;
         }, 0);
@@ -4663,13 +4663,13 @@ Control* PropertyGridHotKeyProperty::ShowEditControl(bool bShow, bool bCancel)
             return nullptr;
         }
         if (m_pHotKey == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pHotKey == nullptr) {
             return nullptr;
         }
-        //每次进入编辑状态时，都用属性当前的值同步热键控件，确保编辑的是属性的当前值
+        //Each time edit state is entered, synchronize the hot key control with the property's current value, ensuring the current value is edited
         m_pHotKey->ClearHotKey();
         m_pHotKey->SetHotKeyName(GetPropertyText());
         m_oldText = m_pHotKey->GetHotKeyName();
@@ -4683,21 +4683,21 @@ Control* PropertyGridHotKeyProperty::ShowEditControl(bool bShow, bool bCancel)
             return m_pHotKey.get();
         }
         if (bCancel) {
-            //取消编辑：恢复原来的值，属性显示的内容保持不变
+            //Cancel editing: restore the original value; the property's displayed content remains unchanged
             m_pHotKey->SetHotKeyName(m_oldText.c_str());
             m_pHotKey->SetVisible(false);
             UpdateValueLabelTabStop(false);
             return m_pHotKey.get();
         }
         if (m_pHotKey->GetHotKey() == m_nOldHotKeyValue) {
-            //热键值没有变化（比如仅点击了属性，或者输入了相同的热键）：
-            //保持属性原有的显示文本和字体，不做任何修改
+            //Hot key value unchanged (e.g. only the property was clicked, or the same hot key was entered):
+            //keep the property's original display text and font without any modification
             m_pHotKey->SetVisible(false);
             UpdateValueLabelTabStop(false);
             return m_pHotKey.get();
         }
         std::string newText = m_pHotKey->GetHotKeyName();
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         SetPropertyText(newText, bChanged);
         m_pHotKey->SetVisible(false);
         UpdateValueLabelTabStop(false);
@@ -4784,7 +4784,7 @@ void PropertyGridFileProperty::EnableEditControl(bool bEnable)
         m_pBrowseBtn->SetNoFocus();
         pRichEdit->AddItem(m_pBrowseBtn.get());
 
-        //点击事件
+        //Click event
         m_pBrowseBtn->AttachClick([this](const EventArgs&) {
             OnBrowseButtonClicked();
             return true;
@@ -4794,7 +4794,7 @@ void PropertyGridFileProperty::EnableEditControl(bool bEnable)
 
 void PropertyGridFileProperty::OnBrowseButtonClicked()
 {
-    //以当前的属性值(文件路径)作为初始的目录和文件名
+    //Use the current property value (file path) as the initial directory and file name
     const FilePath currentPath(GetPropertyValue());
     FilePath defaultLocation = currentPath.GetParentPath();
     std::string fileName = currentPath.GetFileName();
@@ -4865,7 +4865,7 @@ void PropertyGridDirectoryProperty::EnableEditControl(bool bEnable)
         m_pBrowseBtn->SetNoFocus();
         pRichEdit->AddItem(m_pBrowseBtn.get());
 
-        //点击事件
+        //Click event
         m_pBrowseBtn->AttachClick([this](const EventArgs&) {
             OnBrowseButtonClicked();
             return true;
@@ -4945,16 +4945,16 @@ void PropertyGridBoolProperty::EnableEditControl(bool bEnable)
         m_pCheckBox = nullptr;
         return;
     }
-    //复选框不参与TAB键切换（TAB键仍然在属性值显示控件之间切换）
+    //Check boxes do not participate in Tab switching (Tab still switches between property value display controls)
     m_pCheckBox->SetTabStop(false);
     m_pCheckBox->SetSelected(GetBoolValue());
     m_pCheckBox->SetVisible(false);
 
-    //点击复选框：立即更新属性值（焦点切换时退出编辑状态）
+    //Click the check box: update the property value immediately (exit edit state on focus change)
     m_pCheckBox->AttachSelect([this](const EventArgs&) {
         if (m_pCheckBox != nullptr) {
             SetBoolValue(true);
-            //编辑期间保持属性值文本隐藏，避免与复选框重叠显示
+            //Keep the property value text hidden during editing to avoid overlapping display with the check box
             SetPropertyText(std::string(), false, false);
         }
         return true;
@@ -4962,13 +4962,13 @@ void PropertyGridBoolProperty::EnableEditControl(bool bEnable)
     m_pCheckBox->AttachUnSelect([this](const EventArgs&) {
         if (m_pCheckBox != nullptr) {
             SetBoolValue(false);
-            //编辑期间保持属性值文本隐藏，避免与复选框重叠显示
+            //Keep the property value text hidden during editing to avoid overlapping display with the check box
             SetPropertyText(std::string(), false, false);
         }
         return true;
         }, 0);
 
-    //ESC键：取消编辑；回车/空格键：退出编辑状态
+    //ESC key: cancel editing; Enter/Space key: exit edit state
     m_pCheckBox->AttachEvent(kEventKeyDown, [this](const EventArgs& args) {
         if (args.vkCode == kVK_ESCAPE) {
             FinishEdit(true);
@@ -4991,20 +4991,20 @@ Control* PropertyGridBoolProperty::ShowEditControl(bool bShow, bool bCancel)
             return nullptr;
         }
         if (m_pCheckBox == nullptr) {
-            //首次编辑时创建编辑控件
+            //Create the edit control on first edit
             EnableEditControl(true);
         }
         if (m_pCheckBox == nullptr) {
             return nullptr;
         }
         if (m_pCheckBox->IsVisible()) {
-            //已经处于编辑状态
+            //Already in edit state
             m_pCheckBox->SetFocus();
             return m_pCheckBox.get();
         }
         m_bOldValue = GetBoolValue();
         m_pCheckBox->SetSelected(m_bOldValue);
-        //编辑期间隐藏属性值文本，避免与复选框重叠显示
+        //Hide the property value text during editing to avoid overlapping display with the check box
         SetPropertyText(std::string(), false, false);
         m_pCheckBox->SetVisible(true);
         UpdateValueLabelTabStop(true);
@@ -5016,7 +5016,7 @@ Control* PropertyGridBoolProperty::ShowEditControl(bool bShow, bool bCancel)
         }
         bool bNewValue = false;
         if (bCancel) {
-            //取消编辑，恢复原来的值
+            //Cancel editing and restore the original value
             bNewValue = m_bOldValue;
         }
         else {
@@ -5024,7 +5024,7 @@ Control* PropertyGridBoolProperty::ShowEditControl(bool bShow, bool bCancel)
         }
         m_pCheckBox->SetSelected(bNewValue);
         std::string newText = bNewValue ? "true" : "false";
-        bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+        bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
         SetPropertyText(newText, bChanged);
         m_pCheckBox->SetVisible(false);
         UpdateValueLabelTabStop(false);
@@ -5054,7 +5054,7 @@ bool PropertyGridBoolProperty::SetBoolValue(bool bValue, bool bTriggerEvent)
         m_pCheckBox->SetSelected(bValue);
     }
     std::string newText = bValue ? "true" : "false";
-    bool bChanged = (newText != GetPropertyValue()); //相对原值，是否有修改
+    bool bChanged = (newText != GetPropertyValue()); //Whether modified relative to the original value
     return SetPropertyText(newText, bChanged, bTriggerEvent);
 }
 
@@ -5075,7 +5075,7 @@ void PropertyGridBoolProperty::ResetPropertyValue()
 ///
 namespace
 {
-/** 将浮点数按指定的小数位数格式化为字符串 */
+/** Format a floating-point number to a string with the specified number of decimal places */
 std::string FormatDoubleValue(double fValue, int32_t nPrecision)
 {
     double fScale = 1.0;
@@ -5168,7 +5168,7 @@ void PropertyGridNumberProperty::SetNumberRange(bool bInteger, double fMin, doub
     m_fStep = fStep;
 
     if (m_bInteger) {
-        //整数类型：启用Spin控件，便于使用按钮增减数值
+        //Integer type: enable the Spin control for incrementing/decrementing values with buttons
         SetEnableSpin(true, static_cast<int64_t>(m_fMin), static_cast<int64_t>(m_fMax));
     }
     else {
@@ -5182,7 +5182,7 @@ void PropertyGridNumberProperty::SetNumberRange(bool bInteger, double fMin, doub
 
 bool PropertyGridNumberProperty::SetPropertyNewValue(const std::string& newValue)
 {
-    //按取值范围与精度规范化输入的数值
+    //Normalize the entered value according to the value range and precision
     std::string numberText = FormatNumberText(newValue);
     if (numberText.empty()) {
         numberText = newValue;
@@ -5207,11 +5207,11 @@ Control* PropertyGridNumberProperty::ShowEditControl(bool bShow, bool bCancel)
 {
     RichEdit* pRichEdit = GetRichEdit();
     if (!bShow && !bCancel && (pRichEdit != nullptr) && pRichEdit->IsVisible()) {
-        //提交前，按取值范围与精度规范化输入的数值
+        //Normalize the entered value according to the value range and precision before committing
         std::string text = pRichEdit->GetText();
         std::string numberText = FormatNumberText(text);
         if (numberText.empty()) {
-            //非法输入：恢复为当前的属性值
+            //Invalid input: restore the current property value
             pRichEdit->SetText(GetPropertyValue());
         }
         else if (numberText != text) {
@@ -5227,7 +5227,7 @@ std::string PropertyGridNumberProperty::FormatNumberText(const std::string& text
     if (valueText.empty()) {
         return std::string();
     }
-    //严格校验输入的字符：仅允许数字、正负号和小数点
+    //Strictly validate input characters: only digits, signs and decimal points are allowed
     bool bHasDigit = false;
     int32_t nDotCount = 0;
     for (size_t i = 0; i < valueText.size(); ++i) {
@@ -5302,7 +5302,7 @@ PropertyGridMultiLineTextProperty::PropertyGridMultiLineTextProperty(Window* pWi
 
 std::string PropertyGridMultiLineTextProperty::ConvertToDisplayText(const std::string& editText) const
 {
-    //非编辑状态也按多行显示：换行符统一为"\n"（避免"\r"被当作可见字符绘制）
+    //Display as multi-line even when not editing: newlines normalized to "\n" (to avoid "\r" being painted as a visible character)
     std::string displayText = editText;
     StringUtil::ReplaceAll("\r\n", "\n", displayText);
     StringUtil::ReplaceAll("\r", "\n", displayText);
@@ -5312,15 +5312,15 @@ std::string PropertyGridMultiLineTextProperty::ConvertToDisplayText(const std::s
 void PropertyGridMultiLineTextProperty::OnInit()
 {
     BaseClass::OnInit();
-    //多行文本属性使用较高的属性行，便于显示与编辑多行内容
+    //Multi-line text properties use taller property rows for easier display and editing of multi-line content
     SetFixedHeight(UiFixedInt(90), true, true);
-    //非编辑状态也按多行显示：取消单行模式，并让文本从顶部开始排列
+    //Display as multi-line even when not editing: disable single-line mode and arrange text from the top
     LabelBox* pLabelBox = GetLabelBoxRight();
     if (pLabelBox != nullptr) {
         pLabelBox->SetSingleLine(false);
         pLabelBox->SetTextStyle(TEXT_LEFT | TEXT_TOP | TEXT_END_ELLIPSIS, false);
     }
-    //按显示规则转换换行符后，重新设置显示文本
+    //After converting newlines according to the display rules, set the display text again
     SetPropertyText(ConvertToDisplayText(GetPropertyValue()), false, false);
 }
 

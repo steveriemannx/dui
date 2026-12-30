@@ -81,7 +81,7 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                     }
                 }
                 else if (format == CF_TEXT) {
-                    //编码类型：可能是Ansi、GBK、UTF8、UTF16等（Edge网页拖出的文本类型是UTF8的,NotePad拖出的文本类型是Ansi的）
+                    // Encoding type: may be ANSI, GBK, UTF8, UTF16, etc. (text dragged from Edge web pages is UTF8; text dragged from Notepad is ANSI)
                     ansiTextList.clear();
                     std::string rawText = (std::string::value_type*)hGlobal;
                     std::wstring unicodeText;
@@ -125,7 +125,7 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
                 if (medium.hGlobal) {
                     ::GlobalUnlock(medium.hGlobal);
                 }
-                //统一使用ReleaseStgMedium释放数据（CF_HDROP也由它释放，不能使用DragFinish）
+                // Always release data with ReleaseStgMedium (CF_HDROP is also released by it; do not use DragFinish)
                 ::ReleaseStgMedium(&medium);
             }
         }

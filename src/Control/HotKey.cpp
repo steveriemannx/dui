@@ -8,7 +8,7 @@
 namespace ui
 {
 
-/** 当系统接口无法获取键名时，使用固定的英文键名解析虚拟键码（仅支持字母、数字和F1-F24）
+/** When the system API cannot provide a key name, parse the virtual key code using a fixed English key name (only letters, digits, and F1-F24 are supported)
 */
 static uint8_t FindFixedVirtualKey(const std::string& keyName)
 {
@@ -30,7 +30,7 @@ static uint8_t FindFixedVirtualKey(const std::string& keyName)
     return 0;
 }
 
-/** 当系统接口无法获取键名时，使用固定的英文键名（用于显示热键）
+/** When the system API cannot provide a key name, use a fixed English key name (for displaying hotkeys)
 */
 static std::string FindFixedKeyName(uint8_t wVirtualKeyCode)
 {
@@ -85,7 +85,7 @@ static std::string FindFixedKeyName(uint8_t wVirtualKeyCode)
 #define HOTKEYF_ALT             0x04
 #define HOTKEYF_EXT             0x08
 
-/** 将按键消息中的修饰键标志转换为内部的HOTKEYF_*标志
+/** Convert modifier key flags in a key message to internal HOTKEYF_* flags
 */
 static uint8_t GetHotKeyModifiers(const EventArgs& msg)
 {
@@ -100,7 +100,7 @@ static uint8_t GetHotKeyModifiers(const EventArgs& msg)
         wModifiers |= HOTKEYF_ALT;
     }
 #if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-    //扩展键标志：仅Windows原生消息的lParam中包含该信息（SDL下无法获取，忽略）
+    // Extended key flag: only Windows native messages include this in lParam (not available under SDL; ignored)
     if ((msg.lParam >> 16) & kKF_EXTENDED) {
         wModifiers |= HOTKEYF_EXT;
     }
@@ -118,15 +118,15 @@ public:
     {
     }
 
-    /** 输入字符
+    /** Input character
     */
     virtual bool OnChar(const EventArgs& /*msg*/) override
     {
-        //禁止输入字符
+        // Disallow character input
         return true;
     }
 
-    /** 按键事件
+    /** Key event
     */
     virtual bool OnKeyDown(const EventArgs& msg) override
     {
@@ -134,44 +134,44 @@ public:
         if (pOwner == nullptr) {
             return true;
         }
-        //本次按键对应的修饰键标志
+        // Modifier flags for this key press
         const uint8_t wModifiers = GetHotKeyModifiers(msg);
 
-        //Esc：取消本次输入，恢复为已提交热键的显示，并通知外部（如属性页）退出编辑
+        // Esc: cancel this input, restore display of the committed hotkey, and notify the outside (such as a property page) to exit editing
         if (msg.vkCode == kVK_ESCAPE) {
             pOwner->RestoreDisplayText();
             pOwner->SendEvent(kEventEsc);
             return true;
         }
-        //Enter：应用当前的热键，并通知外部（如属性页）退出编辑状态
+        // Enter: apply the current hotkey and notify the outside (such as a property page) to exit editing
         if (msg.vkCode == kVK_RETURN) {
             pOwner->SendEvent(kEventReturn);
             return true;
         }
-        //Delete/Backspace：清空热键
+        // Delete/Backspace: clear the hotkey
         if ((msg.vkCode == kVK_DELETE) || (msg.vkCode == kVK_BACK)) {
             pOwner->ClearHotKey();
             return true;
         }
-        //Windows键不作为热键记录
+        // Windows keys are not recorded as hotkeys
         if ((msg.vkCode == kVK_LWIN) || (msg.vkCode == kVK_RWIN)) {
             return true;
         }
-        //Alt与系统组合键不作为热键记录（避免被系统优先处理）
+        // Alt plus system combinations are not recorded as hotkeys (to avoid being handled preferentially by the system)
         if ((wModifiers & HOTKEYF_ALT) &&
             ((msg.vkCode == kVK_F4) || (msg.vkCode == kVK_TAB) ||
              (msg.vkCode == kVK_SPACE))) {
             return true;
         }
-        //只按下修饰键时：仅预览显示，不修改热键值
+        // Modifier-only press: preview display only, do not modify the hotkey value
         if ((msg.vkCode == kVK_SHIFT) || (msg.vkCode == kVK_CONTROL) || (msg.vkCode == kVK_MENU)) {
             pOwner->PreviewHotKey(wModifiers);
             return true;
         }
-        //普通按键：提交热键（必须符合热键规则，不符合规则时保持原热键不变）
+        // Normal key: commit the hotkey (must follow hotkey rules; if not, keep the existing hotkey unchanged)
         std::string sKeyName = Keyboard::GetKeyName(msg.vkCode, (wModifiers & HOTKEYF_EXT) != 0);
         if (sKeyName.empty()) {
-            //系统接口无法获取键名时，使用固定的英文键名
+            // When the system API cannot provide a key name, use a fixed English key name
             sKeyName = FindFixedKeyName((uint8_t)msg.vkCode);
         }
         if (!sKeyName.empty()) {
@@ -180,11 +180,11 @@ public:
         return true;
     }
 
-    /** 按键事件
+    /** Key event
     */
     virtual bool OnKeyUp(const EventArgs& msg) override
     {
-        //松开修饰键时，结束预览并恢复为已提交热键的显示
+        // When a modifier key is released, end preview and restore display of the committed hotkey
         if ((msg.vkCode == kVK_SHIFT) || (msg.vkCode == kVK_CONTROL) ||
             (msg.vkCode == kVK_MENU) || (msg.vkCode == kVK_LWIN) || (msg.vkCode == kVK_RWIN)) {
             if (m_pOwner != nullptr) {
@@ -195,7 +195,7 @@ public:
     }
 
 private:
-    /** 所属的热键控件
+    /** Owning hotkey control
     */
     HotKey* m_pOwner;
 };
@@ -213,7 +213,7 @@ HotKey::HotKey(Window* pWindow):
     m_pRichEdit->SetAttribute("text_align", "vcenter,left");
     m_pRichEdit->SetAttribute("text_padding", "8,0,8,0");
     m_pRichEdit->SetAttribute("want_tab", "false");
-    //未设置热键时，显示灰色的占位提示文字
+    // When no hotkey is set, display gray placeholder hint text
     m_pRichEdit->SetAttribute("prompt_mode", "true");
     m_pRichEdit->SetAttribute("prompt_color", "text_richedit_prompt");
     m_pRichEdit->SetAttribute("width", "100%");
@@ -237,13 +237,13 @@ void HotKey::SetAttribute(const std::string& strName, const std::string& strValu
     std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "default_text") {
         if (m_pRichEdit != nullptr) {
-            //仅作为占位提示文字显示，不修改热键值
+            // Displayed only as placeholder hint text; does not modify the hotkey value
             m_pRichEdit->SetPromptText(strValue);
         }
     }
     else if (strName == "default_text_id") {
         if (m_pRichEdit != nullptr) {
-            //仅作为占位提示文字显示，不修改热键值
+            // Displayed only as placeholder hint text; does not modify the hotkey value
             m_pRichEdit->SetPromptTextId(strValue);
         }
     }
@@ -265,22 +265,22 @@ void HotKey::OnInit()
     }
     AddItem(pRichEdit);
 
-    //以RichEdit控件的焦点作为整个控件的焦点
+    // Use the RichEdit control's focus as the focus of the whole control
     pRichEdit->AttachSetFocus([this](const EventArgs&) {
-        //焦点变化后，刷新焦点边框的显示
+        // Refresh the focus border display after focus changes
         Invalidate();
         SendEvent(kEventSetFocus);
         return true;
         });
     pRichEdit->AttachKillFocus([this](const EventArgs&) {
-        //失去焦点时，结束修饰键的预览状态
+        // When focus is lost, end the modifier key preview state
         RestoreDisplayText();
         Invalidate();
         SendEvent(kEventKillFocus);
         return true;
         });
 
-    //同步显示的文本（初始化前可能已经设置过热键）
+    // Synchronize the displayed text (a hotkey may have been set before initialization)
     UpdateDisplayText();
 }
 
@@ -350,7 +350,7 @@ bool HotKey::SetHotKeyName(const std::string& hotKeyName)
     std::string hotKeyText = hotKeyName;
     StringUtil::Trim(hotKeyText);
     if (hotKeyText.empty()) {
-        //空名称：等价于清空热键
+        // Empty name: equivalent to clearing the hotkey
         ClearHotKey();
         return true;
     }
@@ -374,7 +374,7 @@ bool HotKey::SetHotKeyName(const std::string& hotKeyName)
     auto iter = hotKeyList.begin();
     while (iter != hotKeyList.end()) {
         const std::string& hotKey = *iter;
-        //修饰键的匹配：同时兼容系统本地化的名称和英文名称，避免不同输入法/键盘布局下解析失败
+        // Modifier matching: accepts both system-localized names and English names, avoiding parse failures under different input methods/keyboard layouts
         if ((hotKey == keyCtrl) || (hotKey == "ctrl") || (hotKey == "control")) {
             wModifiers |= kHotKey_Contrl;
             iter = hotKeyList.erase(iter);
@@ -401,14 +401,14 @@ bool HotKey::SetHotKeyName(const std::string& hotKeyName)
         for (uint32_t vkCode = 0; vkCode <= 256; ++vkCode) {
             temp = StringUtil::MakeLowerString(GetKeyName((uint8_t)vkCode, false));
             if (!temp.empty()) {
-                //同一个名称可能对应多个虚拟键码（比如部分保留值的名称与字母键重复），保留第一个（即标准键码）
+                // The same name may map to multiple virtual key codes (for example, some reserved value names duplicate letter keys); keep the first (the standard key code)
                 vkCodeMap.insert(std::make_pair(temp, (uint8_t)vkCode));
             }
         }
         for (const std::string& hotKey : hotKeyList) {
             auto pos = vkCodeMap.find(hotKey);
             if (pos != vkCodeMap.end()) {
-                //只支持一个键，其他的忽略掉
+                // Only one key is supported; ignore the rest
                 wVirtualKeyCode = pos->second;
                 break;
             }
@@ -426,7 +426,7 @@ bool HotKey::SetHotKeyName(const std::string& hotKeyName)
         for (const std::string& hotKey : hotKeyList) {
             auto pos = vkCodeExtMap.find(hotKey);
             if (pos != vkCodeExtMap.end()) {
-                //只支持一个键，其他的忽略掉
+                // Only one key is supported; ignore the rest
                 wVirtualKeyCode = pos->second;
                 wModifiers |= kHotKey_Ext;
                 break;
@@ -434,7 +434,7 @@ bool HotKey::SetHotKeyName(const std::string& hotKeyName)
         }
     }
     if ((wVirtualKeyCode == 0) && !hotKeyList.empty()) {
-        //系统接口无法获取键名时，使用固定的英文键名作为后备（如字母、数字、F1-F24）
+        // When the system API cannot provide a key name, fall back to fixed English key names (such as letters, digits, F1-F24)
         for (const std::string& hotKey : hotKeyList) {
             uint8_t vkCode = FindFixedVirtualKey(hotKey);
             if (vkCode != 0) {
@@ -445,7 +445,7 @@ bool HotKey::SetHotKeyName(const std::string& hotKeyName)
     }
 
     if (wVirtualKeyCode == 0) {
-        //没有主键时（比如仅"Ctrl"），不是有效的热键
+        // Without a main key (for example just "Ctrl"), it is not a valid hotkey
         return false;
     }
     return SetHotKey(wVirtualKeyCode, wModifiers);
@@ -458,7 +458,7 @@ std::string HotKey::GetKeyName(uint8_t wVirtualKeyCode, bool fExtended)
 
 bool HotKey::IsValidHotKey(uint8_t wVirtualKeyCode, uint8_t wModifiers)
 {
-    //主键不能为空，也不能是修饰键本身：热键必须包含一个非修饰键
+    // The main key cannot be empty or a modifier key itself: a hotkey must include a non-modifier key
     if ((wVirtualKeyCode == 0) ||
         (wVirtualKeyCode == kVK_SHIFT) ||
         (wVirtualKeyCode == kVK_CONTROL) ||
@@ -467,19 +467,19 @@ bool HotKey::IsValidHotKey(uint8_t wVirtualKeyCode, uint8_t wModifiers)
     }
     const uint8_t wKeyModifiers = wModifiers & (kHotKey_Contrl | kHotKey_Shift | kHotKey_Alt);
     if (wKeyModifiers == 0) {
-        //不带修饰键时，只允许功能键（F1-F24）单独作为热键；
-        //单个字母、数字等字符键必须与修饰键组合使用
+        // Without modifiers, only function keys (F1-F24) may be used alone as hotkeys;
+        // individual character keys such as letters and digits must be combined with modifiers
         return (wVirtualKeyCode >= kVK_F1) && (wVirtualKeyCode <= kVK_F24);
     }
     if ((wKeyModifiers & kHotKey_Alt) && !(wKeyModifiers & (kHotKey_Contrl | kHotKey_Shift))) {
-        //系统保留的Alt组合键不允许
+        // System-reserved Alt combinations are not allowed
         if ((wVirtualKeyCode == kVK_TAB) || (wVirtualKeyCode == kVK_F4) ||
             (wVirtualKeyCode == kVK_ESCAPE) || (wVirtualKeyCode == kVK_SPACE)) {
             return false;
         }
     }
     if ((wKeyModifiers == kHotKey_Contrl) && (wVirtualKeyCode == kVK_ESCAPE)) {
-        //Ctrl+Esc为系统保留组合键（打开开始菜单）
+        // Ctrl+Esc is a system-reserved combination (opens the Start menu)
         return false;
     }
     return true;
@@ -488,11 +488,11 @@ bool HotKey::IsValidHotKey(uint8_t wVirtualKeyCode, uint8_t wModifiers)
 bool HotKey::ApplyHotKey(uint8_t wVirtualKeyCode, uint8_t wModifiers)
 {
     if (wVirtualKeyCode == 0) {
-        //虚拟键码为空时，视为清空热键
+        // An empty virtual key code is treated as clearing the hotkey
         wModifiers = 0;
     }
     else if (!IsValidHotKey(wVirtualKeyCode, wModifiers)) {
-        //不符合热键规则：不修改当前热键
+        // Does not follow hotkey rules: do not modify the current hotkey
         return false;
     }
     m_bPreviewing = false;
@@ -508,7 +508,7 @@ void HotKey::UpdateDisplayText()
     m_bPreviewing = false;
     if (m_pRichEdit != nullptr) {
         m_pRichEdit->SetTextNoEvent(GetHotKeyName());
-        //光标置于文本起始位置：文本较长时，优先显示前面的修饰键（避免只显示末尾的按键）
+        // Place the caret at the start of the text: for long text, prioritize showing leading modifiers (avoid showing only trailing keys)
         m_pRichEdit->SetSel(0, 0);
         m_pRichEdit->ScrollCaret();
     }
@@ -550,8 +550,8 @@ std::string HotKey::FormatHotKeyName(uint8_t wVirtualKeyCode, uint8_t wModifiers
             sKeyName += sKey;
         }
         };
-    //获取按键名称：修饰键统一使用固定名称（Ctrl/Shift/Alt），其他按键使用系统接口的名称
-    //备注：系统接口的名称与平台/语言相关（比如Alt键在部分环境下显示为"Menu"），不符合使用习惯
+    // Get key names: modifiers uniformly use fixed names (Ctrl/Shift/Alt); other keys use names from the system API
+    // Note: system API names depend on platform/language (for example, the Alt key shows as "Menu" in some environments), which does not match common usage conventions
     auto getKeyName = [](VirtualKeyCode nVirtKey, bool fExtended) -> std::string {
         if ((nVirtKey == kVK_CONTROL) || (nVirtKey == kVK_SHIFT) || (nVirtKey == kVK_MENU)) {
             return FindFixedKeyName((uint8_t)nVirtKey);

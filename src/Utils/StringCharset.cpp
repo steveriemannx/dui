@@ -6,7 +6,7 @@ namespace ui
 {
 namespace
 {
-/** 判断字节流是否呈现UTF-16文本特征（奇偶位置中有一侧存在大量0字节）
+/** Determines whether a byte stream exhibits UTF-16 text characteristics (one of the even/odd positions contains many 0 bytes)
 */
 bool LooksLikeUTF16Text(const char* data, uint32_t length)
 {
@@ -25,11 +25,11 @@ bool LooksLikeUTF16Text(const char* data, uint32_t length)
         }
     }
     const uint32_t maxZero = (zeroEven > zeroOdd) ? zeroEven : zeroOdd;
-    //0字节数量超过60%，且至少出现2次，才认为是UTF-16文本
+    // Consider it UTF-16 text only when 0 bytes exceed 60% and appear at least twice
     return (maxZero >= 2) && ((maxZero * 10) >= (unitCount * 6));
 }
 
-/** 判断字节流是否呈现UTF-32文本特征（多数4字节组中包含3个以上0字节）
+/** Determines whether a byte stream exhibits UTF-32 text characteristics (most 4-byte groups contain 3 or more 0 bytes)
 */
 bool LooksLikeUTF32Text(const char* data, uint32_t length)
 {
@@ -52,7 +52,7 @@ bool LooksLikeUTF32Text(const char* data, uint32_t length)
     return (zeroGroups * 2) >= groupCount;
 }
 
-/** 尝试按UTF-16/UTF-32检测编码类型
+/** Attempts to detect the encoding type as UTF-16/UTF-32
 */
 CharsetType DetectUTF16Or32(const char* data, uint32_t length)
 {
@@ -83,7 +83,7 @@ CharsetType DetectUTF16Or32(const char* data, uint32_t length)
     return CharsetType::UNKNOWN;
 }
 
-/** 将UTF-16LE字节流转换为UTF-16编码单元（避免未对齐内存访问）
+/** Converts a UTF-16LE byte stream to UTF-16 code units (avoids unaligned memory access)
 */
 void UTF16LEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUTF16Char>& units)
 {
@@ -95,7 +95,7 @@ void UTF16LEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUT
     }
 }
 
-/** 将UTF-16BE字节流转换为UTF-16编码单元（避免未对齐内存访问）
+/** Converts a UTF-16BE byte stream to UTF-16 code units (avoids unaligned memory access)
 */
 void UTF16BEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUTF16Char>& units)
 {
@@ -107,7 +107,7 @@ void UTF16BEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUT
     }
 }
 
-/** 将UTF-32LE字节流转换为UTF-32编码单元（避免未对齐内存访问）
+/** Converts a UTF-32LE byte stream to UTF-32 code units (avoids unaligned memory access)
 */
 void UTF32LEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUTF32Char>& units)
 {
@@ -121,7 +121,7 @@ void UTF32LEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUT
     }
 }
 
-/** 将UTF-32BE字节流转换为UTF-32编码单元（避免未对齐内存访问）
+/** Converts a UTF-32BE byte stream to UTF-32 code units (avoids unaligned memory access)
 */
 void UTF32BEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUTF32Char>& units)
 {
@@ -135,7 +135,7 @@ void UTF32BEToUnits(const char* data, uint32_t byteLength, std::basic_string<DUT
     }
 }
 
-/** 将宽字符串转换为UTF-16编码单元
+/** Converts a wide string to UTF-16 code units
 */
 void WStringToUTF16Units(const std::wstring& str, std::basic_string<DUTF16Char>& units)
 {
@@ -161,7 +161,7 @@ void WStringToUTF16Units(const std::wstring& str, std::basic_string<DUTF16Char>&
 #endif
 }
 
-/** 将宽字符串转换为UTF-32编码单元
+/** Converts a wide string to UTF-32 code units
 */
 std::basic_string<DUTF32Char> WStringToUTF32Units(const std::wstring& str)
 {
@@ -174,7 +174,7 @@ std::basic_string<DUTF32Char> WStringToUTF32Units(const std::wstring& str)
 #endif
 }
 
-/** 在字节流前追加BOM头
+/** Prepends a BOM header to the byte stream
 */
 void AppendBOM(std::string& data, CharsetType charsetType)
 {
@@ -247,12 +247,12 @@ CharsetType StringCharset::GetDataCharsetByBOM(const char* data, uint32_t length
     }
     if ((length >= 4) && (data[0] == 0) && (data[1] == 0) &&
         (data[2] == static_cast<char>(0xFE)) && (data[3] == static_cast<char>(0xFF))) {
-        //UTF-32BE的BOM头
+        // UTF-32BE BOM header
         return CharsetType::UTF32_BE;
     }
     if ((length >= 4) && (data[0] == static_cast<char>(0xFF)) && (data[1] == static_cast<char>(0xFE)) &&
         (data[2] == 0) && (data[3] == 0)) {
-        //UTF-32LE的BOM头
+        // UTF-32LE BOM header
         return CharsetType::UTF32_LE;
     }
     if ((length >= 3) && (data[0] == static_cast<char>(0xEF)) &&
@@ -274,7 +274,7 @@ CharsetType StringCharset::GetDataCharset(const char* data, uint32_t length, Cha
         return CharsetType::UNKNOWN;
     }
     if (policy == CharsetDetectPolicy::kDefault) {
-        //优先处理带大量0字节的文本（无BOM头的UTF-16/UTF-32）
+        // Prioritize text with many 0 bytes (UTF-16/UTF-32 without BOM)
         const bool maybeUTF32 = ((length % 4) == 0) && LooksLikeUTF32Text(data, length);
         const bool maybeUTF16 = LooksLikeUTF16Text(data, length);
         if (maybeUTF16 || maybeUTF32) {
@@ -292,7 +292,7 @@ CharsetType StringCharset::GetDataCharset(const char* data, uint32_t length, Cha
     const bool isGBK = IsValidateGBKStream(data, length);
     const bool isUTF8 = IsValidateUTF8Stream(data, length);
     if (isGBK && isUTF8) {
-        //同时满足GBK与UTF-8编码规则时，优先识别为UTF-8
+        // When both GBK and UTF-8 rules match, prefer UTF-8
         return CharsetType::UTF8;
     }
     if (isGBK) {
@@ -338,17 +338,17 @@ bool StringCharset::GetDataAsString(const char* data, uint32_t length, CharsetTy
         return false;
     }
 
-    //1. 先按BOM头检测编码
+    // 1. Detect encoding by BOM header first
     const CharsetType bomCharsetType = GetDataCharsetByBOM(data, length);
     const uint32_t detectBomSize = GetBOMSize(bomCharsetType);
     if (detectBomSize > length) {
-        //防御性检查：避免bomSize异常导致后续长度计算下溢
+        // Defensive check: avoid abnormal bomSize causing later length calculation underflow
         return false;
     }
 
     if (inCharsetType != CharsetType::UNKNOWN) {
         if (bomCharsetType != CharsetType::UNKNOWN) {
-            //数据包含BOM头，指定的编码必须与BOM头一致
+            // Data contains a BOM header; the specified encoding must match the BOM header
             if (inCharsetType != bomCharsetType) {
                 return false;
             }
@@ -356,16 +356,16 @@ bool StringCharset::GetDataAsString(const char* data, uint32_t length, CharsetTy
             bomSize = detectBomSize;
         }
         else {
-            //无BOM头：以调用方指定的编码为准，但先校验数据是否符合该编码的规则
+            // No BOM header: use the encoding specified by the caller, but first validate that the data conforms to that encoding's rules
             bool isSpecifiedValid = false;
             switch (inCharsetType)
             {
             case CharsetType::ANSI:
 #ifdef DUI_BUILD_FOR_WIN
-                //Windows的ANSI为多字节编码，可接受任意字节（非法字节会被替换）
+                // On Windows, ANSI is a multibyte encoding that accepts any bytes (invalid bytes are replaced)
                 isSpecifiedValid = true;
 #else
-                //非Windows平台的ANSI等价于UTF-8
+                // On non-Windows platforms, ANSI is equivalent to UTF-8
                 isSpecifiedValid = IsValidateUTF8Stream(data, length);
 #endif
                 break;
@@ -403,7 +403,7 @@ bool StringCharset::GetDataAsString(const char* data, uint32_t length, CharsetTy
     }
 
     if (outCharsetType == CharsetType::UNKNOWN) {
-        //按BOM头检测失败时，按数据内容检测
+        // If BOM-header detection fails, detect by data content
         outCharsetType = GetDataCharset(data, length);
         bomSize = 0;
         if (outCharsetType == CharsetType::UNKNOWN) {
@@ -414,7 +414,7 @@ bool StringCharset::GetDataAsString(const char* data, uint32_t length, CharsetTy
     const char* const realData = data + bomSize;
     const uint32_t realLength = length - bomSize;
     if (realLength == 0) {
-        //数据仅包含BOM头
+        // Data contains only a BOM header
         return true;
     }
 
@@ -432,7 +432,7 @@ bool StringCharset::GetDataAsString(const char* data, uint32_t length, CharsetTy
         result = StringConvert::MBCSToUnicode2(realData, realLength, 936);
         isSuccess = !result.empty();
 #else
-        //非Windows平台暂不支持GBK解码
+        // GBK decoding is not supported on non-Windows platforms for now
         isSuccess = false;
 #endif
     }
@@ -513,7 +513,7 @@ bool StringCharset::WStringToData(const std::wstring& str, CharsetType charsetTy
             return false;
         }
 #else
-        //非Windows平台暂不支持GBK编码
+        // GBK encoding is not supported on non-Windows platforms for now
         return false;
 #endif
     }
@@ -615,7 +615,7 @@ bool StringCharset::IsValidateGBKStream(const char* stream, uint32_t length)
         if (*s < 0x80) {
             continue;
         }
-        //GBK首字节范围：0x81-0xFE
+        // GBK first-byte range: 0x81-0xFE
         if ((*s < 0x81) || (*s > 0xFE)) {
             return false;
         }
@@ -623,7 +623,7 @@ bool StringCharset::IsValidateGBKStream(const char* stream, uint32_t length)
         if (s == end) {
             return false;
         }
-        //GBK尾字节范围：0x40-0x7E、0x80-0xFE（0x7F不是合法尾字节）
+        // GBK trailing-byte range: 0x40-0x7E, 0x80-0xFE (0x7F is not a valid trailing byte)
         if ((*s < 0x40) || (*s == 0x7F) || (*s > 0xFE)) {
             return false;
         }
@@ -633,7 +633,7 @@ bool StringCharset::IsValidateGBKStream(const char* stream, uint32_t length)
 
 bool StringCharset::IsValidateUTF8Stream(const char* stream, uint32_t length)
 {
-    //复用StringConvert中的UTF-8校验实现，避免两处逻辑不一致
+    // Reuse the UTF-8 validation implementation in StringConvert to avoid inconsistency between the two
     return StringConvert::IsValidUTF8(stream, static_cast<size_t>(length));
 }
 
@@ -647,7 +647,7 @@ bool StringCharset::IsValidateUTF16LEStream(const char* stream, uint32_t length)
         const uint16_t value = static_cast<uint16_t>(data[i]) |
                                (static_cast<uint16_t>(data[i + 1]) << 8);
         if ((value >= 0xD800) && (value <= 0xDBFF)) {
-            //高代理项：必须跟随一个低代理项
+            // High surrogate: must be followed by a low surrogate
             if ((i + 3) >= length) {
                 return false;
             }
@@ -659,7 +659,7 @@ bool StringCharset::IsValidateUTF16LEStream(const char* stream, uint32_t length)
             i += 2;
         }
         else if ((value >= 0xDC00) && (value <= 0xDFFF)) {
-            //低代理项不能单独出现
+            // Low surrogate cannot appear alone
             return false;
         }
     }
@@ -676,7 +676,7 @@ bool StringCharset::IsValidateUTF16BEStream(const char* stream, uint32_t length)
         const uint16_t value = (static_cast<uint16_t>(data[i]) << 8) |
                                static_cast<uint16_t>(data[i + 1]);
         if ((value >= 0xD800) && (value <= 0xDBFF)) {
-            //高代理项：必须跟随一个低代理项
+            // High surrogate: must be followed by a low surrogate
             if ((i + 3) >= length) {
                 return false;
             }
@@ -688,7 +688,7 @@ bool StringCharset::IsValidateUTF16BEStream(const char* stream, uint32_t length)
             i += 2;
         }
         else if ((value >= 0xDC00) && (value <= 0xDFFF)) {
-            //低代理项不能单独出现
+            // Low surrogate cannot appear alone
             return false;
         }
     }

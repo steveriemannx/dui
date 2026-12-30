@@ -12,9 +12,9 @@
 
 namespace ui
 {
-/** 跨进程单例的实现（通信部分, Windows实现）
-*  1. 使用命名互斥体（名称包含当前用户SID）检测是否已有实例在运行；
-*  2. 使用命名管道（重叠I/O）把新进程的启动参数传递给已运行的实例。
+/** Cross-process singleton implementation (communication part, Windows implementation)
+*  1. Uses a named mutex (whose name includes the current user SID) to detect whether an instance is already running.
+*  2. Uses a named pipe (overlapped I/O) to pass the new process's launch arguments to the running instance.
 */
 class DUI_API ProcessSingletonImpl : public ProcessSingleton
 {
@@ -36,8 +36,8 @@ protected:
     ProcessSingletonImpl& operator=(const ProcessSingletonImpl&) = delete;
 
 public:
-    /** 初始化功能组件：创建命名互斥体和用于退出监听的取消事件
-    * @note 创建失败时抛出 std::system_error 等异常，并先清理已创建的资源
+    /** Initializes platform components: creates the named mutex and the cancel event used for exit monitoring
+    * @note Throws std::system_error and other exceptions on creation failure, after cleaning up already-created resources
     */
     virtual void InitializePlatformComponents() override final
     {
@@ -45,7 +45,7 @@ public:
             SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES) };
             sa.bInheritHandle = FALSE;
 
-            // 设置低完整性级别
+            // Set low integrity level
             ::ConvertStringSecurityDescriptorToSecurityDescriptorW(L"S:(ML;;NW;;;LW)", SDDL_REVISION_1, &sa.lpSecurityDescriptor, nullptr);
             std::wstring wstrMutexName = GetUserSpecificName();
             m_hMutex = ::CreateMutexW(&sa, FALSE, wstrMutexName.c_str());
@@ -57,7 +57,7 @@ public:
             ::LocalFree(sa.lpSecurityDescriptor);
 
             if (m_hCancelEvent == nullptr) {
-                m_hCancelEvent = ::CreateEvent(nullptr, TRUE, FALSE, nullptr); // 手动重置的取消事件                
+                m_hCancelEvent = ::CreateEvent(nullptr, TRUE, FALSE, nullptr); // Manually reset cancel event
                 ASSERT(m_hCancelEvent != nullptr);
                 if (m_hCancelEvent) {
                     ::ResetEvent(m_hCancelEvent);
@@ -70,17 +70,17 @@ public:
         }
     }
 
-    /** 检查是否有其他进程正在运行
-    * @return 返回 true 表示互斥体已存在（已有实例在运行），否则返回 false
+    /** Checks whether another process is already running
+    * @return Returns true if the mutex already existed (an instance is already running), otherwise false
     */
     virtual bool PlatformCheckInstance() override final
     {
         return m_dwLastError == ERROR_ALREADY_EXISTS;
     }
 
-    /** 向已经运行的进程发送数据（通过命名管道）
-    * @param [in] strData 已经序列化的协议数据
-    * @return 返回 true 表示数据全部写入成功，否则返回 false
+    /** Sends data to the already running process (via named pipe)
+    * @param [in] strData Serialized protocol data
+    * @return Returns true if all data was written successfully, otherwise false
     */
     virtual bool PlatformSendData(const std::string& strData) override final
     {
@@ -110,7 +110,7 @@ public:
                 bSendOk = (dwWritten == static_cast<DWORD>(strData.size()));
             }
             else if (::GetLastError() == ERROR_IO_PENDING) {
-                //等待异步写完成后，需要通过GetOverlappedResult确认实际结果，避免写入失败也返回成功
+                // After waiting for the asynchronous write to complete, confirm the actual result via GetOverlappedResult so a failed write is not reported as success
                 ::WaitForSingleObject(overlapped.hEvent, INFINITE);
                 if (::GetOverlappedResult(hPipe, &overlapped, &dwWritten, FALSE)) {
                     bSendOk = (dwWritten == static_cast<DWORD>(strData.size()));
@@ -127,7 +127,7 @@ public:
         }
     }
 
-    /** 监听其他进程启动的事件：在循环中创建命名管道，接收并解析数据后通过回调通知调用方
+    /** Listens for other-process startup events: creates a named pipe in a loop, receives and parses data, and notifies the caller via callback
     */
     virtual void PlatformListen() override final
     {
@@ -166,7 +166,7 @@ public:
                         }
                     }
                     else if (dwConnectError == ERROR_PIPE_CONNECTED) {
-                        //客户端在ConnectNamedPipe调用之前已经连接上，属于正常情况，不能当作错误
+                        // The client connected before ConnectNamedPipe was called; this is normal and not an error
                         bConnected = true;
                     }
                     else {
@@ -184,8 +184,8 @@ public:
                         bReadOk = true;
                     }
                     else if (::GetLastError() == ERROR_IO_PENDING) {
-                        //重叠I/O下，ReadFile通常返回ERROR_IO_PENDING，需要等待完成并取回实际读取的字节数。
-                        //原实现把这种情况直接当作读取失败，导致新进程发送的参数被静默丢弃
+                        // With overlapped I/O, ReadFile typically returns ERROR_IO_PENDING; wait for completion and retrieve the actual bytes read.
+                        // The original implementation treated this case directly as a read failure, causing parameters sent by the new process to be silently dropped
                         bReadOk = WaitForPipe(m_hPipe, overlapped, m_hCancelEvent, &dwRead);
                     }
                 }
@@ -210,7 +210,7 @@ public:
         }
     }
     
-    /** 清理功能组件：通知并等待监听线程退出，然后关闭取消事件和互斥体句柄
+    /** Cleans up platform components: notifies and waits for the listener thread to exit, then closes the cancel event and mutex handles
     */
     virtual void CleanupPlatformComponents() override final
     {
@@ -232,12 +232,12 @@ public:
     }
     
 private:
-    /** 等待重叠I/O操作完成（同时监听取消事件）
-    * @param [in] hPipe 命名管道句柄
-    * @param [in,out] overlapped 重叠I/O结构体（其中 hEvent 为操作完成事件）
-    * @param [in] hCancelEvent 取消事件句柄，触发时取消当前I/O操作
-    * @param [out] pBytesTransferred 返回实际传输的字节数，可为 nullptr
-    * @return 返回 true 表示操作完成且成功，否则返回 false（被取消或出错）
+    /** Waits for an overlapped I/O operation to complete (also monitoring the cancel event)
+    * @param [in] hPipe Named pipe handle
+    * @param [in,out] overlapped Overlapped I/O structure (its hEvent is the operation completion event)
+    * @param [in] hCancelEvent Cancel event handle; when signaled, cancels the current I/O operation
+    * @param [out] pBytesTransferred Returns the actual number of bytes transferred; may be nullptr
+    * @return Returns true if the operation completed successfully, otherwise false (cancelled or error)
     */
     bool WaitForPipe(HANDLE hPipe, OVERLAPPED& overlapped, HANDLE hCancelEvent, DWORD* pBytesTransferred = nullptr) const
     {
@@ -246,16 +246,16 @@ private:
 
         bool bRet = false;
         switch (waitResult) {
-            case WAIT_OBJECT_0: // 连接完成或取消
+            case WAIT_OBJECT_0: // Connection completed or cancelled
                 {
                     DWORD bytesTransferred = 0;
                     BOOL success = ::GetOverlappedResult(hPipe, &overlapped, &bytesTransferred, FALSE);
                     if (!success) {
-                        // 操作被取消或其他错误
+                        // Operation cancelled or other error
                         bRet = false;
                     }
                     else {
-                        // 操作成功处理
+                        // Operation succeeded
                         bRet = true;
                         if (pBytesTransferred != nullptr) {
                             *pBytesTransferred = bytesTransferred;
@@ -263,30 +263,30 @@ private:
                     }
                     break;
                 }
-            case WAIT_OBJECT_0 + 1: // 取消事件触发
+            case WAIT_OBJECT_0 + 1: // Cancel event signaled
                 {
-                    // 取消I/O操作
+                    // Cancel the I/O operation
                     ::CancelIo(hPipe);
 
-                    // 等待重叠操作完成
+                    // Wait for the overlapped operation to complete
                     ::WaitForSingleObject(overlapped.hEvent, INFINITE);
                     DWORD error = ::GetLastError();
                     if (error == ERROR_OPERATION_ABORTED) {
-                        // 确认已取消
+                        // Confirm cancellation
                         bRet = false;
                     }
                     break;
                 }
             default:
-                // 处理等待错误
+                // Handle wait error
                 break;
         }
         return bRet;
     }
 
-    /** 获取包含当前用户SID的唯一名称（用于互斥体和管道命名）
-    * @return 返回 "Local\\应用名_SID" 形式的名称（应用名从UTF-8转换为UTF-16）
-    * @throw std::system_error 或 std::runtime_error 获取用户SID失败时抛出
+    /** Gets a unique name including the current user SID (used for mutex and pipe naming)
+    * @return Returns a name of the form "Local\\AppName_SID" (app name converted from UTF-8 to UTF-16)
+    * @throw std::system_error or std::runtime_error if obtaining the user SID fails
     */
     std::wstring GetUserSpecificName() 
     {
@@ -328,12 +328,12 @@ private:
         ::LocalFree(pszSid);
         ::CloseHandle(hToken);
 
-        //m_strAppName 是UTF-8编码的字符串，需要先转换为UTF-16再拼接，避免非ASCII应用名变成乱码
+        // m_strAppName is UTF-8 encoded; convert it to UTF-16 before concatenating to prevent non-ASCII app names from becoming garbled
         return L"Local\\" + StringConvert::UTF8ToWString(m_strAppName) + L"_" + wstrSid;
     }
 
 private:
-    // Windows实现
+    // Windows implementation
     HANDLE m_hMutex = nullptr;
     HANDLE m_hPipe = INVALID_HANDLE_VALUE;
     DWORD m_dwLastError = 0;

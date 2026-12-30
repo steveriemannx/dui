@@ -237,7 +237,7 @@ public:
     {
     }
 
-    /** 获取控件类型
+    /** Gets the control type
     */
     virtual std::string GetType() const override { return "ListCtrlIconViewItem"; }
 
@@ -318,7 +318,7 @@ public:
     {
     }
 
-    /** 获取控件类型
+    /** Gets the control type
     */
     virtual std::string GetType() const override { return "ListCtrlListViewItem"; }
 

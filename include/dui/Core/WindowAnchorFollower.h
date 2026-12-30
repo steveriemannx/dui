@@ -9,22 +9,22 @@
 
 namespace ui
 {
-/** 浮层窗口的锚点跟随器
+/** Anchor follower for popup layer windows
 *
-*   用途：下拉框、浮层等窗口在打开期间，需要跟随宿主控件移动：
-*       1. 宿主窗口移动时，宿主控件的屏幕位置发生变化；
-*       2. 宿主控件所在的滚动容器滚动时，控件在屏幕上的位置发生变化。
-*   以上两种情况都不会触发现有的事件通知，因此按固定周期检查锚点的屏幕矩形，
-*   发现位置变化时调用回调函数重新布局浮层窗口。
+*   Purpose: windows such as dropdowns and popups need to follow the host control while open:
+*       1. When the host window moves, the host control's screen position changes.
+*       2. When the scroll container holding the host control scrolls, the control's screen position changes.
+*   Neither case triggers existing event notifications, so the anchor's screen rectangle is checked at a fixed interval;
+*   when a position change is detected, the callback is invoked to re-layout the popup window.
 */
 class WindowAnchorFollower
 {
 public:
-    /** 获取锚点当前屏幕矩形的函数
+    /** Function that gets the anchor's current screen rectangle
     */
     using AnchorRectGetter = std::function<UiRect()>;
 
-    /** 锚点位置变化时，更新浮层窗口位置的函数
+    /** Function that updates the popup window position when the anchor position changes
     */
     using PositionUpdater = std::function<void()>;
 
@@ -35,9 +35,9 @@ public:
     WindowAnchorFollower(const WindowAnchorFollower&) = delete;
     WindowAnchorFollower& operator=(const WindowAnchorFollower&) = delete;
 
-    /** 开始跟随锚点
-    * @param [in] getAnchorRect 获取锚点屏幕矩形的函数
-    * @param [in] updatePosition 锚点位置变化时，更新浮层窗口位置的函数
+    /** Starts following the anchor
+    * @param [in] getAnchorRect Function that gets the anchor's screen rectangle
+    * @param [in] updatePosition Function that updates the popup window position when the anchor position changes
     */
     void Start(AnchorRectGetter getAnchorRect, PositionUpdater updatePosition)
     {
@@ -49,7 +49,7 @@ public:
         ScheduleNext();
     }
 
-    /** 停止跟随锚点
+    /** Stops following the anchor
     */
     void Stop()
     {
@@ -63,7 +63,7 @@ public:
     }
 
 private:
-    /** 注册下一次检查任务
+    /** Registers the next check task
     */
     void ScheduleNext()
     {
@@ -87,19 +87,19 @@ private:
     }
 
 private:
-    //获取锚点屏幕矩形的函数
+    // Function that gets the anchor's screen rectangle
     AnchorRectGetter m_getAnchorRect;
 
-    //更新浮层窗口位置的函数
+    // Function that updates the popup window position
     PositionUpdater m_updatePosition;
 
-    //上一次记录的锚点屏幕矩形
+    // Last recorded anchor screen rectangle
     UiRect m_rcAnchorLast;
 
-    //是否正在跟随
+    // Whether currently following
     bool m_bRunning = false;
 
-    //定时检查任务的ID
+    // ID of the periodic check task
     std::size_t m_nTaskId = 0;
 };
 

@@ -7,33 +7,33 @@
 
 namespace ui {
 
-//菜单对齐方式
+//Menu alignment
 enum MenuAlignment
 {
     eMenuAlignment_Left         = 1 << 1,
     eMenuAlignment_Top          = 1 << 2,
     eMenuAlignment_Right        = 1 << 3,
     eMenuAlignment_Bottom       = 1 << 4,
-    eMenuAlignment_Intelligent  = 1 << 5    //智能的防止被遮蔽
+    eMenuAlignment_Intelligent  = 1 << 5    //Intelligently avoid being occluded
 };
 
-//菜单关闭类型
+//Menu close type
 enum class MenuCloseType
 {
-    eMenuCloseThis,  //适用于关闭当前级别的菜单窗口，如鼠标移入时
-    eMenuCloseAll     //关闭所有菜单窗口，如失去焦点时
+    eMenuCloseThis,  //Used to close the menu window at the current level, e.g. when the mouse enters
+    eMenuCloseAll     //Close all menu windows, e.g. when focus is lost
 };
 
-//菜单弹出位置的类型
+//Type of menu popup position
 enum class MenuPopupPosType
-{   //鼠标点击的point属于菜单的哪个位置        1.-----.2       1左上 2右上
+{   //Which position of the menu the mouse click point belongs to        1.-----.2       1 top-left 2 top-right
     //                                     |     |
-    //这里假定用户是喜欢智能的                3.-----.4       3左下 4右下
+    //Here it is assumed that users prefer intelligent behavior               3.-----.4       3 bottom-left 4 bottom-right
     RIGHT_BOTTOM    = eMenuAlignment_Right | eMenuAlignment_Bottom | eMenuAlignment_Intelligent,
     RIGHT_TOP       = eMenuAlignment_Right | eMenuAlignment_Top    | eMenuAlignment_Intelligent,
     LEFT_BOTTOM     = eMenuAlignment_Left  | eMenuAlignment_Bottom | eMenuAlignment_Intelligent,
     LEFT_TOP        = eMenuAlignment_Left  | eMenuAlignment_Top    | eMenuAlignment_Intelligent,
-    //这里是normal，非智能的
+    //Here normal, non-intelligent
     RIGHT_BOTTOM_N  = eMenuAlignment_Right | eMenuAlignment_Bottom,
     RIGHT_TOP_N     = eMenuAlignment_Right | eMenuAlignment_Top,
     LEFT_BOTTOM_N   = eMenuAlignment_Left  | eMenuAlignment_Bottom,
@@ -44,9 +44,9 @@ enum class MenuPopupPosType
 struct ContextMenuParam
 {
     MenuCloseType wParam;
-    /** 菜单相关的窗口（eMenuCloseThis 时用于查找上级菜单）
-    *   使用 ControlPtrT 做生命周期保护：窗口销毁后会自动失效（get() 返回 nullptr），
-    *   避免广播过程中窗口被销毁而出现悬空指针
+    /** Window related to the menu (used to find the parent menu for eMenuCloseThis)
+    *   Uses ControlPtrT for lifetime protection: automatically becomes invalid after the window is destroyed (get() returns nullptr),
+    *   avoiding dangling pointers if the window is destroyed during broadcasting
     */
     ControlPtrT<WindowBase> pWindow;
 };
@@ -58,11 +58,11 @@ typedef class ReceiverImpl<bool, ContextMenuParam> ContextMenuReceiver;
 //
 
 
-/** 选择菜单项的回调函数原型: 在菜单消失后，用于获取用户点击了哪个菜单项(鼠标点击或者键盘回车激活)
-* @param [in] menuName 菜单名称(即XML 中的 name 属性，这代表菜单项的ID)
-* @param [in] nMenuLevel 菜单层级（0表示一级菜单，1表示二级菜单，...）
-* @param [in] itemName 菜单项的名称，相当于命令ID(即XML 中的 name 属性，这代表菜单项的ID)
-* @param [in] nItemIndex 菜单项的索引序号（从0开始的序号）
+/** Callback function prototype for selecting a menu item: called after the menu disappears to obtain which menu item the user clicked (mouse click or keyboard Enter activation)
+* @param [in] menuName Menu name (i.e. the name attribute in XML, representing the menu item ID)
+* @param [in] nMenuLevel Menu level (0 means first-level menu, 1 means second-level menu, ...)
+* @param [in] itemName Name of the menu item, equivalent to a command ID (i.e. the name attribute in XML, representing the menu item ID)
+* @param [in] nItemIndex Index of the menu item (0-based index)
 */
 typedef std::function<void (const std::string& menuName, int32_t nMenuLevel,
                             const std::string& itemName, size_t nItemIndex)> MenuItemActivatedEvent;
@@ -72,47 +72,47 @@ class MenuBar;
 class AnimationPlayer;
 class DpiManager;
 
-/** 菜单类，功能要点如下：
-*  1. 从XML资源文件加载菜单内容，并按指定位置弹出显示
-*  2. 支持多级子菜单，子菜单使用独立的XML模板
-*  3. 支持智能对齐，避免菜单被屏幕边缘遮挡
-*  4. 菜单项被激活（鼠标点击或者键盘回车）后，通过回调函数通知调用方
+/** Menu class, main features:
+*  1. Load menu content from XML resource files and pop up at the specified position
+*  2. Support multi-level submenus; submenus use separate XML templates
+*  3. Support intelligent alignment to avoid menus being occluded by screen edges
+*  4. After a menu item is activated (mouse click or keyboard Enter), notify the caller via callback
 */
 class DUI_API Menu : public WindowImplBase, public ContextMenuReceiver
 {
     typedef WindowImplBase BaseClass;
 public:
-    /** 构造函数，初始化菜单的父窗口句柄
-    * @param [in] pParentWindow 菜单的父窗口
-    * @param [in] pRelatedControl 菜单的关联控件，菜单弹出时，设置关联控件的状态为Pushed
-    * @param [in] pMenuBar 关联的菜单栏控件接口
+    /** Constructor; initializes the menu's parent window handle
+    * @param [in] pParentWindow Parent window of the menu
+    * @param [in] pRelatedControl Associated control of the menu; when the menu pops up, the associated control's state is set to Pushed
+    * @param [in] pMenuBar Associated menu bar control interface
     */
     explicit Menu(Window* pParentWindow,
                   Control* pRelatedControl = nullptr,
                   MenuBar* pMenuBar = nullptr);
 
-    /** 析构函数
+    /** Destructor
     */
     virtual ~Menu() override;
 
-    /** 设置资源加载的文件夹名称，如果没设置，内部默认为 "menu"
-    *   XML文件中的资源（图片、XML等），均在这个文件夹中查找
+    /** Set the resource loading folder name; if not set, defaults internally to "menu"
+    *   XML file resources (images, XML, etc.) are all looked up in this folder
     */
     void SetSkinFolder(const std::string& skinFolder);
 
-    /** 设置多级子菜单的XML模板文件及属性
-    @param [in] submenuXml 子菜单的XML模板文件名，如果没设置，内部默认为 "submenu.xml"
-    @param [in] submenuNodeName 子菜单XML文件中，子菜单项插入位置的节点名称，如果没设置，内部默认为 "submenu"
+    /** Set the XML template file and attributes for multi-level submenus
+    @param [in] submenuXml XML template file name for submenus; if not set, defaults internally to "submenu.xml"
+    @param [in] submenuNodeName Name of the node in the submenu XML file where submenu items are inserted; if not set, defaults internally to "submenu"
     */
     void SetSubMenuXml(const std::string& submenuXml, const std::string& submenuNodeName);
 
-    /** 初始化菜单配置，并且显示菜单
-    *   返回后，可以通过FindControl函数来找到菜单项，进行后续操作
-    * @param [in] xml 菜单XML资源文件名，内部会与GetSkinFolder()拼接成完整路径
-    * @param [in] point 菜单弹出位置, 屏幕坐标
-    * @param [in] popupPosType 菜单弹出位置类型
-    * @param [in] noFocus 菜单弹出后，不激活窗口，避免抢焦点
-    * @param [in] pOwner 父菜单的接口，如果这个值不是nullptr，则这个菜单是多级菜单模式
+    /** Initialize menu configuration and show the menu
+    *   After returning, menu items can be found via FindControl for further operations
+    * @param [in] xml Menu XML resource file name; internally concatenated with GetSkinFolder() to form the full path
+    * @param [in] point Menu popup position, screen coordinates
+    * @param [in] popupPosType Menu popup position type
+    * @param [in] noFocus Do not activate the window after the menu pops up, to avoid stealing focus
+    * @param [in] pOwner Parent menu interface; if not nullptr, this menu is in multi-level menu mode
     */
     void ShowMenu(const std::string& xml, 
                   const UiPoint& point,
@@ -120,265 +120,265 @@ public:
                   bool noFocus = false,
                   MenuItem* pOwner = nullptr);
 
-    /** 关闭菜单
+    /** Close the menu
     */
     void CloseMenu();
 
-    /** 注册菜单项激活的回调函数, 在菜单消失后，用于获取用户点击了哪个菜单项(鼠标点击或者键盘回车激活)
-    * @param [in] callback 回调函数
+    /** Register callback for menu item activation, called after the menu disappears to obtain which menu item the user clicked (mouse click or keyboard Enter activation)
+    * @param [in] callback Callback function
     */
     void AttachMenuItemActivated(MenuItemActivatedEvent callback);
 
-    /** 清空所有回调函数
+    /** Clear all callbacks
     */
     void ClearMenuItemActivated();
 
 public:
-    /** 添加子菜单项
-    * @param [in] pMenuItem 子菜单项
-    * @return true 表示添加成功
+    /** Add a submenu item
+    * @param [in] pMenuItem Submenu item
+    * @return true indicates added successfully
     */
     bool AddMenuItem(MenuItem* pMenuItem);
 
-    /** 在指定位置添加子菜单项
-    * @param [in] pMenuItem 子菜单项
-    * @param [in] iIndex 插入位置的索引号
-    * @return true 表示添加成功
+    /** Add a submenu item at the specified position
+    * @param [in] pMenuItem Submenu item
+    * @param [in] iIndex Index of the insertion position
+    * @return true indicates added successfully
     */
     bool AddMenuItemAt(MenuItem* pMenuItem, size_t iIndex);
 
-    /** 删除菜单项
-    * @param [in] pMenuItem 要删除的菜单项
-    * @return true 表示删除成功
+    /** Remove a menu item
+    * @param [in] pMenuItem Menu item to remove
+    * @return true indicates removed successfully
     */
     bool RemoveMenuItem(MenuItem* pMenuItem);
 
-    /** 删除指定位置的菜单项
-    * @param [in] iIndex 菜单项的索引号
-    * @return true 表示删除成功
+    /** Remove the menu item at the specified position
+    * @param [in] iIndex Index of the menu item
+    * @return true indicates removed successfully
     */
     bool RemoveMenuItemAt(size_t iIndex);
 
-    /** 获取菜单项个数
-    * @return 返回菜单项的个数
+    /** Get the number of menu items
+    * @return Returns the number of menu items
     */
     size_t GetMenuItemCount() const;
 
-    /** 获取指定位置的菜单项
-    * @param [in] iIndex 菜单项的索引号
-    * @return 返回菜单项指针，不存在时返回 nullptr
+    /** Get the menu item at the specified position
+    * @param [in] iIndex Index of the menu item
+    * @return Returns the menu item pointer, or nullptr if not found
     */
     MenuItem* GetMenuItemAt(size_t iIndex) const;
 
-    /** 按名称获取菜单项
-    * @param [in] name 菜单项名称（XML 中的 name 属性）
-    * @return 返回菜单项指针，不存在时返回 nullptr
+    /** Get a menu item by name
+    * @param [in] name Menu item name (name attribute in XML)
+    * @return Returns the menu item pointer, or nullptr if not found
     */
     MenuItem* GetMenuItemByName(const std::string& name) const;
 
-    /** 获取菜单关联的控件
-    * @return 返回关联的控件指针
+    /** Get the control associated with the menu
+    * @return Returns the associated control pointer
     */
     Control* GetRelatedControl() const;
 
-    /** 动态添加/删除菜单项后，重新计算菜单的大小与位置
+    /** Recalculate the menu size and position after dynamically adding/removing menu items
     */
     void RefreshMenuLayout();
 
-    /** 关闭当前所有已打开的菜单（DUI 平台事件集成使用）
+    /** Close all currently open menus (used by DUI platform event integration)
     */
     static void CloseAllMenus();
 
-    /** 宿主的原生窗口移动时，关闭以该窗口为父窗口的菜单（DUI 平台事件集成使用）
+    /** When the host's native window moves, close menus whose parent window is that window (used by DUI platform event integration)
     */
     static void CloseMenusIfHostWindowMoved(WindowBase* pHostWindow);
 
-    /** 鼠标离开子菜单后关闭该子菜单（DUI 平台事件集成使用）
+    /** Close the submenu after the mouse leaves it (used by DUI platform event integration)
     */
     static void CloseSubmenusOutsidePointer();
 
-    /** 判断原生窗口是否属于某个已打开的菜单（DUI 平台事件集成使用）
+    /** Determine whether a native window belongs to an open menu (used by DUI platform event integration)
     */
     static bool IsOpenMenuWindow(void* pNativeWindow);
 
-    /** 关闭当前所有已打开的子菜单，保留顶层菜单（DUI 平台事件集成使用）
+    /** Close all currently open submenus while keeping the top-level menu (used by DUI platform event integration)
     */
     static void CloseSubmenus();
 
 private:
-    friend MenuItem; //需要访问部分私有成员函数
+    friend MenuItem; //Needs access to some private member functions
 
-    //获取全局菜单Observer对象
+    //Get the global menu Observer object
     static ContextMenuObserver& GetMenuObserver();
 
-    //与父菜单对象解除关联关系
+    //Detach association with the parent menu object
     void DetachOwner();
 
-    /** 解除本菜单的所有下级菜单窗口与菜单项之间的关联关系，并关闭这些下级菜单窗口
-    *   需要在窗口原生句柄销毁前调用，确保下级菜单窗口不会晚于本菜单的控件树销毁
+    /** Detach associations between this menu's submenu windows and menu items, and close those submenu windows
+    *   Must be called before the window's native handle is destroyed, ensuring submenu windows are not destroyed later than this menu's control tree
     */
     void DetachSubMenuWnds();
 
 private:
-    // 重新调整菜单的大小
+    // Resize the menu
     bool ResizeMenu();
 
-    // 重新调整子菜单的大小
+    // Resize the submenu
     bool ResizeSubMenu();
 
-    /** 预取窗口的初始大小（菜单XML一般不需要设置size属性，因此该大小是可选的）
-    * @param [out] szWindow 窗口大小（含阴影区域，布局坐标）；XML未定义size时返回(0,0)表示大小未知
-    * @param [out] rcShadow 阴影边距（布局坐标），始终有效
+    /** Prefetch the window's initial size (menu XML usually does not need to set the size attribute, so this size is optional)
+    * @param [out] szWindow Window size (including shadow area, layout coordinates); if XML does not define size, returns (0,0) meaning size unknown
+    * @param [out] rcShadow Shadow margins (layout coordinates), always valid
     */
     void GetPrefetchWindowSize(UiSize& szWindow, UiPadding& rcShadow);
 
-    /** 计算菜单窗口的显示矩形（布局坐标）
-    * @param [in] szMenuWindow 窗口大小（含阴影区域）
-    * @param [in] rcShadowCorner 阴影边距
-    * @param [in] rcWork 显示器工作区
-    * @param [in] ptAnchor 弹出位置的锚点
-    * @return 窗口矩形（布局坐标）
+    /** Calculate the display rectangle of the menu window (layout coordinates)
+    * @param [in] szMenuWindow Window size (including shadow area)
+    * @param [in] rcShadowCorner Shadow margins
+    * @param [in] rcWork Monitor work area
+    * @param [in] ptAnchor Anchor point of the popup position
+    * @return Window rectangle (layout coordinates)
     */
     UiRect CalcMenuWindowRect(const UiSize& szMenuWindow, const UiPadding& rcShadowCorner,
                               const UiRect& rcWork, const UiPoint& ptAnchor) const;
 
-    /** 计算子菜单窗口的显示矩形（布局坐标）
-    * @param [in] szSubMenuWindow 子菜单窗口大小（含阴影区域）
-    * @param [in] rcCorner 阴影边距
-    * @param [in] rcWork 显示器工作区
-    * @param [in] dpi 用于坐标换算的DPI对象
-    * @return 窗口矩形（布局坐标，含阴影区域）
+    /** Calculate the display rectangle of the submenu window (layout coordinates)
+    * @param [in] szSubMenuWindow Submenu window size (including shadow area)
+    * @param [in] rcCorner Shadow margins
+    * @param [in] rcWork Monitor work area
+    * @param [in] dpi DPI object used for coordinate conversion
+    * @return Window rectangle (layout coordinates, including shadow area)
     */
     UiRect CalcSubMenuWindowRect(const UiSize& szSubMenuWindow, const UiPadding& rcCorner,
                                  const UiRect& rcWork, const DpiManager& dpi) const;
 
-    /** 获取布局管理的ListBox接口
+    /** Get the ListBox interface of the layout manager
     */
     ListBox* GetLayoutListBox() const;
 
-    /** 菜单项激活(鼠标点击或者键盘回车激活)
-    * @param [in] menuName 菜单名称(即XML 中的 name 属性，这代表菜单项的ID)
-    * @param [in] nMenuLevel 菜单层级（0表示一级菜单，1表示二级菜单，...）
-    * @param [in] itemName 菜单项的名称(即XML 中的 name 属性，这代表菜单项的ID)
-    * @param [in] nItemIndex 菜单项的索引序号（从0开始的序号）
+    /** Menu item activated (by mouse click or keyboard Enter)
+    * @param [in] menuName Menu name (i.e. the name attribute in XML, representing the menu item ID)
+    * @param [in] nMenuLevel Menu level (0 means first-level menu, 1 means second-level menu, ...)
+    * @param [in] itemName Name of the menu item (i.e. the name attribute in XML, representing the menu item ID)
+    * @param [in] nItemIndex Index of the menu item (0-based index)
     */
     void OnMenuItemActivated(const std::string& menuName, int32_t nMenuLevel,
                              const std::string& itemName, size_t nItemIndex);
 
 private:
 
-    /** 关闭整棵菜单树：关闭所有下级菜单、当前菜单自身以及所有上级菜单
+    /** Close the entire menu tree: close all submenus, the current menu itself, and all parent menus
     */
     void CloseMenuTree();
 
-    /** 启动"点击菜单外部关闭菜单"的全局检测（进程内只需启动一次，菜单显示期间有效）
-    *   作为失焦关闭的兜底措施：菜单窗口没有获得焦点(noFocus)、焦点变化未被菜单感知，
-    *   或者点击被其它窗口/原生子窗口消费时，仍能通过检测鼠标按下位置关闭菜单
+    /** Start the global "click outside menu to close" detection (only needs to start once per process, valid while menus are shown)
+    *   Serves as a fallback for focus-loss closing: when the menu window did not receive focus (noFocus), focus changes are not perceived by the menu,
+    *   or clicks are consumed by other windows/native child windows, the menu can still be closed by detecting the mouse down position
     */
     static void StartOutsideClickCheck();
 
-    /** "点击菜单外部关闭菜单"的全局轮询回调（UI线程）
+    /** Global polling callback for "click outside menu to close" (UI thread)
     */
     static void OnOutsideClickCheckTick();
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations
     virtual bool Receive(ContextMenuParam param) override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明：皮肤文件与窗口初始化
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations: skin files and window initialization
     virtual ui::Control* CreateControl(const std::string& pstrClass) override;
     virtual std::string GetSkinFolder() override;
     virtual std::string GetSkinFile() override;
     virtual void PreInitWindow() override;
 
-    /** 当窗口即将被关闭时调用（此时窗口的原生句柄尚未销毁）
+    /** Called when the window is about to be closed (the window's native handle is not yet destroyed)
     */
     virtual void OnPreCloseWindow() override;
     virtual void OnCloseWindow() override;
 
-    /** 在窗口销毁时会被调用，这是该窗口的最后一个消息（该类默认实现是清理资源，并销毁该窗口对象）
+    /** Called when the window is destroyed; this is the last message for the window (the default implementation cleans up resources and destroys the window object)
     */
     virtual void OnFinalMessage() override;
 
-    /** 窗口失去焦点(WM_KILLFOCUS)
-    * @param [in] pSetFocusWindow 接收键盘焦点的窗口（可以为nullptr）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window loses focus (WM_KILLFOCUS)
+    * @param [in] pSetFocusWindow Window receiving keyboard focus (may be nullptr)
+    * @param [in] nativeMsg Raw message received from the system
+    * @param [out] bHandled Whether the message has been handled; returning true means the message was handled successfully and need not be passed to the window procedure; returning false means pass the message on to the window procedure
+    * @return Result of handling the message; if the application handles this message, it should return zero
     */
     virtual LRESULT OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标在菜单窗口的自绘阴影区域按下时：视为点击菜单外部，关闭菜单
+    /** When the mouse is pressed in the menu window's self-drawn shadow area: treated as clicking outside the menu, closing the menu
     */
     virtual bool OnShadowAreaMouseDown(const UiPoint& pt) override;
 
-    /** 判断点击位置是否属于菜单窗口的空白区域（未命中任何控件）：
-    *   为避免 DPI/贴边/根节点边距不一致导致阴影判定出现死区，
-    *   点击菜单窗口内未命中控件的位置统一视为“点击菜单外部”，用于关闭菜单
+    /** Determine whether the click position belongs to a blank area of the menu window (hits no control):
+    *   To avoid dead zones in shadow determination caused by DPI/snap/root-node margin inconsistencies,
+    *   any position within the menu window that hits no control is uniformly treated as "click outside the menu" for closing the menu
     */
     virtual bool IsPtInBlankArea(const UiPoint& pt) const override;
 
 
-    /** 键盘按下(WM_KEYDOWN 或者 WM_SYSKEYDOWN)
-    * @param [in] vkCode 虚拟键盘代码
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kFirstPress, ModifierKey::kAlt
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Key down (WM_KEYDOWN or WM_SYSKEYDOWN)
+    * @param [in] vkCode Virtual key code
+    * @param [in] modifierKey Key flags; valid values: ModifierKey::kFirstPress, ModifierKey::kAlt
+    * @param [in] nativeMsg Raw message received from the system
+    * @param [out] bHandled Whether the message has been handled; returning true means the message was handled successfully and need not be passed to the window procedure; returning false means pass the message on to the window procedure
+    * @return Result of handling the message; if the application handles this message, it should return zero
     */
     virtual LRESULT OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    //屏蔽的消息
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    //Blocked messages
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations
     virtual LRESULT OnContextMenuMsg(const UiPoint& pt, const NativeMsg& nativeMsg, bool& bHandled) override;
     virtual LRESULT OnMouseRButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
     virtual LRESULT OnMouseRButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
     virtual LRESULT OnMouseRButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
 private:
-    //菜单父窗口
+    //Menu parent window
     Window* m_pParentWindow;
 
-    //菜单弹出位置
+    //Menu popup position
     UiPoint m_menuPoint;
 
-    //菜单弹出位置的类型
+    //Type of menu popup position
     MenuPopupPosType m_popupPosType;
 
-    //资源加载的文件夹名称
+    //Resource loading folder name
     UiString m_skinFolder;
 
-    //子菜单的XML模板文件名
+    //XML template file name for submenus
     UiString m_submenuXml;
 
-    //子菜单XML文件中，子菜单项插入位置的节点名称
+    //Name of the node in the submenu XML file where submenu items are inserted
     UiString m_submenuNodeName;
 
-    //菜单资源的xml文件名
+    //XML file name of the menu resource
     UiString m_xml;
 
-    //菜单弹出时，是否为无聚焦模式
+    //Whether the menu is in no-focus mode when popped up
     bool m_noFocus;
 
-    //菜单的父菜单接口
+    //Parent menu interface of the menu
     MenuItem* m_pOwner;
 
-    //菜单的父菜单接口的有效性标记：用于判断 m_pOwner 是否已经销毁
+    //Validity flag for the menu's parent menu interface: used to determine whether m_pOwner has been destroyed
     std::weak_ptr<WeakFlag> m_pOwnerFlag;
 
-    //菜单的布局接口
+    //Menu layout interface
     ControlPtrT<ListBox> m_pListBox;
 
-    //关联的控件
+    //Associated control
     ControlPtrT<Control> m_pRelatedControl;
 
-    //关联的菜单栏控件接口
+    //Associated menu bar control interface
     ControlPtrT<MenuBar> m_pMenuBar;
 
 private:
-    //菜单项激活回调函数
+    //Menu item activation callback function
     std::vector<MenuItemActivatedEvent> m_callbackList;
 
-    //激活的菜单项信息
+    //Activated menu item information
     struct ActiveMenuItem
     {
         std::string m_menuName;
@@ -388,14 +388,14 @@ private:
     };
     std::unique_ptr<ActiveMenuItem> m_pActiveMenuItem;
 
-    //菜单显示时的淡入动画播放器（受 PopupAnimation 全局开关控制）
+    //Fade-in animation player when the menu is shown (controlled by the global PopupAnimation switch)
     std::unique_ptr<AnimationPlayer> m_pFadeInPlayer;
 };
 
-/** 菜单项，功能要点如下：
-*  1. 作为菜单中的一项，可包含下级子菜单
-*  2. 支持动态添加、删除子菜单项
-*  3. 鼠标悬停时展开下级菜单，被激活时触发菜单项激活回调
+/** Menu item, main features:
+*  1. Acts as an item in a menu and may contain submenus
+*  2. Supports dynamically adding and removing submenu items
+*  3. Expands submenus on mouse hover and triggers the menu item activation callback when activated
 */
 class DUI_API MenuItem : public ListBoxItem
 {
@@ -403,96 +403,96 @@ class DUI_API MenuItem : public ListBoxItem
 public:
     explicit MenuItem(Window* pWindow);
 
-    /** 添加子菜单项
-    * @param [in] pMenuItem 子菜单项
-    * @return true 表示添加成功
+    /** Add a submenu item
+    * @param [in] pMenuItem Submenu item
+    * @return true indicates added successfully
     */
     bool AddSubMenuItem(MenuItem* pMenuItem);
 
-    /** 在指定位置添加子菜单项
-    * @param [in] pMenuItem 子菜单项
-    * @param [in] iIndex 插入位置的索引号
-    * @return true 表示添加成功
+    /** Add a submenu item at the specified position
+    * @param [in] pMenuItem Submenu item
+    * @param [in] iIndex Index of the insertion position
+    * @return true indicates added successfully
     */
     bool AddSubMenuItemAt(MenuItem* pMenuItem, size_t iIndex);
 
-    /** 删除子菜单项
-    * @param [in] pMenuItem 要删除的子菜单项
-    * @return true 表示删除成功
+    /** Remove a submenu item
+    * @param [in] pMenuItem Submenu item to remove
+    * @return true indicates removed successfully
     */
     bool RemoveSubMenuItem(MenuItem* pMenuItem);
 
-    /** 删除指定位置的子菜单项
-    * @param [in] iIndex 子菜单项的索引号
-    * @return true 表示删除成功
+    /** Remove the submenu item at the specified position
+    * @param [in] iIndex Index of the submenu item
+    * @return true indicates removed successfully
     */
     bool RemoveSubMenuItemAt(size_t iIndex);
 
-    /** 删除所有子菜单项
+    /** Remove all submenu items
     */
     void RemoveAllSubMenuItem();
 
-    /** 获取子菜单项个数
-    * @return 返回子菜单项的个数
+    /** Get the number of submenu items
+    * @return Returns the number of submenu items
     */
     size_t GetSubMenuItemCount() const;
 
-    /** 获取指定位置的子菜单项
-    * @param [in] iIndex 子菜单项的索引号
-    * @return 返回子菜单项指针，不存在时返回 nullptr
+    /** Get the submenu item at the specified position
+    * @param [in] iIndex Index of the submenu item
+    * @return Returns the submenu item pointer, or nullptr if not found
     */
     MenuItem* GetSubMenuItemAt(size_t iIndex) const;
 
-    /** 按名称获取子菜单项
-    * @param [in] name 子菜单项名称（XML 中的 name 属性）
-    * @return 返回子菜单项指针，不存在时返回 nullptr
+    /** Get a submenu item by name
+    * @param [in] name Submenu item name (name attribute in XML)
+    * @return Returns the submenu item pointer, or nullptr if not found
     */
     MenuItem* GetSubMenuItemByName(const std::string& name) const;
 
-    /** 菜单项激活（被点击或者通过回车激活）
+    /** Menu item activated (clicked or activated via Enter)
     */
     virtual void Activate(const EventArgs* pMsg) override;
 
 private:
-    //获取一个菜单项下所有子菜单项的接口(仅包含菜单子项元素)
+    //Get all submenu items under a menu item (only menu sub-item elements)
     static void GetAllSubMenuItem(const MenuItem* pParentElementUI, 
                                   std::vector<MenuItem*>& submenuItems);
 
-    //获取一个菜单项下所有子菜单控件的接口(包含菜单子项元素和其他控件)
+    //Get all submenu controls under a menu item (including menu sub-item elements and other controls)
     static void GetAllSubMenuControls(const MenuItem* pParentElementUI,
                                       std::vector<Control*>& submenuControls);
 
 private:
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations
     virtual bool ButtonUp(const ui::EventArgs& msg) override;
     virtual bool MouseEnter(const ui::EventArgs& msg) override;
     virtual void PaintChild(ui::IRender* pRender, const ui::UiRect& rcPaint) override;
 
-    /** 计算控件大小(宽和高)
-        如果设置了图片并设置 width 或 height 任意一项为 auto，将根据图片大小和文本大小来计算最终大小
-     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
-     *  @return 控件的估算大小，包含内边距(Box)，不包含外边距
+    /** Calculate control size (width and height)
+        If an image is set and either width or height is set to auto, the final size is calculated from the image size and text size
+     *  @param [in] szAvailable Available size, excluding padding and margins
+     *  @return Estimated size of the control, including padding (Box) but excluding margins
      */
     virtual UiEstSize EstimateSize(UiSize szAvailable) override;
 
 private:
-    friend Menu; //需要访问部分私有成员函数
+    friend Menu; //Needs access to some private member functions
 
-    /** 是否包含下级菜单项（不会创建子菜单窗口）
+    /** Whether it contains submenu items (does not create submenu windows)
     */
     bool HasSubMenuItem() const;
 
-    /** 检查子菜单，如果是下级菜单，则创建下级菜单窗口，并显示
-    * @return true 表示有下级菜单并已显示
+    /** Check for a submenu; if it is a submenu, create and show the submenu window
+    * @return true indicates there is a submenu and it has been shown
     */
     bool CheckSubMenuItem();
 
-    /** 创建下级菜单窗口，并显示
+    /** Create and show the submenu window
     */
     void CreateMenuWnd();
 
 private:
-    //下级菜单窗口接口
+    //Submenu window interface
     Menu* m_pSubWindow;
 };
 

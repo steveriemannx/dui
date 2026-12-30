@@ -25,7 +25,7 @@ Rating::Rating(Window* pWindow) :
     m_nPressedStar(-1),
     m_bMuteEvent(false)
 {
-    //星图需要关联控件接口，以便解析相对路径与缓存管理
+    // Star images need to be associated with the control interface to resolve relative paths and manage caching
     for (StateImage& stateImage : m_starImages) {
         stateImage.SetControl(this);
     }
@@ -91,7 +91,7 @@ double Rating::NormalizeValue(double fValue) const
     if (fValue > fMax) {
         fValue = fMax;
     }
-    //按步长对齐（半星 0.5，否则 1）
+    // Align to the step size (0.5 for half stars, otherwise 1)
     const double fStep = m_bAllowHalf ? 0.5 : 1.0;
     fValue = std::floor(fValue / fStep + 0.5) * fStep;
     if (fValue < 0) {
@@ -135,7 +135,7 @@ void Rating::SetMax(int32_t nMax)
         return;
     }
     m_nMax = nMax;
-    //调小 max 时同步钳位 value
+    // Clamp value in sync when max is reduced
     const double fOldValue = m_fValue;
     const double fNewValue = NormalizeValue(m_fValue);
     if (fNewValue != fOldValue) {
@@ -154,7 +154,7 @@ void Rating::SetAllowHalf(bool bAllow)
         return;
     }
     m_bAllowHalf = bAllow;
-    //步长变化后重新对齐当前值
+    // Re-align the current value after the step size changes
     const double fOldValue = m_fValue;
     const double fNewValue = NormalizeValue(m_fValue);
     if (fNewValue != fOldValue) {
@@ -257,7 +257,7 @@ void Rating::EmitValueChanged(double fOldValue)
     if (m_bMuteEvent) {
         return;
     }
-    //评分值通过 pEventData 携带（栈上临时对象，仅在本次同步派发期间有效）
+    // The rating value is carried via pEventData (a temporary stack object, valid only during this synchronous dispatch)
     RatingValue value;
     value.value = m_fValue;
     value.oldValue = fOldValue;
@@ -279,7 +279,7 @@ void Rating::PaintStarImage(IRender* pRender, Image* pImage, const std::string& 
 
 void Rating::PaintStarStateIcon(IRender* pRender, int32_t nIndex, int32_t nLeft, int32_t nTop, int32_t nSize)
 {
-    //仅对可交互的星星绘制悬停/按下态图标
+    // Draw hovered/pressed state icons only for interactive stars
     if ((pRender == nullptr) || !IsEnabled() || !IsMouseEnabled() || m_bReadOnly) {
         return;
     }
@@ -300,14 +300,14 @@ void Rating::PaintStarStateIcon(IRender* pRender, int32_t nIndex, int32_t nLeft,
 
     Image* pImage = m_starStateImage.GetStateImage(stateType);
     if ((pImage == nullptr) && (stateType == kControlStatePressed)) {
-        //按下态未配置图片时，回退使用悬停态图片
+        // If no pressed-state image is configured, fall back to the hovered-state image
         pImage = m_starStateImage.GetStateImage(kControlStateHovered);
     }
     if (pImage == nullptr) {
         return;
     }
 
-    //图标以星为中心，比星形略大（形成外圈光晕/描边效果）；目标区域为控件相对坐标
+    // The icon is centered on the star and slightly larger than the star shape (forming an outer halo/stroke); the target rect is in control-relative coordinates
     const int32_t nIconSize = nSize + Dpi().GetScaleInt(8);
     const UiRect rcCtrl = GetRect();
     const int32_t nIconLeft = nLeft - (nIconSize - nSize) / 2 - rcCtrl.left;
@@ -338,20 +338,20 @@ void Rating::PaintStateImages(IRender* pRender)
     const int32_t nTop = rc.top + (rc.Height() - nSize) / 2;
     const UiRect rcCtrl = GetRect();
 
-    //显示的评分值：非只读且处于悬停时，优先显示预览值
+    // Displayed rating value: when not read-only and hovered, prefer showing the preview value
     double fDisplayValue = m_fValue;
     if (IsEnabled() && !m_bReadOnly && (m_fHoverValue >= 0)) {
         fDisplayValue = m_fHoverValue;
     }
 
-    //禁用态整体降低透明度
+    // Reduce overall opacity in the disabled state
     const int32_t nFade = IsEnabled() ? DUI_NOSET_VALUE : static_cast<int32_t>(GetAlpha() * 3 / 5);
 
     for (int32_t i = 0; i < m_nMax; ++i) {
         const int32_t nLeft = rc.left + i * nStep;
         const int32_t nStarRight = nLeft + nSize;
 
-        //先绘制悬停/按下态图标（在星形下层）
+        // Draw the hovered/pressed state icon first (below the star shape)
         PaintStarStateIcon(pRender, i, nLeft, nTop, nSize);
 
         double fRatio = fDisplayValue - static_cast<double>(i);
@@ -362,21 +362,21 @@ void Rating::PaintStateImages(IRender* pRender)
             fRatio = 1;
         }
 
-        //目标矩形为控件相对坐标
+        // The target rectangle uses control-relative coordinates
         const std::string strModify = StringUtil::Printf("destscale='false' dest='%d,%d,%d,%d'",
                                                      nLeft - rcCtrl.left, nTop - rcCtrl.top,
                                                      nStarRight - rcCtrl.left, nTop + nSize - rcCtrl.top);
 
         if (fRatio >= 1) {
-            //实心星
+            // Filled star
             PaintStarImage(pRender, GetStarImagePtr(StarImageType::kFilled), strModify, nFade);
         }
         else if (fRatio <= 0) {
-            //空心星
+            // Empty star
             PaintStarImage(pRender, GetStarImagePtr(StarImageType::kEmpty), strModify, nFade);
         }
         else {
-            //半星：配置了半星图片直接用；否则对实心星做左半裁剪绘制（图片裁剪，非自绘）
+            // Half star: use the configured half-star image directly if available; otherwise clip the filled star to its left half (image clipping, not custom drawing)
             Image* pHalfImage = GetStarImagePtr(StarImageType::kHalf);
             if (pHalfImage != nullptr) {
                 PaintStarImage(pRender, pHalfImage, strModify, nFade);
@@ -384,7 +384,7 @@ void Rating::PaintStateImages(IRender* pRender)
             else {
                 Image* pFillImage = GetStarImagePtr(StarImageType::kFilled);
                 if (pFillImage != nullptr) {
-                    //裁剪区域使用窗口坐标：只显示星星左半边
+                    // The clip rect uses window coordinates: show only the left half of the star
                     const UiRect rcClip(nLeft, nTop, nLeft + nSize / 2, nTop + nSize);
                     AutoClip clip(pRender, rcClip);
                     PaintStarImage(pRender, pFillImage, strModify, nFade);
@@ -423,7 +423,7 @@ int32_t Rating::HitTestStar(const UiRect& rc, const UiPoint& ptMouse, bool* pHal
 double Rating::ValueFromHit(int32_t nIndex, bool bHalf) const
 {
     double fValue = static_cast<double>(nIndex + 1);
-    //半星模式下，落在左半边计 index + 0.5
+    // In half-star mode, hitting the left half counts as index + 0.5
     if (m_bAllowHalf && !bHalf) {
         fValue = static_cast<double>(nIndex) + 0.5;
     }
@@ -440,7 +440,7 @@ bool Rating::ButtonDown(const EventArgs& msg)
     bool bHalf = false;
     const int32_t nHit = HitTestStar(rc, msg.ptMouse, &bHalf);
     if (nHit >= 0) {
-        //进入拖动打分，记录按下态，并获取鼠标焦点使按住期间持续收到鼠标消息
+        // Enter drag-to-rate mode, record the pressed state, and acquire mouse focus to keep receiving mouse messages while held
         m_bDrag = true;
         m_nPressedStar = nHit;
         SetMouseFocused(true);
@@ -487,7 +487,7 @@ bool Rating::MouseMove(const EventArgs& msg)
         bRedraw = true;
     }
     if (m_bDrag && IsMouseFocused() && (nHit >= 0)) {
-        //拖动中连续打分
+        // Continuously rate while dragging
         SetValue(fHitValue);
     }
     if (bRedraw) {

@@ -8,7 +8,7 @@
 namespace ui
 {
 
-/** 拾色器，独立窗口
+/** Color picker, standalone window
 */
 class Control;
 class ColorPickerRegular;
@@ -22,162 +22,162 @@ public:
     ColorPicker();
     virtual ~ColorPicker() override;
 
-    /** 以下三个接口是必须要覆写的接口，父类会调用这三个接口来构建窗口
-     * GetSkinFolder        接口设置你要绘制的窗口皮肤资源路径
-     * GetSkinFile            接口设置你要绘制的窗口的 xml 描述文件
+    /** The following three interfaces must be overridden; the base class calls them to build the window
+     * GetSkinFolder        Sets the skin resource path of the window to draw
+     * GetSkinFile         Sets the XML description file of the window to draw
      */
     virtual std::string GetSkinFolder() override;
     virtual std::string GetSkinFile() override;
 
 public:
-    /** 设置所选颜色
-    * @param[in] color 需要显示的颜色
-    * 说明：该接口既可以在窗口创建之前调用，也可以在窗口创建之后调用；
-    *       在窗口创建之前调用时，颜色值会暂存，在窗口创建完成(OnInitWindow)后再应用。
+    /** Sets the selected color
+    * @param[in] color Color to display
+    * Note: This interface can be called either before or after the window is created;
+    *       when called before window creation, the color value is cached and applied after window creation completes (OnInitWindow).
     */
     void SetSelectedColor(const UiColor& color);
 
-    /** 获取窗口关闭时最终选择的颜色
+    /** Gets the final selected color when the window closes
     */
     UiColor GetSelectedColor() const;
 
-    /** 监听选择颜色的事件
-    * @param[in] callback 选择颜色变化时的回调函数
-    *            参数说明:
-                        wParam: 当前新选择的颜色值，可以用UiColor((uint32_t)wParam)生成颜色
-                        lParam: 原来旧选择的颜色值，可以用UiColor((uint32_t)lParam)生成颜色
+    /** Listens for color selection events
+    * @param[in] callback Callback invoked when the selected color changes
+    *            Parameter description:
+                        wParam: Current newly selected color value; use UiColor((uint32_t)wParam) to construct the color
+                        lParam: Previous selected color value; use UiColor((uint32_t)lParam) to construct the color
     */
     void AttachSelectColor(const EventCallback& callback);
 
-    /** 监听窗口关闭事件
-     * @param[in] callback 指定关闭后的回调函数, 在这个回调中，可以调用GetSelectedColor()函数获取选择的颜色值
-                           参数的wParam代表窗口关闭的触发情况：
-     *                     0 - 表示 "确认" 关闭本窗口
-                           1 - 表示点击窗口的 "关闭" 按钮关闭本窗口(默认值)
-                           2 - 表示 "取消" 关闭本窗口
+    /** Listens for window close events
+     * @param[in] callback Callback invoked after closing; inside it you can call GetSelectedColor() to get the selected color
+                           Parameter wParam indicates how the window close was triggered:
+     *                     0 - "OK" closed this window
+                           1 - Clicked the window's "Close" button to close this window (default)
+                           2 - "Cancel" closed this window
      */
     void AttachWindowClose(const EventCallback& callback);
 
-    /** 设置是否在窗口创建时自动调整位置，避免完全遮挡父窗口
-    * @param[in] bAdjust 是否启用"不遮挡父窗口"的贴边定位：
-    *             true  - 窗口创建后会自动贴到父窗口的右侧或左侧显示，避免遮挡父窗口内容；
-    *             false - 默认值，沿用原有逻辑（按创建参数决定是否居中显示），不改变窗口定位。
-    *   说明：默认关闭，避免影响 ColorPicker 的其他调用方（如 PropertyGrid 颜色属性）；
-    *        仅示例程序 ColorPickerDemo 显式开启本开关。
+    /** Sets whether to automatically adjust the position on window creation to avoid completely covering the parent window
+    * @param[in] bAdjust Whether to enable "do not cover the parent window" edge docking:
+    *             true  - After creation, the window is automatically docked to the right or left side of the parent window to avoid covering its content;
+    *             false - Default; keeps the original logic (centering based on creation parameters), no change to window positioning.
+    *   Note: Disabled by default to avoid affecting other ColorPicker callers (such as PropertyGrid color properties);
+    *        only the example program ColorPickerDemo explicitly enables this switch.
     */
     void SetAdjustWindowPos(bool bAdjust);
 
 protected:
-    /** 当要创建的控件不是标准的控件名称时会调用该函数
-    * @param [in] strClass 控件名称
-    * @return 返回一个自定义控件指针，一般情况下根据 strClass 参数创建自定义的控件
+    /** Called when the control to create is not a standard control name
+    * @param [in] strClass Control class name
+    * @return Returns a custom control pointer; typically creates a custom control based on the strClass parameter
     */
     virtual Control* CreateControl(const std::string& strClass) override;
 
 private:
-    /** 当窗口创建完成以后调用此函数，供子类中做一些初始化的工作
+    /** Called after the window is created, for initialisation work in subclasses
     */
     virtual void OnInitWindow() override;
 
-    /** 窗口关闭消息（WM_CLOSE）
-    * @param [in] wParam 消息的wParam参数
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window close message (WM_CLOSE)
+    * @param [in] wParam Message wParam parameter
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means it was handled successfully and need not be passed to the window procedure; false means continue passing it to the window procedure
+    * @return Message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnWindowCloseMsg(uint32_t wParam, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 键盘按下消息（WM_KEYDOWN）
-    *   用于支持对话框的常用键盘操作：Esc 取消、Enter 确认
-    * @param [in] vkCode 虚拟键盘代码
-    * @param [in] modifierKey 按键状态键(Shift, Ctrl, Alt等，不包括左右键)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Key down message (WM_KEYDOWN)
+    *   Used to support common dialog keyboard operations: Esc cancels, Enter confirms
+    * @param [in] vkCode Virtual key code
+    * @param [in] modifierKey Modifier keys (Shift, Ctrl, Alt, etc., excluding left/right keys)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled
+    * @return Message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 内部选择了新颜色
+    /** A new color was selected internally
     */
     void OnSelectColor(const UiColor& newColor);
 
-    /** 调整窗口位置，避免完全遮挡父窗口
-    *   窗口创建时默认在父窗口上居中显示，会盖住父窗口的内容；
-    *   这里改为优先贴在父窗口的右侧或左侧显示，两侧都放不下时贴到工作区边缘，
-    *   父窗口不存在时保持原有位置不变。
+    /** Adjusts the window position to avoid completely covering the parent window
+    *   By default, the window is centered on the parent window at creation, covering its content;
+    *   here it is changed to prefer docking to the right or left side of the parent window, and when neither side fits, dock to the work area edge;
+    *   if the parent window does not exist, keep the original position unchanged.
     */
     void AdjustWindowPos();
 
-    /** 把颜色应用到"新颜色"和"原颜色"两个预览控件，以及各个选色控件
-    * @param[in] color 需要显示的颜色
+    /** Applies the color to the "new color" and "original color" preview controls and to each color selector control
+    * @param[in] color Color to display
     */
     void ApplyColor(const UiColor& color);
 
-    /** 设置颜色预览控件(Label)的背景色与文字颜色
-    * @param[in] pLabel 需要设置的控件
-    * @param[in] color 需要显示的颜色
+    /** Sets the background color and text color of the color preview control (Label)
+    * @param[in] pLabel Control to configure
+    * @param[in] color Color to display
     */
     static void SetColorLabel(Label* pLabel, const UiColor& color);
 
-    /** 根据背景色计算对比度最佳的前景文本颜色（黑或白）
-    *   使用 YIQ 公式: Y = 0.299R + 0.587G + 0.114B
-    *   Y >= 128 时选择黑色文本，否则选择白色文本
+    /** Computes the best-contrast foreground text color (black or white) for the background color
+    *   Uses the YIQ formula: Y = 0.299R + 0.587G + 0.114B
+    *   Chooses black text when Y >= 128, otherwise white text
     */
     static UiColor GetContrastTextColor(const UiColor& bkColor);
 
-    /** 屏幕取色
+    /** Picks a color from the screen
     */
     void OnPickColorFromScreen();
 
-    /** 复制颜色值到剪贴板，并弹出 Toast 提示作为反馈
-    * @param[in] colorValue 需要复制的颜色文本（如 "#AARRGGBB"）；为空时不做任何操作
-    *   说明：Toast 为非模态提示，不抢占父窗口焦点，约 1.5 秒后自动消失；
-    *        文本由"已复制"多语言文案与颜色值拼接而成。
+    /** Copies the color value to the clipboard and shows a Toast prompt as feedback
+    * @param[in] colorValue Color text to copy (e.g. "#AARRGGBB"); does nothing when empty
+    *   Note: Toast is a non-modal prompt that does not steal focus from the parent window and disappears automatically after about 1.5 seconds;
+    *        the text is composed of the localized "Copied" string and the color value.
     */
     void CopyColorToClipboard(const std::string& colorValue);
 
 private:
-    /** 新选择的颜色控件接口
+    /** Newly selected color control interface
     */
     ControlPtrT<Label> m_pNewColor;
 
-    /** 原来的颜色控件接口
+    /** Original color control interface
     */
     ControlPtrT<Label> m_pOldColor;
 
-    /** 常用颜色控件接口
+    /** Common color control interface
     */
     ColorPickerRegular* m_pRegularPicker;
 
-    /** 标准颜色控件接口
+    /** Standard color control interface
     */
     ColorPickerStandard* m_pStandardPicker;
 
-    /** 标准颜色控件接口(灰色)
+    /** Standard color control interface (gray)
     */
     ColorPickerStandardGray* m_pStandardGrayPicker;
 
-    /** 自定义颜色控件接口
+    /** Custom color control interface
     */
     ColorPickerCustom* m_pCustomPicker;
 
-    /** 选择的颜色
+    /** Selected color
     */
     UiColor m_selectedColor;
 
-    /** 窗口创建之前，通过SetSelectedColor接口设置的颜色值(暂存，OnInitWindow时应用)
+    /** Color value set through SetSelectedColor before window creation (cached, applied in OnInitWindow)
     */
     UiColor m_initColor;
 
-    /** m_initColor是否有效
+    /** Whether m_initColor is valid
     */
     bool m_bInitColorValid;
 
-    /** 选择颜色的监听事件
+    /** Color selection listener event
     */
     EventCallback m_colorCallback;
 
-    /** 是否启用"不遮挡父窗口"的贴边定位（默认false，沿用原有逻辑）
+    /** Whether "do not cover parent window" edge docking is enabled (default false, original logic preserved)
     */
     bool m_bAdjustWindowPos;
 };

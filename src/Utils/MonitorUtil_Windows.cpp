@@ -12,7 +12,7 @@ namespace ui
 float MonitorUtil::GetWindowDisplayScale(const WindowBase* pWindowBase, float& fWindowPixelDensity)
 {
     fWindowPixelDensity = 1.0f;
-    //读取窗口的DPI值
+    // Read the window DPI
     uint32_t uDPI = 0;
     HWND hWnd = nullptr;
     if ((pWindowBase != nullptr) && pWindowBase->IsWindow()) {
@@ -43,7 +43,7 @@ float MonitorUtil::GetWindowDisplayScale(const WindowBase* pWindowBase, float& f
         }
     }
     if (uDPI != 0) {
-        //将DPI转换为显示比例
+        // Convert DPI to a display scale
         return (float)DpiManager::MulDiv(uDPI, 100u, 96u) / 100.0f;
     }
     return GetPrimaryMonitorDisplayScale();
@@ -53,7 +53,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
 {
     bool bOk = false;
     uint32_t uDPI = 96;
-    //优先从桌面窗口获取
+    // Prefer obtaining it from the desktop window
     HWND hDesktopWnd = ::GetDesktopWindow();
     if (!bOk && (hDesktopWnd != nullptr) && ::IsWindows8OrGreater()) {
         HMONITOR hMonitor = ::MonitorFromWindow(hDesktopWnd, MONITOR_DEFAULTTOPRIMARY);
@@ -68,7 +68,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
     }
 
     if (!bOk && ::IsWindows10OrGreater()) {
-        if (GetDpiForSystemWrapper(uDPI)) {//该API在进程启动后，如果修改系统DPI，该API返回的依旧是旧值
+        if (GetDpiForSystemWrapper(uDPI)) {// After the process starts, this API still returns the old value if the system DPI is changed
             bOk = true;
         }
     }
@@ -87,7 +87,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
     if (!bOk) {
         HDC desktopDc = ::GetDC(nullptr);
         if (desktopDc != nullptr) {
-            //必须先判断DC是否有效，否则GetDeviceCaps使用空句柄会失败甚至崩溃
+            // Must first check whether the DC is valid; otherwise GetDeviceCaps with a null handle fails or even crashes
             uDPI = (uint32_t)::GetDeviceCaps(desktopDc, LOGPIXELSX);
             ::ReleaseDC(nullptr, desktopDc);
         }
@@ -95,7 +95,7 @@ float MonitorUtil::GetPrimaryMonitorDisplayScale()
     if (uDPI == 0) {
         uDPI = 96;
     }
-    //将DPI转换为显示比例
+    // Convert DPI to a display scale
     return (float)DpiManager::MulDiv(uDPI, 100u, 96u) / 100.0f;
 }
 

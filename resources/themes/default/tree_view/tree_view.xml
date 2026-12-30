@@ -150,10 +150,10 @@
                 </TabBox>
             </HBox>
 
-            <!-- 状态栏 -->
+            <!-- Status bar -->
             <HBox class="panel_card" height="28" margin="0,8,0,0" padding="10,0,10,0" border_round="6,6">
                 <Label name="status_path" font="system_regular_12" text_color="text_muted" valign="center" width="stretch"/>
-                <!-- 目录内容加载过程中显示的提示（加载完成后自动隐藏） -->
+                <!-- Hint shown while directory content is loading (hidden automatically after loading completes) -->
                 <Label name="status_loading" text_id="STRID_TREEVIEW_STATUS_LOADING" font="system_regular_12" text_color="text_muted"
                        valign="center" width="auto" margin="12,0,0,0" visible="false"/>
                 <Label name="status_info" font="system_regular_12" text_color="text_muted" valign="center" width="auto" margin="12,0,0,0"/>

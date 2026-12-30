@@ -38,8 +38,8 @@ std::unique_ptr<IImage> ImageDecoder_Icon::LoadImageData(const ImageDecodeParam&
 {
     std::unique_ptr<IImage> pImage;
     IconManager& iconManager = GlobalManager::Instance().Icon();
-    //图片文件路径：使用ToString()保持与std::string一致的编码（非Unicode时为UTF-8），
-    //避免NativePathA()返回的本地Ansi编码字符串与内部字符串编码不一致
+    // Image file path: use ToString() to keep encoding consistent with std::string (UTF-8 when not Unicode),
+    // avoiding mismatch between the local ANSI string returned by NativePathA() and internal string encoding
     const std::string imageFilePath = decodeParam.m_imageFilePath.ToString();
     if (iconManager.IsIconString(imageFilePath)) {
         uint32_t nIconID = iconManager.GetIconID(imageFilePath);

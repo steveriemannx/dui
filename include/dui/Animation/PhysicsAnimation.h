@@ -6,61 +6,61 @@
 namespace ui
 {
 
-/** 物理动画类型
+/** Physics animation type
 */
 enum class AnimationPhysicsType: int8_t
 {
-    kNone    = 0,   //不使用物理动画（按缓动函数播放）
-    kSpring  = 1,   //弹簧动画（用于面板展开/折叠等有明确目标值的场景）
-    kInertia = 2    //惯性动画（用于列表惯性滚动等只有初速度、没有目标值的场景）
+    kNone    = 0,   // Do not use physics animation (play using an easing function)
+    kSpring  = 1,   // Spring animation (for scenarios with a definite target value, such as panel expand/collapse)
+    kInertia = 2    // Inertia animation (for scenarios with only an initial velocity and no target value, such as inertial list scrolling)
 };
 
-/** 物理动画的全局配置与总开关
+/** Global configuration and master switch for physics animations
 *
-*  说明：
-*  1. 默认开启；关闭后所有物理动画自动回退为缓动函数动画，行为与开启前一致；
-*  2. 每个控件仍需单独启用（如 Panel 的 collapse_physics、ScrollBox 的 inertia_scroll），
-*     因此默认开启不会改变现有界面的表现。
+*  Notes:
+*  1. Enabled by default; when disabled, all physics animations automatically fall back to easing function animations with the same behavior as before enabling;
+*  2. Each control still needs to enable it individually (such as Panel's collapse_physics, ScrollBox's inertia_scroll),
+*     so enabling by default does not change the behavior of existing interfaces.
 */
 class DUI_API PhysicsAnimation final
 {
 public:
     PhysicsAnimation() = delete;
 
-    /** 设置物理动画总开关
+    /** Set the master switch for physics animations
     */
     static void SetEnabled(bool bEnabled);
 
-    /** 物理动画总开关是否开启
+    /** Whether the physics animation master switch is enabled
     */
     static bool IsEnabled();
 
-    /** 设置默认的弹簧参数（刚度、阻尼、质量）
-    * @param [in] stiffness 刚度，越大回弹越快
-    * @param [in] damping 阻尼，越大越不容易回弹
-    * @param [in] mass 质量，越大惯性越强
+    /** Set the default spring parameters (stiffness, damping, mass)
+    * @param [in] stiffness Stiffness; larger values spring back faster
+    * @param [in] damping Damping; larger values reduce rebound
+    * @param [in] mass Mass; larger values increase inertia
     */
     static void SetDefaultSpringParameters(double stiffness, double damping, double mass);
 
-    /** 获取默认的弹簧参数
+    /** Get the default spring parameters
     */
     static void GetDefaultSpringParameters(double& stiffness, double& damping, double& mass);
 
-    /** 设置默认的惯性参数
-    * @param [in] friction 摩擦系数（1/秒），越大停得越快
-    * @param [in] minVelocity 最小速度阈值（像素/秒），低于该速度即停止
+    /** Set the default inertia parameters
+    * @param [in] friction Friction coefficient (1/second); larger values stop faster
+    * @param [in] minVelocity Minimum velocity threshold (pixels/second); motion stops below this velocity
     */
     static void SetDefaultInertiaParameters(double friction, double minVelocity);
 
-    /** 获取默认的惯性参数
+    /** Get the default inertia parameters
     */
     static void GetDefaultInertiaParameters(double& friction, double& minVelocity);
 };
 
-/** 弹簧积分器（阻尼谐振子，半隐式欧拉积分）
+/** Spring integrator (damped harmonic oscillator, semi-implicit Euler integration)
 *
-*  用于有明确目标值的动画（如面板高度从 A 平滑变化到 B）。
-*  支持亚像素精度，内部按固定小步长积分，避免帧率波动导致的数值发散。
+*  Used for animations with a definite target value (such as a panel height smoothly changing from A to B).
+*  Supports sub-pixel precision and integrates internally with a fixed small step size to avoid numerical divergence caused by frame rate fluctuations.
 */
 class DUI_API SpringSimulation
 {
@@ -69,77 +69,77 @@ public:
     ~SpringSimulation();
 
 public:
-    /** 设置弹簧参数
-    * @param [in] stiffness 刚度
-    * @param [in] damping 阻尼
-    * @param [in] mass 质量
+    /** Set spring parameters
+    * @param [in] stiffness Stiffness
+    * @param [in] damping Damping
+    * @param [in] mass Mass
     */
     void SetParameters(double stiffness, double damping, double mass);
 
-    /** 按阻尼比设置弹簧参数（便于调节手感）
-    * @param [in] stiffness 刚度
-    * @param [in] dampingRatio 阻尼比：1.0 为临界阻尼（无回弹），小于 1.0 会回弹
-    * @param [in] mass 质量
+    /** Set spring parameters by damping ratio (convenient for tuning the feel)
+    * @param [in] stiffness Stiffness
+    * @param [in] dampingRatio Damping ratio: 1.0 is critically damped (no rebound), values less than 1.0 rebound
+    * @param [in] mass Mass
     */
     void SetParametersByDampingRatio(double stiffness, double dampingRatio, double mass);
 
-    /** 重置积分状态
-    * @param [in] startValue 起始值
-    * @param [in] targetValue 目标值
-    * @param [in] startVelocity 起始速度（像素/秒）
+    /** Reset integration state
+    * @param [in] startValue Start value
+    * @param [in] targetValue Target value
+    * @param [in] startVelocity Initial velocity (pixels/second)
     */
     void Reset(double startValue, double targetValue, double startVelocity = 0.0);
 
-    /** 修改目标值（播放过程中修改目标，会从当前状态平滑过渡，不会回跳）
+    /** Change the target value (changing the target during playback transitions smoothly from the current state without jumping back)
     */
     void SetTarget(double targetValue);
 
-    /** 推进一段时间
-    * @param [in] deltaSeconds 时间增量（秒）
-    * @param [out] outValue 推进后的当前值
-    * @return 返回 true 表示仍在运动，false 表示已经静止
+    /** Advance by a time interval
+    * @param [in] deltaSeconds Time delta (seconds)
+    * @param [out] outValue Current value after advancing
+    * @return Returns true if still moving, false if already at rest
     */
     bool Advance(double deltaSeconds, double& outValue);
 
-    /** 是否已经静止
+    /** Whether it is already at rest
     */
     bool IsFinished() const { return m_bFinished; }
 
-    /** 获取当前值
+    /** Get the current value
     */
     double GetValue() const { return m_value; }
 
-    /** 获取当前速度（像素/秒）
+    /** Get the current velocity (pixels/second)
     */
     double GetVelocity() const { return m_velocity; }
 
 private:
-    //刚度
+    // Stiffness
     double m_stiffness;
 
-    //阻尼
+    // Damping
     double m_damping;
 
-    //质量
+    // Mass
     double m_mass;
 
-    //当前值
+    // Current value
     double m_value;
 
-    //目标值
+    // Target value
     double m_targetValue;
 
-    //当前速度（像素/秒）
+    // Current velocity (pixels/second)
     double m_velocity;
 
-    //是否已经静止
+    // Whether it is already at rest
     bool m_bFinished;
 };
 
-/** 惯性积分器（指数摩擦衰减）
+/** Inertia integrator (exponential friction decay)
 *
-*  用于只有初速度、没有明确目标值的动画（如列表惯性滚动）：
-*  速度按 v(t) = v0 * exp(-friction * t) 衰减，总滑行距离为 v0 / friction。
+*  Used for animations with only an initial velocity and no definite target value (such as inertial list scrolling):
+*  Velocity decays as v(t) = v0 * exp(-friction * t), and the total coasting distance is v0 / friction.
 */
 class DUI_API InertiaSimulation
 {
@@ -148,70 +148,70 @@ public:
     ~InertiaSimulation();
 
 public:
-    /** 设置惯性参数
-    * @param [in] friction 摩擦系数（1/秒），越大停得越快
-    * @param [in] minVelocity 最小速度阈值（像素/秒），低于该速度即停止
-    * @param [in] maxMillSeconds 最大持续时间（毫秒），用于兜底，<=0 表示不限制
+    /** Set inertia parameters
+    * @param [in] friction Friction coefficient (1/second); larger values stop faster
+    * @param [in] minVelocity Minimum velocity threshold (pixels/second); motion stops below this velocity
+    * @param [in] maxMillSeconds Maximum duration (milliseconds), used as a safety cap; <=0 means unlimited
     */
     void SetParameters(double friction, double minVelocity, int32_t maxMillSeconds);
 
-    /** 设置取值范围（到达边界后立即停止，用于滚动到顶/底时自然停住）
-    * @param [in] minValue 最小值
-    * @param [in] maxValue 最大值
+    /** Set the value range (stops immediately upon reaching a boundary, for naturally halting when scrolling to the top/bottom)
+    * @param [in] minValue Minimum value
+    * @param [in] maxValue Maximum value
     */
     void SetValueRange(double minValue, double maxValue);
 
-    /** 重置积分状态
-    * @param [in] startValue 起始值
-    * @param [in] startVelocity 起始速度（像素/秒，正负表示方向）
+    /** Reset integration state
+    * @param [in] startValue Start value
+    * @param [in] startVelocity Initial velocity (pixels/second, sign indicates direction)
     */
     void Reset(double startValue, double startVelocity);
 
-    /** 推进一段时间
-    * @param [in] deltaSeconds 时间增量（秒）
-    * @param [out] outValue 推进后的当前值
-    * @return 返回 true 表示仍在运动，false 表示已经停止
+    /** Advance by a time interval
+    * @param [in] deltaSeconds Time delta (seconds)
+    * @param [out] outValue Current value after advancing
+    * @return Returns true if still moving, false if already stopped
     */
     bool Advance(double deltaSeconds, double& outValue);
 
-    /** 是否已经停止
+    /** Whether it is already stopped
     */
     bool IsFinished() const { return m_bFinished; }
 
-    /** 获取当前值
+    /** Get the current value
     */
     double GetValue() const { return m_value; }
 
-    /** 获取当前速度（像素/秒）
+    /** Get the current velocity (pixels/second)
     */
     double GetVelocity() const { return m_velocity; }
 
 private:
-    //摩擦系数（1/秒）
+    // Friction coefficient (1/second)
     double m_friction;
 
-    //最小速度阈值（像素/秒）
+    // Minimum velocity threshold (pixels/second)
     double m_minVelocity;
 
-    //当前值
+    // Current value
     double m_value;
 
-    //当前速度（像素/秒）
+    // Current velocity (pixels/second)
     double m_velocity;
 
-    //取值下限
+    // Lower value bound
     double m_minValue;
 
-    //取值上限
+    // Upper value bound
     double m_maxValue;
 
-    //最大持续时间（毫秒）
+    // Maximum duration (milliseconds)
     int32_t m_maxMillSeconds;
 
-    //已经持续的时间（毫秒）
+    // Elapsed duration (milliseconds)
     int32_t m_elapsedMillSeconds;
 
-    //是否已经停止
+    // Whether it is already stopped
     bool m_bFinished;
 };
 

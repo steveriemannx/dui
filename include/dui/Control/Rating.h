@@ -7,44 +7,44 @@
 
 namespace ui {
 
-/** 星图类型（星形内容图片）
+/** Star image type (star content image)
 */
 enum class StarImageType
 {
-    kFilled = 0,    //实心星
-    kHalf = 1,      //半星
-    kEmpty = 2      //空心星
+    kFilled = 0,    //Filled star
+    kHalf = 1,      //Half star
+    kEmpty = 2      //Empty star
 };
 
-/** 评分值变化数据（用于 kEventValueChanged 事件，pEventData 指向本结构）
+/** Rating value change data (used by the kEventValueChanged event; pEventData points to this structure)
 */
 struct RatingValue
 {
-    double value = 0;       //新的评分值
-    double oldValue = 0;    //变化前的评分值
+    double value = 0;       //New rating value
+    double oldValue = 0;    //Rating value before the change
 };
 
-/** Rating 星级评分控件（继承 Control）
+/** Rating star control (inherits Control)
  *
- *  用于评价 / 打分 / 满意度调查等场景，支持只读展示、半星、鼠标悬停预览与点击 / 拖拽打分。
+ *  For ratings, scoring, satisfaction surveys and similar scenarios; supports read-only display, half stars, mouse hover preview and click/drag rating.
  *
- *  外观完全由 SVG 图片驱动（不做星形自绘）：
- *  - 星形内容图（实心 / 半星 / 空心）经 `svg_replace_colors` 把占位色映射到主题语义色；
- *  - 悬停 / 按下态图标为可选的状态反馈图，绘制在星形下层（形成外圈光晕 / 描边效果），
- *    仅对"可交互的星星"（控件启用、非只读且鼠标启用）在鼠标悬停 / 按下时显示。
+ *  Appearance is driven entirely by SVG images (no custom star drawing):
+ *  - Star content images (filled / half / empty) map placeholder colors to theme semantic colors via `svg_replace_colors`;
+ *  - Hover/pressed state icons are optional state-feedback images drawn beneath the star (creating an outer glow / outline effect),
+ *    and are shown on mouse hover/press only for "interactive stars" (control enabled, not read-only, and mouse enabled).
  *
- *  XML 属性：
- *  - value：当前评分值（double），钳位到 [0, max]，按 allow_half 对齐步长
- *  - max（别名 star_count）：星星数量，默认 5
- *  - allow_half：是否允许半星（步长 0.5，否则 1），默认 false
- *  - read_only（别名 readonly）：只读展示模式，禁止鼠标交互，默认 false
- *  - star_size：单颗星绘制直径（像素，DPI 缩放），默认 20
- *  - star_gap：星星间距（像素，DPI 缩放），默认 4
- *  - star_filled_image（别名 star_full_image）：实心星图片
- *  - star_half_image：半星图片（可选，未配置时对实心星做左半裁剪绘制）
- *  - star_empty_image：空心星图片
- *  - star_hovered_image（别名 star_hover_image）：星悬停态图标，可选
- *  - star_pressed_image（别名 star_pushed_image）：星按下态图标，可选；未配置时回退悬停态图标
+ *  XML properties:
+ *  - value: Current rating value (double), clamped to [0, max] and snapped to the step determined by allow_half
+ *  - max (alias star_count): Number of stars, default 5
+ *  - allow_half: Whether half stars are allowed (step 0.5, otherwise 1), default false
+ *  - read_only (alias readonly): Read-only display mode; disables mouse interaction, default false
+ *  - star_size: Draw diameter of a single star (pixels, DPI scaled), default 20
+ *  - star_gap: Gap between stars (pixels, DPI scaled), default 4
+ *  - star_filled_image (alias star_full_image): Filled star image
+ *  - star_half_image: Half star image (optional; if not configured, the filled star is drawn clipped to its left half)
+ *  - star_empty_image: Empty star image
+ *  - star_hovered_image (alias star_hover_image): Star hover state icon, optional
+ *  - star_pressed_image (alias star_pushed_image): Star pressed state icon, optional; if not configured, falls back to the hover state icon
  */
 class DUI_API Rating : public Control
 {
@@ -56,218 +56,218 @@ public:
     Rating& operator=(const Rating& r) = delete;
     ~Rating() override;
 
-    /** 获取控件类型
+    /** Gets the control type
     */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Sets an XML property
     */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 绘制评分星星
+    /** Paints the rating stars
     */
     void PaintStateImages(IRender* pRender) override;
 
-    /** 鼠标左键按下：命中星并进入拖动打分
+    /** Left mouse button down: hit a star and begin drag rating
     */
     bool ButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标左键抬起：结束拖动
+    /** Left mouse button up: end dragging
     */
     bool ButtonUp(const EventArgs& msg) override;
 
-    /** 鼠标移动：拖动连续打分 / 更新悬停预览
+    /** Mouse move: continuous drag rating / update hover preview
     */
     bool MouseMove(const EventArgs& msg) override;
 
-    /** 鼠标离开控件：清除悬停预览
+    /** Mouse leaves control: clear hover preview
     */
     bool MouseLeave(const EventArgs& msg) override;
 
-    /** 清理图片缓存
+    /** Clears the image cache
     */
     void ClearImageCache() override;
 
 public:
-    /** 获取当前评分值
+    /** Gets the current rating value
     */
     double GetValue() const { return m_fValue; }
 
-    /** 设置当前评分值（钳位 + 步长对齐，变化时派发 kEventValueChanged 事件）
+    /** Sets the current rating value (clamps and snaps to step; dispatches kEventValueChanged when it changes)
     */
     void SetValue(double fValue);
 
-    /** 设置当前评分值（不触发事件）
+    /** Sets the current rating value without firing an event
     */
     void SetValueNoEvent(double fValue);
 
-    /** 获取星星数量
+    /** Gets the number of stars
     */
     int32_t GetMax() const { return m_nMax; }
 
-    /** 获取星星数量（别名）
+    /** Gets the number of stars (alias)
     */
     int32_t GetStarCount() const { return m_nMax; }
 
-    /** 设置星星数量（调小 max 时同步钳位 value）
+    /** Sets the number of stars (clamps value when max is reduced)
     */
     void SetMax(int32_t nMax);
 
-    /** 是否允许半星
+    /** Whether half stars are allowed
     */
     bool IsAllowHalf() const { return m_bAllowHalf; }
 
-    /** 设置是否允许半星
+    /** Sets whether half stars are allowed
     */
     void SetAllowHalf(bool bAllow);
 
-    /** 是否为只读模式
+    /** Whether read-only mode is enabled
     */
     bool IsReadOnly() const { return m_bReadOnly; }
 
-    /** 设置只读模式
+    /** Sets read-only mode
     */
     void SetReadOnly(bool bReadOnly);
 
-    /** 获取单颗星绘制直径（未缩放原始值）
+    /** Gets the draw diameter of a single star (unscaled value)
     */
     int32_t GetStarSize() const { return m_nStarSize; }
 
-    /** 设置单颗星绘制直径（像素，自动 DPI 缩放）
+    /** Sets the draw diameter of a single star (pixels, automatically DPI scaled)
     */
     void SetStarSize(int32_t nSize);
 
-    /** 获取星星间距（未缩放原始值）
+    /** Gets the gap between stars (unscaled value)
     */
     int32_t GetStarGap() const { return m_nStarGap; }
 
-    /** 设置星星间距（像素，自动 DPI 缩放）
+    /** Sets the gap between stars (pixels, automatically DPI scaled)
     */
     void SetStarGap(int32_t nGap);
 
-    /** 设置某类星形内容图属性字符串
-    * @param [in] type 星图类型（kFilled / kHalf / kEmpty）
-    * @param [in] strImage 图片属性字符串，例如 "file='public/rating/star_filled.svg'"
+    /** Sets the image property string for a star content image type
+    * @param [in] type Star image type (kFilled / kHalf / kEmpty)
+    * @param [in] strImage Image property string, for example "file='public/rating/star_filled.svg'"
     */
     void SetStarImage(StarImageType type, const std::string& strImage);
 
-    /** 获取某类星形内容图属性字符串
+    /** Gets the image property string for a star content image type
     */
     std::string GetStarImage(StarImageType type) const;
 
-    /** 设置实心星图片
+    /** Sets the filled star image
     */
     void SetFilledImage(const std::string& strImage) { SetStarImage(StarImageType::kFilled, strImage); }
 
-    /** 设置半星图片
+    /** Sets the half star image
     */
     void SetHalfImage(const std::string& strImage) { SetStarImage(StarImageType::kHalf, strImage); }
 
-    /** 设置空心星图片
+    /** Sets the empty star image
     */
     void SetEmptyImage(const std::string& strImage) { SetStarImage(StarImageType::kEmpty, strImage); }
 
-    /** 设置星悬停态图标
+    /** Sets the star hover state icon
     */
     void SetHoveredImage(const std::string& strImage) { SetStarStateImage(kControlStateHovered, strImage); }
 
-    /** 设置星按下态图标
+    /** Sets the star pressed state icon
     */
     void SetPressedImage(const std::string& strImage) { SetStarStateImage(kControlStatePressed, strImage); }
 
-    /** 获取星悬停态图标属性字符串
+    /** Gets the star hover state icon property string
     */
     std::string GetHoveredImage() const { return GetStarStateImage(kControlStateHovered); }
 
-    /** 获取星按下态图标属性字符串
+    /** Gets the star pressed state icon property string
     */
     std::string GetPressedImage() const { return GetStarStateImage(kControlStatePressed); }
 
-    /** 设置星交互状态图标
-    * @param [in] stateType 状态类型（有效值：kControlStateHovered / kControlStatePressed）
-    * @param [in] strImage 图片属性字符串，例如 "file='public/rating/star_hovered.svg'"
+    /** Sets a star interaction state icon
+    * @param [in] stateType State type (valid values: kControlStateHovered / kControlStatePressed)
+    * @param [in] strImage Image property string, for example "file='public/rating/star_hovered.svg'"
     */
     void SetStarStateImage(ControlStateType stateType, const std::string& strImage);
 
-    /** 获取星交互状态图标属性字符串
-    * @param [in] stateType 状态类型（kControlStateHovered / kControlStatePressed）
+    /** Gets a star interaction state icon property string
+    * @param [in] stateType State type (kControlStateHovered / kControlStatePressed)
     */
     std::string GetStarStateImage(ControlStateType stateType) const;
 
-    /** 监听评分值变化事件
-    * @param [in] callback 评分值变化后的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明：
+    /** Listens for rating value change events
+    * @param [in] callback Callback invoked after the rating value changes
+    * @param [in] callbackID ID associated with this callback (used to remove it)
+    * Parameter notes:
     *   wParam: 0
     *   lParam: 0
-    *   pEventData: 指向 RatingValue（含 value / oldValue），
-    *               仅在本次回调派发期间有效，请勿保存该指针
+    *   pEventData: Points to RatingValue (containing value / oldValue),
+    *               valid only while this callback dispatch is in progress; do not retain the pointer
     */
     void AttachRatingChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
 private:
-    /** 派发评分值变化事件
-    * @param [in] fOldValue 变化前的值
+    /** Dispatches the rating value change event
+    * @param [in] fOldValue Value before the change
     */
     void EmitValueChanged(double fOldValue);
 
-    /** 钳位到 [0, max] 并对齐步长（0.5 或 1）
+    /** Clamps to [0, max] and snaps to the step (0.5 or 1)
     */
     double NormalizeValue(double fValue) const;
 
-    /** 获取指定类型的星形内容图接口
+    /** Gets the star content image interface for the specified type
     */
     Image* GetStarImagePtr(StarImageType type) const;
 
-    /** 获取星交互状态图标接口
+    /** Gets the star interaction state icon interface
     */
     Image* GetStarStateImagePtr(ControlStateType stateType) const;
 
-    /** 绘制单张图片
+    /** Paints a single image
     */
     void PaintStarImage(IRender* pRender, Image* pImage, const std::string& strModify, int32_t nFade) const;
 
-    /** 绘制某颗星的悬停 / 按下态图标（绘制在星形下层；未配置或非可交互星时不绘制）
-    * @param [in] nIndex 星索引
-    * @param [in] nLeft 该星左边界（窗口坐标）
-    * @param [in] nTop 该星上边界（窗口坐标）
-    * @param [in] nSize 星绘制尺寸（已 DPI 缩放）
+    /** Paints the hover/pressed state icon for a star (drawn beneath the star; not drawn if not configured or the star is not interactive)
+    * @param [in] nIndex Star index
+    * @param [in] nLeft Left boundary of the star (window coordinates)
+    * @param [in] nTop Top boundary of the star (window coordinates)
+    * @param [in] nSize Star draw size (DPI scaled)
     */
     void PaintStarStateIcon(IRender* pRender, int32_t nIndex, int32_t nLeft, int32_t nTop, int32_t nSize);
 
-    /** 命中检测：由鼠标位置求星索引与左右半边
-    * @param [in] rc 控件可用区域（已去掉内边距）
-    * @param [in] ptMouse 鼠标位置
-    * @param [out] pHalf 是否落在星星右半边（可为 nullptr）
-    * @return 命中的星索引，未命中返回 -1
+    /** Hit testing: derives the star index and left/right half from the mouse position
+    * @param [in] rc Usable control area (padding already removed)
+    * @param [in] ptMouse Mouse position
+    * @param [out] pHalf Whether the point falls on the right half of a star (may be nullptr)
+    * @return The hit star index, or -1 if no star was hit
     */
     int32_t HitTestStar(const UiRect& rc, const UiPoint& ptMouse, bool* pHalf) const;
 
-    /** 由命中结果计算评分值
-    * @param [in] nIndex 星索引（从 0 开始）
-    * @param [in] bHalf 是否落在右半边（右半边按整颗计；半星模式下左半边计 0.5）
+    /** Computes the rating value from a hit result
+    * @param [in] nIndex Star index (zero-based)
+    * @param [in] bHalf Whether the point falls on the right half (the right half counts as a full star; in half-star mode the left half counts as 0.5)
     */
     double ValueFromHit(int32_t nIndex, bool bHalf) const;
 
 private:
-    double m_fValue;        //当前评分值
-    int32_t m_nMax;         //星星数量
-    bool m_bAllowHalf;      //是否允许半星
-    bool m_bReadOnly;       //是否只读
-    int32_t m_nStarSize;    //单颗星绘制直径（像素）
-    int32_t m_nStarGap;     //星星间距（像素）
+    double m_fValue;        //Current rating value
+    int32_t m_nMax;         //Number of stars
+    bool m_bAllowHalf;      //Whether half stars are allowed
+    bool m_bReadOnly;       //Whether read-only
+    int32_t m_nStarSize;    //Draw diameter of a single star (pixels)
+    int32_t m_nStarGap;     //Gap between stars (pixels)
 
-    //星形内容图（索引对应 StarImageType，图片存入 kControlStateNormal）
+    //Star content images (index corresponds to StarImageType; images stored in kControlStateNormal)
     std::array<StateImage, 3> m_starImages;
 
-    //星交互状态图标（悬停 / 按下态，存入 kControlStateHovered / kControlStatePressed）
+    //Star interaction state icons (hover / pressed states, stored in kControlStateHovered / kControlStatePressed)
     StateImage m_starStateImage;
 
-    bool m_bDrag;           //是否正在拖动打分
-    double m_fHoverValue;   //悬停预览值，-1 表示无悬停
-    int32_t m_nHoverStar;   //鼠标悬停的星索引，-1 表示无
-    int32_t m_nPressedStar; //鼠标按下的星索引，-1 表示无
-    bool m_bMuteEvent;      //为 true 时不派发事件
+    bool m_bDrag;           //Whether drag rating is in progress
+    double m_fHoverValue;   //Hover preview value; -1 means no hover
+    int32_t m_nHoverStar;   //Star index hovered by the mouse; -1 means none
+    int32_t m_nPressedStar; //Star index pressed by the mouse; -1 means none
+    bool m_bMuteEvent;      //Events are not dispatched when true
 };
 
 } // namespace ui

@@ -15,9 +15,9 @@
 
 namespace ui
 {
-/** 跨进程单例的实现（通信部分，Linux实现）
-*  1. 使用用户运行时目录下的锁文件（flock）检测是否已有实例在运行；
-*  2. 使用 Unix 域套接字（SOCK_STREAM）把新进程的启动参数传递给已运行的实例。
+/** Cross-process singleton implementation (communication part, Linux implementation)
+*  1. Uses a lock file (flock) in the user's runtime directory to detect whether an instance is already running;
+*  2. Uses a Unix domain socket (SOCK_STREAM) to pass the new process's startup arguments to the already running instance.
 */
 class DUI_API ProcessSingletonImpl: public ProcessSingleton
 {
@@ -39,8 +39,8 @@ protected:
     ProcessSingletonImpl& operator=(const ProcessSingletonImpl&) = delete;
 
 public:
-    /** 初始化功能组件：创建运行时目录和锁文件，并尝试加排他锁
-    * @note 锁已被其他进程占用（已有实例在运行）时直接返回，不抛出异常；其他错误抛出 std::system_error
+    /** Initializes platform components: creates the runtime directory and lock file, and tries to acquire an exclusive lock
+    * @note Returns directly without throwing an exception if the lock is already held by another process (an instance is already running); other errors throw std::system_error
     */
     virtual void InitializePlatformComponents() override final
     {
@@ -61,7 +61,7 @@ public:
                 throw std::system_error(errno, std::system_category(), "File lock failed");
             }
 
-            // 设置文件权限
+            // Set file permissions
             ::fchmod(m_nLockFile, 0600);
         }
         catch (const std::exception& ex) {
@@ -70,17 +70,17 @@ public:
         }
     }
 
-    /** 检查是否有其他进程正在运行
-    * @return 返回 true 表示锁已被其他进程占用（已有实例在运行），否则返回 false
+    /** Checks whether another process is currently running
+    * @return Returns true if the lock is held by another process (an instance is already running), otherwise false
     */
     virtual bool PlatformCheckInstance() override final
     {
         return errno == EWOULDBLOCK;
     }
 
-    /** 向已经运行的进程发送数据（通过 Unix 域套接字）
-    * @param [in] strData 已经序列化的协议数据
-    * @return 返回 true 表示数据全部写入成功，否则返回 false（如套接字连接失败）
+    /** Sends data to an already running process (via a Unix domain socket)
+    * @param [in] strData Serialized protocol data
+    * @return Returns true if all data was written successfully, otherwise false (for example, socket connection failure)
     */
     virtual bool PlatformSendData(const std::string& strData) override final
     {
@@ -110,7 +110,7 @@ public:
         }
     }
 
-    /** 监听其他进程启动的事件：创建并绑定 Unix 域套接字，接收并解析数据后通过回调通知调用方
+    /** Listens for other process startup events: creates and binds a Unix domain socket, receives and parses data, then notifies the caller through a callback
     */
     virtual void PlatformListen() override final
     {
@@ -163,7 +163,7 @@ public:
         }
     }
     
-    /** 清理功能组件：解锁并关闭锁文件、关闭监听套接字，并等待监听线程退出
+    /** Cleans up platform components: unlocks and closes the lock file, closes the listening socket, and waits for the listening thread to exit
     */
     virtual void CleanupPlatformComponents() override final
     {
@@ -182,8 +182,8 @@ public:
     }
 
 private:
-    /** 获取当前用户的运行时目录（优先 $XDG_RUNTIME_DIR，其次 $HOME/.cache，最后回退到 /tmp）
-    * @return 返回运行时目录的路径（不保证目录已存在）
+    /** Gets the current user's runtime directory ($XDG_RUNTIME_DIR first, then $HOME/.cache, finally falling back to /tmp)
+    * @return The path of the runtime directory (the directory is not guaranteed to exist)
     */
     std::string GetUserRuntimePath() 
     {
@@ -200,9 +200,9 @@ private:
         return "/tmp/.cppapp_" + std::to_string(getuid());
     }
     
-    /** 逐级创建目录（权限 0700），已存在的目录会被跳过
-    * @param [in] strPath 需要创建的目录路径
-    * @throw std::system_error 创建目录失败时抛出
+    /** Creates directories level by level (permissions 0700); existing directories are skipped
+    * @param [in] strPath Directory path to create
+    * @throw std::system_error Thrown if directory creation fails
     */
     static void CreateDirectoryRecursive(const std::string& strPath)
     {
@@ -216,7 +216,7 @@ private:
         } while (nPos != std::string::npos);
     }
 private:
-    // Linux实现
+    // Linux implementation
     int m_nLockFile = -1;
     int m_nSocket = -1;
 };

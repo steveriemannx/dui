@@ -88,7 +88,7 @@ IPath::FillType Path_Skia::GetFillType() const
 }
 
 namespace {
-/** 判断两个坐标点是否相同（使用容差，避免浮点运算误差导致路径被意外断开）
+/** Determine whether two coordinate points are the same (uses a tolerance to avoid accidental path breaks caused by floating-point errors)
 */
 bool IsSamePoint(const SkPoint& pt1, const SkPoint& pt2)
 {
@@ -99,7 +99,7 @@ bool IsSamePoint(const SkPoint& pt1, const SkPoint& pt2)
 
 void Path_Skia::MoveToPoint(int32_t x1, int32_t y1)
 {
-    // 仅在 lastPt 与目标点不同时才调用 moveTo，避免连续 moveTo 破坏路径闭合逻辑
+    // Only call moveTo when lastPt differs from the target point, avoiding consecutive moveTo calls breaking path closure logic
     const SkPoint newPt = SkPoint::Make(static_cast<float>(x1), static_cast<float>(y1));
     std::optional<SkPoint> lastPt = m_skPathBuilder->getLastPt();
     if (!lastPt.has_value() || !IsSamePoint(*lastPt, newPt)) {
@@ -109,7 +109,7 @@ void Path_Skia::MoveToPoint(int32_t x1, int32_t y1)
 
 void Path_Skia::MoveToPoint(float x1, float y1)
 {
-    // 仅在 lastPt 与目标点不同时才调用 moveTo，避免连续 moveTo 破坏路径闭合逻辑
+    // Only call moveTo when lastPt differs from the target point, avoiding consecutive moveTo calls breaking path closure logic
     const SkPoint newPt = SkPoint::Make(x1, y1);
     std::optional<SkPoint> lastPt = m_skPathBuilder->getLastPt();
     if (!lastPt.has_value() || !IsSamePoint(*lastPt, newPt)) {
@@ -180,13 +180,13 @@ void Path_Skia::AddBeziers(const UiPoint* points, int32_t count)
     }
     MoveToPoint(points[0].x, points[0].y);
     int32_t i = 1;
-    //修复：循环条件必须保证 i+2 不越界（count 不是 1+3n 时，原来会读取 points[count] 之后的数据）
+    //Fix: the loop condition must ensure i+2 does not go out of bounds (when count is not 1+3n, the old code could read past points[count])
     for (; (i + 2) < count; i += 3) {
         m_skPathBuilder->cubicTo(SkPoint::Make(static_cast<float>(points[i].x), static_cast<float>(points[i].y)),
                                  SkPoint::Make(static_cast<float>(points[i + 1].x), static_cast<float>(points[i + 1].y)),
                                  SkPoint::Make(static_cast<float>(points[i + 2].x), static_cast<float>(points[i + 2].y)));
     }
-    //循环结束后 i 等于 count（count = 1 + 3n 时所有点都被消费），而不是 count - 1
+    //After the loop ends, i equals count (when count = 1 + 3n all points are consumed), not count - 1
     ASSERT(i == count);
 }
 
@@ -199,13 +199,13 @@ void Path_Skia::AddBeziers(const UiPointF* points, int32_t count)
     }
     MoveToPoint(points[0].x, points[0].y);
     int32_t i = 1;
-    //修复：循环条件必须保证 i+2 不越界（count 不是 1+3n 时，原来会读取 points[count] 之后的数据）
+    //Fix: the loop condition must ensure i+2 does not go out of bounds (when count is not 1+3n, the old code could read past points[count])
     for (; (i + 2) < count; i += 3) {
         m_skPathBuilder->cubicTo(SkPoint::Make(points[i].x, points[i].y),
                                  SkPoint::Make(points[i + 1].x, points[i + 1].y),
                                  SkPoint::Make(points[i + 2].x, points[i + 2].y));
     }
-    //循环结束后 i 等于 count（count = 1 + 3n 时所有点都被消费），而不是 count - 1
+    //After the loop ends, i equals count (when count = 1 + 3n all points are consumed), not count - 1
     ASSERT(i == count);
 }
 
@@ -251,7 +251,7 @@ void Path_Skia::AddPolygon(const UiPoint* points, int count)
     if ((count < 1) || (points == nullptr)) {
         return;
     }
-    //优化：使用 std::vector 代替裸 new[]/delete[]，异常安全且少一次手动释放
+    //Optimization: use std::vector instead of raw new[]/delete[], for exception safety and one less manual release
     std::vector<SkPoint> skPts(count);
     for (int32_t i = 0; i < count; ++i)    {
         skPts[i].fX = (float)points[i].x;
@@ -267,7 +267,7 @@ void Path_Skia::AddPolygon(const UiPointF* points, int32_t count)
     if ((count < 1) || (points == nullptr)) {
         return;
     }
-    //优化：使用 std::vector 代替裸 new[]/delete[]，异常安全且少一次手动释放
+    //Optimization: use std::vector instead of raw new[]/delete[], for exception safety and one less manual release
     std::vector<SkPoint> skPts(count);
     for (int32_t i = 0; i < count; ++i) {
         skPts[i].fX = points[i].x;
@@ -288,20 +288,20 @@ void Path_Skia::Transform(const IMatrix* pMatrix)
 
 ui::UiRect Path_Skia::GetBounds(const IPen* pen) const
 {
-    //修复：空路径/非有限路径时 computeFiniteBounds 返回 nullopt，bounds 必须是确定值（原来是未初始化内存）
+    //Fix: for empty / non-finite paths computeFiniteBounds returns nullopt; bounds must be a definite value (previously it was uninitialized memory)
     SkRect bounds = SkRect::MakeEmpty();
     std::optional<SkRect> optBounds = m_skPathBuilder->computeFiniteBounds();
     if (optBounds.has_value()) {
         bounds = *optBounds;
     }
     if (pen != nullptr) {
-        //接口语义：返回的边界需要包含画笔宽度（描边会向外扩展线宽的一半）
+        //Interface semantics: the returned bounds need to include the pen width (strokes extend outward by half the line width)
         const SkScalar fHalfWidth = SkFloatToScalar(pen->GetWidth() / 2.0f);
         if (fHalfWidth > 0) {
             bounds.outset(fHalfWidth, fHalfWidth);
         }
     }
-    //边界向外取整，避免负坐标时向零截断导致边界向内收缩
+    //Round bounds outward to avoid truncation toward zero on negative coordinates shrinking the bounds inward
     return ui::UiRect(SkScalarFloorToInt(bounds.fLeft), 
                       SkScalarFloorToInt(bounds.fTop), 
                       SkScalarCeilToInt(bounds.fRight), 

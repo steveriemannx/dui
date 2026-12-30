@@ -18,11 +18,11 @@ void CefClientApp::OnWebKitInitialized()
     }
 #if CEF_VERSION_MAJOR <= 109
     /**
-     * JavaScript 扩展代码，这里定义一个 NimCefWebFunction 对象提供 call 方法来让 Web 端触发 native 的 CefV8Handler 处理代码
-     * param[in] functionName    要调用的 C++ 方法名称
-     * param[in] params            调用该方法传递的参数，在前端指定的是一个 Object，但转到 Native 的时候转为了字符串
-     * param[in] callback        执行该方法后的回调函数
-     * 前端调用示例
+     * JavaScript extension code. Define a NimCefWebFunction object that provides a call method so the Web side can trigger native CefV8Handler processing code
+     * param[in] functionName    Name of the C++ method to call
+     * param[in] params            Parameters passed to the method; specified as an Object on the frontend, but converted to a string when forwarded to Native
+     * param[in] callback        Callback function executed after the method runs
+     * Frontend call example
      * NimCefWebHelper.call('showMessage', { message: 'Hello C++' }, (arguments) => {
      *    console.log(arguments)
      * })
@@ -73,9 +73,9 @@ void CefClientApp::OnContextCreated(CefRefPtr<CefBrowser> /*browser*/,
                                     CefRefPtr<CefV8Context> context)
 {
 #if CEF_VERSION_MAJOR > 109
-    // CEF 156（API 15400）起移除了 CefRegisterExtension：改为在每个 V8 上下文中
-    // 绑定 native 函数（call/register），再注入与原扩展等价的 NimCefWebInstance
-    // 包装代码，Web 端的调用方式保持不变。
+    // Starting with CEF 156 (API 15400), CefRegisterExtension was removed: instead, bind the native
+    // functions (call/register) in each V8 context, then inject NimCefWebInstance wrapper code
+    // equivalent to the original extension, keeping the Web-side calling convention unchanged.
     if (context == nullptr) {
         return;
     }
@@ -179,14 +179,14 @@ bool CefClientApp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
         return false;
     }
 
-    // 收到 browser 的消息回复
+    // Received a message reply from the browser
     const CefString& message_name = message->GetName();
     if (message_name == kExecuteJsCallbackMessage) {
         int callback_id = message->GetArgumentList()->GetInt(0);
         bool has_error = message->GetArgumentList()->GetBool(1);
         CefString json_string = message->GetArgumentList()->GetString(2);
 
-        // 将收到的参数通过管理器传递给调用时传递的回调函数
+        // Pass the received parameters through the manager to the callback provided at call time
         m_renderJsBridge->ExecuteJSCallbackFunc(callback_id, has_error, json_string);
     }
     else if (message_name == kCallJsFunctionMessage) {
@@ -201,16 +201,16 @@ bool CefClientApp::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
         }
         else {
 #if CEF_VERSION_MAJOR <= 109
-            //CEF 109版本
+            //CEF 109 version
             jsFrame = browser->GetFrame(StringUtil::StringToInt64(frame_id_string.c_str()));
 #else
-            //CEF 高版本
+            //Newer CEF versions
             jsFrame = browser->GetFrameByIdentifier(frame_id_string);
 #endif
         }
 
-        // 通过 C++ 执行一个已经注册过的 JS 方法
-        // frame_id 小于 0 则可能是 browser 进程的 browser 是无效的，所以这里为了避免出现错误就获取一个顶层 frame 执行代码
+        // Execute a previously registered JS method from C++
+        // A frame_id less than 0 may mean the browser process's browser is invalid, so fetch a top-level frame to execute the code here to avoid errors
         m_renderJsBridge->ExecuteJSFunc(function_name, json_string, jsFrame, cpp_callback_id);
     }
 

@@ -58,7 +58,7 @@ protected:
     */
     virtual void ReCreateBrowser() override;
 
-    /** 输入法组合文本的范围变化通知（CefRenderHandler 接口，在 CEF 的 UI 线程中调用）
+    /** Notification that the IME composition text range changed (CefRenderHandler interface, called on the CEF UI thread)
     */
     virtual void OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> browser, const CefRange& selected_range, const std::vector<CefRect>& character_bounds) override;
 
@@ -86,7 +86,7 @@ protected:
     virtual bool MouseLeave(const EventArgs& msg) override;
     virtual bool MouseWheel(const EventArgs& msg) override;
 
-    //鼠标按键消息（返回true：表示消息已处理；返回false：则表示消息未处理，需转发给父控件）
+    // Mouse button message (returns true: the message has been handled; returns false: the message has not been handled and needs to be forwarded to the parent control)
     virtual bool ButtonDown(const EventArgs& msg) override;
     virtual bool ButtonUp(const EventArgs& msg) override;
     virtual bool ButtonDoubleClick(const EventArgs& msg) override;
@@ -117,18 +117,18 @@ protected:
     virtual void OnGotFocus() override;
 
 private:
-    /** 把鼠标按下消息转发给 CEF 浏览器（转换为 CEF 鼠标按下事件）
-    * @param [in] msg 鼠标消息
+    /** Forwards the mouse button down message to the CEF browser (converted to a CEF mouse button down event)
+    * @param [in] msg The mouse message
     */
     void SendButtonDownEvent(const EventArgs& msg);
 
-    /** 把鼠标抬起消息转发给 CEF 浏览器（转换为 CEF 鼠标抬起事件）
-    * @param [in] msg 鼠标消息
+    /** Forwards the mouse button up message to the CEF browser (converted to a CEF mouse button up event)
+    * @param [in] msg The mouse message
     */
     void SendButtonUpEvent(const EventArgs& msg);
 
-    /** 把鼠标双击消息转发给 CEF 浏览器（转换为 CEF 鼠标双击事件）
-    * @param [in] msg 鼠标消息
+    /** Forwards the mouse double-click message to the CEF browser (converted to a CEF mouse double-click event)
+    * @param [in] msg The mouse message
     */
     void SendButtonDoubleClickEvent(const EventArgs& msg);
 

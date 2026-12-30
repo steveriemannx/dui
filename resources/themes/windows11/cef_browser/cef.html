@@ -2,9 +2,41 @@
 <head>
 <meta charset="UTF-8" />
 <script>
+  /* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
+  window.__demoLang = (function () {
+    const m = /[?&]lang=(zh|en)/i.exec(location.search)
+    if (m) { return m[1].toLowerCase() }
+    return /^zh/i.test(navigator.language || '') ? 'zh' : 'en'
+  })()
+  /* Dynamic text: use zh for Chinese and en for English. */
+  window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en }
+  /* Static text: in English mode, replace text nodes and placeholders from the dictionary. */
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.__demoLang === 'zh') { return }
+    const dict = {
+      'CEF 控件示例': 'CEF Control Sample',
+      '演示如何在 Duilib 中使用 CEF 控件': 'A demo of using the CEF control in Duilib',
+      '输入内容发送给 C++ 接收': 'Type a message to send to C++',
+      '发送': 'Send'
+    }
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false)
+    let node
+    while ((node = walker.nextNode())) {
+      const key = node.nodeValue.trim()
+      if (Object.prototype.hasOwnProperty.call(dict, key)) {
+        node.nodeValue = node.nodeValue.replace(key, dict[key])
+      }
+    }
+    document.querySelectorAll('[placeholder]').forEach(function (el) {
+      const key = (el.getAttribute('placeholder') || '').trim()
+      if (Object.prototype.hasOwnProperty.call(dict, key)) { el.setAttribute('placeholder', dict[key]) }
+    })
+  })
+</script>
+<script>
   const showMessage = () => {
     const message = document.getElementById('message_input').value
-    // 调用一个 C++ 注册过的方法
+    // Call a method registered from C++.
     NimCefWebInstance.call('ShowMessageBox', { message }, (error, result) => {
       console.log(result)
     })

@@ -14,23 +14,23 @@ class CCheckComboWnd : public Window
 {
     typedef Window BaseClass;
 public:
-    /** 创建并显示下拉窗口
+    /** Creates and shows the dropdown window
     */
     void InitComboWnd(CheckCombo* pOwner);
 
-    /** 更新下拉窗口的位置和大小
+    /** Updates the dropdown window's position and size
     */
     void UpdateComboWnd();
 
-    /** 关闭下拉窗口
+    /** Closes the dropdown window
     */
     void CloseComboWnd();
 
-    /** 宿主控件析构时关闭下拉窗口（不回调宿主，避免访问正在析构的对象）
+    /** Closes the dropdown window when the host control is destroyed (without calling back into the host, avoiding access to a destroying object)
     */
     void CloseComboWndOnOwnerDestroy();
 
-    //基类虚函数的重写
+    //Overrides of base class virtual functions
     virtual void PreInitWindow() override;
     virtual void OnInitWindow() override;
     virtual void OnCloseWindow() override;
@@ -41,46 +41,46 @@ public:
     virtual LRESULT OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
 private:
-    /** 计算下拉框的显示矩形
+    /** Calculates the display rectangle of the dropdown
     */
     UiRect GetComboWndRect() const;
 
-    /** 设置键盘导航时的当前项（更新高亮状态，并保证该项可见）
+    /** Sets the current item for keyboard navigation (updates highlight state and ensures the item is visible)
     */
     void SetKeyIndex(size_t nIndex);
 
-    /** 切换键盘导航当前项的选中状态
+    /** Toggles the check state of the current keyboard navigation item
     */
     void ToggleKeyIndexItem();
 
-    /** 清除键盘导航的当前项高亮
+    /** Clears the highlight of the current keyboard navigation item
     */
     void ResetKeyIndex();
 
-    /** 注册宿主窗口的鼠标按下消息（点击下拉窗口外部时，关闭下拉窗口）
+    /** Registers the host window's mouse-down message (closes the dropdown when clicking outside it)
     */
     void RegisterOwnerWindowMouseEvents();
 
-    /** 注销宿主窗口的鼠标按下消息
+    /** Unregisters the host window's mouse-down message
     */
     void UnregisterOwnerWindowMouseEvents();
 
-    /** 宿主窗口上鼠标按下时的处理函数
+    /** Handler for mouse down on the host window
     */
     bool OnOwnerWindowMouseDown(const EventArgs& args);
 
 private:
-    //关联的宿主控件（弱引用，宿主析构后自动失效）
+    //Associated host control (weak reference; becomes invalid automatically after host destruction)
     ControlPtrT<CheckCombo> m_pOwner;
-    //是否已经关闭
+    //Whether it has been closed
     bool m_bIsClosed = false;
-    //键盘导航的当前项索引（Box::InvalidIndex 表示未定位）
+    //Index of the current keyboard navigation item (Box::InvalidIndex means not located)
     size_t m_nKeyIndex = Box::InvalidIndex;
 
-    //宿主窗口鼠标按下消息的回调ID
+    //Callback ID for the host window's mouse-down message
     EventCallbackID m_ownerMouseDownID = 0;
 
-    //跟随宿主控件的位置变化（宿主窗口移动、所在滚动容器滚动）
+    //Follows host control position changes (host window moves, containing scroll container scrolls)
     WindowAnchorFollower m_anchorFollower;
 };
 
@@ -93,7 +93,7 @@ void CCheckComboWnd::InitComboWnd(CheckCombo* pOwner)
     m_pOwner = pOwner;
     m_bIsClosed = false;
 
-    //设置下拉框的显示位置和大小，避免弹出界面的时候出现黑屏现象
+    //Sets the dropdown's display position and size to avoid a black screen when showing the popup
     UiRect rcWnd = GetComboWndRect();
     WindowCreateParam createWndParam;
     createWndParam.m_dwStyle = kWS_POPUP;
@@ -108,12 +108,12 @@ void CCheckComboWnd::InitComboWnd(CheckCombo* pOwner)
     ShowWindow(ui::kSW_SHOW_NORMAL);
     KeepParentActive();
 
-    //初始化键盘导航的当前项
+    //Initialises the current keyboard navigation item
     if (pOwner->GetListBox()->GetItemCount() > 0) {
         SetKeyIndex(0);
     }
 
-    //跟随宿主控件：窗口移动或滚动容器滚动时，下拉窗口同步更新位置
+    //Follows the host control: when the window moves or the scroll container scrolls, the dropdown window updates its position
     m_anchorFollower.Start(
         [this]() -> UiRect {
             CheckCombo* pOwner = m_pOwner.get();
@@ -132,7 +132,7 @@ void CCheckComboWnd::InitComboWnd(CheckCombo* pOwner)
             }
         });
 
-    //发送一个事件
+    //Fires an event
     pOwner->SendEvent(kEventWindowCreate);
 }
 
@@ -142,7 +142,7 @@ UiRect CCheckComboWnd::GetComboWndRect() const
     if (pOwner == nullptr) {
         return UiRect();
     }
-    //阴影的大小
+    //Shadow size
     ui::UiPadding rcPadding;
     if (IsWindow()) {
         rcPadding = GetCurrentShadowCorner();
@@ -155,13 +155,13 @@ UiRect CCheckComboWnd::GetComboWndRect() const
     rcOwner.Offset(-scrollBoxOffset.x, -scrollBoxOffset.y);
 
     UiRect rc = rcOwner;
-    rc.top = rc.bottom + Dpi().GetScaleInt(1);  // 父窗口left、bottom位置作为弹出窗口起点
-    rc.bottom = rc.top + szDrop.cy;             // 计算弹出窗口高度
+    rc.top = rc.bottom + Dpi().GetScaleInt(1);  // Use parent window left/bottom positions as popup start point
+    rc.bottom = rc.top + szDrop.cy;             // Calculate popup height
     if (szDrop.cx > 0) {
-        rc.right = rc.left + szDrop.cx;         // 计算弹出窗口宽度
+        rc.right = rc.left + szDrop.cx;         // Calculate popup width
     }
 
-    //如果子容器里面的都是拉伸类型，就不需要估算大小（会报错，无法估算），而是按照下拉框的设置大小来显示
+    //If all children in the sub-container are stretch type, there is no need to estimate size (which would report an error and cannot be estimated); instead display using the dropdown's configured size
     bool bCanEstimateSize = true;
     if (pOwner->GetListBox()->GetFixedHeight().IsStretch() && pOwner->GetListBox()->GetFixedWidth().IsStretch()) {
         size_t nItemCount = pOwner->GetListBox()->GetItemCount();
@@ -209,7 +209,7 @@ UiRect CCheckComboWnd::GetComboWndRect() const
         rc.Inflate(rcPadding);
         pOwner->GetWindow()->ClientToScreen(rc);
     }
-    //限制在显示器工作区内，避免下拉窗口在屏幕边缘溢出
+    //Clamp to the monitor work area to avoid the dropdown overflowing at screen edges
     if (rc.right > rcWork.right) {
         rc.Offset(-(rc.right - rcWork.right), 0);
     }
@@ -294,7 +294,7 @@ void CCheckComboWnd::UpdateComboWnd()
     if (rc.IsEmpty()) {
         return;
     }
-    //Wayland下，弹出窗口的尺寸变化时，内部会通过隐藏并重新显示的方式重建弹出窗口
+    //Under Wayland, when the popup window is resized, it is internally recreated by hiding and showing it again
     SetPopupWindowPos(rc, kSW_SHOW_NORMAL);
 }
 
@@ -314,7 +314,7 @@ void CCheckComboWnd::CloseComboWnd()
         pOwner->GetListBox()->SetParent(nullptr);
         pRootBox->RemoveAllItems();
     }
-    //先将前端窗口切换为父窗口，避免前端窗口关闭后，切换到其他窗口
+    //Switch the foreground window to the parent window first, avoiding switching to other windows after this foreground window closes
     if ((pOwner != nullptr) && (pOwner->GetWindow() != nullptr)) {
         if (IsWindowForeground()) {
             pOwner->GetWindow()->SetWindowForeground();
@@ -341,7 +341,7 @@ void CCheckComboWnd::CloseComboWndOnOwnerDestroy()
         }
         pRootBox->RemoveAllItems();
     }
-    //宿主正在析构，后续不再访问宿主
+    //The host is being destroyed; do not access the host afterwards
     m_pOwner.reset();
     CloseWnd();
 }
@@ -375,7 +375,7 @@ void CCheckComboWnd::OnWindowShadowTypeChanged()
 void CCheckComboWnd::PreInitWindow()
 {
     BaseClass::PreInitWindow();
-    //下拉弹窗统一强制使用CPU渲染后端，避免受全局渲染后端配置影响
+    //Dropdown popups uniformly force the CPU rendering backend to avoid being affected by the global backend setting
     SetRenderBackendType(RenderBackendType::kRaster_BackendType, 0, false);
 }
 
@@ -388,7 +388,7 @@ void CCheckComboWnd::OnInitWindow()
     }
     SetResourcePath(pOwner->GetWindow()->GetResourcePath());
     SetShadowType(pOwner->GetComboWndShadowType());
-    //边框与菜单保持一致：1px 圆角边框由窗口阴影统一绘制，下拉列表不再绘制自身边框
+    //Border consistent with menus: the 1px rounded border is drawn by the window shadow, and the dropdown list no longer draws its own border
     SetShadowBorderSize(1);
     SetShadowBorderColor("border_window");
 
@@ -397,7 +397,7 @@ void CCheckComboWnd::OnInitWindow()
     pRoot->AddItem(pOwner->GetListBox());
     AttachBox(AttachShadow(pRoot));
 
-    //更新窗口位置
+    //Update window position
     UpdateComboWnd();
 }
 
@@ -411,7 +411,7 @@ void CCheckComboWnd::OnCloseWindow()
         pOwner->GetListBox()->SetParent(nullptr);
         pRootBox->RemoveAllItems();
     }
-    //宿主控件可能已在下拉窗口关闭完成前被销毁，需判空
+    //The host control may have been destroyed before the dropdown finishes closing; null-check it
     if ((pOwner != nullptr) && (pOwner->GetWindow() != nullptr) && pOwner->GetWindow()->IsWindow()) {
         pOwner->SetPos(pOwner->GetPos());
         if (IsWindowForeground() || IsWindowFocused()) {
@@ -425,7 +425,7 @@ LRESULT CCheckComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey
 {
     LRESULT lResult = BaseClass::OnKeyDownMsg(vkCode, modifierKey, nativeMsg, bHandled);
     if ((vkCode == kVK_ESCAPE) || (vkCode == kVK_RETURN)) {
-        //按ESC键，取消；按回车键，正常关闭
+        //Esc cancels; Enter closes normally
         CloseComboWnd();
         return lResult;
     }
@@ -438,7 +438,7 @@ LRESULT CCheckComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey
         return lResult;
     }
     if ((vkCode == kVK_DOWN) || (vkCode == kVK_UP)) {
-        //向上/向下箭头：切换键盘导航的当前项
+        //Up/Down arrows: switch the current keyboard navigation item
         size_t nIndex = m_nKeyIndex;
         if (!Box::IsValidItemIndex(nIndex) || (nIndex >= itemCount)) {
             nIndex = (vkCode == kVK_DOWN) ? 0 : (itemCount - 1);
@@ -456,7 +456,7 @@ LRESULT CCheckComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey
         SetKeyIndex(nIndex);
     }
     else if (vkCode == kVK_SPACE) {
-        //按空格键：切换当前项的选中状态
+        //Space key: toggle the current item's check state
         ToggleKeyIndexItem();
     }
     return lResult;
@@ -465,7 +465,7 @@ LRESULT CCheckComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey
 LRESULT CCheckComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnKillFocusMsg(pSetFocusWindow, nativeMsg, bHandled);
-    //失去焦点，关闭窗口，正常关闭
+    //Focus lost: close the window normally
     if (pSetFocusWindow != this) {
         CloseComboWnd();
     }
@@ -475,9 +475,9 @@ LRESULT CCheckComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const Native
 void CCheckComboWnd::RegisterOwnerWindowMouseEvents()
 {
 #if defined (DUI_BUILD_FOR_LINUX_LIKE)
-    //Wayland环境下，弹出窗口不会获得键盘焦点(按下ESC键可以关闭下拉列表)，
-    //点击宿主窗口中的其他控件或空白区域时，不会产生窗口失去焦点的事件，导致下拉列表无法自动关闭；
-    //因此这里监听宿主窗口的鼠标按下消息，在点击下拉窗口外部时主动关闭下拉列表
+    //Under Wayland, popup windows do not receive keyboard focus (Esc can still close the dropdown list),
+    //and clicking other controls or blank areas in the host window does not generate a window focus-loss event, so the dropdown cannot close automatically;
+    //therefore the host window's mouse-down message is monitored here to actively close the dropdown when clicking outside it
     WindowBase* pOwnerWindow = GetParentWindow();
     if ((pOwnerWindow == nullptr) || (pOwnerWindow->NativeWnd() == nullptr) || !VideoDriverUtil::IsWayland()) {
         return;
@@ -511,8 +511,8 @@ void CCheckComboWnd::UnregisterOwnerWindowMouseEvents()
 bool CCheckComboWnd::OnOwnerWindowMouseDown(const EventArgs& args)
 {
     if (!m_bIsClosed && IsWindow()) {
-        //点击下拉窗口内部的消息不会发送到宿主窗口；下拉窗口阴影区域的鼠标消息是穿透的，
-        //会被转发给宿主窗口，因此需要判断点击位置是否在下拉窗口内
+        //Clicks inside the dropdown window are not sent to the host window; mouse messages in the dropdown's shadow area pass through,
+        //so they are forwarded to the host window; therefore the click position must be checked against the dropdown window
         UiPoint ptMouse = args.ptMouse;
         WindowBase* pOwnerWindow = GetParentWindow();
         if (pOwnerWindow != nullptr) {
@@ -539,7 +539,7 @@ CheckCombo::CheckCombo(Window* pWindow) :
     m_iOrgHeight(CHECK_COMBO_DEFAULT_HEIGHT),
     m_nShadowType(ShadowType::kShadowSmallRound)
 {
-    //默认参与TAB键切换（可通过tab_stop属性关闭），并显示焦点框
+    //Participates in TAB focus traversal by default (can be disabled via the tab_stop attribute) and shows a focus rectangle
     SetTabStop(true);
     SetShowFocusedRect(true);
     SetDropBoxSize({0, 150}, true);
@@ -550,15 +550,15 @@ CheckCombo::CheckCombo(Window* pWindow) :
     m_pDropList->EnableScrollBar();
     
     m_pList.reset(new ui::ListBox(pWindow, new ui::VTileLayout));
-    m_pList->SetNoFocus();//内部列表不接收焦点，焦点由CheckCombo自己管理
-    m_pList->SetMouseEnabled(false); //内部列表不响应鼠标消息
-    m_pList->SetMouseChildEnabled(false);//内部列表子控件也不响应鼠标消息
+    m_pList->SetNoFocus();//The inner list does not take focus; focus is managed by CheckCombo itself
+    m_pList->SetMouseEnabled(false); //The inner list does not respond to mouse messages
+    m_pList->SetMouseChildEnabled(false);//The inner list's child controls also do not respond to mouse messages
     m_pList->EnableScrollBar();
 
     Box::AddItem(m_pList.get());
 
-    //提示文本控件：没有选择任何项时显示，提示用户如何操作
-    //使用拉伸的宽高，使其覆盖整个控件的内容区域，不参与布局尺寸的计算
+    //Hint text control: shown when no item is selected, telling the user how to operate
+    //Uses stretched width/height to cover the whole content area of the control and does not participate in layout size calculation
     m_pPrompt.reset(new ui::Label(pWindow));
     m_pPrompt->SetFixedWidth(ui::UiFixedInt::MakeStretch(), false, false);
     m_pPrompt->SetFixedHeight(ui::UiFixedInt::MakeStretch(), false, false);
@@ -572,7 +572,7 @@ CheckCombo::CheckCombo(Window* pWindow) :
 
 CheckCombo::~CheckCombo()
 {
-    //宿主析构时先关闭下拉窗口，避免下拉窗口继续持有即将销毁的列表容器
+    //When the host is destroyed, close the dropdown window first so it does not keep holding the list container about to be destroyed
     if (m_pCheckComboWnd != nullptr) {
         m_pCheckComboWnd->CloseComboWndOnOwnerDestroy();
         m_pCheckComboWnd = nullptr;
@@ -592,7 +592,7 @@ std::string CheckCombo::GetType() const { return DUI_CTR_CHECK_COMBO; }
 
 uint32_t CheckCombo::GetControlFlags() const
 {
-    //支持TAB键切换焦点（Box基类默认不支持）
+    //Supports TAB focus switching (the Box base class does not support it by default)
     return (IsEnabled() && IsKeyboardEnabled() && IsAllowTabStop()) ? UIFLAG_TABSTOP : UIFLAG_DEFAULT;
 }
 
@@ -603,7 +603,7 @@ bool CheckCombo::OnKeyDown(const EventArgs& msg)
     }
     const VirtualKeyCode vkCode = (VirtualKeyCode)msg.vkCode;
     if (m_pCheckComboWnd != nullptr) {
-        //下拉列表显示时，按键由下拉窗口处理
+        //When the dropdown list is shown, key presses are handled by the dropdown window
         if (vkCode == kVK_ESCAPE) {
             m_pCheckComboWnd->CloseComboWnd();
             return true;
@@ -612,7 +612,7 @@ bool CheckCombo::OnKeyDown(const EventArgs& msg)
     }
     if ((vkCode == kVK_DOWN) || (vkCode == kVK_UP) || (vkCode == kVK_RETURN) ||
         (vkCode == kVK_SPACE) || (vkCode == kVK_F4)) {
-        //按Up/Down、Enter、空格、F4 打开下拉列表
+        //Up/Down, Enter, Space, or F4 opens the dropdown list
         Activate(nullptr);
         return true;
     }
@@ -651,7 +651,7 @@ void CheckCombo::SetAttribute(const std::string& strName, const std::string& str
         }
     }
     else if (strName == "shadow_type") {
-        //设置下拉窗口的阴影类型
+        //Sets the dropdown window's shadow type
         ShadowType nShadowType = ShadowType::kShadowDefault;
         if (Shadow::GetShadowType(strValue, nShadowType)) {
             SetComboWndShadowType(nShadowType);
@@ -753,7 +753,7 @@ bool CheckCombo::AddTextItem(const std::string& itemText)
     if (itemText.empty()) {
         return false;
     }
-    //避免重复名称
+    //Avoid duplicate names
     const size_t itemCount = GetItemCount();
     for (size_t index = 0; index < itemCount; ++index) {
         CheckBox* pCheckBox = dynamic_cast<CheckBox*>(GetItemAt(index));
@@ -775,7 +775,7 @@ bool CheckCombo::AddTextIdItem(const std::string& itemTextId)
     if (itemTextId.empty()) {
         return false;
     }
-    //避免重复名称
+    //Avoid duplicate names
     const size_t itemCount = GetItemCount();
     for (size_t index = 0; index < itemCount; ++index) {
         CheckBox* pCheckBox = dynamic_cast<CheckBox*>(GetItemAt(index));
@@ -835,13 +835,13 @@ bool CheckCombo::ButtonDown(const EventArgs& msg)
         return bRet;
     }
     if (m_pCheckComboWnd != nullptr) {
-        //如果已经显示，则外部会触发失去焦点关闭（开关属性）
+        //If already shown, the switch property causes an external focus-loss close
         return bRet;
     }
 
     m_pCheckComboWnd = new CCheckComboWnd();
     m_pCheckComboWnd->AttachWindowCreateMsg(ToWeakCallback([this](const ui::EventArgs& /*args*/) {
-        //触发消息到应用层(下拉窗口创建)
+        //Send message to the application layer (dropdown window created)
         EventArgs msg;
         msg.SetSender(this);
         msg.eventType = kEventWindowCreate;
@@ -850,7 +850,7 @@ bool CheckCombo::ButtonDown(const EventArgs& msg)
         }));
     m_pCheckComboWnd->InitComboWnd(this);
     m_pCheckComboWnd->AttachWindowCloseMsg(ToWeakCallback([this](const ui::EventArgs& /*args*/) {
-        //触发消息到应用层(下拉窗口销毁)
+        //Send message to the application layer (dropdown window destroyed)
         EventArgs msg;
         msg.SetSender(this);
         msg.eventType = kEventWindowClose;
@@ -886,7 +886,7 @@ void CheckCombo::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
 void CheckCombo::SetPos(UiRect rc)
 {
     BaseClass::SetPos(rc);
-    //更新选择列表的高度
+    //Update the selection list height
     UpdateSelectedListHeight();
 }
 
@@ -936,7 +936,7 @@ void CheckCombo::UpdatePromptVisible()
     if (m_pPrompt == nullptr) {
         return;
     }
-    //没有设置提示文本，或者已经有选择项时，不显示提示文本
+    //When no hint text is set, or an item is already selected, do not show the hint text
     const bool bHasPrompt = !m_pPrompt->GetText().empty() || !m_pPrompt->GetTextId().empty();
     const bool bShowPrompt = bHasPrompt && (m_pList->GetItemCount() == 0);
     if (m_pPrompt->IsVisible() != bShowPrompt) {
@@ -978,13 +978,13 @@ void CheckCombo::SetAttributeList(Control* pControl, const std::string& classVal
     std::vector<std::pair<std::string, std::string>> attributeList;
     AttributeUtil::ParseAttributeList(classValue, attributeList);
     if (!attributeList.empty()) {
-        //按属性列表设置
+        //Apply settings from the property list
         for (const auto& attribute : attributeList) {
             pControl->SetAttribute(attribute.first, attribute.second);
         }
     }
     else if (!classValue.empty()) {
-        //按Class名称设置
+        //Apply settings by class name
         pControl->SetClass(classValue);
     }
 }
@@ -1032,7 +1032,7 @@ bool CheckCombo::OnSelectItem(const ui::EventArgs& args)
     }    
     m_pList->AddItem(item);
     UpdateSelectedListHeight();
-    //有选择项时，隐藏提示文本
+    //When an item is selected, hide the hint text
     UpdatePromptVisible();
     return true;
 }
@@ -1062,7 +1062,7 @@ bool CheckCombo::OnUnSelectItem(const ui::EventArgs& args)
         }
     }
     UpdateSelectedListHeight();
-    //没有选择项时，显示提示文本
+    //When no item is selected, show the hint text
     UpdatePromptVisible();
     return true;
 }
@@ -1106,7 +1106,7 @@ void CheckCombo::ClearAll()
     m_pList->RemoveAllItems();
     m_pDropList->RemoveAllItems();
     SetFixedHeight(ui::UiFixedInt(m_iOrgHeight), true, true);
-    //没有选择项时，显示提示文本
+    //When no item is selected, show the hint text
     UpdatePromptVisible();
 }
 

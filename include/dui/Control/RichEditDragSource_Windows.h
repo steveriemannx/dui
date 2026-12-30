@@ -12,46 +12,46 @@ namespace ui
 
 class RichEdit2;
 
-/** RichEdit控件的拖放源类（Windows平台），功能要点如下：
- *  1. 实现 IDropSource 接口，用于支持从RichEdit控件拖出文本的功能
+/** Drag source class for the RichEdit control (Windows platform), main features:
+ *  1. Implements the IDropSource interface to support dragging text out of RichEdit controls
  */
 class RichEditDragSource_Windows : public IDropSource
 {
 public:
-    /** 创建拖放源对象
-     * @return 返回新创建的拖放源对象指针
+    /** Create a drag source object
+     * @return Returns a pointer to the newly created drag source object
      */
     static RichEditDragSource_Windows* Create();
 
-    /** 构造函数
-     * @param [in] pRichEdit 关联的RichEdit2控件指针
+    /** Constructor
+     * @param [in] pRichEdit Associated RichEdit2 control pointer
      */
     explicit RichEditDragSource_Windows(RichEdit2* pRichEdit);
 
-    // IUnknown 接口实现
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    // IUnknown interface implementation
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
     ULONG __stdcall AddRef() override;
     ULONG __stdcall Release() override;
 
-    // IDropSource 接口实现
-    /** 给予反馈
-     * @param [in] dwEffect 拖放效果
-     * @return 返回DRAGDROP_S_USEDEFAULTCURSORS使用默认光标
+    // IDropSource interface implementation
+    /** Provide feedback
+     * @param [in] dwEffect Drag-and-drop effect
+     * @return Returns DRAGDROP_S_USEDEFAULTCURSORS to use default cursors
      */
     HRESULT __stdcall GiveFeedback(DWORD dwEffect) override;
 
-    /** 查询是否继续拖放
-     * @param [in] fEscapePressed 是否按下了ESC键
-     * @param [in] grfKeyState 键盘状态
-     * @return 返回S_OK继续拖放，DRAGDROP_S_CANCEL取消拖放，DRAGDROP_S_DROP执行放置
+    /** Query whether to continue dragging
+     * @param [in] fEscapePressed Whether the ESC key is pressed
+     * @param [in] grfKeyState Keyboard state
+     * @return Returns S_OK to continue dragging, DRAGDROP_S_CANCEL to cancel dragging, DRAGDROP_S_DROP to perform drop
      */
     HRESULT __stdcall QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState) override;
 
-    /** 拖放结束（鼠标释放）时是否按住了Ctrl键
-     * @return 按住Ctrl键返回true
-     * @note SDL平台下，拖放目标端总是向OLE返回DROPEFFECT_COPY，
-     *       拖放源端需要用该状态区分"复制"和"移动"
+    /** Whether the Ctrl key was held when the drag ended (mouse released)
+     * @return Returns true if Ctrl was held
+     * @note On the SDL platform, the drop target always returns DROPEFFECT_COPY to OLE,
+     *       so the drag source needs this state to distinguish "copy" from "move"
      */
     bool IsCtrlPressedAtDrop() const;
 
@@ -60,40 +60,40 @@ private:
     virtual ~RichEditDragSource_Windows() = default;
 
 private:
-    /** 关联的RichEdit2控件指针 */
+    /** Associated RichEdit2 control pointer */
     RichEdit2* m_pRichEdit;
 
-    /** 拖放结束（鼠标释放）时是否按住了Ctrl键 */
+    /** Whether the Ctrl key was held when the drag ended (mouse released) */
     bool m_bCtrlPressedAtDrop;
 
-    /** 引用计数 */
+    /** Reference count */
     ULONG m_refCount;
 };
 
-/** RichEdit控件的拖放数据对象类（Windows平台），功能要点如下：
- *  1. 实现 IDataObject 接口，用于封装拖放的文本数据
+/** Drag data object class for the RichEdit control (Windows platform), main features:
+ *  1. Implements the IDataObject interface to encapsulate dragged text data
  */
 class RichEditDataObject_Windows : public IDataObject
 {
 public:
-    /** 创建数据对象
-     * @param [in] text 拖放的文本内容
-     * @return 返回新创建的数据对象指针
+    /** Create a data object
+     * @param [in] text Dragged text content
+     * @return Returns a pointer to the newly created data object
      */
     static RichEditDataObject_Windows* Create(const std::wstring& text);
 
-    /** 构造函数
-     * @param [in] text 拖放的文本内容
+    /** Constructor
+     * @param [in] text Dragged text content
      */
     explicit RichEditDataObject_Windows(const std::wstring& text);
 
-    // IUnknown 接口实现
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    // IUnknown interface implementation
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
     ULONG __stdcall AddRef() override;
     ULONG __stdcall Release() override;
 
-    // IDataObject 接口实现
+    // IDataObject interface implementation
     HRESULT __stdcall GetData(FORMATETC* pFormatEtc, STGMEDIUM* pMedium) override;
     HRESULT __stdcall GetDataHere(FORMATETC* pFormatEtc, STGMEDIUM* pMedium) override;
     HRESULT __stdcall QueryGetData(FORMATETC* pFormatEtc) override;
@@ -108,69 +108,69 @@ private:
     RichEditDataObject_Windows();
     virtual ~RichEditDataObject_Windows();
 
-    /** 查找格式索引
-     * @param [in] pFormatEtc 格式描述
-     * @return 返回格式索引，未找到返回-1
+    /** Look up a format index
+     * @param [in] pFormatEtc Format description
+     * @return Returns the format index, or -1 if not found
      */
     int LookupFormatEtc(FORMATETC* pFormatEtc);
 
-    /** 复制全局内存
-     * @param [in] hMem 源内存句柄
-     * @return 返回新分配的内存句柄
+    /** Duplicate global memory
+     * @param [in] hMem Source memory handle
+     * @return Returns the newly allocated memory handle
      */
     static HGLOBAL DupGlobalMem(HGLOBAL hMem);
 
 private:
-    /** 引用计数 */
+    /** Reference count */
     ULONG m_refCount;
 
-    /** 格式数量 */
+    /** Number of formats */
     int m_nNumFormats;
 
-    /** 格式数组 */
+    /** Format array */
     FORMATETC* m_pFormatEtc;
 
-    /** 存储介质数组 */
+    /** Storage medium array */
     STGMEDIUM* m_pStgMedium;
 };
 
-/** RichEdit控件的格式枚举类（Windows平台），功能要点如下：
- *  1. 实现 IEnumFORMATETC 接口，用于枚举支持的剪贴板格式
+/** Format enumerator class for the RichEdit control (Windows platform), main features:
+ *  1. Implements the IEnumFORMATETC interface to enumerate supported clipboard formats
  */
 class RichEditEnumFormatEtc_Windows : public IEnumFORMATETC
 {
 public:
-    /** 创建格式枚举对象
-     * @param [in] cfmt 格式数量
-     * @param [in] afmt 格式数组
-     * @param [out] ppEnumFormatEtc 输出的枚举对象指针
-     * @return 返回S_OK成功
+    /** Create a format enumerator object
+     * @param [in] cfmt Number of formats
+     * @param [in] afmt Format array
+     * @param [out] ppEnumFormatEtc Output enumerator object pointer
+     * @return Returns S_OK on success
      */
     static HRESULT CreateEnumFormatEtc(UINT cfmt, FORMATETC* afmt, IEnumFORMATETC** ppEnumFormatEtc);
 
-    /** 构造函数
-     * @param [in] pFormatEtc 格式数组
-     * @param [in] nNumFormats 格式数量
+    /** Constructor
+     * @param [in] pFormatEtc Format array
+     * @param [in] nNumFormats Number of formats
      */
     RichEditEnumFormatEtc_Windows(FORMATETC* pFormatEtc, int nNumFormats);
 
     virtual ~RichEditEnumFormatEtc_Windows();
 
-    // IUnknown 接口实现
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    // IUnknown interface implementation
+    /// Override parent class methods to provide customized behavior; refer to the parent class declarations
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
     ULONG __stdcall AddRef() override;
     ULONG __stdcall Release() override;
 
-    // IEnumFORMATETC 接口实现
+    // IEnumFORMATETC interface implementation
     HRESULT __stdcall Next(ULONG celt, FORMATETC* pFormatEtc, ULONG* pceltFetched) override;
     HRESULT __stdcall Skip(ULONG celt) override;
     HRESULT __stdcall Reset() override;
     HRESULT __stdcall Clone(IEnumFORMATETC** ppEnumFormatEtc) override;
 
-    /** 深拷贝格式描述
-     * @param [out] dest 目标格式
-     * @param [in] source 源格式
+    /** Deep copy format descriptions
+     * @param [out] dest Destination format
+     * @param [in] source Source format
      */
     static void DeepCopyFormatEtc(FORMATETC* dest, FORMATETC* source);
 
@@ -178,16 +178,16 @@ private:
     RichEditEnumFormatEtc_Windows();
 
 private:
-    /** 引用计数 */
+    /** Reference count */
     ULONG m_refCount;
 
-    /** 当前索引 */
+    /** Current index */
     ULONG m_nIndex;
 
-    /** 格式数量 */
+    /** Number of formats */
     ULONG m_nNumFormats;
 
-    /** 格式数组 */
+    /** Format array */
     FORMATETC* m_pFormatEtc;
 };
 

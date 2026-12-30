@@ -17,7 +17,6 @@ void MainForm::BindEvents()
             MainForm* window = new MainForm();
             auto createParam = ui::WindowCreateParam();
             createParam.m_dwStyle = ui::kWS_POPUP | ui::kWS_VISIBLE;
-            createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
             createParam.m_windowTitle = "DpiAware";
             createParam.m_bCenterWindow = true;
             window->CreateWnd(this, createParam);

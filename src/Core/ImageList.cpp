@@ -18,7 +18,7 @@ void ImageList::SetImageSize(UiSize imageSize, const DpiManager& dpi, bool bNeed
 {
     ASSERT ((imageSize.cx > 0) && (imageSize.cy > 0) );
     if ((imageSize.cx <= 0) || (imageSize.cy <= 0)) {
-        //尺寸无效时直接返回，避免0尺寸写入缓存后影响后续计算
+        //Return directly when size is invalid, avoiding a 0-size entry in the cache affecting later calculations
         return;
     }
     m_imageSize = imageSize;

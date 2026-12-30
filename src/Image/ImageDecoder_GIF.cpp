@@ -33,7 +33,7 @@ bool ImageDecoder_GIF::CanDecode(const std::string& imageFilePath) const
 
 bool ImageDecoder_GIF::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    //GIF87a/GIF89a格式签名
+    //GIF87a/GIF89a format signature
     static const uint8_t gifSignature1[] = { 0x47, 0x49, 0x46, 0x38, 0x37, 0x61 };
     static const uint8_t gifSignature2[] = { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 };
     if ((data == nullptr) || (dataLen < sizeof(gifSignature1))) {
@@ -69,11 +69,11 @@ std::unique_ptr<IImage> ImageDecoder_GIF::LoadImageData(const ImageDecodeParam& 
             return nullptr;
     }    
     if (!bLoadAllFrames || (pImageGIF->GetFrameCount() == 1)) {
-        //单帧，加载位图图片
+        //Single frame: load as a bitmap image
         return Image_Bitmap::MakeImage(pAnimationImage);
     }
     else {
-        //多帧图片
+        //Multi-frame image
         std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
         return pImage;
     }

@@ -85,21 +85,21 @@ public:
     */
     void SetMaxVisible(int32_t nMaxVisible);
 
-    /** 获取最多可见候选项行数
+    /** Get the maximum number of visible candidate rows
     */
     int32_t GetMaxVisible() const;
 
-    /** 设置候选项前缀高亮的字符数（0表示不高亮）
-    *   高亮的字符使用强调色显示，常用于提示与输入文本匹配的部分
-    * @param [in] nChars 高亮字符数
+    /** Set the number of characters highlighted as the candidate prefix (0 means no highlight)
+    *   Highlighted characters are displayed in the accent color, commonly used to indicate the part matching the input text
+    * @param [in] nChars Number of highlighted characters
     */
     void SetHighlightChars(int32_t nChars);
 
-    /** 获取候选项前缀高亮的字符数
+    /** Get the number of characters highlighted as the candidate prefix
     */
     int32_t GetHighlightChars() const;
 
-    /** 监听候选项选中事件（鼠标点击/键盘回车）
+    /** Listen for the candidate selection event (mouse click / keyboard Enter)
     */
     void AttachItemSelect(const ItemSelectEvent& callback);
 
@@ -135,11 +135,11 @@ private:
     */
     size_t m_nSelectedIndex;
 
-    /** 候选项前缀高亮的字符数（0表示不高亮）
+    /** Number of characters highlighted as the candidate prefix (0 means no highlight)
     */
     int32_t m_nHighlightChars;
 
-    /** 最多可见行数
+    /** Maximum number of visible rows
     */
     int32_t m_nMaxVisible;
 
@@ -207,7 +207,7 @@ public:
     AutoComplete& operator=(const AutoComplete& r) = delete;
     virtual ~AutoComplete() override = default;
 
-    /// 重写父类方法，请参考父类声明
+    /// Override parent class method; refer to the parent class declaration
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
@@ -240,7 +240,7 @@ public:
     */
     void SetMinChars(int32_t nMinChars);
 
-    /** 获取最少输入字符数
+    /** Get the minimum number of input characters
     */
     int32_t GetMinChars() const;
 
@@ -248,7 +248,7 @@ public:
     */
     void SetMaxVisible(int32_t nMaxVisible);
 
-    /** 获取浮层最多可见候选行数
+    /** Get the maximum number of visible candidate rows in the popup
     */
     int32_t GetMaxVisible() const;
 
@@ -256,7 +256,7 @@ public:
     */
     void SetMatchMode(AutoCompleteMatchMode matchMode);
 
-    /** 获取文本匹配模式
+    /** Get the text matching mode
     */
     AutoCompleteMatchMode GetMatchMode() const;
 
@@ -264,7 +264,7 @@ public:
     */
     void SetIgnoreCase(bool bIgnoreCase);
 
-    /** 获取匹配时是否忽略大小写
+    /** Get whether matching is case-insensitive
     */
     bool IsIgnoreCase() const;
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window size="980,740" min_size="760,540" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default" size_box="2,2,2,2"
         icon="public/caption/logo.ico">
-    <!-- 本页面的列表项/树节点默认高度：继承 list_item 的配色，仅作用于本窗口，
-         避免影响其它页面中依赖拉伸或内容高度计算的列表项 -->
+    <!-- Default height of list items/tree nodes on this page: inherits list_item colors, applies only to this window,
+         to avoid affecting list items on other pages that rely on stretching or content-based height calculation -->
     <Class name="list_view_item" class="list_item" height="24"/>
     <VBox bkcolor="bg_window_main">
         <HBox class="window_title_bar">

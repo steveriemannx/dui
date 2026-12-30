@@ -10,7 +10,7 @@ namespace ui
 {
 class FontMgr_Skia;
 
-/** Skia字体接口的实现
+/** Implementation of the Skia font interface
 */
 class Font_Skia: public IFont
 {
@@ -20,85 +20,85 @@ public:
     Font_Skia& operator=(const Font_Skia&) = delete;
     virtual ~Font_Skia() override;
 
-    /** 设置字体信息(内部未对字体大小做DPI自适应)
-    * @note 该方法只保存 UiFont 并清理旧的 SkFont，实际 SkFont 的创建延迟到首次调用 GetFontHandle()
+    /** Set font information (font size is not DPI-adapted internally)
+    * @note This method only saves UiFont and clears the old SkFont; the actual SkFont is created lazily on the first call to GetFontHandle()
     */
     virtual bool InitFont(const UiFont& fontInfo) override;
 
-    /**@brief 获取字体名
+    /**@brief Get the font name
      */
     virtual std::string FontName() const override { return m_uiFont.m_fontName.c_str(); }
 
-    /**@brief 获取字体大小
+    /**@brief Get the font size
      */
     virtual int32_t FontSize() const override { return m_uiFont.m_fontSize; }
 
-    /**@brief 是否为粗体
+    /**@brief Whether the font is bold
      */
     virtual bool IsBold() const override { return m_uiFont.m_bBold; }
 
-    /**@brief 字体下划线状态
+    /**@brief Font underline state
      */
     virtual bool IsUnderline() const override { return m_uiFont.m_bUnderline; }
 
-    /**@brief 字体的斜体状态
+    /**@brief Font italic state
      */
     virtual bool IsItalic() const override { return m_uiFont.m_bItalic; }
 
-    /**@brief 字体的删除线状态
+    /**@brief Font strikeout state
      */
     virtual bool IsStrikeOut() const override { return m_uiFont.m_bStrikeOut; }
 
-    /** 当前字体是否支持指定的Unicode字符
-    * @param [in] unicodeChar UTF32字符
-    * @return 支持该字符返回true，否则返回false
+    /** Whether the current font supports the specified Unicode character
+    * @param [in] unicodeChar UTF32 character
+    * @return true if the character is supported, otherwise false
     */
     virtual bool IsUnicodeCharSupported(uint32_t unicodeChar) const override;
 
 public:
-    /** 获取字体句柄（懒加载：首次调用时创建Skia字体对象）
+    /** Get the font handle (lazy load: the Skia font object is created on the first call)
     */
     const SkFont* GetFontHandle() const;
 
-    /** 获取字体管理器接口
+    /** Get the font manager interface
     */
     virtual IFontMgr* GetFontMgr() const override;
 
-    /** 获取字体签名（由字体名、字号与字体样式计算，在InitFont时计算一次）
+    /** Get the font key (calculated from font name, size and style; computed once in InitFont)
     */
     virtual uint64_t GetFontKey() const override;
 
-    /** 获取字体度量信息（不依赖Render/Canvas）
+    /** Get font metrics (does not depend on Render/Canvas)
     */
     virtual bool GetFontMetrics(FontMetrics& metrics) const override;
 
-    /** 评估文本的绘制宽度（不依赖Render/Canvas；支持字体回退）
+    /** Measure the drawing width of text (does not depend on Render/Canvas; supports font fallback)
     */
     virtual float MeasureTextWidth(const std::string& text) const override;
 
-    /** 获取创建该字体时使用的字体信息
+    /** Get the font information used when creating this font
     */
     virtual bool GetFontInfo(UiFont& fontInfo) const override;
 
 private:
-    /** 删除Skia字体
+    /** Delete the Skia font
     */
     void ClearSkFont();
 
 private:
-    //字体信息
+    // Font information
     UiFont m_uiFont;
 
-    //字体句柄（懒加载，const接口中也可创建，故声明为mutable）
+    // Font handle (lazy load; may be created in const methods, so declared mutable)
     mutable SkFont* m_skFont;
 
-    //字体管理器
+    // Font manager
     std::shared_ptr<IFontMgr> m_spFontMgr;
 
-    //字体签名（用于字体相关的缓存，避免重复计算）
+    // Font key (used for font-related caching to avoid recomputation)
     uint64_t m_fontKey;
 
-    //Skia字体管理器（缓存，避免重复的dynamic_cast）
+    // Skia font manager (cached to avoid repeated dynamic_cast)
     FontMgr_Skia* m_pSkiaFontMgr;
 };
 

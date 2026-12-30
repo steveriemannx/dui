@@ -199,7 +199,7 @@ void AutoCompleteFlyout::RebuildList()
         pItem->SetFixedHeight(UiFixedInt(GetItemHeight()), true, true);
         const std::string strText = text.c_str();
         if ((nHighlightChars > 0) && (nHighlightChars < strText.size())) {
-            //拆分匹配前缀与剩余文本，匹配前缀使用强调色显示
+            // Split the matched prefix and the remaining text; the matched prefix is displayed in the accent color
             Label* pMatchLabel = new Label(this);
             pMatchLabel->SetClass("auto_complete_item_match");
             pMatchLabel->SetText(strText.substr(0, nHighlightChars));

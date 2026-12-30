@@ -33,7 +33,8 @@ MessageLoop_MacOS::MessageLoop_MacOS()
 {
     //Do NOT reset the static s_bQuit here: a modal loop constructs a fresh
     //MessageLoop_MacOS (DoModal) and must not clear a quit already posted for
-    //the main loop. The quit flag is reset at the top of Run() only.
+    //the main loop. Run() clears the quit state after it returns instead, so a
+    //quit posted during window creation before Run() is still honored.
 }
 
 MessageLoop_MacOS::~MessageLoop_MacOS()
@@ -43,7 +44,6 @@ MessageLoop_MacOS::~MessageLoop_MacOS()
 int32_t MessageLoop_MacOS::Run(MessageLoopIdleCallback idleCallback)
 {
     CheckInitMacOS();
-    s_bQuit = false;
 
     while (!s_bQuit) {
         bool bProcessedEvent = false;
@@ -66,7 +66,10 @@ int32_t MessageLoop_MacOS::Run(MessageLoopIdleCallback idleCallback)
             ProcessUserMessages();
         }
     }
-    return s_nExitCode;
+    const int32_t nExitCode = s_nExitCode;
+    s_bQuit = false;
+    s_nExitCode = 0;
+    return nExitCode;
 }
 
 void MessageLoop_MacOS::RunDoModal(NativeWindow_MacOS& nativeWindow, bool /*bCloseByEsc*/, bool /*bCloseByEnter*/)

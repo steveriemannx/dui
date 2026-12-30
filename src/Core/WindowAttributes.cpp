@@ -12,7 +12,7 @@ namespace ui
 
 namespace
 {
-    /** 阴影请求是否要求开启分层窗口（Windows非SDL下自绘阴影必须使用分层窗口）
+    /** Whether the shadow request requires a layered window (on Windows without SDL, custom-drawn shadows must use a layered window)
     */
     bool IsShadowRequestNeedLayeredWindow(const WindowAttributeValues& values, const ShadowResolveParam& param)
     {
@@ -30,18 +30,18 @@ namespace
         return Shadow::IsShadowTypeNeedLayeredWindow(nShadowType);
     }
 
-    /** 获取Class(样式)中定义的属性列表（支持别名）
+    /** Gets the attribute list defined in the Class (style) (supports aliases)
     */
     std::string GetWindowClassAttributes(const std::string& strClassName)
     {
         const GlobalManager& globalManager = GlobalManager::Instance();
         if (!globalManager.IsInUIThread()) {
-            //非UI线程（比如单元测试）不查询全局样式，避免触发UI线程断言
+            //Non-UI threads (such as unit tests) do not query global styles, avoiding triggering UI-thread assertions
             return std::string();
         }
         std::string classAttributes = globalManager.GetClassAttributes(strClassName);
         if (classAttributes.empty()) {
-            //支持通过别名引用样式
+            //Supports referencing styles through aliases
             const std::string aliasValue = globalManager.GetAliasValue(strClassName);
             if (!aliasValue.empty()) {
                 classAttributes = globalManager.GetClassAttributes(aliasValue);
@@ -50,7 +50,7 @@ namespace
         return classAttributes;
     }
 
-    /** 记录窗口配置的告警信息（属性值非法或配置冲突时的纠正说明，由调用方统一输出）
+    /** Records warning information for window configuration (corrections when attribute values are invalid or configurations conflict; output uniformly by the caller)
     */
     void AddAttributeWarning(std::vector<std::string>* pWarnings, const std::string& strAttribute,
                              const std::string& strValue, const std::string& strReason)
@@ -74,10 +74,10 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
         return false;
     }
 
-    //应用单个属性到values
+    //Apply a single attribute to values
     std::function<void(const std::string&, const std::string&)> applyAttribute;
     applyAttribute = [&values, pWindow](const std::string& strName, const std::string& strValue2) {
-        //窗口属性支持变量展开（与控件属性一致），如：caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
+        //Window attributes support variable expansion (consistent with control attributes), e.g.: caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         const std::string strValue = GlobalManager::Instance().GetExpandVarStrings(strValue2);
         if (StringUtil::IsEqualNoCase(strName, "use_system_caption")) {
             values.m_bUseSystemCaption = StringUtil::IsValueTrue(strValue);
@@ -121,7 +121,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
                  StringUtil::IsEqualNoCase(strName, "roundcorner")) {
             AttributeUtil::ParseSizeValue(strValue.c_str(), values.m_szRoundCorner);
             if ((values.m_szRoundCorner.cx == 0) != (values.m_szRoundCorner.cy == 0)) {
-                //两个参数要么同时等于0，要么同时大于0
+                //The two parameters must either both equal 0 or both be greater than 0
                 AddAttributeWarning(&values.m_warnings, strName, strValue,
                                     "the two values must be both zero or both positive, ignored");
             }
@@ -180,7 +180,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
             values.m_bLayeredWindowDefined = true;
         }
         else if (StringUtil::IsEqualNoCase(strName, "alpha")) {
-            //设置窗口的透明度（0 - 255），仅当使用层窗口时有效
+            //Set window transparency (0 - 255), valid only when using a layered window
             const int32_t nAlpha = StringUtil::StringToInt32(strValue);
             if ((nAlpha >= 0) && (nAlpha <= 255)) {
                 values.m_nAlpha = nAlpha;
@@ -191,7 +191,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
             }
         }
         else if (StringUtil::IsEqualNoCase(strName, "opacity")) {
-            //设置窗口的不透明度（0 - 255），该值在SetLayeredWindowAttributes函数中作为参数使用
+            //Set window opacity (0 - 255); this value is used as a parameter in SetLayeredWindowAttributes
             const int32_t nOpacity = StringUtil::StringToInt32(strValue);
             if ((nOpacity >= 0) && (nOpacity <= 255)) {
                 values.m_nOpacity = nOpacity;
@@ -212,7 +212,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
                 backendType = RenderBackendType::kNativeGL_BackendType;
             }
             else if (!StringUtil::IsEqualNoCase(strValue, "CPU")) {
-                //无效的配置值：按CPU绘制处理，并记录告警
+                //Invalid configuration value: handle as CPU rendering and record a warning
                 ASSERT(0);
                 AddAttributeWarning(&values.m_warnings, strName, strValue,
                                     "invalid value, use CPU rendering");
@@ -235,7 +235,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
             values.m_bMsaaDefined = true;
         }
         else if (StringUtil::IsEqualNoCase(strName, "sdl_render_name")) {
-            //期望的SDL Render的名称
+            //Name of the desired SDL Render
             values.m_sdlRenderName = strValue;
             values.m_bSdlRenderNameDefined = true;
         }
@@ -256,17 +256,17 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
             values.m_bMaxSizeDefined = true;
         }
         else {
-            //不认识的属性：记录下来，供调用方统一预警
+            //Unrecognized attribute: record it for the caller to warn uniformly
             values.m_unknownAttributes.push_back(strName);
         }
     };
 
-    //应用Class(样式)及其父Class中定义的属性：父Class先应用，当前Class后应用
+    //Apply attributes defined in the Class (style) and its parent Classes: parent Class first, current Class second
     std::vector<std::string> resolvedClasses;
     std::function<void(const std::string&, int32_t)> applyClassAttributes;
     applyClassAttributes = [&](const std::string& strClassList, int32_t nDepth) {
         if (nDepth > 16) {
-            //防止Class之间循环引用导致无限递归
+            //Prevent cyclic references between Classes from causing infinite recursion
             return;
         }
         const std::vector<std::string> classList = StringUtil::Split(strClassList, " \t\r\n");
@@ -288,14 +288,14 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
 
             const std::string classAttributes = GetWindowClassAttributes(strClassName);
             if (classAttributes.empty()) {
-                //未找到该Class定义的属性
+                //Attributes defined by this Class were not found
                 continue;
             }
             std::vector<std::pair<std::string, std::string>> attributeList;
             if (!AttributeUtil::ParseAttributeList(classAttributes, attributeList)) {
                 continue;
             }
-            //先递归应用父Class，再应用当前Class中的其他属性
+            //First recursively apply parent Class, then apply the remaining attributes in the current Class
             for (const auto& attribute : attributeList) {
                 if (StringUtil::IsEqualNoCase(attribute.first, "class")) {
                     applyClassAttributes(attribute.second, nDepth + 1);
@@ -310,7 +310,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
         }
     };
 
-    //先应用Class定义的公共属性，再应用节点自身的属性（节点属性的优先级更高）
+    //First apply common attributes defined by the Class, then apply attributes of the node itself (node attributes have higher priority)
     const std::string strClassList = root.attribute("class").as_string();
     if (!strClassList.empty()) {
         applyClassAttributes(strClassList, 0);
@@ -318,7 +318,7 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
     for (pugi::xml_attribute attr : root.attributes()) {
         const std::string strName = attr.name();
         if (StringUtil::IsEqualNoCase(strName, "class")) {
-            //Class属性已在上面处理
+            //Class attributes were already handled above
             continue;
         }
         applyAttribute(strName, attr.value());
@@ -332,7 +332,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
 {
     ShadowAttributes shadow;
 
-    //使用系统标题栏时，有效阴影必须关闭（请求值保留）
+    //When using the system title bar, the effective shadow must be disabled (the requested value is retained)
     const bool bUseSystemCaption = values.m_bUseSystemCaptionDefined && values.m_bUseSystemCaption;
     shadow.m_bShadowAttached = (!values.m_bShadowAttachedDefined || values.m_bShadowAttached) && !bUseSystemCaption;
     if (bUseSystemCaption && (!values.m_bShadowAttachedDefined || values.m_bShadowAttached)) {
@@ -341,15 +341,15 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
                                "the configured value is preserved"));
     }
 
-    //推导有效的阴影类型
+    //Derive the effective shadow type
     shadow.m_nShadowType = values.m_bShadowTypeDefined ? values.m_nShadowType : ShadowType::kShadowDefault;
     if (shadow.m_nShadowType == ShadowType::kShadowDefault) {
         shadow.m_nShadowType = Shadow::GetDefaultShadowType(param.m_bSystemShadowSupported);
     }
-    //不支持系统阴影时，转换为实际支持的自绘阴影类型
+    //When system shadows are unsupported, convert to an actually supported custom-drawn shadow type
     shadow.m_nShadowType = Shadow::GetSupportedShadowType(shadow.m_nShadowType, param.m_bSystemShadowSupported);
 
-    //GL有效时，不允许使用自绘阴影：切换为系统阴影（支持时）或None
+    //When GL is effective, custom-drawn shadows are not allowed: switch to system shadow (when supported) or None
     if (shadow.m_bShadowAttached && param.m_bGlBackendActive &&
         Shadow::IsShadowTypeNeedLayeredWindow(shadow.m_nShadowType)) {
         shadow.m_nShadowType = param.m_bSystemShadowSupported ? ShadowType::kShadowSystemDefault
@@ -359,7 +359,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
                                "the configured value is preserved"));
     }
 
-    //Windows非SDL：分层窗口被关闭时，自绘阴影无法绘制，有效阴影关闭（请求值保留）
+    //Windows non-SDL: when the layered window is disabled, custom-drawn shadows cannot be drawn; effective shadow is disabled (requested value retained)
     if (shadow.m_bShadowAttached && param.m_bLayeredRequiredForSelfDrawnShadow && !param.m_bLayeredWindow &&
         Shadow::IsShadowTypeNeedLayeredWindow(shadow.m_nShadowType)) {
         shadow.m_bShadowAttached = false;
@@ -369,17 +369,17 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
     }
 
     if (!shadow.m_bShadowAttached) {
-        //阴影被禁用：九宫格属性清空（阴影图片不再参与计算）
+        //Shadow disabled: clear nine-patch attributes (shadow image no longer participates in calculations)
         shadow.m_rcShadowCorner.Clear();
         return shadow;
     }
     if (!values.m_rcShadowCorner.IsEmpty()) {
-        //XML中配置了有效的九宫格属性，直接使用
+        //Valid nine-patch attributes configured in XML: use them directly
         shadow.m_rcShadowCorner = values.m_rcShadowCorner;
         return shadow;
     }
 
-    //未配置九宫格属性（或者解析结果为空）：按阴影类型获取默认的九宫格属性
+    //No nine-patch attributes configured (or parsed result is empty): get default nine-patch attributes by shadow type
     UiSize szBorderRound;
     std::string shadowImage;
     Shadow::GetShadowParam(nullptr, shadow.m_nShadowType,
@@ -401,7 +401,7 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
     bool bLayered = values.m_bLayeredWindow;
     if (!bDefined) {
         if (bSdl) {
-            //SDL：layered_window 表示 SDL_WINDOW_TRANSPARENT，未显式配置时默认开启
+            //SDL: layered_window means SDL_WINDOW_TRANSPARENT; enabled by default when not explicitly configured
             bDefined = true;
             bLayered = param.m_bSdlTransparentSupported;
             if (!bLayered) {
@@ -411,28 +411,28 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
             }
         }
         else if (param.m_bGlBackendActive) {
-            //GL有效：不允许分层窗口
+            //GL effective: layered window is not allowed
             bDefined = true;
             bLayered = false;
         }
         else if (bUseSystemCaption) {
-            //使用系统标题栏：默认不开启分层窗口
+            //Using system title bar: disable layered window by default
             bDefined = true;
             bLayered = false;
         }
         else if (bOpacityRequest || bAlphaRequest) {
-            //使用opacity/alpha：默认需要开启分层窗口
+            //Using opacity/alpha: layered window is required by default
             bDefined = true;
             bLayered = true;
         }
         else if (IsShadowRequestNeedLayeredWindow(values, param)) {
-            //阴影类型需要分层窗口
+            //Shadow type requires a layered window
             bDefined = true;
             bLayered = true;
         }
     }
 
-    //冲突处理：高优先级条件关闭分层窗口的有效值，请求值保留
+    //Conflict handling: high-priority conditions disable the effective value of the layered window; the requested value is retained
     if (!bSdl && bUseSystemCaption && bLayered) {
         if (values.m_bLayeredWindowDefined && values.m_bLayeredWindow) {
             AddAttributeWarning(pWarnings, "layered_window", "true",
@@ -456,11 +456,11 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
     result.m_bIsLayeredWindow = bLayered;
     result.m_bIsLayeredWindowDefined = bDefined;
 
-    //透明度/不透明度：只记录需要设置的有效值
+    //Transparency/opacity: only record the effective value that needs to be set
     bool bAlphaEffective = bAlphaRequest;
     bool bOpacityEffective = bOpacityRequest;
     if (bSdl) {
-        //SDL：opacity直接映射SDL_SetWindowOpacity，不依赖透明窗口；alpha依赖透明窗口
+        //SDL: opacity maps directly to SDL_SetWindowOpacity and does not depend on transparent windows; alpha depends on transparent windows
         if (!bLayered && bAlphaEffective) {
             AddAttributeWarning(pWarnings, "alpha", StringUtil::Printf("%d", values.m_nAlpha),
                                 "requires a transparent window, ignored, the configured value is preserved");
@@ -468,7 +468,7 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
         }
     }
     else if (!bLayered) {
-        //Windows非SDL：透明度/不透明度都要求分层窗口
+        //Windows non-SDL: both transparency and opacity require a layered window
         if (bAlphaEffective) {
             AddAttributeWarning(pWarnings, "alpha", StringUtil::Printf("%d", values.m_nAlpha),
                                 "requires a layered window, ignored, the configured value is preserved");
@@ -496,16 +496,16 @@ RenderBackendAttributes ResolveRenderBackendAttributes(const WindowAttributeValu
                                                        std::vector<std::string>* pWarnings)
 {
     RenderBackendAttributes result;
-    //逐字段解析：XML > 默认配置（全局配置）> 内置默认值
+    //Field-by-field parsing: XML > default configuration (global configuration) > built-in default values
     result.m_backendType = values.m_bRenderBackendTypeDefined ? values.m_renderBackendType
                                                               : param.m_defaultBackendType;
     result.m_nMsaaSampleCount = values.m_bMsaaDefined ? values.m_nMsaaSampleCount
                                                       : param.m_nDefaultMsaaSampleCount;
-    //XML中的vsync属性为true表示开启垂直同步
+    //The vsync attribute in XML being true means enabling vertical sync
     result.m_bDisableVsync = values.m_bVsyncDefined ? !values.m_bVsync
                                                     : param.m_bDefaultDisableVsync;
 
-    //平台/构建不支持GL时，在Resolve阶段归一为CPU，并记录告警（避免在SetRenderBackendType中静默修改）
+    //When the platform/build does not support GL, normalize to CPU in the Resolve stage and record a warning (avoid silently changing in SetRenderBackendType)
     if ((result.m_backendType == RenderBackendType::kNativeGL_BackendType) && !param.m_bGlSupported) {
         result.m_backendType = RenderBackendType::kRaster_BackendType;
         result.m_nMsaaSampleCount = 0;
@@ -525,16 +525,16 @@ ResolvedWindowAttributes ResolveWindowAttributes(const WindowAttributeValues& va
 {
     ResolvedWindowAttributes resolved;
 
-    //【步骤1/2】渲染后端：最高优先级的有效结论，后续冲突以它为准
+    //[Step 1/2] Render backend: the highest-priority effective conclusion; subsequent conflicts follow it
     resolved.m_render = ResolveRenderBackendAttributes(values, renderParam, pWarnings);
 
     ShadowResolveParam shadowParam = param;
     shadowParam.m_bGlBackendActive = (resolved.m_render.m_backendType == RenderBackendType::kNativeGL_BackendType);
 
-    //【步骤2】分层窗口：按请求值与渲染后端确定有效值
+    //[Step 2] Layered window: determine the effective value from the requested value and render backend
     resolved.m_layered = ResolveLayeredWindowAttributes(values, shadowParam, pWarnings);
 
-    //【步骤3】阴影：使用最终的分层窗口状态判断自绘阴影是否可用
+    //[Step 3] Shadow: use the final layered window state to determine whether custom-drawn shadows are available
     shadowParam.m_bLayeredWindow = resolved.m_layered.m_bIsLayeredWindow;
     resolved.m_shadow = ResolveShadowAttributes(values, shadowParam, pWarnings);
     return resolved;
@@ -552,7 +552,7 @@ UiSize ResolveWindowInitSize(const WindowAttributeValues& values,
     int32_t cx = values.m_szSize.cx;
     int32_t cy = values.m_szSize.cy;
 
-    //min/max属性未做DPI缩放时，先按DPI缩放，再做夹取
+    //If min/max attributes have not been DPI-scaled, DPI-scale them first, then clamp
     UiSize minSize = param.m_szMinSize;
     UiSize maxSize = param.m_szMaxSize;
     if (!param.m_bMinMaxScaled && values.m_bSizeScaledCX) {
@@ -564,7 +564,7 @@ UiSize ResolveWindowInitSize(const WindowAttributeValues& values,
         dpi.ScaleWindowSize(maxSize.cy);
     }
 
-    //min_size大于max_size属于配置冲突：忽略max_size，保证最小尺寸约束不被突破
+    //min_size greater than max_size is a configuration conflict: ignore max_size to ensure the minimum size constraint is not violated
     if ((minSize.cx > 0) && (maxSize.cx > 0) && (minSize.cx > maxSize.cx)) {
         AddAttributeWarning(pWarnings, "max_size", StringUtil::Printf("%d", maxSize.cx),
                             "is smaller than min_size, ignored");
@@ -598,7 +598,7 @@ UiSize ResolveWindowInitSize(const WindowAttributeValues& values,
                             "clamped to the min_size/max_size range");
     }
 
-    //size的值未做DPI缩放时，进行DPI缩放
+    //If the size value has not been DPI-scaled, apply DPI scaling
     if (!values.m_bSizeScaledCX) {
         dpi.ScaleWindowSize(cx);
     }
@@ -607,7 +607,7 @@ UiSize ResolveWindowInitSize(const WindowAttributeValues& values,
     }
 
     if (!param.m_bSizeContainShadow && param.m_bShadowAttached && !param.m_bWindowMaximized) {
-        //XML配置中指定的窗口大小，如果设置的是固定值，则不包含阴影部分
+        //Window size specified in XML configuration; if a fixed value is set, it does not include the shadow area
         if (!values.m_bSizePercentCX) {
             UiPadding rcShadowCorner = param.m_rcShadowCorner;
             dpi.ScaleWindowSize(rcShadowCorner.left);

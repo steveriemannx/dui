@@ -95,7 +95,7 @@ size_t StringReplaceAllT(const std::basic_string<CharType> &find,
                 (void*)data_ptr,
                 (output.size() - offset) * sizeof(CharType));
 
-        //第一遍仅用于统计，第二遍会重新统计实际替换次数，这里清零避免返回值被重复累加
+        // The first pass is only for counting; the second pass recounts actual replacements, so reset here to avoid double-accumulating the return value
         replaced = 0;
     }
     else
@@ -153,9 +153,9 @@ inline int vsnprintfT(char *dst, size_t count, const char *format, va_list ap)
 inline int vsnprintfT(wchar_t *dst, size_t count, const wchar_t *format, va_list ap)
 {
 #ifdef DUI_BUILD_FOR_WIN
-    //不能直接在缓冲区不足时调用 _vsnwprintf_s：发生截断时会触发无效参数处理器
-    //(调试版弹出断言对话框、发布版直接终止进程)。这里先计算所需长度：
-    //缓冲区足够时正常格式化；不足时返回所需长度，由调用方扩容后重试
+    // Do not call _vsnwprintf_s directly when the buffer is too small: truncation triggers the invalid parameter handler
+    // (debug builds show an assertion dialog, release builds terminate the process). Here, calculate the required length first:
+    // Format normally when the buffer is large enough; otherwise return the required length so the caller can enlarge the buffer and retry
     va_list ap_length;
     va_copy(ap_length, ap);
     const int needLength = ::_vscwprintf(format, ap_length);
@@ -192,9 +192,9 @@ void StringAppendVT(const CharType *format, va_list ap, std::basic_string<CharTy
 
     std::basic_string<CharType> heap_buffer;
 
-    /* MSVC 的 vsnprintf(char版) 遵循 C99 标准：缓冲区不足时返回"所需长度"而不是 -1。
-       原逻辑在 result != -1 时直接 ASSERT 并返回，导致格式化结果超过 1023 字符时返回空字符串。
-       这里按返回的所需长度一次性重新格式化，避免该问题 */
+    /* MSVC's vsnprintf (char version) follows the C99 standard: returns the "required length" instead of -1 when the buffer is too small.
+       The original logic asserted and returned immediately when result != -1, causing an empty string to be returned when the formatted result exceeded 1023 characters.
+       Here, reformat once using the returned required length to avoid this issue */
     if (result >= 0) {
         const int needSize = result + 1;
         heap_buffer.resize(needSize);
@@ -216,7 +216,7 @@ void StringAppendVT(const CharType *format, va_list ap, std::basic_string<CharTy
             ASSERT(0);
             return; /* not expected, result should be -1 here */
         }
-        // 检查 buffer_size 翻倍是否溢出（防御性）
+        // Check whether doubling buffer_size overflows (defensive)
         if (buffer_size > (INT_MAX / 2)) {
             ASSERT(0);
             return;    /* too long, would overflow */
@@ -245,7 +245,7 @@ void StringAppendVT(const CharType *format, va_list ap, std::basic_string<CharTy
     }
 }
 
-/** 判断字符是否为空白字符（ASCII 空格与 ASCII 控制字符；宽字符还包括全角空格与不换行空格）
+/** Check whether a character is whitespace (ASCII space and ASCII control characters; wide characters also include full-width space and non-breaking space)
 */
 inline bool StringIsSpaceChar(char ch)
 {
@@ -257,7 +257,7 @@ inline bool StringIsSpaceChar(wchar_t ch)
 {
     const uint32_t value = static_cast<uint32_t>(ch);
     return (value == 0x20) || (value <= 0x1d) ||
-           (value == 0x3000) || (value == 0x00A0); //全角空格、不换行空格
+           (value == 0x3000) || (value == 0x00A0); // Full-width space, non-breaking space
 }
 
 template<typename CharType>
@@ -323,7 +323,7 @@ void StringTrimRightT(std::basic_string<CharType> &output)
     output.resize(length);
 }
 
-/** 忽略大小写比较指定长度的字符串
+/** Case-insensitive comparison of strings with the specified length
 */
 inline int StringNICmp(const char* lhs, const char* rhs, size_t count)
 {
@@ -479,7 +479,7 @@ std::vector<std::basic_string<CharType>> StringSplitT(const std::basic_string<Ch
         return output;
     }
 
-    //与原实现保持一致：strtok 遇到内嵌的 '\0' 时只处理其前面的内容
+    // Stay consistent with the original implementation: when strtok encounters an embedded '\0', it only processes the content before it
     const size_t nulPos = input.find(static_cast<CharType>(0));
     const size_t dataLength = (nulPos == npos) ? input.size() : nulPos;
 
@@ -494,15 +494,15 @@ std::vector<std::basic_string<CharType>> StringSplitT(const std::basic_string<Ch
         return output;
     }
 
-    //单字符分隔符（最常见）走find快速路径；多字符分隔符使用ASCII查表
+    // Single-character delimiters (most common) use the find fast path; multi-character delimiters use an ASCII lookup table
     const bool isSingleDelimiter = (delimitor.size() == 1);
     const CharType singleDelimiter = isSingleDelimiter ? delimitor[0] : static_cast<CharType>(0);
 
-    //预估容量，减少vector扩容次数
+    // Estimate capacity to reduce vector reallocations
     output.reserve(8);
 
     if (isSingleDelimiter) {
-        //单字符分隔符：使用find定位下一个分隔符（内部为memchr实现，比逐字符比较更快）
+        // Single-character delimiter: use find to locate the next delimiter (internally implemented with memchr, faster than character-by-character comparison)
         size_t pos = 0;
         while (pos <= dataLength) {
             size_t delimiterPos = input.find(singleDelimiter, pos);
@@ -520,7 +520,7 @@ std::vector<std::basic_string<CharType>> StringSplitT(const std::basic_string<Ch
         return output;
     }
 
-    //多字符分隔符集合：使用ASCII查表，非ASCII字符回退到集合查找，单遍扫描完成拆分
+    // Multi-character delimiter set: use an ASCII lookup table, falling back to set lookup for non-ASCII characters; split in a single pass
     constexpr size_t kDelimiterMapSize = 256;
     bool delimiterMap[kDelimiterMapSize] = {};
     for (CharType ch : delimitor) {
@@ -556,7 +556,7 @@ std::vector<std::basic_string<CharType>> StringSplitT(const std::basic_string<Ch
         output.emplace_back(input, tokenStart, dataLength - tokenStart);
     }
     else if (keepEmpty) {
-        //末尾分隔符产生的空项
+        // Empty item produced by a trailing delimiter
         output.emplace_back();
     }
     return output;
@@ -622,7 +622,7 @@ inline double StringStrToDouble(const wchar_t* str, wchar_t** pEndPtr)
     return ::wcstod(str, pEndPtr);
 }
 
-/** 解析64位整数：仅当整个字符串（去掉首尾空白后）都是合法十进制整数时返回 true
+/** Parse a 64-bit integer: returns true only when the entire string (after trimming leading and trailing whitespace) is a valid decimal integer
 */
 template<typename CharType>
 bool StringParseInt64T(const std::basic_string<CharType>& str, int64_t& value)
@@ -647,7 +647,7 @@ bool StringParseInt64T(const std::basic_string<CharType>& str, int64_t& value)
     return true;
 }
 
-/** 解析双精度浮点数：仅当整个字符串（去掉首尾空白后）都是合法浮点数时返回 true
+/** Parse a double-precision floating-point number: returns true only when the entire string (after trimming leading and trailing whitespace) is a valid floating-point number
 */
 template<typename CharType>
 bool StringParseDoubleT(const std::basic_string<CharType>& str, double& value)
@@ -1038,7 +1038,7 @@ std::wstring StringUtil::Join(const std::vector<std::wstring>& parts, const std:
 
 static bool IsEqualNoCasePrivate(const wchar_t* lhs, const wchar_t* rhs)
 {
-    //空指针统一按空字符串处理，保证各重载的空值语义一致
+    // Treat null pointers uniformly as empty strings to keep null semantics consistent across overloads
     static const wchar_t kEmptyStr[] = L"";
     if (lhs == nullptr) {
         lhs = kEmptyStr;
@@ -1066,7 +1066,7 @@ static bool IsEqualNoCasePrivate(const wchar_t* lhs, const wchar_t* rhs)
 
 static bool IsEqualNoCasePrivate(const char* lhs, const char* rhs)
 {
-    //空指针统一按空字符串处理，保证各重载的空值语义一致
+    // Treat null pointers uniformly as empty strings to keep null semantics consistent across overloads
     static const char kEmptyStr[] = "";
     if (lhs == nullptr) {
         lhs = kEmptyStr;
@@ -1298,7 +1298,7 @@ std::wstring StringUtil::UInt64ToStringW(uint64_t value)
         value /= 10;
     } while (value != 0);
 
-    //将低位在前的数字反转为正常顺序，然后一次性构造字符串，避免逐字符 += 触发多次内存分配
+    // Reverse the least-significant-first digits into normal order, then construct the string in one go to avoid multiple allocations from per-character +=
     for (int i = 0, j = pos - 1; i < j; ++i, --j) {
         const wchar_t ch = temp[i];
         temp[i] = temp[j];
@@ -1321,7 +1321,7 @@ std::string StringUtil::UInt64ToStringA(uint64_t value)
         value /= 10;
     } while (value != 0);
 
-    //将低位在前的数字反转为正常顺序，然后一次性构造字符串，避免逐字符 += 触发多次内存分配
+    // Reverse the least-significant-first digits into normal order, then construct the string in one go to avoid multiple allocations from per-character +=
     for (int i = 0, j = pos - 1; i < j; ++i, --j) {
         const char ch = temp[i];
         temp[i] = temp[j];
@@ -1413,7 +1413,7 @@ std::string StringUtil::BoolToString(bool value)
 
 std::string StringUtil::DoubleToString(double value, int32_t nPrecision)
 {
-    //限制精度范围，避免异常参数导致输出过长
+    // Clamp the precision range to avoid overly long output from unusual parameters
     if (nPrecision < 0) {
         nPrecision = 0;
     }
@@ -1497,7 +1497,7 @@ uint32_t StringUtil::StringToUInt32(const char* str, char** pEndPtr, int32_t nRa
 
 int64_t StringUtil::StringToInt64(const std::wstring& str)
 {
-    //返回值是有符号类型，应使用有符号转换函数，避免负数依赖无符号回绕的实现定义行为
+    // The return value is signed; use signed conversion functions to avoid negatives relying on implementation-defined unsigned wraparound
     return ::wcstoll(str.c_str(), nullptr, 10);
 }
 
@@ -1514,7 +1514,7 @@ int64_t StringUtil::StringToInt64(const std::wstring::value_type* str)
 
 int64_t StringUtil::StringToInt64(const std::string& str)
 {
-    //返回值是有符号类型，应使用有符号转换函数，避免负数依赖无符号回绕的实现定义行为
+    // The return value is signed; use signed conversion functions to avoid negatives relying on implementation-defined unsigned wraparound
     return ::strtoll(str.c_str(), nullptr, 10);
 }
 
@@ -1675,9 +1675,9 @@ int32_t StringUtil::StringCopy(wchar_t* dest, size_t destSize, const wchar_t* sr
     if ((dest == nullptr) || (destSize == 0) || (src == nullptr)) {
         return 0;
     }
-    //最多拷贝 destSize - 1 个字符，给结尾的'\0'预留空间，避免写入 dest[destSize] 造成越界。
-    //Windows平台原来使用 wcscpy_s：源字符串超长时会触发无效参数处理器(调试版断言、发布版终止进程)，
-    //而多数调用方传入的是系统结构体中的定长数组(内容长度不可控)，因此各平台统一按截断处理
+    // Copy at most destSize - 1 characters, reserving space for the trailing '\0' to avoid writing dest[destSize] out of bounds.
+    // Windows previously used wcscpy_s: an overlong source string triggers the invalid parameter handler (debug assertion, release process termination),
+    // but most callers pass fixed-length arrays from system structures (content length uncontrollable), so all platforms uniformly truncate
     size_t nLen = std::min((size_t)wcslen(src), destSize - 1);
     memcpy(dest, src, nLen * sizeof(wchar_t));
     dest[nLen] = L'\0';
@@ -1689,7 +1689,7 @@ int32_t StringUtil::StringNCopy(wchar_t* dest, size_t destSize, const wchar_t* s
     if ((dest == nullptr) || (destSize == 0) || (src == nullptr) || (srcSize == 0)) {
         return 0;
     }
-    //最多拷贝 destSize - 1 个字符，给结尾的'\0'预留空间，避免写入 dest[destSize] 造成越界
+    // Copy at most destSize - 1 characters, reserving space for the trailing '\0' to avoid writing dest[destSize] out of bounds
     size_t nLen = std::min(srcSize, destSize - 1);
     nLen = std::min(nLen, (size_t)wcsnlen(src, nLen));
     memcpy(dest, src, nLen * sizeof(wchar_t));
@@ -1707,8 +1707,8 @@ int32_t StringUtil::StringCopy(char* dest, size_t destSize, const char* src)
     if ((dest == nullptr) || (destSize == 0) || (src == nullptr)) {
         return 0;
     }
-    //最多拷贝 destSize - 1 个字符，给结尾的'\0'预留空间，避免写入 dest[destSize] 造成越界。
-    //与宽字符版本一致：源字符串超长时按截断处理，不触发无效参数处理器
+    // Copy at most destSize - 1 characters, reserving space for the trailing '\0' to avoid writing dest[destSize] out of bounds.
+    // Consistent with the wide-character version: overlong source strings are truncated without triggering the invalid parameter handler
     size_t nLen = std::min(destSize - 1, strlen(src));
     memcpy(dest, src, nLen);
     dest[nLen] = '\0';
@@ -1724,7 +1724,7 @@ int32_t StringUtil::StringNCopy(char* dest, size_t destSize, const char* src, si
     if ((dest == nullptr) || (destSize == 0) || (src == nullptr) || (srcSize == 0)) {
         return 0;
     }
-    //最多拷贝 destSize - 1 个字符，给结尾的'\0'预留空间，避免写入 dest[destSize] 造成越界
+    // Copy at most destSize - 1 characters, reserving space for the trailing '\0' to avoid writing dest[destSize] out of bounds
     size_t nLen = std::min(srcSize, destSize - 1);
     nLen = std::min(nLen, strnlen(src, nLen));
     memcpy(dest, src, nLen);

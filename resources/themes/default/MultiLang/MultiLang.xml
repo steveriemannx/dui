@@ -24,7 +24,7 @@
                 <Label rich_text="true" text_id="MULTI_LANG_RICH_TEXT" height="auto" width="auto" text_align="hcenter,vcenter" text_padding="10,10,10,10" bkcolor="LightCyan"/>
             </VBox>
 
-            <!-- Label 双语言验证：富文本 + 自动宽度 / 纵向文本降级 / 自动提示 -->
+            <!-- Label bilingual verification: rich text + auto width / vertical text fallback / auto tooltip -->
             <Label text_id="MULTI_LANG_SECTION_LABEL" height="20" margin="0,12,0,0" text_align="left,vcenter" text_color="color_gray"/>
             <VBox bkcolor="bg_window_card" border_size="1" border_color="border_control_normal"
                   border_round="6,6" padding="4,4,4,4" margin="0,6,0,0" height="auto">
@@ -50,7 +50,7 @@
                 </HBox>
             </VBox>
 
-            <!-- 操作提示 -->
+            <!-- Usage hint -->
             <Label text_id="MULTI_LANG_HINT" width="stretch" height="auto" margin="0,8,0,0" multi_line="true" text_align="left,top" text_color="color_gray"/>
         </VBox>
     </VBox>

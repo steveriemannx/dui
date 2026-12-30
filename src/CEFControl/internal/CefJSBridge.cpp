@@ -24,7 +24,7 @@ bool CefJSBridge::CallCppFunction(const CefString& function_name, const CefStrin
     if (it == m_renderCallbackMap.cend()) {
         CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
         if (context == nullptr) {
-            //没有有效的 V8 上下文时无法回复回调，直接返回失败
+            //Without a valid V8 context the callback cannot be invoked; return failure directly
             return false;
         }
         CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kCallCppFunctionMessage);
@@ -35,7 +35,7 @@ bool CefJSBridge::CallCppFunction(const CefString& function_name, const CefStrin
 
         m_renderCallbackMap.emplace(m_jsCallbackId++, std::make_pair(context, callback));
 
-        // 发送消息到 browser 进程
+        // Send the message to the browser process
         CefRefPtr<CefFrame> frame = context->GetFrame();
         if (frame != nullptr) {
             frame->SendProcessMessage(PID_BROWSER, message);
@@ -76,10 +76,10 @@ bool CefJSBridge::ExecuteJSCallbackFunc(int js_callback_id, bool has_error, cons
 
             CefV8ValueList arguments;
 
-            // 第一个参数标记函数执行结果是否成功
+            // The first argument indicates whether the function execution succeeded
             arguments.push_back(CefV8Value::CreateBool(has_error));
 
-            // 第二个参数携带函数执行后返回的数据
+            // The second argument carries the data returned after function execution
             CefV8ValueList json_parse_args;
             json_parse_args.push_back(CefV8Value::CreateString(json_result));
             CefRefPtr<CefV8Value> json_object;
@@ -94,12 +94,12 @@ bool CefJSBridge::ExecuteJSCallbackFunc(int js_callback_id, bool has_error, cons
                 }
             }
             if (json_object == nullptr) {
-                //JSON解析失败时，传递null，避免将空对象传入V8导致异常
+                //If JSON parsing fails, pass null to avoid passing an empty object into V8 and causing an exception
                 json_object = CefV8Value::CreateNull();
             }
             arguments.push_back(json_object);
 
-            // 执行 JS 方法
+            // Execute the JS method
             CefRefPtr<CefV8Value> retval = callback->ExecuteFunction(nullptr, arguments);
             if (retval.get()) {
                 if (retval->IsBool()) {
@@ -109,7 +109,7 @@ bool CefJSBridge::ExecuteJSCallbackFunc(int js_callback_id, bool has_error, cons
 
             context->Exit();
 
-            // 从列表中移除 callback 缓存
+            // Remove the callback cache entry from the map
             m_renderCallbackMap.erase(js_callback_id);
             return true;
         }
@@ -133,10 +133,10 @@ bool CefJSBridge::RegisterJSFunc(const CefString& function_name, CefRefPtr<CefV8
         return false;
     }
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109版本
+    //CEF 109 version
     CefString frameId = CefJSBridge::Int64ToCefString(frame->GetIdentifier());
 #else
-    //CEF 高版本
+    //Newer CEF versions
     CefString frameId = frame->GetIdentifier();
 #endif
 
@@ -150,10 +150,10 @@ void CefJSBridge::UnRegisterJSFunc(const CefString& function_name, CefRefPtr<Cef
         return;
     }
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109版本
+    //CEF 109 version
     CefString frameId = CefJSBridge::Int64ToCefString(frame->GetIdentifier());
 #else
-    //CEF 高版本
+    //Newer CEF versions
     CefString frameId = frame->GetIdentifier();
 #endif
     m_renderRegisteredFunctions.RemoveJsFunction(function_name, frameId);
@@ -171,10 +171,10 @@ bool CefJSBridge::ExecuteJSFunc(const CefString& function_name, const CefString&
         return false;
     }
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109版本
+    //CEF 109 version
     CefString frameId = CefJSBridge::Int64ToCefString(frame->GetIdentifier());
 #else
-    //CEF 高版本
+    //Newer CEF versions
     CefString frameId = frame->GetIdentifier();
 #endif
     CefRefPtr<CefV8Value> function = m_renderRegisteredFunctions.FindJsFunction(function_name, frameId);
@@ -185,7 +185,7 @@ bool CefJSBridge::ExecuteJSFunc(const CefString& function_name, const CefString&
 
             CefV8ValueList arguments;
 
-            // 将 C++ 传递过来的 JSON 转换成 Object
+            // Convert the JSON passed from C++ into an Object
             CefRefPtr<CefV8Value> json_parse;
             CefRefPtr<CefV8Value> json_stringify;
             CefRefPtr<CefV8Value> json_global = context->GetGlobal();
@@ -203,20 +203,20 @@ bool CefJSBridge::ExecuteJSFunc(const CefString& function_name, const CefString&
                 json_object_args = json_parse->ExecuteFunction(nullptr, json_parse_args);
             }
             if (json_object_args == nullptr) {
-                //JSON解析失败时，传递null，避免将空对象传入V8导致异常
+                //If JSON parsing fails, pass null to avoid passing an empty object into V8 and causing an exception
                 json_object_args = CefV8Value::CreateNull();
             }
             arguments.push_back(json_object_args);
 
-            // 执行回调函数
+            // Execute the callback function
             CefRefPtr<CefV8Value> retval = function->ExecuteFunction(nullptr, arguments);
             if ((retval.get() != nullptr) && retval->IsObject() && (json_stringify != nullptr)) {
-                // 回复调用 JS 后的返回值
+                // Reply with the return value from the JS call
                 CefV8ValueList json_stringify_args;
                 json_stringify_args.push_back(retval);
                 CefRefPtr<CefV8Value> json_string = json_stringify->ExecuteFunction(nullptr, json_stringify_args);
                 if (json_string.get() != nullptr) {
-                    //注意：GetStringValue()涉及字符串转换，只调用一次
+                    //Note: GetStringValue() involves string conversion; call it only once
                     CefString str = json_string->GetStringValue();
 
                     CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kExecuteCppCallbackMessage);
@@ -251,17 +251,17 @@ bool CefJSBridge::CallJSFunction(const CefString& js_function_name, const CefStr
     auto it = m_browserCallbackMap.find(m_cppCallbackId);
     if (it == m_browserCallbackMap.cend()) {
         m_browserCallbackMap.emplace(m_cppCallbackId, callback);
-        // 发送消息给 render 要求执行一个 js function
+        // Send a message to the renderer to execute a js function
         CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kCallJsFunctionMessage);
         CefRefPtr<CefListValue> args = message->GetArgumentList();
         args->SetString(0, js_function_name);
         args->SetString(1, params);
         args->SetInt(2, m_cppCallbackId++);
 #if CEF_VERSION_MAJOR <= 109
-        //CEF 109版本
+        //CEF 109 version
         CefString frameId = CefJSBridge::Int64ToCefString(frame->GetIdentifier());
 #else
-        //CEF 高版本
+        //Newer CEF versions
         CefString frameId = frame->GetIdentifier();
 #endif
         args->SetString(3, frameId);
@@ -283,7 +283,7 @@ bool CefJSBridge::ExecuteCppCallbackFunc(int cpp_callback_id, const CefString& j
             ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [=]() { callback(json_string); });
         }
         
-        // 执行完成后从缓存中移除
+        // Remove from the cache after execution completes
         m_browserCallbackMap.erase(cpp_callback_id);
     }
     return false;
@@ -310,9 +310,9 @@ bool CefJSBridge::ExecuteCppFunc(const CefString& function_name, const CefString
     CefRefPtr<CefListValue> args = message->GetArgumentList();
 
     int64_t browser_id = browser ? browser->GetIdentifier() : -1;
-    CppFunction function = m_browserRegisteredFunctions.FindCppFunction(function_name, browser_id);//Browser相关函数
+    CppFunction function = m_browserRegisteredFunctions.FindCppFunction(function_name, browser_id);// Browser-specific function
     if ((function == nullptr) && (browser_id != -1)) {
-        function = m_browserRegisteredFunctions.FindCppFunction(function_name, -1);//全局函数
+        function = m_browserRegisteredFunctions.FindCppFunction(function_name, -1);// Global function
     }
     if (function != nullptr) {
         ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [=]() {
@@ -329,7 +329,7 @@ bool CefJSBridge::ExecuteCppFunc(const CefString& function_name, const CefString
     }
     else {
         args->SetInt(0, js_callback_id);
-        args->SetBool(1, true);//true表示有错误
+        args->SetBool(1, true);// true indicates an error
         args->SetString(2, R"({"message":"Function does not exist."})");
         if (frame != nullptr) {
             frame->SendProcessMessage(PID_RENDERER, message);

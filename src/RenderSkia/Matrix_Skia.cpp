@@ -66,7 +66,7 @@ void Matrix_Skia::Concat(const IMatrix* pMatrix)
     if (pSkiaMatrix == nullptr) {
         return;
     }
-    //先执行当前变换，再执行 pMatrix 的变换
+    //Apply the current transform first, then the transform of pMatrix
     m_matrix->postConcat(*pSkiaMatrix->GetMatrix());
 }
 

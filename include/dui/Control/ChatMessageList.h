@@ -11,140 +11,140 @@
 
 namespace ui {
 
-/** 聊天消息方向
+/** Chat message side
 */
 enum class ChatMessageSide
 {
-    kOther = 0,   //对方消息（左侧）
-    kSelf = 1,    //自己消息（右侧）
-    kSystem = 2   //系统提示（居中）
+    kOther = 0,   //Other party's message (left side)
+    kSelf = 1,    //Own message (right side)
+    kSystem = 2   //System notice (centered)
 };
 
-/** 消息类型
+/** Message type
 */
 enum class ChatMessageType
 {
-    kText = 0,    //普通文本消息
-    kSystem = 1,  //系统提示（居中小字，不带头像）
-    kImage = 2    //图片消息（气泡内绘制一张图片）
+    kText = 0,    //Plain text message
+    kSystem = 1,  //System notice (centered small text, no avatar)
+    kImage = 2    //Image message (draws an image inside the bubble)
 };
 
-/** 消息状态
+/** Message status
  *
- *  仅自己发送的消息（ChatMessageSide::kSelf）会绘制状态文字，
- *  显示在气泡下方、与气泡右边缘对齐。
+ *  Only messages sent by yourself (ChatMessageSide::kSelf) draw status text,
+ *  shown below the bubble and right-aligned to the bubble.
  */
 enum class ChatMessageStatus
 {
-    kNone = 0,       //无状态（默认，不绘制状态文字）
-    kSending = 1,    //发送中
-    kFailed = 2,     //发送失败（点击状态区域可重试）
-    kDelivered = 3,  //已送达
-    kRead = 4        //已读
+    kNone = 0,       //No status (default, no status text drawn)
+    kSending = 1,    //Sending
+    kFailed = 2,     //Failed to send (clicking the status area retries)
+    kDelivered = 3,  //Delivered
+    kRead = 4        //Read
 };
 
-/** 消息命中区域（点击/右键回调中用于区分点到的是哪一部分）
+/** Message hit area (used in click/right-click callbacks to distinguish which part was clicked)
 */
 enum class ChatMessageHitArea
 {
-    kNone = 0,     //未命中任何消息
-    kBubble = 1,   //气泡区域（含气泡内文本）
-    kAvatar = 2,   //头像区域
-    kStatus = 3,   //状态文字区域（发送中/发送失败/已送达/已读）
-    kQuote = 4     //引用块区域（双击可跳转到被引用的消息）
+    kNone = 0,     //Did not hit any message
+    kBubble = 1,   //Bubble area (including text inside the bubble)
+    kAvatar = 2,   //Avatar area
+    kStatus = 3,   //Status text area (sending/failed/delivered/read)
+    kQuote = 4     //Quote block area (double-click jumps to the quoted message)
 };
 
-/** 消息事件参数：点击、右键、双击回调的回调参数
+/** Message event parameters: callback arguments for click, right-click, and double-click
 */
 struct ChatMessageEvent
 {
-    size_t nIndex = 0;                                       //消息在列表中的索引
-    int64_t id = 0;                                          //消息 id
-    ChatMessageStatus status = ChatMessageStatus::kNone;     //消息状态
-    ChatMessageHitArea hitArea = ChatMessageHitArea::kNone;  //命中的区域
-    UiPoint ptMouse;                                         //鼠标位置（控件客户区坐标）
+    size_t nIndex = 0;                                       //Index of the message in the list
+    int64_t id = 0;                                          //Message id
+    ChatMessageStatus status = ChatMessageStatus::kNone;     //Message status
+    ChatMessageHitArea hitArea = ChatMessageHitArea::kNone;  //Hit area
+    UiPoint ptMouse;                                         //Mouse position (control client coordinates)
 };
 
-/** 消息点击回调原型：仅用于通知，返回值无意义
+/** Message click callback prototype: notification only; the return value is ignored
 */
 typedef std::function<void (const ChatMessageEvent& messageEvent)> ChatMessageClickEvent;
 
-/** 消息双击/右键回调原型
- *  @return 返回 true 表示应用层已处理，控件跳过默认行为：
- *          双击时不再选中该次点击位置所在的词；右键时不再弹出默认上下文菜单。
+/** Message double-click/right-click callback prototype
+ *  @return true means the application layer handled it and the control skips the default behavior:
+ *          double-click no longer selects the word at the clicked position; right-click no longer shows the default context menu.
  */
 typedef std::function<bool (const ChatMessageEvent& messageEvent)> ChatMessageActionEvent;
 
-/** 聊天消息列表控件（继承 ScrollBox，自绘消息 + 框架滚动条）
+/** Chat message list control (inherits ScrollBox with self-painted messages + framework scroll bar)
  *
- *  模拟真实 IM 聊天界面：消息气泡按左右方向分栏、气泡宽度随文本自适应、
- *  头像为彩色圆形（可用首字母）、可选时间分隔条，支持滚动与自动滚动到底部。
- *  支持鼠标拖选文本、双击选词、Ctrl+C 复制、右键菜单。
- *  自己发送的消息可显示发送状态（发送中/发送失败/已送达/已读），
- *  并提供点击/右键/双击事件回调。
+ *  Simulates a real IM chat interface: message bubbles are laid out in left/right columns, bubble width adapts to text,
+ *  avatars are colored circles (optionally with initials), optional time separators, supports scrolling and auto-scroll to bottom.
+ *  Supports mouse drag text selection, double-click word selection, Ctrl+C copy, and context menu.
+ *  Own messages can show send status (sending/failed/delivered/read),
+ *  and click/right-click/double-click event callbacks are provided.
  *
- *  XML 属性：
- *  - avatar_size：头像直径（像素，DPI 缩放），默认 36
- *  - bubble_max_width：气泡最大宽度（像素，DPI 缩放），默认 480
- *  - bubble_padding_h / bubble_padding_v：气泡内边距（像素，DPI 缩放），默认 12 / 8
- *  - bubble_radius：气泡圆角半径（像素，DPI 缩放），默认 10
- *  - bubble_spacing：相邻消息间距（像素，DPI 缩放），默认 14
- *  - show_time：是否显示时间分隔条，默认 true
- *  - avatar_font：头像文字字体，默认 system_bold_14
- *  - text_font：消息正文字体，默认 system_regular_14
- *  - time_font：时间文字字体，默认 system_regular_12
- *  - bubble_color_self：自己消息气泡底色（语义色名），默认 color_accent
- *  - bubble_color_other：对方消息气泡底色（语义色名），默认 bg_window_card
- *  - text_color_self：自己消息文字色（语义色名），默认 color_white
- *  - text_color_other：对方消息文字色（语义色名），默认 text_default
- *  - avatar_color：头像文字色（语义色名），默认 color_white
- *  - system_text_color：系统提示文字色（语义色名），默认 text_muted
- *  - selection_bk_color：文本选中背景色（语义色名），默认 bg_control_selected
- *  - selection_text_color：文本选中文字色（语义色名），默认 text_default
- *  - show_status：是否显示消息状态文字，默认 true
- *  - status_font：状态文字字体，默认 system_regular_12
- *  - status_text_color：状态文字颜色（语义色名），默认 text_muted
- *  - status_failed_color：发送失败时状态文字颜色（语义色名），默认 color_error
- *  - scrollbar_track_color：滚动条轨道颜色，默认 bg_scrollbar_normal
- *  - scrollbar_thumb_color：滚动条滑块颜色，默认 bg_scrollbar_thumb_normal
- *  - auto_hide_scrollbar：是否仅在鼠标悬停时显示滚动条，默认 true
- *  - enable_selection：是否允许鼠标拖选文本，默认 true
- *  - show_new_message_tip：是否在未滚动到底部时显示"N 条新消息"提示，默认 true
+ *  XML attributes:
+ *  - avatar_size: avatar diameter (pixels, DPI-scaled), default 36
+ *  - bubble_max_width: maximum bubble width (pixels, DPI-scaled), default 480
+ *  - bubble_padding_h / bubble_padding_v: bubble padding (pixels, DPI-scaled), default 12 / 8
+ *  - bubble_radius: bubble corner radius (pixels, DPI-scaled), default 10
+ *  - bubble_spacing: spacing between adjacent messages (pixels, DPI-scaled), default 14
+ *  - show_time: whether to show time separators, default true
+ *  - avatar_font: avatar text font, default system_bold_14
+ *  - text_font: message body font, default system_regular_14
+ *  - time_font: time text font, default system_regular_12
+ *  - bubble_color_self: own message bubble background color (semantic color name), default color_accent
+ *  - bubble_color_other: other party's message bubble background color (semantic color name), default bg_window_card
+ *  - text_color_self: own message text color (semantic color name), default color_white
+ *  - text_color_other: other party's message text color (semantic color name), default text_default
+ *  - avatar_color: avatar text color (semantic color name), default color_white
+ *  - system_text_color: system notice text color (semantic color name), default text_muted
+ *  - selection_bk_color: text selection background color (semantic color name), default bg_control_selected
+ *  - selection_text_color: text selection text color (semantic color name), default text_default
+ *  - show_status: whether to show message status text, default true
+ *  - status_font: status text font, default system_regular_12
+ *  - status_text_color: status text color (semantic color name), default text_muted
+ *  - status_failed_color: status text color when sending fails (semantic color name), default color_error
+ *  - scrollbar_track_color: scroll bar track color, default bg_scrollbar_normal
+ *  - scrollbar_thumb_color: scroll bar thumb color, default bg_scrollbar_thumb_normal
+ *  - auto_hide_scrollbar: whether to show the scroll bar only on mouse hover, default true
+ *  - enable_selection: whether mouse drag text selection is allowed, default true
+ *  - show_new_message_tip: whether to show the "N new messages" tip when not scrolled to the bottom, default true
  */
 class DUI_API ChatMessageList : public ScrollBox
 {
     typedef ScrollBox BaseClass;
 
 public:
-    /** 单条消息
+    /** Single message
     */
-    /** 一条消息
+    /** A message
     *
-    *  图片资源协议：
-    *  - avatarImage / imagePath 为图片资源路径，可以是绝对路径，
-    *    也可以是相对于"图片目录"（SetImageFolder）的相对路径；
-    *    图片目录为空时，路径相对于窗口 xml 所在目录（与其它控件的 normal_image 一致）。
-    *  - 图片消息的显示尺寸由 imageWidth / imageHeight 指定（逻辑像素，DPI 缩放）；
-    *    两者都为 0 时按图片原始尺寸显示，并受 image_max_width / image_max_height 限制。
-    *  - SVG 等矢量图片无法读取原始尺寸，建议显式指定显示尺寸。
+    *  Image resource protocol:
+    *  - avatarImage / imagePath are image resource paths; they can be absolute paths
+    *    or relative to the "image folder" (SetImageFolder);
+    *    when the image folder is empty, paths are relative to the window xml directory (consistent with normal_image on other controls).
+    *  - The display size of image messages is specified by imageWidth / imageHeight (logical pixels, DPI-scaled);
+    *    when both are 0, the original image size is used and limited by image_max_width / image_max_height.
+    *  - Vector images such as SVG cannot report their original size; specifying the display size explicitly is recommended.
     */
     struct Message
     {
         ChatMessageSide side = ChatMessageSide::kOther;
         ChatMessageType type = ChatMessageType::kText;
         ChatMessageStatus status = ChatMessageStatus::kNone;
-        int64_t id = 0;            //消息唯一标识（0 表示未指定）
-        std::string text;              //消息文本
-        std::string avatarText;        //头像文字（通常为姓名首字）
-        std::string time;              //时间文本（用于时间分隔条）
-        std::string avatarImage;       //头像图片路径（为空则用头像文字绘制）
-        std::string imagePath;         //图片消息的图片路径（type 为 kImage 时有效）
-        int32_t imageWidth = 0;    //图片显示宽度（<=0 表示按原始尺寸）
-        int32_t imageHeight = 0;   //图片显示高度（<=0 表示按原始尺寸）
-        std::string quoteText;         //引用消息：被引用的文本摘要
-        std::string quoteName;         //引用消息：被引用者昵称
-        int64_t quoteId = 0;       //引用消息：被引用的消息 id（>0 时可双击引用块跳转）
-        bool bRecalled = false;    //消息是否已撤回（撤回后只显示提示文字，不可选中复制）
+        int64_t id = 0;            //Unique message identifier (0 means unspecified)
+        std::string text;              //Message text
+        std::string avatarText;        //Avatar text (usually the first character of the name)
+        std::string time;              //Time text (used for time separators)
+        std::string avatarImage;       //Avatar image path (if empty, draws with avatar text)
+        std::string imagePath;         //Image path for image messages (valid when type is kImage)
+        int32_t imageWidth = 0;    //Image display width (<=0 means use original size)
+        int32_t imageHeight = 0;   //Image display height (<=0 means use original size)
+        std::string quoteText;         //Quoted message: summary of the quoted text
+        std::string quoteName;         //Quoted message: nickname of the quoted sender
+        int64_t quoteId = 0;       //Quoted message: id of the quoted message (>0 allows double-clicking the quote block to jump)
+        bool bRecalled = false;    //Whether the message was recalled (after recall, only notice text is shown and cannot be selected or copied)
     };
 
 public:
@@ -153,31 +153,31 @@ public:
     ChatMessageList& operator=(const ChatMessageList& r) = delete;
     ~ChatMessageList() override;
 
-    /** 获取控件类型
+    /** Gets the control type
     */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Sets XML attributes
     */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 设置位置：重写以在自绘内容模式下主动驱动滚动条范围
+    /** Sets position: overridden to actively drive the scroll bar range in self-painted content mode
     */
     void SetPos(UiRect rc) override;
 
-    /** 设置关联窗口：重写以启用滚动条
+    /** Sets the associated window: overridden to enable the scroll bar
     */
     void SetWindow(Window* pWindow) override;
 
-    /** 滚动偏移变化：自绘内容需要跟随框架滚动条同步偏移量
+    /** Scroll offset changed: self-painted content must follow the framework scroll bar offset
     */
     void OnScrollOffsetChanged(const UiSize& oldScrollOffset, const UiSize& newScrollOffset) override;
 
-    /** 绘制消息列表
+    /** Paints the message list
     */
     void PaintStateImages(IRender* pRender) override;
 
-    /** 鼠标交互：滚轮滚动、文本选择
+    /** Mouse interaction: wheel scrolling and text selection
     */
     bool ButtonDown(const EventArgs& msg) override;
     bool ButtonUp(const EventArgs& msg) override;
@@ -187,689 +187,689 @@ public:
     bool MouseLeave(const EventArgs& msg) override;
     bool ButtonDoubleClick(const EventArgs& msg) override;
 
-    /** 键盘：处理 Ctrl+C / Ctrl+A
+    /** Keyboard: handles Ctrl+C / Ctrl+A
     */
     void HandleEvent(const EventArgs& msg) override;
 
 public:
-    /** 追加一条消息
-     *  @return 消息 id（可用于后续 SetMessageStatus / UpdateMessage / RemoveMessage）
+    /** Appends a message
+     *  @return Message id (can be used later with SetMessageStatus / UpdateMessage / RemoveMessage)
     */
     int64_t AddMessage(const Message& message);
 
-    /** 追加一条消息（便捷重载）
-     *  @return 消息 id
+    /** Appends a message (convenience overload)
+     *  @return Message id
     */
     int64_t AddMessage(ChatMessageSide side, const std::string& strText,
                        const std::string& strAvatarText = "", const std::string& strTime = "");
 
-    /** 在指定位置插入一条消息
-     *  @return 消息 id
+    /** Inserts a message at the specified position
+     *  @return Message id
     */
     int64_t InsertMessage(size_t index, const Message& message);
 
-    /** 按消息 id 更新消息内容（找不到 id 时不做任何事）
+    /** Updates message content by message id (does nothing if the id is not found)
     */
     bool UpdateMessage(int64_t id, const Message& message);
 
-    /** 按消息 id 删除消息（找不到 id 时返回 false）
+    /** Removes a message by message id (returns false if the id is not found)
     */
     bool RemoveMessage(int64_t id);
 
-    /** 按消息 id 查找消息
+    /** Finds a message by message id
     */
     const Message* GetMessageById(int64_t id) const;
 
-    /** 清空所有消息
+    /** Clears all messages
     */
     void ClearMessages();
 
-    /** 获取消息数量
+    /** Gets the number of messages
     */
     size_t GetMessageCount() const { return m_messages.size(); }
 
-    /** 获取指定消息
+    /** Gets the message at the specified index
     */
     const Message* GetMessageAt(size_t index) const;
 
 public:
-    /** 消息状态相关接口
+    /** Message status interfaces
     */
-    /** 按消息 id 设置状态（找不到 id 时返回 false）
+    /** Sets status by message id (returns false if the id is not found)
     */
     bool SetMessageStatus(int64_t id, ChatMessageStatus status);
 
-    /** 按消息索引设置状态（索引越界时返回 false）
+    /** Sets status by message index (returns false if the index is out of range)
     */
     bool SetMessageStatusAt(size_t index, ChatMessageStatus status);
 
-    /** 获取指定消息的状态（索引越界时返回 kNone）
+    /** Gets the status of the specified message (returns kNone if the index is out of range)
     */
     ChatMessageStatus GetMessageStatus(size_t index) const;
 
-    /** 自定义某个状态显示的文字（传空字符串表示恢复默认文案）
+    /** Customizes the text shown for a status (pass an empty string to restore the default text)
      *
-     *  默认文案通过多语言资源获取（STRID_PUBLIC_CHAT_STATUS_*），
-     *  在语言切换后会自动更新。
+     *  Default text is obtained from multi-language resources (STRID_PUBLIC_CHAT_STATUS_*),
+     *  and updates automatically after switching languages.
      */
     void SetStatusText(ChatMessageStatus status, const std::string& strText);
 
-    /** 获取某个状态当前显示的文字（已按多语言解析）
+    /** Gets the text currently shown for a status (resolved via multi-language)
     */
     std::string GetStatusText(ChatMessageStatus status) const;
 
-    /** 设置是否显示消息状态文字
+    /** Sets whether to show message status text
     */
     void SetShowStatus(bool bShowStatus);
     bool IsShowStatus() const { return m_bShowStatus; }
 
 public:
-    /** 消息事件回调
+    /** Message event callbacks
     */
-    /** 点击消息（左键按下后抬起，且期间没有拖动选择文本）
+    /** Clicks a message (left button pressed and released without dragging to select text in between)
      *
-     *  点到发送失败的消息状态区域时，hitArea 为 kStatus 且 status 为 kFailed，
-     *  应用层可据此执行重发。
+     *  When clicking the status area of a failed message, hitArea is kStatus and status is kFailed,
+     *  allowing the application layer to resend.
      */
     void AttachMessageClick(const ChatMessageClickEvent& callback);
 
-    /** 双击消息：默认行为是选中鼠标位置所在的词，回调返回 true 则跳过
+    /** Double-clicks a message: the default behavior selects the word at the mouse position; skipped if the callback returns true
     */
     void AttachMessageDoubleClick(const ChatMessageActionEvent& callback);
 
-    /** 右键消息：默认行为是弹出 AttachPopupMenu 绑定的菜单，回调返回 true 则跳过
+    /** Right-clicks a message: the default behavior shows the menu bound by AttachPopupMenu; skipped if the callback returns true
     */
     void AttachMessageRightClick(const ChatMessageActionEvent& callback);
 
-    /** 滚动到底部（显示最新消息）
+    /** Scrolls to the bottom (shows the latest messages)
     */
     void ScrollToBottom();
 
-    /** 获取当前滚动偏移（像素，垂直方向）
+    /** Gets the current scroll offset (pixels, vertical)
     */
     int32_t GetChatScrollPos() const { return static_cast<int32_t>(BaseClass::GetScrollPos().cy); }
 
-    /** 设置当前滚动偏移（像素，自动钳位）
+    /** Sets the current scroll offset (pixels, automatically clamped)
     */
     void SetChatScrollPos(int32_t nPos);
 
-    /** 是否自动滚动到底部（追加消息时生效），默认 true
+    /** Whether to auto-scroll to the bottom (applies when appending messages), default true
      *
-     *  仅在当前视图已经位于底部时才会自动滚动；用户向上翻看历史时，
-     *  新消息不会把视图拽走，而是计入"未读"（见 GetUnreadBelowCount）。
-     *  自己发送的消息（ChatMessageSide::kSelf）不受此限制：追加后始终滚动到底部。
+     *  Auto-scroll only happens when the view is already at the bottom; when the user scrolls up through history,
+     *  new messages do not pull the view away but count as "unread" (see GetUnreadBelowCount).
+     *  Own messages (ChatMessageSide::kSelf) are exempt: they always scroll to the bottom after appending.
     */
     void SetAutoScrollToBottom(bool bAutoScroll);
     bool IsAutoScrollToBottom() const { return m_bAutoScrollToBottom; }
 
-    /** 当前视图是否已经位于底部（允许少量像素误差）
+    /** Whether the current view is at the bottom (allows a small pixel tolerance)
     */
     bool IsNearBottom() const;
 
-    /** 获取视图下方尚未看过的消息条数
+    /** Gets the number of messages below the view that have not been seen yet
      *
-     *  未读数由"已读位置"推导：消息完全进入视野即视为已看过，因此向下滚动时
-     *  未读数会自动减少，滚动到底部后为 0；向上滚动不会让它重新变大。
+     *  The unread count is derived from the "read position": a message is considered seen once it fully enters view, so scrolling down
+     *  decreases the count automatically and reaches 0 at the bottom; scrolling up never increases it again.
     */
     int32_t GetUnreadBelowCount() const;
 
-    /** 把当前所有消息标记为已读（不改变滚动位置）
+    /** Marks all current messages as read (does not change the scroll position)
     */
     void ClearUnreadBelowCount();
 
-    /** 是否显示"回到最新消息"提示，默认 true
+    /** Whether to show the "back to latest messages" tip, default true
     */
     void SetShowNewMessageTip(bool bShow);
     bool IsShowNewMessageTip() const { return m_bShowNewMessageTip; }
 
-    /** 设置头像直径（像素，自动 DPI 缩放）
+    /** Sets the avatar diameter (pixels, automatically DPI-scaled)
     */
     void SetAvatarSize(int32_t nSize);
     int32_t GetAvatarSize() const { return m_nAvatarSize; }
 
-    /** 设置气泡最大宽度（像素，自动 DPI 缩放）
+    /** Sets the maximum bubble width (pixels, automatically DPI-scaled)
     */
     void SetBubbleMaxWidth(int32_t nWidth);
     int32_t GetBubbleMaxWidth() const { return m_nBubbleMaxWidth; }
 
-    /** 设置气泡圆角半径（像素，自动 DPI 缩放）
+    /** Sets the bubble corner radius (pixels, automatically DPI-scaled)
     */
     void SetBubbleRadius(int32_t nRadius);
     int32_t GetBubbleRadius() const { return m_nBubbleRadius; }
 
-    /** 设置是否显示时间分隔条
+    /** Sets whether to show time separators
     */
     void SetShowTime(bool bShowTime);
     bool IsShowTime() const { return m_bShowTime; }
 
-    /** 设置图片资源目录（相对窗口 xml 所在目录），为空表示直接使用消息里的路径
+    /** Sets the image resource directory (relative to the window xml directory); empty means use paths in messages directly
     */
     void SetImageFolder(const std::string& strFolder);
     const std::string& GetImageFolder() const { return m_strImageFolder; }
 
-    /** 设置图片消息的最大显示尺寸（像素，自动 DPI 缩放）
+    /** Sets the maximum display size of image messages (pixels, automatically DPI-scaled)
     */
     void SetImageMaxSize(int32_t nWidth, int32_t nHeight);
     UiSize GetImageMaxSize() const { return UiSize(m_nImageMaxWidth, m_nImageMaxHeight); }
 
-    /** 设置引用块文字色（语义色名）
+    /** Sets the quote block text color (semantic color name)
     */
     void SetQuoteTextColor(const std::string& strColor);
 
-    /** 设置引用块背景色（语义色名）
+    /** Sets the quote block background color (semantic color name)
     */
     void SetQuoteBkColor(const std::string& strColor);
 
-    /** 设置撤回提示文字色（语义色名）
+    /** Sets the recall notice text color (semantic color name)
     */
     void SetRecalledTextColor(const std::string& strColor);
 
-    /** 设置定位高亮描边颜色（语义色名）
+    /** Sets the locate highlight stroke color (semantic color name)
     */
     void SetHighlightColor(const std::string& strColor);
 
-    /** 撤回一条消息（消息 id 不存在时返回 false）
+    /** Recalls a message (returns false if the message id does not exist)
     *
-     *  撤回后该消息只显示提示文字（提示文案由应用层通过 strRecallText 传入，
-     *  为空时保持消息原有文本不变），不再显示原内容，且不参与文本选中与复制。
+     *  After recall, the message only shows notice text (the notice is passed by the application layer via strRecallText;
+     *  if empty, the message's original text is kept unchanged); the original content is no longer shown and is excluded from text selection and copying.
     */
     bool RecallMessage(int64_t id, const std::string& strRecallText = std::string());
 
-    /** 查询某条消息是否已撤回
+    /** Queries whether a message has been recalled
     */
     bool IsMessageRecalled(int64_t id) const;
 
-    /** 滚动定位到指定消息（消息 id 不存在时返回 false）
+    /** Scrolls to the specified message (returns false if the message id does not exist)
     */
     bool ScrollToMessage(int64_t id);
 
-    /** 查询鼠标当前位置命中的消息（消息 id，0 表示没有命中）
+    /** Queries the message hit at the current mouse position (message id; 0 means no hit)
      *
-     *  右键菜单是在右键回调之前创建的，应用层想在菜单里按"点到的是哪条消息"
-     *  决定菜单项是否可用时，可以调用这个接口。
+     *  The context menu is created before the right-click callback; if the application layer wants to
+     *  decide menu item availability based on "which message was clicked", it can call this interface.
     */
     int64_t GetMessageIdAtCursor();
 
-    /** 获取右键菜单创建时命中的消息 id（0 表示没有命中）
+    /** Gets the message id hit when the context menu was created (0 means no hit)
      *
-     *  菜单项被点击时鼠标已经移到菜单上，这时再按鼠标位置命中消息就不准了，
-     *  应用层处理菜单项时应该用这个接口拿到的 id。
+     *  When a menu item is clicked the mouse has already moved onto the menu, so hit testing by mouse position is no longer accurate;
+     *  the application layer should use the id from this interface when handling menu items.
     */
     int64_t GetContextMenuMessageId() const { return m_nContextMenuMessageId; }
 
-    /** 设置气泡底色（语义色名）
+    /** Sets the bubble background color (semantic color name)
     */
     void SetBubbleColor(ChatMessageSide side, const std::string& strColor);
 
-    /** 设置消息文字色（语义色名）
+    /** Sets the message text color (semantic color name)
     */
     void SetTextColor(ChatMessageSide side, const std::string& strColor);
 
-    /** 设置头像文字色（语义色名）
+    /** Sets the avatar text color (semantic color name)
     */
     void SetAvatarTextColor(const std::string& strColor);
 
-    /** 设置系统提示文字色（语义色名）
+    /** Sets the system notice text color (semantic color name)
     */
     void SetSystemTextColor(const std::string& strColor);
 
-    /** 设置选中背景色（语义色名）
+    /** Sets the selection background color (semantic color name)
     */
     void SetSelectionBkColor(const std::string& strColor);
 
-    /** 设置选中文字色（语义色名）
+    /** Sets the selection text color (semantic color name)
     */
     void SetSelectionTextColor(const std::string& strColor);
 
-    /** 设置滚动条轨道颜色（语义色名或颜色值）
+    /** Sets the scroll bar track color (semantic color name or color value)
     */
     void SetScrollbarTrackColor(const std::string& strColor);
 
-    /** 设置滚动条滑块颜色（语义色名或颜色值）
+    /** Sets the scroll bar thumb color (semantic color name or color value)
     */
     void SetScrollbarThumbColor(const std::string& strColor);
 
-    /** 设置是否仅在鼠标悬停时显示滚动条
+    /** Sets whether to show the scroll bar only on mouse hover
     */
     void SetAutoHideScrollbar(bool bAutoHide);
     bool IsAutoHideScrollbar() const { return m_bAutoHideScrollbar; }
 
-    /** 设置是否允许鼠标拖选文本
+    /** Sets whether mouse drag text selection is allowed
     */
     void SetEnableSelection(bool bEnable);
     bool IsEnableSelection() const { return m_bEnableSelection; }
 
 public:
-    /** 文本选择相关接口
+    /** Text selection interfaces
     */
-    /** 是否当前存在选中文本
+    /** Whether there is currently selected text
     */
     bool HasSelection() const;
 
-    /** 获取选中的文本
+    /** Gets the selected text
     */
     std::string GetSelectedText() const;
 
-    /** 清除选区
+    /** Clears the selection
     */
     void ClearSelection();
 
-    /** 全选所有可见消息的文本
+    /** Selects the text of all visible messages
     */
     void SelectAll();
 
-    /** 选中某条消息的全部文本（索引越界或文本为空时返回 false）
+    /** Selects all text of a message (returns false if the index is out of range or the text is empty)
     */
     bool SelectMessageText(size_t nIndex);
 
-    /** 复制选中文本到剪贴板（无选区时返回 false）
+    /** Copies selected text to the clipboard (returns false when there is no selection)
     */
     bool CopySelectedText();
 
-    /** 复制全部消息文本到剪贴板
+    /** Copies all message text to the clipboard
     */
     bool CopyAllText();
 
-    /** 绑定右键上下文菜单（菜单项为内置的"复制/全选"）
+    /** Binds the right-click context menu (built-in menu items are "Copy/Select All")
     */
     bool AttachPopupMenu(const std::string& menuXml = std::string(),
                          const ContextMenuActionEvent& actionCallback = nullptr,
                          const ContextMenuCreatingEvent& creatingCallback = nullptr);
 
-    /** 处理上下文菜单项被激活
+    /** Handles activation of a context menu item
      *
-     *  AttachPopupMenu 未指定回调时，控件内置菜单（复制/全选）的点击会转到这里。
+     *  When AttachPopupMenu has no callback specified, clicks on the control's built-in menu (Copy/Select All) are routed here.
      */
     void OnContextMenuAction(const std::string& strItemName);
 
-    /** 按当前状态刷新右键菜单项的可用性
+    /** Refreshes the enabled state of context menu items based on the current state
      *
-     *  消息列表是只读的：没有选区时"复制"没有意义，没有消息时"全选"没有意义，
-     *  这里把对应菜单项置为禁用，避免点了没反应或误复制全部内容。
+     *  The message list is read-only: "Copy" is meaningless without a selection and "Select All" is meaningless without messages,
+     *  so the corresponding items are disabled here to avoid unresponsive clicks or accidentally copying everything.
      */
     void UpdateContextMenuItemEnabled(Menu* pMenu);
 
-    /** 右键菜单弹出时，若当前没有选区且右键点落在某条消息上，则选中该条
+    /** When the context menu pops up, if there is no selection and the right-click lands on a message, selects that message
      *
-     *  框架是"先创建菜单、再把右键事件派发给应用层"的，应用层在回调里再选中消息已经太晚，
-     *  菜单项的可用状态会停留在"没有选区"上，因此控件自己补这一步。
+     *  The framework "creates the menu first, then dispatches the right-click event to the application layer"; selecting the message inside the callback is too late,
+     *  and menu item availability would remain at "no selection", so the control performs this step itself.
      */
     void PrepareContextMenuSelection();
 
 private:
-    /** 获取可见内容区高度（控件高度扣除内边距）
+    /** Gets the visible content area height (control height minus padding)
     */
     int32_t GetVisibleHeight() const;
 
-    /** 获取内容区宽度（固定预留滚动条宽度，保持恒定，避免与滚动范围互相影响）
+    /** Gets the content area width (fixed reserved scroll bar width, kept constant to avoid interacting with the scroll range)
     */
     int32_t CalcContentWidth() const;
 
-    /** 按指定的控件矩形计算内容区宽度（用于布局开始前预先算出内容尺寸）
+    /** Calculates the content area width for the specified control rectangle (used to precompute content size before layout starts)
     */
     int32_t CalcContentWidthFor(const UiRect& rcControl) const;
 
-    /** 按控件矩形更新消息布局与占位控件高度，使 ScrollBox 能推导出正确的滚动范围
+    /** Updates message layout and placeholder control height for the control rectangle so ScrollBox can derive the correct scroll range
     */
     void UpdateContentSize(const UiRect& rcControl);
 
-    /** 绘制一条消息
+    /** Paints a single message
     */
     void PaintMessage(IRender* pRender, size_t nMessageIndex, const Message& message, const UiRect& rcMessage);
 
-    /** 绘制时间分隔条
+    /** Paints a time separator
     */
     void PaintTimeDivider(IRender* pRender, const std::string& strTime, const UiRect& rcDivider);
 
-    /** 获取"回到最新消息"提示的矩形（未显示时返回空矩形）
+    /** Gets the rectangle of the "back to latest messages" tip (returns an empty rectangle when not shown)
     */
     UiRect GetNewMessageTipRect(IRender* pRender);
 
-    /** 获取"回到最新消息"提示的文案（含未读条数）
+    /** Gets the text of the "back to latest messages" tip (including the unread count)
     */
     std::string GetNewMessageTipText() const;
 
-    /** 绘制"回到最新消息"提示
+    /** Paints the "back to latest messages" tip
     */
     void PaintNewMessageTip(IRender* pRender);
 
-    /** 消息插入后同步选区索引，避免选区错位到别的消息上
+    /** Syncs selection indices after a message is inserted to prevent the selection from shifting to other messages
     */
     void SyncSelectionOnInsert(size_t nInsertIndex);
 
-    /** 按当前滚动位置推进"已读位置"：消息完全进入视野即视为已看过
+    /** Advances the "read position" based on the current scroll position: a message is considered seen once it fully enters view
      *
-     *  只在布局数据可用时计算；已读位置单调前进，向上滚动不会回退，
-     *  这样才能区分"新到达但还没看到"与"看过了又滚上去"两种情况。
+     *  Only computed when layout data is available; the read position increases monotonically and never moves backward when scrolling up,
+     *  which distinguishes "newly arrived but not yet seen" from "seen and scrolled back up".
     */
     void UpdateReadPos();
 
-    /** 让某条消息的换行缓存失效（nIndex 超出范围时全部失效）
+    /** Invalidates the line-wrap cache of a message (invalidates all when nIndex is out of range)
     */
     void InvalidateLineCache(size_t nIndex);
 
-    /** 计算单条消息占用的高度（含状态文字，不含上方时间分隔条）
-     *  @param [in] nMessageIndex 消息索引（用于复用换行结果缓存）
+    /** Calculates the height occupied by a single message (including status text, excluding the time separator above)
+     *  @param [in] nMessageIndex Message index (for reusing the line-wrap result cache)
     */
     int32_t CalcMessageHeight(IRender* pRender, const Message& message, int32_t nContentWidth,
                              size_t nMessageIndex);
 
-    /** 是否需要为该消息绘制时间分隔条
+    /** Whether a time separator should be drawn for this message
     */
     bool IsTimeDividerShown(size_t nIndex) const;
 
-    /** 确保布局缓存有效：按需重算高度、重建消息偏移表
-     *  @param [in] nContentWidth 内容区宽度（与缓存宽度不同时，所有消息高度失效）
-     *  @return 布局是否可用
+    /** Ensures the layout cache is valid: recomputes heights and rebuilds the message offset table as needed
+     *  @param [in] nContentWidth Content area width (when different from the cached width, all message heights are invalidated)
+     *  @return Whether the layout is usable
     */
     bool EnsureLayout(IRender* pRender, int32_t nContentWidth);
 
-    /** 获取某条消息的矩形（需先调用 EnsureLayout）
+    /** Gets the rectangle of a message (requires EnsureLayout first)
     */
     bool GetMessageRect(size_t nIndex, UiRect& rcMessage) const;
 
-    /** 查找指定内容偏移处（相对内容顶部）的第一条可见消息（需先调用 EnsureLayout）
+    /** Finds the first visible message at the specified content offset (relative to content top) (requires EnsureLayout first)
     */
     size_t FindFirstVisibleIndex(int32_t nContentOffset) const;
 
-    /** 更新滚动范围
+    /** Updates the scroll range
     */
     void UpdateScrollRange(IRender* pRender);
 
-    /** 文本行：按气泡宽度自动换行后的一行
+    /** Text line: one line after automatic word wrapping at the bubble width
      *
-     *  控件的文本绘制、选区高亮与命中测试都基于这份行数据，
-     *  这样文字的排版结果与高亮框能够严格对齐。
+     *  Text painting, selection highlight, and hit testing all use this line data,
+     *  so text layout and highlight boxes align precisely.
     */
     struct TextLine
     {
-        int32_t nStart = 0;   //起始字符索引（含）
-        int32_t nEnd = 0;     //结束字符索引（不含，换行符不计入）
+        int32_t nStart = 0;   //Start character index (inclusive)
+        int32_t nEnd = 0;     //End character index (exclusive; newline characters are not counted)
     };
 
-    /** 消息布局信息：气泡与文本的矩形
+    /** Message layout information: rectangles of the bubble and text
     */
     struct BubbleLayout
     {
-        UiRect rcBubble;      //气泡矩形
-        UiRect rcText;        //气泡内文本矩形
-        UiRect rcAvatar;      //头像矩形
-        UiRect rcStatus;      //状态文字矩形（bShowStatus 为 false 时无意义）
-        UiRect rcQuote;       //引用块矩形（bHasQuote 为 false 时无意义）
-        UiRect rcImage;       //图片消息的图片矩形（bHasImage 为 false 时无意义）
+        UiRect rcBubble;      //Bubble rectangle
+        UiRect rcText;        //Text rectangle inside the bubble
+        UiRect rcAvatar;      //Avatar rectangle
+        UiRect rcStatus;      //Status text rectangle (unused when bShowStatus is false)
+        UiRect rcQuote;       //Quote block rectangle (unused when bHasQuote is false)
+        UiRect rcImage;       //Image rectangle for image messages (unused when bHasImage is false)
         int32_t nTextWidth = 0;
         int32_t nTextHeight = 0;
-        int32_t nLineHeight = 0;            //单行文本的行高
-        std::vector<TextLine> lines;        //换行后各行的字符区间（自行计算换行时使用）
-        const std::vector<TextLine>* pCachedLines = nullptr; //命中缓存时指向缓存行数据，避免每帧拷贝
-        /** 获取有效行数据：命中缓存时直接引用缓存，否则使用本地计算结果
+        int32_t nLineHeight = 0;            //Line height of single-line text
+        std::vector<TextLine> lines;        //Character ranges of each wrapped line (used when computing wrapping internally)
+        const std::vector<TextLine>* pCachedLines = nullptr; //Points to cached line data on cache hit to avoid per-frame copying
+        /** Gets valid line data: references the cache directly on cache hit, otherwise uses the locally computed result
         */
         const std::vector<TextLine>& GetLines() const { return (pCachedLines != nullptr) ? *pCachedLines : lines; }
         bool bShowStatus = false;
-        bool bHasQuote = false;             //是否为引用消息
-        bool bHasImage = false;             //是否为图片消息
-        bool bRecalled = false;             //消息是否已撤回
+        bool bHasQuote = false;             //Whether this is a quoted message
+        bool bHasImage = false;             //Whether this is an image message
+        bool bRecalled = false;             //Whether the message was recalled
         bool bValid = false;
     };
 
-    /** 换行结果缓存：同一条消息在相同文本宽度下的行数据只需计算一次
+    /** Line-wrap result cache: line data for the same message at the same text width only needs to be computed once
      *
-     *  绘制、命中测试与高度计算都会用到行数据，若不缓存，滚动时每条可见消息
-     *  每一帧都要重新做 O(log n) 次文本测量。
+     *  Painting, hit testing, and height calculation all use line data; without caching, every visible message
+     *  would recompute O(log n) text measurements on every frame while scrolling.
     */
     struct LineCache
     {
-        int32_t nMaxTextWidth = -1;   //缓存对应的文本最大宽度，-1 表示尚未缓存
-        int32_t nLineHeight = 0;      //单行行高
-        std::vector<TextLine> lines;  //换行后的各行字符区间
+        int32_t nMaxTextWidth = -1;   //Maximum text width corresponding to the cache; -1 means not cached yet
+        int32_t nLineHeight = 0;      //Single-line line height
+        std::vector<TextLine> lines;  //Character ranges of each wrapped line
     };
 
-    /** 计算消息的气泡布局（气泡宽度自适应文本，高度按换行结果）
-     *  @param [out] layout 计算结果（含换行后的行数据）
-     *  @param [in] nMessageIndex 消息索引（用于复用换行结果缓存）
+    /** Calculates the bubble layout of a message (bubble width adapts to text, height follows the wrapped lines)
+     *  @param [out] layout Calculation result (including wrapped line data)
+     *  @param [in] nMessageIndex Message index (for reusing the line-wrap result cache)
     */
     bool CalcBubbleLayout(IRender* pRender, const Message& message, const UiRect& rcMessage,
                           BubbleLayout& layout, size_t nMessageIndex);
 
-    /** 计算气泡最大宽度
+    /** Calculates the maximum bubble width
     */
     int32_t CalcMaxBubbleWidth(int32_t nContentWidth) const;
 
-    /** 计算文本的自然宽度（单行）
+    /** Calculates the natural width of text (single line)
     */
     int32_t MeasureNaturalTextWidth(IRender* pRender, const std::string& strText, const std::string& strFontId) const;
 
-    /** 测量文本高度（支持多行换行）
+    /** Measures text height (supports multi-line wrapping)
     */
     int32_t MeasureTextHeight(IRender* pRender, const std::string& strText, int32_t nWidth, const std::string& strFontId);
 
-    /** 绘制文本（命名避免与 Windows SDK 的 DrawText 宏冲突）
+    /** Draws text (named to avoid conflicting with the Windows SDK DrawText macro)
     */
     void DrawChatText(IRender* pRender, const std::string& strText, const UiRect& rc, uint32_t uFormat,
                       const std::string& strColor, const std::string& strFontId);
 
-    /** 绘制消息文本，选中部分使用选中文字色分段绘制
+    /** Draws message text, drawing selected segments in the selection text color
     */
     void DrawMessageText(IRender* pRender, size_t nMessageIndex, const Message& message,
                          const BubbleLayout& layout, const std::string& strTextColor);
 
-    /** 绘制头像（彩色圆形 + 首字母，或头像图片）
+    /** Paints the avatar (colored circle + initial, or avatar image)
     */
     void PaintAvatar(IRender* pRender, const UiRect& rcAvatar, const std::string& strText);
 
-    /** 绘制头像图片（avatarImage 非空时使用）
+    /** Paints the avatar image (used when avatarImage is non-empty)
     */
     void PaintAvatarImage(IRender* pRender, const UiRect& rcAvatar, const Message& message);
 
-    /** 绘制引用块（被引用消息的摘要）
+    /** Paints the quote block (summary of the quoted message)
     */
     void PaintQuote(IRender* pRender, const Message& message, const BubbleLayout& layout);
 
-    /** 绘制图片消息
+    /** Paints an image message
     */
     void PaintChatImage(IRender* pRender, const Message& message, const BubbleLayout& layout);
 
-    /** 获取图片的完整资源路径（拼接图片目录）
+    /** Gets the full resource path of an image (joins the image folder)
     */
     std::string GetChatImagePath(const std::string& strPath) const;
 
-    /** 获取（并缓存）图片对象
+    /** Gets (and caches) the image object
     */
     std::shared_ptr<Image> GetChatImage(const std::string& strPath);
 
-    /** 准备图片的源区域（图片原始尺寸区域）
+    /** Prepares the source region of an image (the image's original size region)
      *
-     *  Image::GetCurrentBitmap 要求源区域非空，否则直接返回nullptr。
+     *  Image::GetCurrentBitmap requires a non-empty source region; otherwise it returns nullptr directly.
     */
     void PrepareImageSource(const std::shared_ptr<Image>& pImage, UiRect& rcSource);
 
-    /** 获取图片消息的显示尺寸
+    /** Gets the display size of an image message
      *
-     *  优先使用消息里指定的尺寸；未指定时按图片原始尺寸显示，并受最大尺寸限制。
+     *  Prefers the size specified in the message; when unspecified, uses the image's original size, limited by the maximum size.
     */
     UiSize GetChatImageSize(const Message& message);
 
-    /** 获取图片的原始尺寸（矢量图无法获取时返回空尺寸）
+    /** Gets the original size of an image (returns an empty size when unavailable, e.g. for vector images)
     */
     UiSize GetChatImageOriginSize(const std::string& strPath);
 
-    /** 消息是否参与文本选中（图片消息与撤回消息没有可选中的文本）
+    /** Whether a message participates in text selection (image and recalled messages have no selectable text)
     */
     bool IsSelectableMessage(const Message& message) const;
 
-    /** 根据头像文字生成稳定的配色
+    /** Generates a stable color based on the avatar text
     */
     UiColor GetAvatarColor(const std::string& strText) const;
 
-    /** 消息命中测试：找到鼠标位置对应的消息、命中区域与字符索引
-     *  @param [out] nMessageIndex 消息索引
-     *  @param [out] hitArea 命中区域
-     *  @param [out] nCharIndex 文本字符索引（UTF-16 码元索引），未命中文本区时为 -1
-     *  @return 是否命中某条消息
+    /** Message hit testing: finds the message, hit area, and character index at the mouse position
+     *  @param [out] nMessageIndex Message index
+     *  @param [out] hitArea Hit area
+     *  @param [out] nCharIndex Text character index (UTF-16 code unit index); -1 when not hitting the text area
+     *  @return Whether a message was hit
     */
     bool HitTestMessage(const UiPoint& ptMouse, size_t& nMessageIndex,
                         ChatMessageHitArea& hitArea, int32_t& nCharIndex);
 
-    /** 消息命中测试（拖选专用）：始终返回最近的字符位置
+    /** Message hit testing (for drag selection): always returns the nearest character position
      *
-     *  与 HitTestMessage 的区别：鼠标落在消息之间的间距、时间分隔条或消息两侧空白时，
-     *  会把位置钳位到最近的字符（上一条消息末尾/本条消息首尾），
-     *  这样跨消息拖选时选区可以连续延伸，不会因为穿过间隙而中断。
+     *  Unlike HitTestMessage, when the mouse falls in the spacing between messages, a time separator, or whitespace beside messages,
+     *  the position is clamped to the nearest character (end of the previous message / start or end of this message),
+     *  so drag selection can extend continuously across messages without breaking in gaps.
      */
     bool HitTestMessageClamped(const UiPoint& ptMouse, size_t& nMessageIndex, int32_t& nCharIndex);
 
-    /** 按"锚点 + 拖选终点"重算选区区间并刷新绘制
+    /** Recomputes the selection range from "anchor + drag end" and refreshes painting
     */
     void ApplySelectionRange(size_t nMessageIndex, int32_t nCharIndex);
 
-    /** 拖选时更新自动滚动状态：鼠标拖出可视区域后按固定间隔滚动内容
+    /** Updates auto-scroll state during drag selection: scrolls content at a fixed interval once the mouse is dragged outside the visible area
     */
     void UpdateDragAutoScroll(const UiPoint& ptMouse);
 
-    /** 提交一次自动滚动任务
+    /** Posts an auto-scroll task
     */
     void PostDragScrollTask();
 
-    /** 自动滚动任务：滚动一帧并重新计算选区，需要时继续排队
+    /** Auto-scroll task: scrolls one frame and recomputes the selection, re-queuing if needed
     */
     void OnDragScrollTask();
 
-    /** 停止拖选自动滚动
+    /** Stops drag-selection auto-scrolling
     */
     void StopDragAutoScroll();
 
-    /** 绘制消息状态文字（发送中/发送失败/已送达/已读）
+    /** Paints message status text (sending/failed/delivered/read)
     */
     void PaintStatus(IRender* pRender, const Message& message, const BubbleLayout& layout);
 
-    /** 获取状态文字颜色（语义色名）
+    /** Gets the status text color (semantic color name)
     */
     std::string GetStatusColor(ChatMessageStatus status) const;
 
-    /** 计算文本前缀的宽度（用于字符定位）
+    /** Calculates the width of a text prefix (for character positioning)
     */
     int32_t MeasureTextPrefixWidth(IRender* pRender, const std::string& strText, int32_t nCharCount,
                                     const std::string& strFontId);
 
-    /** 计算文本区间 [nStart, nEnd) 的宽度（用于行内字符定位）
+    /** Calculates the width of a text range [nStart, nEnd) (for in-line character positioning)
     */
     int32_t MeasureTextRangeWidth(IRender* pRender, const std::string& strText, int32_t nStart, int32_t nEnd,
                                   const std::string& strFontId);
 
-    /** 获取文本的单行行高
+    /** Gets the single-line height of text
      *
-     *  注意：不能用整段文本去测量（那样得到的是多行文本的总高度），
-     *  这里用几个典型字符测量单行高度，多行文本的行距统一使用该值。
+     *  Note: do not measure the entire text (that yields the total height of multi-line text);
+     *  a few typical characters are measured here to get the line height, used uniformly for multi-line text.
     */
     int32_t GetTextLineHeight(IRender* pRender, const std::string& strFontId);
 
-    /** 按最大宽度对文本换行，输出每一行的字符区间
+    /** Wraps text at the maximum width and outputs the character range of each line
      *
-     *  文本里显式的换行符（'\n' 或 '\r'）会强制换行，其余部分按宽度贪心折行，
-     *  折行时优先在空格/连字符处断开，避免把英文单词从中间截断。
+     *  Explicit newline characters ('\n' or '\r') in the text force a line break; the rest is greedily wrapped by width,
+     *  preferring to break at spaces/hyphens to avoid splitting English words in the middle.
     */
     void WrapTextLines(IRender* pRender, const std::string& strText, int32_t nMaxWidth,
                        const std::string& strFontId, std::vector<TextLine>& lines);
 
-    /** 文本区域内的命中测试：由鼠标坐标定位字符索引（按行定位，支持多行文本）
+    /** Hit testing within the text area: locates the character index from mouse coordinates (line-based, supports multi-line text)
     */
     int32_t HitTestTextChar(IRender* pRender, const std::string& strText, const BubbleLayout& layout,
                             const UiPoint& ptMouse);
 
-    /** 绘制选中区域背景
+    /** Paints the selection background
     */
     void PaintSelection(IRender* pRender, size_t nMessageIndex, const BubbleLayout& layout);
 
-    /** 追加一条消息的内部实现
-     *  @return 消息 id
+    /** Internal implementation for adding a message
+     *  @return Message id
     */
     int64_t InsertMessageInternal(size_t index, const Message& message);
 
-    /** 生成唯一消息 id
+    /** Generates a unique message id
     */
     int64_t GenerateMessageId();
 
-    /** 标记某条消息的高度缓存失效（下次布局时重新测量）
+    /** Marks a message's height cache as invalid (re-measured on next layout)
     */
     void MarkMessageHeightDirty(size_t nIndex);
 
-    /** 更新内容高度缓存（消息变化或宽度变化时调用）
+    /** Updates the content height cache (called when messages or width change)
     */
     void InvalidateLayoutCache();
 
-    /** 宽度变化时调用：所有消息高度需要重新测量
+    /** Called when width changes: all message heights must be re-measured
     */
     void InvalidateWidthCache();
 
-    /** 创建/更新用于承载内容高度的占位控件
+    /** Creates/updates the placeholder control that carries the total content height
      *
-     *  ScrollBox 的滚动范围由子控件的布局尺寸推导，纯自绘内容没有子控件，
-     *  会导致 ScrollBox 判定"无需滚动"并把滚动条隐藏。这里用一个透明的占位控件
-     *  承载内容总高度，使框架能自动管理滚动条的范围、位置与可见性。
+     *  ScrollBox derives its scroll range from child control layout sizes; self-painted content has no child controls,
+     *  which would make ScrollBox decide "no scrolling needed" and hide the scroll bar. Here a transparent placeholder control
+     *  carries the total content height so the framework can automatically manage scroll bar range, position, and visibility.
      */
     void UpdateContentPlaceholder(int32_t nContentHeight);
 
 private:
-    /** 消息数据
+    /** Message data
     */
     std::vector<Message> m_messages;
 
-    /** 用于承载内容总高度的透明占位控件（供 ScrollBox 推导滚动范围）
+    /** Transparent placeholder control carrying the total content height (for ScrollBox to derive the scroll range)
     */
     Control* m_pContentPlaceholder;
 
-    /** 单条消息的缓存高度（含状态文字），-1 表示待计算
+    /** Cached height of a single message (including status text); -1 means to be calculated
     */
     std::vector<int32_t> m_msgHeights;
 
-    /** 消息顶部相对内容顶部的偏移（单调递增），布局变化时重建
+    /** Offset of each message top relative to the content top (monotonically increasing); rebuilt when layout changes
     */
     std::vector<int32_t> m_msgOffsets;
 
-    /** 每条消息的换行结果缓存（与消息数量一一对应）
+    /** Line-wrap result cache for each message (one-to-one with the message count)
     */
     std::vector<LineCache> m_msgLineCache;
 
-    /** 布局缓存是否失效（消息增删改、间距或时间分隔条配置变化时置位）
+    /** Whether the layout cache is invalid (set when messages are added/removed/updated or spacing/time separator config changes)
     */
     bool m_bLayoutDirty;
 
-    /** 布局缓存对应的内容宽度，-1 表示尚未布局
+    /** Content width corresponding to the layout cache; -1 means not laid out yet
     */
     int32_t m_nLayoutWidth;
 
-    /** 头像直径（像素，DPI 缩放）
+    /** Avatar diameter (pixels, DPI-scaled)
     */
     int32_t m_nAvatarSize;
 
-    /** 气泡最大宽度（像素，DPI 缩放）
+    /** Maximum bubble width (pixels, DPI-scaled)
     */
     int32_t m_nBubbleMaxWidth;
 
-    /** 气泡内边距（像素，DPI 缩放）
+    /** Bubble padding (pixels, DPI-scaled)
     */
     int32_t m_nBubblePaddingH;
     int32_t m_nBubblePaddingV;
 
-    /** 气泡圆角半径（像素，DPI 缩放）
+    /** Bubble corner radius (pixels, DPI-scaled)
     */
     int32_t m_nBubbleRadius;
 
-    /** 相邻消息间距（像素，DPI 缩放）
+    /** Spacing between adjacent messages (pixels, DPI-scaled)
     */
     int32_t m_nBubbleSpacing;
 
-    /** 是否显示时间分隔条
+    /** Whether to show time separators
     */
     bool m_bShowTime;
 
-    /** 字体
+    /** Fonts
     */
     std::string m_strAvatarFont;
     std::string m_strTextFont;
     std::string m_strTimeFont;
 
-    /** 颜色（语义色名）
+    /** Colors (semantic color names)
     */
     std::string m_strBubbleColorSelf;
     std::string m_strBubbleColorOther;
@@ -882,111 +882,111 @@ private:
     std::string m_strScrollbarTrackColor;
     std::string m_strScrollbarThumbColor;
 
-    /** 是否仅在鼠标悬停时显示滚动条
+    /** Whether to show the scroll bar only on mouse hover
     */
     bool m_bAutoHideScrollbar;
 
-    /** 图片资源目录（相对窗口 xml 所在目录），为空表示直接使用消息里的路径
+    /** Image resource directory (relative to the window xml directory); empty means use paths in messages directly
     */
     std::string m_strImageFolder;
 
-    /** 图片消息的最大显示尺寸（像素，DPI 缩放）
+    /** Maximum display size of image messages (pixels, DPI-scaled)
     */
     int32_t m_nImageMaxWidth;
     int32_t m_nImageMaxHeight;
 
-    /** 引用块与撤回提示的颜色（语义色名）
+    /** Colors of the quote block and recall notice (semantic color names)
     */
     std::string m_strQuoteTextColor;
     std::string m_strQuoteBkColor;
     std::string m_strRecalledTextColor;
     std::string m_strHighlightColor;
 
-    /** 图片对象缓存（路径 -> 图片对象），避免每帧重复加载
+    /** Image object cache (path -> image object) to avoid reloading every frame
     */
     std::map<std::string, std::shared_ptr<Image>> m_chatImages;
 
-    /** 图片原始尺寸缓存（路径 -> 尺寸）
+    /** Original image size cache (path -> size)
     */
     std::map<std::string, UiSize> m_chatImageSizes;
 
-    /** 是否自动滚动到底部
+    /** Whether to auto-scroll to the bottom
     */
     bool m_bAutoScrollToBottom;
 
-    /** 已读位置：前 m_nReadPos 条消息已经看过（只增不减，结构变化时同步调整）
+    /** Read position: the first m_nReadPos messages have been seen (monotonically increasing, adjusted when structure changes)
     */
     int32_t m_nReadPos;
 
-    /** 是否显示"回到最新消息"提示
+    /** Whether to show the "back to latest messages" tip
     */
     bool m_bShowNewMessageTip;
 
-    /** 是否允许鼠标拖选文本
+    /** Whether mouse drag text selection is allowed
     */
     bool m_bEnableSelection;
 
-    /** 当前滚动偏移（像素）
+    /** Current scroll offset (pixels)
     */
     int32_t m_nScrollPos;
 
-    /** 内容总高度（像素）
+    /** Total content height (pixels)
     */
     int32_t m_nContentHeight;
 
-    /** 状态文字配置
+    /** Status text configuration
     */
     bool m_bShowStatus;
     std::string m_strStatusFont;
     std::string m_strStatusTextColor;
     std::string m_strStatusFailedColor;
 
-    /** 自定义状态文案（空字符串表示使用多语言资源中的默认文案）
+    /** Custom status texts (empty string means use the default text from multi-language resources)
     */
     std::string m_strStatusTextSending;
     std::string m_strStatusTextFailed;
     std::string m_strStatusTextDelivered;
     std::string m_strStatusTextRead;
 
-    /** 消息事件回调
+    /** Message event callbacks
     */
     ChatMessageClickEvent m_msgClickCallback;
     ChatMessageActionEvent m_msgDoubleClickCallback;
     ChatMessageActionEvent m_msgRightClickCallback;
 
-    /** 点击状态：按下时记录命中的消息与区域，抬起时若未发生拖选则触发点击回调
+    /** Click state: records the hit message and area on press; triggers the click callback on release if no drag selection occurred
     */
     bool m_bPendingClick;
     size_t m_nClickIndex;
     ChatMessageHitArea m_eClickArea;
 
-    /** 右键菜单创建时命中的消息 id（菜单项被点击时用它定位消息）
+    /** Message id hit when the context menu was created (used to locate the message when a menu item is clicked)
     */
     int64_t m_nContextMenuMessageId;
 
-    /** 定位高亮：跳转到某条消息时短暂描边提示
+    /** Locate highlight: briefly outlines a message when jumping to it
     */
     int64_t m_nLocateHighlightId;
     std::chrono::steady_clock::time_point m_tpLocateHighlightExpire;
 
-    /** 文本选择状态
+    /** Text selection state
     */
-    bool m_bSelecting;          //正在拖动选择
-    bool m_bPendingSelect;       //鼠标已按下，等待移动超过阈值后开始选择
-    bool m_bHasSelection;        //当前是否有选区
-    UiPoint m_ptMouseDown;       //鼠标按下位置
-    UiPoint m_ptSelectEnd;       //拖选过程中最后一次鼠标位置（用于自动滚动后重算选区）
-    size_t m_nAnchorIndex;       //拖选锚点所在的消息索引（按下时的位置，拖选过程中不变）
-    int32_t m_nAnchorChar;       //拖选锚点所在的字符索引
-    size_t m_nSelStartIndex;     //选区起始消息索引
-    size_t m_nSelEndIndex;       //选区结束消息索引
-    int32_t m_nSelStartChar;     //选区起始字符索引
-    int32_t m_nSelEndChar;       //选区结束字符索引
+    bool m_bSelecting;          //Dragging to select
+    bool m_bPendingSelect;       //Mouse is pressed, waiting for movement beyond the threshold to start selecting
+    bool m_bHasSelection;        //Whether there is currently a selection
+    UiPoint m_ptMouseDown;       //Mouse down position
+    UiPoint m_ptSelectEnd;       //Last mouse position during drag selection (used to recompute selection after auto-scrolling)
+    size_t m_nAnchorIndex;       //Message index of the drag selection anchor (position at mouse down, unchanged during drag)
+    int32_t m_nAnchorChar;       //Character index of the drag selection anchor
+    size_t m_nSelStartIndex;     //Selection start message index
+    size_t m_nSelEndIndex;       //Selection end message index
+    int32_t m_nSelStartChar;     //Selection start character index
+    int32_t m_nSelEndChar;       //Selection end character index
 
-    /** 拖选时的自动滚动状态：鼠标拖出可视区域后，按固定间隔滚动内容
+    /** Auto-scroll state during drag selection: scrolls content at a fixed interval once the mouse is dragged outside the visible area
     */
-    int32_t m_nDragScrollDir;    //滚动方向：-1 向上，1 向下，0 不滚动
-    bool m_bDragScrollPosted;    //是否已提交滚动任务（避免重复排队）
+    int32_t m_nDragScrollDir;    //Scroll direction: -1 up, 1 down, 0 no scrolling
+    bool m_bDragScrollPosted;    //Whether a scroll task has been posted (to avoid duplicate queuing)
 };
 
 } // namespace ui

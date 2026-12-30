@@ -7,13 +7,13 @@ namespace ui
 
 namespace
 {
-    //弹出层动画总开关（默认开启；关闭后弹出层恢复为瞬时显示）
+    //Master switch for popup animation (enabled by default; when disabled, popups revert to instant display)
     bool g_bPopupAnimationEnabled = true;
 
-    //淡入时长（毫秒）
+    //Fade-in duration (milliseconds)
     int32_t g_nPopupAnimationTotalMillSeconds = 120;
 
-    //淡入使用的缓动函数
+    //Easing function used for fade-in
     EasingFunctionType g_popupAnimationEasing = EaseOutCubic;
 }//namespace
 
@@ -49,9 +49,9 @@ EasingFunctionType PopupAnimation::GetEasingFunctionType()
 
 void PopupAnimation::PlayFadeIn(WindowBase* pWindow, std::unique_ptr<AnimationPlayer>& pPlayer)
 {
-    //目标 Alpha：如果上一次淡入还没播完（窗口被提前隐藏/关闭），窗口当前的 Alpha 只是
-    //动画的中间值，甚至可能停在 0；此时改用上一次动画的结束值作为目标值，
-    //否则再次显示时窗口会变成半透明甚至完全不可见
+    //Target Alpha: If the previous fade-in has not finished playing (the window was hidden/closed early), the window's current Alpha is only
+    //an intermediate value of the animation, or may even be stuck at 0; in this case, use the previous animation's end value as the target value,
+    //otherwise the window would become translucent or even completely invisible when shown again
     const bool bHasPreviousPlayer = (pPlayer != nullptr);
     int32_t nTargetAlpha = 0;
     if (bHasPreviousPlayer) {
@@ -74,12 +74,12 @@ void PopupAnimation::PlayFadeIn(WindowBase* pWindow, std::unique_ptr<AnimationPl
 
     const int32_t nTotalMillSeconds = GetTotalMillSeconds();
     if (!IsEnabled() || (nTotalMillSeconds <= 0) || !pWindow->IsLayeredWindow() || (nTargetAlpha <= 0)) {
-        //不播放动画：直接设置为窗口的目标 Alpha（支持 XML 中的 alpha 属性）
+        //Do not play the animation: directly set the window's target Alpha (supports the alpha attribute in XML)
         pWindow->SetLayeredWindowAlpha(nTargetAlpha);
         return;
     }
 
-    //先把窗口 Alpha 置 0，避免显示时出现一帧全不透明的闪烁
+    //First set the window Alpha to 0 to avoid a single fully opaque frame flicker when showing
     pWindow->SetLayeredWindowAlpha(0);
 
     std::weak_ptr<WeakFlag> weakFlag = pWindow->GetWeakFlag();
@@ -88,7 +88,7 @@ void PopupAnimation::PlayFadeIn(WindowBase* pWindow, std::unique_ptr<AnimationPl
     pNewPlayer->SetStartValue(0);
     pNewPlayer->SetEndValue(nTargetAlpha);
     pNewPlayer->SetTotalMillSeconds(nTotalMillSeconds);
-    pNewPlayer->SetFrameIntervalMillSeconds(16); //约 60 帧/秒
+    pNewPlayer->SetFrameIntervalMillSeconds(16); //Approximately 60 frames per second
     pNewPlayer->SetEasingFunctionType(GetEasingFunctionType());
     pNewPlayer->SetPlayCallback([pWindow, weakFlag](int32_t nValue) {
         if (!weakFlag.expired()) {

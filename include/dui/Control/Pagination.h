@@ -6,42 +6,43 @@
 
 namespace ui {
 
-/** 页码变化数据（用于 kEventValueChanged 事件，pEventData 指向本结构）
+/** Page change data (used for the kEventValueChanged event; pEventData points to this structure)
 */
 struct PaginationValue
 {
-    int32_t page = 1;           //新的当前页码（1 起）
-    int32_t oldPage = 1;        //变化前的页码
-    int32_t pageSize = 0;       //新的每页条数（0 表示未启用 / 未知）
-    int32_t oldPageSize = 0;    //变化前的每页条数
+    int32_t page = 1;           //New current page number (1-based)
+    int32_t oldPage = 1;        //Page number before the change
+    int32_t pageSize = 0;       //New number of items per page (0 means not enabled / unknown)
+    int32_t oldPageSize = 0;    //Number of items per page before the change
 };
 
-/** Pagination 分页器控件（继承 HBox，数据驱动，动态生成页码按钮）
+/** Pagination control (inherits HBox, data-driven, dynamically creates page buttons)
  *
- *  用于报表 / 表格 / 列表等场景的页码导航：上一页 / 下一页 + 页码按钮，
- *  当前页按钮呈选中态；页码超出显示上限时以 `…` 收纳，始终保留首页 / 末页与当前页附近。
+ *  Used for page navigation in reports, tables, lists, etc.: previous page / next page + page buttons,
+ *  the current page button is shown in the selected state; when there are more pages than the display limit, they are collapsed with `…`,
+ *  always keeping the first page / last page and the pages near the current page.
  *
- *  皮肤驱动：页码按钮通过 `button_class` 引用 global.xml 中的样式（含常态 / 悬停 / 选中态），
- *  颜色走语义色，C++ 侧不写死色值。
+ *  Skin-driven: page buttons reference styles in global.xml via `button_class` (including normal / hover / selected states),
+ *  colors use semantic colors, and no hard-coded color values are used on the C++ side.
  *
- *  XML 属性：
- *  - page_count（别名 total_page）：总页数，默认 0
- *  - current_page（别名 page）：当前页码（1 起），默认 1，钳位到 [1, page_count]
- *  - total_count：总记录数（与 page_size 配合推导 page_count，可选）
- *  - page_size：每页记录数（可选；与 total_count 同时 > 0 时优先推导 page_count）
- *  - show_page_size：是否显示每页条数选择器（可选功能，默认 false）
- *  - page_size_options：每页条数候选项，默认 10,20,50,100（逗号或 | 分隔）
- *  - page_size_format / page_size_format_id：候选项文本格式，含 %d 占位符（如 "%d 条/页"），ID 优先
- *  - page_size_class：每页条数选择器引用的皮肤 Class，默认 pagination_page_size
- *  - page_size_width：每页条数选择器宽度（像素，DPI 缩放），默认 96
- *  - max_visible_count：序号区最多显示的页码按钮数（含首尾），默认 7，超出用 `…` 收纳
- *  - show_prev_next：是否显示上一页 / 下一页，默认 true
- *  - show_first_last：是否显示首页 / 末页按钮，默认 false
- *  - prev_text / next_text：上一页 / 下一页文本，默认 ‹ / ›
- *  - first_text / last_text：首页 / 末页文本，默认 « / »
- *  - ellipsis_text：省略号文本，默认 …
- *  - button_class：页码按钮引用的皮肤 Class，默认 pagination_page
- *  - button_width / button_height：页码按钮尺寸（像素，DPI 缩放），默认 32 / 32，0 = 自适应
+ *  XML attributes:
+ *  - page_count (alias total_page): total number of pages, default 0
+ *  - current_page (alias page): current page number (1-based), default 1, clamped to [1, page_count]
+ *  - total_count: total number of records (used together with page_size to derive page_count, optional)
+ *  - page_size: number of records per page (optional; when both it and total_count are > 0, page_count is derived first)
+ *  - show_page_size: whether to show the page size selector (optional feature, default false)
+ *  - page_size_options: page size candidates, default 10,20,50,100 (separated by commas or |)
+ *  - page_size_format / page_size_format_id: candidate text format, containing a %d placeholder (such as "%d items/page"); ID takes priority
+ *  - page_size_class: skin Class referenced by the page size selector, default pagination_page_size
+ *  - page_size_width: width of the page size selector (pixels, DPI-scaled), default 96
+ *  - max_visible_count: maximum number of page number buttons shown in the number area (including first and last), default 7, excess pages are collapsed with `…`
+ *  - show_prev_next: whether to show previous page / next page, default true
+ *  - show_first_last: whether to show first page / last page buttons, default false
+ *  - prev_text / next_text: previous page / next page text, default ‹ / ›
+ *  - first_text / last_text: first page / last page text, default « / »
+ *  - ellipsis_text: ellipsis text, default …
+ *  - button_class: skin Class referenced by page buttons, default pagination_page
+ *  - button_width / button_height: page button size (pixels, DPI-scaled), default 32 / 32, 0 = auto-size
  */
 class DUI_API Pagination : public HBox
 {
@@ -53,204 +54,204 @@ public:
     Pagination& operator=(const Pagination& r) = delete;
     ~Pagination() override;
 
-    /** 获取控件类型
+    /** Get the control type
     */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Set XML attributes
     */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 语言发生变化，刷新每页条数选择器的文本
+    /** Called when the language changes, refreshing the text of the page size selector
     */
     void OnLanguageChanged(bool bRedraw) override;
 
 public:
-    /** 获取总页数
+    /** Get the total number of pages
     */
     int32_t GetPageCount() const { return m_nPageCount; }
 
-    /** 设置总页数（变化时重建页码按钮）
+    /** Set the total number of pages (rebuilds the page buttons when it changes)
     */
     void SetPageCount(int32_t nPageCount);
 
-    /** 获取当前页码（1 起）
+    /** Get the current page number (1-based)
     */
     int32_t GetCurrentPage() const { return m_nCurrentPage; }
 
-    /** 设置当前页码（钳位到 [1, page_count]，变化时派发 kEventValueChanged 事件）
+    /** Set the current page number (clamped to [1, page_count]; dispatches the kEventValueChanged event when it changes)
     */
     void SetCurrentPage(int32_t nPage);
 
-    /** 设置当前页码（不触发事件）
+    /** Set the current page number (does not trigger an event)
     */
     void SetCurrentPageNoEvent(int32_t nPage);
 
-    /** 由总记录数与每页记录数推导总页数（并重建页码按钮）
+    /** Derive the total number of pages from the total record count and records per page (and rebuild the page buttons)
     */
     void SetTotalCount(int32_t nTotalCount, int32_t nPageSize);
 
-    /** 前进一页（越界返回 false），变化时派发事件
+    /** Go forward one page (returns false if out of range); dispatches an event when it changes
     */
     bool Next();
 
-    /** 后退一页（越界返回 false），变化时派发事件
+    /** Go back one page (returns false if out of range); dispatches an event when it changes
     */
     bool Prev();
 
-    /** 跳转到指定页（越界返回 false），变化时派发事件
+    /** Jump to the specified page (returns false if out of range); dispatches an event when it changes
     */
     bool GoTo(int32_t nPage);
 
-    /** 获取序号区最多显示的页码按钮数
+    /** Get the maximum number of page number buttons shown in the number area
     */
     int32_t GetMaxVisibleCount() const { return m_nMaxVisibleCount; }
 
-    /** 设置序号区最多显示的页码按钮数
+    /** Set the maximum number of page number buttons shown in the number area
     */
     void SetMaxVisibleCount(int32_t nCount);
 
-    /** 设置页码按钮引用的皮肤 Class
+    /** Set the skin Class referenced by page buttons
     */
     void SetButtonClass(const std::string& strClass);
 
-    /** 获取页码按钮引用的皮肤 Class
+    /** Get the skin Class referenced by page buttons
     */
     std::string GetButtonClass() const { return m_strButtonClass; }
 
 public:
-    /** 是否显示每页条数选择器（默认 false）
+    /** Whether to show the page size selector (default false)
     */
     bool IsShowPageSize() const { return m_bShowPageSize; }
 
-    /** 设置是否显示每页条数选择器
+    /** Set whether to show the page size selector
     */
     void SetShowPageSize(bool bShow);
 
-    /** 获取当前每页条数（0 表示未设置）
+    /** Get the current page size (0 means not set)
     */
     int32_t GetPageSize() const { return m_nPageSize; }
 
-    /** 设置每页条数（变化时重置到第 1 页并派发 kEventValueChanged 事件）
-    * @param [in] nPageSize 每页条数，必须 > 0
+    /** Set the page size (when it changes, resets to page 1 and dispatches the kEventValueChanged event)
+    * @param [in] nPageSize Number of items per page, must be > 0
     */
     void SetPageSize(int32_t nPageSize);
 
-    /** 获取每页条数候选项
+    /** Get the page size candidates
     */
     const std::vector<int32_t>& GetPageSizeOptions() const { return m_pageSizeOptions; }
 
-    /** 设置每页条数候选项（自动去重并过滤非正数）
+    /** Set the page size candidates (automatically deduplicated and non-positive values filtered out)
     */
     void SetPageSizeOptions(const std::vector<int32_t>& options);
 
-    /** 设置每页条数候选项（逗号或 | 分隔的字符串）
+    /** Set the page size candidates (string separated by commas or |)
     */
     void SetPageSizeOptions(const std::string& strOptions);
 
-    /** 设置每页条数候选项文本格式（含 %d 占位符，如 "%d 条/页"）
+    /** Set the text format for page size candidates (containing a %d placeholder, such as "%d items/page")
     */
     void SetPageSizeFormat(const std::string& strFormat);
 
-    /** 设置每页条数候选项文本格式的语言 ID（优先于 SetPageSizeFormat）
+    /** Set the language ID of the text format for page size candidates (takes priority over SetPageSizeFormat)
     */
     void SetPageSizeFormatId(const std::string& strFormatId);
 
-    /** 设置每页条数选择器引用的皮肤 Class
+    /** Set the skin Class referenced by the page size selector
     */
     void SetPageSizeClass(const std::string& strClass);
 
-    /** 设置每页条数选择器宽度（像素，DPI 缩放；0 = 自适应）
+    /** Set the width of the page size selector (pixels, DPI-scaled; 0 = auto-size)
     */
     void SetPageSizeWidth(int32_t nWidth);
 
-    /** 监听页码变化事件
-    * @param [in] callback 页码变化后的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明：
+    /** Listen for the page change event
+    * @param [in] callback Callback function after the page changes
+    * @param [in] callbackID ID corresponding to the callback function (used to remove the callback function)
+    * Parameter description:
     *   wParam: 0
     *   lParam: 0
-    *   pEventData: 指向 PaginationValue（含 page / oldPage / pageSize / oldPageSize），
-    *               仅在本次回调派发期间有效，请勿保存该指针
+    *   pEventData: Points to PaginationValue (containing page / oldPage / pageSize / oldPageSize),
+    *               valid only during this callback dispatch; do not save this pointer
     */
     void AttachPageChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
 private:
-    /** 请求重建页码按钮（通过一次性定时器推迟到当前事件派发返回之后执行，
-    *  避免在子控件自身的点击事件中删除该子控件）
+    /** Request rebuilding the page buttons (deferred via a one-shot timer until after the current event dispatch returns,
+    *  to avoid deleting a child control from its own click event handler)
     */
     void RequestRebuild();
 
-    /** 重建定时器回调
+    /** Rebuild timer callback
     */
     void OnRebuildTimer();
 
-    /** 重建页码按钮（先移除全部按钮，再按数据重新创建）
+    /** Rebuild the page buttons (first remove all buttons, then recreate them from the data)
     */
     void RebuildButtons();
 
-    /** 计算序号区要显示的页码序列（0 表示省略号）
+    /** Calculate the page number sequence to show in the number area (0 means ellipsis)
     */
     std::vector<int32_t> CalcVisiblePages() const;
 
-    /** 创建一个文本按钮（首页 / 上一页 / 下一页 / 末页 / 省略号）
+    /** Create a text button (first page / previous page / next page / last page / ellipsis)
     */
     Control* CreateTextButton(const std::string& strText);
 
-    /** 创建一个页码按钮（CheckBox，支持选中态高亮）
-    * @param [in] nPage 该按钮对应的页码
-    * @param [in] bSelected 是否为当前页（选中态）
+    /** Create a page number button (CheckBox, supports selected-state highlighting)
+    * @param [in] nPage Page number corresponding to the button
+    * @param [in] bSelected Whether it is the current page (selected state)
     */
     Control* CreatePageButton(int32_t nPage, bool bSelected);
 
-    /** 创建一个每页条数选择器（Combo，仅在 show_page_size 为 true 时创建）
+    /** Create a page size selector (Combo, only created when show_page_size is true)
     */
     Control* CreatePageSizeCombo();
 
-    /** 格式化一个每页条数候选项的显示文本（应用 page_size_format / page_size_format_id）
+    /** Format the display text of a page size candidate (applies page_size_format / page_size_format_id)
     */
     std::string FormatPageSizeText(int32_t nPageSize) const;
 
-    /** 派发页码变化事件（m_bMuteEvent 为 true 时不派发）
-    * @param [in] nOldPage 变化前的页码
-    * @param [in] nOldPageSize 变化前的每页条数
+    /** Dispatch the page change event (not dispatched when m_bMuteEvent is true)
+    * @param [in] nOldPage Page number before the change
+    * @param [in] nOldPageSize Number of items per page before the change
     */
     void EmitPageChanged(int32_t nOldPage, int32_t nOldPageSize);
 
-    /** 把当前页码钳位到 [1, page_count]
+    /** Clamp the current page number to [1, page_count]
     */
     void ClampCurrentPage();
 
 private:
-    /** 总页数
+    /** Total number of pages
     */
     int32_t m_nPageCount;
 
-    /** 当前页码（1 起）
+    /** Current page number (1-based)
     */
     int32_t m_nCurrentPage;
 
-    /** 总记录数（可选，用于推导总页数）
+    /** Total number of records (optional, used to derive the total number of pages)
     */
     int32_t m_nTotalCount;
 
-    /** 每页记录数（可选）
+    /** Number of records per page (optional)
     */
     int32_t m_nPageSize;
 
-    /** 序号区最多显示的页码按钮数
+    /** Maximum number of page number buttons shown in the number area
     */
     int32_t m_nMaxVisibleCount;
 
-    /** 是否显示上一页 / 下一页
+    /** Whether to show previous page / next page
     */
     bool m_bShowPrevNext;
 
-    /** 是否显示首页 / 末页
+    /** Whether to show first page / last page
     */
     bool m_bShowFirstLast;
 
-    /** 上一页 / 下一页 / 首页 / 末页 / 省略号文本
+    /** Previous page / next page / first page / last page / ellipsis text
     */
     std::string m_strPrevText;
     std::string m_strNextText;
@@ -258,48 +259,48 @@ private:
     std::string m_strLastText;
     std::string m_strEllipsisText;
 
-    /** 页码按钮引用的皮肤 Class
+    /** Skin Class referenced by page buttons
     */
     std::string m_strButtonClass;
 
-    /** 页码按钮宽度 / 高度（DPI 缩放前原始值，0 = 自适应）
+    /** Page button width / height (raw values before DPI scaling, 0 = auto-size)
     */
     int32_t m_nButtonWidth;
     int32_t m_nButtonHeight;
 
-    /** 是否有待执行的重建
+    /** Whether a rebuild is pending
     */
     bool m_bRebuildPending;
 
-    /** 是否抑制事件派发（NoEvent 期间为 true）
+    /** Whether event dispatch is suppressed (true during NoEvent)
     */
     bool m_bMuteEvent;
 
-    /** 是否显示每页条数选择器
+    /** Whether to show the page size selector
     */
     bool m_bShowPageSize;
 
-    /** 每页条数候选项
+    /** Page size candidates
     */
     std::vector<int32_t> m_pageSizeOptions;
 
-    /** 每页条数选择器引用的皮肤 Class
+    /** Skin Class referenced by the page size selector
     */
     std::string m_strPageSizeClass;
 
-    /** 每页条数候选项文本格式（含 %d 占位符）
+    /** Text format for page size candidates (containing a %d placeholder)
     */
     std::string m_strPageSizeFormat;
 
-    /** 每页条数候选项文本格式的语言 ID（优先于 m_strPageSizeFormat）
+    /** Language ID of the text format for page size candidates (takes priority over m_strPageSizeFormat)
     */
     std::string m_strPageSizeFormatId;
 
-    /** 每页条数选择器宽度（DPI 缩放前原始值，0 = 自适应）
+    /** Width of the page size selector (raw value before DPI scaling, 0 = auto-size)
     */
     int32_t m_nPageSizeWidth;
 
-    /** 重建定时器取消标志
+    /** Rebuild timer cancellation flag
     */
     WeakCallbackFlag m_rebuildFlag;
 };

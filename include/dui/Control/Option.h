@@ -7,18 +7,18 @@
 namespace ui
 {
 
-/** 单选按钮控件（历史名称，XML 节点名 Option）
+/** Radio button control (historical name; XML node name is Option)
 
-    Option 是历史名称，作为 XML 资源兼容名永久保留，不要重命名。
-    其实际语义是单选按钮：继承 CheckBox 的两态与图标，通过 group 属性配合
-    Window 的 OptionGroup 表实现同组互斥。
+    Option is a historical name kept permanently for XML resource compatibility; do not rename it.
+    Its actual semantics are a radio button: it inherits CheckBox's two states and icons, and uses the group attribute together with
+    Window's OptionGroup table to enforce mutual exclusion within a group.
 
-    新代码推荐使用等价控件 RadioButton（见 dui/Control/RadioButton.h）：
-    两者是同一实现的两种标签，行为完全一致，且共用同一张组表——同名 group 下
-    跨两类仍然互斥。二者之间不得引入任何行为差异。
+    New code should use the equivalent RadioButton control (see dui/Control/RadioButton.h):
+    the two are two labels for the same implementation, behave identically, and share the same group table — within the same group name
+    they remain mutually exclusive across both types. No behavioral difference may be introduced between them.
 
-    注意：本模板同时被 ListBoxItemTemplate / ListCtrlItemTemplate 继承，
-    在那里扮演"可选中项基类"的角色，因此模板名不做 Radio 化。
+    Note: this template is also inherited by ListBoxItemTemplate / ListCtrlItemTemplate,
+    where it acts as the "selectable item base class", so the template name is not renamed to Radio.
 */
 template<typename InheritType = Control>
 class OptionTemplate : public CheckBoxTemplate<InheritType>
@@ -116,8 +116,8 @@ void OptionTemplate<InheritType>::Selected(bool bSelected, bool bTriggerEvent, u
                 ASSERT(aOptionGroup);
                 if (aOptionGroup) {
                     for (auto it = aOptionGroup->begin(); it != aOptionGroup->end(); ++it) {
-                        //组内可能混有不同 InheritType 的实例（如 Option 与 OptionBox、
-                        //或派生自本模板的 RadioButton/ListBoxItem），必须用 dynamic_cast 校验
+                        //The group may contain instances with different InheritType (such as Option and OptionBox,
+                        //or RadioButton/ListBoxItem derived from this template), so dynamic_cast must be used to verify
                         auto pControl = dynamic_cast<OptionTemplate<InheritType>*>(*it);
                         if ((pControl != nullptr) && pControl != this) {
                             pControl->Selected(false, bTriggerEvent);

@@ -58,14 +58,14 @@ int32_t RichEditDropTarget_Windows::DragEnter(void* pDataObj, uint32_t /*grfKeyS
 
     if (!m_dropFileList.empty()) {
         if (!m_pRichEdit->IsEnableDropFile()) {
-            //不支持文件拖放操作
+            //File drag-and-drop is not supported
             return hr;
         }
-        //支持文件拖放操作，直接返回
+        //File drag-and-drop is supported; return directly
         return S_OK;
     }
     else if (!m_dropTextList.empty()) {
-        //支持文本拖放操作，直接返回
+        //Text drag-and-drop is supported; return directly
         return S_OK;
     }
     return hr;
@@ -73,8 +73,8 @@ int32_t RichEditDropTarget_Windows::DragEnter(void* pDataObj, uint32_t /*grfKeyS
 
 int32_t RichEditDropTarget_Windows::DragOver(uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect)
 {
-    //拒绝拖放时，必须把拖放效果设置为"无操作"：否则OLE会沿用上一次的拖放效果（如DROPEFFECT_MOVE），
-    //导致拖放源端按"移动"处理并删除原有文本（文本丢失）
+    //When rejecting a drop, the drop effect must be set to "none": otherwise OLE reuses the previous drop effect (such as DROPEFFECT_MOVE),
+    //causing the drag source to treat it as a move and delete the original text (text loss)
     auto setNoDropEffect = [pdwEffect]() {
         if (pdwEffect != nullptr) {
             *pdwEffect = DROPEFFECT_NONE;
@@ -93,42 +93,42 @@ int32_t RichEditDropTarget_Windows::DragOver(uint32_t grfKeyState, const UiPoint
 
     if (!m_dropFileList.empty()) {
         if (!m_pRichEdit->IsEnableDropFile()) {
-            //不支持文件拖放操作
+            //File drag-and-drop is not supported
             return hr;
         }
-        //支持文件拖放操作，判断是否满足过滤条件
+        //File drag-and-drop is supported; check whether the filter criteria are met
         std::string fileTypes = m_pRichEdit->GetDropFileTypes();
         if (!ControlDropTargetUtils::IsFilteredFileTypes(fileTypes, m_dropFileList)) {
-            //文件类型不满足过滤条件
+            //File type does not satisfy the filter criteria
             return hr;
         }
-        //支持文件拖放操作，直接返回
+        //File drag-and-drop is supported; return directly
         return S_OK;
     }
 
     UiPoint clientPt = pt;
     m_pRichEdit->ScreenToClient(clientPt);
     if (!CheckDropText(clientPt)) {
-        //拖入文本操作：进行有效性判断（如落点在正在拖出的选中文本范围内，则拒绝拖放）
+        //Text drop operation: validate (for example, reject the drop if the drop point is within the selected text being dragged)
         setNoDropEffect();
         return hr;
     }
 
     if (!m_pRichEdit->IsFocused()) {
-        //必须设置为焦点控件，否则CharFromPos会失败
+        //Must be set as the focused control; otherwise CharFromPos will fail
         m_pRichEdit->SetFocus();
     }
     int32_t pos = m_pRichEdit->CharFromPos(clientPt);
     if (pos >= 0) {
-        //clientPt是窗口坐标，直接调用SetCaretPos(x, y)即可（内部会转换坐标并处理软换行行尾）
+        //clientPt is in window coordinates; call SetCaretPos(x, y) directly (it converts coordinates internally and handles soft-wrapped line ends)
         m_pRichEdit->SetCaretPos(clientPt.x, clientPt.y);
         m_pRichEdit->ShowCaret(true);
 
-        //检查是否需要滚动
+        //Check whether scrolling is needed
         CheckTextScroll(clientPt);
 
         if (pdwEffect != nullptr) {
-            //操作：按住Control键时，是复制，否则移动
+            //Operation: copy when Control is held, otherwise move
             if (grfKeyState & MK_CONTROL) {
                 *pdwEffect = DROPEFFECT_COPY;
             }
@@ -145,7 +145,7 @@ int32_t RichEditDropTarget_Windows::DragOver(uint32_t grfKeyState, const UiPoint
 int32_t RichEditDropTarget_Windows::DragLeave(void)
 {
     if (m_pRichEdit != nullptr) {
-        //取消拖动时，恢复原来的滚动位置
+        //When the drag is canceled, restore the original scroll position
         m_pRichEdit->SetSel(m_nStartChar, m_nEndChar);
         m_pRichEdit->SetScrollPos(m_scrollPos);
     }
@@ -155,8 +155,8 @@ int32_t RichEditDropTarget_Windows::DragLeave(void)
 
 int32_t RichEditDropTarget_Windows::Drop(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect)
 {
-    //未完成文本插入时，必须把拖放效果设置为"无操作"：否则OLE会沿用上一次的拖放效果（如DROPEFFECT_MOVE），
-    //导致拖放源端按"移动"处理并删除原有文本（文本丢失）
+    //When text insertion is not completed, the drop effect must be set to "none": otherwise OLE reuses the previous drop effect (such as DROPEFFECT_MOVE),
+    //causing the drag source to treat it as a move and delete the original text (text loss)
     auto setNoDropEffect = [pdwEffect]() {
         if (pdwEffect != nullptr) {
             *pdwEffect = DROPEFFECT_NONE;
@@ -182,23 +182,23 @@ int32_t RichEditDropTarget_Windows::Drop(void* pDataObj, uint32_t grfKeyState, c
     }
 
     if (!m_dropFileList.empty()) {
-        //拖入文件操作
+        //File drop operation
         if (!m_pRichEdit->IsEnableDropFile()) {
             ClearDragStatus();
             setNoDropEffect();
-			//不支持文件拖放操作
+			//File drag-and-drop is not supported
             return hr;
         }
-        //支持文件拖放操作，判断是否满足过滤条件
+        //File drag-and-drop is supported; check whether the filter criteria are met
         std::string fileTypes = m_pRichEdit->GetDropFileTypes();
         if (!ControlDropTargetUtils::IsFilteredFileTypes(fileTypes, m_dropFileList)) {
             ClearDragStatus();
             setNoDropEffect();
-			//文件类型不满足过滤条件
+			//File type does not satisfy the filter criteria
             return hr;
         }
 
-        //移除不支持的文件
+        //Remove unsupported files
         std::vector<std::string> filteredFileList = m_dropFileList;
         ControlDropTargetUtils::RemoveUnsupportedFiles(filteredFileList, fileTypes);
         if (filteredFileList.empty()) {
@@ -236,7 +236,7 @@ int32_t RichEditDropTarget_Windows::Drop(void* pDataObj, uint32_t grfKeyState, c
     UiPoint clientPt = pt;
     m_pRichEdit->ScreenToClient(clientPt);
     if (!CheckDropText(clientPt)) {
-        //校验拖入的文本（如落点在正在拖出的选中文本范围内，则拒绝拖放）
+        //Validate the dropped text (for example, reject the drop if the drop point is within the selected text being dragged)
         ClearDragStatus();
         setNoDropEffect();
         return hr;
@@ -257,7 +257,7 @@ int32_t RichEditDropTarget_Windows::Drop(void* pDataObj, uint32_t grfKeyState, c
         m_pRichEdit->ReplaceSel(dropText, true);
         hr = S_OK;
 
-        //操作：按住Control键时，是复制，否则移动
+        //Operation: copy when Control is held, otherwise move
         if (grfKeyState & MK_CONTROL) {
             dwEffect = DROPEFFECT_COPY;
         }

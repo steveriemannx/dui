@@ -8,32 +8,32 @@
 namespace ui
 {
 
-/** 自绘皮肤的模态消息框
-*   功能：
-*   1. 支持 5 种按钮组合：确定 / 确定+取消 / 是+否 / 是+否+取消 / 重试+取消
-*   2. 支持 4 种标准图标：信息/警告/错误/疑问，也可无图标
-*   3. 通过 Window::DoModal 模态显示，阻塞父窗口，返回用户点击的按钮
-*   4. 支持 ESC 键、标题栏关闭按钮取消；Enter 键触发默认按钮
-*   5. 消息文本支持多行（自动换行），窗口高度随文本自适应
-*   6. 按钮文字允许调用方自定义（多语言场景）
+/** Modal message box with custom-drawn skin
+*   Features:
+*   1. Supports 5 button combinations: OK / OK+Cancel / Yes+No / Yes+No+Cancel / Retry+Cancel
+*   2. Supports 4 standard icons: information/warning/error/question, or no icon
+*   3. Displayed modally via Window::DoModal, blocking the parent window and returning the button clicked by the user
+*   4. Supports ESC key and title-bar close button for canceling; Enter triggers the default button
+*   5. Message text supports multiple lines (automatic wrapping), and the window height adapts to the text
+*   6. Button text can be customized by the caller (for multi-language scenarios)
 */
 class DUI_API MessageBoxWnd : public ui::WindowImplBase
 {
     typedef ui::WindowImplBase BaseClass;
 
 public:
-    /** 单个按钮的标志位，可按位组合
+    /** Flag bits for individual buttons; can be combined bitwise
     */
     enum ButtonFlag : uint32_t
     {
-        kButtonOK      = 0x01,  //"确定"按钮
-        kButtonCancel  = 0x02,  //"取消"按钮
-        kButtonYes     = 0x04,  //"是"按钮
-        kButtonNo      = 0x08,  //"否"按钮
-        kButtonRetry   = 0x10   //"重试"按钮
+        kButtonOK      = 0x01,  //"OK" button
+        kButtonCancel  = 0x02,  //"Cancel" button
+        kButtonYes     = 0x04,  //"Yes" button
+        kButtonNo      = 0x08,  //"No" button
+        kButtonRetry   = 0x10   //"Retry" button
     };
 
-    /** 常用按钮组合（与 Win32 MessageBox 的 MB_* 风格对应）
+    /** Common button combinations (corresponding to Win32 MessageBox MB_* styles)
     */
     enum ButtonFlags : uint32_t
     {
@@ -44,18 +44,18 @@ public:
         kButtonsRetryCancel   = kButtonRetry | kButtonCancel
     };
 
-    /** 图标类型
+    /** Icon types
     */
     enum IconType : uint32_t
     {
-        kIconNone      = 0,  //无图标
-        kIconInfo      = 1,  //信息（蓝色 i）
-        kIconWarning   = 2,  //警告（黄色 !）
-        kIconError     = 3,  //错误（红色 X）
-        kIconQuestion  = 4   //疑问（蓝色 ?）
+        kIconNone      = 0,  //No icon
+        kIconInfo      = 1,  //Information (blue i)
+        kIconWarning   = 2,  //Warning (yellow !)
+        kIconError     = 3,  //Error (red X)
+        kIconQuestion  = 4   //Question (blue ?)
     };
 
-    /** 模态返回值，取值与 Win32 MessageBox 的 ID* 返回值保持一致：
+    /** Modal return values, consistent with Win32 MessageBox ID* return values:
     *   IDOK=1 IDCANCEL=2 IDRETRY=4 IDYES=6 IDNO=7
     */
     enum Result : int32_t
@@ -67,27 +67,27 @@ public:
         kResultNo      = 7
     };
 
-    /** 按钮文字自定义（某项为空时使用默认中文文字）
+    /** Custom button text (uses default text when an entry is empty)
     */
     struct ButtonText
     {
-        std::string ok;       //确定
-        std::string cancel;   //取消
-        std::string yes;      //是
-        std::string no;       //否
-        std::string retry;    //重试
+        std::string ok;       //OK
+        std::string cancel;   //Cancel
+        std::string yes;      //Yes
+        std::string no;       //No
+        std::string retry;    //Retry
     };
 
 public:
-    /** 模态显示一个消息框
-    * @param [in] pParentWindow 父窗口（模态期间不可操作），可为 nullptr
-    * @param [in] text 消息内容，支持 '\n' 换行，长文本自动换行
-    * @param [in] title 窗口标题
-    * @param [in] buttonFlags 按钮组合，参见 enum ButtonFlags
-    * @param [in] iconType 图标类型，参见 enum IconType
-    * @param [in] pButtonText 自定义按钮文字，可为 nullptr（使用默认文字）
-    * @param [in] bTextId 各个文字(text,title,pButtonText)均使用多语言ID，支持多语言切换
-    * @return 返回用户选择的按钮（enum Result）；窗口创建失败返回 -1
+    /** Displays a message box modally
+    * @param [in] pParentWindow Parent window (inoperable while modal); may be nullptr
+    * @param [in] text Message content; supports '\n' line breaks and wraps long text automatically
+    * @param [in] title Window title
+    * @param [in] buttonFlags Button combination; see enum ButtonFlags
+    * @param [in] iconType Icon type; see enum IconType
+    * @param [in] pButtonText Custom button text; may be nullptr (use default text)
+    * @param [in] bTextId All texts (text, title, pButtonText) are multi-language IDs, supporting language switching
+    * @return Returns the button selected by the user (enum Result); returns -1 if window creation fails
     */
     static int32_t Show(ui::Window* pParentWindow,
                         const std::string& text,
@@ -101,70 +101,70 @@ private:
     MessageBoxWnd();
     virtual ~MessageBoxWnd() override;
 
-    /** 获取窗口皮肤目录
-    * @return 返回窗口皮肤目录（相对路径，当前实现为 public/messagebox）
+    /** Gets the window skin directory
+    * @return Returns the window skin directory (relative path; current implementation is public/messagebox)
     */
     virtual std::string GetSkinFolder() override;
 
-    /** 获取窗口皮肤 XML 描述文件
-    * @return 返回皮肤 XML 文件名（相对于 GetSkinFolder() 的目录，当前实现为 messagebox.xml）
+    /** Gets the window skin XML description file
+    * @return Returns the skin XML file name (relative to the GetSkinFolder() directory; current implementation is messagebox.xml)
     */
     virtual std::string GetSkinFile() override;
 
-    /** 窗口创建完成后，填充文本/图标并按参数显隐按钮
+    /** After window creation completes, fills the text/icon and shows/hides buttons according to the parameters
     */
     virtual void OnInitWindow() override;
 
-    /** 窗口即将关闭时，注销 Enter 键放行注册
+    /** Unregisters the Enter key pass-through when the window is about to close
     */
     virtual void OnPreCloseWindow() override;
 
-    /** 键盘按下：TAB 导航时按需开启功能按钮的焦点矩形显示（避免初始弹出即显示焦点环）
+    /** Key down: enables the focus rectangle display of function buttons on demand during TAB navigation (to avoid showing the focus ring immediately when first popped up)
     */
     virtual LRESULT OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
 private:
-    /** 根据按钮组合，初始化按钮显隐、文字、样式与事件
+    /** Initializes button visibility, text, styles and events according to the button combination
     */
     void InitButtons();
 
-    /** 返回默认按钮的返回值：优先"确定"，其次"是"，最后"重试"
+    /** Returns the return value of the default button: prefers "OK", then "Yes", and finally "Retry"
     */
     int32_t GetDefaultResult() const;
 
-    /** 规范化 DoModal 的返回值：
-    *   Enter 键返回 kResultOK，但组合中没有"确定"时映射为默认按钮；
-    *   ESC 键、标题栏关闭按钮、点击"取消"按钮，统一返回取消语义(kResultCancel)，
-    *   即使组合中没有"取消"按钮也不能映射为默认按钮，避免用户放弃选择时触发肯定性动作。
+    /** Normalizes the DoModal return value:
+    *   The Enter key returns kResultOK, but maps to the default button when the combination has no "OK";
+    *   The ESC key, title-bar close button, and clicking the "Cancel" button uniformly return the cancel semantics (kResultCancel);
+    *   even if the combination has no "Cancel" button, it must not map to the default button, preventing the user from triggering an affirmative action when abandoning the selection.
     */
     static int32_t NormalizeResult(int32_t nResult, uint32_t buttonFlags);
 
 private:
-    //消息内容
+    //Message content
     std::string m_text;
 
-    //窗口标题
+    //Window title
     std::string m_title;
 
-    //按钮组合标志
+    //Button combination flags
     uint32_t m_buttonFlags;
 
-    //图标类型
+    //Icon type
     IconType m_iconType;
 
-    //按钮文字
+    //Button text
     ButtonText m_buttonText;
 
-    //消息内容控件
+    //Message content control
     ui::Label* m_pTextLabel;
 
-    //标题栏文字控件
+    //Title bar text control
     ui::Label* m_pTitleLabel;
 
-    //图标控件
+    //Icon control
     ui::Control* m_pIconControl;
 
-    //各个文字(text, title, pButtonText)均使用多语言ID，支持多语言切换
+    //All texts (text, title, pButtonText) are multi-language IDs, supporting language switching
     bool m_bTextId;
 };
 

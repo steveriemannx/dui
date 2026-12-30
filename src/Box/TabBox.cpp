@@ -86,18 +86,18 @@ void TabBox::OnSetVisible(bool bChanged)
     BaseClass::OnSetVisible(bChanged);
 
     if (!IsInited() || !IsVisible()) {
-        //未初始化或者隐藏时，不处理
+        // Do nothing when not initialized or hidden
         return;
     }
 
-    //显示时，只能显示一个页面，其他页面需要隐藏    
+    // When showing, only one page may be shown; other pages must be hidden
     size_t nCurSel = GetCurSel();
     bool bSelected = false;
     if (Box::IsValidItemIndex(nCurSel)) {
         bSelected = DoSelectItem(nCurSel, false, false);
     }
     if (!bSelected && (GetItemCount() > 0) && (GetCurSel() >= GetItemCount())) {
-        //默认选择第一个页面，避免所有页面都同时显示出来
+        // Default to selecting the first page to prevent all pages from being displayed at once
         DoSelectItem(0, false, false);
     }
 }
@@ -114,7 +114,7 @@ void TabBox::OnInit()
     }
 
     if (!bSelected && (GetItemCount() > 0) && (m_nCurSel >= GetItemCount())) {
-        //初始化时，默认选择第一个页面，避免所有页面都同时显示出来
+        // At initialization, default to selecting the first page to prevent all pages from being displayed at once
         DoSelectItem(0, false, true);
     }
 }
@@ -136,18 +136,18 @@ bool TabBox::AddItemAt(Control* pControl, size_t iIndex)
     }        
 
     if(!Box::IsValidItemIndex(m_nCurSel) && pControl->IsVisible()) {
-        //如果当前无选择页，则选择新插入的页面
+        // If there is no currently selected page, select the newly inserted page
         size_t iCurSel = GetItemIndex(pControl);
         ASSERT(iCurSel == iIndex);
         ret = SelectItem(iCurSel);
     }
     else if(Box::IsValidItemIndex(m_nCurSel) && (iIndex <= m_nCurSel)) {
-        //在当前选择页面前面插入一个新的页面
+        // A new page is inserted before the currently selected page
         m_nCurSel += 1;
     }
 
     if (m_nCurSel != iIndex) {
-        //如果不是选择页面，则隐藏
+        // If it is not the selected page, hide it
         pControl->SetVisible(false);
         OnHideTabItem(iIndex);
     }
@@ -169,7 +169,7 @@ bool TabBox::RemoveItem(Control* pControl)
 
     if(m_nCurSel == index)    {
         if (GetItemCount() > 0) {
-            //移除当前选择的TAB页面后，选择被移除页面的前一个TAB页面
+            // After removing the currently selected tab page, select the tab page before the removed one
             size_t newSel = m_nCurSel > 0 ? m_nCurSel - 1 : 0;
             if (newSel >= GetItemCount()) {
                 newSel = Box::InvalidIndex;
@@ -178,14 +178,14 @@ bool TabBox::RemoveItem(Control* pControl)
             ret = DoSelectItem(newSel, false, true);
         }
         else {
-            //当前只有一个TAB页，被移除以后，更新选择为未选择
+            // There was only one tab page; after it is removed, update the selection to none
             m_nCurSel = Box::InvalidIndex;
         }
         ArrangeAncestor();
     }
     else if(Box::IsValidItemIndex(m_nCurSel) && (m_nCurSel > index)) {
-        //更新当前选择页面的下标值，使其保持不变
-        //注意：m_nCurSel 为 InvalidIndex（size_t(-1)）时不能减一，否则会下溢成"有效索引"
+        // Update the index of the currently selected page so it stays the same
+        // Note: when m_nCurSel is InvalidIndex (size_t(-1)), it must not be decremented, otherwise it underflows to a "valid index"
         m_nCurSel -= 1;
     }
     return ret;
@@ -224,11 +224,11 @@ bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged
         }
     }
     if (nItemIndex == m_nCurSel) {
-        //如果选择项未变化，则不启用切换动画
+        // If the selection has not changed, do not enable the switch animation
         bFadeSwith = false;
     }
     if (m_nCurSel >= m_items.size()) {
-        //没有旧的选择项，不启用切换动画
+        // There is no old selection, do not enable the switch animation
         bFadeSwith = false;
     }
 
@@ -242,10 +242,10 @@ bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged
         Control* pItemControl = m_items.at(it);
         ASSERT(pItemControl != nullptr);
         if (it == nItemIndex) {
-            //当前选择的TAB Item
+            // The currently selected tab item
             OnShowTabItem(it);
             if (bFadeSwith) {
-                // 触发动画效果
+                // Trigger the animation effect
                 pNewItemControl = pItemControl;
             }
             else {
@@ -253,10 +253,10 @@ bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged
             }
         }
         else {
-            //不是当前选择的TAB页面
+            // Not the currently selected tab page
             OnHideTabItem(it);
             if ((it == nOldSelIndex) && bFadeSwith) {
-                // 触发动画效果
+                // Trigger the animation effect
                 pOldItemControl = pItemControl;
             }
             else {                
@@ -265,7 +265,7 @@ bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged
         }
     }
 
-    //触发标签切换动画
+    // Trigger the tab switch animation
     bool bSwitchResult = false;
     if (bFadeSwith && (pNewItemControl != nullptr) && (pOldItemControl != nullptr)) {
         bSwitchResult = StartSwitchItemAnimation(pNewItemControl, pOldItemControl);
@@ -279,16 +279,16 @@ bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged
         }
     }
     if (bCheckChanged && (nOldSelIndex != m_nCurSel)) {
-        //先建立生命周期保护，避免事件回调中删除控件导致野指针
+        // Establish lifetime protection first to avoid dangling pointers if a callback deletes the control
         std::vector<ControlPtrT<TabCtrl>> listeners;
         listeners.reserve(m_tabSelectListeners.size());
         for (TabCtrl* pListener : m_tabSelectListeners) {
             listeners.emplace_back(pListener);
         }
-        //事件回调中可能销毁本控件，后续只能使用局部变量，不能再访问成员
+        // The event callback may destroy this control; only local variables may be used afterwards, members must not be accessed
         const size_t nNewSelIndex = m_nCurSel;
         SendEvent(kEventTabSelect, nNewSelIndex, nOldSelIndex);
-        //通知绑定到本控件的TabCtrl进行反向同步（内部有防重入保护）
+        // Notify TabCtrl controls bound to this control to sync back (reentrancy guard is inside)
         for (ControlPtrT<TabCtrl>& pTabCtrl : listeners) {
             if (pTabCtrl != nullptr) {
                 pTabCtrl->OnBoundTabBoxSelectChanged(nNewSelIndex);
@@ -361,7 +361,7 @@ void TabBox::SetFadeSwitch(bool bFadeSwitch)
 {
     if (bFadeSwitch) {
         if (m_fadeSwithType == FadeSwitchType::kNone) {
-            //默认动画效果为淡入淡出
+            // The default animation effect is fade in/out
             m_fadeSwithType = FadeSwitchType::kFadeInOut;
         }
     }
@@ -440,7 +440,7 @@ bool TabBox::StartSwitchItemAnimation(Control* pNewItemControl, Control* pOldIte
 
 bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Control* pOldItemControl)
 {
-    //动态切换X坐标，内容区横向滑动
+    // Dynamically switch the X coordinate so the content area slides horizontally
     if ((pNewItemControl == nullptr) || (pOldItemControl == nullptr)) {
         return false;
     }
@@ -450,7 +450,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
         return false;
     }
 
-    //先停止旧的动画播放
+    // Stop the old animation first
     if ((m_pAnimationPlayer != nullptr) && m_pAnimationPlayer->IsPlaying()) {
         AnimationCompleteCallback completeCallback = m_pAnimationPlayer->GetCompleteCallback();
         if (completeCallback != nullptr) {
@@ -467,7 +467,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
     pAnimationPlayer->SetFrameIntervalMillSeconds(GetFadeSwitchFrameIntervalMillSeconds());
     pAnimationPlayer->SetEasingFunctionType(GetFadeSwitchEasingFunctionType());
 
-    //起始值和结束值
+    // Start and end values
     const int32_t nMaxValue = 255;
     pAnimationPlayer->SetStartValue(0);
     pAnimationPlayer->SetEndValue(nMaxValue);
@@ -475,13 +475,13 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
     ControlPtrT<TabBox> pTabBox(this);
     ControlPtr pNewItem(pNewItemControl);
     ControlPtr pOldItem(pOldItemControl);
-    bool bRightToLeft = nNewSelIndex > nOldSelIndex; //是否从右向左滑动
+    bool bRightToLeft = nNewSelIndex > nOldSelIndex; // Whether to slide from right to left
 
     AnimationPlayCallback playCallback = [pTabBox, pNewItem, pOldItem, nMaxValue, bRightToLeft](int32_t nNewValue) {
             if ((pTabBox == nullptr) || (pNewItem == nullptr) || (pOldItem == nullptr)) {
                 return;
             }
-            //确保两个页面都显示
+            // Ensure both pages are visible
             if (!pOldItem->IsVisible()) {
                 pOldItem->SetVisible(true);
             }
@@ -489,8 +489,8 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
                 pNewItem->SetVisible(true);
             }
 
-            //计算当前偏移量，并更新
-            const int32_t nBoxWidth = pTabBox->GetPos().Width(); //总的宽度
+            // Calculate the current offset and update
+            const int32_t nBoxWidth = pTabBox->GetPos().Width(); // Total width
             const int32_t nBoxItemOffset = static_cast<int32_t>((int64_t)nBoxWidth * nNewValue / nMaxValue);
             if (bRightToLeft) {
                 pNewItem->SetRenderOffsetX(-(nBoxWidth - nBoxItemOffset));
@@ -504,7 +504,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
     pAnimationPlayer->SetPlayCallback(playCallback);
 
     AnimationCompleteCallback compelteCallback = [pTabBox, pNewItem, pOldItem]() {
-            //动画结束
+            // Animation finished
             if ((pTabBox != nullptr) && (pOldItem != nullptr)) {
                 size_t itemIndex = pTabBox->GetItemIndex(pOldItem.get());
                 if (itemIndex < pTabBox->GetItemCount()) {
@@ -533,7 +533,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
 
 bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control* pOldItemControl)
 {
-    //内容区淡入淡出
+    // Content area fades in and out
     if ((pNewItemControl == nullptr) || (pOldItemControl == nullptr)) {
         return false;
     }
@@ -543,7 +543,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
         return false;
     }
 
-    //先停止旧的动画播放
+    // Stop the old animation first
     if ((m_pAnimationPlayer != nullptr) && m_pAnimationPlayer->IsPlaying()) {
         AnimationCompleteCallback completeCallback = m_pAnimationPlayer->GetCompleteCallback();
         if (completeCallback != nullptr) {
@@ -560,7 +560,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
     pAnimationPlayer->SetFrameIntervalMillSeconds(GetFadeSwitchFrameIntervalMillSeconds());
     pAnimationPlayer->SetEasingFunctionType(GetFadeSwitchEasingFunctionType());
 
-    //起始值和结束值
+    // Start and end values
     const int32_t nMaxValue = 255;
     pAnimationPlayer->SetStartValue(0);
     pAnimationPlayer->SetEndValue(nMaxValue);
@@ -572,7 +572,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
     uint8_t nNewItemAlpha = pNewItem->GetAlpha();
     uint8_t nOldItemAlpha = pOldItem->GetAlpha();
 
-    //新选中的标签页，最后绘制，避免被旧页面覆盖
+    // Paint the newly selected tab page last so it is not covered by the old page
     pNewItem->SetPaintOrder(1);
 
     pOldItem->SetAnimationMode(true);
@@ -582,7 +582,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
             if ((pTabBox == nullptr) || (pNewItem == nullptr) || (pOldItem == nullptr)) {
                 return;
             }
-            //确保两个页面都显示
+            // Ensure both pages are visible
             if (!pOldItem->IsVisible()) {
                 pOldItem->SetVisible(true);
             }
@@ -596,7 +596,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
                 nNewValue = nMaxValue;
             }
 
-            //计算当前的Alpha值，并更新
+            // Calculate the current alpha values and update
             uint8_t nCurrentNewItemAlpha = static_cast<uint8_t>(nNewItemAlpha * nNewValue / nMaxValue);
             uint8_t nCurrentOldItemAlpha = static_cast<uint8_t>(nOldItemAlpha * (nMaxValue - nNewValue) / nMaxValue);
 
@@ -606,7 +606,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
     pAnimationPlayer->SetPlayCallback(playCallback);
 
     AnimationCompleteCallback compelteCallback = [pTabBox, pNewItem, pOldItem, nNewItemAlpha, nOldItemAlpha]() {
-            //动画结束
+            // Animation finished
             if ((pTabBox != nullptr) && (pOldItem != nullptr)) {
                 size_t itemIndex = pTabBox->GetItemIndex(pOldItem.get());
                 if (itemIndex < pTabBox->GetItemCount()) {
@@ -626,7 +626,7 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
                     pNewItem->SetRenderOffsetX(0);
                     pNewItem->SetRenderOffsetY(0);
                     pNewItem->SetAlpha(nNewItemAlpha);
-                    pNewItem->SetPaintOrder(0); //恢复绘制顺序为正常绘制
+                    pNewItem->SetPaintOrder(0); // Restore the paint order to normal
                     if (pTabBox->GetCurSel() == itemIndex) {
                         pNewItem->SetVisible(true);
                     }

@@ -66,20 +66,33 @@ void RenderTest1::Paint(IRender* pRender, const UiRect& rcPaint)
     if (pBitmap == nullptr) {
         return;
     }
-    pRender->DrawImage(rcPaint, pBitmap.get(), rect, UiRect(), rcImageSource, UiRect());
+    {
+        ImageDrawParam drawParam;
+        drawParam.rcPaint = rcPaint;
+        pRender->DrawImage(pBitmap.get(), rect, rcImageSource, drawParam);
+    }
 
     //Draw the image semi-transparently
     rect.left = rect.right + marginLeft;
     rect.right = rect.left + image.GetImageInfo()->GetWidth();
     pBitmap = image.GetCurrentBitmap(false, rect, rcImageSource, rcSourceCorner, nullptr);
-    pRender->DrawImage(rcPaint, pBitmap.get(), rect, UiRect(), rcImageSource, UiRect(), 100);
+    {
+        ImageDrawParam drawParam;
+        drawParam.rcPaint = rcPaint;
+        drawParam.uFade = 100;
+        pRender->DrawImage(pBitmap.get(), rect, rcImageSource, drawParam);
+    }
 
     //Draw scaled down
     rect.left = rect.right + marginLeft;
     rect.right = rect.left + image.GetImageInfo()->GetWidth() / 2;
     rect.bottom = rect.top + image.GetImageInfo()->GetHeight() / 2;
     pBitmap = image.GetCurrentBitmap(false, rect, rcImageSource, rcSourceCorner, nullptr);
-    pRender->DrawImage(rcPaint, pBitmap.get(), rect, UiRect(), rcImageSource, UiRect());
+    {
+        ImageDrawParam drawParam;
+        drawParam.rcPaint = rcPaint;
+        pRender->DrawImage(pBitmap.get(), rect, rcImageSource, drawParam);
+    }
 
     //The three drawing functions: BitBlt/StretchBlt/AlphaBlend
     IRender* pSrcRender = BitmapHelper::CreateRenderObject(pBitmap.get());
@@ -150,11 +163,23 @@ void RenderTest1::Paint(IRender* pRender, const UiRect& rcPaint)
         //Tile drawing
         tiledParam.m_bTiledX = true;
         tiledParam.m_bTiledY = true;
-        pRender->DrawImage(rcPaint, pTiledBitmap.get(), rect1, rcCorners, rcImageSource, rcCorners, 255, &tiledParam);
+                {
+            ImageDrawParam drawParam;
+            drawParam.rcPaint = rcPaint;
+            drawParam.uFade = 255;
+            drawParam.pTiledDrawParam = &tiledParam;
+            pRender->DrawImage(pTiledBitmap.get(), rect1, rcImageSource, drawParam);
+        }
 
         tiledParam.m_nTiledMarginX = Dpi().GetScaleInt(2);
         tiledParam.m_nTiledMarginY = Dpi().GetScaleInt(2);
-        pRender->DrawImage(rcPaint, pTiledBitmap.get(), rect2, rcCorners, rcImageSource, rcCorners, 255, &tiledParam);
+                {
+            ImageDrawParam drawParam;
+            drawParam.rcPaint = rcPaint;
+            drawParam.uFade = 255;
+            drawParam.pTiledDrawParam = &tiledParam;
+            pRender->DrawImage(pTiledBitmap.get(), rect2, rcImageSource, drawParam);
+        }
 
         //Nine-patch (9-slice) drawing
         tiledParam = TiledDrawParam();
@@ -162,13 +187,27 @@ void RenderTest1::Paint(IRender* pRender, const UiRect& rcPaint)
         tiledParam.m_bTiledY = true;
         int32_t nCornerSize = Dpi().GetScaleInt(6);
         rcCorners = UiRect(nCornerSize, nCornerSize, nCornerSize, nCornerSize);
-        pRender->DrawImage(rcPaint, pTiledBitmap.get(), rect3, rcCorners, rcImageSource, rcCorners, 255, &tiledParam);
+                {
+            ImageDrawParam drawParam;
+            drawParam.rcPaint = rcPaint;
+            drawParam.uFade = 255;
+            drawParam.pTiledDrawParam = &tiledParam;
+            drawParam.rcImageBorder = UiMargin(rcCorners.left, rcCorners.top, rcCorners.right, rcCorners.bottom);
+            pRender->DrawImage(pTiledBitmap.get(), rect3, rcImageSource, drawParam);
+        }
 
         int32_t nPaddingSize = Dpi().GetScaleInt(2);
         tiledParam.m_nTiledMarginX = Dpi().GetScaleInt(2);
         tiledParam.m_nTiledMarginY = Dpi().GetScaleInt(2);
         tiledParam.m_rcTiledPadding = UiPadding(nPaddingSize, nPaddingSize, nPaddingSize, nPaddingSize);
-        pRender->DrawImage(rcPaint, pTiledBitmap.get(), rect4, rcCorners, rcImageSource, rcCorners, 255, &tiledParam);
+                {
+            ImageDrawParam drawParam;
+            drawParam.rcPaint = rcPaint;
+            drawParam.uFade = 255;
+            drawParam.pTiledDrawParam = &tiledParam;
+            drawParam.rcImageBorder = UiMargin(rcCorners.left, rcCorners.top, rcCorners.right, rcCorners.bottom);
+            pRender->DrawImage(pTiledBitmap.get(), rect4, rcImageSource, drawParam);
+        }
     }
 }
 

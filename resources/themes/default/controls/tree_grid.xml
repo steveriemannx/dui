@@ -2,7 +2,7 @@
 <Window size="880,760" text="TreeGrid Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" min_size="680,520">
     <VBox bkcolor="bg_window_main" height="stretch">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
@@ -16,16 +16,16 @@
             </HBox>
         </HBox>
 
-        <!-- 提示区 -->
+        <!-- Hint area -->
         <HBox height="34" padding="12,6,12,0">
             <Label text_id="STRID_TREE_GRID_HINT" text_color="text_muted" valign="center"
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 演示区 -->
+        <!-- Demo area -->
         <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false" padding="12,6,12,12">
             <VBox height="auto" width="stretch">
-                <!-- 基础树表格：多列 + 展开收起 -->
+                <!-- Basic tree grid: multiple columns + expand/collapse -->
                 <Label text_id="STRID_TREE_GRID_BASIC_TITLE" font="system_bold_15" text_color="text_default" valign="center" margin="0,2,0,6"/>
                 <TreeGrid class="tree_grid" name="tree_grid_basic" height="230" width="stretch"
                           column_title="STRID_TREE_GRID_COL_NAME|STRID_TREE_GRID_COL_SIZE|STRID_TREE_GRID_COL_TYPE"
@@ -39,7 +39,7 @@
                     <Button class="btn_global" name="tree_grid_collapse_all" text_id="STRID_TREE_GRID_COLLAPSE_ALL" width="90" height="28" border_round="3,3"/>
                 </HBox>
 
-                <!-- 勾选级联 + 多选 -->
+                <!-- Checkbox cascading + multi-select -->
                 <Label text_id="STRID_TREE_GRID_CHECK_TITLE" font="system_bold_15" text_color="text_default" valign="center" margin="0,14,0,6"/>
                 <TreeGrid class="tree_grid" name="tree_grid_check" height="250" width="stretch"
                           column_title="STRID_TREE_GRID_COL_NAME|STRID_TREE_GRID_COL_SIZE|STRID_TREE_GRID_COL_TYPE"
@@ -54,7 +54,7 @@
                     <Button class="btn_global" name="tree_grid_check_none" text_id="STRID_TREE_GRID_CHECK_NONE" width="90" height="28" border_round="3,3"/>
                 </HBox>
 
-                <!-- 功能测试：动态增删节点 / 模式切换 / 读取勾选状态 -->
+                <!-- Feature tests: add/remove nodes dynamically / switch modes / read checked state -->
                 <Label text_id="STRID_TREE_GRID_TEST_TITLE" font="system_bold_15" text_color="text_default" valign="center" margin="0,14,0,6"/>
                 <HBox height="30" child_margin="8">
                     <Button class="btn_global" name="tree_grid_test_add_node" text_id="STRID_TREE_GRID_ADD_NODE" width="110" height="28" border_round="3,3"/>

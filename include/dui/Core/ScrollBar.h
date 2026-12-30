@@ -18,13 +18,13 @@ public:
     ScrollBar(const ScrollBar& r) = delete;
     ScrollBar& operator=(const ScrollBar& r) = delete;
 
-    /** 获取关联的滚动条容器接口
-    * @return 返回支持滚动条的容器接口
+    /** Get the associated scroll bar container interface
+    * @return Returns the container interface that supports scrolling
     */
     ScrollBox* GetOwner() const;
 
-    /** 设置关联的滚动条容器接口
-    * @param [in] pOwner 支持滚动条的容器接口
+    /** Set the associated scroll bar container interface
+    * @param [in] pOwner Container interface that supports scrolling
     */
     void SetOwner(ScrollBox* pOwner);
 
@@ -36,7 +36,7 @@ public:
     virtual bool MouseEnter(const EventArgs& msg) override;
     virtual bool MouseLeave(const EventArgs& msg) override;
 
-    /// 重写父类方法，请参考父类声明
+    /// Overrides the base class method; see the base class declaration
     virtual void SetPos(UiRect rc) override;
     virtual void HandleEvent(const EventArgs& msg) override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
@@ -56,8 +56,8 @@ public:
     bool IsHorizontal();
 
     /**
-     * @brief 设置滚动条方向
-     * @param[in] bHorizontal 设置 true 代表是水平滚动条，设置 false 代表是垂直滚动条
+     * @brief Set the scroll bar direction
+     * @param[in] bHorizontal true for a horizontal scroll bar, false for a vertical scroll bar
      */
     void SetHorizontal(bool bHorizontal);
 
@@ -68,8 +68,8 @@ public:
     int64_t GetScrollRange() const;
 
     /**
-     * @brief 是设置滚动范围
-     * @param[in] nRange 要设置的滚动范围
+     * @brief Set the scroll range
+     * @param[in] nRange Scroll range to set
      */
     void SetScrollRange(int64_t nRange);
 
@@ -86,8 +86,8 @@ public:
     int64_t GetScrollPos() const;
 
     /**
-     * @brief 设置滚动条位置
-     * @param[in] nPos 要设置的位置信息
+     * @brief Set the scroll bar position
+     * @param[in] nPos Position to set
      */
     void SetScrollPos(int64_t nPos);
 
@@ -122,8 +122,8 @@ public:
     bool IsShowButton1();
 
     /**
-     * @brief 设置是否显示左或上按钮
-     * @param[in] bShow 设置 true 为显示，false 为不显示
+     * @brief Set whether to show the left or up button
+     * @param[in] bShow true to show, false to hide
      */
     void SetShowButton1(bool bShow);
 
@@ -135,9 +135,9 @@ public:
     std::string GetButton1StateImage(ControlStateType stateType);
 
     /**
-     * @brief 设置指定状态下的向左或向上按钮图片
-     * @param[in] stateType 要设置哪种状态下的图片
-     * @param[in] pStrImage 图片位置
+     * @brief Set the left or up button image for the specified state
+     * @param[in] stateType State for which to set the image
+     * @param[in] pStrImage Image location
      */
     void SetButton1StateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -148,8 +148,8 @@ public:
     bool IsShowButton2();
 
     /**
-     * @brief 设置是否显示右或下按钮
-     * @param[in] bShow 设置 true 为显示，false 为不显示
+     * @brief Set whether to show the right or down button
+     * @param[in] bShow true to show, false to hide
      */
     void SetShowButton2(bool bShow);
 
@@ -161,9 +161,9 @@ public:
     std::string GetButton2StateImage(ControlStateType stateType);
 
     /**
-     * @brief 设置指定状态下的向右或向下按钮图片
-     * @param[in] stateType 要设置哪种状态下的图片
-     * @param[in] pStrImage 图片位置
+     * @brief Set the right or down button image for the specified state
+     * @param[in] stateType State for which to set the image
+     * @param[in] pStrImage Image location
      */
     void SetButton2StateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -175,9 +175,9 @@ public:
     std::string GetThumbStateImage(ControlStateType stateType);
 
     /**
-     * @brief 设置滑块指定状态下的图片
-     * @param[in] stateType 要设置的状态标识，参考 ControlStateType 枚举
-     * @param[in] pStrImage 图片位置
+     * @brief Set the thumb image for the specified state
+     * @param[in] stateType State identifier to set; see the ControlStateType enum
+     * @param[in] pStrImage Image location
      */
     void SetThumbStateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -189,9 +189,9 @@ public:
     std::string GetRailStateImage(ControlStateType stateType);
 
     /**
-     * @brief 设置指定状态下滑块中间标识图片
-     * @param[in] stateType 要设置的状态标识，参考 ControlStateType 枚举
-     * @param[in] pStrImage 图片位置
+     * @brief Set the thumb center indicator image for the specified state
+     * @param[in] stateType State identifier to set; see the ControlStateType enum
+     * @param[in] pStrImage Image location
      */
     void SetRailStateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -203,9 +203,9 @@ public:
     std::string GetBkStateImage(ControlStateType stateType);
 
     /**
-     * @brief 设置指定状态下的背景图片
-     * @param[in] stateType 要设置的状态标识，参考 ControlStateType 枚举
-     * @param[in] pStrImage 图片位置
+     * @brief Set the background image for the specified state
+     * @param[in] stateType State identifier to set; see the ControlStateType enum
+     * @param[in] pStrImage Image location
      */
     void SetBkStateImage(ControlStateType stateType, const std::string& pStrImage);
 
@@ -216,8 +216,8 @@ public:
     bool IsAutoHideScroll(){return m_bAutoHide;}
 
     /**
-     * @brief 设置是否自动隐藏滚动条
-     * @param[in] hide 设置为 true 为自动隐藏，false 为不自动隐藏
+     * @brief Set whether the scroll bar auto-hides
+     * @param[in] hide true to auto-hide, false to not auto-hide
      */
     void SetAutoHideScroll(bool hide);
 
@@ -243,7 +243,7 @@ protected:
     virtual void OnSetEnabled(bool bChanged) override;
 
 private:
-    /** 延迟滚动的定时器处理函数
+    /** Timer handler for delayed scrolling
     */
     void ScrollTimeHandle();
 

@@ -15,50 +15,50 @@ namespace ui
 
 namespace
 {
-    /** 时间分隔条高度（像素，未做 DPI 缩放）
+    /** Time separator height (pixels, not DPI-scaled)
     */
     constexpr int32_t kTimeDividerHeight = 28;
 
-    /** 状态文字与气泡之间的间距（像素，未做 DPI 缩放）
+    /** Gap between status text and bubble (pixels, not DPI-scaled)
     */
     constexpr int32_t kStatusGap = 4;
 
-    /** 引用块的上下内边距、与正文之间的间距（像素，未做 DPI 缩放）
+    /** Vertical padding of the quote block and gap to the body text (pixels, not DPI-scaled)
     */
     constexpr int32_t kQuotePadV = 4;
     constexpr int32_t kQuoteGap = 6;
 
-    /** 引用块左侧竖线的宽度（像素，未做 DPI 缩放）
+    /** Width of the vertical bar on the left of the quote block (pixels, not DPI-scaled)
     */
     constexpr int32_t kQuoteBarWidth = 3;
 
-    /** 拖选判定阈值（像素）：鼠标移动超过该距离才认为开始拖选，避免把点击误判为拖选
+    /** Drag-selection threshold (pixels): drag selection starts only after the mouse moves beyond this distance, avoiding misclassifying clicks as drags
     */
     constexpr int32_t kSelectMinMovePixels = 8;
 
-    /** 气泡与滚动条之间的间距（像素，未做 DPI 缩放）
+    /** Gap between bubbles and scroll bar (pixels, not DPI-scaled)
     */
     constexpr int32_t kContentScrollbarGap = 10;
 
-    /** 拖选自动滚动的间隔（毫秒）与单次滚动距离（像素，未做 DPI 缩放）
+    /** Interval (milliseconds) and per-step distance (pixels, not DPI-scaled) for drag-selection auto-scroll
     */
     constexpr uint32_t kDragScrollIntervalMs = 40;
     constexpr int32_t kDragScrollStep = 24;
 
-    /** 判定"已经位于底部"的容差（像素，未做 DPI 缩放）
+    /** Tolerance for considering the view "already at bottom" (pixels, not DPI-scaled)
     */
     constexpr int32_t kNearBottomTolerance = 2;
 
-    /** "回到最新消息"提示的内边距、距控件底部的间距（像素，未做 DPI 缩放）
+    /** Padding and bottom offset of the "back to latest message" tip (pixels, not DPI-scaled)
     */
     constexpr int32_t kNewMessageTipPaddingH = 14;
     constexpr int32_t kNewMessageTipPaddingV = 7;
     constexpr int32_t kNewMessageTipMargin = 12;
 
-    /** 把字符索引调整到完整的码点边界
+    /** Adjust a character index to a complete code point boundary
      *
-     *  UTF-16 编码下（Windows），emoji 等字符由代理对表示，
-     *  按宽度二分得到的索引可能落在代理对中间，校验时需要退回到码点开头。
+     *  Under UTF-16 (Windows), emoji and similar characters are represented by surrogate pairs;
+     *  an index found by width binary search may land inside a surrogate pair, so validation must back up to the start of the code point.
     */
     int32_t AdjustToCodePointBoundary(const std::string& strText, int32_t nIndex)
     {
@@ -143,7 +143,7 @@ ChatMessageList::ChatMessageList(Window* pWindow) :
 
 ChatMessageList::~ChatMessageList()
 {
-    //占位控件由容器统一管理，此处只需解除引用
+    // The placeholder control is managed by the container; only clear the reference here
     m_pContentPlaceholder = nullptr;
 }
 
@@ -281,14 +281,14 @@ void ChatMessageList::SetAttribute(const std::string& strName, const std::string
 
 void ChatMessageList::SetPos(UiRect rc)
 {
-    //先用新尺寸算好消息布局与占位控件高度，
-    //这样 ScrollBox 在本次布局里就能用正确的内容高度推导滚动范围。
+    // First compute message layout and placeholder height with the new size,
+    // so ScrollBox can derive the scroll range from the correct content height during this layout pass.
     UpdateContentSize(rc);
     BaseClass::SetPos(rc);
 
-    //滚动条位置：贴内容区右边缘，高度固定为内容区高度。
-    //纯自绘容器里没有子控件驱动滚动条尺寸，不固定高度的话，
-    //ScrollBox 重排时会把它压成一小段，看起来像"浮在消息区中间"。
+    // Scroll bar position: flush with the right edge of the content area, with height fixed to the content area height.
+    // A purely custom-drawn container has no child controls to drive scroll bar sizing; without a fixed height,
+    // ScrollBox would squeeze it into a short segment during layout, making it look like it is "floating in the middle of the message area".
     ScrollBar* pVScrollBar = GetVScrollBar();
     if (pVScrollBar != nullptr) {
         UiRect rcBar = rc;
@@ -299,12 +299,12 @@ void ChatMessageList::SetPos(UiRect rc)
             pVScrollBar->SetFixedHeight(UiFixedInt(rcBar.Height()), false, false);
             pVScrollBar->SetPos(UiRect(rcBar.right - nBarWidth, rcBar.top, rcBar.right, rcBar.bottom));
         }
-        //注意：这里不修改滚动条的可见性。
-        //本控件为纯自绘内容，没有子控件来驱动 ScrollBox 的滚动条可见性，
-        //可见性改由框架的 ScrollBox::MouseEnter 机制处理（auto_hide 模式悬停显示）。
+        // Note: scroll bar visibility is not modified here.
+        // This control has purely custom-drawn content and no child controls to drive ScrollBox scroll bar visibility,
+        // so visibility is handled by the framework's ScrollBox::MouseEnter mechanism (shown on hover in auto_hide mode).
     }
 
-    //布局后 ScrollBox 可能钳位了滚动位置，同步自绘偏移量
+    // After layout, ScrollBox may have clamped the scroll position; sync the custom-drawn offset
     m_nScrollPos = static_cast<int32_t>(BaseClass::GetScrollPos().cy);
 }
 
@@ -329,17 +329,17 @@ void ChatMessageList::SetWindow(Window* pWindow)
     const bool bHadVScrollBar = (GetVScrollBar() != nullptr);
     BaseClass::SetWindow(pWindow);
     if (!bHadVScrollBar && (pWindow != nullptr)) {
-        //纯自绘内容没有子控件，需要显式启用滚动条并设置样式类
+        // Purely custom-drawn content has no child controls, so explicitly enable the scroll bar and set its style class
         EnableScrollBar(true, false);
         ScrollBar* pVScrollBar = GetVScrollBar();
         if (pVScrollBar != nullptr) {
-            //样式类由 XML 的 vscrollbar_class 指定，这里不覆盖
+            // The style class is specified by XML vscrollbar_class; do not override it here
             pVScrollBar->SetAutoHideScroll(m_bAutoHideScrollbar);
         }
 
-        //创建用于承载内容高度的透明占位控件：
-        //ScrollBox 的滚动范围由子控件布局尺寸推导，没有子控件时框架会隐藏滚动条。
-        //占位控件必须保持可见（否则不参与布局计算），通过透明背景让它不可见。
+        // Create a transparent placeholder control to carry the content height:
+        // ScrollBox derives its scroll range from child control layout sizes; the framework hides the scroll bar when there are no children.
+        // The placeholder must stay visible (otherwise it is excluded from layout); use a transparent background to make it invisible.
         m_pContentPlaceholder = new Control(pWindow);
         if (m_pContentPlaceholder != nullptr) {
             m_pContentPlaceholder->SetName("content_placeholder");
@@ -355,12 +355,12 @@ void ChatMessageList::SetWindow(Window* pWindow)
 void ChatMessageList::OnScrollOffsetChanged(const UiSize& oldScrollOffset, const UiSize& newScrollOffset)
 {
     BaseClass::OnScrollOffsetChanged(oldScrollOffset, newScrollOffset);
-    //滚轮、拖动滑块、点击轨道等操作由框架滚动条驱动，
-    //自绘内容需要跟上这个偏移量，否则画面不会跟着滚动。
+    // Mouse wheel, thumb dragging, track clicks, etc. are driven by the framework scroll bar,
+    // so custom-drawn content must follow this offset; otherwise the view will not scroll with it.
     const int32_t nPos = static_cast<int32_t>(newScrollOffset.cy);
     if (nPos != m_nScrollPos) {
         m_nScrollPos = nPos;
-        //滚动可能让新消息进入视野，同步推进"已读位置"
+        // Scrolling may bring new messages into view; advance the "read position" accordingly
         UpdateReadPos();
         Invalidate();
     }
@@ -371,20 +371,20 @@ void ChatMessageList::UpdateContentPlaceholder(int32_t nContentHeight)
     if (m_pContentPlaceholder == nullptr) {
         return;
     }
-    //占位控件的高度即内容总高度；宽度固定为 0，避免影响内容区宽度计算
+    // The placeholder control's height is the total content height; width is fixed at 0 to avoid affecting content width calculation
     m_pContentPlaceholder->SetFixedHeight(ui::UiFixedInt(std::max(0, nContentHeight)), false, false);
 }
 
 void ChatMessageList::InvalidateLayoutCache()
 {
-    //消息内容变化：偏移表失效，未标记失效的消息高度仍然可以复用
+    // Message content changed: offsets become invalid, while heights of messages not marked dirty can still be reused
     m_bLayoutDirty = true;
     Invalidate();
 }
 
 void ChatMessageList::InvalidateWidthCache()
 {
-    //宽度或字体变化：所有消息的高度与换行结果都需要重新计算
+    // Width or font changed: all message heights and line-break results must be recomputed
     m_msgHeights.clear();
     m_msgOffsets.clear();
     InvalidateLineCache(m_messages.size());
@@ -396,13 +396,13 @@ void ChatMessageList::InvalidateWidthCache()
 void ChatMessageList::InvalidateLineCache(size_t nIndex)
 {
     if (nIndex < m_msgLineCache.size()) {
-        //只让指定消息的换行结果失效
+        // Invalidate only the specified message's line-break result
         m_msgLineCache[nIndex].nMaxTextWidth = -1;
         m_msgLineCache[nIndex].nLineHeight = 0;
         m_msgLineCache[nIndex].lines.clear();
     }
     else {
-        //越界表示全部失效
+        // Out-of-range means invalidate all
         for (LineCache& lineCache : m_msgLineCache) {
             lineCache.nMaxTextWidth = -1;
             lineCache.nLineHeight = 0;
@@ -416,7 +416,7 @@ void ChatMessageList::MarkMessageHeightDirty(size_t nIndex)
     if (nIndex < m_msgHeights.size()) {
         m_msgHeights[nIndex] = -1;
     }
-    //消息内容变化后，该条消息的换行结果也不能再复用
+    // After message content changes, that message's line-break result can no longer be reused
     InvalidateLineCache(nIndex);
     m_bLayoutDirty = true;
     Invalidate();
@@ -444,7 +444,7 @@ bool ChatMessageList::EnsureLayout(IRender* pRender, int32_t nContentWidth)
     }
     const size_t nCount = m_messages.size();
 
-    //宽度变化：所有消息的高度都需要重新测量
+    // Width changed: all message heights must be re-measured
     if (m_nLayoutWidth != nContentWidth) {
         m_nLayoutWidth = nContentWidth;
         m_msgHeights.assign(nCount, -1);
@@ -458,7 +458,7 @@ bool ChatMessageList::EnsureLayout(IRender* pRender, int32_t nContentWidth)
         return true;
     }
 
-    //重建偏移表：只测量标记失效的消息，其余复用缓存高度
+    // Rebuild the offset table: only measure messages marked dirty; reuse cached heights for the rest
     m_msgOffsets.assign(nCount, 0);
     const int32_t nDividerHeight = Dpi().GetScaleInt(kTimeDividerHeight);
     const int32_t nSpacing = Dpi().GetScaleInt(m_nBubbleSpacing);
@@ -496,7 +496,7 @@ bool ChatMessageList::GetMessageRect(size_t nIndex, UiRect& rcMessage) const
 
 size_t ChatMessageList::FindFirstVisibleIndex(int32_t nContentOffset) const
 {
-    //偏移表单调递增，二分查找第一条底部越过该位置的消息
+    // The offset table is monotonically increasing; binary search for the first message whose bottom crosses this position
     size_t nLow = 0;
     size_t nHigh = m_msgOffsets.size();
     while (nLow < nHigh) {
@@ -544,16 +544,16 @@ int64_t ChatMessageList::InsertMessageInternal(size_t index, const Message& mess
         index = m_messages.size();
     }
 
-    //插入前记录视图是否位于底部：只有用户正在看最新消息时才自动跟随滚动。
-    //否则用户向上翻看历史时，一条新消息就会把视图拽走，历史记录等于白翻。
-    //自己发送的消息例外：刚发出去的内容一定想马上看到，直接滚到底部。
+    // Record whether the view is at the bottom before insertion: only auto-follow scrolling when the user is viewing the latest messages.
+    // Otherwise, when the user scrolls up through history, a single new message would yank the view away and ruin their browsing.
+    // Messages sent by the user are an exception: newly sent content should be seen immediately, so scroll directly to the bottom.
     const size_t nOldCount = m_messages.size();
     const bool bAppendToEnd = (index >= nOldCount);
     const bool bSelfMessage = (msg.side == ChatMessageSide::kSelf);
     const bool bStickToBottom = m_bAutoScrollToBottom && (IsNearBottom() || (bAppendToEnd && bSelfMessage));
     m_messages.insert(m_messages.begin() + static_cast<std::ptrdiff_t>(index), msg);
 
-    //高度缓存、偏移表与换行缓存同步插入（先补齐到插入前的数量，避免 insert 越界）
+    // Insert into the height cache, offset table, and line-break cache together (pad to the pre-insert count first to avoid out-of-range insert)
     if (m_msgHeights.size() < nOldCount) {
         m_msgHeights.resize(nOldCount, -1);
     }
@@ -568,24 +568,24 @@ int64_t ChatMessageList::InsertMessageInternal(size_t index, const Message& mess
     m_msgLineCache.insert(m_msgLineCache.begin() + static_cast<std::ptrdiff_t>(index), LineCache());
     InvalidateLayoutCache();
 
-    //在选区之前或中间插入消息时，选区的消息索引需要跟着后移，
-    //否则选区会错位到别的消息上（例如复制到相邻的一条）。
+    // When inserting a message before or within the selection, the selection's message indexes must shift accordingly;
+    // otherwise the selection would shift onto a different message (e.g., copying an adjacent one).
     SyncSelectionOnInsert(index);
 
-    //已读位置是"前 N 条已看过"的前缀：在它之前插入消息时前缀长度也要 +1，
-    //否则这条老消息会被当成未读，未读条数就会凭空多出来。
-    //注意必须是严格小于：追加到末尾时 index == m_nReadPos，新消息本身还未读过，前缀不能后移。
+    // The read position is a "first N messages have been seen" prefix: when inserting a message before it, the prefix length must also increase by 1,
+    // otherwise this old message would be treated as unread and the unread count would increase out of nowhere.
+    // Note it must be strictly less than: when appending at the end, index == m_nReadPos, and the new message itself is not yet read, so the prefix must not advance.
     if (index < static_cast<size_t>(std::max(0, m_nReadPos))) {
         ++m_nReadPos;
     }
 
     if (bStickToBottom) {
-        //延迟到下一轮消息循环再滚动，此时控件已完成布局、内容高度才准确
+        // Delay scrolling until the next message loop iteration, when layout is complete and the content height is accurate
         Window* pWindow = GetWindow();
         if (pWindow != nullptr) {
             ChatMessageList* pThis = this;
             GlobalManager::Instance().Thread().PostTask(kThreadUI, [pThis]() {
-                //任务执行时窗口可能已被销毁，此时不能再操作控件
+                // The window may have been destroyed by the time the task runs; do not operate on the control then
                 if ((pThis != nullptr) && (pThis->GetWindow() != nullptr) &&
                     !pThis->GetWindow()->IsClosingWnd()) {
                     pThis->ScrollToBottom();
@@ -593,8 +593,8 @@ int64_t ChatMessageList::InsertMessageInternal(size_t index, const Message& mess
                 });
         }
     }
-    //追加到末尾且用户不在底部时不强行滚动：未读数由"已读位置"自动算出，
-    //这里不需要维护计数器（见 UpdateReadPos / GetUnreadBelowCount）。
+    // When appending at the end while the user is not at the bottom, do not force scrolling: the unread count is derived automatically from the "read position",
+    // so no counter needs to be maintained here (see UpdateReadPos / GetUnreadBelowCount).
     Invalidate();
     return msg.id;
 }
@@ -622,11 +622,11 @@ bool ChatMessageList::UpdateMessage(int64_t id, const Message& message)
     }
     for (size_t index = 0; index < m_messages.size(); ++index) {
         if (m_messages[index].id == id) {
-            //保留原 id，其余字段整体替换
+            // Keep the original id and replace all other fields
             Message msg = message;
             msg.id = id;
             m_messages[index] = msg;
-            //只让这一条消息的高度缓存失效
+            // Invalidate only this message's height cache
             MarkMessageHeightDirty(index);
             return true;
         }
@@ -642,7 +642,7 @@ bool ChatMessageList::RemoveMessage(int64_t id)
     for (size_t index = 0; index < m_messages.size(); ++index) {
         if (m_messages[index].id == id) {
             m_messages.erase(m_messages.begin() + static_cast<std::ptrdiff_t>(index));
-            //高度缓存与偏移表同步删除
+            // Delete from the height cache and offset table together
             if (index < m_msgHeights.size()) {
                 m_msgHeights.erase(m_msgHeights.begin() + static_cast<std::ptrdiff_t>(index));
             }
@@ -652,9 +652,9 @@ bool ChatMessageList::RemoveMessage(int64_t id)
             if (index < m_msgLineCache.size()) {
                 m_msgLineCache.erase(m_msgLineCache.begin() + static_cast<std::ptrdiff_t>(index));
             }
-            //删除后清理选区，避免索引失效
+            // Clear the selection after deletion to avoid stale indexes
             ClearSelection();
-            //删掉一条已看过的消息时，已读前缀长度同步减一
+            // When deleting an already-seen message, decrement the read prefix length accordingly
             if (static_cast<int32_t>(index) < m_nReadPos) {
                 --m_nReadPos;
             }
@@ -690,7 +690,7 @@ void ChatMessageList::ClearMessages()
     m_msgHeights.clear();
     m_msgOffsets.clear();
     m_msgLineCache.clear();
-    //消息清空后图片对象与尺寸缓存不再有引用，及时释放，避免长时间运行后内存持续增长
+    // After clearing messages, image objects and size caches have no references; release them promptly to avoid steady memory growth over long runs
     m_chatImages.clear();
     m_chatImageSizes.clear();
     m_nLayoutWidth = -1;
@@ -714,13 +714,13 @@ void ChatMessageList::ScrollToBottom()
 {
     IRender* pRender = (GetWindow() != nullptr) ? GetWindow()->GetRender() : nullptr;
     UpdateScrollRange(pRender);
-    //占位控件高度可能刚刚变化，需要让 ScrollBox 立即重算滚动范围。
-    //这里调用基类实现、绕过本类的 SetPos 覆写，避免"布局->更新尺寸->布局"的重入。
+    // The placeholder height may have just changed, so ScrollBox must recompute the scroll range immediately.
+    // Call the base class implementation, bypassing this class's SetPos override to avoid "layout -> resize -> layout" reentrancy.
     const UiRect rc = GetRect();
     if ((rc.Width() > 0) && (rc.Height() > 0)) {
         BaseClass::SetPos(rc);
     }
-    //滚动范围由 ScrollBox 维护，这里直接滚到范围末端
+    // The scroll range is maintained by ScrollBox; scroll directly to the end of the range here
     BaseClass::SetScrollPos(UiSize64(0, BaseClass::GetScrollRange().cy));
     m_nScrollPos = static_cast<int32_t>(BaseClass::GetScrollPos().cy);
     Invalidate();
@@ -753,14 +753,14 @@ bool ChatMessageList::IsNearBottom() const
 {
     const int32_t nRange = static_cast<int32_t>(BaseClass::GetScrollRange().cy);
     const int32_t nPos = static_cast<int32_t>(BaseClass::GetScrollPos().cy);
-    //留一点容差：滚动条位置是整数像素，末尾常有几像素的取整误差
+    // Allow some tolerance: scroll positions are integer pixels, so a few pixels of rounding error often occur at the end
     return (nRange - nPos) <= Dpi().GetScaleInt(kNearBottomTolerance);
 }
 
 int32_t ChatMessageList::GetUnreadBelowCount() const
 {
-    //未读数 = 已读位置之后的消息条数：把消息看成"前 N 条已看过"的前缀，
-    //这样未读数只由"已读位置"和消息总数决定，不会因为漏加/多加而漂移。
+    // Unread count = number of messages after the read position: treat messages as a "first N seen" prefix,
+    // so the unread count depends only on the "read position" and total message count, without drift from missed/extra increments.
     const int32_t nCount = static_cast<int32_t>(m_messages.size());
     const int32_t nReadPos = std::clamp(m_nReadPos, 0, nCount);
     return nCount - nReadPos;
@@ -782,7 +782,7 @@ void ChatMessageList::UpdateReadPos()
         m_nReadPos = 0;
         return;
     }
-    //布局数据不全时不做判断，等下一次绘制（EnsureLayout 之后）再算
+    // Skip the check when layout data is incomplete; compute it on the next paint (after EnsureLayout)
     if (m_bLayoutDirty || (m_msgOffsets.size() != m_messages.size()) ||
         (m_msgHeights.size() != m_messages.size())) {
         return;
@@ -792,7 +792,7 @@ void ChatMessageList::UpdateReadPos()
     if ((rc.Width() <= 0) || (rc.Height() <= 0)) {
         return;
     }
-    //视野底部在内容坐标系中的位置，与绘制时的裁剪范围保持一致
+    // Position of the viewport bottom in content coordinates, consistent with the clipping range used when painting
     const int32_t nViewBottom = m_nScrollPos + rc.Height();
 
     int32_t nReadPos = std::clamp(m_nReadPos, 0, nCount);
@@ -801,14 +801,14 @@ void ChatMessageList::UpdateReadPos()
         if (nHeight <= 0) {
             break;
         }
-        //整条消息都在视野内，才算看过；只露出半截的仍算未读
+        // A message counts as seen only when it is fully within the viewport; partially visible ones remain unread
         if ((m_msgOffsets[nReadPos] + nHeight) > nViewBottom) {
             break;
         }
         ++nReadPos;
     }
     if (nReadPos != m_nReadPos) {
-        //已读位置只前进不后退：向上滚动时不能让"看过"的消息重新变成未读
+        // The read position only moves forward, never backward: scrolling up must not make "seen" messages unread again
         m_nReadPos = nReadPos;
     }
 }
@@ -851,7 +851,7 @@ void ChatMessageList::SetImageFolder(const std::string& strFolder)
         return;
     }
     m_strImageFolder = strFolder;
-    //图片路径变了，缓存的图片对象与尺寸都不再有效
+    // The image folder changed, so cached image objects and sizes are no longer valid
     m_chatImages.clear();
     m_chatImageSizes.clear();
     InvalidateWidthCache();
@@ -902,14 +902,14 @@ bool ChatMessageList::RecallMessage(int64_t id, const std::string& strRecallText
             return true;
         }
         message.bRecalled = true;
-        //撤回后原来的内容不再显示，只保留提示文字（提示文案由应用层给出）
+        // After recall, original content is no longer shown; only the notice text is kept (provided by the application layer)
         if (!strRecallText.empty()) {
             message.text = strRecallText;
         }
         message.quoteText.clear();
         message.quoteName.clear();
         message.quoteId = 0;
-        //撤回的消息不参与文本选中，换行结果与高度需要重新计算
+        // Recalled messages do not participate in text selection; line-break results and height must be recomputed
         InvalidateLineCache(nIndex);
         MarkMessageHeightDirty(nIndex);
         InvalidateLayoutCache();
@@ -941,10 +941,10 @@ bool ChatMessageList::ScrollToMessage(int64_t id)
     if ((nIndex >= m_msgOffsets.size()) || (nIndex >= m_msgHeights.size())) {
         return false;
     }
-    //定位到消息顶部，并留一点余量，避免消息紧贴控件边缘
+    // Scroll to the message top with a small margin so the message does not touch the control edge
     const int32_t nTarget = std::max(0, m_msgOffsets[nIndex] - Dpi().GetScaleInt(12));
     SetChatScrollPos(nTarget);
-    //目标消息短暂高亮，便于用户看清跳到了哪一条
+    // Briefly highlight the target message so the user can see which one was jumped to
     m_nLocateHighlightId = id;
     m_tpLocateHighlightExpire = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
     Invalidate();
@@ -1072,7 +1072,7 @@ bool ChatMessageList::SetMessageStatus(int64_t id, ChatMessageStatus status)
         if (m_messages[index].id == id) {
             if (m_messages[index].status != status) {
                 m_messages[index].status = status;
-                //状态文字会影响消息高度，只让这一条消息的高度缓存失效
+                // Status text affects message height; invalidate only this message's height cache
                 MarkMessageHeightDirty(index);
             }
             return true;
@@ -1119,13 +1119,13 @@ void ChatMessageList::SetStatusText(ChatMessageStatus status, const std::string&
     default:
         return;
     }
-    //状态文字宽度变化会影响气泡下方的状态行布局
+    // Changes in status text width affect the layout of the status line below the bubble
     InvalidateWidthCache();
 }
 
 std::string ChatMessageList::GetStatusText(ChatMessageStatus status) const
 {
-    //优先使用应用层自定义的文案，未设置时取多语言资源中的默认文案
+    // Prefer custom text from the application layer; when unset, use the default text from language resources
     const std::string* pCustomText = nullptr;
     const std::string::value_type* pDefaultId = nullptr;
     switch (status) {
@@ -1171,7 +1171,7 @@ void ChatMessageList::SetShowStatus(bool bShowStatus)
         return;
     }
     m_bShowStatus = bShowStatus;
-    //状态文字参与高度计算，开关变化后需要重新测量
+    // Status text participates in height calculation; re-measure after the toggle changes
     InvalidateWidthCache();
 }
 
@@ -1191,26 +1191,26 @@ void ChatMessageList::PaintStateImages(IRender* pRender)
         return;
     }
 
-    //定位高亮到期后自动清除
+    // Auto-clear the locate highlight after it expires
     if ((m_nLocateHighlightId != 0) && (std::chrono::steady_clock::now() > m_tpLocateHighlightExpire)) {
         m_nLocateHighlightId = 0;
     }
 
-    //内容区宽度固定预留滚动条宽度（见 CalcContentWidth 的说明）
+    // Content width always reserves scroll bar width (see the note in CalcContentWidth)
     const int32_t nContentWidth = CalcContentWidth();
     if (nContentWidth <= 0) {
         return;
     }
-    //更新滚动范围（内部会按需重建消息高度与偏移表）
+    // Update the scroll range (rebuilds message heights and offset table as needed internally)
     UpdateScrollRange(pRender);
     if ((m_msgOffsets.size() != m_messages.size()) || (m_msgHeights.size() != m_messages.size())) {
         return;
     }
-    //布局数据刚重建过，此时才能判断哪些消息已经进入视野
+    // Layout data was just rebuilt; only now can we determine which messages have entered the viewport
     UpdateReadPos();
 
     const UiRect rcContent(rc.left, rc.top, rc.left + nContentWidth, rc.bottom);
-    //裁剪到控件区域，避免消息超出边界
+    // Clip to the control area to prevent messages from drawing outside bounds
     std::unique_ptr<AutoClip> spClip = CreateRectClip(pRender, rc, true);
 
     const int32_t nViewTop = m_nScrollPos;
@@ -1218,7 +1218,7 @@ void ChatMessageList::PaintStateImages(IRender* pRender)
     const int32_t nContentTop = rc.top - m_nScrollPos;
     const int32_t nDividerHeight = Dpi().GetScaleInt(kTimeDividerHeight);
 
-    //二分定位第一条可见消息，只绘制可见区间，避免长列表每帧全量遍历
+    // Binary search for the first visible message and paint only the visible range, avoiding a full traversal each frame for long lists
     size_t index = FindFirstVisibleIndex(nViewTop);
     for (; index < m_messages.size(); ++index) {
         if (m_msgOffsets[index] >= nViewBottom) {
@@ -1235,7 +1235,7 @@ void ChatMessageList::PaintStateImages(IRender* pRender)
         PaintMessage(pRender, index, message, rcMessage);
     }
 
-    //"回到最新消息"提示绘制在最上层
+    // Draw the "back to latest message" tip on the top layer
     PaintNewMessageTip(pRender);
     spClip.reset();
 }
@@ -1253,11 +1253,11 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
     const int32_t nPadV = Dpi().GetScaleInt(m_nBubblePaddingV);
     const int32_t nGap = Dpi().GetScaleInt(10);
 
-    //气泡最大宽度
+    // Maximum bubble width
     const int32_t nMaxBubbleWidth = CalcMaxBubbleWidth(rcMessage.Width());
     const int32_t nMaxTextWidth = std::max(1, nMaxBubbleWidth - 2 * nPadH);
 
-    //消息形态：引用块、图片消息、撤回消息
+    // Message form: quote block, image message, recalled message
     layout.bRecalled = message.bRecalled;
     layout.bHasQuote = !message.quoteText.empty() && !message.bRecalled;
     layout.bHasImage = (message.type == ChatMessageType::kImage) &&
@@ -1268,7 +1268,7 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
     int32_t nBubbleWidth = 0;
     int32_t nBubbleHeight = 0;
     if (layout.bHasImage) {
-        //图片消息：气泡就是图片本身（图片不再额外加气泡内边距）
+        // Image message: the bubble is the image itself (no extra bubble padding for the image)
         const UiSize imgSize = GetChatImageSize(message);
         nTextWidth = imgSize.cx;
         nTextHeight = imgSize.cy;
@@ -1277,7 +1277,7 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
         layout.nLineHeight = 0;
     }
     else {
-        //文本宽度：取自然宽度与最大宽度的较小值
+        // Text width: the smaller of natural width and maximum width
         nTextWidth = MeasureNaturalTextWidth(pRender, message.text, m_strTextFont);
         if (nTextWidth > nMaxTextWidth) {
             nTextWidth = nMaxTextWidth;
@@ -1286,13 +1286,13 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
             nTextWidth = 1;
         }
 
-        //按文本宽度换行：绘制、选区高亮、命中测试都复用这份行数据，
-        //避免三方各自推算换行位置导致文字与高亮框错位。
-        //同一条消息在相同文本宽度下的换行结果会被缓存，
-        //否则滚动时每条可见消息的每一帧都要重做 O(log n) 次文本测量。
+        // Wrap by text width: painting, selection highlight, and hit testing all reuse these line data,
+        // avoiding mismatches between text and highlight boxes from three separate line-break calculations.
+        // Line-break results for the same message at the same text width are cached,
+        // otherwise every visible message would redo O(log n) text measurements every frame while scrolling.
         LineCache* pLineCache = (nMessageIndex < m_msgLineCache.size()) ? &m_msgLineCache[nMessageIndex] : nullptr;
         if ((pLineCache != nullptr) && (pLineCache->nMaxTextWidth == nTextWidth) && (pLineCache->nLineHeight > 0)) {
-            //直接引用缓存中的行数据，避免每帧为每条可见消息分配并拷贝一份行数组
+            // Reference cached line data directly to avoid allocating and copying a line array per visible message every frame
             layout.pCachedLines = &pLineCache->lines;
             layout.nLineHeight = pLineCache->nLineHeight;
         }
@@ -1310,14 +1310,14 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
         nBubbleHeight = nTextHeight + 2 * nPadV;
     }
 
-    //引用块：位于气泡内顶部，高度为单行摘要高度
+    // Quote block: at the top inside the bubble, with a single-line summary height
     int32_t nQuoteHeight = 0;
     if (layout.bHasQuote) {
         nQuoteHeight = GetTextLineHeight(pRender, m_strTimeFont) + 2 * Dpi().GetScaleInt(kQuotePadV);
         nBubbleHeight += nQuoteHeight + Dpi().GetScaleInt(kQuoteGap);
     }
 
-    //气泡水平位置：自己在右侧，对方在左侧
+    // Bubble horizontal position: self on the right, other on the left
     int32_t nBubbleLeft = rcMessage.left;
     if (message.side == ChatMessageSide::kSelf) {
         nBubbleLeft = rcMessage.right - nAvatarSize - nGap - nBubbleWidth;
@@ -1328,7 +1328,7 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
 
     layout.rcBubble = UiRect(nBubbleLeft, rcMessage.top, nBubbleLeft + nBubbleWidth, rcMessage.top + nBubbleHeight);
     if (layout.bHasImage) {
-        //图片消息：整块气泡就是图片区域
+        // Image message: the entire bubble is the image area
         layout.rcImage = layout.rcBubble;
         layout.rcText = layout.rcBubble;
     }
@@ -1342,7 +1342,7 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
         layout.rcText = UiRect(layout.rcBubble.left + nPadH, nContentTop,
                                layout.rcBubble.right - nPadH, nContentTop + nTextHeight);
     }
-    //头像位置：自己在右侧，对方在左侧
+    // Avatar position: self on the right, other on the left
     if (message.side == ChatMessageSide::kSelf) {
         layout.rcAvatar = UiRect(rcMessage.right - nAvatarSize, rcMessage.top,
                                   rcMessage.right, rcMessage.top + nAvatarSize);
@@ -1354,7 +1354,7 @@ bool ChatMessageList::CalcBubbleLayout(IRender* pRender, const Message& message,
     layout.nTextWidth = nTextWidth;
     layout.nTextHeight = nTextHeight;
 
-    //状态文字：仅自己发送的消息显示，绘制在气泡下方、与气泡右边缘对齐
+    // Status text: shown only for messages sent by self, drawn below the bubble and aligned to its right edge
     layout.bShowStatus = false;
     if (m_bShowStatus && (message.side == ChatMessageSide::kSelf) &&
         (message.status != ChatMessageStatus::kNone)) {
@@ -1383,7 +1383,7 @@ int32_t ChatMessageList::CalcMaxBubbleWidth(int32_t nContentWidth) const
     const int32_t nAvatarSize = Dpi().GetScaleInt(m_nAvatarSize);
     const int32_t nGap = Dpi().GetScaleInt(10);
     int32_t nMaxBubbleWidth = Dpi().GetScaleInt(m_nBubbleMaxWidth);
-    //受控件宽度限制（减头像、间距、边距）
+    // Constrained by control width (minus avatar, gaps, and margins)
     const int32_t nAvailable = nContentWidth - nAvatarSize - nGap - Dpi().GetScaleInt(24);
     if (nMaxBubbleWidth > nAvailable) {
         nMaxBubbleWidth = std::max(nAvailable, Dpi().GetScaleInt(80));
@@ -1410,7 +1410,7 @@ int32_t ChatMessageList::CalcMessageHeight(IRender* pRender, const Message& mess
         return 0;
     }
     if (message.side == ChatMessageSide::kSystem || message.type == ChatMessageType::kSystem) {
-        //系统提示：单行小字
+        // System notice: single line of small text
         return MeasureTextHeight(pRender, message.text, nContentWidth, m_strTimeFont);
     }
 
@@ -1422,7 +1422,7 @@ int32_t ChatMessageList::CalcMessageHeight(IRender* pRender, const Message& mess
     }
     int32_t nHeight = std::max(nAvatarSize, layout.rcBubble.Height());
     if (layout.bShowStatus) {
-        //状态文字在气泡下方，消息高度需要覆盖到状态行底部
+        // Status text is below the bubble, so message height must extend to the bottom of the status line
         nHeight = std::max(nHeight, layout.rcStatus.bottom - rcMessage.top);
     }
     return nHeight;
@@ -1439,12 +1439,12 @@ int32_t ChatMessageList::CalcContentWidthFor(const UiRect& rcControl) const
     UiPadding rcPadding = GetControlPadding();
     rc.Deflate(rcPadding);
     int32_t nWidth = rc.Width();
-    //固定预留滚动条宽度，避免内容宽度随滚动条出现/消失而跳变
+    // Always reserve scroll bar width to prevent content width from jumping when the scroll bar appears/disappears
     ScrollBar* pVScrollBar = const_cast<ChatMessageList*>(this)->GetVScrollBar();
     if ((pVScrollBar != nullptr) && !GetScrollBarFloat()) {
         nWidth -= pVScrollBar->GetFixedWidth().GetInt32();
     }
-    //气泡与滚动条之间留出间距，否则气泡会紧贴滚动条，视觉上过于拥挤
+    // Leave a gap between bubbles and the scroll bar; otherwise bubbles press against it and look too crowded
     nWidth -= Dpi().GetScaleInt(kContentScrollbarGap);
     return std::max(0, nWidth);
 }
@@ -1457,25 +1457,25 @@ void ChatMessageList::UpdateScrollRange(IRender* pRender)
     UiRect rc = GetRect();
     UiPadding rcPadding = GetControlPadding();
     rc.Deflate(rcPadding);
-    //内容宽度始终预留滚动条宽度。
-    //注意：这里不能用 ScrollBar::IsValid() 判断是否扣除——IsValid 取决于滚动范围，
-    //而滚动范围又取决于内容高度，内容高度又取决于内容宽度，会形成循环依赖，
-    //导致宽度反复跳变、缓存反复失效。这里固定预留，宽度保持恒定。
+    // Content width always reserves scroll bar width.
+    // Note: do not use ScrollBar::IsValid() here to decide whether to subtract it - IsValid depends on the scroll range,
+    // the scroll range depends on content height, and content height depends on content width, creating a circular dependency
+    // that makes the width jump repeatedly and invalidates caches. Always reserve it here so the width stays constant.
     const int32_t nContentWidth = CalcContentWidth();
     if (nContentWidth <= 0) {
         return;
     }
 
-    //高度与偏移表按需计算：宽度未变、无消息变更时直接复用缓存
+    // Compute heights and offsets lazily: when width and messages are unchanged, reuse the cache directly
     if (!EnsureLayout(pRender, nContentWidth)) {
         return;
     }
 
-    //只同步占位控件高度。滚动范围与滑块位置统一由 ScrollBox 根据占位控件推导，
-    //这里不再手动设置，避免两套范围互相覆盖导致滑块位置和实际内容对不上。
+    // Only sync the placeholder height. Scroll range and thumb position are derived uniformly by ScrollBox from the placeholder control;
+    // do not set them manually here, to avoid two range sources overriding each other and desynchronizing the thumb from the content.
     UpdateContentPlaceholder(m_nContentHeight);
 
-    //框架可能已经钳位过滚动位置，自绘偏移量跟随它
+    // The framework may have clamped the scroll position; the custom-drawn offset follows it
     const int32_t nScrollPos = static_cast<int32_t>(BaseClass::GetScrollPos().cy);
     if (nScrollPos != m_nScrollPos) {
         m_nScrollPos = nScrollPos;
@@ -1486,7 +1486,7 @@ void ChatMessageList::PaintMessage(IRender* pRender, size_t nMessageIndex, const
                                    const UiRect& rcMessage)
 {
     if (message.side == ChatMessageSide::kSystem || message.type == ChatMessageType::kSystem) {
-        //系统提示：居中小字
+        // System notice: centered small text
         UiRect rcText = rcMessage;
         DrawChatText(pRender, message.text, rcText, TEXT_HCENTER | TEXT_VCENTER | TEXT_SINGLELINE,
                      m_strSystemTextColor, m_strTimeFont);
@@ -1498,7 +1498,7 @@ void ChatMessageList::PaintMessage(IRender* pRender, size_t nMessageIndex, const
         return;
     }
 
-    //头像：有图片时优先画图片
+    // Avatar: draw the image when available
     if (!message.avatarImage.empty()) {
         PaintAvatarImage(pRender, layout.rcAvatar, message);
     }
@@ -1507,19 +1507,19 @@ void ChatMessageList::PaintMessage(IRender* pRender, size_t nMessageIndex, const
     }
 
     if (layout.bHasImage) {
-        //图片消息：不画气泡底色，直接画图片
+        // Image message: do not draw a bubble background; draw the image directly
         PaintChatImage(pRender, message, layout);
         return;
     }
 
     if (layout.bRecalled) {
-        //撤回消息：不画气泡底色，只用灰色文字显示提示
+        // Recalled message: do not draw a bubble background; show the notice in gray text only
         DrawChatText(pRender, message.text, layout.rcText,
                      TEXT_LEFT | TEXT_TOP | TEXT_SINGLELINE, m_strRecalledTextColor, m_strTextFont);
         return;
     }
 
-    //气泡底色
+    // Bubble background color
     UiColor colorBubble = GetUiColor(message.side == ChatMessageSide::kSelf ?
                                      m_strBubbleColorSelf : m_strBubbleColorOther);
     if (colorBubble.IsEmpty()) {
@@ -1530,20 +1530,20 @@ void ChatMessageList::PaintMessage(IRender* pRender, size_t nMessageIndex, const
                                    static_cast<float>(layout.rcBubble.right), static_cast<float>(layout.rcBubble.bottom)),
                             static_cast<float>(nRadius), static_cast<float>(nRadius), colorBubble);
 
-    //引用块：位于气泡内顶部
+    // Quote block: at the top inside the bubble
     if (layout.bHasQuote) {
         PaintQuote(pRender, message, layout);
     }
 
-    //选中区域背景：必须画在气泡底色之上，否则会被气泡盖住
+    // Selection background: must be drawn above the bubble background, otherwise the bubble would cover it
     PaintSelection(pRender, nMessageIndex, layout);
 
-    //气泡文字：选区部分单独用选中文字色绘制
+    // Bubble text: selected part is drawn separately in the selected text color
     std::string strTextColor = (message.side == ChatMessageSide::kSelf) ?
                            m_strTextColorSelf : m_strTextColorOther;
     DrawMessageText(pRender, nMessageIndex, message, layout, strTextColor);
 
-    //定位高亮：跳转到某条消息时短暂描边提示
+    // Locate highlight: briefly stroke the message when jumping to it
     if (message.id == m_nLocateHighlightId) {
         UiColor colorHighlight = GetUiColor(m_strHighlightColor);
         if (!colorHighlight.IsEmpty()) {
@@ -1557,7 +1557,7 @@ void ChatMessageList::PaintMessage(IRender* pRender, size_t nMessageIndex, const
         }
     }
 
-    //状态文字：发送中/发送失败/已送达/已读
+    // Status text: sending / send failed / delivered / read
     if (layout.bShowStatus) {
         PaintStatus(pRender, message, layout);
     }
@@ -1585,7 +1585,7 @@ void ChatMessageList::DrawMessageText(IRender* pRender, size_t nMessageIndex, co
     }
     const int32_t nTextLen = static_cast<int32_t>(strText.length());
 
-    //本消息中被选中的字符区间（没有选中内容时按空区间处理）
+    // Selected character range within this message (treated as empty when nothing is selected)
     bool bHasSel = m_bHasSelection && (nMessageIndex >= m_nSelStartIndex) && (nMessageIndex <= m_nSelEndIndex);
     int32_t nSelStart = nTextLen;
     int32_t nSelEnd = nTextLen;
@@ -1595,8 +1595,8 @@ void ChatMessageList::DrawMessageText(IRender* pRender, size_t nMessageIndex, co
         bHasSel = (nSelEnd > nSelStart);
     }
 
-    //逐行绘制：每行的首尾两段用普通文字色，选中段用选中文字色。
-    //注意：必须按行绘制，不能把整段文本当单行文本绘制，否则多行文本会被画乱。
+    // Draw line by line: the leading and trailing segments use normal text color, the selected segment uses selected text color.
+    // Note: must draw line by line; do not draw the entire text as a single line, or multi-line text will be garbled.
     const int32_t nLineCount = static_cast<int32_t>(layout.GetLines().size());
     for (int32_t nLineIndex = 0; nLineIndex < nLineCount; ++nLineIndex) {
         const TextLine& line = layout.GetLines()[nLineIndex];
@@ -1606,7 +1606,7 @@ void ChatMessageList::DrawMessageText(IRender* pRender, size_t nMessageIndex, co
         const int32_t nTop = layout.rcText.top + nLineIndex * layout.nLineHeight;
         const UiRect rcLine(layout.rcText.left, nTop, layout.rcText.right, nTop + layout.nLineHeight);
 
-        //本行与选区的交集
+        // Intersection of this line with the selection
         const int32_t nLineSelStart = bHasSel ? std::max(line.nStart, nSelStart) : line.nEnd;
         const int32_t nLineSelEnd = bHasSel ? std::min(line.nEnd, nSelEnd) : line.nEnd;
         if (nLineSelEnd <= nLineSelStart) {
@@ -1619,7 +1619,7 @@ void ChatMessageList::DrawMessageText(IRender* pRender, size_t nMessageIndex, co
         const int32_t nX1 = MeasureTextRangeWidth(pRender, strText, line.nStart, nLineSelStart, m_strTextFont);
         const int32_t nX2 = MeasureTextRangeWidth(pRender, strText, line.nStart, nLineSelEnd, m_strTextFont);
 
-        //选中前段（普通色）
+        // Segment before selection (normal color)
         if (nLineSelStart > line.nStart) {
             UiRect rcHead = rcLine;
             rcHead.right = rcHead.left + nX1;
@@ -1627,7 +1627,7 @@ void ChatMessageList::DrawMessageText(IRender* pRender, size_t nMessageIndex, co
                                                  static_cast<size_t>(nLineSelStart - line.nStart)),
                          rcHead, TEXT_LEFT | TEXT_TOP | TEXT_SINGLELINE, strTextColor, m_strTextFont);
         }
-        //选中段（选中文字色）
+        // Selected segment (selected text color)
         {
             const UiRect rcSel(rcLine.left + nX1, rcLine.top, rcLine.left + nX2 + 1, rcLine.bottom);
             DrawChatText(pRender, strText.substr(static_cast<size_t>(nLineSelStart),
@@ -1635,7 +1635,7 @@ void ChatMessageList::DrawMessageText(IRender* pRender, size_t nMessageIndex, co
                          rcSel, TEXT_LEFT | TEXT_TOP | TEXT_SINGLELINE,
                          m_strSelectionTextColor, m_strTextFont);
         }
-        //选中后段（普通色）
+        // Segment after selection (normal color)
         if (nLineSelEnd < line.nEnd) {
             const UiRect rcTail(rcLine.left + nX2, rcLine.top, rcLine.right, rcLine.bottom);
             DrawChatText(pRender, strText.substr(static_cast<size_t>(nLineSelEnd),
@@ -1654,7 +1654,7 @@ void ChatMessageList::PaintSelection(IRender* pRender, size_t nMessageIndex, con
         return;
     }
 
-    //当前消息中被选中的字符区间
+    // Selected character range within the current message
     const std::string& strText = m_messages[nMessageIndex].text;
     const int32_t nTextLen = static_cast<int32_t>(strText.length());
     int32_t nStart = (nMessageIndex == m_nSelStartIndex) ? m_nSelStartChar : 0;
@@ -1670,8 +1670,8 @@ void ChatMessageList::PaintSelection(IRender* pRender, size_t nMessageIndex, con
         colorBk = UiColor(0xFF3399FF);
     }
 
-    //逐行绘制高亮背景：行数据与文字绘制共用 layout.GetLines()，
-    //这样高亮框与文字行严格对齐，不会出现跨行或超出气泡的色块。
+    // Draw highlight backgrounds line by line: line data is shared with text drawing via layout.GetLines(),
+    // so highlight boxes align strictly with text lines without crossing lines or spilling outside the bubble.
     const int32_t nLineCount = static_cast<int32_t>(layout.GetLines().size());
     for (int32_t nLineIndex = 0; nLineIndex < nLineCount; ++nLineIndex) {
         const TextLine& line = layout.GetLines()[nLineIndex];
@@ -1703,7 +1703,7 @@ std::string ChatMessageList::GetNewMessageTipText() const
     if (GetUnreadBelowCount() <= 0) {
         return std::string();
     }
-    //文案模板来自多语言资源，%d 替换为未读条数
+    // The text template comes from language resources; %d is replaced with the unread count
     std::string strTemplate = GlobalManager::Instance().Lang().GetStringByID("STRID_PUBLIC_CHAT_NEW_MESSAGES").c_str();
     if (strTemplate.empty()) {
         strTemplate = "New messages: %d";
@@ -1737,7 +1737,7 @@ UiRect ChatMessageList::GetNewMessageTipRect(IRender* pRender)
     const int32_t nTipWidth = nTextWidth + 2 * nPadH;
     const int32_t nTipHeight = nTextHeight + 2 * nPadV;
 
-    //水平方向在内容区居中，垂直方向贴近控件底部
+    // Horizontally centered in the content area, vertically near the bottom of the control
     const int32_t nContentWidth = CalcContentWidth();
     int32_t nLeft = rc.left + (std::max(0, nContentWidth) - nTipWidth) / 2;
     if (nLeft < rc.left) {
@@ -1761,13 +1761,13 @@ void ChatMessageList::PaintNewMessageTip(IRender* pRender)
     if (strText.empty()) {
         return;
     }
-    //提示浮在消息内容之上，底色不能与气泡同色（自己消息的气泡就是 color_accent，
-    //用强调色会让胶囊和气泡糊成一片），这里用中性深灰 + 白色文字，浅色/深色主题都能看清。
+    // The tip floats over message content, so its background must not match the bubble color (self bubbles use color_accent,
+    // and an accent color would make the pill blend into the bubble); use neutral dark gray + white text so it is readable in both light and dark themes.
     UiColor colorBk = GetUiColor("color_gray_dark");
     if (colorBk.IsEmpty()) {
         colorBk = UiColor(0xFF4D4D4D);
     }
-    //胶囊形状：圆角取高度的一半
+    // Pill shape: corner radius is half the height
     const float fRadius = static_cast<float>(rcTip.Height()) / 2.0f;
     pRender->FillRoundRect(UiRectF(static_cast<float>(rcTip.left), static_cast<float>(rcTip.top),
                                    static_cast<float>(rcTip.right), static_cast<float>(rcTip.bottom)),
@@ -1782,7 +1782,7 @@ void ChatMessageList::PaintAvatar(IRender* pRender, const UiRect& rcAvatar, cons
         return;
     }
     UiColor colorAvatar = GetAvatarColor(strText);
-    //圆形头像：以矩形中心为圆心绘制
+    // Circular avatar: draw centered on the rectangle center
     const UiPointF ptCenter(static_cast<float>((rcAvatar.left + rcAvatar.right) / 2),
                             static_cast<float>((rcAvatar.top + rcAvatar.bottom) / 2));
     const float fRadius = static_cast<float>(rcAvatar.Width()) / 2.0f;
@@ -1791,7 +1791,7 @@ void ChatMessageList::PaintAvatar(IRender* pRender, const UiRect& rcAvatar, cons
     if (strText.empty()) {
         return;
     }
-    //取第一个字符绘制在圆形中心
+    // Draw the first character at the center of the circle
     const std::string strOne = strText.substr(0, 1);
     UiColor colorText = GetUiColor(m_strAvatarTextColor);
     if (colorText.IsEmpty()) {
@@ -1803,7 +1803,7 @@ void ChatMessageList::PaintAvatar(IRender* pRender, const UiRect& rcAvatar, cons
 
 UiColor ChatMessageList::GetAvatarColor(const std::string& strText) const
 {
-    //根据文字内容生成稳定的颜色，同一个人始终是同一个颜色
+    // Generate a stable color from the text content so the same person always gets the same color
     static const UiColor s_colors[] = {
         UiColor(0xFF5B9BF8), UiColor(0xFF7ED3A0), UiColor(0xFFF5A623),
         UiColor(0xFFB07CE8), UiColor(0xFFEB6F6F), UiColor(0xFF3BC9DB),
@@ -1823,7 +1823,7 @@ void ChatMessageList::PaintAvatarImage(IRender* pRender, const UiRect& rcAvatar,
 {
     std::shared_ptr<Image> pImage = GetChatImage(message.avatarImage);
     if (pImage == nullptr) {
-        //图片加载失败时退回文字头像
+        // Fall back to a text avatar if image loading fails
         PaintAvatar(pRender, rcAvatar, message.avatarText);
         return;
     }
@@ -1847,7 +1847,7 @@ void ChatMessageList::PaintQuote(IRender* pRender, const Message& message, const
     if (!layout.bHasQuote) {
         return;
     }
-    //引用块底色
+    // Quote block background color
     UiColor colorBk = GetUiColor(m_strQuoteBkColor);
     if (!colorBk.IsEmpty()) {
         const int32_t nRadius = Dpi().GetScaleInt(4);
@@ -1855,7 +1855,7 @@ void ChatMessageList::PaintQuote(IRender* pRender, const Message& message, const
                                        static_cast<float>(layout.rcQuote.right), static_cast<float>(layout.rcQuote.bottom)),
                                 static_cast<float>(nRadius), static_cast<float>(nRadius), colorBk);
     }
-    //左侧竖线
+    // Left vertical bar
     const int32_t nBarWidth = Dpi().GetScaleInt(kQuoteBarWidth);
     UiColor colorBar = GetUiColor(m_strQuoteTextColor);
     if (colorBar.IsEmpty()) {
@@ -1865,7 +1865,7 @@ void ChatMessageList::PaintQuote(IRender* pRender, const Message& message, const
                               static_cast<float>(layout.rcQuote.left + nBarWidth),
                               static_cast<float>(layout.rcQuote.bottom)), colorBar);
 
-    //摘要文字："昵称：内容"，超出宽度时省略
+    // Summary text: "nickname: content", ellipsized when exceeding width
     const int32_t nTextLeft = layout.rcQuote.left + nBarWidth + Dpi().GetScaleInt(6);
     UiRect rcText(layout.rcQuote.left, layout.rcQuote.top, layout.rcQuote.right, layout.rcQuote.bottom);
     rcText.left = nTextLeft;
@@ -1884,7 +1884,7 @@ void ChatMessageList::PaintChatImage(IRender* pRender, const Message& message, c
     }
     std::shared_ptr<Image> pImage = GetChatImage(message.imagePath);
     if (pImage == nullptr) {
-        //图片加载失败时画一个占位框，避免消息区域出现空白
+        // Draw a placeholder box if image loading fails to avoid a blank message area
         UiColor colorBk = GetUiColor(m_strBubbleColorOther);
         if (colorBk.IsEmpty()) {
             colorBk = UiColor(0xFFFFFFFF);
@@ -1914,7 +1914,7 @@ std::string ChatMessageList::GetChatImagePath(const std::string& strPath) const
     if (strPath.empty() || m_strImageFolder.empty()) {
         return strPath;
     }
-    //绝对路径直接使用
+    // Use absolute paths directly
     if ((strPath.length() > 1) && ((strPath[1] == ':') || (strPath[0] == '/') ||
                                     (strPath[0] == '\\'))) {
         return strPath;
@@ -1944,7 +1944,7 @@ std::shared_ptr<Image> ChatMessageList::GetChatImage(const std::string& strPath)
     std::shared_ptr<Image> pImage = std::make_shared<Image>();
     pImage->SetControl(this);
     pImage->SetImageString(strFullPath, Dpi());
-    //图片信息会进入全局缓存，重复加载不会反复解码
+    // Image info enters the global cache, so repeated loads do not re-decode
     LoadImageInfo(*pImage, true);
     m_chatImages[strFullPath] = pImage;
     return pImage;
@@ -1960,7 +1960,7 @@ void ChatMessageList::PrepareImageSource(const std::shared_ptr<Image>& pImage, U
     if (pImageInfo == nullptr) {
         return;
     }
-    //Image::GetCurrentBitmap 要求源区域非空，否则直接返回nullptr
+    // Image::GetCurrentBitmap requires a non-empty source region; otherwise it returns nullptr
     const int32_t nWidth = pImageInfo->GetWidth();
     const int32_t nHeight = pImageInfo->GetHeight();
     if ((nWidth > 0) && (nHeight > 0)) {
@@ -1975,10 +1975,10 @@ UiSize ChatMessageList::GetChatImageSize(const Message& message)
     int32_t nWidth = Dpi().GetScaleInt(message.imageWidth);
     int32_t nHeight = Dpi().GetScaleInt(message.imageHeight);
     if ((nWidth <= 0) || (nHeight <= 0)) {
-        //未指定完整尺寸：按图片原始尺寸等比换算
+        // Full size not specified: scale proportionally from the image's original size
         const UiSize orgSize = GetChatImageOriginSize(message.imagePath);
         if ((orgSize.cx <= 0) || (orgSize.cy <= 0)) {
-            //取不到原始尺寸（例如 SVG 矢量图）：退化为最大尺寸
+            // Original size unavailable (e.g., SVG vector images): fall back to the maximum size
             nWidth = (nMaxWidth > 0) ? nMaxWidth : Dpi().GetScaleInt(120);
             nHeight = (nMaxHeight > 0) ? nMaxHeight : Dpi().GetScaleInt(120);
         }
@@ -1993,7 +1993,7 @@ UiSize ChatMessageList::GetChatImageSize(const Message& message)
             nHeight = orgSize.cy;
         }
     }
-    //限制在最大尺寸内（按比例缩放）
+    // Limit to the maximum size (scale proportionally)
     if ((nMaxWidth > 0) && (nWidth > nMaxWidth)) {
         nHeight = nHeight * nMaxWidth / std::max(1, nWidth);
         nWidth = nMaxWidth;
@@ -2019,7 +2019,7 @@ UiSize ChatMessageList::GetChatImageOriginSize(const std::string& strPath)
     std::shared_ptr<Image> pImage = GetChatImage(strFullPath);
     if (pImage != nullptr) {
         std::shared_ptr<ImageInfo> pImageInfo = pImage->GetImageInfo();
-        //SVG 等矢量图无法读取原始尺寸，需要由应用层显式指定显示尺寸
+        // Vector images such as SVG cannot report an original size; the application layer must specify the display size explicitly
         if ((pImageInfo != nullptr) && !pImageInfo->IsSvgImage()) {
             UiRect rcDest, rcSource, rcSourceCorners;
             PrepareImageSource(pImage, rcSource);
@@ -2027,7 +2027,7 @@ UiSize ChatMessageList::GetChatImageOriginSize(const std::string& strPath)
             std::shared_ptr<IBitmap> pBitmap = pImage->GetCurrentBitmap(false, rcDest, rcSource, rcSourceCorners,
                                                                          &bDecodeError);
             if (pBitmap != nullptr) {
-                //位图像素尺寸换算到控件坐标：像素数 * 窗口缩放 / 图片自身的DPI缩放
+                // Convert bitmap pixel size to control coordinates: pixel count * window scale / image DPI scale
                 const int32_t nDpiScale = Dpi().GetScaleInt(100);
                 const uint32_t nFileScale = std::max(1u, pImageInfo->GetImageFileDpiScale());
                 size.cx = static_cast<int32_t>(pBitmap->GetWidth()) * nDpiScale / static_cast<int32_t>(nFileScale);
@@ -2036,7 +2036,7 @@ UiSize ChatMessageList::GetChatImageOriginSize(const std::string& strPath)
         }
     }
     if ((size.cx > 0) && (size.cy > 0)) {
-        //仅在获取到有效尺寸时缓存，避免加载失败后一直退化为最大尺寸
+        // Cache only when a valid size is obtained, to avoid permanently falling back to the maximum size after a load failure
         m_chatImageSizes[strFullPath] = size;
     }
     return size;
@@ -2044,7 +2044,7 @@ UiSize ChatMessageList::GetChatImageOriginSize(const std::string& strPath)
 
 bool ChatMessageList::IsSelectableMessage(const Message& message) const
 {
-    //图片消息没有文本；撤回消息只剩提示语，都不参与文本选中与复制
+    // Image messages have no text; recalled messages only have a notice; neither participates in text selection or copying
     if (message.bRecalled) {
         return false;
     }
@@ -2099,8 +2099,8 @@ int32_t ChatMessageList::GetTextLineHeight(IRender* pRender, const std::string& 
     if (pRender == nullptr) {
         return 0;
     }
-    //用几个典型字符测量单行高度（不能用整段文本测量，那样得到的是多行文本的总高度）
-    const int32_t nHeight = MeasureTextHeight(pRender, "国Ag", 4096, strFontId);
+    // Measure single-line height with a few typical characters (do not measure the whole text, which yields the total height of multi-line text)
+    const int32_t nHeight = MeasureTextHeight(pRender, "Ag", 4096, strFontId);
     return (nHeight > 0) ? nHeight : Dpi().GetScaleInt(16);
 }
 
@@ -2116,20 +2116,20 @@ void ChatMessageList::WrapTextLines(IRender* pRender, const std::string& strText
 
     int32_t nParaStart = 0;
     while (nParaStart <= nTextLen) {
-        //先按显式换行符切出段落
+        // First split into paragraphs by explicit line breaks
         int32_t nParaEnd = nParaStart;
         while ((nParaEnd < nTextLen) && (strText[nParaEnd] != L'\n') && (strText[nParaEnd] != L'\r')) {
             ++nParaEnd;
         }
 
         if (nParaEnd == nParaStart) {
-            //空行（含文本以换行开头/结尾的情况）
+            // Empty line (including when the text starts/ends with a line break)
             lines.push_back(TextLine{ nParaStart, nParaStart });
         }
         else {
             int32_t nLineStart = nParaStart;
             while (nLineStart < nParaEnd) {
-                //二分查找本行最多能容纳的字符数
+                // Binary search for the maximum number of characters that fit on this line
                 int32_t nLow = nLineStart + 1;
                 int32_t nHigh = nParaEnd;
                 int32_t nBest = nLineStart + 1;
@@ -2144,7 +2144,7 @@ void ChatMessageList::WrapTextLines(IRender* pRender, const std::string& strText
                     }
                 }
                 int32_t nLineEnd = nBest;
-                //需要折行时优先在空格/连字符处断开，避免把英文单词从中间截断
+                // When wrapping, prefer breaking at spaces/hyphens to avoid splitting English words in the middle
                 if (nLineEnd < nParaEnd) {
                     for (int32_t nIndex = nLineEnd; nIndex > nLineStart; --nIndex) {
                         const std::string::value_type ch = strText[nIndex - 1];
@@ -2154,7 +2154,7 @@ void ChatMessageList::WrapTextLines(IRender* pRender, const std::string& strText
                         }
                     }
                 }
-                //折行点对齐到完整的码点，避免把代理对（emoji）拆到两行
+                // Align the wrap point to a complete code point to avoid splitting surrogate pairs (emoji) across lines
                 const int32_t nAdjustedEnd = AdjustToCodePointBoundary(strText, nLineEnd);
                 if (nAdjustedEnd > nLineStart) {
                     nLineEnd = nAdjustedEnd;
@@ -2167,13 +2167,13 @@ void ChatMessageList::WrapTextLines(IRender* pRender, const std::string& strText
         if (nParaEnd >= nTextLen) {
             break;
         }
-        //跳过换行符（兼容 CRLF）
+        // Skip line break characters (handles CRLF)
         int32_t nNext = nParaEnd;
         while ((nNext < nTextLen) && ((strText[nNext] == L'\n') || (strText[nNext] == L'\r'))) {
             ++nNext;
         }
         if (nNext >= nTextLen) {
-            //文本以换行结尾：补一个空行，与常见编辑器的行为一致
+            // Text ends with a line break: add an empty line, matching common editor behavior
             lines.push_back(TextLine{ nTextLen, nTextLen });
             break;
         }
@@ -2189,7 +2189,7 @@ int32_t ChatMessageList::HitTestTextChar(IRender* pRender, const std::string& st
     }
     const int32_t nLineCount = static_cast<int32_t>(layout.GetLines().size());
 
-    //先按纵向位置定位到行，再在行内按横向位置二分定位字符
+    // First locate the line by vertical position, then binary search within the line by horizontal position
     int32_t nLineIndex = (ptMouse.y - layout.rcText.top) / layout.nLineHeight;
     if (nLineIndex < 0) {
         nLineIndex = 0;
@@ -2217,7 +2217,7 @@ int32_t ChatMessageList::HitTestTextChar(IRender* pRender, const std::string& st
             nHigh = nMid;
         }
     }
-    //避免落在代理对中间（emoji 等），退回到码点起始位置
+    // Avoid landing inside surrogate pairs (emoji, etc.); back up to the code point start
     return AdjustToCodePointBoundary(strText, nLow);
 }
 
@@ -2256,7 +2256,7 @@ bool ChatMessageList::HitTestMessageClamped(const UiPoint& ptMouse, size_t& nMes
     const int32_t nOffset = ptMouse.y - rc.top + m_nScrollPos;
     size_t index = FindFirstVisibleIndex(nOffset);
     if (index >= m_messages.size()) {
-        //在最后一条消息之后：钳位到最后一条消息的末尾
+        // After the last message: clamp to the end of the last message
         index = m_messages.size() - 1;
         nMessageIndex = index;
         nCharIndex = IsSelectableMessage(m_messages[index]) ?
@@ -2264,7 +2264,7 @@ bool ChatMessageList::HitTestMessageClamped(const UiPoint& ptMouse, size_t& nMes
         return true;
     }
     if (nOffset < m_msgOffsets[index]) {
-        //落在时间分隔条或消息间距上：归到上一条消息的末尾；第一条之前则归到开头
+        // On a time separator or message gap: snap to the end of the previous message; before the first message, snap to the start
         if (index == 0) {
             nMessageIndex = 0;
             nCharIndex = 0;
@@ -2289,7 +2289,7 @@ bool ChatMessageList::HitTestMessageClamped(const UiPoint& ptMouse, size_t& nMes
         return true;
     }
     if (!IsSelectableMessage(message)) {
-        //图片消息与撤回消息没有可选中的字符
+        // Image messages and recalled messages have no selectable characters
         nCharIndex = 0;
         return true;
     }
@@ -2319,21 +2319,21 @@ bool ChatMessageList::HitTestMessage(const UiPoint& ptMouse, size_t& nMessageInd
         return false;
     }
 
-    //把鼠标位置换算成"相对内容顶部"的偏移，用偏移表二分定位命中的消息
+    // Convert the mouse position to an offset "relative to the content top" and binary search the offset table for the hit message
     const int32_t nOffset = ptMouse.y - rc.top + m_nScrollPos;
     size_t index = FindFirstVisibleIndex(nOffset);
     if (index >= m_messages.size()) {
         return false;
     }
     if (nOffset < m_msgOffsets[index]) {
-        //落在时间分隔条或消息之间的间距上
+        // On a time separator or gap between messages
         return false;
     }
     nMessageIndex = index;
 
     const Message& message = m_messages[index];
     if ((message.side == ChatMessageSide::kSystem) || (message.type == ChatMessageType::kSystem)) {
-        //系统提示没有可交互区域
+        // System notices have no interactive area
         return true;
     }
 
@@ -2345,7 +2345,7 @@ bool ChatMessageList::HitTestMessage(const UiPoint& ptMouse, size_t& nMessageInd
     if (!CalcBubbleLayout(pRender, message, rcMessage, layout, index)) {
         return true;
     }
-    //状态文字区域优先级最高：发送失败时点击这里是"重试"
+    // The status text area has highest priority: clicking here on a send failure is "retry"
     if (layout.bShowStatus && layout.rcStatus.ContainsPt(ptMouse)) {
         hitArea = ChatMessageHitArea::kStatus;
         return true;
@@ -2354,7 +2354,7 @@ bool ChatMessageList::HitTestMessage(const UiPoint& ptMouse, size_t& nMessageInd
         hitArea = ChatMessageHitArea::kAvatar;
         return true;
     }
-    //引用块：双击可以跳转到被引用的消息
+    // Quote block: double-clicking jumps to the quoted message
     if (layout.bHasQuote && layout.rcQuote.ContainsPt(ptMouse)) {
         hitArea = ChatMessageHitArea::kQuote;
         return true;
@@ -2362,23 +2362,23 @@ bool ChatMessageList::HitTestMessage(const UiPoint& ptMouse, size_t& nMessageInd
     if (layout.rcBubble.ContainsPt(ptMouse)) {
         hitArea = ChatMessageHitArea::kBubble;
         if (!IsSelectableMessage(message)) {
-            //图片消息与撤回消息没有可选择的文本
+            // Image messages and recalled messages have no selectable text
             nCharIndex = -1;
             return true;
         }
-        //字符索引按行定位并做钳位：点在气泡内边距、末行右侧空白处时，
-        //同样能定位到最近的字符，这样从文本两侧开始拖选也能正常选中
+        // Character indexes are located by line and clamped: clicking padding or trailing whitespace on the last line
+        // still resolves to the nearest character, allowing drag selection to work when starting from either side of the text
         nCharIndex = HitTestTextChar(pRender, message.text, layout, ptMouse);
         return true;
     }
     if (rcMessage.ContainsPt(ptMouse)) {
-        //气泡同一行的留白（左对齐气泡的右侧、右对齐气泡的左侧）：
-        //不触发点击回调，但允许从这里按下开始拖选，锚点钳位到最近的字符
+        // Whitespace on the same line as the bubble (right of left-aligned bubbles, left of right-aligned bubbles):
+        // does not trigger click callbacks, but allows starting drag selection here with the anchor clamped to the nearest character
         hitArea = ChatMessageHitArea::kNone;
         nCharIndex = HitTestTextChar(pRender, message.text, layout, ptMouse);
         return true;
     }
-    //消息之外（间距/时间分隔条）
+    // Outside messages (gaps / time separators)
     hitArea = ChatMessageHitArea::kNone;
     return false;
 }
@@ -2386,7 +2386,7 @@ bool ChatMessageList::HitTestMessage(const UiPoint& ptMouse, size_t& nMessageInd
 bool ChatMessageList::ButtonDown(const EventArgs& msg)
 {
     if (msg.eventType == kEventMouseButtonDown) {
-        //"回到最新消息"提示优先响应：点击后滚到底部
+        // The "back to latest message" tip responds first: clicking scrolls to the bottom
         if (GetUnreadBelowCount() > 0) {
             IRender* pRender = (GetWindow() != nullptr) ? GetWindow()->GetRender() : nullptr;
             const UiRect rcTip = GetNewMessageTipRect(pRender);
@@ -2402,21 +2402,21 @@ bool ChatMessageList::ButtonDown(const EventArgs& msg)
         int32_t nCharIndex = -1;
         const bool bHit = HitTestMessage(pt, nMessageIndex, hitArea, nCharIndex);
 
-        //记录点击目标：抬起时若没有发生拖选，则触发点击回调
+        // Record the click target: on mouse up, trigger the click callback if no drag selection occurred
         m_bPendingClick = bHit && (hitArea != ChatMessageHitArea::kNone);
         m_nClickIndex = nMessageIndex;
         m_eClickArea = hitArea;
 
-        //只要按下的位置能定位到字符（气泡内、以及同一行的留白处都可以），就开始一次新的拖选。
-        //注意：不能要求"必须按在文字上"，否则从文字左侧或右侧按下时无法选中任何内容；
-        //也不能要求"当前没有选区"，否则已有选区时再拖选不会生效。
+        // Start a new drag selection whenever the press position resolves to a character (inside the bubble or in whitespace on the same line).
+        // Note: do not require pressing directly on text, otherwise pressing to the left or right of the text could not select anything;
+        // also do not require "no current selection", otherwise a new drag would not work when a selection already exists.
         if (m_bEnableSelection && bHit && (nCharIndex >= 0) &&
             (hitArea != ChatMessageHitArea::kStatus) && (hitArea != ChatMessageHitArea::kAvatar)) {
-            //记录鼠标按下位置，移动超过阈值后才开始拖选，避免把普通点击误判为拖选
+            // Record the mouse-down position; drag selection begins only after moving past the threshold to avoid misclassifying clicks as drags
             m_ptMouseDown = pt;
             m_bSelecting = false;
             m_bPendingSelect = true;
-            //锚点固定为按下的位置，拖选过程中不随移动方向改变
+            // The anchor stays fixed at the press position and does not change with the drag direction
             m_nAnchorIndex = nMessageIndex;
             m_nAnchorChar = nCharIndex;
             m_nSelStartIndex = nMessageIndex;
@@ -2424,16 +2424,16 @@ bool ChatMessageList::ButtonDown(const EventArgs& msg)
             m_nSelStartChar = nCharIndex;
             m_nSelEndChar = nCharIndex;
             m_bHasSelection = false;
-            //获取焦点，这样 Ctrl+C / Ctrl+A 等快捷键可以派发到本控件
+            // Acquire focus so shortcuts like Ctrl+C / Ctrl+A are dispatched to this control
             SetFocus();
             Invalidate();
-            //交给基类维护按下状态（SetMouseFocused 等），与 ButtonUp 成对处理
+            // Let the base class maintain the pressed state (SetMouseFocused, etc.), paired with ButtonUp handling
             BaseClass::ButtonDown(msg);
             return true;
         }
         m_bPendingSelect = false;
         m_bSelecting = false;
-        //按下位置无法定位字符（时间分隔条、消息间距、头像、状态文字以外的空白）时清除选区
+        // Clear the selection when the press position cannot resolve to a character (time separators, message gaps, avatar, whitespace other than status text)
         if (m_bHasSelection && ((!bHit) || (hitArea == ChatMessageHitArea::kNone))) {
             ClearSelection();
             Invalidate();
@@ -2445,7 +2445,7 @@ bool ChatMessageList::ButtonDown(const EventArgs& msg)
 bool ChatMessageList::ButtonUp(const EventArgs& msg)
 {
     if (msg.eventType == kEventMouseButtonUp) {
-        //拖选过程中的抬起不算点击
+        // Mouse-up during drag selection does not count as a click
         const bool bWasSelecting = m_bSelecting;
         m_bPendingSelect = false;
         m_bSelecting = false;
@@ -2453,7 +2453,7 @@ bool ChatMessageList::ButtonUp(const EventArgs& msg)
 
         if (m_bPendingClick && !bWasSelecting) {
             m_bPendingClick = false;
-            //确认鼠标抬起时仍落在按下时的同一条消息、同一个区域，避免误触发
+            // Confirm mouse-up is still on the same message and area as mouse-down to avoid false triggers
             size_t nMessageIndex = 0;
             ChatMessageHitArea hitArea = ChatMessageHitArea::kNone;
             int32_t nCharIndex = -1;
@@ -2478,7 +2478,7 @@ bool ChatMessageList::MouseMove(const EventArgs& msg)
 {
     if (m_bPendingSelect || m_bSelecting) {
         const UiPoint pt = msg.ptMouse;
-        //移动超过阈值后才真正开始拖选
+        // Drag selection truly begins only after moving past the threshold
         if (m_bPendingSelect) {
             if ((std::abs(pt.x - m_ptMouseDown.x) <= kSelectMinMovePixels) &&
                 (std::abs(pt.y - m_ptMouseDown.y) <= kSelectMinMovePixels)) {
@@ -2489,13 +2489,13 @@ bool ChatMessageList::MouseMove(const EventArgs& msg)
         }
 
         m_ptSelectEnd = pt;
-        //拖选使用钳位版本：鼠标穿过消息之间的间隙时，选区仍然连续
+        // Drag selection uses the clamped variant so the selection stays continuous when the mouse crosses gaps between messages
         size_t nMessageIndex = 0;
         int32_t nCharIndex = 0;
         if (HitTestMessageClamped(pt, nMessageIndex, nCharIndex)) {
             ApplySelectionRange(nMessageIndex, nCharIndex);
         }
-        //鼠标拖出可视区域时自动滚动，否则长列表只能选中可见范围内的一段
+        // Auto-scroll when dragging outside the viewport; otherwise long lists could only select within the visible range
         UpdateDragAutoScroll(pt);
         return true;
     }
@@ -2504,8 +2504,8 @@ bool ChatMessageList::MouseMove(const EventArgs& msg)
 
 void ChatMessageList::ApplySelectionRange(size_t nMessageIndex, int32_t nCharIndex)
 {
-    //锚点保持不变，每次按"锚点 + 当前位置"重算选区区间。
-    //注意：不能把移动端交换成锚点，否则来回拖动时选区会被越拖越小。
+    // The anchor stays unchanged; recompute the selection range each time from "anchor + current position".
+    // Note: do not swap the moved end with the anchor, or the selection would shrink as you drag back and forth.
     if ((nMessageIndex < m_nAnchorIndex) ||
         ((nMessageIndex == m_nAnchorIndex) && (nCharIndex < m_nAnchorChar))) {
         m_nSelStartIndex = nMessageIndex;
@@ -2548,7 +2548,7 @@ void ChatMessageList::UpdateDragAutoScroll(const UiPoint& ptMouse)
 
 void ChatMessageList::StopDragAutoScroll()
 {
-    //只清方向：已经排队的任务在执行时发现方向为 0 会自行结束
+    // Only clear the direction: already queued tasks will terminate on their own when they see direction 0
     m_nDragScrollDir = 0;
 }
 
@@ -2570,22 +2570,22 @@ void ChatMessageList::OnDragScrollTask()
     if (!m_bSelecting || (m_nDragScrollDir == 0)) {
         return;
     }
-    //滚动一帧
+    // Scroll one frame
     const int32_t nOldPos = m_nScrollPos;
     const int32_t nStep = Dpi().GetScaleInt(kDragScrollStep);
     SetChatScrollPos(m_nScrollPos + m_nDragScrollDir * nStep);
     if (m_nScrollPos == nOldPos) {
-        //已经滚到边界，本次拖选不再滚动
+        // Reached the boundary; stop scrolling for this drag selection
         m_nDragScrollDir = 0;
         return;
     }
-    //内容滚动后，同一个鼠标位置对应的字符变了，需要重算选区终点
+    // After content scrolls, the same mouse position maps to a different character, so the selection end must be recomputed
     size_t nMessageIndex = 0;
     int32_t nCharIndex = 0;
     if (HitTestMessageClamped(m_ptSelectEnd, nMessageIndex, nCharIndex)) {
         ApplySelectionRange(nMessageIndex, nCharIndex);
     }
-    //继续滚动，直到鼠标离开边缘或松开按键
+    // Continue scrolling until the mouse leaves the edge or the button is released
     m_bDragScrollPosted = true;
     PostDragScrollTask();
 }
@@ -2598,8 +2598,8 @@ bool ChatMessageList::MouseWheel(const EventArgs& msg)
 bool ChatMessageList::MouseEnter(const EventArgs& msg)
 {
     const bool bRet = BaseClass::MouseEnter(msg);
-    //滚动条为纯自绘内容，无法依赖 ScrollBox 的子控件驱动显示，
-    //这里在鼠标进入时直接显示（不用淡入动画，避免动画未完成时不可见）。
+    // The scroll bar is purely custom-drawn and cannot rely on ScrollBox child controls to drive visibility,
+    // so show it directly on mouse enter (no fade-in animation, avoiding invisibility while the animation is incomplete).
     if (m_bAutoHideScrollbar) {
         ScrollBar* pSB = GetVScrollBar();
         if ((pSB != nullptr) && pSB->IsValid() && !pSB->IsVisible()) {
@@ -2617,7 +2617,7 @@ bool ChatMessageList::MouseLeave(const EventArgs& msg)
         StopDragAutoScroll();
     }
     const bool bRet = BaseClass::MouseLeave(msg);
-    //鼠标离开时隐藏滚动条（auto_hide 模式）；鼠标在滚动条上时不隐藏
+    // Hide the scroll bar on mouse leave (auto_hide mode); do not hide while the mouse is over the scroll bar
     if (m_bAutoHideScrollbar) {
         ScrollBar* pSB = GetVScrollBar();
         if ((pSB != nullptr) && pSB->IsVisible() && !pSB->IsMouseFocused()) {
@@ -2635,7 +2635,7 @@ bool ChatMessageList::ButtonDoubleClick(const EventArgs& msg)
         ChatMessageHitArea hitArea = ChatMessageHitArea::kNone;
         int32_t nCharIndex = -1;
         if (HitTestMessage(pt, nMessageIndex, hitArea, nCharIndex)) {
-            //先通知应用层：返回 true 表示已处理，跳过默认的"选中该次点击位置所在的词"
+            // Notify the application layer first: returning true means handled, skipping the default "select the word at the click position"
             if ((m_msgDoubleClickCallback != nullptr) && (hitArea != ChatMessageHitArea::kNone)) {
                 ChatMessageEvent messageEvent;
                 messageEvent.nIndex = nMessageIndex;
@@ -2651,7 +2651,7 @@ bool ChatMessageList::ButtonDoubleClick(const EventArgs& msg)
                 return BaseClass::ButtonDoubleClick(msg);
             }
 
-            //双击选词：选中光标两侧的非空白字符
+            // Double-click word selection: select non-whitespace characters on both sides of the cursor
             const std::string& strText = m_messages[nMessageIndex].text;
             const int32_t nTextLen = static_cast<int32_t>(strText.length());
             int32_t nStart = nCharIndex;
@@ -2673,7 +2673,7 @@ bool ChatMessageList::ButtonDoubleClick(const EventArgs& msg)
                 m_nSelEndIndex = nMessageIndex;
                 m_nSelStartChar = nStart;
                 m_nSelEndChar = nEnd;
-                //获取焦点，使 Ctrl+C 能复制选中的文本
+                // Acquire focus so Ctrl+C can copy selected text
                 SetFocus();
                 Invalidate();
             }
@@ -2686,17 +2686,17 @@ bool ChatMessageList::ButtonDoubleClick(const EventArgs& msg)
 void ChatMessageList::HandleEvent(const EventArgs& msg)
 {
     if (msg.eventType == kEventKeyDown) {
-        //Ctrl+C 复制选中文本
+        // Ctrl+C copies selected text
         if (IsKeyDown(msg, ModifierKey::kControl) && (msg.vkCode == kVK_C) && m_bHasSelection) {
             CopySelectedText();
             return;
         }
-        //Ctrl+A 全选
+        // Ctrl+A selects all
         if (IsKeyDown(msg, ModifierKey::kControl) && (msg.vkCode == kVK_A)) {
             SelectAll();
             return;
         }
-        //ESC 清除选区
+        // ESC clears the selection
         if ((msg.vkCode == kVK_ESCAPE) && m_bHasSelection) {
             ClearSelection();
             Invalidate();
@@ -2704,8 +2704,8 @@ void ChatMessageList::HandleEvent(const EventArgs& msg)
         }
     }
     else if (msg.eventType == kEventContextMenu) {
-        //右键菜单事件：先通知应用层，返回 true 表示应用层自行处理，
-        //此时不再弹出由 AttachPopupMenu 绑定的默认菜单。
+        // Context menu event: notify the application layer first; returning true means the application handles it,
+        // in which case the default menu bound by AttachPopupMenu is not shown.
         if (m_msgRightClickCallback != nullptr) {
             size_t nMessageIndex = 0;
             ChatMessageHitArea hitArea = ChatMessageHitArea::kNone;
@@ -2739,7 +2739,7 @@ std::string ChatMessageList::GetSelectedText() const
     }
     std::string strResult;
     for (size_t index = m_nSelStartIndex; index <= m_nSelEndIndex && index < m_messages.size(); ++index) {
-        //图片消息与撤回消息没有可复制的文本
+        // Image messages and recalled messages have no copyable text
         if (!IsSelectableMessage(m_messages[index])) {
             continue;
         }
@@ -2788,7 +2788,7 @@ void ChatMessageList::SelectAll()
     if (m_messages.empty()) {
         return;
     }
-    //从第一条有文本的消息开始，到最后一条有文本的消息结束
+    // Start at the first message with text and end at the last message with text
     size_t nFirst = m_messages.size();
     size_t nLast = 0;
     for (size_t index = 0; index < m_messages.size(); ++index) {
@@ -2870,15 +2870,15 @@ bool ChatMessageList::AttachPopupMenu(const std::string& menuXml,
                                        const ContextMenuActionEvent& actionCallback,
                                        const ContextMenuCreatingEvent& creatingCallback)
 {
-    //未指定菜单时，使用消息列表专用的右键菜单（仅"复制"与"全选"，文案已国际化）。
-    //消息列表是只读的，不提供剪切/粘贴/删除等富文本菜单项。
+    // When no menu is specified, use the message list's dedicated context menu (only "Copy" and "Select All"; text is already localized).
+    // The message list is read-only and does not provide rich-text menu items such as cut/paste/delete.
     std::string strXml = menuXml;
     if (strXml.empty()) {
         strXml = "public/menu/chat_message_menu.xml";
     }
-    //未指定回调时，交给本控件的 OnContextMenuAction 处理内置菜单项：
-    //框架只在actionCallback非空时才会把菜单点击转给应用层，
-    //不包一层的话"复制/全选"点了不会有任何反应。
+    // When no callback is specified, let this control's OnContextMenuAction handle built-in menu items:
+    // The framework forwards menu clicks to the application layer only when actionCallback is non-null,
+    // so without wrapping, clicking "Copy/Select All" would have no effect.
     ContextMenuActionEvent callback = actionCallback;
     if (callback == nullptr) {
         ChatMessageList* pThis = this;
@@ -2889,17 +2889,17 @@ bool ChatMessageList::AttachPopupMenu(const std::string& menuXml,
             };
     }
 
-    //菜单弹出后按当前状态刷新菜单项可用性：无选区时"复制"禁用，无消息时"全选"禁用。
-    //应用层若传入 creatingCallback，则先刷新内置项，再执行应用层回调。
+    // Refresh menu item availability based on current state after the menu pops up: "Copy" is disabled without a selection, "Select All" is disabled without messages.
+    // If the application layer passes creatingCallback, refresh built-in items first, then run the application callback.
     ChatMessageList* pThis = this;
     ContextMenuCreatingEvent creating = [pThis, creatingCallback](Menu* pMenu, Control* pSender) {
         if ((pThis != nullptr) && (pMenu != nullptr)) {
-            //菜单是在右键消息派发到应用层之前创建的，此时应用层还没来得及"选中该条消息"，
-            //因此这里由控件自己按鼠标位置补上选中，菜单项的可用状态才是正确的。
+            // The menu is created before the right-click message is dispatched to the application layer, so the application has not yet "selected that message";
+            // therefore the control fills in the selection based on mouse position so menu item availability is correct.
             pThis->PrepareContextMenuSelection();
             pThis->UpdateContextMenuItemEnabled(pMenu);
-            //记录右键命中的消息：菜单项被点击时鼠标已经移到菜单上，
-            //这时再按鼠标位置去命中消息，找到的就不是原来那条了。
+            // Record the message hit by the right click: when a menu item is clicked, the mouse has already moved onto the menu,
+            // so hit-testing by mouse position at that time would no longer find the original message.
             pThis->m_nContextMenuMessageId = pThis->GetMessageIdAtCursor();
         }
         if (creatingCallback != nullptr) {
@@ -2912,14 +2912,14 @@ bool ChatMessageList::AttachPopupMenu(const std::string& menuXml,
 void ChatMessageList::PrepareContextMenuSelection()
 {
     if (m_bHasSelection || !m_bEnableSelection) {
-        //已经有选区时保持用户当前的选择，不要改成"选中整条"
+        // When a selection already exists, keep the user's current selection; do not change it to "select whole message"
         return;
     }
     Window* pWindow = GetWindow();
     if (pWindow == nullptr) {
         return;
     }
-    //菜单刚弹出，鼠标仍在右键位置，用它反推用户右键的是哪条消息
+    // The menu just appeared and the mouse is still at the right-click position; use it to determine which message was right-clicked
     UiPoint pt;
     pWindow->GetCursorPos(pt);
     pWindow->ScreenToClient(pt);
@@ -2943,10 +2943,10 @@ void ChatMessageList::UpdateContextMenuItemEnabled(Menu* pMenu)
     }
     struct ItemState
     {
-        const std::string::value_type* itemName;      //菜单项控件名
-        const std::string::value_type* textName;      //菜单项文本控件名（禁用时需要同时置灰）
-        const std::string::value_type* shortcutName;  //快捷键文本控件名
-        bool bEnabled;              //是否可用
+        const std::string::value_type* itemName;      // Menu item control name
+        const std::string::value_type* textName;      // Menu item text control name (must also be grayed out when disabled)
+        const std::string::value_type* shortcutName;  // Shortcut text control name
+        bool bEnabled;              // Whether enabled
     };
     const ItemState items[] = {
         { "edit_menu_copy",    "edit_menu_copy_text",    "edit_menu_copy_shortcut",    m_bHasSelection },
@@ -2954,10 +2954,10 @@ void ChatMessageList::UpdateContextMenuItemEnabled(Menu* pMenu)
     };
     for (const ItemState& item : items) {
         if (item.bEnabled) {
-            //菜单每次都是新建的，默认即为可用状态，这里不需要再"重新启用"一遍
+            // The menu is newly created each time and enabled by default; no need to "re-enable" here
             continue;
         }
-        //菜单项本身置为禁用后不再响应鼠标；文本控件单独置灰，才能看到"不可用"的视觉反馈
+        // Once a menu item is disabled it stops responding to the mouse; gray out the text control separately so the "disabled" visual feedback is visible
         const std::string::value_type* names[] = { item.itemName, item.textName, item.shortcutName };
         for (const std::string::value_type* name : names) {
             Control* pControl = pMenu->FindControl(name);
@@ -2971,8 +2971,8 @@ void ChatMessageList::UpdateContextMenuItemEnabled(Menu* pMenu)
 void ChatMessageList::OnContextMenuAction(const std::string& strItemName)
 {
     if (strItemName == "edit_menu_copy") {
-        //只复制当前选区。没有选区时菜单项已被禁用，这里再兜一层，
-        //避免"复制"变成悄悄复制全部消息这种意外行为。
+        // Copy only the current selection. Without a selection the menu item is already disabled; this is an extra safeguard
+        // to prevent "Copy" from unexpectedly copying all messages.
         if (m_bHasSelection) {
             CopySelectedText();
         }

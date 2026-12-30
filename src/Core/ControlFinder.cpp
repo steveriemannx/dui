@@ -185,7 +185,7 @@ void ControlFinder::RemoveControl(Control* pControl)
                 }
             }
             if (controlList.empty()) {
-                //列表已空，删除该名字对应的条目，避免控件动态创建/销毁时名字映射不断增长
+                // The list is now empty; erase the entry for this name to prevent the name map from growing as controls are dynamically created/destroyed
                 m_controlNameMap.erase(iter);
             }
         }

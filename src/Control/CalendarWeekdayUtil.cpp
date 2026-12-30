@@ -6,7 +6,7 @@ namespace ui
 
 uint32_t ParseDisabledWeekdays(const std::string& disabledWeekdays)
 {
-    //统一小写，并把常见分隔符都归一为逗号
+    // Convert to lowercase and normalize common separators to commas
     std::string normalized = StringUtil::MakeLowerString(disabledWeekdays);
     for (auto& ch : normalized) {
         if ((ch == ';') || (ch == '|') || (ch == ' ')) {
@@ -47,8 +47,8 @@ uint32_t ParseDisabledWeekdays(const std::string& disabledWeekdays)
             dayOfWeek = 6;
         }
         else if (!token.empty()) {
-            //只接受纯数字（0~6）：StringToInt32 对非数字文本会返回 0，
-            //若不校验字符，非法项会被当成周日而误禁用
+            // Accept only pure digits (0~6): StringToInt32 returns 0 for non-numeric text,
+            // so without validating characters, invalid entries would be treated as Sunday and disabled incorrectly
             bool bNumeric = true;
             for (auto ch : token) {
                 if ((ch < '0') || (ch > '9')) {

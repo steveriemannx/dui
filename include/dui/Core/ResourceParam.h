@@ -95,7 +95,7 @@ public:
 
     /** The file name of the currently used language file (without the path)
     */
-    std::string languageFileName = "zh_CN.txt";
+    std::string languageFileName = "en_US.txt";
 
     /** The file name of the global resource description XML file; default: "global.xml"
     */

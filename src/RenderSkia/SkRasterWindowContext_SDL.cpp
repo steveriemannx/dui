@@ -11,7 +11,7 @@
 
 #include <SDL3/SDL.h>
 
-/** 快路径诊断日志的调用宏：未定义 DUI_SDL_SWAP_BUFFER_DIAGNOSTICS 时不产生任何代码
+/** Macro for fast-path diagnostic logging: produces no code when DUI_SDL_SWAP_BUFFER_DIAGNOSTICS is not defined
 */
 #ifdef DUI_SDL_SWAP_BUFFER_DIAGNOSTICS
 #define SDL_SWAP_STATS_LOG(nReasonCode, pSdlSurface) LogSwapBufferDiagnostics(nReasonCode, pSdlSurface)
@@ -23,7 +23,7 @@ namespace ui {
 
 #ifdef DUI_SDL_SWAP_BUFFER_DIAGNOSTICS
 
-/** 将SDL返回的字符串转换为std::string（SDL返回的字符串都是UTF-8编码）
+/** Convert a string returned by SDL to std::string (strings returned by SDL are all UTF-8 encoded)
 */
 static std::string SdlTextTostd::string(const char* sdlText)
 {
@@ -33,7 +33,7 @@ static std::string SdlTextTostd::string(const char* sdlText)
     return StringConvert::WStringToT(StringConvert::UTF8ToWString(std::string(sdlText)));
 }
 
-/** 将窗口标志转换为便于阅读的字符串（用于诊断，确认窗口是否被创建为OpenGL/Vulkan/Metal窗口）
+/** Convert window flags to a readable string (for diagnostics, to confirm whether the window was created as an OpenGL/Vulkan/Metal window)
 */
 static std::string SdlWindowFlagsTostd::string(SDL_WindowFlags nFlags)
 {
@@ -57,7 +57,7 @@ static std::string SdlWindowFlagsTostd::string(SDL_WindowFlags nFlags)
         sFlags += "HIDDEN ";
     }
     if (sFlags.empty()) {
-        sFlags = "<无>";
+        sFlags = "<none>";
     }
     return sFlags;
 }
@@ -85,7 +85,7 @@ SkRasterWindowContext_SDL::~SkRasterWindowContext_SDL()
 
 void SkRasterWindowContext_SDL::Clear()
 {
-    //缓冲内容失效，不能直接提交到窗口
+    //Buffer contents are invalid and cannot be submitted directly to the window
     m_bBackBufferValid = false;
     m_bDirectSurface = false;
     m_pSDLWindowSurface = nullptr;
@@ -105,7 +105,7 @@ void SkRasterWindowContext_SDL::setDisplayParams(std::unique_ptr<const skwindow:
     int32_t nHeight = height();
     fDisplayParams = std::move(params);
     Clear();
-    //Clear已经释放了缓冲，必须重置尺寸，否则resize会因"尺寸未变化"而提前返回，导致缓冲不再重建
+    //Clear has already released the buffer; sizes must be reset, otherwise resize returns early due to "size unchanged" and the buffer is never rebuilt
     fWidth = 0;
     fHeight = 0;
     if ((nWidth > 0) && (nHeight > 0)) {
@@ -137,7 +137,7 @@ void SkRasterWindowContext_SDL::resize(int nWidth, int nHeight)
     fWidth = nWidth;
     fHeight = nHeight;
 
-    //缓冲重建，内容失效
+    //Buffer rebuilt; contents invalid
     m_bBackBufferValid = false;
 
     Clear();
@@ -145,7 +145,7 @@ void SkRasterWindowContext_SDL::resize(int nWidth, int nHeight)
         return;
     }
 
-    //注意：nWidth * nHeight * sizeof(uint32_t) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+    //Note: nWidth * nHeight * sizeof(uint32_t) may overflow int32 (e.g., 32768*32768*4 > INT32_MAX); cast to size_t first
     m_fSurfaceMemory.reset((size_t)nWidth * nHeight * sizeof(uint32_t));
     void* pixels = m_fSurfaceMemory.get();
     ASSERT(pixels != nullptr);
@@ -194,20 +194,20 @@ bool SkRasterWindowContext_SDL::PaintAndSwapBuffers(IRender* pRender, IRenderPai
         return false;
     }
 
-    //窗口透明度
+    //Window transparency
     uint8_t nLayeredWindowAlpha = pRenderPaint->GetLayeredWindowAlpha();
 
-    //准备后备缓冲：尽可能直接包装SDL窗口表面的像素（省去绘制结果到窗口表面的memcpy）
-    //注意：必须在判断"只重新提交后备缓冲"之前执行，因为SDL窗口表面可能在窗口暴露、
-    //遮挡恢复、最小化还原等场景下失效，此时需要让后备缓冲失效并重新完整绘制
+    //Prepare the back buffer: wrap the SDL window surface pixels directly where possible (avoiding memcpy of drawing results to the window surface)
+    //Note: must execute before checking "resent back buffer only", because the SDL window surface may become invalid on window expose,
+    //occlusion recovery, restore from minimize, etc.; in these cases the back buffer must be invalidated and fully redrawn
     EnsureBackbufferSurface(nLayeredWindowAlpha);
     ASSERT(m_fBackbufferSurface != nullptr);
     if (m_fBackbufferSurface == nullptr) {
         return false;
     }
 
-    //只重新提交后备缓冲（窗口暴露、遮挡恢复、最小化还原等场景）：
-    //此时后备缓冲的内容仍然有效，直接把缓冲内容提交到窗口，跳过整棵控件树的重新绘制
+    //Resent only the back buffer (window expose, occlusion recovery, restore from minimize, etc.):
+    //The back buffer contents are still valid; submit them directly to the window and skip redrawing the entire control tree
     if (pRenderPaint->IsPresentOnly() && m_bBackBufferValid) {
         UiRect rcClient;
         GetClientRect(rcClient);
@@ -215,22 +215,22 @@ bool SkRasterWindowContext_SDL::PaintAndSwapBuffers(IRender* pRender, IRenderPai
             std::vector<UiRect> rcPresentList;
             rcPresentList.push_back(rcClient);
             if (SwapPaintBuffers(rcPresentList, nLayeredWindowAlpha)) {
-                //标记为有效区域，避免系统重复发送暴露事件
+                //Mark as a valid region to avoid repeated expose events from the system
                 ValidateRect(rcPresentList);
                 return true;
             }
         }
-        //后备缓冲不可用：退化为正常绘制流程
+        //Back buffer unavailable: fall back to the normal drawing flow
     }
 
-    //获取需要绘制的区域列表（可能是多个不连续的脏矩形）
+    //Get the list of regions to draw (may be multiple disjoint dirty rects)
     std::vector<UiRect> rcPaintList;
-    bool bUpdateRect = pRenderPaint->GetUpdateRects(rcPaintList); //返回true表示支持局部绘制，只绘制更新的部分区域，以提高效率
+    bool bUpdateRect = pRenderPaint->GetUpdateRects(rcPaintList); //Returns true if partial drawing is supported, drawing only updated regions to improve efficiency
     UiRect rcClient;
     GetClientRect(rcClient);
-    UiRect rcPaint; //所有脏矩形的并集边界
+    UiRect rcPaint; //Bounding union of all dirty rects
     if (bUpdateRect) {
-        //确保区域的有效性
+        //Ensure region validity
         std::vector<UiRect> rcValidList;
         for (UiRect& rcItem : rcPaintList) {
             rcItem.Intersect(rcClient);
@@ -242,54 +242,54 @@ bool SkRasterWindowContext_SDL::PaintAndSwapBuffers(IRender* pRender, IRenderPai
         rcPaintList.swap(rcValidList);
     }
     if (rcPaint.IsEmpty()) {
-        //不支持局部绘制，每次都是需要重绘整个窗口的客户区域
+        //Partial drawing not supported; the entire window client area must be redrawn each time
         rcPaintList.clear();
         rcPaintList.push_back(rcClient);
         rcPaint = rcClient;
     }
     if (rcPaint.IsEmpty()) {
-        //无需绘制
+        //Nothing to draw
         return false;
     }
 
-    //后备缓冲的内容无效时（刚创建、调整大小或者刚重建），必须整窗完整绘制一次：
-    //此时缓冲中除了本次脏区外的其它区域内容未定义（可能是其它窗口的旧图像），
-    //如果只做局部绘制并提交，窗口上就会显示残留内容
+    //When the back buffer contents are invalid (just created, resized, or rebuilt), the whole window must be fully drawn once:
+    //content outside the current dirty region is undefined (possibly stale images from other windows),
+    //so doing only partial drawing and presenting would display stale content on the window
     if (!m_bBackBufferValid && !rcClient.IsEmpty()) {
         rcPaintList.clear();
         rcPaintList.push_back(rcClient);
         rcPaint = rcClient;
     }
 
-    //是否为完全绘制
+    //Whether this is a full draw
     const bool bFullPaint = (rcPaint.Width() == width()) && (rcPaint.Height() == height());
     if (bFullPaint) {
-        //完全绘制时，使用单个矩形，走快速路径
+        //For a full draw, use a single rect and take the fast path
         rcPaintList.clear();
         rcPaintList.push_back(rcClient);
     }
 
-    //设置本次绘制的脏区列表及画布的裁剪区域（多个脏矩形的并集，脏区之外不会被重新光栅化）
+    //Set the dirty region list for this draw and the canvas clip region (union of multiple dirty rects; outside the dirty region is not re-rasterized)
     int32_t nClipState = pRender->BeginPaintRects(rcPaintList);
 
-    //执行绘制（使用并集边界作为绘制范围，控件级使用脏区列表精确剔除）
+    //Execute drawing (using the union bounds as the draw range; controls use the dirty region list for precise culling)
     bool bRet = pRenderPaint->DoPaint(rcPaint);
 
-    //恢复裁剪状态
+    //Restore clip state
     pRender->EndPaintRects(nClipState);
 
     bool bSwapped = false;
     if (bRet) {
-        //绘制完成后，更新到窗口
+        //Update to the window after drawing completes
         bSwapped = SwapPaintBuffers(rcPaintList, nLayeredWindowAlpha);
-        //完整绘制成功后，后备缓冲保存了客户区的完整图像；局部绘制不会破坏其它区域的内容
+        //After a successful full draw, the back buffer holds the complete client area image; partial draws do not damage other regions
         if (bSwapped && bFullPaint) {
             m_bBackBufferValid = true;
         }
     }
 
-    //绘制并提交成功后，将已经绘制的区域标记为有效区域：
-    //提交失败时不能标记有效，否则该区域不会再被重绘，界面会停留在旧内容上
+    //After drawing and presenting succeeds, mark the drawn regions as valid:
+    //Do not mark as valid if presenting fails, otherwise the region will not be redrawn and the UI will show stale content
     if (bSwapped && bUpdateRect) {
         ValidateRect(rcPaintList);
     }
@@ -304,27 +304,27 @@ void SkRasterWindowContext_SDL::LogSwapBufferDiagnostics(int32_t nReasonCode, co
     }
     const int32_t nReasonFlag = (int32_t)(1u << (nReasonCode - 1));
     if ((m_nLoggedDiagnosticFlags & nReasonFlag) != 0) {
-        //同一个原因只输出一次，避免每帧输出导致日志刷屏
+        //Log each reason only once to avoid flooding logs every frame
         return;
     }
     m_nLoggedDiagnosticFlags |= nReasonFlag;
 
     std::string sReason;
     switch (nReasonCode) {
-    case 1:  sReason = "窗口透明度不是255，需要逐像素处理Alpha"; break;
-    case 2:  sReason = "SDL_GetWindowSurface返回空"; break;
-    case 3:  sReason = "SDL窗口表面的尺寸或像素缓冲无效"; break;
-    case 4:  sReason = "SDL窗口表面的行字节数(pitch)不满足要求"; break;
-    case 5:  sReason = "Skia的颜色字节顺序未知"; break;
-    case 6:  sReason = "SDL窗口表面的颜色字节顺序未知"; break;
-    case 7:  sReason = "Skia与SDL的颜色字节顺序不一致"; break;
-    case 8:  sReason = "窗口没有关联的SDL_Renderer"; break;
-    case 9:  sReason = "直绘模式下SDL窗口表面已失效或被重建"; break;
-    case 10: sReason = "快路径提交成功（内存缓冲复制到窗口表面）"; break;
-    case 11: sReason = "直绘路径提交成功（Skia直接绘制到窗口表面）"; break;
-    case 12: sReason = "创建SDL纹理失败（慢路径不可用）"; break;
-    case 13: sReason = "SDL_UpdateWindowSurface提交失败"; break;
-    default: sReason = "未知原因"; break;
+    case 1:  sReason = "Window transparency is not 255; per-pixel alpha processing is required"; break;
+    case 2:  sReason = "SDL_GetWindowSurface returned null"; break;
+    case 3:  sReason = "SDL window surface size or pixel buffer is invalid"; break;
+    case 4:  sReason = "SDL window surface pitch does not meet requirements"; break;
+    case 5:  sReason = "Unknown Skia color byte order"; break;
+    case 6:  sReason = "Unknown SDL window surface color byte order"; break;
+    case 7:  sReason = "Skia and SDL color byte orders do not match"; break;
+    case 8:  sReason = "Window has no associated SDL_Renderer"; break;
+    case 9:  sReason = "In direct-draw mode, the SDL window surface is invalid or was rebuilt"; break;
+    case 10: sReason = "Fast-path present succeeded (memory buffer copied to window surface)"; break;
+    case 11: sReason = "Direct-draw path present succeeded (Skia drew directly to window surface)"; break;
+    case 12: sReason = "Failed to create SDL texture (slow path unavailable)"; break;
+    case 13: sReason = "SDL_UpdateWindowSurface present failed"; break;
+    default: sReason = "Unknown reason"; break;
     }
 
     int32_t nWindowWidth = 0;
@@ -338,12 +338,12 @@ void SkRasterWindowContext_SDL::LogSwapBufferDiagnostics(int32_t nReasonCode, co
         nWindowFlags = SDL_GetWindowFlags(m_sdlWindow);
     }
 
-    std::string sRendererName = "<无>";
+    std::string sRendererName = "<none>";
     SDL_Renderer* sdlRenderer = (m_sdlWindow != nullptr) ? SDL_GetRenderer(m_sdlWindow) : nullptr;
     if (sdlRenderer != nullptr) {
         sRendererName = SdlTextTostd::string(SDL_GetRendererName(sdlRenderer));
         if (sRendererName.empty()) {
-            sRendererName = "<未知>";
+            sRendererName = "<unknown>";
         }
     }
 
@@ -352,23 +352,23 @@ void SkRasterWindowContext_SDL::LogSwapBufferDiagnostics(int32_t nReasonCode, co
     }
     std::string sSurface;
     if (pSdlSurface == nullptr) {
-        sSurface = "<空>";
+        sSurface = "<empty>";
     }
     else {
         sSurface = StringUtil::Printf("w=%d, h=%d, pitch=%d, format=%s, pixels=%s",
                                       pSdlSurface->w, pSdlSurface->h, pSdlSurface->pitch,
                                       SdlTextTostd::string(SDL_GetPixelFormatName(pSdlSurface->format)).c_str(),
-                                      (pSdlSurface->pixels != nullptr) ? "有效" : "空");
+                                      (pSdlSurface->pixels != nullptr) ? "valid" : "empty");
     }
 
     const int32_t nSdlVersion = SDL_GetVersion();
     std::string sLog = StringUtil::Printf(
-        "[SwapPaintBuffers诊断] 原因(%d): %s\n"
-        "    绘制缓冲尺寸: %dx%d, 直绘模式: %s, 直绘pitch: %d\n"
-        "    窗口尺寸: 逻辑 %dx%d, 像素 %dx%d, 窗口标志: 0x%llX(%s)\n"
-        "    SDL_Renderer: %s, 视频驱动: %s, SDL版本: %d.%d.%d, 窗口表面加速: %s\n"
-        "    SDL窗口表面: %s\n"
-        "    SDL错误信息: %s",
+        "[SwapPaintBuffers diagnostics] Reason (%d): %s\n"
+        "    Draw buffer size: %dx%d, direct-draw mode: %s, direct-draw pitch: %d\n"
+        "    Window size: logical %dx%d, pixels %dx%d, window flags: 0x%llX(%s)\n"
+        "    SDL_Renderer: %s, video driver: %s, SDL version: %d.%d.%d, window surface acceleration: %s\n"
+        "    SDL window surface: %s\n"
+        "    SDL error: %s",
         nReasonCode, sReason.c_str(),
         width(), height(), m_bDirectSurface ? "true" : "false", m_nDirectSurfacePitch,
         nWindowWidth, nWindowHeight, nPixelWidth, nPixelHeight,
@@ -396,7 +396,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
     }
 
     if (m_bDirectSurface) {
-        //直绘模式：绘制数据已经直接写入SDL窗口表面的像素缓冲，只需提交到窗口设备
+        //Direct-draw mode: drawing data has already been written directly into the SDL window surface pixel buffer; only present to the window device
         return SwapPaintBuffersDirect(rcPaintList, nLayeredWindowAlpha);
     }
 
@@ -410,7 +410,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
     }
 
     if (SwapPaintBuffersFast(rcPaintList, nLayeredWindowAlpha)) {
-        //直接通过窗口的Surface更新绘制数据到窗口设备(不使用GPU，速度更快)
+        //Update drawing data directly to the window device via the window Surface (no GPU, faster)
         return true;
     }
 
@@ -421,7 +421,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
         return false;
     }
 
-    //纹理的尺寸必须与后备缓冲一致，否则重建纹理（SDL创建纹理时，其内容未定义）
+    //Texture size must match the back buffer; otherwise recreate the texture (texture contents are undefined when created by SDL)
     if (m_sdlTextrue != nullptr) {
         float fTextureWidth = 0;
         float fTextureHeight = 0;
@@ -434,7 +434,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
     }
     bool bTextureCreated = false;
     if (m_sdlTextrue == nullptr) {
-        // 渲染到窗口（IRender -> 绘制到 SDL Render -> 更新到 SDL 窗口）
+        // Render to window (IRender -> draw to SDL Render -> update to SDL window)
 #ifdef DUI_BUILD_FOR_WIN
         SDL_PixelFormat format = SDL_PIXELFORMAT_BGRA32;
 #else
@@ -442,7 +442,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
 #endif
         m_sdlTextrue = SDL_CreateTexture(sdlRenderer, format, SDL_TextureAccess::SDL_TEXTUREACCESS_STREAMING, width(), height());
         ASSERT(m_sdlTextrue != nullptr);
-        //新建纹理的内容是未定义的（可能残留其它窗口的旧图像），必须上传一次完整内容
+        //Newly created texture contents are undefined (may contain stale images from other windows); full contents must be uploaded once
         bTextureCreated = (m_sdlTextrue != nullptr);
     }
     
@@ -451,10 +451,10 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
         return false;
     }
 
-    //将界面数据复制到纹理
+    //Copy UI data to texture
     bool bDrawOk = false;
     if (!((rcPaintList.size() == 1) && (rcPaintList[0].Width() == width()) && (rcPaintList[0].Height() == height()))) {
-        //局部绘制：只绘制更新的部分（按矩形列表逐个更新）
+        //Partial draw: draw only updated regions (update rect by rect)
         bDrawOk = true;
         for (const UiRect& rcPaint : rcPaintList) {
             if (rcPaint.IsEmpty()) {
@@ -480,31 +480,31 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
         ASSERT(bDrawOk);
     }
     if (!bDrawOk || bTextureCreated) {
-        //完整绘制（新建纹理时也必须完整上传，否则未上传的区域会显示残留内容）
+        //Full draw (must also upload fully for a new texture, otherwise unuploaded regions show stale content)
         SDL_UpdateTexture(m_sdlTextrue, nullptr, m_fSurfaceMemory.get(), m_fBackbufferSurface->width() * sizeof(uint32_t));
     }
 
-    //对渲染目标清零：透明窗口必须清成透明色，否则透明区域会残留为不透明黑色
+    //Clear the render target: transparent windows must be cleared to transparent, otherwise transparent areas remain opaque black
     SDL_SetRenderDrawColor(sdlRenderer, 0, 0, 0, 0);
     SDL_RenderClear(sdlRenderer);
 
-    //设置纹理的透明度（必须每次都设置：窗口透明度恢复为255时，需要清除上次设置的透明度
-    //值，否则在无法使用窗口表面的环境下，窗口会一直保持半透明）
+    //Set texture transparency (must be set every time: when window transparency returns to 255, the previously set transparency must be cleared
+    //otherwise the window stays translucent in environments where the window surface cannot be used)
     SDL_SetTextureAlphaMod(m_sdlTextrue, nLayeredWindowAlpha);
     if (nLayeredWindowAlpha == 255) {
-        //纹理是Skia输出的预乘Alpha数据，且覆盖整个窗口：直接拷贝以保留逐像素Alpha
-        //（用混合模式会把预乘Alpha当作直通Alpha再次相乘，导致阴影变深）
+        //The texture is premultiplied-alpha data output by Skia and covers the whole window: copy directly to preserve per-pixel alpha
+        //(blend mode would treat premultiplied alpha as straight alpha and multiply again, darkening shadows)
         SDL_SetTextureBlendMode(m_sdlTextrue, SDL_BLENDMODE_NONE);
     }
     else {
-        //窗口整体透明度不是255时，必须混合，alphaMod才会生效
+        //When overall window transparency is not 255, blending is required for alphaMod to take effect
         SDL_SetTextureBlendMode(m_sdlTextrue, SDL_BLENDMODE_BLEND);
     }
 
-    //绘制纹理
+    //Draw texture
     SDL_RenderTexture(sdlRenderer, m_sdlTextrue, nullptr, nullptr);
 
-    //提交绘制数据（这一步速度最慢：Windows平台很快，时间可以忽略； 但Linux平台X11环境（虚拟机中）下每次调用需要9毫秒左右）
+    //Present drawing data (this is the slowest step: very fast on Windows and negligible, but each call takes about 9 ms on Linux X11 in a virtual machine)
     SDL_RenderPresent(sdlRenderer);
     return true;
 }
@@ -535,12 +535,12 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffersFast(const std::vector<UiRect>& 
     }
 
     if ((sdlSurface->pixels == nullptr) || (sdlSurface->w != width()) || (sdlSurface->h != height())) {
-        //大小不匹配
+        //Size mismatch
         SDL_SWAP_STATS_LOG(3, sdlSurface);
         return false;
     }
     if (sdlSurface->pitch != width() * (int32_t)sizeof(uint32_t)) {
-        //行字节数不匹配（本路径要求逐行数据完全对齐，pitch 必须严格等于 宽度*4）
+        //Pitch mismatch (this path requires exact row alignment; pitch must strictly equal width*4)
         SDL_SWAP_STATS_LOG(4, sdlSurface);
         return false;
     }
@@ -565,13 +565,13 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffersFast(const std::vector<UiRect>& 
         return false;
     }
 
-    //统计性能
+    //Performance statistics
     PerformanceUtil statPerformance("PaintWindow 9, SkRasterWindowContext_SDL::SwapPaintBuffersFast");
 
     bool bDrawOk = false;
     const bool bFullPaint = (rcPaintList.size() == 1) && (rcPaintList[0].Width() == width()) && (rcPaintList[0].Height() == height());
     if (!bFullPaint) {
-        //局部绘制：只绘制更新的部分（按矩形列表逐个复制）
+        //Partial draw: draw only updated regions (copy rect by rect)
         std::vector<SDL_Rect> sdlRects;
         sdlRects.reserve(rcPaintList.size());
         for (const UiRect& rcPaint : rcPaintList) {
@@ -585,18 +585,18 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffersFast(const std::vector<UiRect>& 
             rect.h = rcPaint.Height();
             sdlRects.push_back(rect);
 
-            //按行复制数据(每次复制1行数据)
+            //Copy data row by row (1 row per copy)
             const int32_t nMaxRow = rcPaint.top + rcPaint.Height();
             const int32_t nWidth = rcPaint.Width();
             for (int32_t nRow = rcPaint.top; nRow < nMaxRow; ++nRow) {
-                //注意：nRow * sdlSurface->w 是 int * int，溢出后转 size_t 错误；必须先转为 size_t
+                //Note: nRow * sdlSurface->w is int * int; converting to size_t after overflow is wrong; cast to size_t first
                 const size_t nRowOffset = (size_t)nRow * sdlSurface->w;
                 ::memcpy((uint32_t*)sdlSurface->pixels + nRowOffset + rcPaint.left,
                          (uint32_t*)m_fSurfaceMemory.get() + nRowOffset + rcPaint.left,
                          (size_t)nWidth * sizeof(uint32_t));
             }
 
-            //处理颜色顺序
+            //Handle color order
             UpdateColorByteOrder(sdlSurface->pixels, sdlSurface->w, rcPaint, backR, backG, backB, backA, sdlR, sdlG, sdlB, sdlA);
             UpdateColorAlpha(sdlSurface->pixels, sdlSurface->w, rcPaint, nLayeredWindowAlpha, sdlR, sdlG, sdlB, sdlA);
         }
@@ -607,7 +607,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffersFast(const std::vector<UiRect>& 
         }
     }
     if (!bDrawOk) {
-        //完整绘制
+        //Full draw
         ::memcpy(sdlSurface->pixels, m_fSurfaceMemory.get(), sdlSurface->h * sdlSurface->pitch);
         UiRect rcClient;
         GetClientRect(rcClient);
@@ -626,7 +626,7 @@ void SkRasterWindowContext_SDL::EnsureBackbufferSurface(uint8_t nLayeredWindowAl
         return;
     }
     if (nLayeredWindowAlpha != 255) {
-        //窗口透明度不是255时，需要逐像素处理Alpha，不能直绘
+        //When window transparency is not 255, per-pixel alpha processing is required; direct drawing is not allowed
         SDL_SWAP_STATS_LOG(1, nullptr);
         SwitchToMemoryBackbuffer();
         return;
@@ -636,11 +636,11 @@ void SkRasterWindowContext_SDL::EnsureBackbufferSurface(uint8_t nLayeredWindowAl
         (sdlSurface->w == width()) && (sdlSurface->h == height()) &&
         (sdlSurface->pitch == m_nDirectSurfacePitch) && (sdlSurface->pixels == m_pDirectSurfacePixels) &&
         (sdlSurface->pixels != nullptr)) {
-        //已经是直绘模式，且SDL窗口表面的尺寸、行字节数和像素缓冲均未发生变化，可以直接复用
+        //Already in direct-draw mode and the SDL window surface size, pitch, and pixel buffer are unchanged; can reuse directly
         return;
     }
     if (!CanUseDirectSurface(sdlSurface, nLayeredWindowAlpha)) {
-        //SDL窗口表面不可用或者颜色格式不兼容：回退到内存缓冲的双缓冲路径
+        //SDL window surface unavailable or color format incompatible: fall back to the memory-buffer double-buffering path
         SwitchToMemoryBackbuffer();
         return;
     }
@@ -650,7 +650,7 @@ void SkRasterWindowContext_SDL::EnsureBackbufferSurface(uint8_t nLayeredWindowAl
         SwitchToMemoryBackbuffer();
         return;
     }
-    //Skia表面直接包装SDL窗口表面的像素：绘制结果直接写入窗口表面，不需要memcpy
+    //Skia surface directly wraps the SDL window surface pixels: drawing results are written directly to the window surface without memcpy
     SkImageInfo info = SkImageInfo::Make(width(), height(), pDisplayParams->colorType(),
                                          SkAlphaType::kPremul_SkAlphaType, pDisplayParams->colorSpace());
     sk_sp<SkSurface> surface = SkSurfaces::WrapPixels(info, sdlSurface->pixels, (size_t)sdlSurface->pitch);
@@ -664,7 +664,7 @@ void SkRasterWindowContext_SDL::EnsureBackbufferSurface(uint8_t nLayeredWindowAl
     m_nDirectSurfacePitch = sdlSurface->pitch;
     m_pDirectSurfacePixels = sdlSurface->pixels;
     m_bDirectSurface = true;
-    //SDL窗口表面的像素内容未知（新创建或者重建），后备缓冲需要完整绘制一次
+    //SDL window surface pixel contents are unknown (newly created or rebuilt); back buffer must be fully drawn once
     m_bBackBufferValid = false;
 }
 
@@ -675,12 +675,12 @@ bool SkRasterWindowContext_SDL::CanUseDirectSurface(SDL_Surface* sdlSurface, uin
         return false;
     }
     if (nLayeredWindowAlpha != 255) {
-        //窗口透明度不是255时，需要逐像素处理Alpha，不能直绘
+        //When window transparency is not 255, per-pixel alpha processing is required; direct drawing is not allowed
         SDL_SWAP_STATS_LOG(1, sdlSurface);
         return false;
     }
     if ((sdlSurface->w != width()) || (sdlSurface->h != height())) {
-        //窗口表面的尺寸与绘制表面不一致（如窗口尺寸变化后SDL尚未重建表面）
+        //Window surface size differs from the drawing surface (e.g., SDL has not yet rebuilt the surface after a window resize)
         SDL_SWAP_STATS_LOG(3, sdlSurface);
         return false;
     }
@@ -712,7 +712,7 @@ bool SkRasterWindowContext_SDL::CanUseDirectSurface(SDL_Surface* sdlSurface, uin
         return false;
     }
 
-    //只有颜色字节顺序完全一致时才能直接绘制（否则需要转换颜色字节顺序）
+    //Direct drawing is allowed only when color byte orders match exactly (otherwise color byte order conversion is needed)
     const bool bSameColorOrder = (sdlR == backR) && (sdlG == backG) && (sdlB == backB) && (sdlA == backA);
     if (!bSameColorOrder) {
         SDL_SWAP_STATS_LOG(7, sdlSurface);
@@ -729,7 +729,7 @@ void SkRasterWindowContext_SDL::SwitchToMemoryBackbuffer()
     m_pSDLWindowSurface = nullptr;
     m_nDirectSurfacePitch = 0;
     m_pDirectSurfacePixels = nullptr;
-    //直绘模式下窗口表面的内容与内存缓冲不一致，需要重新完整绘制一次
+    //In direct-draw mode, window surface contents differ from the memory buffer; a full redraw is needed
     m_bBackBufferValid = false;
 
     const skwindow::DisplayParams* pDisplayParams = getDisplayParams();
@@ -762,7 +762,7 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffersDirect(const std::vector<UiRect>
     if (nLayeredWindowAlpha != 255) {
         return false;
     }
-    //确认SDL窗口表面未失效（窗口尺寸变化后，SDL会重新创建该表面）
+    //Confirm the SDL window surface is still valid (SDL recreates the surface after a window resize)
     SDL_Surface* sdlSurface = SDL_GetWindowSurface(m_sdlWindow);
     if ((sdlSurface == nullptr) || (sdlSurface != m_pSDLWindowSurface)) {
         m_bBackBufferValid = false;
@@ -770,15 +770,15 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffersDirect(const std::vector<UiRect>
         return false;
     }
 
-    //说明：本函数只负责提交，不再校验颜色字节顺序，其正确性由直绘模式的进入条件保证：
-    //1. 进入直绘模式前，EnsureBackbufferSurface()->CanUseDirectSurface() 已逐项校验
-    //   Skia后备缓冲的颜色类型与SDL窗口表面的像素格式，只有颜色字节顺序完全一致时才直绘；
-    //2. Skia后备缓冲始终使用 getDisplayParams()->colorType()（即平台默认的N32颜色类型），
-    //   与 CanUseDirectSurface() 校验时用的是同一个颜色类型，setDisplayParams() 会先退出直绘模式；
-    //3. SDL窗口表面的像素格式在窗口创建后固定不变，表面被重建时指针会变化，下面的检查会退出直绘模式，
-    //   下次绘制时重新走进入条件的校验。
+    //Note: this function only presents and does not re-validate color byte order; correctness is guaranteed by the direct-draw entry conditions:
+    //1. Before entering direct-draw mode, EnsureBackbufferSurface()->CanUseDirectSurface() validates item by item
+    //   the color type of the Skia back buffer and the pixel format of the SDL window surface; direct drawing is used only when color byte orders match exactly;
+    //2. The Skia back buffer always uses getDisplayParams()->colorType() (the platform's default N32 color type),
+    //   the same color type used by CanUseDirectSurface(); setDisplayParams() exits direct-draw mode first;
+    //3. The SDL window surface pixel format is fixed after window creation; the pointer changes when the surface is rebuilt, and the check below exits direct-draw mode,
+    //   so the next draw re-runs the entry-condition checks.
 
-    //直绘模式下，绘制数据已经在SDL窗口表面的像素缓冲中，直接提交到窗口设备
+    //In direct-draw mode, drawing data is already in the SDL window surface pixel buffer; present directly to the window device
     const bool bFullPaint = (rcPaintList.size() == 1) && (rcPaintList[0].Width() == width()) && (rcPaintList[0].Height() == height());
     if (bFullPaint) {
         const bool bOk = SDL_UpdateWindowSurface(m_sdlWindow);
@@ -883,7 +883,7 @@ void SkRasterWindowContext_SDL::UpdateColorByteOrder(void* surfacePixels, int32_
     bool bDiffB = sdlB != backB;
     bool bDiffA = sdlA != backA;
     if (!bDiffR && !bDiffG && !bDiffB && !bDiffA) {
-        //颜色格式相同，无需更新颜色数据
+        //Color formats match; no need to update color data
         return;
     }
     uint32_t colorValue = 0;
@@ -891,7 +891,7 @@ void SkRasterWindowContext_SDL::UpdateColorByteOrder(void* surfacePixels, int32_
     const int32_t nWidth = rcPaint.Width();
     for (int32_t nRow = rcPaint.top; nRow < nMaxRow; ++nRow) {
         for (int32_t nCol = 0; nCol < nWidth; ++nCol) {
-            //注意：nRow * nSurfaceWidth 是 int * int，溢出后转 size_t 错误；必须先转为 size_t
+            //Note: nRow * nSurfaceWidth is int * int; converting to size_t after overflow is wrong; cast to size_t first
             uint32_t* pColorValue = (uint32_t*)surfacePixels + (size_t)nRow * nSurfaceWidth + rcPaint.left + nCol;
             colorValue = *pColorValue;
             if (bDiffR) {
@@ -920,7 +920,7 @@ void SkRasterWindowContext_SDL::UpdateColorAlpha(void* surfacePixels, int32_t nS
     const int32_t nWidth = rcPaint.Width();
     for (int32_t nRow = rcPaint.top; nRow < nMaxRow; ++nRow) {
         for (int32_t nCol = 0; nCol < nWidth; ++nCol) {
-            //注意：nRow * nSurfaceWidth 是 int * int，溢出后转 size_t 错误；必须先转为 size_t
+            //Note: nRow * nSurfaceWidth is int * int; converting to size_t after overflow is wrong; cast to size_t first
             uint32_t* pColorValue = (uint32_t*)surfacePixels + (size_t)nRow * nSurfaceWidth + rcPaint.left + nCol;
             uint8_t& r = ((uint8_t*)pColorValue)[sdlR];
             uint8_t& g = ((uint8_t*)pColorValue)[sdlG];

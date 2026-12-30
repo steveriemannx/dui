@@ -5,18 +5,18 @@
 #if defined DUI_BUILD_FOR_WIN
 namespace ui
 {
-/** Windows平台高精度计时辅助函数（基于 QueryPerformanceCounter）
-*   使用 QPC 原始 tick 值进行累积, 仅在最终输出时转换为微秒,
-*   避免每次测量时调用 duration_cast 造成的整数截断误差, 计时精度最高.
+/** Windows high-precision timing helper functions (based on QueryPerformanceCounter)
+*   Accumulates raw QPC tick values and converts to microseconds only at final output,
+*   avoiding the integer truncation error caused by calling duration_cast on every measurement; highest timing precision.
 */
 namespace PerformanceUtilHelperInternal
 {
-    /** 获取 QPC 频率(每秒钟的 tick 数), 仅首次调用时查询系统
+    /** Get the QPC frequency (ticks per second); queries the system only on the first call
     */
     static int64_t GetQPCFrequency()
     {
-        //使用函数内静态变量(局部静态)保证多线程首次调用时的初始化是线程安全的，
-        //原实现的"读-判断-写"在并发首次调用时存在数据竞争
+        // A function-local static guarantees thread-safe initialization on the first concurrent call;
+        // the original implementation's "read-check-write" had a data race on concurrent first calls
         static const int64_t s_qpcFrequency = []() -> int64_t {
             LARGE_INTEGER freq = { 0, };
             if (::QueryPerformanceFrequency(&freq) == FALSE) {
@@ -27,7 +27,7 @@ namespace PerformanceUtilHelperInternal
         return s_qpcFrequency;
     }
 
-    /** 获取当前 QPC tick 值
+    /** Get the current QPC tick value
     */
     static int64_t GetQPCTick()
     {
@@ -36,8 +36,8 @@ namespace PerformanceUtilHelperInternal
         return tick.QuadPart;
     }
 
-    /** 将 QPC tick 差值转换为微秒(保证最高精度)
-    *   使用整数除法先拆分为"整秒部分 + 余数部分"再做转换, 避免大数值乘法溢出.
+    /** Convert a QPC tick delta to microseconds (for maximum precision)
+    *   Uses integer division to split into "whole seconds + remainder" before conversion, avoiding large-value multiplication overflow.
     */
     static int64_t QPCTickToMicroseconds(int64_t tickDiff)
     {
@@ -48,11 +48,11 @@ namespace PerformanceUtilHelperInternal
         if (qpcFreq <= 0) {
             return 0;
         }
-        // 整秒部分: tickDiff / qpcFreq
+        // Whole seconds part: tickDiff / qpcFreq
         const int64_t wholeSeconds = tickDiff / qpcFreq;
-        // 余数部分(不足一秒的 tick): tickDiff % qpcFreq
+        // Remainder part (ticks less than one second): tickDiff % qpcFreq
         const int64_t remainderTicks = tickDiff - wholeSeconds * qpcFreq;
-        // 余数部分转换为微秒(整型除法, 不会溢出)
+        // Convert the remainder part to microseconds (integer division, cannot overflow)
         const int64_t remainderMicroseconds = (remainderTicks * 1000000) / qpcFreq;
         return wholeSeconds * 1000000 + remainderMicroseconds;
     }
@@ -128,7 +128,7 @@ PerformanceUtilHelper::~PerformanceUtilHelper()
         }
         statList.push_back(iter.second);
     }
-    //按名称/添加顺序排序
+    // Sort by name / insertion order
     if (!statList.empty()) {
         std::sort(statList.begin(), statList.end(), [](const TStat& l, const TStat& r) {
             return l.m_name < r.m_name;
@@ -136,29 +136,29 @@ PerformanceUtilHelper::~PerformanceUtilHelper()
     }
     for (const TStat& stat : statList) {
 #if defined DUI_BUILD_FOR_WIN
-        //Windows平台: 仅在这里把累积的 QPC tick 转换为微秒(只转换一次, 避免累积误差)
+        // Windows: convert the accumulated QPC ticks to microseconds only here (converted once, avoiding accumulated error)
         const int64_t totalMicroseconds = PerformanceUtilHelperInternal::QPCTickToMicroseconds(stat.totalTicks);
         const int64_t maxMicroseconds = PerformanceUtilHelperInternal::QPCTickToMicroseconds(stat.maxTicks);
         const int64_t totalMs = totalMicroseconds / 1000;
         const int32_t totalMsInt32 = (int32_t)totalMs;
         const float totalMsFloat = (float)totalMsInt32 / stat.totalCount;
         std::string log = StringUtil::Printf("%s(%d): %d ms, average: %.03f ms, max: %d ms",
-                                        stat.m_name.c_str(),                 //统计名称
-                                        (int32_t)stat.totalCount,            //统计总次数
-                                        (int32_t)(totalMs),                  //总耗时(ms)
-                                        totalMsFloat,                        //平均耗时(ms)
-                                        (int32_t)(maxMicroseconds / 1000)    //最大耗时(ms)
+                                        stat.m_name.c_str(),                 // Statistic name
+                                        (int32_t)stat.totalCount,            // Total count
+                                        (int32_t)(totalMs),                  // Total elapsed (ms)
+                                        totalMsFloat,                        // Average elapsed (ms)
+                                        (int32_t)(maxMicroseconds / 1000)    // Max elapsed (ms)
                                         );
 #else
         auto totalMs = stat.totalTimes.count() / 1000;
         int32_t totalMsInt32 = (int32_t)totalMs;
         float totalMsFloat = (float)totalMsInt32 / stat.totalCount;
         std::string log = StringUtil::Printf("%s(%d): %d ms, average: %.03f ms, max: %d ms",
-                                        stat.m_name.c_str(),                 //统计名称
-                                        (int32_t)stat.totalCount,    //统计总次数
-                                        (int32_t)(stat.totalTimes.count() / 1000), //总耗时(ms)
-                                        totalMsFloat, //平均耗时(ms)
-                                        (int32_t)(stat.maxTime.count() / 1000) //最大耗时(ms)
+                                        stat.m_name.c_str(),                 // Statistic name
+                                        (int32_t)stat.totalCount,    // Total count
+                                        (int32_t)(stat.totalTimes.count() / 1000), // Total elapsed (ms)
+                                        totalMsFloat, // Average elapsed (ms)
+                                        (int32_t)(stat.maxTime.count() / 1000) // Max elapsed (ms)
                                         );
 #endif
         LogUtil::OutputLine(log);
@@ -202,14 +202,14 @@ void PerformanceUtilHelper::BeginStat(size_t nameHash)
 {
     TStat& stat = m_stat[nameHash];
 #if defined DUI_BUILD_FOR_WIN
-    //Windows平台: 使用 QueryPerformanceCounter 获取高精度开始时间
-    //关键改进: 将开始 tick 压栈, 而不是覆盖 stat.startTick, 这样即使出现嵌套调用
-    //          (例如 AlphaPaint 在 Alpha 分支中触发了对自身的递归或回调), 也不会丢失
-    //          外层调用的开始时间, 从而避免外层时间被算小的问题
+    // Windows: use QueryPerformanceCounter to get the high-precision start time
+    // Key improvement: push the start tick onto a stack instead of overwriting stat.startTick, so even with nested calls
+    //          (for example AlphaPaint triggering recursion or callbacks to itself in the Alpha branch), the start time of outer calls
+    //          is not lost, avoiding outer timings being undercounted
     const int64_t startTick = PerformanceUtilHelperInternal::GetQPCTick();
     stat.tickStack.push_back(startTick);
     if (stat.tickStack.size() == 1) {
-        //最外层调用, 记录到 stat.startTick(供调试/扩展使用)
+        // Outermost call, recorded to stat.startTick (for debugging/extension)
         stat.startTick = startTick;
     }
 #else
@@ -222,7 +222,7 @@ void PerformanceUtilHelper::BeginStat(size_t nameHash)
 void PerformanceUtilHelper::EndStat(size_t nameHash)
 {
 #if defined DUI_BUILD_FOR_WIN
-    //Windows平台: 使用 QueryPerformanceCounter 获取高精度结束时间
+    // Windows: use QueryPerformanceCounter to get the high-precision end time
     const int64_t endTick = PerformanceUtilHelperInternal::GetQPCTick();
 #else
     std::chrono::steady_clock::time_point endTime = std::chrono::steady_clock::now();
@@ -234,16 +234,16 @@ void PerformanceUtilHelper::EndStat(size_t nameHash)
     }
     stat.totalCount += 1;
 #if defined DUI_BUILD_FOR_WIN
-    //Windows平台: 从栈顶弹出对应的开始 tick 计算本次耗时, 这样无论嵌套多少层都能正确计时
+    // Windows: pop the matching start tick from the top of the stack to compute this elapsed time, so timing is correct regardless of nesting depth
     if (stat.tickStack.empty()) {
-        //理论上不会到这里(因为 nStartRefCount > 0 表示至少有一次 BeginStat, 必然有压栈)
-        //但作为防御性编程, 防止栈下溢
+        // This should not be reached (nStartRefCount > 0 means at least one BeginStat occurred, so there must be a pushed entry)
+        // but handled defensively to prevent stack underflow
         return;
     }
     const int64_t thisStartTick = stat.tickStack.back();
     stat.tickStack.pop_back();
     if (stat.tickStack.empty()) {
-        //最外层调用结束, 记录到 stat.endTick(供调试/扩展使用)
+        // Outermost call ended, recorded to stat.endTick (for debugging/extension)
         stat.endTick = endTick;
     }
     int64_t thisTick = endTick - thisStartTick;

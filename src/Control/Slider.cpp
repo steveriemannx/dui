@@ -28,14 +28,14 @@ Slider::Slider(Window* pWindow) :
     m_tickLabelCallback()
 {
     SetTextStyle(TEXT_SINGLELINE | TEXT_HCENTER, false);
-    m_nTickLength = 4;   //刻度线默认长度（未缩放原始值）
+    m_nTickLength = 4;   //Default tick mark length (unscaled raw value)
 
-    //滑块拖动需要即时响应，默认关闭值变化动画（Progress 默认开启）
+    //Slider dragging requires an immediate response, so value-change animation is disabled by default (Progress enables it by default)
     SetAnimationEnabled(false);
 
-    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    //Keyboard focus feedback for interactive controls: show the focus rectangle by default (drawn only after keyboard interaction, not after mouse interaction)
     SetShowFocusedRect(true);
-    //交互控件默认纳入TAB键焦点循环
+    //Interactive controls are included in the TAB key focus cycle by default
     SetTabStop(true);
 }
 

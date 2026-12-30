@@ -229,13 +229,13 @@ if (!m_rectPopup.IsEmpty() && m_pCefPopupMemData->IsValid() ){
             int32_t nPopupOffsetX = m_rectPopup.x;
             int32_t nPopupOffsetY = m_rectPopup.y;
 #if defined (DUI_BUILD_FOR_LINUX_LIKE)
-            //Wayland下，popup坐标使用设备像素，无需换算
+            // Under Wayland, popup coordinates use device pixels and need no conversion
             const bool bNeedScale = !VideoDriverUtil::IsWayland();
 #else
             const bool bNeedScale = true;
 #endif
             if (bNeedScale) {
-                //popup坐标为DIP，需要转换为设备像素
+                // Popup coordinates are in DIP and must be converted to device pixels
                 nPopupOffsetX = Dpi().GetScaleInt(nPopupOffsetX);
                 nPopupOffsetY = Dpi().GetScaleInt(nPopupOffsetY);
             }
@@ -1548,7 +1548,7 @@ LRESULT CefControlOffScreen::SendKeyEvent(UINT uMsg, WPARAM wParam, LPARAM lPara
         return 0;
     }
 
-    //注意：CefKeyEvent的成员没有默认初始化，必须零初始化，避免将未初始化的字段传递给CEF
+    // Note: CefKeyEvent members are not default-initialized; zero-initialize it to avoid passing uninitialized fields to CEF
     CefKeyEvent event = {};
     event.windows_key_code = static_cast<int>(wParam);
     event.native_key_code = static_cast<int>(lParam);

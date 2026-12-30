@@ -2,7 +2,7 @@
 <Window size="900,800" text="Popconfirm Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" min_size="820,620">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text_id="STRID_POPCONFIRM_WINDOW_TITLE"/>
@@ -10,16 +10,16 @@
             <Button class="btn_window_close" margin="0"/>
         </HBox>
 
-        <!-- 提示区 -->
+        <!-- Hint area -->
         <HBox height="34" padding="12,6,12,0">
             <Label text_id="STRID_POPCONFIRM_HINT" text_color="text_muted" valign="center"
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 内容区 -->
+        <!-- Content area -->
         <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false">
             <VBox padding="12,8,12,12" width="stretch" height="auto">
-                <!-- 基本用法：点击锚点弹出确认卡片，点击确定/取消后关闭 -->
+                <!-- Basic usage: click the anchor to open the confirmation card; closes after clicking OK/Cancel -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto">
                     <Label text_id="STRID_POPCONFIRM_BASIC_TITLE" font="system_bold_15" text_color="text_default"
@@ -40,7 +40,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 四种图标 + 无图标：icon="warning"（默认）/ info / success / error / none -->
+                <!-- Four icons + no icon: icon="warning" (default) / info / success / error / none -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPCONFIRM_ICON_TITLE" font="system_bold_15" text_color="text_default"
@@ -72,7 +72,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 确定按钮的样式 + 无取消按钮：ok_type="primary"（默认）/ default / danger，show_cancel="false" -->
+                <!-- OK button style + no cancel button: ok_type="primary" (default) / default / danger, show_cancel="false" -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPCONFIRM_OKTYPE_TITLE" font="system_bold_15" text_color="text_default"
@@ -106,7 +106,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 较长描述：卡片宽度由 card_width 决定，描述自动换行 -->
+                <!-- Longer description: card width is determined by card_width; the description wraps automatically -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPCONFIRM_LONG_TITLE" font="system_bold_15" text_color="text_default"
@@ -124,7 +124,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 保持打开：close_on_ok="false" 时点确定不关闭，由业务调用 Confirm() / Cancel() 控制 -->
+                <!-- Keep open: with close_on_ok="false", clicking OK does not close it; controlled by the app calling Confirm() / Cancel() -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPCONFIRM_KEEP_TITLE" font="system_bold_15" text_color="text_default"
@@ -150,7 +150,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 占位：把剩余空间留在底部 -->
+                <!-- Spacer: leaves the remaining space at the bottom -->
                 <Control height="stretch" mouse_enabled="false"/>
             </VBox>
         </VScrollBox>

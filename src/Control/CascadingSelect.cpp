@@ -15,7 +15,7 @@ namespace ui
 
 namespace
 {
-/** 禁用路径前缀匹配：prefix 是 path 的某一级前缀（以分隔符结尾）
+/** Disabled path prefix match: prefix is a level prefix of path (ending with the separator)
  */
 bool IsPathPrefix(const std::string& prefix, const std::string& path, const std::string& strSeparator)
 {
@@ -48,7 +48,7 @@ CascadingSelect::CascadingSelect(Window* pWindow) :
     m_strChevronColor = "color_gray";
     m_strScrollbarColor = "color_gray";
 
-    //下拉列表框形态的默认样式
+    //Default style for the drop-down list box form
     m_strPopupClass = "cascader_popup";
     m_strTextColor = "text_default";
     m_strPlaceholderColor = "text_muted";
@@ -210,7 +210,7 @@ void CascadingSelect::SetAttribute(const std::string& strName, const std::string
 void CascadingSelect::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //语言切换：按保存的 ID 串重建文本，树形与选择索引不变
+    //Language switch: rebuild text from saved ID strings; the tree structure and selection indexes remain unchanged
     RebuildFromIds();
 }
 
@@ -220,7 +220,7 @@ void CascadingSelect::PaintStateImages(IRender* pRender)
         return;
     }
     if (m_bDropdown) {
-        //下拉列表框形态：只绘制选择框，多列内容在浮层中绘制
+        //Drop-down list box form: only draw the selection box; multi-column content is drawn in the flyout
         PaintDropdown(pRender);
         return;
     }
@@ -239,7 +239,7 @@ void CascadingSelect::PaintStateImages(IRender* pRender)
     AutoClip clip(pRender, rcContent);
     for (size_t nLevel = 0; nLevel < m_columns.size(); ++nLevel) {
         const ColumnLayout& column = m_columns[nLevel];
-        //列分隔线（第 2 列起，绘制在列左边缘）
+        //Column separator line (from column 2 onward, drawn at the column's left edge)
         if (nLevel > 0) {
             UiRect rcDivider = column.rcColumn;
             rcDivider.right = rcDivider.left + Dpi().GetScaleInt(1);
@@ -302,7 +302,7 @@ bool CascadingSelect::ButtonDown(const EventArgs& msg)
         }
         const UiRect rcClear = GetClearRect();
         if (!rcClear.IsEmpty() && rcClear.ContainsPt(msg.ptMouse)) {
-            //清空按钮：先关闭浮层，再清空选择
+            //Clear button: close the flyout first, then clear the selection
             ClosePopup();
             ClearSelection();
             return true;
@@ -327,7 +327,7 @@ bool CascadingSelect::ButtonDown(const EventArgs& msg)
     if (IsNodeDisabled(m_selection, nLevel, nIndex)) {
         return true;
     }
-    //父项变更：只保留到当前层，深层选择由此自动重置
+    //Parent item changed: keep only up to the current level; deeper selections are reset automatically
     std::vector<size_t> indexes;
     for (size_t i = 0; i < nLevel; ++i) {
         if ((i >= m_selection.size()) || (m_selection[i] < 0)) {
@@ -374,7 +374,7 @@ bool CascadingSelect::MouseMove(const EventArgs& msg)
         nHoverLevel = static_cast<int32_t>(nLevel);
         nHoverIndex = static_cast<int32_t>(nIndex);
     }
-    //移入展开：悬停在父项上时静默展开子列（不派发选择事件，点击才提交）
+    //Expand on hover: silently expand child columns when hovering a parent item (no selection event is dispatched; only a click commits)
     if (m_bExpandOnHover && (nHoverLevel >= 0)) {
         const Node* pNode = GetNode(static_cast<size_t>(nHoverLevel), static_cast<size_t>(nHoverIndex));
         if ((pNode != nullptr) && !pNode->children.empty()) {
@@ -425,7 +425,7 @@ bool CascadingSelect::MouseLeave(const EventArgs& msg)
 bool CascadingSelect::MouseWheel(const EventArgs& msg)
 {
     if (m_bDropdown) {
-        //下拉形态：滚轮由浮层内的级联列表处理
+        //Drop-down form: mouse wheel is handled by the cascading list in the flyout
         return BaseClass::MouseWheel(msg);
     }
     if (!IsEnabled() || !IsMouseEnabled()) {
@@ -533,7 +533,7 @@ size_t CascadingSelect::GetDepth() const
     if (m_roots.empty()) {
         return 0;
     }
-    //按层遍历计算最大层级（列数）
+    //Traverse by level to calculate the maximum depth (number of columns)
     size_t nDepth = 0;
     std::vector<const std::vector<Node>*> current;
     current.push_back(&m_roots);
@@ -1113,7 +1113,7 @@ void CascadingSelect::EmitSelectionChanged(const std::vector<int32_t>& oldSelect
     if (m_bMuteEvent) {
         return;
     }
-    //选择数据使用栈上临时对象，仅在本次同步派发期间有效
+    //Selection data uses a temporary stack object, valid only during this synchronous dispatch
     CascadingSelectValue value;
     value.indexes = m_selection;
     MakeSelectionText(m_selection, value.text, value.path);
@@ -1382,7 +1382,7 @@ void CascadingSelect::OpenPopup()
     const int32_t nPadding = 8;
     int32_t nWidth = (m_nPopupWidth > 0) ? m_nPopupWidth
                                         : static_cast<int32_t>(nDepth) * nColumnWidth + nPadding;
-    //显式设置的宽度不足以容纳全部列时，按列数自动放宽，避免右侧列被裁切
+    //When the explicitly set width cannot fit all columns, automatically widen it by the column count to avoid clipping the right columns
     nWidth = std::max(nWidth, static_cast<int32_t>(nDepth) * nColumnWidth + nPadding);
     const int32_t nRows = std::clamp(EstimateMaxRows(), 1, std::max(1, m_nPopupMaxRows));
     const int32_t nHeight = nRows * std::max(1, m_nRowHeight) + nPadding;
@@ -1390,7 +1390,7 @@ void CascadingSelect::OpenPopup()
     Flyout* pFlyout = new Flyout(GetWindow());
     pFlyout->SetGap(4);
     if (!pFlyout->ShowAt(this, BuildPopupXml(nWidth, nHeight), Flyout::Placement::Bottom)) {
-        //创建失败时 ShowAt 内部已销毁对象
+        //On creation failure, ShowAt has already destroyed the object internally
         return;
     }
     CascadingSelect* pList = dynamic_cast<CascadingSelect*>(pFlyout->FindControl("cascading_popup_list"));
@@ -1399,7 +1399,7 @@ void CascadingSelect::OpenPopup()
         return;
     }
 
-    //把当前数据与样式复制到浮层内的级联列表
+    //Copy the current data and style to the cascading list in the flyout
     pList->SetPathSeparator(m_strPathSeparator);
     pList->SetValueSeparator(m_strValueSeparator);
     pList->SetColumnWidth(nColumnWidth);
@@ -1434,7 +1434,7 @@ void CascadingSelect::OpenPopup()
         pList->SetSelection(indexes, false);
     }
 
-    //浮层内选满整条路径时提交到本控件并关闭浮层
+    //When a full path is selected in the flyout, commit it to this control and close the flyout
     pList->AttachSelectionChanged([pFlyout](const EventArgs& args) {
         CascadingSelect* pOwner = dynamic_cast<CascadingSelect*>(pFlyout->GetAnchor());
         if (pOwner == nullptr) {
@@ -1480,7 +1480,7 @@ void CascadingSelect::OnPopupSelection(const CascadingSelectValue& value)
         return;
     }
     if (std::find(value.indexes.begin(), value.indexes.end(), -1) != value.indexes.end()) {
-        //未选满整条路径：只展开子列，不提交
+        //Not a full path selected: only expand child columns, do not commit
         return;
     }
     std::vector<size_t> indexes;

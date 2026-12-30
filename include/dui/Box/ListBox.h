@@ -8,22 +8,22 @@
 namespace ui 
 {
 
-/** 用户自定义的排序函数
-@param [in] pControl1 第一个控件接口
-@param [in] pControl2 第二个控件接口
-@param [in] pCompareContext 用户自定义上下文数据
-@return < 0 控件1小于控件2
-        = 0 控件1等于控件2
-        > 0 控件1大于控件2
+/** User-defined comparison function for sorting
+@param [in] pControl1 First control interface
+@param [in] pControl2 Second control interface
+@param [in] pCompareContext User-defined context data
+@return < 0 Control 1 is less than control 2
+        = 0 Control 1 equals control 2
+        > 0 Control 1 is greater than control 2
 */
 typedef int (CALLBACK *PFNCompareFunc)(Control* pControl1, Control* pControl2, void* pCompareContext);
 
-/** 鼠标键盘操作的辅助类
+/** Helper class for mouse and keyboard operations
 */
 class ListBoxHelper;
 
-/** 列表容器，用于展示一组数据使用
-*   通过修改布局，形成 HListBox/VListBox/HTileListBox/VTileListBox四个子类
+/** List container used to display a group of data
+*   By changing the layout, it forms four subclasses: HListBox/VListBox/HTileListBox/VTileListBox
 */
 class DUI_API ListBox : public ScrollBox, public IListBoxOwner
 {
@@ -35,688 +35,688 @@ public:
     ListBox(const ListBox& r) = delete;
     ListBox& operator=(const ListBox& r) = delete;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Overrides base class methods to provide customized behavior; see the base class declarations
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void HandleEvent(const EventArgs& msg) override;
     virtual void SendEventMsg(const EventArgs& msg) override;
 
-    //IListBoxOwner 接口的实现
+    // Implementation of the IListBoxOwner interface
     virtual void StopScroll() override;
     virtual bool CanPaintSelectedColors(bool bHasStateImages) const override;
     virtual void EnsureSingleSelection() override;
 
 public:
-    /** 是否支持多选
+    /** Whether multiple selection is supported
     */
     virtual bool IsMultiSelect() const override;
 
-    /** 设置是否支持多选，由界面层调用，保持与界面控件一致
-    * @param [in] bMultiSelect true表示支持多选，false表示不支持多选
+    /** Sets whether multiple selection is supported; called by the UI layer to stay consistent with UI controls
+    * @param [in] bMultiSelect true indicates multiple selection is supported, false indicates it is not
     */
     virtual void SetMultiSelect(bool bMultiSelect);
 
-    /** 获取当前选择的索引(仅单选时有效)
-    @return 返回选择的索引，如果无有效索引，则返回Box::InvalidIndex
+    /** Gets the currently selected index (valid only in single-selection mode)
+    @return Returns the selected index, or Box::InvalidIndex if there is no valid index
     */
     virtual size_t GetCurSel() const override;
 
-    /** 设置当前选择的索引(仅单选时有效)
-    * @param [in] iIndex 子项目的ID
+    /** Sets the currently selected index (valid only in single-selection mode)
+    * @param [in] iIndex ID of the child item
     */
     virtual void SetCurSel(size_t iIndex) override;
 
-    /** 获取是否随鼠标滚轮的滚动改变选中项设置(此选项仅单选有效)
-    * @return 返回 true 表示跟随滚动条改变选择项，否则为 false
+    /** Gets whether the selected item changes when the mouse wheel scrolls (valid only in single-selection mode)
+    * @return Returns true if the selection follows scrolling, otherwise false
     */
     bool IsScrollSelect() const;
 
-    /** 设置是否随鼠标滚轮的滚动改变选中项设置(此选项仅单选有效)
-     * @param[in] bScrollSelect 为 true 是为跟随滚动条改变选中项，false 为不跟随
+    /** Sets whether the selected item changes when the mouse wheel scrolls (valid only in single-selection mode)
+     * @param[in] bScrollSelect true to change the selected item with scrolling, false to not follow
      */
     void SetScrollSelect(bool bScrollSelect);
 
-    /** 在移除一个子项后, 如果被移除项是选择项，是否自动选择下一项(此选项仅单选有效)
+    /** After removing a child item, whether to automatically select the next item if the removed item was selected (valid only in single-selection mode)
      */
     bool IsSelectNextWhenActiveRemoved() const;
 
-    /** 在移除一个子项后, 如果被移除项是选择项，则自动选择下一项(此选项仅单选有效)
-     * @param [in] bSelectNextItem 为 true 时自动选择下一项，false 为不自动选择
+    /** After removing a child item, automatically selects the next item if the removed item was selected (valid only in single-selection mode)
+     * @param [in] bSelectNextItem true to automatically select the next item, false to not select automatically
      */
     void SetSelectNextWhenActiveRemoved(bool bSelectNextItem);
 
 public:
-    /** 查找下一个可选控件的索引
-     * @param[in] iIndex 指定要起始查找的索引
-     * @param[in] bForward true 为递增查找， false 为递减查找
-     * @return 下一个可选控件的索引，返回 Box::InvalidIndex 为没有可选控件
+    /** Finds the index of the next selectable control
+     * @param[in] iIndex Index at which to start searching
+     * @param[in] bForward true to search forward, false to search backward
+     * @return Index of the next selectable control; Box::InvalidIndex if there is none
      */
     virtual size_t FindSelectable(size_t iIndex, bool bForward = true) const;
 
-    /** 获取当前选择的子项(支持单选和多选)，选择时排除!IsVisible() 和 !IsEnabled() 子项
-    * @param [out] selectedIndexs 返回选择的子项ID，范围是：[0, GetItemCount())
+    /** Gets currently selected child items (both single and multiple selection); excludes items where !IsVisible() or !IsEnabled()
+    * @param [out] selectedIndexs Returns the selected child item IDs, in the range [0, GetItemCount())
     */
     virtual void GetSelectedItems(std::vector<size_t>& selectedIndexs) const;
 
-    /** 选择子项
-    * @param [in] iIndex 子项目的ID
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
-    * @param [in] vkFlag 按键标志, 取值范围参见 enum VKFlag 的定义
-    * @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
+    /** Selects a child item
+    * @param [in] iIndex ID of the child item
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event; if true, a kEventSelect event is triggered
+    * @param [in] vkFlag Key flag; see enum VKFlag for valid values
+    * @return Returns true if the internal selection state changed, false if it did not
     */
     virtual bool SelectItem(size_t iIndex, bool bTakeFocus, 
                             bool bTriggerEvent, uint64_t vkFlag = 0) override;
 
-    /** 取消选择子项
-    * @param [in] iIndex 子项目的ID
-    * @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventUnSelect事件
-    * @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
+    /** Unselects a child item
+    * @param [in] iIndex ID of the child item
+    * @param [in] bTriggerEvent Whether to trigger a selection event; if true, a kEventUnSelect event is triggered
+    * @return Returns true if the internal selection state changed, false if it did not
     */
     virtual bool UnSelectItem(size_t iIndex, bool bTriggerEvent) override;
 
-    /** 选中上一项，并确保选中项可见
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件
-    * @return 返回选中的子项索引，有效范围是：[0, GetItemCount())
+    /** Selects the previous item and ensures the selected item is visible
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event
+    * @return Index of the selected child item, in the valid range [0, GetItemCount())
     */
     virtual size_t SelectItemPrevious(bool bTakeFocus, bool bTriggerEvent);
 
-    /** 选中下一项，并确保选中项可见
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件
-    * @return 返回选中的子项索引，有效范围是：[0, GetItemCount())
+    /** Selects the next item and ensures the selected item is visible
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event
+    * @return Index of the selected child item, in the valid range [0, GetItemCount())
     */
     virtual size_t SelectItemNext(bool bTakeFocus, bool bTriggerEvent);
 
-    /** 向上滚动一页，选中一项，并确保选中项可见
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件
-    * @return 返回选中的子项索引，有效范围是：[0, GetItemCount())
+    /** Scrolls up one page, selects an item, and ensures the selected item is visible
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event
+    * @return Index of the selected child item, in the valid range [0, GetItemCount())
     */
     virtual size_t SelectItemPageUp(bool bTakeFocus, bool bTriggerEvent);
 
-    /** 向下滚动一页，选中一项，并确保选中项可见
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件
-    * @return 返回选中的子项索引，有效范围是：[0, GetItemCount())
+    /** Scrolls down one page, selects an item, and ensures the selected item is visible
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event
+    * @return Index of the selected child item, in the valid range [0, GetItemCount())
     */
     virtual size_t SelectItemPageDown(bool bTakeFocus, bool bTriggerEvent);
 
-    /** 滚动到第一页，选中第一项，并确保选中项可见
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件
-    * @return 返回选中的子项索引，有效范围是：[0, GetItemCount())
+    /** Scrolls to the first page, selects the first item, and ensures the selected item is visible
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event
+    * @return Index of the selected child item, in the valid range [0, GetItemCount())
     */
     virtual size_t SelectItemHome(bool bTakeFocus, bool bTriggerEvent);
 
-    /** 滚动到最后一页，选中最后一项，并确保选中项可见
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @param [in] bTriggerEvent 是否触发选择事件
-    * @return 返回选中的子项索引，有效范围是：[0, GetItemCount())
+    /** Scrolls to the last page, selects the last item, and ensures the selected item is visible
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @param [in] bTriggerEvent Whether to trigger a selection event
+    * @return Index of the selected child item, in the valid range [0, GetItemCount())
     */
     virtual size_t SelectItemEnd(bool bTakeFocus, bool bTriggerEvent);
 
 public:    
-    /** 确保矩形区域可见
-    * @param [in] rcItem 可见区域的矩形范围
-    * @param [in] vVisibleType 垂直方向可见的附加标志
-    * @param [in] hVisibleType 水平方向可见的附加标志
+    /** Ensures that a rectangular area is visible
+    * @param [in] rcItem Rectangle of the area to make visible
+    * @param [in] vVisibleType Additional vertical visibility flag
+    * @param [in] hVisibleType Additional horizontal visibility flag
     */
     virtual void EnsureVisible(const UiRect& rcItem,
                                ListBoxVerVisible vVisibleType,
                                ListBoxHorVisible hVisibleType) override;
 
-    /** 确保子项可见
-    * @param [in] iIndex 子项索引，范围是：[0, GetItemCount())
-    * @param [in] vVisibleType 垂直方向可见的附加标志
-    * @param [in] hVisibleType 水平方向可见的附加标志
-    * @return 如果是虚表实现，返回该元素对应的新的控件索引号，范围是：[0, GetItemCount())
+    /** Ensures that a child item is visible
+    * @param [in] iIndex Child item index, in the range [0, GetItemCount())
+    * @param [in] vVisibleType Additional vertical visibility flag
+    * @param [in] hVisibleType Additional horizontal visibility flag
+    * @return For virtual list implementations, returns the new control index corresponding to this item, in the range [0, GetItemCount())
     */
     virtual size_t EnsureVisible(size_t iIndex,
                                  ListBoxVerVisible vVisibleType = ListBoxVerVisible::kVisible,
                                  ListBoxHorVisible hVisibleType = ListBoxHorVisible::kVisible);
 
-    /** 滚动到指定子项位置
-     * @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
+    /** Scrolls to the specified child item position
+     * @param [in] iIndex ID of the child item, in the range [0, GetItemCount())
      */
     virtual bool ScrollItemToTop(size_t iIndex);
 
-    /** 滚动到指定子项位置
-     * @param [in] itemName 子项名称(即：Control::GetName())
+    /** Scrolls to the specified child item position
+     * @param [in] itemName Child item name (i.e. Control::GetName())
      */
     virtual bool ScrollItemToTop(const std::string& itemName);
 
-    /** 获取当前矩形区域(Control::GetPos())中的第一个子项
+    /** Gets the first child item in the current rectangular area (Control::GetPos())
      */
     virtual Control* GetTopItem() const;
 
 public:
-    /** 设置子项的位置索引
-     * @param [in] pControl 子项指针
-     * @param [in] iIndex 索引号，范围是：[0, GetItemCount())
+    /** Sets the position index of a child item
+     * @param [in] pControl Child item pointer
+     * @param [in] iIndex Index, in the range [0, GetItemCount())
      */
     virtual bool SetItemIndex(Control* pControl, size_t iIndex) override;
 
-    /** 追加一个子项到末尾
-     * @param [in] pControl 子项指针
+    /** Appends a child item to the end
+     * @param [in] pControl Child item pointer
      */
     virtual bool AddItem(Control* pControl) override;
 
-    /** 在指定位置之后插入一个子项
-     * @param [in] pControl 子项指针
-     * @param[in] iIndex 要插入的位置索引，范围是：[0, GetItemCount())
+    /** Inserts a child item after the specified position
+     * @param [in] pControl Child item pointer
+     * @param[in] iIndex Position index at which to insert, in the range [0, GetItemCount())
      */
     virtual bool AddItemAt(Control* pControl, size_t  iIndex) override;
 
-    /** 根据子项指针移除一个子项
-     * @param [in] pControl 子项指针
+    /** Removes a child item by its pointer
+     * @param [in] pControl Child item pointer
      */
     virtual bool RemoveItem(Control* pControl) override;
 
-    /** 根据索引移除一个子项
-     * @param [in] iIndex 子项索引，范围是：[0, GetItemCount())
+    /** Removes a child item by index
+     * @param [in] iIndex Child item index, in the range [0, GetItemCount())
      */
     virtual bool RemoveItemAt(size_t iIndex) override;
 
-    /** 移除所有子项
+    /** Removes all child items
      */
     virtual void RemoveAllItems() override;
 
 public:
-    /** 设置是否支持鼠标框选功能
+    /** Sets whether mouse frame selection is supported
     */
     void SetEnableFrameSelection(bool bEnable);
 
-    /** 获取是否支持鼠标框选功能
+    /** Gets whether mouse frame selection is supported
     */
     bool IsEnableFrameSelection() const;
 
-    /** 设置鼠标框选填充颜色
+    /** Sets the mouse frame selection fill color
     */
     void SetFrameSelectionColor(const std::string& frameSelectionColor);
 
-    /** 获取鼠标框选填充颜色
+    /** Gets the mouse frame selection fill color
     */
     std::string GetFrameSelectionColor() const;
 
-    /** 设置鼠标框选填充颜色的Alpha值
+    /** Sets the alpha value of the mouse frame selection fill color
     */
     void SetFrameSelectionAlpha(uint8_t frameSelectionAlpha);
 
-    /** 获取鼠标框选填充颜色的Alpha值
+    /** Gets the alpha value of the mouse frame selection fill color
     */
     uint8_t GetFrameSelectionAlpha() const;
 
-    /** 设置鼠标框选边框颜色
+    /** Sets the mouse frame selection border color
     */
     void SetFrameSelectionBorderColor(const std::string& frameSelectionBorderColor);
 
-    /** 获取鼠标框选边框颜色
+    /** Gets the mouse frame selection border color
     */
     std::string GetFrameSelectionBorderColor() const;
 
-    /** 设置鼠标框选边框的大小
-    * @param [in] nBorderSize 边框大小（未经DPI缩放）
+    /** Sets the mouse frame selection border size
+    * @param [in] nBorderSize Border size (not DPI-scaled)
     */
     void SetFrameSelectionBorderSize(int32_t nBorderSize);
 
-    /** 获取鼠标框选边框的大小（未经DPI缩放）
+    /** Gets the mouse frame selection border size (not DPI-scaled)
     */
     int32_t GetFrameSelectionBorderSize() const;
 
-    /** 设置普通列表项（非Header、非置顶）的top坐标(目前ListCtrl在用此功能)
+    /** Sets the top coordinate of normal list items (non-Header, non-pinned) (currently used by ListCtrl)
     */
     void SetNormalItemTop(int32_t nNormalItemTop);
 
-    /** 获取普通列表项（非Header、非置顶）的top坐标(目前ListCtrl在用此功能)
+    /** Gets the top coordinate of normal list items (non-Header, non-pinned) (currently used by ListCtrl)
     */
     int32_t GetNormalItemTop() const;
 
-    /** 设置当鼠标点击空白部分时，是否取消选择(仅当开启鼠标框选功能时有效)
+    /** Sets whether clicking blank space clears the selection (valid only when mouse frame selection is enabled)
     */
     void SetSelectNoneWhenClickBlank(bool bSelectNoneWhenClickBlank);
 
-    /** 获取当鼠标点击空白部分时，是否取消选择
+    /** Gets whether clicking blank space clears the selection
     */
     bool IsSelectNoneWhenClickBlank() const;
 
-    /** 设置选择模式：是否按ListCtrl风格（仅多选模式有效，即Windows资源管理器中，对文件操作类似的方式）
-        按Ctrl: 只选择点击的子项, 再次点击则取消选择
-        按Shift：选择两次点击之间的所有子项
+    /** Sets the selection mode: whether to use ListCtrl style (valid only in multiple-selection mode, i.e. Windows Explorer-like file operations)
+        Ctrl: selects only the clicked item; clicking again deselects it
+        Shift: selects all items between the two clicks
     */
     void SetSelectLikeListCtrl(bool bSelectLikeListCtrl);
 
-    /** 获取设置选择模式：是否按ListCtrl风格
+    /** Gets whether the selection mode uses ListCtrl style
     */
     bool IsSelectLikeListCtrl() const;
 
 public:
-    /** 选择全部, 同时按需更新界面显示
-    * @return 如果有数据变化返回true，否则返回false
+    /** Selects all items and updates the UI as needed
+    * @return Returns true if data changed, otherwise false
     */
     virtual bool SetSelectAll();
 
-    /** 取消所有选择, 同时按需更新界面显示
-    * @return 如果有数据变化返回true，否则返回false
+    /** Clears all selections and updates the UI as needed
+    * @return Returns true if data changed, otherwise false
     */
     virtual bool SetSelectNone();
 
-    /** 选择状态发生变化(全选，全不选触发)
+    /** Called when the selection state changes (triggered by select all / select none)
     */
     virtual void OnSelectStatusChanged();
 
 public:
-    /** 对子项排序
-     * @param [in] pfnCompare 自定义排序函数
-     * @param [in] pCompareContext 传递给比较函数的用户自定义数据
+    /** Sorts child items
+     * @param [in] pfnCompare Custom comparison function
+     * @param [in] pCompareContext User-defined data passed to the comparison function
      */
     virtual bool SortItems(PFNCompareFunc pfnCompare, void* pCompareContext);
 
-    /** 监听选择子项的事件
-    * @param [in] callback 选择子项时的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明:
-    *   wParam: 当前新选择的子项索引号
-    *   lParam: 原来旧选择的子项索引号，可能为无效值Box::InvalidIndex
+    /** Listens for the select-item event
+    * @param [in] callback Callback invoked when an item is selected
+    * @param [in] callbackID ID of the callback (used to remove the callback)
+    * Parameters:
+    *   wParam: Index of the newly selected child item
+    *   lParam: Index of the previously selected child item; may be Box::InvalidIndex
     */
     void AttachSelect(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelect, callback, callbackID); }
 
-    /** 监听取消选择子项的事件
-    * @param [in] callback 取消选择子项时的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明:
-    *   wParam: 取消选择的子项索引号
-    *   lParam: 无效值Box::InvalidIndex
+    /** Listens for the unselect-item event
+    * @param [in] callback Callback invoked when an item is unselected
+    * @param [in] callbackID ID of the callback (used to remove the callback)
+    * Parameters:
+    *   wParam: Index of the unselected child item
+    *   lParam: Box::InvalidIndex
     */
     void AttachUnSelect(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventUnSelect, callback, callbackID); }
 
-    /** 监听选择项发生变化的事件
-     * @param [in] callback 选择子项时的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for selection-changed events
+     * @param [in] callback Callback invoked when an item is selected
+     * @param [in] callbackID ID of the callback (used to remove the callback)
      */
     void AttachSelChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelChanged, callback, callbackID); }
 
-    /** 监听鼠标进入ListBoxItem控件的事件
-     * @param [in] callback 要绑定的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     *  参数说明:
-     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Listens for mouse-enter events on ListBoxItem controls
+     * @param [in] callback Callback to bind
+     * @param [in] callbackID ID of the callback (used to remove the callback)
+     *  Parameters:
+     *    wParam: Index of the associated child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
      */
     void AttachItemMouseEnter(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventItemMouseEnter, callback, callbackID); }
 
-    /** 监听鼠标离开ListBoxItem控件的事件
-     * @param [in] callback 事件处理的回调函数，请参考 EventCallback 声明
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     *  参数说明:
-     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Listens for mouse-leave events on ListBoxItem controls
+     * @param [in] callback Callback for event handling; see the EventCallback declaration
+     * @param [in] callbackID ID of the callback (used to remove the callback)
+     *  Parameters:
+     *    wParam: Index of the associated child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
      */
     void AttachItemMouseLeave(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventItemMouseLeave, callback, callbackID); }
 
-    /** 监听双击事件
-     * @param [in] callback 要绑定的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     *  参数说明:
-     *    wParam: 双击的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Listens for double-click events
+     * @param [in] callback Callback to bind
+     * @param [in] callbackID ID of the callback (used to remove the callback)
+     *  Parameters:
+     *    wParam: Index of the double-clicked child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
      */
     void AttachDoubleClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventMouseDoubleClick, callback, callbackID); }
 
-    /** 绑定鼠标点击处理函数
-    * @param [in] callback 要绑定的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    *  参数说明:
-    *    wParam: 点击的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Binds a mouse-click handler
+    * @param [in] callback Callback to bind
+    * @param [in] callbackID ID of the callback (used to remove the callback)
+    *  Parameters:
+    *    wParam: Index of the clicked child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
     */
     void AttachClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventClick, callback, callbackID); }
 
-    /** 绑定鼠标右键点击处理函数
-    * @param [in] callback 要绑定的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    *  参数说明:
-    *    wParam: 点击的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Binds a right-click handler
+    * @param [in] callback Callback to bind
+    * @param [in] callbackID ID of the callback (used to remove the callback)
+    *  Parameters:
+    *    wParam: Index of the clicked child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
     */
     void AttachRClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventRClick, callback, callbackID); }
 
-    /** 监听回车事件
-     * @param [in] callback 要绑定的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     *  参数说明:
-     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Listens for Enter-key events
+     * @param [in] callback Callback to bind
+     * @param [in] callbackID ID of the callback (used to remove the callback)
+     *  Parameters:
+     *    wParam: Index of the associated child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
      */
     void AttachReturn(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventReturn, callback, callbackID); }
 
-    /** 监听键盘按下事件
-     * @param [in] callback 要绑定的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     *  参数说明:
-     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Listens for key-down events
+     * @param [in] callback Callback to bind
+     * @param [in] callbackID ID of the callback (used to remove the callback)
+     *  Parameters:
+     *    wParam: Index of the associated child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
      */
     void AttachKeyDown(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventKeyDown, callback, callbackID); }
 
-    /** 监听键盘弹起事件
-     * @param [in] callback 要绑定的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     *  参数说明:
-     *    wParam: 关联的子项索引号，有效范围：[0, GetItemCount())，如果值为Box::InvalidIndex，表示未关联任何子项
+    /** Listens for key-up events
+     * @param [in] callback Callback to bind
+     * @param [in] callbackID ID of the callback (used to remove the callback)
+     *  Parameters:
+     *    wParam: Index of the associated child item, valid range [0, GetItemCount()); Box::InvalidIndex if not associated with any child item
      */
     void AttachKeyUp(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventKeyUp, callback, callbackID); }
 
 protected:
-    /** 当从多选切换为单选模式的时候，需要确保列表中只有一个选择项
-    * @return 如果有变化返回true，否则返回false
+    /** When switching from multiple selection to single selection, ensures only one item in the list is selected
+    * @return Returns true if anything changed, otherwise false
     */
     virtual bool OnSwitchToSingleSelect();
 
-    /** 同步当前选择项的选择状态
-    * @return 如果有变化返回true，否则返回false
+    /** Synchronizes the selection state of the currently selected item
+    * @return Returns true if anything changed, otherwise false
     */
     bool UpdateCurSelItemSelectStatus();
 
-    /** 查找的模式
+    /** Search mode
     */
     enum class SelectableMode
     {
-        kForward,    //从当前元素nCurSel向前查找第nCount个数据
-        kBackward,    //从当前元素nCurSel向后查找第nCount个数据
-        kSelect,    //定位到当前所选择的数据（虚表模式下，选择的数据可能不在显示区域）
-        kHome,        //定位到第一条数据
-        kEnd        //定位到最后一条数据
+        kForward,    // Search forward from the current element nCurSel for the nCount-th item
+        kBackward,    // Search backward from the current element nCurSel for the nCount-th item
+        kSelect,    // Locate the currently selected item (in virtual mode, the selected item may be outside the visible area)
+        kHome,        // Locate the first item
+        kEnd        // Locate the last item
     };
 
-    /** 即将查找指定的元素（为虚表提供加载数据的机会）
-    * @param [in] nCurSel 当前选择的显示控件索引号
-    * @param [in] mode  查找的模式
-    * @param [in] nCount 查找的控件的第几个数据
-    * @param [out] nDestItemIndex 返回加载后的目标控件索引号，有效范围: [0, GetItemCount())
-    * @return 返回true表示有数据加载行为，false表示无任何动作
+    /** About to search for the specified element (gives virtual lists an opportunity to load data)
+    * @param [in] nCurSel Index of the currently selected displayed control
+    * @param [in] mode  Search mode
+    * @param [in] nCount Which item to find when searching controls
+    * @param [out] nDestItemIndex Returns the destination control index after loading, valid range [0, GetItemCount())
+    * @return Returns true if data was loaded, false if nothing happened
     */
     virtual bool OnFindSelectable(size_t nCurSel, SelectableMode mode, 
                                   size_t nCount, size_t& nDestItemIndex);
 
-    /** 查询本条数据前面还有几条数据（支持虚表数据）
-    * @param [in] nCurSel 当前选择的显示控件索引号
-    */
+    /** Queries how many items precede this item (supports virtual list data)
+     * @param [in] nCurSel Index of the currently selected displayed control
+     */
     virtual size_t GetItemCountBefore(size_t nCurSel);
 
-    /** 查询本条数据后面还有几条数据（支持虚表数据）
-    * @param [in] nCurSel 当前选择的显示控件索引号
-    */
+    /** Queries how many items follow this item (supports virtual list data)
+     * @param [in] nCurSel Index of the currently selected displayed control
+     */
     virtual size_t GetItemCountAfter(size_t nCurSel);
 
-    /** 子项的选择状态变化事件，用于状态同步
-    * @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
-    * @param [in] pListBoxItem 关联的列表项接口
-    */
+    /** Child item selection-state changed event, used for state synchronization
+     * @param [in] iIndex ID of the child item, in the range [0, GetItemCount())
+     * @param [in] pListBoxItem Associated list item interface
+     */
     virtual void OnItemSelectedChanged(size_t iIndex, IListBoxItem* pListBoxItem) override;
 
-    /** 子项的勾选状态变化事件，用于状态同步
-    * @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
-    * @param [in] pListBoxItem 关联的列表项接口
-    */
+    /** Child item check-state changed event, used for state synchronization
+     * @param [in] iIndex ID of the child item, in the range [0, GetItemCount())
+     * @param [in] pListBoxItem Associated list item interface
+     */
     virtual void OnItemCheckedChanged(size_t iIndex, IListBoxItem* pListBoxItem) override;
 
-    /** 响应KeyDown消息（实现ListBox标准模式的快捷键处理）
-    * @return 返回true表示成功处理，返回false表示未处理此消息
+    /** Handles KeyDown messages (implements shortcut-key handling for ListBox standard mode)
+    * @return Returns true if handled successfully, false if not handled
     */
     virtual bool OnListBoxKeyDown(const EventArgs& msg);
 
-    /** 响应KeyDown消息（实现ListCtrl类似的快捷键逻辑: Shift + 方向键）
-    * @return 返回true表示成功处理，返回false表示未处理此消息
+    /** Handles KeyDown messages (implements ListCtrl-like shortcut logic: Shift + arrow keys)
+    * @return Returns true if handled successfully, false if not handled
     */
     virtual bool OnListCtrlKeyDown(const EventArgs& msg);
 
-    /** 响应MouseWheel消息
-    @return 返回true表示成功处理，返回false表示未处理此消息
+    /** Handles MouseWheel messages
+    @return Returns true if handled successfully, false if not handled
     */
     bool OnListBoxMouseWheel(const EventArgs& msg);
 
 protected:
     /**
-     * @brief 默认的子项对比方法
-     * @param[in] pvlocale 保存 List 指针
-     * @param[in] item1 子项1
-     * @param[in] item2 子项2
-     * @return 返回对比结果
+     * @brief Default child-item comparison method
+     * @param[in] pvlocale Stores the List pointer
+     * @param[in] item1 Child item 1
+     * @param[in] item2 Child item 2
+     * @return Returns the comparison result
      */
     static int ItemComareFuncWindows(void* pvlocale, const void* item1, const void* item2);
     static int ItemComareFuncLinux(const void* item1, const void* item2, void* pvlocale);
     static int ItemComareFuncMacOS(void* context, const void* item1, const void* item2);
 
-    /** 默认的子项对比方法（供排序回调使用）
-    * @param [in] item1 子项1
-    * @param [in] item2 子项2
-    * @return 返回对比结果：< 0 表示 item1 小于 item2，0 表示相等，> 0 表示大于
+    /** Default child-item comparison method (used by sorting callbacks)
+    * @param [in] item1 Child item 1
+    * @param [in] item2 Child item 2
+    * @return Returns the comparison result: < 0 means item1 is less than item2, 0 means equal, > 0 means greater
     */
     int ItemComareFunc(const void* item1, const void* item2);
 
-    /** 选择子项(单选)
-    *  @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
-    *  @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    *  @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
-    *  @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
+    /** Selects a child item (single selection)
+    *  @param [in] iIndex ID of the child item, in the range [0, GetItemCount())
+    *  @param [in] bTakeFocus Whether the child control becomes the focused control
+    *  @param [in] bTriggerEvent Whether to trigger a selection event; if true, a kEventSelect event is triggered
+    *  @return Returns true if the internal selection state changed, false if it did not
     */
     bool SelectItemSingle(size_t iIndex, bool bTakeFocus, bool bTriggerEvent);
 
-    /** 选择子项(多选)
-    *  @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
-    *  @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    *  @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
-    *  @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
+    /** Selects a child item (multiple selection)
+    *  @param [in] iIndex ID of the child item, in the range [0, GetItemCount())
+    *  @param [in] bTakeFocus Whether the child control becomes the focused control
+    *  @param [in] bTriggerEvent Whether to trigger a selection event; if true, a kEventSelect event is triggered
+    *  @return Returns true if the internal selection state changed, false if it did not
     */
     bool SelectItemMulti(size_t iIndex, bool bTakeFocus, bool bTriggerEvent);
 
-    /** 选择子项，选中后让子项控件成为焦点控件，并触发一个kEventSelect事件
-    *   为二次封装函数，相当于：SelectItem(iIndex, true, true);
-    *  @param [in] iIndex 子项目的ID，范围是：[0, GetItemCount())
-    *  @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
+    /** Selects a child item, makes the child control focused, and triggers a kEventSelect event
+    *   Wrapper equivalent to: SelectItem(iIndex, true, true);
+    *  @param [in] iIndex ID of the child item, in the range [0, GetItemCount())
+    *  @return Returns true if the internal selection state changed, false if it did not
     */
     bool SelectItem(size_t iIndex);
 
-    /** 按分页的方式选择子项
+    /** Selects a child item by paging
     */
     size_t SelectItemPage(bool bTakeFocus, bool bTriggerEvent, bool bForward, int32_t nDeltaValue);
 
-    /** 按跳跃nCount个子项的方式选择子项
+    /** Selects a child item by jumping nCount items
     */
     size_t SelectItemCountN(bool bTakeFocus, bool bTriggerEvent, bool bForward, size_t nCount);
 
-    /** 获取当前布局方向
-    * @return 返回true表示为横向布局，否则为纵向布局
+    /** Gets the current layout direction
+    * @return Returns true for horizontal layout, otherwise false for vertical layout
     */
     bool IsHorizontalLayout() const;
 
-    /** 判断当前布局是否为横向滚动条
+    /** Determines whether the current layout uses a horizontal scroll bar
     */
     bool IsHorizontalScrollBar() const;
 
-    /** 确保选择项可见
-    * @param [in] itemIndex 子项目的ID，范围是：[0, GetItemCount())
-    * @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    * @return 返回新的控件索引号(虚表的情况下空间索引号可能会发生变化)，范围是：[0, GetItemCount())
+    /** Ensures the selected item is visible
+    * @param [in] itemIndex ID of the child item, in the range [0, GetItemCount())
+    * @param [in] bTakeFocus Whether the child control becomes the focused control
+    * @return Returns the new control index (in virtual mode the control index may change), in the range [0, GetItemCount())
     */
     size_t SelectEnsureVisible(size_t itemIndex, bool bTakeFocus);
 
-    /** 判断一个子项是否为可选择项
-    * @param [in] itemIndex 子项目的ID，范围是：[0, GetItemCount())
+    /** Determines whether a child item is selectable
+    * @param [in] itemIndex ID of the child item, in the range [0, GetItemCount())
     */
     bool IsSelectableItem(size_t itemIndex) const;
 
-    /** 判断一个列表项是否处于选择状态（界面控件）
-    * @param [in] nIndex 界面控件的子项索引号
-    * @return 返回true表示处于选择状态，返回false表示非选择状态
+    /** Determines whether a list item is selected (UI control)
+    * @param [in] nIndex Child item index of the UI control
+    * @return Returns true if selected, false if not selected
     */
     bool IsItemSelected(size_t nIndex) const;
 
-    /** 计算本页里面显示几个子项
-    * @param [in] bIsHorizontal 当前布局是否为水平布局
-    * @param [out] nColumns 返回列数
-    * @param [out] nRows 返回行数
-    * @return 返回可视区域显示的记录数
+    /** Calculates how many child items are displayed on this page
+    * @param [in] bIsHorizontal Whether the current layout is horizontal
+    * @param [out] nColumns Returns the number of columns
+    * @param [out] nRows Returns the number of rows
+    * @return Returns the number of records visible in the viewport
     */
     virtual size_t GetDisplayItemCount(bool bIsHorizontal, size_t& nColumns, size_t& nRows) const;
 
-    /** 横向瓦片布局，计算可显示行数
-    * @return 返回值：>= 1
+    /** Horizontal tile layout: calculates the number of displayable rows
+    * @return Return value: >= 1
     */
     int32_t CalcHTileRows(HTileLayout* pHTileLayout) const;
 
-    /** 横向瓦片布局，计算可显示列数
-    * @return 返回值：>= 1
+    /** Horizontal tile layout: calculates the number of displayable columns
+    * @return Return value: >= 1
     */
     int32_t CalcHTileColumns(HTileLayout* pHTileLayout) const;
 
-    /** 纵向瓦片布局，计算列数
-    * @return 返回值：>= 1
+    /** Vertical tile layout: calculates the number of columns
+    * @return Return value: >= 1
     */
     int32_t CalcVTileColumns(VTileLayout* pVTileLayout) const;
 
-    /** 纵向瓦片布局，计算可显示行数
-    * @return 返回值：>= 1
+    /** Vertical tile layout: calculates the number of displayable rows
+    * @return Return value: >= 1
     */
     int32_t CalcVTileRows(VTileLayout* pVTileLayout) const;
 
-    /** 设置没按Shift键时的最后一次选中项的索引号，界面控件的索引号（用于按Shift键选择的逻辑）
+    /** Sets the index of the last selected item when Shift was not pressed, for UI controls (used for Shift-selection logic)
     */
     virtual void SetLastNoShiftItem(size_t nLastNoShiftItem);
 
-    /** 设置没按Shift键时的最后一次选中项的索引号（用于按Shift键选择的逻辑）
+    /** Gets the index of the last selected item when Shift was not pressed (used for Shift-selection logic)
     */
     size_t GetLastNoShiftItem() const;
 
 protected:
-    //鼠标消息（返回true：表示消息已处理；返回false：则表示消息未处理，需转发给父控件）
+    // Mouse messages (return true: message handled; return false: message not handled and should be forwarded to the parent control)
     virtual bool ButtonDown(const EventArgs& msg) override;
     virtual bool ButtonUp(const EventArgs& msg) override;
     virtual bool RButtonDown(const EventArgs& msg) override;
     virtual bool RButtonUp(const EventArgs& msg) override;
     virtual bool MouseMove(const EventArgs& msg) override;
-    virtual bool OnWindowKillFocus(const EventArgs& msg) override;//控件所属的窗口失去焦点
+    virtual bool OnWindowKillFocus(const EventArgs& msg) override;// The window that owns the control lost focus
 
-    /** 绘制子控件
+    /** Paints child controls
     */
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) override;
 
-    /** 绘制鼠标框选的边框和填充颜色
+    /** Paints the mouse frame selection border and fill color
     */
     virtual void PaintFrameSelection(IRender* pRender);
 
-    /** 列表项的子项收到鼠标事件
-    * @return true表示截获该消息，子项不再处理该消息；返回false表示子项继续处理该消息
+    /** A child item of the list receives a mouse event
+    * @return true to intercept the message so the child item no longer processes it; false to let the child item continue processing it
     */
     virtual bool OnListBoxItemMouseEvent(const EventArgs& msg) override;
 
-    /** 列表项的子项收到窗口失去焦点事件
+    /** A child item of the list receives a window-kill-focus event
     */
     virtual void OnListBoxItemWindowKillFocus() override;
 
-    /** 获取滚动视图的滚动幅度(鼠标框选功能)
+    /** Gets the scroll delta of the scroll view (mouse frame selection)
     */
     virtual void GetScrollDeltaValue(int32_t& nHScrollValue, int32_t& nVScrollValue) const;
 
-    /** 执行了鼠标框选操作(鼠标框选功能，该坐标值是相对于ListBox的左上角坐标值)
-    * @param [in] left 框选的X坐标left值
-    * @param [in] right 框选的X坐标right值
-    * @param [in] top 框选的Y坐标top值
-    * @param [in] bottom 框选的Y坐标bottom值
-    * @return 如果有选择变化返回true，否则返回false
+    /** Performs a mouse frame-selection operation (coordinates are relative to the top-left corner of the ListBox)
+    * @param [in] left Left X coordinate of the frame selection
+    * @param [in] right Right X coordinate of the frame selection
+    * @param [in] top Top Y coordinate of the frame selection
+    * @param [in] bottom Bottom Y coordinate of the frame selection
+    * @return Returns true if the selection changed, otherwise false
     */
     virtual bool OnFrameSelection(int64_t left, int64_t right, int64_t top, int64_t bottom);
 
-    /** 选择子项(ListCtrl风格)
-    *  @param [in] iIndex 子项目的ID
-    *  @param [in] bTakeFocus 是否让子项控件成为焦点控件
-    *  @param [in] bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
-    *  @param [in] vkFlag 按键标志, 取值范围参见 enum VKFlag 的定义
-    *  @return 返回true代表内部选择状态发生变化，返回false代表内部状态无变化
+    /** Selects a child item (ListCtrl style)
+    *  @param [in] iIndex ID of the child item
+    *  @param [in] bTakeFocus Whether the child control becomes the focused control
+    *  @param [in] bTriggerEvent Whether to trigger a selection event; if true, a kEventSelect event is triggered
+    *  @param [in] vkFlag Key flag; see enum VKFlag for valid values
+    *  @return Returns true if the internal selection state changed, false if it did not
     */
     virtual bool ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                                     bool bTriggerEvent, uint64_t vkFlag);
 
-    /** 在视图空白处点击了鼠标左键(鼠标框选功能)
-    * @return 如果选择项有变化返回true，此时会触发kEventSelChanged事件，否则返回false
+    /** Left mouse button clicked in blank area of the view (mouse frame selection)
+    * @return Returns true if the selection changed (in which case kEventSelChanged is triggered), otherwise false
     */
     virtual bool OnLButtonClickedBlank();
 
-    /** 在视图空白处点击了鼠标右键(鼠标框选功能)
-    * @return 如果选择项有变化返回true，此时会触发kEventSelChanged事件，否则返回false
+    /** Right mouse button clicked in blank area of the view (mouse frame selection)
+    * @return Returns true if the selection changed (in which case kEventSelChanged is triggered), otherwise false
     */
     virtual bool OnRButtonClickedBlank();
 
-    /** 新的子项添加到容器，可在此函数中挂载事件等操作
-    * @param [in] pControl 新添加的子项接口
-    */
+    /** A new child item is added to the container; events can be attached here
+     * @param [in] pControl Newly added child item interface
+     */
     virtual void OnListBoxItemAdded(Control* pControl);
 
-    /** 子项从容器中删除，可在此函数中移除已经挂载的事件等操作
-    * @param [in] pControl 子项接口
-    */
+    /** A child item is removed from the container; previously attached events can be removed here
+     * @param [in] pControl Child item interface
+     */
     virtual void OnListBoxItemRemoved(Control* pControl);
 
 private:
-    /** 横向布局，计算行数
+    /** Horizontal layout: calculates the number of rows
     */
     int32_t CalcRows() const;
 
-    /** 纵向布局，计算列数
+    /** Vertical layout: calculates the number of columns
     */
     int32_t CalcColumns() const;
 
-    /** 发送事件的函数
-    * @param [in] msg 事件内容
-    * @param [in] bFromItem true表示来自子控件，false表示来自自身
-    * @param [in] bFireEventOnly 如果为true表示只派发事件，不处理事件
+    /** Sends an event
+    * @param [in] msg Event content
+    * @param [in] bFromItem true if from a child control, false if from this control
+    * @param [in] bFireEventOnly true to only dispatch the event without handling it
     */
     void ListBoxSendEvent(const EventArgs& msg, bool bFromItem, bool bFireEventOnly = false);
 
-    /** 发送事件的函数（鼠标进入和离开事件）
-    * @param [in] msg 事件内容
+    /** Sends an event (mouse enter and leave events)
+    * @param [in] msg Event content
     */
     void ListBoxFireMouseEnterLeaveEvent(const EventArgs& msg);
 
 private:
-    //Helper类型，可以访问所有数据
+    // Helper type that can access all data
     friend class ListBoxHelper;
 
-    //当前选择的子项ID, 如果是多选，指向最后一个选择项
+    // ID of the currently selected child item; in multiple-selection mode, points to the last selected item
     size_t m_iCurSel;
 
-    //没按Shift键时的最后一次选中项的界面控件索引号（用于按Shift键选择的逻辑）
+    // UI control index of the last selected item when Shift was not pressed (used for Shift-selection logic)
     size_t m_nLastNoShiftItem;
 
-    //用户自定义的排序比较函数
+    // User-defined comparison function for sorting
     PFNCompareFunc m_pCompareFunc;
 
-    //用户自定义的排序比较函数中的上下文数据
+    // User-defined context data for the comparison function
     void* m_pCompareContext;
 
-    //鼠标键盘操作辅助类
+    // Helper class for mouse and keyboard operations
     std::unique_ptr<ListBoxHelper> m_pHelper;
 
-    //多选的时候，是否显示选择背景色: 0 - 默认规则; 1 - 显示背景色; 2: 不显示背景色
+    // Whether to show the selection background color in multiple-selection mode: 0 - default rule; 1 - show background color; 2 - do not show background color
     uint8_t m_uPaintSelectedColors;
 
-    //是否随滚动改变选中项
+    // Whether scrolling changes the selected item
     bool m_bScrollSelect;
 
-    //在移除一个子项后自动选择下一项
+    // Automatically select the next item after removing a child item
     bool m_bSelectNextWhenActiveRemoved;
 
-    //是否允许多选（默认为单选）
+    // Whether multiple selection is allowed (default is single selection)
     bool m_bMultiSelect;
 
-    //选择模式：ListCtrl风格（仅多选模式有效）
-    //按Ctrl: 只选择点击的子项, 再次点击则取消选择
-    //按Shift：选择两次点击之间的所有子项
+    // Selection mode: ListCtrl style (valid only in multiple-selection mode)
+    // Ctrl: selects only the clicked item; clicking again deselects it
+    // Shift: selects all items between the two clicks
     bool m_bSelectLikeListCtrl;
 
-    //当鼠标点击空白部分时，是否取消选择(仅当开启鼠标框选功能时有效)
+    // Whether clicking blank space clears the selection (valid only when mouse frame selection is enabled)
     bool m_bSelectNoneWhenClickBlank;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////
 //
 
-/** 横向布局的ListBox
+/** ListBox with horizontal layout
 */
 class DUI_API HListBox : public ListBox
 {
@@ -729,7 +729,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_HLISTBOX; }
 };
 
-/** 纵向布局的ListBox
+/** ListBox with vertical layout
 */
 class DUI_API VListBox : public ListBox
 {
@@ -742,7 +742,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_VLISTBOX; }
 };
 
-/** 瓦片布局的ListBox(横向布局)
+/** ListBox with tile layout (horizontal layout)
 */
 class DUI_API HTileListBox : public ListBox
 {
@@ -755,7 +755,7 @@ public:
     virtual std::string GetType() const override { return DUI_CTR_HTILE_LISTBOX; }
 };
 
-/** 瓦片布局的ListBox(纵向布局)
+/** ListBox with tile layout (vertical layout)
 */
 class DUI_API VTileListBox : public ListBox
 {

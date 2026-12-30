@@ -33,7 +33,7 @@ bool ImageDecoder_PNG::CanDecode(const std::string& imageFilePath) const
 
 bool ImageDecoder_PNG::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    //PNG/APNG格式签名
+    // PNG/APNG format signature
     static const uint8_t pngSignature[] = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
     if ((data == nullptr) || (dataLen < sizeof(pngSignature))) {
         return false;
@@ -68,11 +68,11 @@ std::unique_ptr<IImage> ImageDecoder_PNG::LoadImageData(const ImageDecodeParam& 
     }
     
     if (!bLoadAllFrames || (pImagePNG->GetFrameCount() == 1)) {
-        //单帧，加载位图图片
+        // Single frame: load as a bitmap image
         return Image_Bitmap::MakeImage(pAnimationImage);
     }
     else {
-        //多帧图片
+        // Multi-frame image
         std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
         return pImage;
     }

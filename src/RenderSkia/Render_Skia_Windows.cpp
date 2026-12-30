@@ -21,9 +21,9 @@
 
 namespace ui {
 
-/** 创建Raster实现的WindowContext
-* @param [in] hWnd 关联的窗口句柄，可以为nullptr
-* @param [in] params 显示相关的参数
+/** Creates a Raster-implemented WindowContext
+* @param [in] hWnd Associated window handle; may be nullptr
+* @param [in] params Display-related parameters
 */
 std::unique_ptr<skwindow::WindowContext> MakeRasterForWin(HWND hWnd, std::unique_ptr<const skwindow::DisplayParams> params)
 {
@@ -31,15 +31,15 @@ std::unique_ptr<skwindow::WindowContext> MakeRasterForWin(HWND hWnd, std::unique
     return ctx;
 }
 
-/** 创建GPU实现的WindowContext
-* @param [in] hWnd 关联的窗口句柄，可以为nullptr
-* @param [in] params 显示相关的参数
+/** Creates a GPU-implemented WindowContext
+* @param [in] hWnd Associated window handle; may be nullptr
+* @param [in] params Display-related parameters
 */
 std::unique_ptr<skwindow::WindowContext> MakeGLForWin(HWND hWnd, std::unique_ptr<const skwindow::DisplayParams> params)
 {
 #if defined(_M_ARM64)
-    // Skia 上游没有 Windows ARM64 的 WGL/OpenGL 实现（SkWGL_win.cpp 与
-    // GrGLMakeNativeInterface 在 _M_ARM64 下均为空），因此 ARM64 只用 CPU 绘制。
+    // Skia upstream has no WGL/OpenGL implementation for Windows ARM64 (SkWGL_win.cpp and
+    // GrGLMakeNativeInterface are both empty under _M_ARM64), so ARM64 uses CPU drawing only.
     (void)hWnd;
     (void)params;
     return nullptr;
@@ -53,14 +53,14 @@ std::unique_ptr<skwindow::WindowContext> MakeGLForWin(HWND hWnd, std::unique_ptr
         LogUtil::OutputLine("MakeGLForWin: ctx is not valid (WGL context creation failed or directContext is null)");
         return nullptr;
     }
-    //部分运行环境（远程桌面、虚拟机、驱动异常）可以创建WGL上下文，但创建GrDirectContext失败：
-    //此时该后端没有任何可用的绘制画布，必须回退为CPU绘制，否则GetSkCanvas()始终返回空指针
+    // In some runtime environments (remote desktop, virtual machines, driver anomalies) a WGL context can be created but creating GrDirectContext fails:
+    // at that point this backend has no usable drawing canvas, so it must fall back to CPU drawing; otherwise GetSkCanvas() always returns a null pointer
     if (ctx->directContext() == nullptr) {
         LogUtil::OutputLine("Render_Skia_Windows: failed to create GrDirectContext, fall back to CPU rendering");
         return nullptr;
     }
-    //进一步验证渲染目标是否可以创建：创建失败时同样回退为CPU绘制，
-    //避免后续绘制流程（如窗口创建阶段的文本测量）取不到画布
+    // Further verify whether the render target can be created: on failure also fall back to CPU drawing,
+    // to avoid subsequent drawing flows (such as text measurement during window creation) being unable to get a canvas
     if ((ctx->width() > 0) && (ctx->height() > 0) && (ctx->getBackbufferSurface() == nullptr)) {
         LogUtil::OutputLine(StringUtil::Printf("Render_Skia_Windows: failed to create GL surface (size=%dx%d, samples=%d, stencil=%d), fall back to CPU rendering",
                                               ctx->width(), ctx->height(), ctx->sampleCount(), ctx->stencilBits()));
@@ -78,15 +78,15 @@ Render_Skia_Windows::Render_Skia_Windows(HWND hWnd, RenderBackendType backendTyp
     m_hOldObj(nullptr)
 {
     if (backendType == RenderBackendType::kNativeGL_BackendType) {
-        //GPU的绘制，必须绑定窗口
+        // GPU drawing must be bound to a window
         ASSERT(::IsWindow(hWnd));
         if (!::IsWindow(hWnd)) {
             backendType = RenderBackendType::kRaster_BackendType;
         }
     }
-    //创建WindowContext
+    // Create WindowContext
     if (backendType == RenderBackendType::kNativeGL_BackendType) {
-        //GPU绘制：按配置设置MSAA采样数和垂直同步
+        // GPU drawing: configure MSAA sample count and vertical sync from settings
         skwindow::DisplayParamsBuilder displayParamsBuilder;
         if (nMsaaSampleCount > 0) {
             displayParamsBuilder.msaaSampleCount(nMsaaSampleCount);
@@ -94,13 +94,13 @@ Render_Skia_Windows::Render_Skia_Windows(HWND hWnd, RenderBackendType backendTyp
         if (bDisableVsync) {
             displayParamsBuilder.disableVsync(true);
         }
-        // 设置 GrContextOptions 优化 GPU 渲染性能
-        // - fAllowMultipleGlyphCacheTextures: 允许 glyph atlas 使用多张纹理，
-        //   减少 atlas 满时的 purge + 重建抖动（DrawString 是 CPU 大头）
-        // - fMinimumStagingBufferSize: 增大到 128KB，让更多小纹理上传
-        //   合并到一个 buffer，减少 glBufferData 调用次数
-        // - fRuntimeProgramCacheSize: 增大到 512，缓存更多 shader program，
-        //   减少 shader 编译（窗口首次创建时 shader 编译开销大）
+        // Set GrContextOptions to optimize GPU rendering performance
+        // - fAllowMultipleGlyphCacheTextures: allow the glyph atlas to use multiple textures,
+        //   reducing purge + rebuild thrashing when the atlas is full (DrawString is a major CPU cost)
+        // - fMinimumStagingBufferSize: increase to 128KB so more small texture uploads
+        //   are merged into one buffer, reducing glBufferData call count
+        // - fRuntimeProgramCacheSize: increase to 512 to cache more shader programs,
+        //   reducing shader compilation (shader compilation is expensive on initial window creation)
         GrContextOptions ctxOptions;
         ctxOptions.fAllowMultipleGlyphCacheTextures = GrContextOptions::Enable::kYes;
         ctxOptions.fMinimumStagingBufferSize = 128 * 1024;
@@ -109,8 +109,8 @@ Render_Skia_Windows::Render_Skia_Windows(HWND hWnd, RenderBackendType backendTyp
         m_pWindowContext = MakeGLForWin(hWnd, displayParamsBuilder.detach());
 #if !defined(_M_ARM64)
         if (m_pWindowContext == nullptr) {
-            //部分运行环境（远程桌面、虚拟机、缺少OpenGL驱动等）无法创建OpenGL上下文，
-            //属于正常场景：此处自动回退为CPU绘制，不做断言
+            // Some runtime environments (remote desktop, virtual machines, missing OpenGL drivers, etc.) cannot create an OpenGL context;
+            // this is a normal scenario: automatically fall back to CPU drawing here without asserting
             LogUtil::OutputLine("Render_Skia_Windows: OpenGL is not available, fall back to CPU rendering");
         }
 #endif
@@ -118,9 +118,9 @@ Render_Skia_Windows::Render_Skia_Windows(HWND hWnd, RenderBackendType backendTyp
             m_backendType = RenderBackendType::kNativeGL_BackendType;
         }        
     }
-    //如果GL不成功，则创建CPU绘制的上下文
+    // If GL fails, create a CPU-drawn context
     if (m_pWindowContext == nullptr) {
-        //CPU绘制
+        // CPU drawing
         m_pWindowContext = MakeRasterForWin(hWnd, std::make_unique <skwindow::DisplayParams>());
         ASSERT(m_pWindowContext != nullptr);
         if (m_pWindowContext != nullptr) {
@@ -153,8 +153,8 @@ bool Render_Skia_Windows::Resize(int32_t width, int32_t height)
     if (m_pWindowContext == nullptr) {
         return false;
     }
-    //先释放绘制用的DC，再调整窗口上下文：
-    //窗口上下文调整时会删除旧的后备位图，如果位图仍被m_hDC选中，DeleteObject会失败，导致GDI对象泄漏
+    // Release the drawing DC first, then adjust the window context:
+    // Adjusting the window context deletes the old back buffer; if the bitmap is still selected into m_hDC, DeleteObject fails and leaks GDI objects
     DeleteDC();
     m_pWindowContext->resize(width, height);
     ASSERT(GetSkCanvas() != nullptr);
@@ -180,8 +180,8 @@ int32_t Render_Skia_Windows::GetHeight() const
 std::unique_ptr<ui::IRender> Render_Skia_Windows::Clone() const
 {
     if (m_backendType == RenderBackendType::kNativeGL_BackendType) {
-        //OpenGL绘制必须绑定窗口，同一个窗口上不能再创建第二个OpenGL上下文（否则会退化到CPU绘制），
-        //因此这里返回一个离屏渲染对象，并把当前窗口的内容拷贝到该对象中
+        // OpenGL drawing must be bound to a window, and a second OpenGL context cannot be created on the same window (otherwise it degrades to CPU drawing),
+        // so return an offscreen render object here and copy the current window content into it
         IRenderFactory* pRenderFactory = GetRenderFactory();
         if (pRenderFactory == nullptr) {
             return nullptr;
@@ -210,7 +210,7 @@ bool Render_Skia_Windows::PaintAndSwapBuffers(IRenderPaint* pRenderPaint)
     ASSERT(m_pWindowContext != nullptr);
     if ((m_pWindowContext != nullptr) && (pRenderPaint != nullptr)) {
 #if defined(_M_ARM64)
-        // ARM64 没有 OpenGL 后端（Skia 未实现），只会走 CPU 绘制
+        // ARM64 has no OpenGL backend (not implemented by Skia); only CPU drawing is used
         if (m_backendType == RenderBackendType::kRaster_BackendType) {
 #else
         if (m_backendType == RenderBackendType::kNativeGL_BackendType) {
@@ -264,8 +264,8 @@ SkSurface* Render_Skia_Windows::GetSkSurface() const
     if (m_pWindowContext == nullptr) {
         return nullptr;
     }
-    //由于m_pWindowContext内部保存了成员变量，返回SkSurface的裸指针是安全的
-    //注意：绘制表面是惰性创建的，窗口最小化或者尺寸无效时可能暂时不可用，此时返回nullptr，不能断言
+    // Since m_pWindowContext stores member variables internally, returning the raw SkSurface pointer is safe
+    // Note: The drawing surface is created lazily and may be temporarily unavailable when the window is minimized or the size is invalid; return nullptr then, and do not assert
     sk_sp<SkSurface> backbuffer = m_pWindowContext->getBackbufferSurface();
     return backbuffer.get();
 }
@@ -276,8 +276,8 @@ SkCanvas* Render_Skia_Windows::GetSkCanvas() const
     if (m_pWindowContext == nullptr) {
         return nullptr;
     }
-    //注意：绘制表面是惰性创建的，窗口最小化或者尺寸无效时可能暂时不可用，此时返回nullptr由调用者处理
-    //（例如文本测量不需要画布），不能断言失败
+    // Note: The drawing surface is created lazily and may be temporarily unavailable when the window is minimized or the size is invalid; return nullptr for the caller to handle
+    // (e.g. text measurement does not need a canvas); do not assert failure
     sk_sp<SkSurface> backbuffer = m_pWindowContext->getBackbufferSurface();
     if (backbuffer == nullptr) {
         return nullptr;
@@ -302,7 +302,7 @@ HDC Render_Skia_Windows::GetRenderDC(HWND hWnd)
     }
     SkRasterWindowContext_Windows* pWindowContext = dynamic_cast<SkRasterWindowContext_Windows*>(m_pWindowContext.get());
     if (pWindowContext == nullptr) {
-        //如果不是CPU渲染的，不提供DC，该GetRenderDC函数，目前只有RichEdit在用，这里返回nullptr让RichEdit采取另外一种绘制方法
+        // If it is not CPU-rendered, do not provide a DC; currently only RichEdit uses GetRenderDC, so return nullptr here to let RichEdit use another drawing method
         ASSERT(GetRenderBackendType() != RenderBackendType::kRaster_BackendType);
         return nullptr;
     }
@@ -326,7 +326,7 @@ HDC Render_Skia_Windows::GetRenderDC(HWND hWnd)
         SkRect rcClip;
         if (skCanvas->getLocalClipBounds(&rcClip)) {
             RECT rc = { (int)rcClip.left(),(int)rcClip.top(),(int)rcClip.right(),(int)rcClip.bottom() };
-            ::InflateRect(&rc, -1, -1); //注意需要向内缩小一个象素
+            ::InflateRect(&rc, -1, -1); // Note: shrink inward by one pixel
             ::IntersectClipRect(hGetDC, rc.left, rc.top, rc.right, rc.bottom);
         }
     }

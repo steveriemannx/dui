@@ -7,16 +7,16 @@
 
 namespace ui
 {
-/** 屏幕截图
- *  抓取窗口所在显示器的整屏内容（不是窗口自身的区域），并保存为位图对象；
- *  抓屏失败时返回空指针，调用方需自行判空。
+/** Screen capture
+ *  Captures the entire screen content of the display containing the window (not the window's own area) and saves it as a bitmap object;
+ *  returns a null pointer when capture fails; callers must check for null themselves.
  */
 class DUI_API ScreenCapture
 {
 public:
-    /** 抓一张窗口所在屏幕的截图
-    * @param [in] pWindow 窗口，不可为nullptr；为nullptr时直接返回nullptr
-    * @return 返回抓取到的屏幕位图；参数非法、渲染工厂不可用或系统调用失败时返回nullptr
+    /** Capture a screenshot of the screen containing the window
+    * @param [in] pWindow The window, which must not be nullptr; returns nullptr immediately if it is nullptr
+    * @return Returns the captured screen bitmap; returns nullptr when parameters are invalid, the render factory is unavailable, or the system call fails
     */
     static std::shared_ptr<IBitmap> CaptureBitmap(const Window* pWindow);
 };

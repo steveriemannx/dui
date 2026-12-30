@@ -212,7 +212,7 @@ HRESULT WindowDropTarget::Drop(IDataObject* pDataObj, DWORD grfKeyState, POINTL 
     }
 
     if ((pdwEffect == nullptr) || (*pdwEffect == DROPEFFECT_NONE)) {
-        //未能完成拖放：释放数据对象，并通知悬停的控件拖放结束
+        // Failed to complete the drop: release the data object and notify the hovered control that the drag ended
         if (m_pDataObj != nullptr) {
             m_pDataObj->Release();
             m_pDataObj = nullptr;
@@ -247,8 +247,8 @@ ControlPtrT<ControlDropTarget_Windows> WindowDropTarget::GetControlDropTarget(co
     UiPoint pt = screenPt;
     m_pNativeWindow->ScreenToClient(pt);
     ControlPtr pNewHover = ControlPtr(m_pNativeWindow->FindControl(pt));
-    //鼠标下如果是最上层的子控件，且该控件不支持拖放，则继续向上查找父控件：
-    //这样容器控件（比如XmlBox）设置支持拖放后，其内部子控件所在的区域也能接收到拖放操作
+    // If the topmost control under the mouse does not support drop, keep searching parent controls:
+    // this allows areas of container controls (such as XmlBox) that enable drop to receive drop operations as well
     Control* pControl = pNewHover.get();
     while (pControl != nullptr) {
         ControlDropTarget_Windows* pDropTarget = pControl->GetControlDropTarget();

@@ -31,19 +31,19 @@ DateTime::DateTime(Window* pWindow):
     SetAttribute("padding", "1,1,1,1");
     SetAttribute("spin_class", "rich_edit_spin_box,rich_edit_spin_btn_up,rich_edit_spin_btn_down");
 
-    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    //Keyboard focus feedback for interactive controls: the focus box is shown by default (drawn only after keyboard interaction, not mouse interaction)
     SetShowFocusedRect(true);
 }
 
 DateTime::~DateTime()
 {
-    //控件销毁前先关闭日历浮层，避免浮层回调访问已释放的 this
+    //Close the calendar popup before the control is destroyed, so popup callbacks do not access the freed this
     if (m_pCalendarFlyout != nullptr) {
         m_pCalendarFlyout->Dismiss();
         m_pCalendarFlyout = nullptr;
     }
-    //释放可能残留的 DateTimeWnd 对象（例如编辑尚未结束时控件就被销毁），
-    //避免对象泄漏与悬空引用。m_pDateWindow 为空时 delete nullptr 是安全的。
+    //Release any lingering DateTimeWnd object (for example when the control is destroyed while editing has not finished),
+    //to avoid object leaks and dangling references. Deleting nullptr is safe when m_pDateWindow is null.
     if (m_pDateWindow != nullptr) {
         DateTimeWnd* pWnd = m_pDateWindow.get();
         m_pDateWindow = nullptr;
@@ -451,9 +451,9 @@ void DateTime::HandleEvent(const EventArgs& msg)
             return;
         }
         if (GetWindow() != nullptr) {
-            //控件可能是刚创建并显示的，布局还在挂起状态（分层窗口的UpdateWindow不会触发WM_PAINT）：
-            //此处同步执行一次布局，确保控件位置已经确定，否则编辑窗口/日历浮层会先出现在
-            //错误位置（如窗口左上角），随后再跳到正确位置，出现闪跳现象
+            //The control may have just been created and shown while layout is still pending (UpdateWindow does not trigger WM_PAINT for layered windows):
+            //Perform layout synchronously here to ensure the control position is finalized, otherwise the edit window/calendar popup first appears
+            //at the wrong position (such as the top-left corner of the window) and then jumps to the correct position, causing visible flicker
             GetWindow()->UpdateLayoutNow();
         }
         if (IsFocused() && IsEnabled()) {
@@ -618,14 +618,14 @@ void DateTime::SetShowSeconds(bool bShow)
     if (!IsInited()) {
         return;
     }
-    //显式设置的 format 优先，不受 show_seconds 影响
+    //An explicitly set format takes precedence and is not affected by show_seconds
     if (!m_sFormat.empty()) {
         return;
     }
     if (IsCalendarTimeFormat()) {
-        //更新显示文本
+        //Update the displayed text
         SetText(GetDateTimeString());
-        //触发变化事件
+        //Fire the change event
         SendEvent(kEventValueChanged);
     }
 }
@@ -654,11 +654,11 @@ void DateTime::OpenCalendarFlyout()
 {
     CalendarFlyout* pFlyout = new CalendarFlyout(GetWindow());
     m_pCalendarFlyout = pFlyout;
-    //浮层回调可能晚于控件销毁触发，使用弱标志保护 this
+    //Popup callbacks may fire after the control is destroyed; use a weak flag to protect this
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
 
     if (IsCalendarTimeFormat()) {
-        //时间模式：日历(可选) + 时:分[:秒]，点"确定"统一提交
+        //Time mode: calendar (optional) + hour:minute[:second]; "OK" commits everything at once
         pFlyout->SetTimeMode(GetEditFormat() == EditFormat::kDateTimeCalendar, m_bShowSeconds);
         pFlyout->AttachDateTimeSelected([this, weakFlag](const struct tm& dateTime) {
             if (weakFlag.expired()) {
@@ -668,7 +668,7 @@ void DateTime::OpenCalendarFlyout()
         });
     }
     else {
-        //旧的 date_calendar：点日期即提交并关闭
+        //Legacy date_calendar: clicking a date commits and closes immediately
         pFlyout->AttachDateSelected([this, weakFlag](WPARAM wParam, LPARAM lParam) {
             if (weakFlag.expired()) {
                 return;
@@ -696,14 +696,14 @@ void DateTime::OpenCalendarFlyout()
             return true;
         }
         m_pCalendarFlyout = nullptr;
-        //浮层关闭后焦点回落到本控件会触发 SetFocus，需抑制重开
+        //After the popup closes, focus returning to this control triggers SetFocus; suppress reopening
         m_bSuppressCalendarReopen = true;
         if (reason == ui::Flyout::CloseReason::kEscape) {
-            //按ESC键关闭：取消编辑
+            //Closed by pressing ESC: cancel editing
             SendEvent(kEventEsc);
         }
         else if (reason == ui::Flyout::CloseReason::kManual) {
-            //确认关闭（选择日期/时间或点击确定）：应用编辑结果
+            //Closed by confirmation (selecting date/time or clicking OK): apply the edit result
             SendEvent(kEventReturn);
         }
         return true;
@@ -711,7 +711,7 @@ void DateTime::OpenCalendarFlyout()
 
     struct tm initDate = IsValidDateTime() ? m_dateTime : Calendar::GetToday();
     if (!pFlyout->ShowAt(this, initDate, ui::Flyout::Placement::Bottom)) {
-        //创建失败时 ShowAt 内部已销毁对象，需置空避免悬空指针
+        //On creation failure ShowAt destroys the object internally; set it to null to avoid a dangling pointer
         m_pCalendarFlyout = nullptr;
     }
 }
@@ -730,12 +730,12 @@ void DateTime::SendEventMsg(const EventArgs& msg)
 
 void DateTime::EndEditDateTime()
 {
-    //编辑结束时，必须复位并释放 DateTimeWnd 对象：
-    //DateTimeWnd 仅在 m_pDateWindow 中通过弱引用被持有，若不复位，m_pDateWindow 将持续非空，
-    //导致后续点击命中 HandleEvent 中的“m_pDateWindow != nullptr 直接返回”分支，
-    //再也无法重新进入编辑（编辑一次后点击再也无法编辑日期）。
-    //派发 kEventKillFocus 前先取走窗口指针并复位成员：监听者可能在事件中销毁本控件，
-    //派发后不能再访问 this 的任何成员。
+    //When editing ends, the DateTimeWnd object must be reset and released:
+    //DateTimeWnd is only held via a weak reference in m_pDateWindow; without resetting it, m_pDateWindow stays non-null,
+    //causing subsequent click handling to hit the "m_pDateWindow != nullptr, return directly" branch in HandleEvent,
+    //so editing can never be re-entered (after editing once, clicking can no longer edit the date).
+    //Take the window pointer and reset the member before dispatching kEventKillFocus: listeners may destroy this control during the event,
+    //so no members of this may be accessed after dispatch.
     DateTimeWnd* pWnd = m_pDateWindow.get();
     m_pDateWindow = nullptr;
     SendEvent(kEventKillFocus);
@@ -745,7 +745,7 @@ void DateTime::EndEditDateTime()
 void DateTime::CancelEditDateTime()
 {
     if (m_pDateWindow != nullptr) {
-        //标记取消：DateTimeWnd 在编辑结束时丢弃编辑结果
+        //Mark as cancelled: DateTimeWnd discards the edit result when editing ends
         m_pDateWindow->CancelEdit();
     }
     m_bSuppressCalendarReopen = true;
@@ -771,9 +771,9 @@ UiSize DateTime::EstimateText(UiSize szAvailable)
         size = BaseClass::EstimateText(szAvailable);
     }
 
-    //支持 Spin（spin_class 不为空）时，预留 Spin 按钮容器所占的宽度，
-    //使 width 为 auto 的 DateTime 在显示态也能为编辑态的 Spin 留出空间，
-    //避免进入编辑态后 Spin 被挤压或显示不全。
+    //When Spin is supported (spin_class is not empty), reserve the width occupied by the Spin button container,
+    //so a DateTime with width set to auto also leaves room for the Spin in edit mode,
+    //avoiding the Spin being squeezed or clipped when entering edit mode.
     if (!IsCalendarEditFormat()) {
         std::string spinClass = GetSpinClass();
         if (!spinClass.empty()) {
@@ -788,7 +788,7 @@ UiSize DateTime::EstimateText(UiSize szAvailable)
 
 int32_t DateTime::GetSpinBoxWidth(const std::string& spinClass) const
 {
-    //spin_class 格式："spin容器class,上按钮class,下按钮class"，取首段（容器）的 width
+    //spin_class format: "spin container class, up button class, down button class"; take the width of the first segment (the container)
     std::vector<std::string> classNames = StringUtil::Split(spinClass, ",");
     if (classNames.empty()) {
         return 0;

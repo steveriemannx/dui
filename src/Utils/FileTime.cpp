@@ -46,20 +46,20 @@ std::string FileTime::ToString() const
 {
     FILETIME ft = ToFileTime();
 
-    //转换为UTC时间
+    // Convert to UTC time
     SYSTEMTIME stUTC = { 0 };
     if (::FileTimeToSystemTime(&ft, &stUTC) == FALSE) {
-        //无效的文件时间(如默认值为0的异常值)，返回空字符串，避免使用未初始化的SYSTEMTIME
+        // Invalid file time (such as abnormal value defaulting to 0); return an empty string to avoid using uninitialized SYSTEMTIME
         return std::string();
     }
 
-    //转换为本地时区SYSTEMTIME
+    // Convert to local time zone SYSTEMTIME
     SYSTEMTIME stLocal = { 0 };
     if (::SystemTimeToTzSpecificLocalTime(nullptr, &stUTC, &stLocal) == FALSE) {
         stLocal = stUTC;
     }
 
-    // 格式化为字符串
+    // Format as a string
     return StringUtil::Printf("%04d-%02d-%02d %02d:%02d:%02d",
                               stLocal.wYear, stLocal.wMonth, stLocal.wDay,
                               stLocal.wHour, stLocal.wMinute, stLocal.wSecond);
@@ -84,7 +84,7 @@ std::string FileTime::ToString() const
     struct tm tm = { 0 };
     std::time_t time = (std::time_t)secondsSinceEpoch;
     if (localtime_r(&time, &tm) == nullptr) {
-        //时间值非法(超出time_t可表示范围)时，返回空字符串
+        // When the time value is invalid (outside the representable range of time_t), return an empty string
         return std::string();
     }
 

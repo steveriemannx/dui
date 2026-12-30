@@ -10,18 +10,18 @@
 
 namespace ui
 {
-//内存数据源结构体：存储内存中的 GIF 数据、总大小和当前读取位置
+//In-memory data source structure: stores GIF data in memory, total size, and current read position
 typedef struct {
-    const unsigned char* data;  // 指向内存中的 GIF 原始数据
-    size_t size;                // 数据总字节数
-    size_t position;            // 当前读取偏移量（从 0 开始）
+    const unsigned char* data;  // Pointer to the raw GIF data in memory
+    size_t size;                // Total number of data bytes
+    size_t position;            // Current read offset (starting from 0)
 } UiGifMemorySource;
 
-/** 自定义内存读取函数
-* @param gif: giflib 内部文件句柄
-* @param buf: 接收数据的缓冲区
-* @param len: 请求读取的字节数
-* @return: 实际读取的字节数（0 表示已读完）
+/** Custom memory read function
+* @param gif: Internal giflib file handle
+* @param buf: Buffer receiving data
+* @param len: Number of bytes requested
+* @return: Number of bytes actually read (0 means end of data)
 */
 static int UiGifMemoryReadFunc(GifFileType* gif, GifByteType* buf, int len)
 {
@@ -29,37 +29,37 @@ static int UiGifMemoryReadFunc(GifFileType* gif, GifByteType* buf, int len)
         return 0;
     }
 
-    // 从 UserData 中获取内存数据源
+    // Get the memory data source from UserData
     UiGifMemorySource* source = (UiGifMemorySource*)gif->UserData;
     if (source == nullptr || source->data == nullptr || source->position >= source->size) {
-        return 0;  // 数据已耗尽
+        return 0;  // Data exhausted
     }
 
-    // 计算实际可读取的字节数（避免越界）
-    // 防止 size_t -> int 截断（理论上的超大 GIF 才会触发）
+    // Calculate the number of bytes actually readable (avoid out-of-bounds)
+    // Prevent size_t -> int truncation (only theoretical extremely large GIFs would trigger this)
     size_t bytes_available = source->size - source->position;
     size_t bytes_to_read = (static_cast<size_t>(len) > bytes_available) ? bytes_available : static_cast<size_t>(len);
-    // 业务上 GIF 通常不会超过 INT_MAX，此处再 cast 一次
+    // In practice GIFs do not exceed INT_MAX; cast once more here
     if (bytes_to_read > static_cast<size_t>(INT_MAX)) {
         bytes_to_read = static_cast<size_t>(INT_MAX);
     }
 
-    // 从内存复制数据到缓冲区
+    // Copy data from memory to the buffer
     memcpy(buf, source->data + source->position, bytes_to_read);
     source->position += bytes_to_read;
 
     return static_cast<int>(bytes_to_read);
 }
 
-/** 初始化解码器：从内存数据创建 GIF 解码句柄
-* @param data: 内存中的 GIF 原始数据
-* @param size: 数据总字节数
-* @param error_code: 输出错误码（参考 D_GIF_* 常量）
-* @return: 成功返回 GifFileType 句柄，失败返回 nullptr
+/** Initialize the decoder: create a GIF decode handle from memory data
+* @param data: Raw GIF data in memory
+* @param size: Total number of data bytes
+* @param error_code: Output error code (see D_GIF_* constants)
+* @return: Returns the GifFileType handle on success, or nullptr on failure
 */
 static GifFileType* UiGifInitDecoder(const unsigned char* data, size_t size, int* error_code)
 {
-    // 校验输入参数
+    // Validate input parameters
     if (data == nullptr || size == 0 || error_code == nullptr) {
         if (error_code != nullptr) {
             *error_code = D_GIF_ERR_OPEN_FAILED;
@@ -67,7 +67,7 @@ static GifFileType* UiGifInitDecoder(const unsigned char* data, size_t size, int
         return nullptr;
     }
 
-    // 初始化内存数据源
+    // Initialize the memory data source
     UiGifMemorySource* source = (UiGifMemorySource*)malloc(sizeof(UiGifMemorySource));
     if (source == nullptr) {
         *error_code = D_GIF_ERR_NOT_ENOUGH_MEM;
@@ -77,7 +77,7 @@ static GifFileType* UiGifInitDecoder(const unsigned char* data, size_t size, int
     source->size = size;
     source->position = 0;
 
-    // 调用 DGifOpen 创建解码句柄
+    // Call DGifOpen to create the decode handle
     GifFileType* gif = DGifOpen(source, UiGifMemoryReadFunc, error_code);
     if (gif == nullptr) {
         free(source);
@@ -86,9 +86,9 @@ static GifFileType* UiGifInitDecoder(const unsigned char* data, size_t size, int
     return gif;
 }
 
-/** 释放解码器资源（包括内存数据源和 GIF 句柄）
- * @param gif: 需释放的 GifFileType 句柄
- * @param error_code: 输出关闭时的错误码（可传 nullptr）
+/** Release decoder resources (including the memory data source and GIF handle)
+ * @param gif: GifFileType handle to release
+ * @param error_code: Output error code on close (may be nullptr)
  */
 static void UiGifFreeDecoder(GifFileType* gif, int* error_code)
 {
@@ -96,21 +96,21 @@ static void UiGifFreeDecoder(GifFileType* gif, int* error_code)
         return;
     }
 
-    // 释放内存数据源（存储在 UserData 中）
+    // Release the memory data source (stored in UserData)
     if (gif->UserData != nullptr) {
         free(gif->UserData);
         gif->UserData = nullptr;
     }
 
-    // 关闭 GIF 句柄
+    // Close the GIF handle
     DGifCloseFile(gif, error_code);
 }
 
-/** 预扫描GIF帧数（不分配像素内存，避免DGifSlurp一次性解码全部帧时耗尽内存）
-* @param [in] fileData 图片文件数据（如果为空，则按文件路径打开）
-* @param [in] imageFilePath 图片文件路径
-* @param [in] nMaxFrames 帧数上限（扫描到超过该值时提前结束）
-* @return 返回帧数；返回0表示扫描失败（图片数据有错误）
+/** Pre-scan the GIF frame count (without allocating pixel memory, avoiding running out of memory when DGifSlurp decodes all frames at once)
+* @param [in] fileData Image file data (if empty, open by file path)
+* @param [in] imageFilePath Image file path
+* @param [in] nMaxFrames Maximum frame count (stop scanning early when exceeded)
+* @return Returns the frame count; 0 means scan failed (corrupted image data)
 */
 static uint32_t UiGifGetFrameCount(const std::vector<uint8_t>& fileData,
                                    const FilePath& imageFilePath,
@@ -143,7 +143,7 @@ static uint32_t UiGifGetFrameCount(const std::vector<uint8_t>& fileData,
                 bOk = false;
                 break;
             }
-            //跳过该帧的像素数据
+            //Skip the pixel data of this frame
             int nCodeSize = 0;
             GifByteType* pCodeBlock = nullptr;
             if (DGifGetCode(dec, &nCodeSize, &pCodeBlock) == GIF_ERROR) {
@@ -160,7 +160,7 @@ static uint32_t UiGifGetFrameCount(const std::vector<uint8_t>& fileData,
                 break;
             }
             if (nFrameCount > nMaxFrames) {
-                //已超过帧数上限，无需继续扫描
+                //Frame count limit exceeded; stop scanning
                 break;
             }
         }
@@ -187,18 +187,18 @@ static uint32_t UiGifGetFrameCount(const std::vector<uint8_t>& fileData,
     return bOk ? nFrameCount : 0;
 }
 
-// RGBA 像素结构体
+// RGBA pixel structure
 struct UiGifRGBA {
     uint8_t r, g, b, a;
 };
 
-/** 将GIF文件解析为逐帧RGBA数据
- * @param gif gif图片数据解码器
- * @param nFrameIndex 加载哪一帧
- * @param fImageSizeScale 图片的缩放比例
- * @param canvas 画布
- * @param nPrevFrameIndex 上一帧的索引号
- * @return 返回创建的帧数据
+/** Parse a GIF file into frame-by-frame RGBA data
+ * @param gif GIF image data decoder
+ * @param nFrameIndex Which frame to load
+ * @param fImageSizeScale Image scaling ratio
+ * @param canvas Canvas
+ * @param nPrevFrameIndex Index of the previous frame
+ * @return Returns the created frame data
  */
 static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
                                            int32_t nFrameIndex,
@@ -216,13 +216,13 @@ static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
         return nullptr;
     }
 
-    // 检查GIF宽度和高度是否有效
+    // Check whether the GIF width and height are valid
     ASSERT((gif.GetWidth() > 0) && (gif.GetHeight() > 0));
     if ((gif.GetWidth() <= 0) || (gif.GetHeight() <= 0)) {
         return nullptr;
     }
 
-    // 获取渲染工厂实例
+    // Get the render factory instance
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory == nullptr) {
@@ -231,22 +231,22 @@ static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
 
     const int32_t nImageWidth = gif.GetWidth();
     const int32_t nImageHeight = gif.GetHeight();
-    // 安全计算画布像素总数：先做 size_t 提升再相乘，避免 int32_t 溢出
+    // Safely calculate the total canvas pixel count: promote to size_t before multiplying to avoid int32_t overflow
     if (nImageWidth <= 0 || nImageHeight <= 0) {
         return nullptr;
     }
     if ((size_t)nImageWidth > (SIZE_MAX / (size_t)nImageHeight)) {
-        // 溢出保护：图片像素数超过 size_t 容量
+        // Overflow protection: image pixel count exceeds size_t capacity
         ASSERT(!"Image_GIF: canvas too large");
         return nullptr;
     }
     const size_t canvas_pixel_count = (size_t)nImageWidth * (size_t)nImageHeight;
     const int32_t outputPixelStride = nImageWidth;
     if (canvas.size() != canvas_pixel_count) {
-        canvas.resize(canvas_pixel_count); // 初始化画布
+        canvas.resize(canvas_pixel_count); // Initialize the canvas
     }
 
-    // 预创建当前帧的位图对象
+    // Pre-create the bitmap object for the current frame
     std::shared_ptr<IBitmap> pBitmap(pRenderFactory->CreateBitmap());
     if (pBitmap == nullptr) {
         return nullptr;
@@ -259,16 +259,16 @@ static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
     pFrameData->m_bDataPending = false;
     pFrameData->m_pBitmap = pBitmap;
 
-    // 获取当前帧的数据
+    // Get the data of the current frame
     if (!gif.DrawFrame(nFrameIndex, (Color8888*)canvas.data(), outputPixelStride, nPrevFrameIndex)) {
         return nullptr;
     }
 
-    // 更新位图数据
+    // Update the bitmap data
     bool bInitOk = false;
 #ifdef DUI_BUILD_FOR_WIN
-    //Windows平台使用BGRA格式：先原地交换R和B通道，生成位图后再交换回来
-    //（避免每帧都复制一整幅画布，减少内存分配与数据拷贝）
+    //Windows uses BGRA format: swap R and B channels in place first, then swap back after generating the bitmap
+    //(avoids copying the whole canvas every frame, reducing memory allocation and data copying)
     for (auto& pixelColor : canvas) {
         std::swap(pixelColor.b, pixelColor.r);
     }
@@ -280,7 +280,7 @@ static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
     bInitOk = pFrameData->m_pBitmap->Init(nImageWidth, nImageHeight, canvas.data(), fImageSizeScale);
 #endif
     if (!bInitOk) {
-        //位图初始化失败，视为解码失败
+        //Bitmap initialization failed; treat as decode failure
         return nullptr;
     }
 
@@ -290,66 +290,66 @@ static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
 
 struct Image_GIF::TImpl
 {
-    //图片文件路径
+    //Image file path
     FilePath m_imageFilePath;
 
-    //文件数据
+    //File data
     std::vector<uint8_t> m_fileData;
 
-    //图片宽度
+    //Image width
     uint32_t m_nWidth = 0;
 
-    //图片高度
+    //Image height
     uint32_t m_nHeight = 0;
 
-    //图片总帧数
+    //Total image frame count
     int32_t m_nFrameCount = 0;
 
-    //播放循环次数
+    //Playback loop count
     int32_t m_nLoops = -1;
 
-    //是否加载所有帧
+    //Whether to load all frames
     bool m_bLoadAllFrames = true;
 
-    //图片数据出错时，是否允许断言
+    //Whether assertions are allowed on corrupted image data
     bool m_bAssertEnabled = true;
 
-    //是否存在图片数据解码错误
+    //Whether there is an image data decode error
     bool m_bDecodeError = false;
 
-    //缩放比例
+    //Scaling ratio
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
-    //各个图片帧的数据
+    //Data of each image frame
     std::vector<AnimationFramePtr> m_frames;
 
-    //每一帧的播放延迟时间，毫秒
+    //Playback delay of each frame, milliseconds
     std::vector<int32_t> m_framesDelayMs;
 
 public:
-    //各个图片帧的数据(延迟解码的数据)
+    //Data of each image frame (lazily decoded data)
     std::vector<AnimationFramePtr> m_delayFrames;
 
-    //是否支持异步线程解码图片数据
+    //Whether asynchronous thread decoding of image data is supported
     bool m_bAsyncDecode = false;
 
-    //是否正在解码图片数据
+    //Whether image data is being decoded
     std::atomic<bool> m_bAsyncDecoding = false;
 
-    //加载后的句柄
+    //Handle after loading
     GifFileType* m_gifDecoder = nullptr;
 
-    //gif解码的实现封装
+    //Implementation wrapper for GIF decoding
     FrameSequence_gif m_gifFrameSequence;
 
-    //GIF图片绘制的画布
+    //Canvas for drawing the GIF image
     std::vector<UiGifRGBA> m_gifCanvas;
 
-    //上一帧的索引号
+    //Index of the previous frame
     int32_t m_nLastFrameIndex = -1;
 
 public:
-    //从已经打开的文件句柄，初始化
+    //Initialize from an already opened file handle
     bool InitImageData(GifFileType* dec,
                        std::vector<uint8_t>& fileData,
                        bool bLoadAllFrames,
@@ -364,7 +364,7 @@ public:
         if (!m_gifFrameSequence.Init(dec)) {
             m_gifFrameSequence.Clear();
             UiGifFreeDecoder(dec, nullptr);
-            //加载失败时，需要恢复原文件数据
+            //On load failure, restore the original file data
             m_fileData.swap(fileData);
             return false;
         }
@@ -383,7 +383,7 @@ public:
             ASSERT(m_nFrameCount > 0);
         }
         if ((m_nFrameCount <= 0) || ((int32_t)m_nWidth <= 0) || ((int32_t)m_nHeight <= 0)) {
-            //图片格式正确，但图片数据有错误(不还原图片数据)
+            //Image format is valid but image data is corrupted (do not restore file data)
             m_bDecodeError = true;
             UiGifFreeDecoder(dec, nullptr);
             m_gifFrameSequence.Clear();
@@ -406,19 +406,19 @@ public:
         ASSERT(m_nFrameCount > 0);
 
         if ((m_nFrameCount <= 0) || (m_nWidth == 0) || (m_nHeight == 0)) {
-            //加载失败
+            //Load failed
             m_bDecodeError = true;
             UiGifFreeDecoder(dec, nullptr);
             m_gifFrameSequence.Clear();
             return false;
         }
-        //循环播放次数
+        //Playback loop count
         m_nLoops = m_gifFrameSequence.GetDefaultLoopCount();
         if (m_nLoops < 1) {
             m_nLoops = -1;
         }
 
-        //解出每一帧的播放时间
+        //Extract the playback time of each frame
         m_framesDelayMs.clear();
         for (int frame_idx = 0; frame_idx < m_nFrameCount; ++frame_idx) {
             GraphicsControlBlock gcb;
@@ -433,7 +433,7 @@ public:
         return true;
     }
 
-    //清理资源
+    //Clean up resources
     void ClearImageData()
     {
         if (m_gifDecoder != nullptr) {
@@ -448,7 +448,7 @@ public:
         m_gifCanvas.swap(gifCanvas);
     }
 
-    //解码是否完成
+    //Whether decoding is complete
     bool IsDecodeFinished() const
     {
         if (((int32_t)m_frames.size() == m_nFrameCount) || m_bDecodeError) {
@@ -491,7 +491,7 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
     m_impl->m_fileData.clear();
     m_impl->m_fileData.swap(fileData);
 
-    //检查画布尺寸和帧数是否超过限制（必须在DGifSlurp分配像素内存之前）
+    //Check whether canvas dimensions and frame count exceed limits (must be before DGifSlurp allocates pixel memory)
     auto CheckGifLimit = [&](GifFileType* dec, bool& bLimit) -> bool {
         bLimit = false;
         const uint32_t nCanvasWidth = (uint32_t)dec->SWidth;
@@ -504,11 +504,11 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
         const uint32_t nFrameCount = UiGifGetFrameCount(m_impl->m_fileData, imageFilePath,
                                                         loadLimits.m_nMaxFrames);
         if (nFrameCount == 0) {
-            //图片数据有错误
+            //Corrupted image data
             return false;
         }
         if (nFrameCount > loadLimits.m_nMaxFrames) {
-            //帧数超过限制（输出日志）
+            //Frame count exceeds limit (log output)
             CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, nFrameCount,
                                 imageFilePath, "GIF");
             bLimit = true;
@@ -521,7 +521,7 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
         int nErrorCode = 0;
         GifFileType* dec = UiGifInitDecoder(m_impl->m_fileData.data(), m_impl->m_fileData.size(), &nErrorCode);
         if (dec == nullptr) {
-            //加载失败时，需要恢复原文件数据
+            //On load failure, restore the original file data
             m_impl->m_fileData.swap(fileData);
             return false;
         }
@@ -585,7 +585,7 @@ bool Image_GIF::IsDelayDecodeFinished() const
 uint32_t Image_GIF::GetDecodedFrameIndex() const
 {
     if (m_impl->m_frames.empty()) {
-        //没有已解码的帧
+        //No decoded frames
         return (uint32_t)-1;
     }
     else {
@@ -613,7 +613,7 @@ bool Image_GIF::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
         }
         return false;
     }
-    //正常调度时，该状态已由UI线程在提交任务前置位；此处置位用于兼容直接调用DelayDecode的场景
+    //Under normal scheduling this state is set by the UI thread before posting the task; setting it here supports direct DelayDecode calls
     m_impl->m_bAsyncDecoding = true;
     const size_t nFrameCount = (size_t)m_impl->m_nFrameCount;
 
@@ -622,7 +622,7 @@ bool Image_GIF::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
     while (((IsAborted == nullptr) || !IsAborted()) &&
            (nMinFrameIndex >= (m_impl->m_frames.size() + m_impl->m_delayFrames.size())) &&
            ((m_impl->m_frames.size() + m_impl->m_delayFrames.size()) < nFrameCount)) {        
-        //每次解码一帧图片
+        //Decode one frame at a time
         const int32_t nFrameIndex = (int32_t)(m_impl->m_delayFrames.size() + m_impl->m_frames.size());
         AnimationFramePtr pNewAnimationFrame;
         pNewAnimationFrame = UiGifToRgbaFrames(m_impl->m_gifFrameSequence,
@@ -631,8 +631,8 @@ bool Image_GIF::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
                                                m_impl->m_gifCanvas,
                                                m_impl->m_nLastFrameIndex);
         if (pNewAnimationFrame != nullptr) {
-            //注意：此处不能调用GetFrameDelayMs()，该函数会读取UI线程合并数据的m_frames；
-            //      工作线程只读取加载阶段写入后不再修改的m_framesDelayMs
+            //Note: Do not call GetFrameDelayMs() here; that function reads m_frames merged by the UI thread;
+            //      the worker thread only reads m_framesDelayMs, which is written during loading and not modified afterwards
             int32_t nFrameDelayMs = IMAGE_ANIMATION_DELAY_MS;
             if ((size_t)nFrameIndex < m_impl->m_framesDelayMs.size()) {
                 nFrameDelayMs = m_impl->m_framesDelayMs[(size_t)nFrameIndex];
@@ -659,7 +659,7 @@ bool Image_GIF::MergeDelayDecodeData()
     GlobalManager::Instance().AssertUIThread();
     bool bRet = false;
     if (!m_impl->m_bAsyncDecoding && !m_impl->m_delayFrames.empty()) {
-        //合并数据
+        //Merge data
         for (auto p : m_impl->m_delayFrames) {
             m_impl->m_frames.push_back(p);
         }
@@ -667,7 +667,7 @@ bool Image_GIF::MergeDelayDecodeData()
         bRet = true;
     }
     if (!m_impl->m_bAsyncDecoding) {
-        //如果解码完成，则释放图片资源
+        //If decoding is complete, release image resources
         bool bDecodeFinished = (int32_t)m_impl->m_frames.size() == m_impl->m_nFrameCount;
         if (bDecodeFinished || m_impl->m_bDecodeError) {
             m_impl->ClearImageData();
@@ -756,14 +756,14 @@ bool Image_GIF::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
     }
 
     if (!m_impl->m_bAsyncDecode) {
-        //同步解码的情况, 解码所需要的帧
+        //Synchronous decode case: decode the required frames
         while ((nFrameIndex >= (int32_t)m_impl->m_frames.size()) &&
                ((int32_t)m_impl->m_frames.size() < m_impl->m_nFrameCount)) {
             ASSERT(m_impl->m_delayFrames.empty());
             uint32_t nInitFrameIndex = (uint32_t)m_impl->m_frames.size();
             float fImageSizeScale = m_impl->m_fImageSizeScale;
 
-            //一次解码一帧图片
+            //Decode one frame at a time
             AnimationFramePtr pNewAnimationFrame;
             pNewAnimationFrame = UiGifToRgbaFrames(m_impl->m_gifFrameSequence,
                                                    nInitFrameIndex,
@@ -772,12 +772,12 @@ bool Image_GIF::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
                                                    m_impl->m_nLastFrameIndex);
 
             if (pNewAnimationFrame != nullptr) {
-                //注意：这里的延迟时间是当前正在解码的帧(nInitFrameIndex)的延迟，不能使用目标帧的延迟
+                //Note: The delay here is that of the frame currently being decoded (nInitFrameIndex), not the target frame's delay
                 pNewAnimationFrame->SetDelayMs(GetFrameDelayMs(nInitFrameIndex));
                 m_impl->m_frames.push_back(pNewAnimationFrame);
             }
             else {
-                //图片解码错误
+                //Image decode error
                 m_impl->m_bDecodeError = true;
                 pAnimationFrame->m_bDataError = true;
                 break;
@@ -796,7 +796,7 @@ bool Image_GIF::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
         }
     }
     else {
-        //合并数据
+        //Merge data
         MergeDelayDecodeData();
     }
     bool bRet = false;
@@ -816,7 +816,7 @@ bool Image_GIF::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
     }
     else if (m_impl->m_bAsyncDecode) {
         if ((int32_t)m_impl->m_frames.size() < m_impl->m_nFrameCount) {
-            //尚未完成多帧解码
+            //Multi-frame decoding not yet complete
             pAnimationFrame->m_bDataPending = true;
             pAnimationFrame->m_pBitmap.reset();
             bRet = true;

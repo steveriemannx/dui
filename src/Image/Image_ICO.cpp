@@ -7,16 +7,16 @@ namespace ui
 {
 struct Image_ICO::TImpl
 {
-    //图片宽度
+    //Image width
     uint32_t m_nWidth = 0;
 
-    //图片高度
+    //Image height
     uint32_t m_nHeight = 0;
 
-    //缩放比例
+    //Scale factor
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
-    //各个图片帧的数据
+    //Data for each image frame
     std::vector<AnimationFramePtr> m_frames;
 };
 
@@ -44,7 +44,7 @@ uint32_t Image_ICO::GetDecodedFrameIndex() const
     if (!m_impl->m_frames.empty()) {
         return (uint32_t)m_impl->m_frames.size() - 1;
     }
-    //没有已解码的帧
+    //No decoded frames
     return (uint32_t)-1;
 }
 
@@ -67,7 +67,7 @@ bool Image_ICO::LoadImageFromMemory(const std::vector<UiImageData>& imageData,
     if (imageData.empty()) {
         return false;
     }
-    //使用nIconSize参数作为图片的大小
+    //Use the nIconSize parameter as the image size
     m_impl->m_nWidth = ImageUtil::GetScaledImageSize(nIconSize, fImageSizeScale);
     m_impl->m_nHeight = m_impl->m_nWidth;
     m_impl->m_fImageSizeScale = fImageSizeScale;
@@ -106,7 +106,7 @@ bool Image_ICO::LoadImageFromMemory(const std::vector<UiImageData>& imageData,
             return false;
         }
 
-        //图片的宽度和高度，不超过约定值(超过就缩小图片)
+        //Image width and height must not exceed the agreed values (shrink the image if exceeded)
         bool bInitOk = false;
         if ((icoData.m_imageWidth > nImageSize) || (icoData.m_imageHeight > nImageSize)) {
             float fScaleX = static_cast<float>(nImageSize) / icoData.m_imageWidth;
@@ -118,14 +118,14 @@ bool Image_ICO::LoadImageFromMemory(const std::vector<UiImageData>& imageData,
             bInitOk = pFrameData->m_pBitmap->Init(icoData.m_imageWidth, icoData.m_imageHeight, icoData.m_imageData.data(), fImageSizeScale);
         }
         if (!bInitOk) {
-            // Init 失败，清空已处理的帧并返回
+            // Init failed; clear the processed frames and return
             m_impl->m_frames.clear();
             return false;
         }
         ASSERT(pFrameData->m_pBitmap->GetWidth() <= (uint32_t)m_impl->m_nWidth);
         ASSERT(pFrameData->m_pBitmap->GetHeight() <= (uint32_t)m_impl->m_nHeight);
         
-        //计算偏移(使小图标居中显示)
+        //Calculate the offset (to center smaller icons)
         if (pFrameData->m_pBitmap->GetWidth() < m_impl->m_nWidth) {
             pFrameData->m_nOffsetX = (m_impl->m_nWidth - pFrameData->m_pBitmap->GetWidth()) / 2;
         }

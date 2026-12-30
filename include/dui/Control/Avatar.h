@@ -7,20 +7,20 @@ namespace ui
 {
 class Image;
 
-/** 头像形状
+/** Avatar shape
 */
 enum class AvatarShape : uint8_t
 {
-    kCircle = 0,    //圆形（默认，非正方形区域时为椭圆）
-    kSquare = 1     //圆角方形
+    kCircle = 0,    //Circle (default; an ellipse when the area is not square)
+    kSquare = 1     //Rounded square
 };
 
-/** Avatar 头像控件
- *  用圆形或圆角方形展示"图片 / 图标 / 文字"三类头像内容，语义对齐 Ant Design 的 Avatar。
- *  内容优先级：image（等比 cover 填满并按形状裁剪）→ icon（等比 contain 居中）→ text/text_id（文字）→ 空（只画底色）。
- *  背景色优先级：color（显式）> bkcolor（通用属性）> 自动调色板（仅文字头像，按文本哈希取 bg_avatar_1..6）> bg_avatar。
- *  文字字号按控件短边的百分比（text_scale）自动换算，超出宽度时先缩小字号，最后用省略号收尾。
- *  本控件为叶子自绘控件，不含子控件；不派发专用事件（需要点击时可在外部挂 kEventClick）。
+/** Avatar control
+ *  Displays three kinds of avatar content — "image / icon / text" — in a circle or rounded square, semantically aligned with Ant Design's Avatar.
+ *  Content priority: image (aspect-preserving cover, clipped to shape) -> icon (aspect-preserving contain, centered) -> text/text_id (text) -> empty (background only).
+ *  Background color priority: color (explicit) > bkcolor (common attribute) > automatic palette (text avatars only, bg_avatar_1..6 selected by text hash) > bg_avatar.
+ *  Text font size is computed automatically as a percentage of the control's shorter side (text_scale); if the text exceeds the width, shrink the font size first, then end with an ellipsis.
+ *  This is a leaf self-drawn control with no child controls; it dispatches no dedicated events (attach kEventClick externally if click handling is needed).
  */
 class DUI_API Avatar : public Control
 {
@@ -31,242 +31,242 @@ public:
     Avatar& operator=(const Avatar& r) = delete;
     ~Avatar() override;
 
-    /** 获取控件类型
+    /** Get the control type
     */
     virtual std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Set XML attributes
     */
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 获取用于估算控件大小（宽和高）的图片接口
+    /** Get the image interface used to estimate the control size (width and height)
     */
     virtual Image* GetEstimateImage() override;
 
-    /** 清理图片缓存（主题切换后重新加载头像图片与图标）
+    /** Clear the image cache (reload avatar images and icons after a theme switch)
     */
     virtual void ClearImageCache() override;
 
-    /** 语言发生变化，刷新界面文字显示相关的内容
+    /** The language has changed; refresh content related to interface text display
     */
     virtual void OnLanguageChanged(bool bRedraw) override;
 
 public:
-    /** 设置头像尺寸（同时设置固定宽高），默认 32
-     * @param[in] nSize 尺寸值（未经 DPI 缩放的原始像素），小于等于 0 时忽略
+    /** Set the avatar size (also sets fixed width and height), default 32
+     * @param[in] nSize Size value (raw pixels before DPI scaling); ignored if <= 0
      */
     void SetSize(int32_t nSize);
 
-    /** 获取头像尺寸（未经 DPI 缩放的原始像素）
+    /** Get the avatar size (raw pixels before DPI scaling)
      */
     int32_t GetSize() const { return m_nSize; }
 
-    /** 设置头像形状
+    /** Set the avatar shape
      */
     void SetShape(AvatarShape shape);
 
-    /** 获取头像形状
+    /** Get the avatar shape
      */
     AvatarShape GetShape() const { return m_shape; }
 
-    /** 设置方形头像的圆角半径（未经 DPI 缩放的原始像素），默认 8
+    /** Set the corner radius of a square avatar (raw pixels before DPI scaling), default 8
      */
     void SetCorner(int32_t nCorner);
 
-    /** 获取方形头像的圆角半径
+    /** Get the corner radius of a square avatar
      */
     int32_t GetCorner() const { return m_nCorner; }
 
-    /** 设置头像图片（支持完整的图片属性串，如 "file='xxx.png' svg_replace_colors='...'"）
+    /** Set the avatar image (supports a full image attribute string, e.g. "file='xxx.png' svg_replace_colors='...'")
      */
     void SetImage(const std::string& strImage);
 
-    /** 获取头像图片的图片属性串
+    /** Get the image attribute string of the avatar image
      */
     std::string GetImage() const { return m_strImageString; }
 
-    /** 设置头像图标（支持完整的图片属性串）
+    /** Set the avatar icon (supports a full image attribute string)
      */
     void SetIcon(const std::string& strIcon);
 
-    /** 获取头像图标的图片属性串
+    /** Get the image attribute string of the avatar icon
      */
     std::string GetIcon() const { return m_strIconString; }
 
-    /** 设置图标边长占控件短边的百分比，默认 50
+    /** Set the icon side length as a percentage of the control's shorter side, default 50
      */
     void SetIconScale(int32_t nIconScale);
 
-    /** 获取图标边长占控件短边的百分比
+    /** Get the icon side length as a percentage of the control's shorter side
      */
     int32_t GetIconScale() const { return m_nIconScale; }
 
-    /** 设置文字内容（优先于 text_id）
+    /** Set the text content (takes precedence over text_id)
      */
     void SetText(const std::string& strText);
 
-    /** 获取解析后的文字内容（text 优先，其次 text_id）
+    /** Get the resolved text content (text first, then text_id)
      */
     std::string GetText() const;
 
-    /** 设置文字内容的多语言 ID
+    /** Set the multilingual ID for the text content
      */
     void SetTextId(const std::string& strTextId);
 
-    /** 获取文字内容的多语言 ID
+    /** Get the multilingual ID for the text content
      */
     std::string GetTextId() const { return m_strTextId; }
 
-    /** 设置文字字体 ID（决定字体族与粗斜体），默认 system_regular_14
+    /** Set the text font ID (determines font family and bold/italic), default system_regular_14
      */
     void SetFontId(const std::string& strFontId);
 
-    /** 获取文字字体 ID
+    /** Get the text font ID
      */
     std::string GetFontId() const { return m_strFontId; }
 
-    /** 设置文字颜色（语义色名），默认 text_avatar
+    /** Set the text color (semantic color name), default text_avatar
      */
     void SetTextColor(const std::string& strTextColor);
 
-    /** 获取文字颜色
+    /** Get the text color
      */
     std::string GetTextColor() const { return m_strTextColor; }
 
-    /** 设置字号占控件短边的百分比，默认 50
+    /** Set the font size as a percentage of the control's shorter side, default 50
      */
     void SetTextScale(int32_t nTextScale);
 
-    /** 获取字号占控件短边的百分比
+    /** Get the font size as a percentage of the control's shorter side
      */
     int32_t GetTextScale() const { return m_nTextScale; }
 
-    /** 设置头像底色（语义色名），优先级最高
+    /** Set the avatar background color (semantic color name), highest priority
      */
     void SetColor(const std::string& strColor);
 
-    /** 获取头像底色
+    /** Get the avatar background color
      */
     std::string GetColor() const { return m_strColor; }
 
-    /** 设置文字头像是否按文本自动配色（取 bg_avatar_1..6 调色板），默认 true
+    /** Set whether text avatars are colored automatically by text (using the bg_avatar_1..6 palette), default true
      */
     void SetAutoPalette(bool bAutoPalette);
 
-    /** 是否为文字头像自动配色
+    /** Whether text avatars are colored automatically
      */
     bool IsAutoPalette() const { return m_bAutoPalette; }
 
 protected:
-    /** 绘制背景色（按头像形状填充）
+    /** Paint the background color (filled according to the avatar shape)
      */
     virtual void PaintBkColor(IRender* pRender) override;
 
-    /** 绘制状态颜色（用户配置了状态色时，按头像形状填充）
+    /** Paint the state color (filled according to the avatar shape when a state color is configured)
      */
     virtual void PaintStateColors(IRender* pRender) override;
 
-    /** 绘制头像内容（图片 / 图标 / 文字）
+    /** Paint the avatar content (image / icon / text)
      */
     virtual void PaintText(IRender* pRender) override;
 
-    /** 绘制边框
+    /** Paint the border
      */
     virtual void PaintBorder(IRender* pRender) override;
 
 private:
-    /** 计算头像形状的圆角半径（圆形为半宽/半高，方形为 corner）
+    /** Compute the corner radius of the avatar shape (half width/height for circle, corner for square)
      */
     void GetShapeRound(const UiRect& rc, float& fRoundWidth, float& fRoundHeight) const;
 
-    /** 获取当前应绘制的底色（color > bkcolor > 调色板 > bg_avatar）
+    /** Get the background color to paint (color > bkcolor > palette > bg_avatar)
      */
     UiColor GetAvatarBkColor() const;
 
-    /** 获取自动调色板对应的语义色名（未启用调色板或无文字时返回空）
+    /** Get the semantic color name from the automatic palette (empty if the palette is disabled or there is no text)
      */
     std::string GetPaletteColorName() const;
 
-    /** 按状态色回退规则取当前状态实际生效的颜色名
+    /** Get the effective color name for the current state according to state color fallback rules
      */
     std::string GetStateColorName(ControlStateType stateType) const;
 
-    /** 绘制图片内容（cover：等比填满矩形并居中裁切）
+    /** Paint image content (cover: scale proportionally to fill the rect and center-crop)
      */
     void PaintCoverImage(IRender* pRender, Image* pImage, const UiRect& rcContent);
 
-    /** 绘制图标内容（contain：等比缩小到图标方框内居中）
+    /** Paint icon content (contain: scale proportionally to fit inside the icon box, centered)
      */
     void PaintContainImage(IRender* pRender, Image* pImage, const UiRect& rcContent);
 
-    /** 绘制文字内容（按 text_scale 换算字号，超宽时缩小或用省略号）
+    /** Paint text content (font size computed from text_scale; shrink or ellipsize if too wide)
      */
     void PaintAvatarText(IRender* pRender, const UiRect& rcContent);
 
-    /** 应用头像尺寸到固定宽高（做 DPI 缩放）
-     * @param [in] bArrange 是否立即触发父容器重新布局（运行期修改尺寸时必须为 true，
-     *                      否则固定宽高虽然变化，但控件矩形不会更新，界面看不出变化）
+    /** Apply the avatar size to fixed width/height (with DPI scaling)
+     * @param [in] bArrange Whether to immediately trigger parent re-layout (must be true when modifying size at runtime,
+     *                      otherwise the fixed width/height changes but the control rect does not update, so no visible change occurs)
      */
     void UpdateFixedSize(bool bArrange);
 
 private:
-    /** 头像尺寸（未经 DPI 缩放的原始像素）
+    /** Avatar size (raw pixels before DPI scaling)
      */
     int32_t m_nSize;
 
-    /** 头像形状
+    /** Avatar shape
      */
     AvatarShape m_shape;
 
-    /** 方形头像的圆角半径（未经 DPI 缩放的原始像素）
+    /** Corner radius of a square avatar (raw pixels before DPI scaling)
      */
     int32_t m_nCorner;
 
-    /** 头像图片的图片属性串
+    /** Image attribute string of the avatar image
      */
     std::string m_strImageString;
 
-    /** 头像图片
+    /** Avatar image
      */
     std::unique_ptr<Image> m_pImage;
 
-    /** 头像图标的图片属性串
+    /** Image attribute string of the avatar icon
      */
     std::string m_strIconString;
 
-    /** 头像图标
+    /** Avatar icon
      */
     std::unique_ptr<Image> m_pIcon;
 
-    /** 图标边长占控件短边的百分比
+    /** Icon side length as a percentage of the control's shorter side
      */
     int32_t m_nIconScale;
 
-    /** 文字内容
+    /** Text content
      */
     std::string m_strText;
 
-    /** 文字内容的多语言 ID
+    /** Multilingual ID of the text content
      */
     std::string m_strTextId;
 
-    /** 文字字体 ID
+    /** Text font ID
      */
     std::string m_strFontId;
 
-    /** 文字颜色（语义色名）
+    /** Text color (semantic color name)
      */
     std::string m_strTextColor;
 
-    /** 字号占控件短边的百分比
+    /** Font size as a percentage of the control's shorter side
      */
     int32_t m_nTextScale;
 
-    /** 头像底色（语义色名）
+    /** Avatar background color (semantic color name)
      */
     std::string m_strColor;
 
-    /** 文字头像是否按文本自动配色
+    /** Whether text avatars are colored automatically by text
      */
     bool m_bAutoPalette;
 };

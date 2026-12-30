@@ -27,16 +27,16 @@ namespace ui
 
 namespace
 {
-/** 路径历史保存的防抖延迟（毫秒）：合并短时间内多次导航的写盘操作
+/** Debounce delay (ms) for saving path history: merges disk writes from multiple rapid navigations
 */
 const uint32_t kPathHistorySaveDelayMs = 1000;
 
-/** 自动补全枚举目录时的最大扫描项数（避免超大目录首次扫描长时间阻塞输入）
+/** Maximum number of entries scanned when enumerating directories for autocomplete (avoids blocking input on the first scan of huge directories)
 */
 const size_t kMaxAutoCompleteScanCount = 2000;
 }//namespace
 
-/** AddressBar 内部使用的单行编辑框：联想浮层打开时拦截上下方向键、回车、Esc
+/** Single-line edit control used internally by AddressBar: intercepts Up/Down, Enter, and Esc while the suggestion popup is open
 */
 class AddressBarEdit : public RichEdit
 {
@@ -48,7 +48,7 @@ public:
     {
     }
 
-    /** 设置宿主控件
+    /** Sets the host control
     */
     void SetOwner(AddressBar* pOwner)
     {
@@ -57,7 +57,7 @@ public:
 
     virtual bool OnKeyDown(const EventArgs& msg) override
     {
-        //浮层打开时，导航类按键交给宿主处理，不传递给编辑框
+        // While the popup is open, pass navigation keys to the host instead of the edit control
         if ((m_pOwner != nullptr) && m_pOwner->HandleEditKeyDown(msg)) {
             return true;
         }
@@ -65,7 +65,7 @@ public:
     }
 
 private:
-    /** 宿主控件
+    /** Host control
     */
     AddressBar* m_pOwner;
 };
@@ -114,7 +114,7 @@ AddressBar::AddressBar(Window* pWindow):
 
 AddressBar::~AddressBar()
 {
-    //停止历史记录的防抖定时器，并写入尚未保存的变更
+    // Stop the history debounce timer and flush unsaved changes
     m_historySaveTimerFlag.Cancel();
     if (m_nHistorySaveTimerId != 0) {
         GlobalManager::Instance().Timer().RemoveTimer(m_nHistorySaveTimerId);
@@ -207,7 +207,7 @@ void AddressBar::SetEnablePathTooltip(bool bEnable)
 {
     if (m_bEnableTooltip != bEnable) {
         m_bEnableTooltip = bEnable;
-        //tooltip缓存的取值方式已变化，需要重新应用
+        // How the tooltip cache is populated has changed; it must be re-applied
         m_subPathButtonStates.clear();
     }
 }
@@ -424,15 +424,15 @@ void AddressBar::AddPathHistory(const std::string& path)
     if (!m_bHistoryEnabled || path.empty()) {
         return;
     }
-    //路径归一化：去首尾空白、展开"~"、去掉末尾多余的路径分隔符（如 "E:\dir\" 统一为 "E:\dir"），
-    //避免自动补全的历史记录中出现重复项（"E:\dir\" 与 "E:\dir"）
+    // Path normalization: trim leading/trailing whitespace, expand "~", and strip trailing redundant separators (e.g. "E:\dir\" becomes "E:\dir"),
+    // to avoid duplicates in autocomplete history ("E:\dir\" and "E:\dir")
     const std::string normalizedPath = NormalizeAddressBarHistoryPath(path);
     if (normalizedPath.empty()) {
         return;
     }
     UiString historyPath = normalizedPath.c_str();
     for (auto it = m_pathHistory.begin(); it != m_pathHistory.end(); ++it) {
-        //Windows路径不区分大小写，避免同一路径以不同大小写重复记录
+        // Windows paths are case-insensitive; avoid recording the same path with different casing
         if (StringUtil::IsEqualNoCase(it->c_str(), historyPath.c_str())) {
             m_pathHistory.erase(it);
             break;
@@ -481,9 +481,9 @@ void AddressBar::SetHistoryFile(const std::string& historyFile)
     }
     m_historyFile = newHistoryFile;
     if (IsInited()) {
-        //切换持久化文件后重新加载历史（Initialize前只记录路径，由OnInit统一加载）
+        // Reload history after switching the persistence file (before Initialize only the path is recorded; OnInit loads it centrally)
         m_pathHistory.clear();
-        //旧文件中尚未落盘的变更不再写入新文件
+        // Unflushed changes from the old file are no longer written to the new file
         m_bHistoryDirty = false;
         LoadPathHistory();
         UpdateHistoryButtonVisible();
@@ -518,7 +518,7 @@ void AddressBar::LoadPathHistory()
             line.pop_back();
         }
         if (!line.empty()) {
-            //历史文件可能被手工编辑：与AddPathHistory使用同一套归一化规则，避免重复条目
+            // History files may be edited manually: use the same normalization rules as AddPathHistory to avoid duplicate entries
             const std::string path = NormalizeAddressBarHistoryPath(StringConvert::UTF8ToT(line).c_str());
             if (!path.empty()) {
                 paths.push_back(path.c_str());
@@ -533,7 +533,7 @@ void AddressBar::LoadPathHistory()
     for (const UiString& path : paths) {
         bool bExists = false;
         for (const UiString& item : m_pathHistory) {
-            //Windows路径不区分大小写
+            // Windows paths are case-insensitive
             if (StringUtil::IsEqualNoCase(item.c_str(), path.c_str())) {
                 bExists = true;
                 break;
@@ -563,7 +563,7 @@ void AddressBar::SavePathHistory()
     if (historyFilePath.IsEmpty()) {
         return;
     }
-    //确保历史文件所在目录存在（如 "user" 目录首次使用时可能尚不存在）
+    // Ensure the directory containing the history file exists (e.g. the "user" directory may not exist on first use)
     FilePathUtil::CreateDirectories(historyFilePath.GetParentPath().ToString());
     FileUtil::WriteFileData(historyFilePath, utf8Data);
 }
@@ -571,7 +571,7 @@ void AddressBar::SavePathHistory()
 void AddressBar::ScheduleSavePathHistory()
 {
     m_bHistoryDirty = true;
-    //防抖：重新计时，避免用户在短时间内多次导航时反复写盘
+    // Debounce: restart the timer to avoid repeated disk writes when the user navigates several times in a short period
     if (m_nHistorySaveTimerId != 0) {
         GlobalManager::Instance().Timer().RemoveTimer(m_nHistorySaveTimerId);
         m_nHistorySaveTimerId = 0;
@@ -586,7 +586,7 @@ void AddressBar::ScheduleSavePathHistory()
             }
         }, kPathHistorySaveDelayMs, 1);
     if (m_nHistorySaveTimerId == 0) {
-        //定时器创建失败：直接保存，避免历史记录丢失
+        // Timer creation failed: save directly to avoid losing history
         m_bHistoryDirty = false;
         SavePathHistory();
     }
@@ -599,7 +599,7 @@ std::string AddressBar::GetHistoryFilePath() const
     }
     FilePath historyFilePath(m_historyFile.c_str());
     if (historyFilePath.IsRelativePath()) {
-        //相对路径：拼接可执行程序所在目录（与 TreeView_settings.ini 的存放逻辑保持一致）
+        // Relative path: resolve against the executable directory (consistent with how TreeView_settings.ini is stored)
         historyFilePath = FilePathUtil::JoinFilePath(FilePathUtil::GetCurrentModuleDirectory(), historyFilePath);
     }
     return historyFilePath.ToString();
@@ -646,7 +646,7 @@ void AddressBar::UpdateBorderHighlight()
                 m_savedBorderColors[(size_t)i] = GetBorderColor((ControlStateType)i);
             }
         }
-        //错误状态优先于拖放高亮
+        // Error state takes priority over drop highlight
         SetBorderColor(m_bPathError ? std::string("color_error") : std::string("color_accent"));
     }
     else if (!m_savedBorderColors.empty()) {
@@ -664,7 +664,7 @@ void AddressBar::SetEnableDropNavigation(bool bEnable)
         return;
     }
     m_bEnableDropNavigation = bEnable;
-    //拖放能力跟随开关：关闭时不再接收拖放事件，并清除高亮
+    // Drag-and-drop capability follows the switch: when disabled, stop receiving drop events and clear the highlight
     SetAttribute("enable_drag_drop", bEnable ? "true" : "false");
     if (!bEnable) {
         SetDropHighlight(false);
@@ -701,7 +701,7 @@ void AddressBar::OnLanguageChanged(bool bRedraw)
     if (m_showAddressPath.empty()) {
         UpdateAddressBarControls(m_showAddressPath.c_str(), true);
     }
-    //按钮的tooltip在初始化时只取一次文本，语言切换后需要重新取
+    // The button tooltip text is fetched only once during initialization and must be re-fetched after a language change
     if (m_pResetBtn != nullptr) {
         m_pResetBtn->SetToolTipText(GlobalManager::Instance().Lang().GetStringByID("STRID_ADDRESS_BAR_RESET_PATH"));
     }
@@ -713,34 +713,34 @@ void AddressBar::OnLanguageChanged(bool bRedraw)
 void AddressBar::OnThemeChanged(bool bRedraw)
 {
     BaseClass::OnThemeChanged(bRedraw);
-    //主题切换后，路径段按钮的Class需要重新解析样式
+    // After a theme change, the Class of path segment buttons must re-resolve styles
     m_subPathButtonStates.clear();
     if (m_bPathError || m_bDropHighlight) {
-        //错误/拖放高亮仍生效：丢弃旧主题的边框色备份，按新主题重新采样
+        // Error/drop highlight still applies: discard border color backups from the old theme and re-sample from the new theme
         m_savedBorderColors.clear();
         UpdateBorderHighlight();
     }
-    //主题切换会更换字体与间距，文本测量结果随之变化，之前的布局缓存不再有效
+    // Theme changes replace fonts and spacing, changing text measurements; previous layout caches are no longer valid
     InvalidateLayoutCache();
 }
 
 void AddressBar::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
 {
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
-    //DPI缩放变化后，即使可用宽度(DIP)未变，文本测量结果也会变化
+    // After a DPI scale change, text measurements change even if the available width (DIP) is unchanged
     InvalidateLayoutCache();
 }
 
 void AddressBar::SetPos(UiRect rc)
 {
     BaseClass::SetPos(rc);
-    //更新子控件的状态
+    // Update child control states
     UpdateAddressBarControlsStatus();
 }
 
 bool AddressBar::OnKeyDown(const EventArgs& msg)
 {
-    //焦点在面包屑按钮上时，由按钮自己的回调处理；这里处理焦点在AddressBar自身的情况
+    // Focus on a breadcrumb button is handled by the button's own callback; here we handle focus on AddressBar itself
     if (HandleNavigationKeyDown(msg)) {
         return true;
     }
@@ -762,14 +762,14 @@ void AddressBar::OnInit()
     }
     BaseClass::OnInit();
 
-    //地址栏的基本结构
+    // Basic structure of the address bar
     //<AddressBar>
-    //   <RichEdit/>  编辑框
-    //   <Button/>    “恢复当前路径”按钮（仅编辑态显示）
+    //   <RichEdit/>  Edit control
+    //   <Button/>    "Restore current path" button (shown only in edit state)
     //   <HBox>
     //        <HBox>
-    //            <Button/> 目录
-    //            <Button/> 分隔符
+    //            <Button/> Directory
+    //            <Button/> Separator
     //        </HBox>
     //        ...
     //        ...
@@ -782,7 +782,7 @@ void AddressBar::OnInit()
         m_pRichEdit = pEdit;
         AddItem(m_pRichEdit);
         m_pRichEdit->SetClass(GetRichEditClass());
-        //不再使用RichEdit内置的“清除文本”按钮
+        // No longer use RichEdit's built-in "Clear text" button
         m_pRichEdit->SetAttribute("clear_btn_class", "");
         m_pRichEdit->SetFixedWidth(UiFixedInt::MakeStretch(), true, false);
         m_pRichEdit->SetFixedHeight(UiFixedInt::MakeStretch(), true, false);
@@ -804,7 +804,7 @@ void AddressBar::OnInit()
             return true;
             });
         m_pRichEdit->AttachEvent(kEventTextChanged, [this](const EventArgs&) {
-            //用户重新输入后，清除上一次的路径错误提示
+            // Clear the previous path error message when the user re-enters input
             SetPathError(false);
             if (IsEditing()) {
                 UpdateAutoCompletePopup();
@@ -818,7 +818,7 @@ void AddressBar::OnInit()
         AddItem(m_pResetBtn);
         m_pResetBtn->SetClass(GetResetButtonClass());
         m_pResetBtn->SetFixedWidth(UiFixedInt(24), true, false);
-        //重置按钮是地址栏的附属按钮，不参与TAB键切换焦点，也不获取焦点
+        // The reset button is an accessory of the address bar; it does not participate in TAB focus traversal or receive focus
         m_pResetBtn->SetNoFocus();
         m_pResetBtn->SetToolTipText(GlobalManager::Instance().Lang().GetStringByID("STRID_ADDRESS_BAR_RESET_PATH"));
         m_pResetBtn->SetVisible(false);
@@ -848,7 +848,7 @@ void AddressBar::OnInit()
             return true;
             });
 
-        //中间折叠段（"…"）按钮
+        // Middle collapsed segment ("...") button
         m_pCollapseBtn = new Button(GetWindow());
         m_pBarBox->AddItem(m_pCollapseBtn);
         m_pCollapseBtn->SetClass(GetCollapseBtnClass());
@@ -862,7 +862,7 @@ void AddressBar::OnInit()
 
     m_pRichEdit->SetVisible(false);
 
-    //“最近路径”下拉按钮：点击后弹出历史路径菜单
+    // "Recent paths" dropdown button: click to open the history paths menu
     if (m_pHistoryBtn == nullptr) {
         m_pHistoryBtn = new Button(GetWindow());
         AddItem(m_pHistoryBtn);
@@ -877,7 +877,7 @@ void AddressBar::OnInit()
             });
     }
 
-    //获取焦点的时候，切换到编辑框
+    // Switch to the edit control when focus is gained
     AttachSetFocus([this](const EventArgs&) {
         ShowAddressEdit(true);
         return true;
@@ -887,9 +887,9 @@ void AddressBar::OnInit()
         return true;
         });
 
-    //右键菜单：根据鼠标位置确定点击的面包屑路径（外部通过GetClickedAddressPath获取）
+    // Context menu: determine the clicked breadcrumb path from the mouse position (external code uses GetClickedAddressPath)
     AttachContextMenu([this](const EventArgs& msg) {
-        //每次右键都按当前位置重新计算点击的路径段
+        // Recompute the clicked path segment from the current position on each right-click
         m_clickedAddressPath = m_addressPath;
         for (size_t index = 0; (index < m_subPathBoxes.size()) && (index < m_pathSegments.size()); ++index) {
             Control* pBox = m_subPathBoxes[index];
@@ -900,15 +900,15 @@ void AddressBar::OnInit()
         }
         if (m_bDefaultContextMenu) {
             ShowDefaultContextMenu(msg.ptMouse);
-            //内置菜单已处理，终止后续派发，避免外部再弹出一个菜单
+            // Built-in menu already handled it; stop further dispatch so an external menu is not also shown
             return false;
         }
-        //返回true表示继续派发该事件，使外部绑定的右键菜单处理函数也能收到事件
+        // Returning true continues dispatching the event so externally bound context menu handlers also receive it
         return true;
         });
 
-    //支持拖放目录到地址栏进行导航，并在拖动悬停时高亮边框
-    //拖放能力跟随drop_navigation配置，避免XML中的enable_drag_drop设置被覆盖
+    // Support dragging directories onto the address bar for navigation, highlighting the border while hovering
+    // Drag-and-drop capability follows the drop_navigation setting, avoiding overwrite by enable_drag_drop in XML
     SetAttribute("enable_drag_drop", m_bEnableDropNavigation ? "true" : "false");
     AttachEvent(kEventDropData, [this](const EventArgs& args) {
         SetDropHighlight(false);
@@ -926,11 +926,11 @@ void AddressBar::OnInit()
         return true;
         });
 
-    //初始化地址栏显示内容（空路径时显示“此电脑”等占位文本）
+    // Initialize the address bar display content (placeholder text such as "This PC" when the path is empty)
     m_pRichEdit->SetTextNoEvent(m_addressPath.c_str());
     UpdateAddressBarControls(m_addressPath.c_str(), true);
     LoadPathHistory();
-    //初始路径（如XML配置的address_path）也要进入历史记录
+    // The initial path (e.g. address_path configured in XML) should also enter history
     if (!m_addressPath.empty()) {
         AddPathHistory(m_addressPath.c_str());
     }
@@ -957,18 +957,18 @@ void AddressBar::ShowAddressEdit(bool bShow)
     if (m_pRichEdit != nullptr) {
         m_pRichEdit->SetVisible(bShow);
         if (bShow) {
-            //进入编辑态时目录内容可能已经变化，清空自动补全的目录缓存
+            // Directory contents may have changed upon entering edit state; clear the autocomplete directory cache
             ClearAutoCompleteCache();
-            //进入编辑状态时，用当前显示路径初始化编辑框
+            // Upon entering edit state, initialize the edit control with the currently displayed path
             m_pRichEdit->SetTextNoEvent(GetAddressPath());
             m_pRichEdit->SetSel(0, -1);
             m_pRichEdit->SetFocus();
         }
     }
-    //编辑态隐藏“最近路径”按钮，面包屑态按历史记录情况显示
+    // Hide the "Recent paths" button in edit state; show it in breadcrumb state based on history availability
     UpdateHistoryButtonVisible();
     if (!bShow) {
-        //编辑框隐藏后焦点会变为空，恢复到面包屑，保证键盘操作仍可用
+        // After the edit control is hidden, focus becomes empty; restore to breadcrumbs so keyboard operation remains usable
         RestoreBreadcrumbFocus();
     }
 }
@@ -976,7 +976,7 @@ void AddressBar::ShowAddressEdit(bool bShow)
 void AddressBar::EnterAddressEdit()
 {
     ShowAddressEdit(true);
-    //已在编辑态时ShowAddressEdit会提前返回，这里同样保证缓存已刷新
+    // ShowAddressEdit returns early when already in edit state; also ensure the cache is refreshed here
     ClearAutoCompleteCache();
     if (m_pRichEdit != nullptr) {
         m_pRichEdit->SetSel(0, -1);
@@ -1004,13 +1004,13 @@ void AddressBar::RestoreBreadcrumbFocus()
 {
     Window* pWindow = GetWindow();
     if ((pWindow == nullptr) || !pWindow->IsWindowFocused() || (pWindow->GetFocusControl() != nullptr)) {
-        //窗口未激活，或焦点已经落到其他控件上：不抢占焦点
+        // Window is inactive or focus is already on another control: do not steal focus
         return;
     }
     if (m_pBarBox == nullptr) {
         return;
     }
-    //取最后一个可见的路径段按钮（通常是当前目录）
+    // Get the last visible path segment button (usually the current directory)
     for (size_t i = m_subPathBoxes.size(); i > 0; --i) {
         HBox* pBox = m_subPathBoxes[i - 1];
         if ((pBox == nullptr) || !pBox->IsVisible()) {
@@ -1030,7 +1030,7 @@ void AddressBar::EnsureSubPathControls(size_t nIndex)
     if (m_pBarBox == nullptr) {
         return;
     }
-    //复用已有控件
+    // Reuse existing controls
     if (nIndex < m_subPathBoxes.size()) {
         return;
     }
@@ -1050,14 +1050,14 @@ void AddressBar::EnsureSubPathControls(size_t nIndex)
             if (nSegmentIndex < m_pathSegments.size()) {
                 OnClickedSubPath(m_pathSegments[nSegmentIndex].m_fullPath);
             }
-            //点击路径段后让面包屑获得焦点（导航过程中焦点可能被重置，因此放在导航之后），
-            //便于后续使用键盘（Home/End、Alt+Up、F6 等）
+            // Give focus to the breadcrumbs after clicking a path segment (focus may be reset during navigation, so do it after navigation)
+            // to support subsequent keyboard use (Home/End, Alt+Up, F6, etc.)
             if (pDisplayNameBtn->IsVisible()) {
                 pDisplayNameBtn->SetFocus();
             }
             return true;
             });
-        //右键菜单：转发给AddressBar的kEventContextMenu事件
+        // Context menu: forward to AddressBar's kEventContextMenu event
         pDisplayNameBtn->AttachContextMenu([this, nSegmentIndex](const EventArgs&) {
             if (nSegmentIndex < m_pathSegments.size()) {
                 m_clickedAddressPath = m_pathSegments[nSegmentIndex].m_fullPath;
@@ -1065,7 +1065,7 @@ void AddressBar::EnsureSubPathControls(size_t nIndex)
             }
             return true;
             });
-        //键盘：左右方向键在面包屑之间移动焦点，Home/End跳到首末段，回车激活
+        // Keyboard: Left/Right arrow keys move focus among breadcrumbs; Home/End jump to the first/last segment; Enter activates
         pDisplayNameBtn->AttachEvent(kEventKeyDown, [this, nSegmentIndex](const EventArgs& msg) {
             if ((msg.vkCode == kVK_LEFT) || (msg.vkCode == kVK_RIGHT)) {
                 MoveSubPathFocus(nSegmentIndex, msg.vkCode == kVK_LEFT);
@@ -1160,7 +1160,7 @@ void AddressBar::FocusSubPathEdge(bool bFirst)
 bool AddressBar::NavigateToParentPath()
 {
     if (m_pathSegments.size() < 2) {
-        //已经是根路径
+        // Already at the root path
         return false;
     }
     const std::string parentPath = m_pathSegments[m_pathSegments.size() - 2].m_fullPath;
@@ -1179,11 +1179,11 @@ bool AddressBar::HandleNavigationKeyDown(const EventArgs& msg)
     const bool bCtrl = (msg.modifierKey & kControl) != 0;
     const bool bAlt = (msg.modifierKey & kAlt) != 0;
 
-    //Alt+Up：导航到上一级目录
+    // Alt+Up: navigate to the parent directory
     if ((msg.vkCode == kVK_UP) && bAlt && !bCtrl) {
         return NavigateToParentPath();
     }
-    //F6 / Ctrl+L：进入编辑状态并全选当前路径（与资源管理器的行为一致）
+    // F6 / Ctrl+L: enter edit state and select the entire current path (consistent with Explorer behavior)
     if ((msg.vkCode == kVK_F6) || ((msg.vkCode == kVK_L) && bCtrl && !bAlt)) {
         EnterAddressEdit();
         return true;
@@ -1216,13 +1216,13 @@ void AddressBar::UpdateSubPathControls(size_t nIndex, const PathSegment& segment
             className = GetSubPathRootClass();
         }
     }
-    //当前段使用强调样式；“此电脑”/根节点/盘符保留其图标样式，避免图标丢失
+    // Current segment uses accent style; "This PC"/root node/drive letters keep their icon style to avoid losing icons
     if (bCurrent && !segment.m_bComputer && !segment.m_bRoot) {
         className = GetSubPathCurrentClass();
     }
     const std::string toolTipText = m_bEnableTooltip ? segment.m_fullPath : std::string();
 
-    //仅在视觉状态变化时写入，避免每次布局都重新解析Class与文本
+    // Write only when the visual state changes, avoiding reparsing Class and text on every layout
     if (nIndex >= m_subPathButtonStates.size()) {
         m_subPathButtonStates.resize(nIndex + 1);
     }
@@ -1277,14 +1277,14 @@ bool AddressBar::UpdateAddressBarControls(const std::string& addressPath, bool b
     m_addressPath = addressPath;
     m_clickedAddressPath.clear();
     if (bChanged) {
-        //路径变化后目录内容可能已改变，自动补全缓存失效
+        // Directory contents may have changed after the path changed; invalidate the autocomplete cache
         ClearAutoCompleteCache();
     }
 
     std::vector<PathSegment> segments;
     BuildPathSegments(addressPath, segments);
     m_pathSegments.swap(segments);
-    //路径段内容变化，使布局缓存失效
+    // Path segment content changed; invalidate the layout cache
     ++m_nPathVersion;
 
     if (m_pBarBox != nullptr) {
@@ -1307,13 +1307,13 @@ void AddressBar::UpdateAddressBarControlsStatus()
     UiPadding rcPadding = m_pBarBox->GetPadding();
     nBarWidth -= (rcPadding.left + rcPadding.right);
 
-    //路径与可用宽高均未变化时，无需重新测量所有路径段（拖动窗口时的常见场景）
+    // When neither the path nor the available width/height changed, no need to remeasure all segments (common case when resizing the window)
     if ((m_nLayoutWidth == nBarWidth) && (m_nLayoutHeight == rc.Height()) &&
         (m_nLayoutPathVersion == m_nPathVersion) && (m_nLayoutEpochUsed == m_nLayoutEpoch)) {
         return;
     }
 
-    //调整可见性或最大宽度后，需要重新排列容器内的子控件，否则宽度变化时旧位置会残留
+    // After adjusting visibility or max width, child controls in the container must be rearranged; otherwise old positions remain when width changes
     auto reArrangeSubPaths = [this]() {
         if (m_pBarBox != nullptr) {
             m_pBarBox->SetPos(m_pBarBox->GetPos());
@@ -1336,7 +1336,7 @@ void AddressBar::UpdateAddressBarControlsStatus()
         return;
     }
 
-    //先恢复所有控件的原始宽度，再测量
+    // Restore all controls to their original widths first, then measure
     for (size_t i = 0; i < nCount; ++i) {
         HBox* pBox = m_subPathBoxes[i];
         Button* pNameBtn = dynamic_cast<Button*>(pBox->GetItemAt(0));
@@ -1378,7 +1378,7 @@ void AddressBar::UpdateAddressBarControlsStatus()
     }
 
     if ((nBarWidth <= 0) || (nTotalWidth <= nBarWidth)) {
-        //宽度足够：全部显示
+        // Width is sufficient: show all
         for (size_t i = 0; i < nCount; ++i) {
             m_subPathBoxes[i]->SetVisible(i < m_pathSegments.size());
         }
@@ -1401,11 +1401,11 @@ void AddressBar::UpdateAddressBarControlsStatus()
         return;
     }
 
-    //宽度不足：按优先级决定各段的可见性
-    //  1) 当前段（最后一段）优先完整显示；
-    //  2) 其次保证"…"折叠入口可见，否则被折叠的父目录无从访问；
-    //  3) 剩余宽度从末尾向前依次显示非当前段（越靠近当前段越优先）；
-    //  4) 根段优先级最低，放不下时与中间段一起折叠进"…"菜单。
+    // Width is insufficient: determine each segment's visibility by priority
+    //  1) The current segment (last one) is shown in full first;
+    //  2) Next ensure the "..." collapse entry is visible; otherwise collapsed parent directories cannot be accessed;
+    //  3) With remaining width, show non-current segments from the end backward (closer to the current segment has higher priority);
+    //  4) The root segment has the lowest priority; if it does not fit, collapse it with the middle segments into the "..." menu.
     std::vector<bool> showFlags(m_pathSegments.size(), false);
     showFlags[nLastIndex] = true;
 
@@ -1416,25 +1416,25 @@ void AddressBar::UpdateAddressBarControlsStatus()
         UiMargin collapseMargin = pCollapseBtn->GetMargin();
         nCollapseWidth += (collapseMargin.left + collapseMargin.right);
     }
-    const int32_t nMinLastWidth = Dpi().GetScaleInt(28);//当前段的最小可用宽度（DIP）
+    const int32_t nMinLastWidth = Dpi().GetScaleInt(28);// Minimum available width of the current segment (DIP)
 
     bool bShowCollapse = false;
     int32_t nLastWidth = widths[nLastIndex];
     int32_t nRemain = nBarWidth - nLastWidth;
     if (nRemain >= 0) {
-        //当前段可以完整显示：统计其余各段的总宽度
+        // Current segment can be shown in full: sum the total width of the remaining segments
         int32_t nOthersWidth = 0;
         for (int32_t i = 0; i < nLastIndex; ++i) {
             nOthersWidth += widths[i];
         }
         if (nOthersWidth <= nRemain) {
-            //其余各段也能全部显示（正常情况下已被上面的分支覆盖，这里做兜底）
+            // Remaining segments can also all be shown (normally covered by the branch above; kept as a fallback)
             for (int32_t i = 0; i < nLastIndex; ++i) {
                 showFlags[i] = true;
             }
         }
         else if (nRemain >= nCollapseWidth) {
-            //需要"…"：预留其宽度后，从末尾向前尽量多显示非当前段
+            // "..." is needed: reserve its width, then show as many non-current segments as possible from the end backward
             bShowCollapse = true;
             int32_t nAvailable = nRemain - nCollapseWidth;
             for (int32_t i = nLastIndex - 1; i >= 0; --i) {
@@ -1448,19 +1448,19 @@ void AddressBar::UpdateAddressBarControlsStatus()
             }
         }
         else if (nBarWidth >= nCollapseWidth + nMinLastWidth) {
-            //当前段完整显示时放不下"…"：收缩当前段，为折叠入口让出空间（仍能显示部分目录名）
+            // Current segment fits, but "..." does not: shrink the current segment to make room for the collapse entry (still showing part of the directory name)
             bShowCollapse = true;
             nLastWidth = nBarWidth - nCollapseWidth;
         }
-        //否则：连"…"都放不下，只显示当前段
+        // Otherwise: even "..." does not fit; show only the current segment
     }
     else if ((nLastIndex > 0) && (nBarWidth >= nCollapseWidth + nMinLastWidth)) {
-        //当前段本身就超出地址栏宽度：收缩当前段，保留"…"折叠入口
+        // The current segment itself exceeds the address bar width: shrink it and keep the "..." collapse entry
         bShowCollapse = true;
         nLastWidth = nBarWidth - nCollapseWidth;
     }
     else {
-        //只显示当前段，占满可用宽度
+        // Show only the current segment, filling the available width
         nLastWidth = nBarWidth;
     }
 
@@ -1473,7 +1473,7 @@ void AddressBar::UpdateAddressBarControlsStatus()
         Button* pNameBtn = dynamic_cast<Button*>(pBox->GetItemAt(0));
         if (pNameBtn != nullptr) {
             if (bCurrent) {
-                //当前段占用的最大宽度需扣除容器内边距与外边距，超出部分由文本省略号截断
+                // The maximum width used by the current segment must subtract container padding and outer margin; overflow is truncated with an ellipsis
                 UiPadding boxPadding = pBox->GetPadding();
                 UiMargin boxMargin = pBox->GetMargin();
                 UiMargin nameMargin = pNameBtn->GetMargin();
@@ -1493,7 +1493,7 @@ void AddressBar::UpdateAddressBarControlsStatus()
 
     if (pCollapseBtn != nullptr) {
         if (bShowCollapse) {
-            //把折叠按钮放到第一个显示的非当前段（或当前段）之前
+            // Place the collapse button before the first displayed non-current segment (or before the current segment)
             size_t nInsertIndex = (size_t)nLastIndex;
             for (size_t i = 1; i < (size_t)nLastIndex; ++i) {
                 if (showFlags[i]) {
@@ -1517,7 +1517,7 @@ void AddressBar::UpdateAddressBarControlsStatus()
 
 void AddressBar::InvalidateLayoutCache()
 {
-    //自增布局代次：即使可用宽高与路径都未变，下次也会强制重新测量（字体/主题/DPI变化场景）
+    // Increment the layout generation: forces a full remeasure next time even if width/height and path are unchanged (font/theme/DPI change cases)
     ++m_nLayoutEpoch;
     m_nLayoutWidth = -1;
     m_nLayoutHeight = -1;
@@ -1564,14 +1564,14 @@ bool AddressBar::IsChildControl(const Control* pControl) const
 void AddressBar::OnAddressBarKillFocus(Control* pNewFocus)
 {
     if (IsChildControl(pNewFocus)) {
-        //焦点还在AddressBar内部（如编辑框、复位按钮、面包屑按钮之间切换），不提交
+        // Focus is still inside AddressBar (e.g. moving between edit control, reset button, breadcrumb buttons): do not commit
         return;
     }
     bool bAccepted = false;
     bool bChanged = false;
-    //窗口失去激活（如Alt+Tab）时保留编辑态与输入内容，与资源管理器一致；
-    //焦点移到窗口内其他控件时则退出编辑态，恢复面包屑显示
-    //注意：不能用pNewFocus是否为空判断（控件隐藏/禁用同样会产生空焦点）
+    // Keep edit state and input when the window loses activation (e.g. Alt+Tab), consistent with Explorer;
+    // when focus moves to another control in the window, exit edit state and restore the breadcrumb display
+    // Note: do not test whether pNewFocus is empty (hidden/disabled controls also produce empty focus)
     Window* pWindow = GetWindow();
     const bool bWindowDeactivated = (pWindow == nullptr) || !pWindow->IsWindowFocused();
     if (IsEditing()) {
@@ -1580,7 +1580,7 @@ void AddressBar::OnAddressBarKillFocus(Control* pNewFocus)
             bAccepted = CommitAddressPath(addressPath, !bWindowDeactivated);
         }
         else if (!bWindowDeactivated) {
-            //失焦后恢复文本为当前路径（不抢焦点），并退出编辑态
+            // On focus loss, restore the text to the current path (without stealing focus) and exit edit state
             ResetEditText(false);
             ShowAddressEdit(false);
         }
@@ -1628,15 +1628,15 @@ bool AddressBar::CommitAddressPath(const std::string& rawPath, bool bHideEdit)
     }
     std::string addressPath = rawPath;
     StringUtil::Trim(addressPath);
-    //展开"~"为用户主目录（业务层校验与后续显示都使用展开后的路径）
+    // Expand "~" to the user's home directory (both business-layer validation and later display use the expanded path)
     addressPath = ExpandUserPath(addressPath);
 
-    //预提交：允许业务层校验/规范化路径（例如把文件路径转换为父目录）
+    // Pre-commit: allow the business layer to validate/normalize the path (e.g. convert a file path to its parent directory)
     if ((m_pathChangingCallback != nullptr) && !addressPath.empty()) {
         std::string newPath = addressPath;
         bool bAccept = m_pathChangingCallback(newPath);
         if (!bAccept) {
-            //拒绝提交：显示控件级错误状态（红色边框），恢复编辑框并退出编辑状态，不派发kEventPathChanged
+            // Reject commit: show a control-level error state (red border), restore the edit control, and exit edit state without dispatching kEventPathChanged
             SetPathError(true);
             ResetEditText(false);
             if (bHideEdit) {
@@ -1662,7 +1662,7 @@ bool AddressBar::CommitAddressPath(const std::string& rawPath, bool bHideEdit)
     if (!addressPath.empty()) {
         AddPathHistory(addressPath);
     }
-    //提交成功：清除错误状态
+    // Commit succeeded: clear the error state
     SetPathError(false);
     m_bUpdatingUI = false;
     return true;
@@ -1670,15 +1670,15 @@ bool AddressBar::CommitAddressPath(const std::string& rawPath, bool bHideEdit)
 
 void AddressBar::SetAddressPath(const std::string& addressPath)
 {
-    //展开"~"为用户主目录，保持显示路径与实际路径一致
+    // Expand "~" to the user's home directory so the displayed path matches the actual path
     const std::string expandedPath = ExpandUserPath(addressPath);
     m_addressPath = expandedPath;
     if ((m_pRichEdit != nullptr) && !IsEditing()) {
-        //编辑状态下不覆盖用户输入
+        // Do not overwrite user input in edit state
         m_pRichEdit->SetTextNoEvent(expandedPath);
     }
     if (m_pBarBox != nullptr) {
-        //路径未变化时不重建面包屑（重复设置同一路径是常见场景，例如刷新视图）
+        // Do not rebuild breadcrumbs when the path is unchanged (repeatedly setting the same path is common, e.g. refreshing the view)
         bool bChanged = UpdateAddressBarControls(expandedPath, false);
         if (bChanged) {
             AddPathHistory(expandedPath);
@@ -1718,13 +1718,13 @@ void AddressBar::ShowCollapsedPathMenu()
                     MenuPopupPosType::LEFT_TOP_N);
     std::vector<MenuItem*> menuItems;
     int32_t nMaxItemWidth = 0;
-    //菜单项的最小宽度（DIP，按DPI换算为布局使用的尺寸）
+    // Minimum width of menu items (DIP, converted by DPI to layout units)
     const int32_t nMinItemWidth = Dpi().GetScaleInt(120);
     for (const PathSegment& segment : collapsed) {
         MenuItem* pMenuItem = new MenuItem(GetWindow());
         pMenuItem->SetClass("menu_element");
 
-        //菜单项内的文本必须由Label控件显示（直接SetText时，菜单项没有子控件，宽度会为0）
+        // Text in menu items must be displayed by a Label control (with direct SetText the item has no child control and width becomes 0)
         Label* pLabel = new Label(GetWindow());
         pLabel->SetClass("menu_text");
         pLabel->SetText(segment.m_displayName);
@@ -1732,9 +1732,9 @@ void AddressBar::ShowCollapsedPathMenu()
         pLabel->SetKeyboardEnabled(false);
         pMenuItem->AddItem(pLabel);
 
-        //按文本实际宽度计算菜单项宽度，避免固定宽度导致较长的目录名显示不完整
-        //（"menu_element"的宽度是auto，动态创建时无法计算出宽度，会导致菜单宽度为0，所以必须显式设置）
-        //EstimateText返回的是布局使用的尺寸（已按DPI缩放），因此设置时无需再做DPI缩放
+        // Compute menu item width from the actual text width, avoiding truncated long directory names from a fixed width
+        // ("menu_element" width is auto; when created dynamically the width cannot be computed and the menu width becomes 0, so it must be set explicitly)
+        // EstimateText returns units used by layout (already DPI-scaled), so no additional DPI scaling is needed when setting it
         const UiSize szText = pLabel->EstimateText(UiSize(INT32_MAX, INT32_MAX));
         const UiPadding rcItemPadding = pMenuItem->GetControlPadding();
         int32_t nItemWidth = szText.cx + rcItemPadding.left + rcItemPadding.right;
@@ -1745,11 +1745,11 @@ void AddressBar::ShowCollapsedPathMenu()
         menuItems.push_back(pMenuItem);
         pMenu->AddMenuItem(pMenuItem);
     }
-    //所有菜单项统一使用最大宽度，保证各菜单项宽度一致、文字对齐
+    // All menu items use the maximum width uniformly so widths are consistent and text is aligned
     for (MenuItem* pMenuItem : menuItems) {
         pMenuItem->SetFixedWidth(UiFixedInt(nMaxItemWidth), true, false);
     }
-    //菜单项是显示后动态添加的，需要重新计算菜单大小与位置
+    // Menu items are added dynamically after display; recompute the menu size and position
     pMenu->RefreshMenuLayout();
 }
 
@@ -1777,7 +1777,7 @@ void AddressBar::ShowPathHistoryMenu()
                     UiPoint(rcBtn.left, rcBtn.bottom),
                     MenuPopupPosType::RIGHT_TOP);
 
-    //最多显示最近使用的10条历史路径
+    // Show at most the 10 most recently used history paths
     const int32_t nMaxCount = 10;
     const int32_t nMinItemWidth = Dpi().GetScaleInt(120);
     int32_t nMaxItemWidth = 0;
@@ -1825,11 +1825,11 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
     pMenu->AttachMenuItemActivated([this, clickedPath](const std::string& /*menuName*/, int32_t /*nMenuLevel*/,
                                                        const std::string& /*itemName*/, size_t nItemIndex) {
         if (nItemIndex == 0) {
-            //复制完整路径
+            // Copy full path
             Clipboard::SetClipboardText(StringConvert::TToUTF8(clickedPath));
         }
         else if (nItemIndex == 1) {
-            //在文件资源管理器中显示（Windows平台）
+            // Show in File Explorer (Windows platform)
 #ifdef DUI_BUILD_FOR_WIN
             std::string params = "/select,\"";
             params += clickedPath;
@@ -1839,7 +1839,7 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
 #endif
         }
         else if (nItemIndex == 2) {
-            //打开上级目录
+            // Open parent directory
             FilePath parentPath = FilePath(clickedPath).GetParentPath();
             if (!parentPath.IsEmpty() && parentPath.IsExistsDirectory()) {
                 OnClickedSubPath(parentPath.ToString());
@@ -1881,16 +1881,16 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
 
 bool AddressBar::HandleEditKeyDown(const EventArgs& msg)
 {
-    //编辑框隐藏后不应再处理导航类按键（消息延迟或焦点残留时仍可能收到按键事件）
+    // Do not handle navigation keys after the edit control is hidden (delayed messages or residual focus may still deliver key events)
     if (!IsEditing()) {
         return false;
     }
-    //编辑态下同样支持 Alt+Up 上一级、F6/Ctrl+L 全选（Home/End 留给编辑框移动光标）
+    // Edit state also supports Alt+Up for parent, F6/Ctrl+L for select-all (Home/End are left to the edit control for cursor movement)
     if (HandleNavigationKeyDown(msg)) {
         return true;
     }
     if (msg.vkCode == kVK_TAB) {
-        //Tab补全：浮层打开时使用当前选中项（未导航时默认第一项），否则按当前输入重新生成候选并补全第一项
+        // Tab completion: when the popup is open use the current selection (defaults to the first item if not navigated); otherwise regenerate candidates from current input and complete the first item
         size_t nIndex = Box::InvalidIndex;
         if ((m_pFlyout != nullptr) && m_pFlyout->IsOpen()) {
             nIndex = m_pFlyout->GetSelectedIndex();
@@ -1905,7 +1905,7 @@ bool AddressBar::HandleEditKeyDown(const EventArgs& msg)
         }
         if (nIndex < m_candidates.size()) {
             std::string completedPath = m_candidates[nIndex].c_str();
-            //补全结果是已存在的目录时，追加路径分隔符，便于继续输入下一级路径
+            // When the completion result is an existing directory, append a path separator to allow continuing with the next path level
             FilePath completedFilePath(completedPath);
             if (completedFilePath.IsExistsDirectory()) {
                 completedFilePath.FormatPathAsDirectory();
@@ -1915,12 +1915,12 @@ bool AddressBar::HandleEditKeyDown(const EventArgs& msg)
                 m_pRichEdit->SetTextNoEvent(completedPath);
                 m_pRichEdit->SetSel(m_pRichEdit->GetTextLength(), m_pRichEdit->GetTextLength());
             }
-            //补全后关闭候选浮层，避免刚补全又弹出下一级候选列表
+            // Close the candidate popup after completing to avoid immediately showing the next-level candidate list
             CloseAutoCompletePopup();
         }
         else if (GetWindow() != nullptr) {
-            //没有可补全的候选项：丢弃当前输入并切换到下一个控件
-            //（先恢复为当前路径，避免失焦时提交半截路径而触发导航或显示错误态）
+            // No completable candidates: discard current input and move focus to the next control
+            // (Restore the current path first to avoid committing a partial path on focus loss and triggering navigation or showing an error state)
             ResetEditText();
             GetWindow()->SetNextTabControl(true);
         }
@@ -1983,7 +1983,7 @@ void AddressBar::UpdateAutoCompletePopup()
         m_pFlyout->UpdateItems(m_candidates, 0);
     }
     else {
-        //宽度与地址栏客户区一致（GetPos为物理像素）
+        // Width matches the address bar client area (GetPos is in physical pixels)
         int32_t nWidth = GetPos().Width();
         if (nWidth > 0) {
             Window* pOwnerWindow = GetWindow();
@@ -2035,7 +2035,7 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
     if (input.empty()) {
         return;
     }
-    //前缀匹配（Windows路径不区分大小写）
+    // Prefix matching (Windows paths are case-insensitive)
     auto MatchPrefix = [](const std::string& text, const std::string& prefix) {
         if (text.size() < prefix.size()) {
             return false;
@@ -2049,7 +2049,7 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
     auto AddCandidate = [this](const std::string& path) {
         const std::string candidate = path;
         for (const UiString& exist : m_candidates) {
-            //Windows路径不区分大小写
+            // Windows paths are case-insensitive
             if (StringUtil::IsEqualNoCase(exist.c_str(), candidate.c_str())) {
                 return;
             }
@@ -2057,7 +2057,7 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
         m_candidates.push_back(candidate.c_str());
     };
 
-    //1. 历史记录匹配（最多10条）
+    // 1. History matching (up to 10 entries)
     if (m_bHistoryEnabled) {
         int32_t nHistoryCount = 0;
         for (const UiString& historyPath : m_pathHistory) {
@@ -2072,13 +2072,13 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
         }
     }
 
-    //2. 文件系统补全：枚举“目录部分”下的同名子目录/文件（最多10条）
+    // 2. File system completion: enumerate same-named subdirectories/files under the "directory part" (up to 10 entries)
     const size_t nSep = input.find_last_of("\\/");
     std::string dirPart;
     std::string namePart;
     if (nSep == std::string::npos) {
 #ifdef DUI_BUILD_FOR_WIN
-        //仅输入盘符（如"C:"）：以盘符根作为目录部分，补全根目录下的子项
+        // Drive letter only (e.g. "C:"): use the drive root as the directory part and complete items under the root directory
         if ((input.size() >= 2) && (input[1] == ':')) {
             dirPart = input.substr(0, 2) + "\\";
             namePart = input.substr(2);
@@ -2098,12 +2098,12 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
         namePart = input.substr(nSep + 1);
     }
     if (m_autoCompleteCache.m_dirPath != dirPart) {
-        //目录内容变化后重新枚举；同一目录内连续输入直接复用缓存，避免每次按键都扫描目录
+        // Re-enumerate when directory contents change; reuse the cache for consecutive input within the same directory to avoid scanning on every keystroke
         m_autoCompleteCache.m_dirPath = dirPart;
         m_autoCompleteCache.m_dirNames.clear();
         m_autoCompleteCache.m_fileNames.clear();
         if (!ScanDirectoryNames(dirPart, m_autoCompleteCache.m_dirNames, m_autoCompleteCache.m_fileNames)) {
-            //目录不存在或无法读取：不缓存结果，下次输入时重新尝试
+            // Directory does not exist or cannot be read: do not cache the result; retry on next input
             m_autoCompleteCache.m_dirPath.clear();
         }
     }
@@ -2140,7 +2140,7 @@ bool AddressBar::ScanDirectoryNames(const std::string& dirPath, std::vector<std:
     size_t nScanned = 0;
     for (std::filesystem::directory_iterator it(path, options, ec); !ec && (it != end); it.increment(ec)) {
         if (nScanned >= kMaxAutoCompleteScanCount) {
-            //限制单次扫描数量，避免超大目录首次扫描长时间阻塞输入
+            // Limit the scan count per operation to avoid blocking input on the first scan of huge directories
             break;
         }
         ++nScanned;
@@ -2161,7 +2161,7 @@ bool AddressBar::ScanDirectoryNames(const std::string& dirPath, std::vector<std:
         }
     }
     if (ec) {
-        //迭代中途失败：不缓存部分结果，交由调用方下次重新扫描
+        // Iteration failed midway: do not cache partial results; let the caller rescan next time
         dirNames.clear();
         fileNames.clear();
         return false;
@@ -2197,7 +2197,7 @@ bool AddressBar::OnDropData(const EventArgs& msg)
         return false;
     }
 
-    //多文件拖放：优先导航到第一个存在的目录；没有目录时，导航到第一个存在文件的父目录
+    // Multiple file drop: prefer navigating to the first existing directory; if none, navigate to the parent directory of the first existing file
     std::string dropDirectory;
     for (const std::string& filePath : fileList) {
         FilePath path(filePath);

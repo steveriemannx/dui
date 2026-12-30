@@ -44,7 +44,7 @@ void StateImage::SetImageString(ControlStateType stateType,
     if (iter != m_stateImageMap.end()) {
         pImage = iter->second;
         if (strImageString.empty()) {
-            //如果设置为空，释放资源
+            //If set to empty, release the resource
             delete pImage;
             m_stateImageMap.erase(iter);
             return;
@@ -129,7 +129,7 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
     if (m_pControl != nullptr) {        
         if (((stateType == kControlStateNormal) || (stateType == kControlStateHot)) &&
             m_pControl->IsAnimationPlayerPlaying(AnimationType::kAnimationHot)) {
-            //正在播放Hovered状态动画
+            //Playing the Hovered state animation
             uint8_t nHoveredAlpha = m_pControl->GetHotAlpha();
             Image* pNormalImage = GetStateImage(kControlStateNormal);
             Image* pHoveredImage = GetStateImage(kControlStateHot);
@@ -143,14 +143,14 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
                     bNeedPause = false;
                 }
                 if (bNeedPause) {
-                    //暂停其他状态图片的动画
+                    //Pause animations of images in other states
                     iter->second->PauseImageAnimation();
                 }
             }
             bool bNormalPaintd = false;
             bool bHoveredPaintd = false;
 
-            //先绘制Normal图片
+            //Draw the Normal image first
             if (pNormalImage != nullptr) {
                 int32_t nNormalFade = GetImageFade(kControlStateNormal);
                 nNormalFade = int32_t(nNormalFade * (double)(255 - nHoveredAlpha) / 255);
@@ -160,7 +160,7 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
                 bNormalPaintd = m_pControl->PaintImage(pRender, pNormalImage, sImageModify, nNormalFade, nullptr, nullptr, pDestRect);
             }
 
-            //绘制Hovered图片
+            //Draw the Hovered image
             if (pHoveredImage != nullptr) {
                 int32_t nHoveredFade = GetImageFade(kControlStateHot);
                 nHoveredFade = int32_t(nHoveredFade * (double)nHoveredAlpha / 255);
@@ -188,7 +188,7 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
     }
     Image* pImage = GetStateImage(stateType);
     if ((pImage == nullptr) && (stateType != kControlStateNormal)) {
-        //正常状态的图片，作为保底图片
+        //Normal-state image, used as the fallback image
         stateType = kControlStateNormal;
         pImage = GetStateImage(stateType);
     }
@@ -198,7 +198,7 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
     for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
         ASSERT(iter->second != nullptr);
         if (iter->second != pImage) {
-            //暂停其他状态图片的动画
+            //Pause animations of images in other states
             iter->second->PauseImageAnimation();
         }
     }

@@ -39,26 +39,26 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
     if (iter != m_imageInfoMap.end()) {
         std::shared_ptr<ImageInfo> spImageInfo = iter->second.lock();
         if (spImageInfo != nullptr) {
-            //从缓存中，找到有效图片资源，直接返回
+            //Find a valid image resource in the cache and return it directly
             bImageDataFromCache = true;
             return spImageInfo;
         }
     }
 
-    //重新加载资源
+    //Reload the resource
     const ImageLoadPath& imageLoadPath = loadParam.GetImageLoadPath();
-    std::string imageFullPath = imageLoadPath.m_imageFullPath.ToString();   //图片的路径（本地路径或者压缩包内相对路径）
-    uint32_t nImageFileDpiScale = 100;                                  //原始图片，未经DPI缩放时，DPI缩放比例是100
+    std::string imageFullPath = imageLoadPath.m_imageFullPath.ToString();   //Image path (local path or relative path inside an archive)
+    uint32_t nImageFileDpiScale = 100;                                  //Original image; before DPI scaling the DPI scale is 100
     const bool isMemoryArchive = GlobalManager::Instance().MemoryResources().IsOpen();
-    const bool bImageDpiScaleEnabled = loadParam.IsImageDpiScaleEnabled();//图片属性：load_scale="false"，只使用原图，不需要缩放
+    const bool bImageDpiScaleEnabled = loadParam.IsImageDpiScaleEnabled();//Image property: load_scale="false" uses only the original image, no scaling needed
     if (bImageDpiScaleEnabled && 
         ((imageLoadPath.m_pathType == ImageLoadPathType::kLocalResPath) ||
          (imageLoadPath.m_pathType == ImageLoadPathType::kZipResPath))) {
-        //只有在资源目录下的文件，才执行查找适配DPI图片的功能
+        //Only files in the resource directory use the DPI-adapted image lookup
         std::string dpiImageFullPath;
         uint32_t dpiImageDpiScale = nImageFileDpiScale;
         if (GetDpiScaleImageFullPath(loadParam.GetLoadDpiScale(), isMemoryArchive, imageFullPath, dpiImageFullPath, dpiImageDpiScale)) {
-            //标记DPI自适应图片属性，如果路径不同，说明已经选择了对应DPI下的文件            
+            //Mark the DPI-adapted image property; if the path differs, the file for the corresponding DPI has been selected
             ASSERT((dpiImageDpiScale != 0) && !dpiImageFullPath.empty());
             if ((dpiImageDpiScale != 0) && !dpiImageFullPath.empty()) {
                 imageFullPath = dpiImageFullPath;
@@ -69,18 +69,18 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
     }
 
     float fImageSizeScale = 1.0f;
-    //计算设置的比例, 影响加载的缩放百分比（通过width='300'或者width='300%'这种形式设置的图片属性）
+    //Calculate the configured ratio, affecting the load scaling percentage (image properties configured via width='300' or width='300%')
     const bool bHasFixedSize = loadParam.HasImageFixedSize();
     if (bImageDpiScaleEnabled && !bHasFixedSize) {
-        //加载的比例（按相对原图来计算，确保各个DPI适配图的显示效果相同）
-        //1.如果图片宽高用于评估显示空间的大小：必须按照DPI缩放比来缩放，这样才能在不同DPI下界面显示效果相同
-        //2.如果不需要用图片的宽度和高度评估显示空间大小，那么这个加载比例只影响图片显示效果，不影响布局
-        //3.如果设置了图片的width或者height属性，只使用原图，不需要缩放（因为加载后要执行缩放操作）
+        //Load ratio (calculated relative to the original image to ensure consistent display across DPI variants)
+        //1. If the image width/height is used to estimate display space, it must scale by the DPI scale so the UI looks the same at different DPIs
+        //2. If the image width and height are not used to estimate display space, this load ratio only affects image display and not layout
+        //3. If the image width or height property is set, use only the original image without scaling (scaling is performed after loading)
         fImageSizeScale = static_cast<float>(loadParam.GetLoadDpiScale()) / static_cast<float>(nImageFileDpiScale);
     }
 
     std::shared_ptr<IImage> spImageData;
-    //查询缓存，如果缓存存在，则可共享图片资源，无需重复加载
+    //Query the cache; if present, share the image resource without reloading
     const std::string imageKey = CreateImageKey(imageFullPath, loadParam.GetSvgReplaceColors());
     auto iterImageData = m_imageDataMap.find(imageKey);
     if (iterImageData != m_imageDataMap.end()) {
@@ -91,42 +91,42 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
 #endif
         if (spImageData != nullptr) {
             if (!ImageUtil::IsSameImageScale(iterImageData->second.m_fImageSizeScale, fImageSizeScale)) {
-                //在动态切换DPI后，比例会发生变化，需要重新加载，不可共享原来加载的图片
+                //After a dynamic DPI switch the ratio changes, so reloading is required and the previously loaded image cannot be shared
                 m_imageDataMap.erase(iterImageData);
                 spImageData.reset();
             }
         }
     }
-    bImageDataFromCache = spImageData != nullptr ? true : false; //标记是否从缓存中获取的ImageData共享图片资源
+    bImageDataFromCache = spImageData != nullptr ? true : false; //Mark whether the ImageData obtained from cache shares the image resource
     if (spImageData == nullptr) {
-        //从内存数据加载图片
+        //Load image from memory data
         ImageDecoderFactory& ImageDecoders = GlobalManager::Instance().ImageDecoders();
         std::vector<uint8_t> fileData;
         std::vector<uint8_t> fileHeaderData;
         if (imageLoadPath.m_pathType != ImageLoadPathType::kVirtualPath) {
-            //实体图片文件，必须有图片数据用于解码图片
+            //Concrete image file; image data is required to decode it
             FilePath imageFilePath(imageFullPath);
             if (isMemoryArchive && !imageFilePath.IsAbsolutePath()) {
                 GlobalManager::Instance().MemoryResources().GetData(imageFilePath, fileData);
                 if (fileData.empty()) {
                     DUI_LOG_WARN(StringUtil::Printf("image \"%s\" is not in the embedded resources; the control draws without it",
                                                     imageFullPath.c_str()));
-                    //加载失败
+                    //Load failed
                     return nullptr;
                 }
             }
             else {
-                bool bReadFileData = true;//是否读取完整文件内容到内存（默认将图片文件的数据全部读取到内存，然后再加载并解码图片数据）
+                bool bReadFileData = true;//Whether to read the full file content into memory (by default all image file data is read into memory before loading and decoding)
                 if (imageLoadPath.m_pathType == ImageLoadPathType::kLocalPath) {
-                    //本地文件（非程序的resources目录，可能存在较大的文件，比如几MB或者更大的文件）
+                    //Local file (outside the program resources directory; may be large, e.g. several MB or more)
                     uint64_t nFileSize = imageFilePath.GetFileSize();
                     if (nFileSize > 128 * 1024) {//128KB
-                        //大文件
+                        //Large file
                         bReadFileData = false;
                     }
                 }
                 if (bReadFileData) {
-                    //小文件/程序的resources目录文件等，读取文件全部数据
+                    //Small files or files in the program resources directory, etc.: read all file data
                     FileUtil::ReadFileData(imageFilePath, fileData);
                     if (loadParam.IsAssertEnabled()) {
                         ASSERT(!fileData.empty());
@@ -134,12 +134,12 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
                     if (fileData.empty()) {
                         DUI_LOG_WARN(StringUtil::Printf("image file \"%s\" could not be read; the control draws without the image",
                                                         imageFilePath.ToString().c_str()));
-                        //加载失败
+                        //Load failed
                         return nullptr;
                     }
                 }
                 else {
-                    //大文件，只读取文件头的部分数据，用作签名校验(读取4KB数据)
+                    //Large file: read only part of the file header for signature verification (read 4KB)
                     FileUtil::ReadFileHeaderData(imageFilePath, 4 * 1024, fileHeaderData);
                     if (loadParam.IsAssertEnabled()) {
                         ASSERT(!fileHeaderData.empty());
@@ -147,14 +147,14 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
                     if (fileHeaderData.empty()) {
                         DUI_LOG_WARN(StringUtil::Printf("image file \"%s\" could not be read (its header is missing); the control draws without the image",
                                                         imageFilePath.ToString().c_str()));
-                        //加载失败
+                        //Load failed
                         return nullptr;
                     }
                 }
             }           
         }
         ImageDecodeParam decodeParam;
-        decodeParam.m_imageFilePath = imageFullPath;//前面的流程，当是本地文件时，已经确保文件存在
+        decodeParam.m_imageFilePath = imageFullPath;//Earlier steps already ensured the file exists for local files
         if (!fileData.empty()) {
             decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
             decodeParam.m_pFileData->swap(fileData);
@@ -162,23 +162,23 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         else if (!fileHeaderData.empty()) {
             decodeParam.m_fileHeaderData.swap(fileHeaderData);
         }
-        if (nImageFileDpiScale == 100) {//针对DPI自适应的原图，不开启该项优化，避免计算原图大小时出现异常
+        if (nImageFileDpiScale == 100) {//For DPI-adapted original images, do not enable this optimization to avoid anomalies when calculating original image size
             decodeParam.m_rcMaxDestRectSize = loadParam.GetMaxDestRectSize();
         }
         decodeParam.m_fImageSizeScale = fImageSizeScale;
 
-        decodeParam.m_bAsyncDecode = loadParam.IsAsyncDecodeEnabled();    //是否支持多线程图片解码 
-        decodeParam.m_bIconAsAnimation = loadParam.IsIconAsAnimation();   //ICO格式相关参数
-        decodeParam.m_nIconSize = loadParam.GetIconSize();                //ICO格式相关参数
-        decodeParam.m_nIconFrameDelayMs = loadParam.GetIconFrameDelayMs();//ICO格式相关参数
-        decodeParam.m_fPagMaxFrameRate = loadParam.GetPagMaxFrameRate();  //PAG格式相关参数
-        decodeParam.m_bLoadAllFrames = true; //所有多帧图片相关参数
-        decodeParam.m_bAssertEnabled = loadParam.IsAssertEnabled();       //加载图片失败时是否允许断言（一般只影响图片数据错误导致的问题）
-        decodeParam.m_svgReplaceColors = loadParam.GetSvgReplaceColors(); //SVG格式的颜色替换参数(支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，现在只要一个svg就够了)
-        decodeParam.m_svgReplaceColorCallback = svgReplaceColorCallback;  //用于替换SVG格式颜色值参数的回调函数
-        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
+        decodeParam.m_bAsyncDecode = loadParam.IsAsyncDecodeEnabled();    //Whether multi-threaded image decoding is supported
+        decodeParam.m_bIconAsAnimation = loadParam.IsIconAsAnimation();   //ICO format-related parameter
+        decodeParam.m_nIconSize = loadParam.GetIconSize();                //ICO format-related parameter
+        decodeParam.m_nIconFrameDelayMs = loadParam.GetIconFrameDelayMs();//ICO format-related parameter
+        decodeParam.m_fPagMaxFrameRate = loadParam.GetPagMaxFrameRate();  //PAG format-related parameter
+        decodeParam.m_bLoadAllFrames = true; //Parameter for all multi-frame images
+        decodeParam.m_bAssertEnabled = loadParam.IsAssertEnabled();       //Whether assertions are allowed when image loading fails (generally only affects issues caused by corrupted image data)
+        decodeParam.m_svgReplaceColors = loadParam.GetSvgReplaceColors(); //SVG color replacement parameter (supports replacing color A with color B, avoiding configuring a separate SVG file per color theme; now one SVG suffices)
+        decodeParam.m_svgReplaceColorCallback = svgReplaceColorCallback;  //Callback function for replacing SVG color value parameters
+        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //Image load limits (prevents image decompression bombs)
 
-        //加载图片     
+        //Load image
         std::unique_ptr<IImage> pImageData = ImageDecoders.LoadImageData(decodeParam);
         bool bEnableAssert = true;
 #ifndef DUI_IMAGE_SUPPORT_LIB_PAG        
@@ -186,18 +186,18 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
             std::string fileExt = FilePathUtil::GetFileExtension(decodeParam.m_imageFilePath.ToString());
             StringUtil::MakeUpperString(fileExt);
             if (fileExt == "PAG") {
-                //当不支持PAG时，禁止断言报错
+                //When PAG is not supported, suppress assertion errors
                 bEnableAssert = false;
             }
         }
 #endif
         if (loadParam.IsAssertEnabled() && bEnableAssert && !decodeParam.m_bLoadLimitExceeded) {
-            ASSERT(pImageData != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
+            ASSERT(pImageData != nullptr); //Assert when image loading fails (do not assert when rejected due to exceeding image load limits)
         }        
         if (pImageData == nullptr) {
             DUI_LOG_WARN(StringUtil::Printf("image \"%s\" could not be decoded (no decoder accepted its format, or the data is damaged); the control draws without it",
                                             imageFullPath.c_str()));
-            //加载失败
+            //Load failed
             return nullptr;
         }
 
@@ -207,12 +207,12 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
                                             imageFullPath.c_str(),
                                             pImageData->GetWidth(),
                                             pImageData->GetHeight()));
-            //加载失败
+            //Load failed
             return nullptr;
         }
-        //赋值, 添加到容器(替换删除函数)
+        //Assign and add to the container (replaces the delete function)
         ASSERT(imageKey == CreateImageKey(imageFullPath, loadParam.GetSvgReplaceColors()));
-        spImageData.reset(pImageData.release(), ImageManager::CallImageDataDestroy);//TODO：待验证，或许有平台兼容性问题
+        spImageData.reset(pImageData.release(), ImageManager::CallImageDataDestroy);//TODO: To be verified; there may be platform compatibility issues
         OnImageDataCreate(imageKey, spImageData, fImageSizeScale);        
     }
     if (spImageData != nullptr) {
@@ -225,7 +225,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
             OnImageInfoCreate(imageInfo);
 
             if (bImageDataFromCache) {
-                //如果是重用缓存中的ImageData数据，需要移除待删除队列的数据
+                //If reusing ImageData from cache, remove the data from the pending deletion queue
                 CancelReleaseImage(spImageData);
             }
             return imageInfo;
@@ -335,21 +335,21 @@ void ImageManager::RemoveAllImages()
     m_imageInfoMap.clear();
 }
 
-/** 延迟释放图片的等待时间(秒)：从最后一次释放请求开始计时，到期后才真正释放图片数据
-*   说明：该延迟是业务需要，用于虚表等场景下图片在格子间快速切换时，避免图片资源被反复释放后重新加载
+/** Wait time for deferred image release (seconds): timed from the last release request; image data is actually released only on expiry
+*   Note: This delay is required by the application to avoid repeatedly releasing and reloading image resources when images switch quickly between cells in virtual lists and similar scenarios
 */
 constexpr int32_t kImageReleaseDelaySeconds = 30;
 
-/** 投递延迟释放任务时，为定时器精度预留的余量(毫秒)：确保任务执行时数据已经到期
+/** Margin reserved for timer precision when posting a deferred release task (milliseconds): ensures data has expired when the task runs
 */
 constexpr int32_t kImageReleaseTimerMarginMs = 50;
 
 void ImageManager::ReleaseImage(const std::shared_ptr<IImage>& pImageData, const std::string& imageFullPath)
 {
-    //先移除队列中的元素：确保同一张图片在队列中只有一条数据，并刷新其释放时间(重新开始计时)
+    //Remove the element from the queue first: ensure only one entry per image exists and refresh its release time (restart the timer)
     CancelReleaseImage(pImageData);
 
-    //通过回调函数，可以避免放入延迟释放队列
+    //A callback can be used to avoid placing it into the deferred release queue
     if (m_releaseImageCallback != nullptr) {
         bool bAllowRelease = m_releaseImageCallback(pImageData, imageFullPath);
         if (!bAllowRelease) {
@@ -367,8 +367,8 @@ void ImageManager::ReleaseImage(const std::shared_ptr<IImage>& pImageData, const
         m_delayReleaseImageTimeMap.emplace(expireTime, pImageData.get());
     }
 
-    //只在没有待处理任务时投递一次延迟释放任务：
-    //后续加入的数据的到期时间一定不早于当前已安排的处理时间，因此无需重复投递
+    //Post a deferred release task only once when there are no pending tasks:
+    //Data added later expires no earlier than the currently scheduled processing time, so no duplicate posting is needed
     if (!m_bReleaseImageTaskPosted) {
         PostDelayReleaseImageTask();
     }
@@ -383,7 +383,7 @@ void ImageManager::CancelReleaseImage(const std::shared_ptr<IImage>& pImageData)
     if (iter == m_delayReleaseImageMap.end()) {
         return;
     }
-    //从时间索引中移除对应的数据
+    //Remove the corresponding data from the time index
     const std::chrono::steady_clock::time_point expireTime =
         iter->second.m_releaseTime + std::chrono::seconds(kImageReleaseDelaySeconds);
     auto timeRange = m_delayReleaseImageTimeMap.equal_range(expireTime);
@@ -401,17 +401,17 @@ void ImageManager::ProcessDelayReleaseImage()
     GlobalManager::Instance().AssertUIThread();
     m_bReleaseImageTaskPosted = false;
 
-    //按时间顺序释放所有已经超时的图片数据
+    //Release all expired image data in chronological order
     const auto nowTime = std::chrono::steady_clock::now();
     auto iter = m_delayReleaseImageTimeMap.begin();
     while ((iter != m_delayReleaseImageTimeMap.end()) && (iter->first <= nowTime)) {
         IImage* pImageKey = iter->second;
         iter = m_delayReleaseImageTimeMap.erase(iter);
-        //从主表中移除：最后一个引用释放后，图片数据被真正销毁
+        //Remove from the main table: after the last reference is released, the image data is truly destroyed
         m_delayReleaseImageMap.erase(pImageKey);
     }
 
-    //还有待释放的数据时，按最早的超时时间继续安排下一次处理
+    //When more data awaits release, schedule the next processing at the earliest expiry time
     if (!m_delayReleaseImageTimeMap.empty()) {
         PostDelayReleaseImageTask();
     }
@@ -441,7 +441,7 @@ void ImageManager::PostDelayReleaseImageTask()
     };
     size_t nTaskId = GlobalManager::Instance().Thread().PostDelayedTask(ui::kThreadUI, delayReleaseImage, (int32_t)nDelayMs);
     if (nTaskId == 0) {
-        //任务投递失败：重置状态，避免后续不再投递延迟释放任务
+        //Task post failed: reset state to avoid no longer posting deferred release tasks
         m_bReleaseImageTaskPosted = false;
     }
 }
@@ -484,7 +484,7 @@ bool ImageManager::GetDpiScaleImageFullPath(uint32_t dpiScale,
     }
     dpiImageFullPath.clear();
     if (!IsAutoMatchScaleImage() || (dpiScale < 115)) {
-        //智能匹配功能关闭, 或当前DPI无需智能匹配缩放百分比
+        //Smart matching disabled, or the current DPI needs no smart scale matching
         return false;
     }
 
@@ -504,13 +504,13 @@ bool ImageManager::GetDpiScaleImageFullPath(uint32_t dpiScale,
         const std::string& sPath = allDpiImagePath[index].second;
         if (nScale > dpiScale) {
             if (index == 0) {
-                //第一个
+                //First
                 dpiImageFullPath = sPath;
                 nImageFileDpiScale = nScale;
                 break;
             }
             else {
-                //在两个中间, 选一个最接近的
+                //Between two, choose the closest one
                 uint32_t nLastScale = allDpiImagePath[index - 1].first;
                 ASSERT(nLastScale <= dpiScale);
                 float diffScaleLast = ((float)dpiScale - (float)nLastScale) / (float)nLastScale;
@@ -527,7 +527,7 @@ bool ImageManager::GetDpiScaleImageFullPath(uint32_t dpiScale,
             }
         }
         else if (index == (nCount - 1)) {
-            //最后一个
+            //Last
             dpiImageFullPath = sPath;
             nImageFileDpiScale = nScale;
         }
@@ -542,7 +542,7 @@ bool ImageManager::FindDpiScaleImageFullPath(uint32_t dpiScale,
 {
     dpiImageFullPath.clear();
     if ((dpiScale == 100) || (dpiScale == 0)) {
-        //当前DPI无需缩放
+        //Current DPI needs no scaling
         return false;
     }
     dpiImageFullPath = GetDpiScaledPath(dpiScale, imageFullPath);
@@ -585,7 +585,7 @@ std::string ImageManager::GetDpiScaledPath(uint32_t dpiScale, const std::string&
     }
     std::string strFileExtension = strPathFileName.substr(iPointPos, strPathFileName.size() - iPointPos);
     std::string strFile = strPathFileName.substr(0, iPointPos);
-    //返回指定DPI下的图片，举例DPI缩放百分比为120（即放大到120%）的图片："image.png" 对应于 "image@120.png"
+    //Return the image for the specified DPI; e.g. for DPI scale 120% (enlarged to 120%), "image.png" corresponds to "image@120.png"
     strPathFileName = StringUtil::Printf("%s%s%d%s", strFile.c_str(), "@", dpiScale, strFileExtension.c_str());
     std::string strNewFilePath = strPathDir + strPathFileName;
     return strNewFilePath;
@@ -598,7 +598,7 @@ void ImageManager::AddDelayPaintData(Control* pControl, Image* pImage, const std
     if ((pControl == nullptr) || (pImage == nullptr) || imageKey.empty()) {
         return;
     }
-    //一个Image资源，只保留一条记录：通过索引O(1)去重(重复添加时更新数据，并移到队尾保持原有顺序)
+    //An Image resource keeps only one record: deduplicate in O(1) via index (update data on duplicate add and move to the tail to preserve order)
     auto imageIter = m_delayPaintImageMap.find(pImage);
     if (imageIter != m_delayPaintImageMap.end()) {
         EraseDelayPaintImage(imageIter->second);
@@ -640,7 +640,7 @@ void ImageManager::RemoveDelayPaintData(Image* pImage)
     if (pImage == nullptr) {
         return;
     }
-    //通过索引O(1)移除
+    //Remove in O(1) via index
     auto imageIter = m_delayPaintImageMap.find(pImage);
     if (imageIter != m_delayPaintImageMap.end()) {
         EraseDelayPaintImage(imageIter->second);
@@ -678,7 +678,7 @@ void ImageManager::EraseDelayPaintImage(std::list<TImageDelayPaintData>::iterato
         return;
     }
     const Image* pImageRaw = iter->m_pImageRaw;
-    //先移除索引(此时迭代器仍然有效)，再从列表中移除数据
+    //Remove the index first (iterators remain valid), then remove the data from the list
     auto imageIter = m_delayPaintImageMap.find(const_cast<Image*>(pImageRaw));
     if ((imageIter != m_delayPaintImageMap.end()) && (imageIter->second == iter)) {
         m_delayPaintImageMap.erase(imageIter);

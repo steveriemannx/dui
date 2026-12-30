@@ -5,20 +5,20 @@
 
 namespace ui 
 {
-/** COLORREF 风格的颜色值（32位，0x00BBGGRR，仅包含RGB值）
-*   说明：Windows SDK 与第三方库（如 cximage）都定义了全局的 COLORREF、RGB 等名字，
-*        为避免重名冲突，项目内部统一使用 UiColorRef 与 MakeColorRef
+/** COLORREF-style color value (32-bit, 0x00BBGGRR, contains only RGB values)
+*   Note: the Windows SDK and third-party libraries (such as cximage) define global names like COLORREF and RGB.
+*         To avoid name conflicts, the project uses UiColorRef and MakeColorRef internally throughout.
 */
 typedef uint32_t UiColorRef;
 
-/** 组合RGB分量生成颜色值（等价于Windows的RGB宏，格式为0x00BBGGRR）
+/** Combine RGB components to produce a color value (equivalent to the Windows RGB macro, format 0x00BBGGRR)
 */
 inline constexpr UiColorRef MakeColorRef(uint8_t r, uint8_t g, uint8_t b)
 {
     return (UiColorRef)((uint32_t)r | ((uint32_t)g << 8) | ((uint32_t)b << 16));
 }
 
-/** 颜色值的封装(ARGB格式)
+/** Wrapper for a color value (ARGB format)
 */
 class DUI_API UiColor
 {
@@ -108,19 +108,19 @@ public:
     UiColorRef ToCOLORREF(bool bDarkThemeStyle) const
     {
         if (GetA() == 255) {
-            //无透明度
+            //No transparency
             return MakeColorRef(GetRed(), GetGreen(), GetBlue());
         }
         else {
             if (bDarkThemeStyle) {
-                //深色主题
+                //Dark theme
                 uint32_t R = (uint32_t)GetA() * GetR() / 255;
                 uint32_t G = (uint32_t)GetA() * GetG() / 255;
                 uint32_t B = (uint32_t)GetA() * GetB() / 255;
                 return MakeColorRef((uint8_t)R, (uint8_t)G, (uint8_t)B);
             }
             else {
-                //浅色主题
+                //Light theme
                 uint32_t R = (uint32_t)GetA() * GetR() / 255 + 255 - GetA();
                 uint32_t G = (uint32_t)GetA() * GetG() / 255 + 255 - GetA();
                 uint32_t B = (uint32_t)GetA() * GetB() / 255 + 255 - GetA();
@@ -129,7 +129,7 @@ public:
         }
     }
 
-    /** 判断是否与另外一个颜色值相同
+    /** Determine whether this color equals another color value
     */
     bool Equals(const UiColor& dst) const
     {
@@ -150,7 +150,7 @@ public:
         return !a.Equals(b);
     }
 
-    // A、R、G、B 各分量的移位位数
+    // Shift counts for the A, R, G, B components
     enum
     {
         AlphaShift = 24,
@@ -167,7 +167,7 @@ public:
         BlueMask  = 0x000000ff
     };
 
-    // 将 A、R、G、B 各分量组合成一个 32 位整数
+    // Combine the A, R, G, B components into a 32-bit integer
     static ARGB MakeARGB(uint8_t a, uint8_t r, uint8_t g, uint8_t b)
     {
         return (((ARGB)(b) << BlueShift)  |

@@ -15,7 +15,7 @@ TrayIcon::~TrayIcon()
 bool TrayIcon::IsMessageSupported(TrayIconMessageType msgType)
 {
 #ifdef DUI_BUILD_FOR_SDL
-    //SDL实现只支持单击类消息
+    // The SDL implementation supports only click messages
     return (msgType == TrayIconMessageType::kLeftClick) ||
            (msgType == TrayIconMessageType::kRightClick) ||
            (msgType == TrayIconMessageType::kMiddleClick);

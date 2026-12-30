@@ -1,7 +1,7 @@
 // Copyright 2018 Google LLC
 // Use of this source code is governed by a BSD-style license that can be found in the LICENSE file.
 
-//该文件原始文件的出处：skia/src/base/SkUTF.cpp
+// Original source of this file: skia/src/base/SkUTF.cpp
 
 #include "dui/RenderSkia/SkUTF.h"
 
@@ -309,15 +309,15 @@ size_t SkUTF::ToUTF8(SkUnichar uni, char utf8[SkUTF::kMaxBytesInUTF8Sequence]) {
     char    tmp[SkUTF::kMaxBytesInUTF8Sequence] = { 0 };
     size_t  count = 1;
     while (uni > 0x7F >> count) {
-        //后续字节按“低位字节在前”的顺序暂存
+        // Subsequent bytes are buffered in little-endian order
         tmp[count - 1] = (char)(0x80 | (uni & 0x3F));
         uni >>= 6;
         count += 1;
     }
     if (utf8) {
-        //写回首字节
+        // Write back the first byte
         utf8[0] = (char)(~(0xFF >> count) | uni);
-        //写回后续字节（按逆序排列）
+        // Write back subsequent bytes (in reverse order)
         for (size_t i = 1; i < count; ++i) {
             utf8[i] = tmp[count - 1 - i];
         }

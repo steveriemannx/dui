@@ -17,7 +17,7 @@
 namespace ui
 {
 
-/** UrlBar 内部使用的单行编辑框：拦截上下方向键、回车、Esc
+/** Single-line edit box used internally by UrlBar: intercepts up/down arrow keys, Enter and Esc
 */
 class UrlBarEdit : public RichEdit
 {
@@ -29,7 +29,7 @@ public:
     {
     }
 
-    /** 设置宿主控件
+    /** Sets the host control
     */
     void SetOwner(UrlBar* pOwner)
     {
@@ -38,17 +38,17 @@ public:
 
     virtual bool OnKeyDown(const EventArgs& msg) override
     {
-        //编辑框已开始接收按键（包括导航键）：隐藏宿主的焦点环
+        // The edit box has started receiving keys (including navigation keys): hide the host's focus ring
         ClearFocusFromTab();
 
-        //导航类按键交给宿主处理，不传递给编辑框（避免移动光标/回车换行）
+        // Navigation keys are handed to the host instead of the edit box (to avoid moving the caret/inserting a newline on Enter)
         if ((m_pOwner != nullptr) && m_pOwner->HandleEditKeyDown(msg)) {
             return true;
         }
         return BaseClass::OnKeyDown(msg);
     }
 
-    /** 焦点环由宿主控件绘制：编辑框的状态变化后需要通知宿主重绘
+    /** The focus ring is drawn by the host control: notify the host to repaint when the edit box state changes
     */
     virtual void ClearFocusFromTab() override
     {
@@ -60,7 +60,7 @@ public:
     }
 
 private:
-    /** 宿主控件
+    /** Host control
     */
     UrlBar* m_pOwner;
 };
@@ -98,7 +98,7 @@ std::string UrlBar::GetType() const
 void UrlBar::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
     std::string strValue = GetExpandVarStrings(strValue2);
-    //这些属性需要转发给内部编辑框；OnInit 之前子控件尚未创建，先缓存
+    // These attributes must be forwarded to the internal edit box; child controls do not exist before OnInit, so cache them first
     if ((strName == "prompt_text") || (strName == "prompttext")) {
         m_promptText = strValue;
         if (m_pEdit != nullptr) {
@@ -174,10 +174,10 @@ void UrlBar::OnInit()
     }
     BaseClass::OnInit();
 
-    //焦点框改由本控件绘制（与胶囊形圆角边框一致），内部编辑框不绘制直角焦点矩形
+    // The focus frame is now drawn by this control (matching the capsule rounded border); the internal edit box does not draw a rectangular focus border
     SetShowFocusedRect(true);
 
-    //左侧安全状态图标（可点击，点击后触发 kEventUrlBarIconClick 事件；不获取焦点）
+    // Left security status icon (clickable; clicking fires kEventUrlBarIconClick; does not take focus)
     m_pIconSecure = new Button(GetWindow());
     m_pIconSecure->SetClass("url_bar_icon_secure");
     m_pIconSecure->SetNoFocus();
@@ -197,13 +197,13 @@ void UrlBar::OnInit()
         });
     AddItem(m_pIconInsecure);
 
-    //中间编辑框
+    // Center edit box
     UrlBarEdit* pEdit = new UrlBarEdit(GetWindow());
     pEdit->SetOwner(this);
     m_pEdit = pEdit;
     m_pEdit->SetClass("url_bar_edit");
     m_pEdit->SetAttribute("want_tab", "false");
-    //默认开启占位提示
+    // Placeholder hint enabled by default
     m_pEdit->SetAttribute("prompt_mode", "true");
     if (!m_promptText.empty()) {
         m_pEdit->SetAttribute("prompt_text", std::string(m_promptText.c_str()));
@@ -217,11 +217,11 @@ void UrlBar::OnInit()
     if (!m_defaultContextMenu.empty()) {
         m_pEdit->SetAttribute("default_context_menu", std::string(m_defaultContextMenu.c_str()));
     }
-    //右侧清除按钮（文本非空时自动显示，点击清空，复用 RichEdit 内置机制）
+    // Right clear button (shown automatically when text is non-empty; click clears; reuses RichEdit's built-in mechanism)
     m_pEdit->SetAttribute("clear_btn_class", "url_bar_clear_btn");
-    //清除按钮的开关（默认开启）
+    // Clear button switch (enabled by default)
     m_pEdit->SetClearButtonEnabled(m_bClearButtonEnabled);
-    //获得焦点时全选，便于直接输入新网址
+    // Select all on focus for convenient direct entry of a new URL
     m_pEdit->SetSelAllOnFocus(true);
     if (!m_initText.empty()) {
         m_pEdit->SetText(m_initText.c_str());
@@ -232,12 +232,12 @@ void UrlBar::OnInit()
     }
     AddItem(m_pEdit);
 
-    //最右侧收藏按钮（未收藏/已收藏两种状态，点击切换状态并触发 kEventUrlBarFavoriteClick 事件；不获取焦点）
+    // Rightmost favorite button (two states: not favorited/favorited; click toggles and fires kEventUrlBarFavoriteClick; does not take focus)
     m_pFavButton = new CheckBox(GetWindow());
     m_pFavButton->SetClass("url_bar_fav_btn");
     m_pFavButton->SetNoFocus();
     m_pFavButton->SetVisible(m_bFavoriteButtonEnabled);
-    m_pFavButton->Selected(m_bFavorite, false);//应用初始收藏状态（不触发事件）
+    m_pFavButton->Selected(m_bFavorite, false); // Apply the initial favorite state (no event fired)
     m_pFavButton->AttachSelect([this](const EventArgs& /*args*/) {
         OnFavoriteChanged();
         return true;
@@ -248,7 +248,7 @@ void UrlBar::OnInit()
         });
     AddItem(m_pFavButton);
 
-    //转发内部编辑框事件：文本变化、回车提交
+    // Forward internal edit box events: text changes and Enter submission
     m_pEdit->AttachTextChanged([this](const EventArgs& /*args*/) {
         OnEditInput();
         return true;
@@ -258,37 +258,37 @@ void UrlBar::OnInit()
         return true;
         });
     m_pEdit->AttachSetFocus([this](const EventArgs& /*args*/) {
-        //焦点移入编辑框时重绘，更新本控件绘制的焦点框；
-        //参考 Edge 地址栏：获得焦点时不展开联想下拉，仅在输入时展开
+        // Repaint when focus moves into the edit box to update the focus frame drawn by this control;
+        // Reference Edge address bar: do not expand the suggestion dropdown on focus, only on input
         Invalidate();
         return true;
         });
     m_pEdit->AttachKillFocus([this](const EventArgs& /*args*/) {
-        //焦点移出编辑框时重绘，更新本控件绘制的焦点框
+        // Repaint when focus leaves the edit box to update the focus frame drawn by this control
         Invalidate();
         OnEditKillFocus();
         return true;
         });
 
-    //加载网址历史
+    // Load URL history
     LoadHistory();
-    //按当前网址初始化安全状态图标
+    // Initialize the security status icon for the current URL
     UpdateSecureIcon();
 }
 
 bool UrlBar::ShouldPaintFocusRect() const
 {
-    //焦点实际落在内部编辑框上：仅当通过TAB键将焦点切入编辑框时才绘制焦点框，
-    //鼠标点击、代码设置焦点或开始编辑文本后都不显示
+    // Focus actually lands on the internal edit box: draw the focus frame only when focus enters the edit box via the TAB key,
+    // not on mouse click, programmatic focus, or after text editing starts
     if ((m_pEdit == nullptr) || !m_pEdit->IsFocused() || !IsShowFocusedRect() || !m_pEdit->IsFocusFromTab()) {
         return false;
     }
-    //窗口不是激活状态时(如浮层菜单已打开)，不绘制焦点框
+    // Do not draw the focus frame when the window is not active (e.g. a popup menu is open)
     Window* pWindow = GetWindow();
     if ((pWindow == nullptr) || !pWindow->IsWindowFocused()) {
         return false;
     }
-    //与Windows原生行为一致：仅当最近一次输入来自键盘时才显示焦点框，鼠标点击后不显示
+    // Consistent with native Windows behavior: show the focus frame only when the most recent input came from the keyboard; hide it after mouse clicks
     return pWindow->IsKeyboardCueVisible();
 }
 
@@ -320,13 +320,13 @@ void UrlBar::SetUrl(const std::string& url)
         UpdateSecureIcon();
         return;
     }
-    //用户正在编辑时不覆盖其输入
+    // Do not overwrite user input while the user is editing
     if (m_pEdit->IsFocused() && m_bEditModifiedByUser) {
         return;
     }
-    //用户正在地址栏输入（编辑框已获得焦点、联想浮层已展开）时，页面加载完成带来的
-    //URL 变化不应关闭浮层：否则用户输入过程中若页面恰好在此时加载完成，
-    //浮层会"闪一下就消失"
+    // While the user is typing in the address bar (edit box focused and suggestion flyout open), a URL change caused by page load completion
+    // must not close the flyout: otherwise, if the page finishes loading during user input,
+    // the flyout would "flash and disappear"
     if (!(m_pEdit->IsFocused() && (m_pFlyout != nullptr) && m_pFlyout->IsOpen())) {
         ClosePopup();
     }
@@ -395,7 +395,7 @@ void UrlBar::SetFavorite(bool bFavorite)
 {
     m_bFavorite = bFavorite;
     if (m_pFavButton != nullptr) {
-        m_pFavButton->Selected(bFavorite, false);//刷新界面，不触发事件
+        m_pFavButton->Selected(bFavorite, false); // Refresh the UI without firing events
     }
 }
 
@@ -412,7 +412,7 @@ void UrlBar::OnFavoriteChanged()
     if (m_pFavButton != nullptr) {
         m_bFavorite = m_pFavButton->IsSelected();
     }
-    //状态已切换，业务层可通过 IsFavorite() 获取当前状态
+    // The state has toggled; the business layer can get the current state via IsFavorite()
     SendEvent(kEventUrlBarFavoriteClick);
 }
 
@@ -512,7 +512,7 @@ void UrlBar::AddHistory(const std::string& url)
     }
     UiString historyUrl(text.c_str());
     for (auto it = m_history.begin(); it != m_history.end(); ++it) {
-        //网址主机名不区分大小写，避免同一网址以不同大小写重复记录
+        // URL hostnames are case-insensitive; avoid recording the same URL with different casing
         if (StringUtil::IsEqualNoCase(it->c_str(), historyUrl.c_str())) {
             m_history.erase(it);
             break;
@@ -533,7 +533,7 @@ void UrlBar::SetHistoryFile(const std::string& historyFile)
     }
     m_historyFile = newHistoryFile;
     if (IsInited()) {
-        //切换持久化文件后重新加载历史
+        // Reload history after switching the persistence file
         m_history.clear();
         LoadHistory();
     }
@@ -547,17 +547,17 @@ std::string UrlBar::GetHistoryFile() const
 void UrlBar::OnEditInput()
 {
     m_bEditModifiedByUser = true;
-    //输入过程中实时更新安全状态图标（例如粘贴了https网址）
+    // Update the security status icon in real time while typing (e.g. pasting an https URL)
     UpdateSecureIcon();
-    //输入时按文本过滤历史记录并展开联想浮层
+    // Filter history by the text and expand the suggestion flyout while typing
     UpdatePopup();
-    //转发文本变化事件
+    // Forward the text change event
     SendEvent(kEventTextChanged);
 }
 
 void UrlBar::OnEditKillFocus()
 {
-    //编辑框失去焦点后无法继续输入，联想浮层必须关闭
+    // Input is no longer possible after the edit box loses focus; the suggestion flyout must close
     ClosePopup();
 }
 
@@ -568,7 +568,7 @@ bool UrlBar::HandleEditKeyDown(const EventArgs& msg)
         return true;
     }
     if ((m_pFlyout == nullptr) || !m_pFlyout->IsOpen()) {
-        //浮层未打开：交还编辑框默认处理（回车 → kEventReturn）
+        // Flyout not open: hand back to the edit box default handling (Enter -> kEventReturn)
         return false;
     }
     if (msg.vkCode == kVK_DOWN) {
@@ -582,7 +582,7 @@ bool UrlBar::HandleEditKeyDown(const EventArgs& msg)
         return true;
     }
     if (msg.vkCode == kVK_RETURN) {
-        //已用上下键导航并高亮某候选：回车选中该候选
+        // Navigated with up/down keys and a candidate is highlighted: Enter selects that candidate
         if (m_bUserNavigated) {
             const size_t nIndex = m_pFlyout->GetSelectedIndex();
             if (nIndex != Box::InvalidIndex) {
@@ -604,7 +604,7 @@ void UrlBar::CommitInput()
     const std::string rawText = m_pEdit->GetText();
     const std::string input = StringUtil::Trim(rawText.c_str());
     if (input.empty()) {
-        //空输入不导航，仅关闭联想浮层
+        // Empty input does not navigate; only close the suggestion flyout
         ClosePopup();
         return;
     }
@@ -618,7 +618,7 @@ void UrlBar::CommitInput()
     m_bEditModifiedByUser = false;
     m_committedUrl = url.c_str();
     if (url != rawText) {
-        //回填归一化后的网址（不触发文本变化，避免联想浮层重新弹出）
+        // Fill back the normalized URL (without triggering text change, to avoid reopening the suggestion flyout)
         m_pEdit->SetTextNoEvent(url);
         const int32_t nTextLength = m_pEdit->GetTextLength();
         m_pEdit->SetSel(nTextLength, nTextLength);
@@ -626,7 +626,7 @@ void UrlBar::CommitInput()
     UpdateSecureIcon();
     AddHistory(url);
     if (!m_pEdit->IsFocused()) {
-        //提交后确保编辑框持有焦点，保证可以连续输入
+        // After submitting, ensure the edit box keeps focus so the user can continue typing
         m_pEdit->SetFocus();
     }
     SendEvent(kEventUrlChanged);
@@ -640,7 +640,7 @@ void UrlBar::CancelEdit()
     ClosePopup();
     m_bEditModifiedByUser = false;
     m_bUserNavigated = false;
-    //恢复为最近一次提交的网址，并全选便于重新输入
+    // Restore to the most recently submitted URL and select all for easy re-entry
     m_pEdit->SetTextNoEvent(std::string(m_committedUrl.c_str()));
     const int32_t nTextLength = m_pEdit->GetTextLength();
     m_pEdit->SetSel(0, nTextLength);
@@ -650,9 +650,9 @@ void UrlBar::CancelEdit()
 
 void UrlBar::UpdatePopup()
 {
-    //防重入：AutoCompleteFlyout::ShowAt 创建浮层窗口时可能短暂夺走父窗口前台焦点，
-    //焦点恢复时会同步触发编辑框事件，并可能间接引发 UpdatePopup 嵌套调用；
-    //不阻断会重复创建浮层
+    // Reentrancy guard: AutoCompleteFlyout::ShowAt may briefly steal foreground focus from the parent window when creating the flyout window,
+    // and restoring focus synchronously triggers edit box events, which may indirectly cause nested UpdatePopup calls;
+    // without blocking this, the flyout would be created repeatedly
     if (m_bUpdatingPopup) {
         return;
     }
@@ -666,7 +666,7 @@ void UrlBar::UpdatePopupInternal()
     if (m_pEdit == nullptr) {
         return;
     }
-    //重建候选列表时清除“已导航”状态
+    // Clear the "navigated" state when rebuilding the candidate list
     m_bUserNavigated = false;
     BuildCandidates();
 
@@ -675,13 +675,13 @@ void UrlBar::UpdatePopupInternal()
         return;
     }
 
-    //浮层已打开时：就地刷新候选项内容与高度，复用同一个窗口
+    // When the flyout is already open: refresh candidate content and height in place, reusing the same window
     if ((m_pFlyout != nullptr) && m_pFlyout->IsOpen()) {
-        //默认不选中任何候选项（避免整行灰色高亮），由键盘上下键选择
+        // Select no candidate by default (to avoid a full-row gray highlight); selection is made with the up/down keys
         if (m_pFlyout->UpdateItems(m_candidates, Box::InvalidIndex)) {
             return;
         }
-        //更新失败（窗口已失效）：退回到重建路径
+        // Update failed (window no longer valid): fall back to the rebuild path
         m_pFlyout = nullptr;
     }
     OpenPopup();
@@ -692,20 +692,20 @@ void UrlBar::OpenPopup()
     if (m_pEdit == nullptr) {
         return;
     }
-    //浮层宽度与控件客户区一致（GetPos 为物理像素，XML 尺寸单位为 DIP，需换算）
+    // Flyout width matches the control client area (GetPos is in physical pixels, XML sizes are in DIP, so conversion is needed)
     int32_t nWidth = GetPos().Width();
     if (nWidth <= 0) {
         return;
     }
     Window* pOwnerWindow = GetWindow();
     if (pOwnerWindow != nullptr) {
-        //物理像素 -> DIP：同时处理像素密度与界面缩放比
+        // Physical pixels -> DIP: handles both pixel density and UI scale factor
         nWidth = pOwnerWindow->Dpi().GetDipSizeFromClientSize(nWidth);
     }
 
     AutoCompleteFlyout* pFlyout = new AutoCompleteFlyout(GetWindow());
     pFlyout->SetMaxVisible(m_nMaxVisible);
-    //跟随锚点移动：窗口移动/布局变化时浮层同步重新定位，避免浮层与地址栏脱离
+    // Follow anchor movement: reposition the flyout synchronously when the window moves or the layout changes, so it stays attached to the address bar
     pFlyout->SetFollowAnchor(true);
     pFlyout->AttachItemSelect(UiBind(this, [this](size_t nIndex) {
         OnCandidateSelected(nIndex);
@@ -714,8 +714,8 @@ void UrlBar::OpenPopup()
         m_pFlyout = nullptr;
         }, std::placeholders::_1));
 
-    //ShowAt 失败时对象已被框架销毁，回调不会再触发
-    //初始不选中任何候选项（避免地址栏一展开就出现灰色高亮行），由键盘上下键选择
+    // On ShowAt failure the object has already been destroyed by the framework and callbacks will not fire again
+    // Initially select no candidate (to avoid a gray highlighted row as soon as the address bar expands); selection is made with the up/down keys
     if (pFlyout->ShowAt(this, m_candidates, Box::InvalidIndex, nWidth, Flyout::Placement::Bottom)) {
         m_pFlyout = pFlyout;
     }
@@ -724,7 +724,7 @@ void UrlBar::OpenPopup()
 void UrlBar::ClosePopup()
 {
     if (m_pFlyout != nullptr) {
-        //先置空，避免 Dismiss 回调期间重入
+        // Clear first to avoid reentrancy during the Dismiss callback
         AutoCompleteFlyout* pFlyout = m_pFlyout;
         m_pFlyout = nullptr;
         pFlyout->Dismiss();
@@ -743,7 +743,7 @@ void UrlBar::OnCandidateSelected(size_t nIndex)
     m_bEditModifiedByUser = false;
     m_committedUrl = url.c_str();
     if (m_pEdit != nullptr) {
-        //回填网址但不触发 textChanged，避免回填后浮层重新弹出
+        // Fill back the URL without triggering textChanged, to avoid reopening the flyout after filling back
         m_pEdit->SetTextNoEvent(url);
         const int32_t nTextLength = m_pEdit->GetTextLength();
         m_pEdit->SetSel(nTextLength, nTextLength);
@@ -764,7 +764,7 @@ void UrlBar::BuildCandidates()
     }
     const std::string input = StringUtil::Trim(m_pEdit->GetText().c_str());
     if (input.empty()) {
-        //地址栏没有输入内容时不展开联想下拉（仅在输入时展示匹配的历史记录）
+        // Do not expand the suggestion dropdown when the address bar has no input (only show matching history while typing)
         return;
     }
     m_candidates.reserve(m_history.size());
@@ -856,7 +856,7 @@ void UrlBar::SaveHistory()
     if (historyFilePath.IsEmpty()) {
         return;
     }
-    //确保历史文件所在目录存在
+    // Ensure the directory containing the history file exists
     FilePathUtil::CreateDirectories(historyFilePath.GetParentPath().ToString());
     FileUtil::WriteFileData(historyFilePath, utf8Data);
 }
@@ -868,7 +868,7 @@ std::string UrlBar::GetHistoryFilePath() const
     }
     FilePath historyFilePath(m_historyFile.c_str());
     if (historyFilePath.IsRelativePath()) {
-        //相对路径：拼接可执行程序所在目录
+        // Relative path: append to the directory containing the executable
         historyFilePath = FilePathUtil::JoinFilePath(FilePathUtil::GetCurrentModuleDirectory(), historyFilePath);
     }
     return historyFilePath.ToString();

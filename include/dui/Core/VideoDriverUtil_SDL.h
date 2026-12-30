@@ -7,57 +7,58 @@
 
 namespace ui {
 
-/** 视频驱动工具类
-* 说明：
-*   1. 视频驱动属于进程级属性，与具体窗口无关，因此统一放在本工具类中判断，
-*      避免各处重复调用SDL接口、重复比较字符串；
-*   2. Windows、macOS、Linux、FreeBSD的SDL构建均可使用本类，非Linux平台的
-*      IsWayland()/IsX11()会返回false，调用点无需再写平台条件编译；
-*   3. 桌面会话类型的判断（环境变量）与视频驱动判断是两件事：
-*      在XWayland环境下，视频驱动是"x11"，但桌面会话仍然是Wayland。
+/** Video driver utility class
+* Notes:
+*   1. The video driver is a process-level attribute and is independent of any specific window,
+*      so it is checked centrally in this utility class to avoid repeatedly calling SDL APIs
+*      and comparing strings in multiple places;
+*   2. This class is available in SDL builds on Windows, macOS, Linux and FreeBSD. On non-Linux platforms,
+*      IsWayland()/IsX11() return false, so call sites do not need platform-specific conditional compilation;
+*   3. Determining the desktop session type (via environment variables) is separate from determining the video driver:
+*      under XWayland, the video driver is "x11", but the desktop session is still Wayland.
 */
 class DUI_API VideoDriverUtil
 {
 public:
-    /** 视频驱动类型
+    /** Video driver type
     */
     enum class Type
     {
-        kUnknown,   //未知（SDL未初始化或无法获取）
-        kWindows,   //Windows驱动
-        kX11,       //X11驱动
-        kWayland,   //Wayland驱动
-        kMacOS,     //macOS驱动
-        kOther      //其他驱动
+        kUnknown,   //Unknown (SDL is not initialized or the driver cannot be obtained)
+        kWindows,   //Windows driver
+        kX11,       //X11 driver
+        kWayland,   //Wayland driver
+        kMacOS,     //macOS driver
+        kOther      //Other driver
     };
 
-    /** 获取当前SDL视频驱动的类型
-    *   注意：SDL初始化前调用返回kUnknown。
+    /** Gets the current SDL video driver type
+    *   Note: returns kUnknown if called before SDL is initialized.
     */
     static Type GetType();
 
-    /** 获取当前SDL视频驱动的名称（如"wayland"、"x11"、"cocoa"、"windows"），用于日志输出
+    /** Gets the current SDL video driver name (for example "wayland", "x11", "cocoa", "windows") for logging
     */
     static DString GetName();
 
-    /** 当前是否使用Wayland视频驱动
+    /** Whether the Wayland video driver is currently in use
     */
     static bool IsWayland();
 
-    /** 当前是否使用X11视频驱动
+    /** Whether the X11 video driver is currently in use
     */
     static bool IsX11();
 
-    /** 当前桌面会话是否为Wayland会话（通过环境变量检测，兼容XWayland场景）
-    *   非Linux/FreeBSD平台返回false
+    /** Whether the current desktop session is a Wayland session (detected via environment variables, compatible with XWayland)
+    *   Returns false on non-Linux/FreeBSD platforms
     */
     static bool IsWaylandSession();
 
-    /** 当前桌面会话是否为X11会话（通过环境变量检测）
-    * @param [in] bCheckDisplayEnv true表示会话类型不是X11时，再用DISPLAY环境变量兜底判断
-    *                              （用于兼容部分系统不设置XDG_SESSION_TYPE的情况）
-    *                              false表示仅以XDG_SESSION_TYPE为准
-    *   非Linux/FreeBSD平台返回false
+    /** Whether the current desktop session is an X11 session (detected via environment variables)
+    * @param [in] bCheckDisplayEnv When true, falls back to the DISPLAY environment variable if the session type is not X11
+    *                              (for compatibility with systems that do not set XDG_SESSION_TYPE)
+    *                              When false, relies only on XDG_SESSION_TYPE
+    *   Returns false on non-Linux/FreeBSD platforms
     */
     static bool IsX11Session(bool bCheckDisplayEnv = false);
 };

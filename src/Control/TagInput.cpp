@@ -290,16 +290,16 @@ bool TagInput::AddTag(const std::string& text)
 bool TagInput::RemoveTagAt(size_t index)
 {
     if (m_bRemovingTag) {
-        //重入保护：事件回调中再次删除标签会使索引与容器状态不一致，直接忽略
+        //Reentrancy guard: deleting a tag again inside an event callback would make the index and container state inconsistent; ignore it
         return false;
     }
     if (index >= m_tags.size()) {
         return false;
     }
     m_bRemovingTag = true;
-    //先触发事件，回调中仍可读取被删除标签的文本
+    //Trigger the event first so the callback can still read the text of the deleted tag
     SendEvent(kEventTagRemoved, static_cast<WPARAM>(index));
-    //事件回调可能已修改标签集合，删除前重新校验索引有效性
+    //The event callback may have modified the tag collection; revalidate the index before removal
     if (index < m_tags.size()) {
         RemoveItemAt(index);
         m_tags.erase(m_tags.begin() + index);
@@ -311,7 +311,7 @@ bool TagInput::RemoveTagAt(size_t index)
 void TagInput::RemoveAllTags()
 {
     while (!m_tags.empty()) {
-        //处于删除回调中或删除失败时退出，避免重入导致死循环
+        //Exit when inside a removal callback or removal fails, avoiding infinite loops caused by reentrancy
         if (!RemoveTagAt(m_tags.size() - 1)) {
             break;
         }

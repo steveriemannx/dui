@@ -25,8 +25,8 @@ bool Image_DelayBitmap::InitImage(uint32_t nWidth, uint32_t nHeight, float fImag
     if ((nWidth == 0) || (nHeight == 0) || !decodeFunction) {
         return false;
     }
-    //与IBitmap::Init的处理保持一致：GetWidth()/GetHeight()返回按缩放比例换算后的绘制尺寸，
-    //而传入的nWidth/nHeight是原图尺寸（解码函数返回的数据也是原图尺寸）
+    // Keep behavior consistent with IBitmap::Init: GetWidth()/GetHeight() return the drawing size scaled by the scale factor,
+    // while the passed nWidth/nHeight are the original image size (the data returned by the decode function is also the original image size)
     m_nWidth = ImageUtil::GetScaledImageSize(nWidth, fImageSizeScale);
     m_nHeight = ImageUtil::GetScaledImageSize(nHeight, fImageSizeScale);
     if ((m_nWidth == 0) || (m_nHeight == 0)) {
@@ -63,7 +63,7 @@ std::shared_ptr<IBitmap> Image_DelayBitmap::GetBitmap(bool* bDecodeError)
         return m_pBitmap;
     }
     if (!m_bAsyncDecode) {
-        //不支持异步解码时，在UI线程中同步解码（延迟到首次绘制时执行）
+        // When async decoding is not supported, decode synchronously on the UI thread (deferred until first paint)
         m_pBitmap = DecodeToBitmap();
         if (m_pBitmap == nullptr) {
             m_bDecodeError = true;
@@ -96,12 +96,12 @@ bool Image_DelayBitmap::IsDelayDecodeFinished() const
 
 uint32_t Image_DelayBitmap::GetDecodedFrameIndex() const
 {
-    //单帧图片：位图生成完成才算解码出一帧
-    //(m_pBitmap只在UI线程中读写；m_bDelayDecoded/m_bDecodeError是原子变量)
+    // Single-frame image: a frame is considered decoded only when the bitmap has been produced
+    // (m_pBitmap is read/written only on the UI thread; m_bDelayDecoded/m_bDecodeError are atomic variables)
     if ((m_pBitmap != nullptr) || (m_bDelayDecoded && !m_bDecodeError)) {
         return 0;
     }
-    //没有已解码的帧
+    // No decoded frame
     return (uint32_t)-1;
 }
 
@@ -118,7 +118,7 @@ bool Image_DelayBitmap::DelayDecode(uint32_t /*nMinFrameIndex*/, std::function<b
     if ((IsAborted != nullptr) && IsAborted()) {
         return false;
     }
-    //正常调度时，该状态已由UI线程在提交任务前置位；此处置位用于兼容直接调用DelayDecode的场景
+    // Under normal scheduling this flag is set by the UI thread before submitting the task; setting it here supports direct DelayDecode calls
     m_bAsyncDecoding = true;
     ASSERT(m_pDelayBitmap == nullptr);
     if (m_pDelayBitmap == nullptr) {
@@ -129,7 +129,7 @@ bool Image_DelayBitmap::DelayDecode(uint32_t /*nMinFrameIndex*/, std::function<b
                 *bDecodeError = true;
             }
         }
-        //置位后，UI线程才能安全地读取m_pDelayBitmap
+        // After this flag is set, the UI thread can safely read m_pDelayBitmap
         m_bDelayDecoded = true;
     }
     m_bAsyncDecoding = false;
@@ -149,7 +149,7 @@ bool Image_DelayBitmap::MergeDelayDecodeData()
         bRet = true;
     }
     if (bDecodeFinished) {
-        //解码完成，释放解码源数据
+        // Decoding finished; release the decode source data
         m_decodeFunction = nullptr;
     }
     return bRet;

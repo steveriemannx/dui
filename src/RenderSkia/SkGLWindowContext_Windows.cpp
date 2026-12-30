@@ -2,9 +2,9 @@
 #include "dui/RenderSkia/SkOffscreenGLContext.h"
 #include "dui/Render/IRender.h"
 
-// Skia 上游没有 Windows ARM64 的 WGL 实现：SkWGL_win.cpp 在 _M_ARM64 下被整体
-// 排除，GrGLMakeNativeInterface() 在 ARM64 下直接返回 nullptr，因此这一渲染后端
-// 在 ARM64 上不可用（Render_Skia_Windows 会自动回退到 CPU 绘制）。
+// Upstream Skia has no Windows ARM64 WGL implementation: SkWGL_win.cpp is entirely
+// excluded under _M_ARM64, and GrGLMakeNativeInterface() directly returns nullptr on ARM64, so this rendering backend
+// is unavailable on ARM64 (Render_Skia_Windows automatically falls back to CPU rendering).
 #if defined(DUI_BUILD_FOR_WIN) && !defined(_M_ARM64)
 
 #include "dui/RenderSkia/SkiaHeaderBegin.h"
@@ -40,7 +40,7 @@ SkGLWindowContext_Windows::SkGLWindowContext_Windows(HWND hWnd, std::unique_ptr<
     fHeight = 0;
     this->initializeContext();
     if (isValid()) {
-        //注册到当前线程，供GPU离屏渲染复用该GL上下文
+        // Register to the current thread so GPU offscreen rendering can reuse this GL context
         OffscreenGLContext::RegisterWindowContext(this);
     }
 }
@@ -48,13 +48,13 @@ SkGLWindowContext_Windows::SkGLWindowContext_Windows(HWND hWnd, std::unique_ptr<
 SkGLWindowContext_Windows::~SkGLWindowContext_Windows()
 {
     OffscreenGLContext::UnregisterWindowContext(this);
-    //销毁GL上下文之前必须先释放表面对象，避免Skia访问已销毁的GL资源
-    //释放GPU资源需要本窗口的上下文是当前上下文
+    // The surface object must be released before destroying the GL context to avoid Skia accessing destroyed GL resources
+    // Releasing GPU resources requires this window's context to be current
     MakeCurrent();
     m_persistentSurface.reset();
     m_windowSurface.reset();
-    //离屏渲染可能共享本窗口的GrDirectContext：销毁GL上下文前先将其标记为废弃状态，
-    //使其后续的绘制调用变为安全的空操作，避免访问已经销毁的OpenGL上下文
+    // Offscreen rendering may share this window's GrDirectContext: before destroying the GL context, mark it as abandoned
+    // so subsequent draw calls become safe no-ops and avoid accessing a destroyed OpenGL context
     if (auto pDirectContext = this->directContext()) {
         pDirectContext->abandonContext();
     }
@@ -72,14 +72,14 @@ void SkGLWindowContext_Windows::resize(int nWidth, int nHeight)
     if ((fWidth == nWidth) && (fHeight == nHeight)) {
         return;
     }
-    //窗口缩放时只重建SkSurface，保持WGL上下文与GrDirectContext不变：
-    //这样拖动缩放时不会反复销毁/创建OpenGL上下文，避免卡顿和闪烁
+    // When the window resizes, only rebuild SkSurface and keep the WGL context and GrDirectContext unchanged:
+    // this avoids repeatedly destroying/creating the OpenGL context while dragging to resize, preventing stutter and flicker
     if (!MakeCurrent()) {
         return;
     }
     fWidth = nWidth;
     fHeight = nHeight;
-    //下次getBackbufferSurface()时按新尺寸重建绘制表面
+    // Rebuild the drawing surface at the new size on the next getBackbufferSurface()
     fSurface.reset();
     m_persistentSurface.reset();
     m_windowSurface.reset();
@@ -100,7 +100,7 @@ bool SkGLWindowContext_Windows::MakeCurrent()
     if (m_fHGLRC == nullptr) {
         return false;
     }
-    //如果当前上下文已经是本窗口的上下文，则无需重复设置（该检查开销极小，可避免每帧多次调用wglMakeCurrent）
+    // If the current context is already this window's context, no need to set it again (this check costs very little and avoids multiple wglMakeCurrent calls per frame)
     if (::wglGetCurrentContext() == m_fHGLRC) {
         return true;
     }
@@ -129,12 +129,12 @@ void SkGLWindowContext_Windows::ReleaseWindowDC()
 
 sk_sp<SkSurface> SkGLWindowContext_Windows::getBackbufferSurface()
 {
-    //同一线程内可能存在多个使用OpenGL绘制的窗口，读取后台缓冲前必须确保本窗口的上下文是当前上下文
+    // Multiple windows using OpenGL rendering may exist in the same thread; ensure this window's context is current before reading the back buffer
     if (!MakeCurrent()) {
         return nullptr;
     }
 
-    //尺寸变化后，持久化表面需要重建
+    // After a size change, the persistent surface needs to be rebuilt
     if ((m_persistentSurface != nullptr) &&
         ((m_persistentSurface->width() != fWidth) || (m_persistentSurface->height() != fHeight))) {
         m_persistentSurface.reset();
@@ -145,7 +145,7 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::getBackbufferSurface()
     }
 
     if ((fWidth <= 0) || (fHeight <= 0)) {
-        //窗口最小化等场景：没有可用的绘制尺寸
+        // Window minimized and similar cases: no usable drawing size
         return nullptr;
     }
 
@@ -154,7 +154,7 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::getBackbufferSurface()
         return nullptr;
     }
 
-    //创建持久化的GPU渲染目标：界面绘制到该表面，每帧只在脏区域内重绘，内容在帧间保留
+    // Create a persistent GPU render target: UI is drawn to this surface, only dirty regions are redrawn each frame, and content persists across frames
     const skwindow::DisplayParams* pDisplayParams = getDisplayParams();
     SkImageInfo info = SkImageInfo::Make(fWidth, fHeight, kRGBA_8888_SkColorType, kPremul_SkAlphaType,
                                          (pDisplayParams != nullptr) ? pDisplayParams->colorSpace() : nullptr);
@@ -167,8 +167,8 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::getBackbufferSurface()
                                                    kTopLeft_GrSurfaceOrigin,
                                                    pSurfaceProps);
     if ((m_persistentSurface == nullptr) && (nSampleCount > 1)) {
-        //部分GPU支持多重采样的窗口缓冲（默认帧缓冲），但不支持多重采样的渲染目标（渲染到纹理）：
-        //此时按像素格式的采样数创建表面会失败，导致整个GL后端不可用，因此退化为单采样表面
+        // Some GPUs support multisampled window buffers (default framebuffer) but not multisampled render targets (render-to-texture):
+        // in this case creating the surface with pixel-format sample count fails, making the whole GL backend unusable, so fall back to a single-sample surface
         m_bSingleSampleSurfaces = true;
         nSampleCount = 1;
         m_persistentSurface = SkSurfaces::RenderTarget(pDirectContext,
@@ -179,10 +179,10 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::getBackbufferSurface()
                                                        pSurfaceProps);
     }
     if (m_persistentSurface == nullptr) {
-        //无法创建GPU渲染目标时，退化为直接绘制到窗口的后台缓冲
+        // When the GPU render target cannot be created, fall back to drawing directly to the window's back buffer
         return GetWindowSurface();
     }
-    //新创建的表面内容未定义：清空并标记需要完整重绘
+    // Newly created surface content is undefined: clear it and mark that a full redraw is needed
     m_persistentSurface->getCanvas()->clear(SK_ColorTRANSPARENT);
     m_bNeedFullRedraw = true;
     return m_persistentSurface;
@@ -190,7 +190,7 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::getBackbufferSurface()
 
 sk_sp<SkSurface> SkGLWindowContext_Windows::GetWindowSurface()
 {
-    //尺寸变化后需要重建（窗口缩放时fWidth/fHeight已更新）
+    // Needs rebuild after size change (fWidth/fHeight have been updated during window resize)
     if ((m_windowSurface != nullptr) &&
         ((m_windowSurface->width() != fWidth) || (m_windowSurface->height() != fHeight))) {
         m_windowSurface.reset();
@@ -203,9 +203,9 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::GetWindowSurface()
         return nullptr;
     }
 
-    //显式包装窗口的默认帧缓冲(FBO 0)，不能使用基类的实现：
-    //基类按"当前绑定的FBO"来包装，而持久化表面创建或使用之后，当前绑定的FBO可能已不是默认帧缓冲，
-    //这会导致把持久化表面自身当成窗口后台缓冲，界面无法显示
+    // Explicitly wrap the window's default framebuffer (FBO 0); cannot use the base class implementation:
+    // the base class wraps according to the "currently bound FBO", but after a persistent surface is created or used, the bound FBO may no longer be the default framebuffer,
+    // causing the persistent surface itself to be treated as the window back buffer and the UI fails to display
     GrGLFramebufferInfo fbInfo;
     fbInfo.fFBOID = 0;
     fbInfo.fFormat = 0x8058; //GL_RGBA8
@@ -228,7 +228,7 @@ sk_sp<SkSurface> SkGLWindowContext_Windows::GetWindowSurface()
                                                          colorSpace,
                                                          pSurfaceProps);
     if ((m_windowSurface == nullptr) && (nSampleCount > 1)) {
-        //同getBackbufferSurface()：不支持多重采样渲染目标时，退化为单采样的窗口表面
+        // Same as getBackbufferSurface(): when multisampled render targets are not supported, fall back to a single-sample window surface
         m_bSingleSampleSurfaces = true;
         nSampleCount = 1;
         backendRenderTarget = GrBackendRenderTargets::MakeGL(fWidth, fHeight, nSampleCount, fStencilBits, fbInfo);
@@ -280,28 +280,28 @@ sk_sp<const GrGLInterface> SkGLWindowContext_Windows::onInitializeContext()
         return nullptr;
     }
 
-    //创建成功后必须立即设置为当前上下文：后续的Vsync设置和状态初始化都依赖当前上下文
+    // After successful creation it must immediately be made the current context: subsequent Vsync settings and state initialization depend on the current context
     if (!::wglMakeCurrent(m_hDC, m_fHGLRC)) {
-        //上下文不可用时，必须清理已创建的上下文并返回失败，由上层回退到CPU绘制
+        // When the context is unavailable, must clean up the created context and return failure so the upper layer falls back to CPU rendering
         ::wglDeleteContext(m_fHGLRC);
         m_fHGLRC = nullptr;
         ReleaseWindowDC();
         return nullptr;
     }
 
-    //Vsync必须在上下文成为当前上下文后设置，否则设置无效
+    // Vsync must be set after the context becomes current, otherwise the setting has no effect
     SkWGLExtensions extensions;
     if (extensions.hasExtension(m_hDC, "WGL_EXT_swap_control")) {
         extensions.swapInterval(pDisplayParams->disableVsync() ? 0 : 1);
     }
 
-    //检测是否附加了RenderDoc，如果附加了，则使用Core Profile重新创建上下文
+    // Check whether RenderDoc is attached; if so, recreate the context using Core Profile
     {
         sk_sp<const GrGLInterface> glInterface = GrGLMakeNativeInterface();
         const bool renderDocAttached = (glInterface != nullptr) && glInterface->hasExtension("GL_EXT_debug_tool");
         glInterface.reset();
         if (renderDocAttached) {
-            //删除当前上下文前，必须先取消当前上下文，否则删除会失败
+            // Before deleting the current context, the current context must be unset, otherwise deletion fails
             ::wglMakeCurrent(nullptr, nullptr);
             ::wglDeleteContext(m_fHGLRC);
             m_fHGLRC = SkCreateWGLContext(m_hDC, pDisplayParams->msaaSampleCount(), false /* deepColor */,
@@ -316,7 +316,7 @@ sk_sp<const GrGLInterface> SkGLWindowContext_Windows::onInitializeContext()
                 ReleaseWindowDC();
                 return nullptr;
             }
-            //重新创建上下文后，需要重新设置Vsync
+            // After recreating the context, Vsync needs to be set again
             SkWGLExtensions coreExtensions;
             if (coreExtensions.hasExtension(m_hDC, "WGL_EXT_swap_control")) {
                 coreExtensions.swapInterval(pDisplayParams->disableVsync() ? 0 : 1);
@@ -361,7 +361,7 @@ sk_sp<const GrGLInterface> SkGLWindowContext_Windows::onInitializeContext()
 void SkGLWindowContext_Windows::onDestroyContext()
 {
     if (m_fHGLRC != nullptr) {
-        //不再依赖"本上下文恰好是当前上下文"这一前提，先切换为本窗口的上下文，再取消当前上下文并删除
+        // No longer rely on the assumption that "this context happens to be current"; switch to this window's context first, then unset the current context and delete it
         MakeCurrent();
         ::wglMakeCurrent(nullptr, nullptr);
         ::wglDeleteContext(m_fHGLRC);
@@ -386,13 +386,13 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
         return false;
     }
 
-    //同一线程内可能存在多个使用OpenGL绘制的窗口，绘制前必须切换到本窗口的上下文
+    // Multiple windows using OpenGL rendering may exist in the same thread; must switch to this window's context before drawing
     if (!MakeCurrent()) {
         return false;
     }
 
-    // ---- 只重新提交后备缓冲（窗口暴露、遮挡恢复、最小化还原等场景） ----
-    // 持久化表面保存了客户区的完整图像且内容有效时，直接拷贝到窗口，跳过界面重绘
+    // ---- Only resubmit the back buffer (window expose, occlusion recovery, restore from minimize, etc.) ----
+    // When the persistent surface holds a complete client-area image with valid content, copy directly to the window and skip UI repaint
     if (pRenderPaint->IsPresentOnly() && IsBackBufferValid()) {
         PAINTSTRUCT ps = { 0, };
         ::BeginPaint(hWnd, &ps);
@@ -409,19 +409,19 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
         }
         ::EndPaint(hWnd, &ps);
         if (bPresented) {
-            //异步提交(kNo)：SwapBuffers本身会与显示同步
+            // Asynchronous submission (kNo): SwapBuffers itself synchronizes with the display
             if (auto dContext = this->directContext()) {
                 dContext->flushAndSubmit(GrSyncCpu::kNo);
             }
             swapBuffers();
             return true;
         }
-        //后备缓冲提交失败：退化为正常绘制流程
+        // Back buffer submission failed: fall back to the normal paint flow
     }
 
-    // ---- 查询更新区域 ----
-    // 必须在BeginPaint之前查询：BeginPaint会验证（清空）窗口的更新区域，
-    // 之后再调用GetUpdateRect会恒返回false，局部增量刷新将无法生效
+    // ---- Query update region ----
+    // Must query before BeginPaint: BeginPaint validates (clears) the window update region,
+    // after which GetUpdateRect would always return false and partial incremental refresh would not work
     RECT rectClient = { 0, };
     ::GetClientRect(m_hWnd, &rectClient);
     const int32_t clientW = rectClient.right - rectClient.left;
@@ -429,7 +429,7 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
     RECT rectUpdate = { 0, };
     const bool bHasUpdateRect = (::GetUpdateRect(m_hWnd, &rectUpdate, FALSE) != FALSE);
 
-    // ---- 查询更新区域列表（多个不连续的脏矩形，用于更精细的局部绘制） ----
+    // ---- Query update region list (multiple non-contiguous dirty rects, for finer partial drawing) ----
     const UiRect rcClient(rectClient.left, rectClient.top, rectClient.right, rectClient.bottom);
     std::vector<UiRect> rcPaintList;
     UiRect rcUpdate;
@@ -445,48 +445,48 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
         rcPaintList.swap(rcValidList);
     }
     if (rcUpdate.IsEmpty() && bHasUpdateRect) {
-        //退化处理：使用更新区域的并集边界
+        // Fallback: use the union boundary of the update region
         rcUpdate = UiRect(rectUpdate.left, rectUpdate.top, rectUpdate.right, rectUpdate.bottom);
     }
 
-    // ---- 判断本次是否全量重绘 ----
+    // ---- Determine whether this is a full redraw ----
     bool bFullRedraw = m_bNeedFullRedraw;
     if (!bFullRedraw) {
         if (!bHasUpdateRect || rcUpdate.IsEmpty()) {
-            //没有更新区域（例如直接调用绘制、窗口尺寸为0等场景）：退化为全量重绘，
-            //保证窗口内容始终正确（不能直接跳过绘制）
+            // No update region (e.g. direct paint call, window size 0, etc.): fall back to full redraw,
+            // ensuring the window content is always correct (cannot simply skip painting)
             bFullRedraw = true;
         }
         else {
             const int32_t updateW = rcUpdate.Width();
             const int32_t updateH = rcUpdate.Height();
             if ((updateW >= clientW) && (updateH >= clientH)) {
-                //更新区域覆盖整个客户区：按全量重绘处理
+                // Update region covers the entire client area: treat as full redraw
                 bFullRedraw = true;
             }
         }
     }
 
-    // ---- 设置绘制目标：统一绘制到持久化表面，再整幅拷贝到窗口 FBO 0 ----
-    // 不能在全量重绘时绕开持久化表面直绘 FBO 0：FBO 0 的内容在 SwapBuffers 后即失效，
-    // 而持久化表面是"窗口暴露时只提交、不重绘"的前提（见 IsBackBufferValid）。
-    // 若全量重绘释放了持久化表面，紧随其后的暴露就只能再次整页重绘。
+    // ---- Set drawing target: uniformly draw to the persistent surface, then copy the whole image to window FBO 0 ----
+    // Cannot bypass the persistent surface and draw directly to FBO 0 on full redraw: FBO 0 content becomes invalid after SwapBuffers,
+    // and the persistent surface is the prerequisite for "only submit, no repaint on window expose" (see IsBackBufferValid).
+    // If a full redraw releases the persistent surface, the immediately following expose can only trigger another full-page repaint.
     if ((m_persistentSurface == nullptr) && (getBackbufferSurface() == nullptr)) {
         return false;
     }
     if (m_persistentSurface == nullptr) {
-        //持久化表面不可用（GPU不支持渲染到纹理）：后台缓冲交换后内容未定义，
-        //无法保留帧间内容，只能退化为直接绘制到FBO 0的全量重绘
+        // Persistent surface unavailable (GPU does not support render-to-texture): back buffer content is undefined after swap,
+        // inter-frame content cannot be preserved, so can only fall back to full redraw drawing directly to FBO 0
         bFullRedraw = true;
     }
     else if (m_bNeedFullRedraw) {
-        //持久化表面刚创建（内容已清为透明）或因窗口尺寸变化重建：
-        //本次必须完整绘制，否则把整幅表面拷贝到窗口后，脏区域以外的内容会被清空
+        // Persistent surface was just created (content cleared to transparent) or rebuilt due to window size change:
+        // this time a full paint is required, otherwise after copying the whole surface to the window, content outside dirty regions would be cleared
         bFullRedraw = true;
     }
     const bool bUsePersistentCopy = (m_persistentSurface != nullptr);
 
-    // ---- 确定 rcPaint ----
+    // ---- Determine rcPaint ----
     UiRect rcPaint;
     if (bFullRedraw) {
         rcPaint = rcClient;
@@ -494,7 +494,7 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
         rcPaintList.push_back(rcClient);
     }
     else {
-        //局部重绘：只绘制脏区域
+        // Partial redraw: draw only dirty regions
         rcPaint = rcUpdate;
         if (rcPaintList.empty()) {
             rcPaintList.push_back(rcPaint);
@@ -505,31 +505,31 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
     }
     m_bNeedFullRedraw = false;
 
-    // ---- 按Win32的PAINT协议处理：BeginPaint验证窗口的更新区域 ----
+    // ---- Follow the Win32 PAINT protocol: BeginPaint validates the window update region ----
     PAINTSTRUCT ps = { 0, };
     ::BeginPaint(hWnd, &ps);
 
-    // ---- 设置本次绘制的脏区列表及画布的裁剪区域（多个脏矩形的并集，脏区之外不会被重新光栅化） ----
+    // ---- Set the dirty-rect list and canvas clip region for this paint (union of multiple dirty rects; area outside dirty regions is not re-rasterized) ----
     int32_t nClipState = pRender->BeginPaintRects(rcPaintList);
 
-    // ---- 执行绘制 ----
-    // DoPaint 内部通过 IRender::GetSkCanvas() → Render_Skia_Windows::GetSkCanvas()
-    //   → m_pWindowContext->getBackbufferSurface() 取到持久化表面
+    // ---- Execute drawing ----
+    // DoPaint internally obtains the persistent surface via IRender::GetSkCanvas() -> Render_Skia_Windows::GetSkCanvas()
+    //   -> m_pWindowContext->getBackbufferSurface()
     const bool bPaintOk = pRenderPaint->DoPaint(rcPaint);
 
-    // ---- 恢复裁剪状态 ----
+    // ---- Restore clip state ----
     pRender->EndPaintRects(nClipState);
 
     if (!bPaintOk) {
-        //绘制未完成：持久化表面的内容不完整，下次必须完整重绘
+        // Paint not completed: persistent surface content is incomplete; next time must fully redraw
         m_bNeedFullRedraw = true;
         ::EndPaint(hWnd, &ps);
         return false;
     }
 
-    // ---- 把持久化表面的整幅内容拷贝到 FBO 0 ----
-    // 局部重绘时脏区域以外的内容来自上一帧；全量重绘时保证窗口显示与持久化表面一致，
-    // 从而使后续的窗口暴露可以直接提交（不需要重绘）
+    // ---- Copy the whole content of the persistent surface to FBO 0 ----
+    // On partial redraw, content outside dirty regions comes from the previous frame; on full redraw, ensure the window display matches the persistent surface,
+    // so that subsequent window exposes can be submitted directly (no repaint needed)
     if (bUsePersistentCopy) {
         sk_sp<SkSurface> backbuffer = GetWindowSurface();
         if (backbuffer != nullptr) {
@@ -537,9 +537,9 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
             if ((pCanvas != nullptr) && (m_persistentSurface != nullptr)) {
                 SkPaint paint;
                 paint.setBlendMode(SkBlendMode::kSrc);
-                //使用SkSurface::draw，而非makeImageSnapshot + drawImage：
-                //后者会创建可写时复制的SkImage，下一帧再绘制到持久化表面时会触发一次整幅内部拷贝
-                //（在每帧全量重绘的场景下，该拷贝约与"提交一次整幅内容"等价）
+                // Use SkSurface::draw rather than makeImageSnapshot + drawImage:
+                // the latter creates a copy-on-write SkImage, and drawing to the persistent surface in the next frame triggers a full internal copy
+                // (in per-frame full redraw scenarios, that copy costs about the same as "submitting one full frame")
                 m_persistentSurface->draw(pCanvas, 0, 0, SkSamplingOptions(SkFilterMode::kNearest), &paint);
             }
         }
@@ -547,7 +547,7 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
 
     ::EndPaint(hWnd, &ps);
 
-    //异步提交(kNo)：SwapBuffers本身会与显示同步，不需要每帧等待CPU完成绘制
+    // Asynchronous submission (kNo): SwapBuffers itself synchronizes with the display; no need to wait for the CPU to finish drawing every frame
     if (auto dContext = this->directContext()) {
         dContext->flushAndSubmit(GrSyncCpu::kNo);
     }
@@ -558,16 +558,16 @@ bool SkGLWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPai
 
 bool SkGLWindowContext_Windows::IsBackBufferValid() const
 {
-    //持久化表面保存了客户区的完整图像，且内容没有因尺寸变化而失效时，才可以直接提交
+    // Only submit directly when the persistent surface holds a complete client-area image and content has not been invalidated by size changes
     if (m_bNeedFullRedraw || (m_persistentSurface == nullptr)) {
         return false;
     }
     if ((fWidth <= 0) || (fHeight <= 0)) {
         return false;
     }
-    //持久化表面的尺寸必须与客户区一致：
-    //resize过程中如果MakeCurrent失败会提前返回，此时fWidth/fHeight可能滞后于客户区尺寸，
-    //直接提交会把小尺寸表面拷贝到较大的窗口上，导致花屏
+    // The persistent surface size must match the client area:
+    // if MakeCurrent fails during resize it returns early, at which point fWidth/fHeight may lag behind the client-area size,
+    // and submitting directly would copy a small surface onto a larger window, causing rendering garbage
     RECT rcClient = { 0, 0, 0, 0 };
     ::GetClientRect(m_hWnd, &rcClient);
     if (((rcClient.right - rcClient.left) != fWidth) || ((rcClient.bottom - rcClient.top) != fHeight)) {

@@ -92,7 +92,7 @@
                             <Label name="content_size" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
                         </HBox>
 
-                        <!-- SDL 平台专有的接口返回值（非 SDL 构建时不显示） -->
+                        <!-- SDL platform-specific API return value (hidden on non-SDL builds) -->
                         <VBox name="SDL" width="stretch" height="auto" visible="true" margin="0,6,0,0">
                             <Control width="stretch" height="1" bkcolor="border_split_level1" mouse_enabled="false"/>
                             <Control width="stretch" height="10" mouse_enabled="false"/>
@@ -119,7 +119,7 @@
                         </VBox>
                     </VBox>
 
-                    <!-- 卡片：富文本缩放 -->
+                    <!-- Card: rich text scaling -->
                     <VBox width="stretch" height="auto" bkcolor="bg_window_card"
                           border_size="1" border_color="border_control_normal" border_round="8,8"
                           padding="18,12,18,12" margin="0,12,0,0">
@@ -132,11 +132,11 @@
                                text_align="left,vcenter" margin="0,6,0,0"/>
                     </VBox>
 
-                    <!-- 剩余空间占位 -->
+                    <!-- Remaining space spacer -->
                     <Control width="stretch" height="stretch" mouse_enabled="false"/>
                 </VBox>
 
-                <!-- 右列：多分辨率图源演示 -->
+                <!-- Right column: multi-resolution image source demo -->
                 <VBox width="260" height="stretch" bkcolor="bg_window_card"
                       border_size="1" border_color="border_control_normal" border_round="8,8"
                       padding="14,14,14,12" margin="16,0,0,0">
@@ -152,7 +152,7 @@
                 </VBox>
             </HBox>
 
-            <!-- 底部操作栏 -->
+            <!-- Bottom action bar -->
             <HBox width="stretch" height="44" margin="0,12,0,0" valign="center">
                 <Label text_id="STRID_DPIAWARE_MODIFY_DPI" width="auto" height="100%" text_align="left,vcenter"/>
                 <RichEdit class="rich_edit_simple rich_edit_simple_border" name="display_scale_factor" text="" number="true"

@@ -11,8 +11,8 @@ namespace ui
 
 bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> /*object*/, const CefV8ValueList& arguments, CefRefPtr<CefV8Value>& /*retval*/, CefString& exception)
 {
-    // 当Web中调用了"NimCefWebFunction"函数后，会触发到这里，然后把参数保存，转发到Broswer进程
-    // Broswer进程的CefBrowserHandler类在OnProcessMessageReceived接口中处理kJsCallbackMessage消息，就可以收到这个消息
+    // When "NimCefWebFunction" is called in the Web page, execution reaches here; the arguments are saved and forwarded to the browser process
+    // The CefBrowserHandler class in the browser process receives this message by handling kJsCallbackMessage in OnProcessMessageReceived
 
     if (arguments.size() < 2) {
         exception = "Invalid arguments.";
@@ -39,24 +39,24 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> /*object
 
     int64_t browserId = browser->GetIdentifier();
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109版本
+    //CEF 109 version
     CefString frameId = CefJSBridge::Int64ToCefString(frame->GetIdentifier());
 #else
-    //CEF 高版本
+    //Newer CEF versions
     CefString frameId = frame->GetIdentifier();
 #endif
     (void)browserId;
     (void)frameId;
 
-    //参数个数校验：后续逻辑至少需要访问arguments[0]和arguments[1]，参数不足时直接返回，避免越界访问
+    //Argument count check: the following logic needs to access at least arguments[0] and arguments[1]; return directly if there are too few arguments to avoid out-of-bounds access
     if (arguments.size() < 2) {
         exception = "Invalid arguments.";
         return false;
     }
 
     if (name == "call") {
-        // 允许没有参数列表的调用，第二个参数为回调
-        // 如果传递了参数列表，那么回调是第三个参数
+        // Calls without a parameter list are allowed, with the second argument as the callback
+        // If a parameter list is passed, the callback is the third argument
         CefString function_name = arguments[0]->GetStringValue();
         CefString params = "{}";
         CefRefPtr<CefV8Value> callback;
@@ -72,7 +72,7 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> /*object
             return false;
         }
 
-        // 执行 C++ 方法
+        // Execute the C++ method
         if (!m_jsBridge->CallCppFunction(function_name, params, callback)) {
             exception = ui::StringUtil::Printf("Failed to call function %s.", function_name.c_str()).c_str();
             return false;

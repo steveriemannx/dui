@@ -19,91 +19,91 @@
 
 namespace client {
 
-// 为承载离屏渲染浏览器的原生父窗口处理输入法（IME）相关逻辑。
-// 本对象只在 CEF 的 UI 线程中访问。
+// Handles Input Method Editor (IME) related logic for the native parent window hosting an off-screen rendered browser.
+// This object is accessed only on the CEF UI thread.
 class OsrImeHandlerWin {
  public:
-  /** 构造函数
-  * @param [in] hwnd 承载离屏浏览器的原生窗口句柄
+  /** Constructor
+  * @param [in] hwnd Native window handle hosting the off-screen browser
   */
   explicit OsrImeHandlerWin(HWND hwnd);
   virtual ~OsrImeHandlerWin();
 
-  // 获取当前是否处于输入法组合（组字）状态
+  // Get whether currently in an IME composition state
   bool is_composing() const { return is_composing_; }
 
-  // 从 Windows 获取当前输入语言并更新到内部状态
+  // Retrieve the current input language from Windows and update the internal state
   void SetInputLanguage();
 
-  // 按需创建输入法的光标窗口
+  // Create the IME caret window on demand
   void CreateImeWindow();
 
-  // 销毁输入法的光标窗口
+  // Destroy the IME caret window
   void DestroyImeWindow();
 
-  // 清理与该 IMM32 管理对象关联的所有资源，并复位组合状态
+  // Clean up all resources associated with this IMM32 manager object and reset the composition state
   void CleanupComposition();
 
-  // 复位组合状态，并取消正在进行的组合操作
+  // Reset the composition state and cancel any ongoing composition
   void ResetComposition();
 
-  /** 获取当前组合操作的结果（如果存在组合操作）
-  * @param [in] lparam 与输入法消息关联的 lParam 参数
-  * @param [out] result 返回组合结果的文本
-  * @return 返回 true 表示获取成功，否则返回 false
+  /** Get the result of the current composition operation (if a composition operation exists)
+  * @param [in] lparam The lParam associated with the IME message
+  * @param [out] result Returns the text of the composition result
+  * @return Returns true on success, otherwise returns false
   */
   bool GetResult(LPARAM lparam, CefString& result);
 
-  /** 获取当前组合操作的状态
-  * 包括组合文本、下划线信息以及组合文本中的选中范围。
-  * 说明：IMM32 不支持字符级选择。
-  * @param [in] lparam 与输入法消息关联的 lParam 参数
-  * @param [out] composition_text 返回组合文本
-  * @param [out] underlines 返回组合文本的下划线信息
-  * @param [out] composition_start 返回组合文本的起始位置
-  * @return 返回 true 表示获取成功，否则返回 false
+  /** Get the state of the current composition operation
+  * Includes the composition text, underline information and the selected range within the composition text.
+  * Note: IMM32 does not support character-level selection.
+  * @param [in] lparam The lParam associated with the IME message
+  * @param [out] composition_text Returns the composition text
+  * @param [out] underlines Returns the underline information of the composition text
+  * @param [out] composition_start Returns the start position of the composition text
+  * @return Returns true on success, otherwise returns false
   */
   bool GetComposition(LPARAM lparam,
                       CefString& composition_text,
                       std::vector<CefCompositionUnderline>& underlines,
                       int& composition_start);
 
-  // 启用指定窗口关联的输入法
+  // Enable the IME associated with the specified window
   virtual void EnableIME();
 
-  // 禁用指定窗口关联的输入法
+  // Disable the IME associated with the specified window
   virtual void DisableIME();
 
-  // 取消输入法正在进行的组合操作
+  // Cancel the ongoing composition operation of the IME
   virtual void CancelIME();
 
-  /** 更新指定窗口的输入法光标位置
-  * @param [in] index 光标在组合文本中的索引
+  /** Update the IME caret position of the specified window
+  * @param [in] index The caret index within the composition text
   */
   void UpdateCaretPosition(uint32_t index);
 
-  /** 更新组合文本的范围
-  * selection_range 为已被选中的字符范围；
-  * character_bounds 为每个字符在视图设备坐标中的边界。
-  * @param [in] selection_range 选中的字符范围
-  * @param [in] character_bounds 每个字符的边界矩形
+  /** Update the range of the composition text
+  * selection_range is the range of characters that are selected;
+  * character_bounds is the bounds of each character in view device coordinates.
+  * @param [in] selection_range The selected character range
+  * @param [in] character_bounds The bounding rectangle of each character
   */
   void ChangeCompositionRange(const CefRange& selection_range,
                               const std::vector<CefRect>& character_bounds);
 
-  // 更新输入法窗口的位置
+  // Update the position of the IME window
   void MoveImeWindow();
 
-  //获取关联的窗口
+  //Get the associated window
   HWND GetHandlerHWND() const { return hwnd_; }
 
  private:
-  /** 获取组合信息
-  * @param [in] imm_context 输入法上下文
-  * @param [in] lparam 与输入法消息关联的 lParam 参数
-  * @param [out] composition_text 返回组合文本
-  * @param [out] underlines 返回组合文本的下划线信息
-  * @param [out] composition_start 返回组合文本的起始位置
+  /** Get composition information
+  * @param [in] imm_context Input method context
+  * @param [in] lparam The lParam associated with the IME message
+  * @param [out] composition_text Returns the composition text
+  * @param [out] underlines Returns the underline information of the composition text
+  * @param [out] composition_start Returns the start position of the composition text
   */
   void GetCompositionInfo(HIMC imm_context,
                           LPARAM lparam,
@@ -111,38 +111,38 @@ class OsrImeHandlerWin {
                           std::vector<CefCompositionUnderline>& underlines,
                           int& composition_start);
 
-  /** 从输入法管理器（IMM）获取字符串
-  * @param [in] imm_context 输入法上下文
-  * @param [in] lparam 与输入法消息关联的 lParam 参数
-  * @param [in] type 要获取的字符串类型
-  * @param [out] result 返回获取到的字符串
-  * @return 返回 true 表示获取成功，否则返回 false
+  /** Get a string from the Input Method Manager (IMM)
+  * @param [in] imm_context Input method context
+  * @param [in] lparam The lParam associated with the IME message
+  * @param [in] type The type of string to retrieve
+  * @param [out] result Returns the retrieved string
+  * @return Returns true on success, otherwise returns false
   */
   bool GetString(HIMC imm_context, WPARAM lparam, int type, CefString& result);
 
-  // 当前是否处于输入法组合（组字）状态
+  // Whether currently in an IME composition state
   bool is_composing_ = false;
 
-  // 当前组合文本的字符范围及其边界矩形
+  // Character range of the current composition text and its bounding rectangles
   std::vector<CefRect> composition_bounds_;
 
-  // 从 Windows 获取的当前输入语言 ID
-  // 用于处理输入法中与语言相关的操作
+  // Current input language ID retrieved from Windows
+  // Used for language-dependent operations of the input method
   LANGID input_language_id_;
 
-  // 当前输入上下文是否已创建系统光标（用于设置输入法候选窗口的位置）
+  // Whether the current input context has created a system caret (used to position the IME candidate window)
   bool system_caret_ = false;
 
-  // 从渲染进程获取的输入光标矩形
+  // Input caret rectangle received from the renderer process
   CefRect ime_rect_;
 
-  // 组合文本中的当前光标索引
+  // Current caret index within the composition text
   uint32_t cursor_index_;
 
-  // 组合文本的取值范围（可用于确定组合边界中的偏移量）
+  // Value range of the composition text (used to determine the offset within the composition bounds)
   CefRange composition_range_;
 
-  // 与本对象关联的窗口句柄
+  // Window handle associated with this object
   HWND hwnd_;
 };
 

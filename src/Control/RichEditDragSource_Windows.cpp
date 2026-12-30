@@ -61,9 +61,9 @@ ULONG RichEditDragSource_Windows::Release()
 HRESULT RichEditDragSource_Windows::GiveFeedback(DWORD /*dwEffect*/)
 {
 #if defined (DUI_BUILD_FOR_SDL)
-    //SDL平台：DoDragDrop是阻塞式调用，期间应用层的消息循环无法运行，
-    //而SDL会把拖放事件放入消息队列；这里主动派发消息队列中的拖放事件，
-    //使拖放位置（如RichEdit的光标）在拖放过程中能够实时更新
+    //SDL platform: DoDragDrop is a blocking call; during it the application message loop cannot run,
+    //and SDL puts drag-and-drop events into the message queue; here we actively dispatch queued drag-and-drop events
+    //so the drop position (such as the RichEdit caret) updates in real time during the drag
     MessageLoop_SDL::DispatchDropEvents();
 #endif
     return DRAGDROP_S_USEDEFAULTCURSORS;
@@ -72,10 +72,10 @@ HRESULT RichEditDragSource_Windows::GiveFeedback(DWORD /*dwEffect*/)
 HRESULT RichEditDragSource_Windows::QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState)
 {
 #if defined (DUI_BUILD_FOR_SDL)
-    //SDL平台：鼠标移动过程中此函数会被频繁调用，在此及时派发消息队列中的拖放事件
+    //SDL platform: this function is called frequently during mouse movement; dispatch queued drag-and-drop events promptly here
     MessageLoop_SDL::DispatchDropEvents();
 #endif
-    //记录按键状态：鼠标释放前最后一次调用时的状态，即为拖放结束时的状态
+    //Record key state: the state at the last call before the mouse is released is the state at the end of the drag
     m_bCtrlPressedAtDrop = (grfKeyState & MK_CONTROL) != 0;
 
     if (fEscapePressed) {

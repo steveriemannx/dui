@@ -447,7 +447,7 @@ void BitmapControl::Paint(IRender* pRender, const UiRect& rcPaint)
 void BitmapControl::CheckLoadBitmapFile()
 {
     if (!m_bitmapFile.empty() && (m_pBitmap == nullptr)) {
-        //加载指定的图片: 加载图片数据时无优化，仅供测试功能时使用
+        //Load the specified image: loading image data has no optimization and is for testing only
         FilePath bitmapFileFullPath;
         std::vector<uint8_t> bitmapFileData;
         const ThemeManager& themeMgr = GlobalManager::Instance().Theme();
@@ -461,7 +461,7 @@ void BitmapControl::CheckLoadBitmapFile()
             decodeParam.m_imageFilePath = bitmapFileFullPath;
             decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
             decodeParam.m_fImageSizeScale = Dpi().GetDisplayScale();
-            decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
+            decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //Image load limits (to prevent decompression bombs)
             if (bitmapFileData.empty()) {
                 FileUtil::ReadFileData(decodeParam.m_imageFilePath, *decodeParam.m_pFileData);
             }

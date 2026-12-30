@@ -9,14 +9,14 @@ namespace ui
 {
 namespace
 {
-/** 判断 size * unitSize 是否会导致长度计算溢出
+/** Check whether size * unitSize would overflow the length calculation
 */
 bool IsSizeOverflow(size_t size, size_t unitSize)
 {
     return size > (std::numeric_limits<size_t>::max() / unitSize);
 }
 
-/** 把UTF16编码单元复制为DUTF16Char字符串（避免类型双关）
+/** Copy UTF16 code units into a DUTF16Char string (avoids type punning)
 */
 std::basic_string<DUTF16Char> MakeUTF16String(const std::vector<llvm::UTF16>& buffer, size_t count)
 {
@@ -29,7 +29,7 @@ std::basic_string<DUTF16Char> MakeUTF16String(const std::vector<llvm::UTF16>& bu
     return result;
 }
 
-/** 把UTF32编码单元复制为DUTF32Char字符串（避免类型双关）
+/** Copy UTF32 code units into a DUTF32Char string (avoids type punning)
 */
 std::basic_string<DUTF32Char> MakeUTF32String(const std::vector<llvm::UTF32>& buffer, size_t count)
 {
@@ -42,7 +42,7 @@ std::basic_string<DUTF32Char> MakeUTF32String(const std::vector<llvm::UTF32>& bu
     return result;
 }
 
-/** 把UTF8编码单元复制为std::string
+/** Copy UTF8 code units into a std::string
 */
 std::string MakeUTF8String(const std::vector<llvm::UTF8>& buffer, size_t count)
 {
@@ -54,7 +54,7 @@ std::string MakeUTF8String(const std::vector<llvm::UTF8>& buffer, size_t count)
     return result;
 }
 
-/** 把DUTF16Char输入复制为UTF16编码单元（避免类型双关）
+/** Copy DUTF16Char input into UTF16 code units (avoids type punning)
 */
 std::vector<llvm::UTF16> CopyToUTF16(const DUTF16Char* data, size_t length)
 {
@@ -66,7 +66,7 @@ std::vector<llvm::UTF16> CopyToUTF16(const DUTF16Char* data, size_t length)
     return units;
 }
 
-/** 把DUTF32Char输入复制为UTF32编码单元（避免类型双关）
+/** Copy DUTF32Char input into UTF32 code units (avoids type punning)
 */
 std::vector<llvm::UTF32> CopyToUTF32(const DUTF32Char* data, size_t length)
 {
@@ -88,7 +88,7 @@ std::basic_string<DUTF16Char> StringConvert::UTF8ToUTF16(const DUTF8Char* utf8, 
     if (IsSizeOverflow(length, sizeof(llvm::UTF16))) {
         return std::basic_string<DUTF16Char>();
     }
-    //UTF-8每个字节最多转换为一个UTF-16编码单元，输出缓冲以length为上界即可
+    // Each UTF-8 byte converts to at most one UTF-16 code unit, so length is a sufficient upper bound for the output buffer
     std::vector<llvm::UTF16> buffer(length);
     const llvm::UTF8* srcBegin = reinterpret_cast<const llvm::UTF8*>(utf8);
     const llvm::UTF8* srcEnd = srcBegin + length;
@@ -101,7 +101,7 @@ std::basic_string<DUTF16Char> StringConvert::UTF8ToUTF16(const DUTF8Char* utf8, 
     if ((result == llvm::sourceIllegal) || (result == llvm::targetExhausted)) {
         return std::basic_string<DUTF16Char>();
     }
-    //conversionOK 或 sourceExhausted（末尾不完整序列）时，保留已转换的有效部分
+    // On conversionOK or sourceExhausted (incomplete sequence at the end), keep the valid converted portion
     return MakeUTF16String(buffer, static_cast<size_t>(dstBegin - buffer.data()));
 }
 
@@ -129,7 +129,7 @@ std::string StringConvert::UTF16ToUTF8(const DUTF16Char* utf16, size_t length)
     if ((utf16 == nullptr) || (length == 0)) {
         return std::string();
     }
-    //每个UTF-16编码单元最多转换为3字节UTF-8（代理对2个单元转4字节），输出缓冲以3 * length为上界
+    // Each UTF-16 code unit converts to at most 3 bytes of UTF-8 (a surrogate pair of 2 units converts to 4 bytes), so 3 * length is an upper bound for the output buffer
     if (IsSizeOverflow(length, 3)) {
         return std::string();
     }
@@ -161,13 +161,13 @@ std::wstring StringConvert::UTF16ToWString(const DUTF16Char* utf16, size_t lengt
     }
 #if defined(WCHAR_T_IS_UTF16)
     static_assert(sizeof(DUTF16Char) == sizeof(std::wstring::value_type), "DUTF16Char size mismatch");
-    //孤立代理项不具备对应的Unicode码点，按非法输入处理
+    // Lone surrogates have no corresponding Unicode code point and are treated as invalid input
     if (!IsValidUTF16(utf16, length)) {
         return std::wstring();
     }
     return std::wstring(utf16, length);
 #else
-    //非Windows平台：wchar_t为32位，先转换为UTF32
+    // Non-Windows platforms: wchar_t is 32-bit; convert to UTF32 first
     return UTF32ToWString(UTF16ToUTF32(utf16, length));
 #endif
 }
@@ -257,7 +257,7 @@ std::basic_string<DUTF32Char> StringConvert::UTF8ToUTF32(const DUTF8Char* utf8, 
     if ((utf8 == nullptr) || (length == 0)) {
         return std::basic_string<DUTF32Char>();
     }
-    //UTF-8每个字节最多转换为一个UTF-32编码单元，输出缓冲以length为上界即可
+    // Each UTF-8 byte converts to at most one UTF-32 code unit, so length is a sufficient upper bound for the output buffer
     if (IsSizeOverflow(length, sizeof(llvm::UTF32))) {
         return std::basic_string<DUTF32Char>();
     }
@@ -286,7 +286,7 @@ std::string StringConvert::UTF32ToUTF8(const DUTF32Char* utf32, size_t length)
     if ((utf32 == nullptr) || (length == 0)) {
         return std::string();
     }
-    //每个UTF-32编码单元最多转换为4字节UTF-8，输出缓冲以4 * length为上界
+    // Each UTF-32 code unit converts to at most 4 bytes of UTF-8, so 4 * length is an upper bound for the output buffer
     if (IsSizeOverflow(length, 4)) {
         return std::string();
     }
@@ -316,7 +316,7 @@ std::basic_string<DUTF32Char> StringConvert::UTF16ToUTF32(const DUTF16Char* utf1
     if ((utf16 == nullptr) || (length == 0)) {
         return std::basic_string<DUTF32Char>();
     }
-    //每个UTF-16编码单元最多转换为一个UTF-32编码单元（代理对2个单元转1个），输出缓冲以length为上界
+    // Each UTF-16 code unit converts to at most one UTF-32 code unit (a surrogate pair of 2 units converts to 1), so length is an upper bound for the output buffer
     if (IsSizeOverflow(length, sizeof(llvm::UTF32))) {
         return std::basic_string<DUTF32Char>();
     }
@@ -346,7 +346,7 @@ std::basic_string<DUTF16Char> StringConvert::UTF32ToUTF16(const DUTF32Char* utf3
     if ((utf32 == nullptr) || (length == 0)) {
         return std::basic_string<DUTF16Char>();
     }
-    //每个UTF-32编码单元最多转换为2个UTF-16编码单元（代理对），输出缓冲以2 * length为上界
+    // Each UTF-32 code unit converts to at most 2 UTF-16 code units (a surrogate pair), so 2 * length is an upper bound for the output buffer
     if (IsSizeOverflow(length, 2 * sizeof(llvm::UTF16))) {
         return std::basic_string<DUTF16Char>();
     }
@@ -388,7 +388,7 @@ std::wstring StringConvert::UTF32ToWString(const DUTF32Char* utf32, size_t lengt
         return std::wstring();
     }
 #if defined(WCHAR_T_IS_UTF16)
-    //每个UTF-32编码单元最多转换为2个UTF-16编码单元（代理对），输出缓冲以2 * length为上界
+    // Each UTF-32 code unit converts to at most 2 UTF-16 code units (a surrogate pair), so 2 * length is an upper bound for the output buffer
     if (IsSizeOverflow(length, 2 * sizeof(llvm::UTF16))) {
         return std::wstring();
     }
@@ -414,7 +414,7 @@ std::wstring StringConvert::UTF32ToWString(const DUTF32Char* utf32, size_t lengt
     }
     return utf16;
 #else
-    //非Windows平台：wchar_t为32位UTF32编码，先校验码点合法性，再直接复制
+    // Non-Windows platforms: wchar_t is 32-bit UTF32 encoding; validate code points first, then copy directly
     for (size_t i = 0; i < length; ++i) {
         const uint32_t codePoint = static_cast<uint32_t>(utf32[i]);
         if ((codePoint > 0x10FFFF) || ((codePoint >= 0xD800) && (codePoint <= 0xDFFF))) {
@@ -499,7 +499,7 @@ bool StringConvert::IsValidUTF16(const DUTF16Char* data, size_t length)
     for (size_t i = 0; i < length; ++i) {
         const uint32_t value = static_cast<uint16_t>(data[i]);
         if ((value >= 0xD800) && (value <= 0xDBFF)) {
-            //高代理项：必须跟随一个低代理项
+            // High surrogate: must be followed by a low surrogate
             if ((i + 1) >= length) {
                 return false;
             }
@@ -510,7 +510,7 @@ bool StringConvert::IsValidUTF16(const DUTF16Char* data, size_t length)
             ++i;
         }
         else if ((value >= 0xDC00) && (value <= 0xDFFF)) {
-            //低代理项不能单独出现
+            // A low surrogate cannot appear alone
             return false;
         }
     }
@@ -543,12 +543,12 @@ std::wstring StringConvert::MBCSToUnicode2(const char* input, size_t inputSize, 
     if ((input == nullptr) || (inputSize == 0)) {
         return output;
     }
-    //避免长度超过int的最大值导致截断
+    // Avoid truncation when the length exceeds the maximum int value
     if (inputSize > static_cast<size_t>(INT_MAX)) {
         return output;
     }
     const UINT flags = bStrict ? MB_ERR_INVALID_CHARS : 0;
-    //MultiByteToWideChar失败时返回0(不会返回负数)
+    // MultiByteToWideChar returns 0 on failure (never a negative value)
     const int length = ::MultiByteToWideChar(code_page, flags, input, static_cast<int>(inputSize), nullptr, 0);
     if (length <= 0) {
         return output;
@@ -583,10 +583,10 @@ std::string StringConvert::UnicodeToMBCS(const std::wstring& input, int32_t code
     if (input.size() > static_cast<size_t>(INT_MAX)) {
         return output;
     }
-    //WC_ERR_INVALID_CHARS 仅对 UTF-8(65001) 与 GB18030(54936) 有效，其他代码页需忽略该标志
+    // WC_ERR_INVALID_CHARS is only valid for UTF-8 (65001) and GB18030 (54936); ignore this flag for other code pages
     const bool useStrictFlag = bStrict && ((code_page == CP_UTF8) || (code_page == 54936));
     const UINT flags = useStrictFlag ? WC_ERR_INVALID_CHARS : 0;
-    //WideCharToMultiByte失败时返回0(不会返回负数)
+    // WideCharToMultiByte returns 0 on failure (never a negative value)
     const int length = ::WideCharToMultiByte(code_page, flags, input.c_str(), static_cast<int>(input.size()),
                                              nullptr, 0, nullptr, nullptr);
     if (length <= 0) {

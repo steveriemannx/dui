@@ -5,9 +5,9 @@ namespace ui
 
 namespace
 {
-/** 去除富文本标记，返回纯文本
-*   只跳过"<...>"形式的标记，其余字符原样保留；
-*   若"<"之后没有对应的">"，则按普通字符处理。
+/** Removes rich text tags and returns plain text
+*   Only skips tags in the form "<...>", keeping all other characters as-is;
+*   if there is no matching ">" after "<", it is treated as a normal character.
 */
 std::string RemoveRichTextTags(const std::string& strText)
 {
@@ -33,23 +33,23 @@ std::string RemoveRichTextTags(const std::string& strText)
 }
 }//namespace
 
-/** RichText模式使用的实现与缓存：仅在RichText模式下创建，普通文本模式不占用这部分内存
+/** Implementation and cache used in RichText mode: created only in RichText mode, so normal text mode does not consume this memory
 */
 struct TextDrawer::RichTextState
 {
-    /** RichText实现接口
+    /** RichText implementation interface
     */
     std::unique_ptr<RichText> m_pRichText;
 
-    /** RichText当前解析的文本内容（作为解析缓存的键：文本内容不变时无需重新解析）
+    /** The text content currently parsed by RichText (used as the parse cache key: no re-parse is needed when the text content is unchanged)
     */
     std::string m_sRichTextText;
 
-    /** 纵向文本降级显示时，纯文本缓存的源文本
+    /** Source text for the plain-text cache when vertical text falls back to plain display
     */
     std::string m_sPlainTextSource;
 
-    /** 纵向文本降级显示时，去标记后的纯文本
+    /** Plain text with tags removed when vertical text falls back to plain display
     */
     std::string m_sPlainText;
 };
@@ -72,7 +72,7 @@ TextDrawer::RichTextState& TextDrawer::EnsureRichTextState()
 
 void TextDrawer::SetTextChanged()
 {
-    //清除缓存键，使下次测量/绘制时重新解析文本
+    // Clear the cache key so the text is re-parsed on the next measure/paint
     if (m_pRichTextState != nullptr) {
         m_pRichTextState->m_sRichTextText.clear();
     }
@@ -84,7 +84,7 @@ void TextDrawer::OnWindowChanged(Control* pOwner)
     if ((m_pRichTextState != nullptr) && (m_pRichTextState->m_pRichText != nullptr) && (pOwner != nullptr)) {
         Window* pWindow = pOwner->GetWindow();
         if (m_pRichTextState->m_pRichText->GetWindow() != pWindow) {
-            //切换窗口时RichText会重新解析；此处禁止产生Invalidate调用
+            // RichText re-parses when switching windows; suppress Invalidate calls here
             m_pRichTextState->m_pRichText->SetEnableRedraw(false);
             m_pRichTextState->m_pRichText->SetWindow(pWindow);
             m_pRichTextState->m_pRichText->SetEnableRedraw(true);
@@ -99,7 +99,7 @@ void TextDrawer::SyncWindow(Control* pOwner)
     }
     Window* pWindow = pOwner->GetWindow();
     if (m_pRichTextState->m_pRichText->GetWindow() != pWindow) {
-        //仅在窗口真正变化时才切换窗口，避免每次测量/绘制都清空RichText的解析缓存
+        // Only switch the window when it actually changes, avoiding clearing RichText's parse cache on every measure/paint
         m_pRichTextState->m_pRichText->SetWindow(pWindow);
     }
 }
@@ -127,8 +127,8 @@ void TextDrawer::UpdateTextDrawProps(uint32_t uFormat, float fSpacingMul, float 
     RichText& richText = *(m_pRichTextState->m_pRichText);
     richText.SetRowSpacingMul(fSpacingMul);
     richText.SetRowSpacingAdd(fSpacingAdd);
-    //两端对齐：RichText自身支持，映射后与其他控件保持一致
-    //（含hjustify时，LabelImpl已保证不会同时存在left/hcenter/right，此处按靠左对齐处理）
+    // Justify: supported by RichText itself and mapped to stay consistent with other controls
+    // (when hjustify is present, LabelImpl guarantees left/hcenter/right are not also set, so it is treated as left-aligned here)
     richText.SetTextHAlignJustify((uFormat & TEXT_HJUSTIFY) != 0);
     if (uFormat & TEXT_HCENTER) {
         richText.SetTextHAlignType(HorAlignType::kAlignCenter);
@@ -150,7 +150,7 @@ void TextDrawer::UpdateTextDrawProps(uint32_t uFormat, float fSpacingMul, float 
         richText.SetTextVAlignType(VerAlignType::kAlignTop);
     }
     richText.SetWordWrap(uFormat & TEXT_SINGLELINE ? false : true);
-    //字间距与结尾省略号：与其他控件保持一致
+    // Letter spacing and end ellipsis: stay consistent with other controls
     richText.SetLetterSpacing(fLetterSpacing);
     richText.SetTextOverflowEllipsis((uFormat & TEXT_END_ELLIPSIS) != 0);
     richText.SetFontId(fontId);
@@ -169,7 +169,7 @@ UiRect TextDrawer::MeasureString(IRender* pRender,
     }
     const std::string* pText = &strText;
     if (measureParam.uFormat & TEXT_VERTICAL) {
-        //纵向文本不支持RichText：降级为去掉标记的纯文本，避免把标记当成文本显示
+        // Vertical text does not support RichText: fall back to plain text with tags removed so tags are not displayed as text
         if (bRichText) {
             pText = &GetPlainText(strText);
         }
@@ -177,17 +177,17 @@ UiRect TextDrawer::MeasureString(IRender* pRender,
     }
     UiRect rcMessure;
     if (bRichText && (pOwner != nullptr)) {
-        //RichText文本
+        // RichText text
         RichTextState& richTextState = EnsureRichTextState();
         if (richTextState.m_pRichText == nullptr) {
             richTextState.m_pRichText = std::make_unique<RichText>(pOwner->GetWindow());
-            richTextState.m_pRichText->SetAttribute("trim_policy", "none"); //对空格不执行trim操作
+            richTextState.m_pRichText->SetAttribute("trim_policy", "none"); // Do not trim whitespace
         }
         richTextState.m_pRichText->SetEnableRedraw(false);
-        SyncWindow(pOwner); //仅在窗口变化时切换，避免每次测量都触发RichText重新解析
+        SyncWindow(pOwner); // Only switch when the window changes, avoiding triggering a RichText re-parse on every measure
         UpdateTextDrawProps(measureParam.uFormat, measureParam.fSpacingMul, measureParam.fSpacingAdd, measureParam.fLetterSpacing, fontId);
 
-        //以实际文本内容作为缓存键：测量文本与绘制文本不同时，也能正确重新解析
+        // Use the actual text content as the cache key so it re-parses correctly even when the measured text differs from the painted text
         if (richTextState.m_sRichTextText != strText) {
             richTextState.m_pRichText->SetText(strText, false);
             richTextState.m_sRichTextText = strText;
@@ -202,7 +202,7 @@ UiRect TextDrawer::MeasureString(IRender* pRender,
         rcMessure.bottom = rcMessure.top + szEstimateSize.cy;
     }
     else {
-        //普通文本
+        // Plain text
         rcMessure = pRender->MeasureString(*pText, measureParam);
     }
     return rcMessure;
@@ -221,27 +221,27 @@ void TextDrawer::DrawString(IRender* pRender,
     }
     const std::string* pText = &strText;
     if (drawParam.uFormat & TEXT_VERTICAL) {
-        //纵向文本不支持RichText：降级为去掉标记的纯文本，避免把标记当成文本显示
+        // Vertical text does not support RichText: fall back to plain text with tags removed so tags are not displayed as text
         if (bRichText) {
             pText = &GetPlainText(strText);
         }
         bRichText = false;
     }
     if (bRichText && (pOwner != nullptr)) {
-        //RichText文本
+        // RichText text
         RichTextState& richTextState = EnsureRichTextState();
         if (richTextState.m_pRichText == nullptr) {
             richTextState.m_pRichText = std::make_unique<RichText>(pOwner->GetWindow());
-            richTextState.m_pRichText->SetAttribute("trim_policy", "none"); //对空格不执行trim操作
+            richTextState.m_pRichText->SetAttribute("trim_policy", "none"); // Do not trim whitespace
         }
         richTextState.m_pRichText->SetEnableRedraw(false);
-        SyncWindow(pOwner); //仅在窗口变化时切换，避免每次绘制都触发RichText重新解析
-        richTextState.m_pRichText->SetRect(drawParam.textRect);//不调用SetPos函数，避免产生回调等事件
-        richTextState.m_pRichText->SetPaintAlpha(drawParam.uFade);//仅设置绘制透明度，避免在绘制过程中触发窗口重绘
+        SyncWindow(pOwner); // Only switch when the window changes, avoiding triggering a RichText re-parse on every paint
+        richTextState.m_pRichText->SetRect(drawParam.textRect);// Do not call SetPos to avoid generating callbacks and similar events
+        richTextState.m_pRichText->SetPaintAlpha(drawParam.uFade);// Only set the paint alpha to avoid triggering a window repaint during painting
         richTextState.m_pRichText->SetTextColor(pOwner->GetColorString(drawParam.dwTextColor));
         UpdateTextDrawProps(drawParam.uFormat, drawParam.fSpacingMul, drawParam.fSpacingAdd, drawParam.fLetterSpacing, fontId);
 
-        //以实际文本内容作为缓存键：测量文本与绘制文本不同时，也能正确重新解析
+        // Use the actual text content as the cache key so it re-parses correctly even when the measured text differs from the painted text
         if (richTextState.m_sRichTextText != strText) {
             richTextState.m_pRichText->SetText(strText, false);
             richTextState.m_sRichTextText = strText;
@@ -250,7 +250,7 @@ void TextDrawer::DrawString(IRender* pRender,
         richTextState.m_pRichText->PaintText(pRender);
     }
     else {
-        //普通文本
+        // Plain text
         pRender->DrawString(*pText, drawParam);
     }
 }

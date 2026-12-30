@@ -150,18 +150,18 @@ void DragWindow::SetDragImage(const std::shared_ptr<IBitmap>& pBitmap)
 
 UiRect DragWindow::CalcWindowRect(const IBitmap* pBitmap, const UiPoint& ptCursor, const DpiManager& dpi)
 {
-    //预取窗口XML中的初始大小与阴影边距（阴影边距为DIP，需要换算）
+    //Prefetch the initial size and shadow margins from the window XML (shadow margins are in DIP and need conversion)
     WindowCreateAttributes createAttributes;
     GetCreateWindowAttributes(createAttributes);
 
-    //阴影边距：DIP -> 屏幕坐标
+    //Shadow margins: DIP -> screen coordinates
     UiPadding rcShadow;
     rcShadow.left   = dpi.GetScaleWindowSize(createAttributes.m_rcShadowCorner.left);
     rcShadow.top    = dpi.GetScaleWindowSize(createAttributes.m_rcShadowCorner.top);
     rcShadow.right  = dpi.GetScaleWindowSize(createAttributes.m_rcShadowCorner.right);
     rcShadow.bottom = dpi.GetScaleWindowSize(createAttributes.m_rcShadowCorner.bottom);
 
-    //客户区大小：优先使用位图大小（物理像素 -> 屏幕坐标），否则使用XML中配置的初始大小
+    //Client area size: prefer the bitmap size (physical pixels -> screen coordinates); otherwise use the initial size configured in XML
     int32_t nClientWidth = 0;
     int32_t nClientHeight = 0;
     if (pBitmap != nullptr) {
@@ -171,7 +171,7 @@ UiRect DragWindow::CalcWindowRect(const IBitmap* pBitmap, const UiPoint& ptCurso
         dpi.ClientSizeToWindowSize(nClientHeight);
     }
     if ((nClientWidth <= 0) || (nClientHeight <= 0)) {
-        //XML中配置的初始大小已包含阴影，需要扣除阴影得到客户区大小
+        //The initial size configured in XML already includes the shadow; subtract the shadow to get the client area size
         nClientWidth = createAttributes.m_szInitSize.cx;
         nClientHeight = createAttributes.m_szInitSize.cy;
         if (createAttributes.m_bShadowAttached) {
@@ -186,7 +186,7 @@ UiRect DragWindow::CalcWindowRect(const IBitmap* pBitmap, const UiPoint& ptCurso
         }
     }
 
-    //与AdjustPos的定位规则保持一致：鼠标位置对准客户区的顶部中点
+    //Keep consistent with AdjustPos positioning rule: the mouse position aligns with the top center of the client area
     UiRect rcWindow;
     rcWindow.left = ptCursor.x - rcShadow.left - nClientWidth / 2;
     rcWindow.top = ptCursor.y - rcShadow.top;

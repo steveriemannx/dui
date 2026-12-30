@@ -8,12 +8,12 @@
 
 namespace ui
 {
-/** 文件路径（封装 std::filesystem::path，所有函数均不会抛出异常）
- *  主要功能：
- *  1. 由 UTF8 或 UTF16 字符串构造路径，并提供 UTF8、UTF16、本机编码之间的相互转换；
- *  2. 判断路径是否为相对/绝对路径，判断文件或目录是否存在，获取文件大小；
- *  3. 对路径进行规范化，追加/去除结尾的路径分隔符，以及路径的拼接与比较。
- *  注意：Windows 平台路径分隔符为反斜杠"\\"，其他平台为正斜杠"/"；字符串形式的路径拼接不会自动添加分隔符。
+/** File path (wraps std::filesystem::path; none of the functions throw exceptions)
+ *  Main features:
+ *  1. Construct paths from UTF8 or UTF16 strings, and convert between UTF8, UTF16 and native encoding;
+ *  2. Determine whether a path is relative/absolute, check whether a file or directory exists, and get file size;
+ *  3. Normalize paths, append/remove trailing path separators, and join and compare paths.
+ *  Note: On Windows the path separator is backslash "\\"; on other platforms it is forward slash "/"; string-based path joining does not add a separator automatically.
  */
 class DUI_API FilePath
 {
@@ -25,87 +25,87 @@ public:
     FilePath& operator=(const FilePath&);
     FilePath& operator=(FilePath&&) noexcept;
 
-    /** 从字符串构造路径（路径不视为已规范化）
-    * @param [in] filePath 路径字符串，UTF8编码（可为空字符串，表示空路径）
+    /** Construct a path from a string (the path is not treated as normalized)
+    * @param [in] filePath Path string, UTF8 encoding (may be an empty string for an empty path)
     */
     explicit FilePath(const std::string& filePath);
 
-    /** 从字符串构造路径（路径不视为已规范化）
-    * @param [in] filePath 路径字符串，UTF16编码（可为空字符串，表示空路径）
+    /** Construct a path from a string (the path is not treated as normalized)
+    * @param [in] filePath Path string, UTF16 encoding (may be an empty string for an empty path)
     */
     explicit FilePath(const std::wstring& filePath);
 
-    /** 从字符串构造路径
-    * @param [in] filePath 路径字符串，UTF8编码（可为空字符串，表示空路径）
-    * @param [in] bLexicallyNormal true表示路径已经是规范化后的形式（如已调用过 lexically_normal），
-    *                              false表示未规范化；该标记仅用于状态传递和 Debug 模式下的断言，不影响构造结果
+    /** Construct a path from a string
+    * @param [in] filePath Path string, UTF8 encoding (may be an empty string for an empty path)
+    * @param [in] bLexicallyNormal true if the path is already normalized (for example, after calling lexically_normal),
+    *                              false if not normalized; this flag is only used for state propagation and Debug assertions, and does not affect the constructed path
     */
     FilePath(const std::string& filePath, bool bLexicallyNormal);
 
-    /** 从字符串构造路径
-    * @param [in] filePath 路径字符串，UTF16编码（可为空字符串，表示空路径）
-    * @param [in] bLexicallyNormal true表示路径已经是规范化后的形式（如已调用过 lexically_normal），
-    *                              false表示未规范化；该标记仅用于状态传递和 Debug 模式下的断言，不影响构造结果
+    /** Construct a path from a string
+    * @param [in] filePath Path string, UTF16 encoding (may be an empty string for an empty path)
+    * @param [in] bLexicallyNormal true if the path is already normalized (for example, after calling lexically_normal),
+    *                              false if not normalized; this flag is only used for state propagation and Debug assertions, and does not affect the constructed path
     */
     FilePath(const std::wstring& filePath, bool bLexicallyNormal);
 
-    /** 与另外一个对象交换数据
-    * @param [in,out] r 参与交换的另一个路径对象
+    /** Swap data with another object
+    * @param [in,out] r The other path object to swap with
     */
     void Swap(FilePath& r);
 
 public:
-    /** 是否为空
-    * @return 路径为空（未设置）时返回true
+    /** Whether the path is empty
+    * @return Returns true if the path is empty (not set)
     */
     bool IsEmpty() const noexcept;
 
-    /** 路径是否为相对路径
-    * @return 路径为相对路径时返回true
+    /** Whether the path is a relative path
+    * @return Returns true if the path is relative
     */
     bool IsRelativePath() const noexcept;
 
-    /** 路径是否为绝对路径
-    * @return 路径为绝对路径时返回true
+    /** Whether the path is an absolute path
+    * @return Returns true if the path is absolute
     */
     bool IsAbsolutePath() const noexcept;
 
-    /** 在本地文件系统中是否存在路径对应的文件或者目录
-    * @return 存在文件或目录时返回true；不存在、无访问权限或获取状态失败时返回false
+    /** Whether the path corresponds to an existing file or directory in the local file system
+    * @return Returns true if the file or directory exists; returns false if it does not exist, access is denied, or status cannot be obtained
     */
     bool IsExistsPath() const noexcept;
 
-    /** 在本地文件系统中是否存在路径对应的文件（排除目录）
-    * @return 存在普通文件时返回true；不存在、是目录或获取状态失败时返回false
+    /** Whether the path corresponds to an existing file in the local file system (excluding directories)
+    * @return Returns true if a regular file exists; returns false if it does not exist, is a directory, or status cannot be obtained
     */
     bool IsExistsFile() const noexcept;
 
-    /** 在本地文件系统中是否存在路径对应的目录（排除文件）
-    * @return 存在目录时返回true；不存在、是文件或获取状态失败时返回false
+    /** Whether the path corresponds to an existing directory in the local file system (excluding files)
+    * @return Returns true if the directory exists; returns false if it does not exist, is a file, or status cannot be obtained
     */
     bool IsExistsDirectory() const noexcept;
 
-    /** 获取文件大小
-    * @return 返回文件大小（单位：字节）；路径不存在、路径是目录或获取失败时返回0
+    /** Get the file size
+    * @return Returns the file size (unit: bytes); returns 0 if the path does not exist, is a directory, or cannot be queried
     */
     uint64_t GetFileSize() const noexcept;
 
-    /** 获取路径分隔符（字符）
-    * @return 返回本机路径分隔符：Windows平台为'\\'，其他平台为'/'
+    /** Get the path separator (character)
+    * @return Returns the native path separator: '\\' on Windows, '/' on other platforms
     */
     static std::string::value_type GetPathSeparator();
 
-    /** 获取路径分隔符（字符串）
-    * @return 返回本机路径分隔符字符串：Windows平台为"\\"，其他平台为"/"
+    /** Get the path separator (string)
+    * @return Returns the native path separator string: "\\" on Windows, "/" on other platforms
     */
     static std::string GetPathSeparatorStr();
 
-    /** 以Ansi编码(MBCS)的字符串形式获取路径
-    * @return Windows平台返回Ansi编码的字符串(MBCS)，其他平台返回UTF8编码的字符串；
-    *         路径为空时返回空字符串
-    * @note 该接口仅供必须接收窄字符路径的第三方库或系统调用使用。Windows平台下，
-    *       若路径中包含系统Ansi代码页无法表示的字符，转换后内容会丢失（甚至得到空字符串），
-    *       因此除上述场景外，应优先使用ToStringW()/ToString()配合宽字符接口。
+    /** Get the path as an Ansi-encoded (MBCS) string
+    * @return On Windows returns an Ansi-encoded (MBCS) string; on other platforms returns a UTF8-encoded string;
+    *         returns an empty string if the path is empty
+    * @note This interface is only for third-party libraries or system calls that require narrow-character paths. On Windows,
+    *       if the path contains characters that cannot be represented by the system Ansi code page, the converted content is lost (possibly resulting in an empty string),
+    *       so apart from the above scenarios, prefer ToStringW()/ToString() with wide-character interfaces.
     */
     std::string NativePathA() const;
 
@@ -113,154 +113,154 @@ public:
     std::string NativePath() const { return NativePathA(); }
 
 #ifdef DUI_UNICODE
-    /** 转换为字符串(UTF16编码)
-    * @return 返回UTF16编码的字符串引用（直接引用内部路径数据，不产生临时字符串）
+    /** Convert to a string (UTF16 encoding)
+    * @return Returns a reference to the UTF16-encoded string (directly references internal path data, no temporary string is created)
     */
     const std::string& ToString() const;
 #else
 #ifdef DUI_BUILD_FOR_WIN
-    /** 转换为字符串(UTF8编码)
-    * @return 返回UTF8编码的字符串（由内部UTF16路径转换而来）；路径为空时返回空字符串
+    /** Convert to a string (UTF8 encoding)
+    * @return Returns a UTF8-encoded string (converted from the internal UTF16 path); returns an empty string if the path is empty
     */
     std::string ToString() const;
 #else
-    /** 转换为字符串(UTF8编码)
-    * @return 返回UTF8编码的字符串引用（直接引用内部路径数据，不产生临时字符串）
+    /** Convert to a string (UTF8 encoding)
+    * @return Returns a reference to the UTF8-encoded string (directly references internal path data, no temporary string is created)
     */
     const std::string& ToString() const;
 #endif
 #endif
 
-    /** 转换为字符串(UTF16编码)
-    * @return 返回UTF16编码的字符串（其他平台的UTF8路径会转换为UTF16）；路径为空时返回空字符串
+    /** Convert to a string (UTF16 encoding)
+    * @return Returns a UTF16-encoded string (UTF8 paths on other platforms are converted to UTF16); returns an empty string if the path is empty
     */
     std::wstring ToStringW() const;
 
-    /** 转换为字符串(UTF8编码)
-    * @return 返回UTF8编码的字符串（Windows平台的UTF16路径会转换为UTF8）；路径为空时返回空字符串
+    /** Convert to a string (UTF8 encoding)
+    * @return Returns a UTF8-encoded string (UTF16 paths on Windows are converted to UTF8); returns an empty string if the path is empty
     */
     std::string ToStringA() const;
 
-    /** 获取当前路径中的文件名部分(UTF16编码/UTF8编码)
-    * @return 返回文件名（不含目录部分）；路径为空或以路径分隔符结尾时返回空字符串
+    /** Get the file name part of the current path (UTF16 encoding/UTF8 encoding)
+    * @return Returns the file name (without the directory part); returns an empty string if the path is empty or ends with a path separator
     */
     std::string GetFileName() const;
 
-    /** 获取当前路径中的文件名的后缀部分(UTF16编码/UTF8编码)
-    * @return 返回扩展名，包含起始的"."（例如".txt"，大小写保持原样）；无扩展名或路径为空时返回空字符串
+    /** Get the file extension part of the current path (UTF16 encoding/UTF8 encoding)
+    * @return Returns the extension including the leading "." (for example ".txt", case preserved); returns an empty string if there is no extension or the path is empty
     */
     std::string GetFileExtension() const;
 
-    /** 获取父路径
-    * @return 返回父路径；当前路径为空或没有父路径时返回空路径
+    /** Get the parent path
+    * @return Returns the parent path; returns an empty path if the current path is empty or has no parent
     */
     FilePath GetParentPath() const;
 
 public:
-    /** 确保以分隔符（Windows平台，以反斜杠"\\"结尾，其他平台以正斜杠"/"结尾）结尾
-    *   比如Windows: "C:\\abc" 变成 "C:\\abc\\"；路径为空时不做处理
+    /** Ensure the path ends with a separator (backslash "\\" on Windows, forward slash "/" on other platforms)
+    *   For example, on Windows: "C:\\abc" becomes "C:\\abc\\"; an empty path is left unchanged
     */
     void FormatPathAsDirectory();
 
-    /** 去除结尾的路径分隔符
-    *   比如Windows: "C:\\abc\\" 变成 "C:\\abc"
-    *   若去除后只剩盘符（如"C:"）或根目录（如"\\"），则保留原路径不变，避免改变路径语义
+    /** Remove the trailing path separator
+    *   For example, on Windows: "C:\\abc\\" becomes "C:\\abc"
+    *   If removing it leaves only a drive letter (such as "C:") or root directory (such as "\\"), the original path is kept unchanged to avoid changing its meaning
     */
     void TrimRightPathSeparator();
 
-    /** 规范路径，对路径中的分隔符（"/\\."）字符进行规范化处理, 确保目录以分隔符结尾(适用于目录, 仅限绝对路径)
-     *  Windows平台，以反斜杠"\\"结尾，其他平台以正斜杠"/"结尾
-     *  Windows平台下，将正斜杠"/"替换为反斜杠"\\"，其他平台下，将反斜杠"\\"替换为正斜杠"/"
-     *  同时对路径中的相对路径（"." 和 ".."）进行规范化处理，去除相对路径，形成绝对路径
-     *  注意：相对路径不做上述规范化处理，仅将分隔符转换为平台首选形式；路径为空时不做处理
+    /** Normalize the path by normalizing separator ("/\\.") characters, ensuring the directory ends with a separator (for directories, absolute paths only)
+     *  On Windows the path ends with backslash "\\"; on other platforms it ends with forward slash "/"
+     *  On Windows, forward slashes "/" are replaced with backslashes "\\"; on other platforms, backslashes "\\" are replaced with forward slashes "/"
+     *  Relative path segments ("." and "..") in the path are also normalized and removed to form an absolute path
+     *  Note: relative paths are not normalized as above; only separators are converted to the platform preferred form; an empty path is left unchanged
      */
     void NormalizeDirectoryPath();
 
-    /** 对路径中的分隔符（"/\\."）字符进行规范化处理（适用于文件、目录, 仅限绝对路径）
-     *  Windows平台下，将正斜杠"/"替换为反斜杠"\\"，其他平台下，将反斜杠"\\"替换为正斜杠"/"
-     *  同时对路径中的相对路径（"." 和 ".."）进行规范化处理，去除相对路径，形成绝对路径
-     *  注意：相对路径不做上述规范化处理，仅将分隔符转换为平台首选形式；路径为空时不做处理
+    /** Normalize separator ("/\\.") characters in the path (for files and directories, absolute paths only)
+     *  On Windows, forward slashes "/" are replaced with backslashes "\\"; on other platforms, backslashes "\\" are replaced with forward slashes "/"
+     *  Relative path segments ("." and "..") in the path are also normalized and removed to form an absolute path
+     *  Note: relative paths are not normalized as above; only separators are converted to the platform preferred form; an empty path is left unchanged
      */
     void NormalizeFilePath();
 
-    /** 删除文件名，只保留文件所在的目录（路径为空时不做处理）
+    /** Remove the file name, keeping only the containing directory (an empty path is left unchanged)
     */
     void RemoveFileName() noexcept;
 
-    /** 当前目录是否为另外一个目录的子目录
-    * @param [in] parentPath 父目录（比较前会先规范化路径，并确保以路径分隔符结尾）
-    * @return 是子目录时返回true；任一路径为空或规范化后不是其子目录时返回false；
-    *         比较时Windows/macOS不区分大小写，Linux/FreeBSD区分大小写
+    /** Whether the current directory is a subdirectory of another directory
+    * @param [in] parentPath Parent directory (the path is normalized and ensured to end with a path separator before comparison)
+    * @return Returns true if it is a subdirectory; returns false if either path is empty or it is not a subdirectory of parentPath after normalization;
+    *         comparison is case-insensitive on Windows/macOS and case-sensitive on Linux/FreeBSD
     */
     bool IsSubDirectory(const FilePath& parentPath) const;
 
-    /** 获取父目录列表
-    * @param [out] parentPathList 输出参数，函数会向列表末尾追加父目录（不清空原有内容）；
-    *                             元素为完整路径，顺序从根目录到直接父目录，不包含当前路径自身；路径为空时不做处理
+    /** Get the list of parent directories
+    * @param [out] parentPathList Output parameter; parent directories are appended to the end of the list (existing content is not cleared);
+    *                              elements are full paths ordered from the root directory to the immediate parent, excluding the current path itself; an empty path is left unchanged
     */
     void GetParentPathList(std::vector<FilePath>& parentPathList) const;
 
-    /** 路径赋值
-    * @param [in] rightPath 右侧路径字符串，编码跟随std::string的类型：UTF8编码或者UTF16编码
-    * @return 返回自身引用；赋值后路径标记为未规范化
+    /** Assign a path
+    * @param [in] rightPath Right-hand path string; encoding follows std::string type: UTF8 or UTF16
+    * @return Returns a reference to this object; the path is marked as not normalized after assignment
     */
     FilePath& operator = (const std::string& rightPath);
 
-    /** 路径连接: 将当前路径与右侧的路径连接后生成一个新的路径
-    * @param [in] rightPath 右侧路径；若为绝对路径，则当前路径被替换为该路径
-    * @return 返回自身引用；连接后路径标记为未规范化
+    /** Join paths: combine the current path with the right-hand path to produce a new path
+    * @param [in] rightPath Right-hand path; if it is an absolute path, the current path is replaced by it
+    * @return Returns a reference to this object; the joined path is marked as not normalized
     */
     FilePath& JoinFilePath(const FilePath& rightPath);
 
-    /** 路径连接: 将当前路径与右侧的路径连接后生成一个新的路径（与JoinFilePath相同）
-    * @param [in] rightPath 右侧路径；若为绝对路径，则当前路径被替换为该路径
-    * @return 返回自身引用；连接后路径标记为未规范化
+    /** Join paths: combine the current path with the right-hand path to produce a new path (same as JoinFilePath)
+    * @param [in] rightPath Right-hand path; if it is an absolute path, the current path is replaced by it
+    * @return Returns a reference to this object; the joined path is marked as not normalized
     */
     FilePath& operator /= (const FilePath& rightPath);
 
-    /** 将两个路径拼接成一个路径（按字符串形式拼接，不会在两个路径之间主动添加路径分隔符）
-    * @param [in] rightPath 右侧路径
-    * @return 返回自身引用；拼接后路径标记为未规范化
+    /** Concatenate two paths into one (as strings; no path separator is inserted between them)
+    * @param [in] rightPath Right-hand path
+    * @return Returns a reference to this object; the concatenated path is marked as not normalized
     */
     FilePath& operator += (const FilePath& rightPath);
 
-    /** 将两个路径拼接成一个路径（按字符串形式拼接，不会在两个路径之间主动添加路径分隔符）
-    * @param [in] rightPath 右侧路径字符串，编码跟随std::string的类型：UTF8编码或者UTF16编码
-    * @return 返回自身引用；拼接后路径标记为未规范化
+    /** Concatenate two paths into one (as strings; no path separator is inserted between them)
+    * @param [in] rightPath Right-hand path string; encoding follows std::string type: UTF8 or UTF16
+    * @return Returns a reference to this object; the concatenated path is marked as not normalized
     */
     FilePath& operator += (const std::string& rightPath);
 
-    /** 比较操作符（按std::filesystem::path的比较规则逐字符比较；绝对路径建议先规范化，Debug模式下有断言检查）
-    * @param [in] otherPath 参与比较的另一个路径
-    * @return operator != 返回两者是否不相等；operator == 返回两者是否相等；
-    *         operator < 返回当前路径是否按字典序小于otherPath
+    /** Comparison operators (compare character by character using std::filesystem::path comparison rules; absolute paths should be normalized first, with an assertion check in Debug mode)
+    * @param [in] otherPath The other path to compare with
+    * @return operator != returns whether the paths differ; operator == returns whether the paths are equal;
+    *         operator < returns whether the current path is lexicographically less than otherPath
     */
     bool operator != (const FilePath& otherPath) const noexcept;
     bool operator == (const FilePath& otherPath) const noexcept;
     bool operator < (const FilePath& otherPath) const noexcept;
 
-    /** 计算路径的Hash值
-    * @return 返回路径的哈希值；路径为空时返回0
+    /** Compute the hash value of the path
+    * @return Returns the hash value of the path; returns 0 if the path is empty
     */
     size_t HashValue() const noexcept;
 
-    /** 清空路径数据
+    /** Clear the path data
     */
     void Clear() noexcept;
 
 private:
-    /** 文件路径（Windows平台为UTF16编码的宽字符串，其他平台为UTF8编码的窄字符串）
+    /** File path (wide UTF16 string on Windows, narrow UTF8 string on other platforms)
     */
     std::filesystem::path m_filePath;
 
-    /** 文件路径是否做过规范化处理
+    /** Whether the file path has been normalized
     */
     bool m_bLexicallyNormal = false;
 };
 
 }
 
-//为FilePath定义hash算法, 使其可用作为基于哈希表的容器的KEY值
+// Define a hash algorithm for FilePath so it can be used as a key in hash-table-based containers
 namespace std {
     template <> struct hash<ui::FilePath> {
         size_t operator()(const ui::FilePath& p) const {

@@ -6,13 +6,14 @@
 namespace ui
 {
 
-/** 打开文件（Windows平台使用宽字符接口，其他平台使用本地编码接口）
-* Windows平台的窄字符文件接口只能处理本地Ansi编码的路径，当路径中包含Ansi代码页无法表示的字符时（比如程序安装在中文目录、
-* 且系统代码页不是中文代码页时），使用NativePathA()得到的路径可能为空或者内容已经丢失，导致文件打开失败；
-* 而FilePath内部保存的是UTF16编码的路径，直接使用宽字符接口可以正确处理任意路径。
-* @param [in] filePath 文件路径
-* @param [in] mode 打开模式，比如"rb"、"w+b"
-* @return 打开成功时返回文件指针，失败时返回nullptr
+/** Open a file (uses the wide-character API on Windows and the native-encoding API on other platforms)
+* The narrow-character file API on Windows can only handle paths in the local ANSI code page. When a path contains characters
+* that cannot be represented by the ANSI code page (for example, when the program is installed in a Chinese directory and the system code page is not Chinese),
+* the path obtained from NativePathA() may be empty or have lost content, causing file opening to fail;
+* whereas FilePath internally stores the path in UTF-16, so using the wide-character API directly handles any path correctly.
+* @param [in] filePath File path
+* @param [in] mode Open mode, e.g. "rb", "w+b"
+* @return Returns the file pointer on success, or nullptr on failure
 */
 static FILE* OpenFileForPath(const FilePath& filePath, const char* mode)
 {
@@ -22,7 +23,7 @@ static FILE* OpenFileForPath(const FilePath& filePath, const char* mode)
     }
     FILE* f = nullptr;
 #ifdef DUI_BUILD_FOR_WIN
-    //Windows平台：使用宽字符接口，避免路径中的非Ansi字符导致打开失败
+    // Windows platform: use the wide-character API to avoid opening failures caused by non-ANSI characters in the path
     const std::wstring modeW(mode, mode + strlen(mode));
     ::_wfopen_s(&f, filePath.ToStringW().c_str(), modeW.c_str());
 #else
@@ -33,14 +34,14 @@ static FILE* OpenFileForPath(const FilePath& filePath, const char* mode)
 
 bool FileUtil::ReadFileData(const FilePath& filePath, std::vector<uint8_t>& fileData)
 {
-    //先清空输出数据，避免文件为空时返回true但保留调用方上次的旧数据
+    // Clear the output data first so that an empty file does not return true while retaining the caller's stale data from a previous call
     fileData.clear();
     bool isReadOk = false;
     FILE* f = OpenFileForPath(filePath, "rb");
 
     if (f != nullptr) {
         isReadOk = true;
-        //使用64位文件长度接口，避免超过2GB的文件在用32位ftell时获取大小失败
+        // Use the 64-bit file length API to avoid failures obtaining sizes of files larger than 2GB with 32-bit ftell
 #ifdef DUI_BUILD_FOR_WIN
         ::fseek(f, 0, SEEK_END);
         const int64_t fileSize = ::_ftelli64(f);
@@ -70,14 +71,14 @@ bool FileUtil::ReadFileHeaderData(const FilePath& filePath, uint32_t nReadSize, 
     if (nReadSize == 0) {
         return false;
     }
-    //先清空输出数据，避免文件为空时返回true但保留调用方上次的旧数据
+    // Clear the output data first so that an empty file does not return true while retaining the caller's stale data from a previous call
     fileHeaderData.clear();
     bool isReadOk = false;
     FILE* f = OpenFileForPath(filePath, "rb");
 
     if (f != nullptr) {
         isReadOk = true;
-        //使用64位文件长度接口，避免超过2GB的文件在用32位ftell时获取大小失败
+        // Use the 64-bit file length API to avoid failures obtaining sizes of files larger than 2GB with 32-bit ftell
 #ifdef DUI_BUILD_FOR_WIN
         ::fseek(f, 0, SEEK_END);
         const int64_t fileSize = ::_ftelli64(f);
@@ -127,7 +128,7 @@ bool FileUtil::WriteFileData(const FilePath& filePath, const std::vector<uint8_t
     FILE* f = OpenFileForPath(filePath, "w+b");
 
     if (f != nullptr) {
-        //空内容时，文件已成功创建(或截断为空)，应视为写入成功
+        // For empty content, the file has been successfully created (or truncated to empty), so writing should be considered successful
         isWriteOk = fileData.empty();
         if (!fileData.empty()) {
             size_t nWriteLen = ::fwrite(fileData.data(), 1, fileData.size(), f);
@@ -147,10 +148,10 @@ bool FileUtil::WriteFileData(const FilePath& filePath, const std::wstring& fileD
     FILE* f = OpenFileForPath(filePath, "w+b");
 
     if (f != nullptr) {
-        //空内容时，文件已成功创建(或截断为空)，应视为写入成功
+        // For empty content, the file has been successfully created (or truncated to empty), so writing should be considered successful
         isWriteOk = fileData.empty();
         if (!fileData.empty()) {
-            //按字符类型的实际大小写入，避免非Windows平台(wchar_t为4字节)时数据被截断
+            // Write according to the actual size of the character type to avoid data truncation on non-Windows platforms (where wchar_t is 4 bytes)
             size_t nWriteLen = ::fwrite(fileData.data(), sizeof(std::wstring::value_type), fileData.size(), f);
             ASSERT_UNUSED_VARIABLE(nWriteLen == fileData.size());
             if (nWriteLen == fileData.size()) {
@@ -168,7 +169,7 @@ bool FileUtil::WriteFileData(const FilePath& filePath, const std::string& fileDa
     FILE* f = OpenFileForPath(filePath, "w+b");
 
     if (f != nullptr) {
-        //空内容时，文件已成功创建(或截断为空)，应视为写入成功
+        // For empty content, the file has been successfully created (or truncated to empty), so writing should be considered successful
         isWriteOk = fileData.empty();
         if (!fileData.empty()) {
             size_t nWriteLen = ::fwrite(fileData.data(), 1, fileData.size(), f);

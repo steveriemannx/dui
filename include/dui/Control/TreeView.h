@@ -18,10 +18,10 @@ enum class TreeNodeCheck
 
 class TreeView;
 
-/** 树节点控件（TreeNode），功能要点如下：
-*  1. 作为 TreeView 的节点，支持展开/收起子节点
-*  2. 支持节点图标、展开/收起标志图标与 CheckBox 勾选功能
-*  3. 支持多级节点的动态添加、删除与查找
+/** Tree node control (TreeNode). Key features:
+*  1. Acts as a TreeView node, supports expanding/collapsing child nodes
+*  2. Supports node icons, expand/collapse indicator icons and a CheckBox check feature
+*  3. Supports dynamic adding, removing and searching of multi-level nodes
 */
 class DUI_API TreeNode : public ListBoxItem
 {
@@ -50,19 +50,19 @@ protected:
     virtual bool IsVisibleInternal() const override;
 
 private:
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class methods to provide personalized functionality; please refer to the parent class declaration
     virtual void PaintStateImages(IRender* pRender) override;
     virtual bool ButtonDown(const EventArgs& msg) override;
 
-    /** 双击树节点事件处理
-    * @param [in] msg 鼠标事件内容
-    * @return true 表示已处理该事件
+    /** Double-click tree node event handler
+    * @param [in] msg Mouse event content
+    * @return true means the event has been handled
     */
     virtual bool OnDoubleClickItem(const EventArgs& msg);
 
-    /** 回车键按下时的处理
-    * @param [in] msg 键盘事件内容
-    * @return true 表示已处理该事件
+    /** Handling when the Enter key is pressed
+    * @param [in] msg Keyboard event content
+    * @return true means the event has been handled
     */
     virtual bool OnReturnKeyDown(const EventArgs& msg);
 
@@ -149,10 +149,10 @@ public:
     */
     TreeNode* FindChildNodeByName(const std::string& name, bool bRecursive) const;
 
-    /** 根据子节点的显示文本(Text)，查找子节点
-    * @param [in] text 被查找的子节点的显示文本（即LabelTemplate::GetText()的值）
-    * @param [in] bRecursive true表示递归查找，false表示不递归查找，只在当前节点的一级子节点查找
-    * @return 返回匹配的树节点指针，如果显示文本有重复的，只返回第一个
+    /** Find a child node by its display text (Text)
+    * @param [in] text Display text of the child node to find (i.e. the value of LabelTemplate::GetText())
+    * @param [in] bRecursive true means recursive search; false means non-recursive search, only among the direct children of the current node
+    * @return Returns the pointer to the matching tree node; if the display text is duplicated, only the first match is returned
     */
     TreeNode* FindChildNodeByText(const std::string& text, bool bRecursive) const;
 
@@ -262,9 +262,9 @@ private:
      */
     std::string GetExpandStateImage(ControlStateType stateType);
 
-    /** 设置展开状态的图片
-     * @param [in] stateType 要设置哪种状态下的图片
-     * @param [in] strImage 图片路径和属性
+    /** Set the image for the expanded state
+     * @param [in] stateType The state for which the image is set
+     * @param [in] strImage Image path and attributes
      */
     void SetExpandStateImage(ControlStateType stateType, const std::string& strImage);
 
@@ -274,9 +274,9 @@ private:
      */
     std::string GetCollapseStateImage(ControlStateType stateType);
 
-    /** 设置未展开状态的图片
-     * @param [in] stateType 要设置哪种状态下的图片
-     * @param [in] strImage 图片路径和属性
+    /** Set the image for the collapsed state
+     * @param [in] stateType The state for which the image is set
+     * @param [in] strImage Image path and attributes
      */
     void SetCollapseStateImage(ControlStateType stateType, const std::string& strImage);
 
@@ -389,11 +389,11 @@ private:
     UiRect* m_pCollapseImageRect;//DPI-independent; this value is updated after each drawing
 };
 
-/** 树控件（TreeView），功能要点如下：
-*  1. 以树形结构显示层级数据，节点可展开/收起
-*  2. 支持节点图标、展开/收起标志图标与 CheckBox 勾选功能
-*  3. 支持多选与多选勾选模式
-*  4. 支持节点的动态添加、删除、选择与查找
+/** Tree control (TreeView). Key features:
+*  1. Displays hierarchical data in a tree structure; nodes can be expanded/collapsed
+*  2. Supports node icons, expand/collapse indicator icons and a CheckBox check feature
+*  3. Supports multi-selection and multi-selection check modes
+*  4. Supports dynamic adding, removing, selecting and searching of nodes
 */
 class DUI_API TreeView : public ListBox
 {

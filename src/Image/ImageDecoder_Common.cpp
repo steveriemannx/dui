@@ -9,7 +9,7 @@
 
 namespace ui
 {
-/** 获取用于日志显示的图片格式名称（优先使用文件后缀）
+/** Gets the image format name used for logging (prefers the file extension)
 */
 static std::string GetCommonFormatName(const FilePath& imageFilePath)
 {
@@ -45,7 +45,7 @@ bool ImageDecoder_Common::CanDecode(const std::string& imageFilePath) const
         return false;
     }
 
-    //直接扫描分号分隔的后缀列表逐个比较，避免每次调用都拆分字符串生成临时容器
+    // Directly scan the semicolon-separated extension list and compare each one, avoiding splitting the string into a temporary container on every call
     const std::string::value_type* pszBegin = fileExtentions.c_str();
     while (*pszBegin != 0) {
         const std::string::value_type* pszEnd = pszBegin;
@@ -72,16 +72,16 @@ std::unique_ptr<IImage> ImageDecoder_Common::LoadImageData(const ImageDecodePara
     float fImageSizeScale = decodeParam.m_fImageSizeScale;
     std::unique_ptr<IImage> pImage;
     if (decodeParam.m_bAsyncDecode) {
-        //异步解码：加载阶段只解析图片的宽高，像素解码放到解码线程中执行
+        // Asynchronous decoding: the load stage only parses the image width and height, and pixel decoding runs on the decoding thread
         pImage = LoadImageDataAsync(decodeParam);
         if (pImage != nullptr) {
             return pImage;
         }
-        //解析图片信息失败时，回退到同步解码
+        // If parsing image information fails, fall back to synchronous decoding
     }
     UiImageData imageData;
     bool bLoaded = false;
-    //同步解码：先预检查图片尺寸（必须在分配像素内存之前）
+    // Synchronous decoding: pre-check the image dimensions first (must happen before allocating pixel memory)
     {
         uint32_t nWidth = 0;
         uint32_t nHeight = 0;
@@ -111,13 +111,13 @@ std::unique_ptr<IImage> ImageDecoder_Common::LoadImageData(const ImageDecodePara
         ASSERT(0);
     }
     if (bLoaded) {
-        //检查图片尺寸是否超过限制（必须在分配像素内存之前）
+        // Check whether the image dimensions exceed the limit (must happen before allocating pixel memory)
         if (!CheckImageSizeLimit(decodeParam.m_loadLimits, imageData.m_imageWidth, imageData.m_imageHeight, 1,
                                  decodeParam.m_imageFilePath, GetCommonFormatName(decodeParam.m_imageFilePath))) {
             decodeParam.m_bLoadLimitExceeded = true;
             return nullptr;
         }
-        // 防止 uint32_t → int32_t 截断为负数
+        // Prevent uint32_t → int32_t truncation from becoming negative
         if ((imageData.m_imageWidth == 0) || (imageData.m_imageHeight == 0) ||
             (imageData.m_imageWidth > (uint32_t)INT32_MAX) || (imageData.m_imageHeight > (uint32_t)INT32_MAX)) {
             ASSERT(!"ImageDecoder_Common: invalid image dimensions");
@@ -153,7 +153,7 @@ std::unique_ptr<IImage> ImageDecoder_Common::LoadImageDataAsync(const ImageDecod
         (nWidth > (uint32_t)INT32_MAX) || (nHeight > (uint32_t)INT32_MAX)) {
         return nullptr;
     }
-    //检查图片尺寸是否超过限制（必须在分配像素内存之前）
+    // Check whether the image dimensions exceed the limit (must happen before allocating pixel memory)
     if (!CheckImageSizeLimit(decodeParam.m_loadLimits, nWidth, nHeight, 1,
                              decodeParam.m_imageFilePath, GetCommonFormatName(decodeParam.m_imageFilePath))) {
         decodeParam.m_bLoadLimitExceeded = true;

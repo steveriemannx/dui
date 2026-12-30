@@ -15,18 +15,18 @@ namespace ui
 {
 namespace
 {
-    //PNG附属块的单块内存分配上限，与libpng默认值(8MB)保持一致，避免放宽其默认保护
+    //Upper limit for single-block memory allocation of PNG ancillary chunks, consistent with libpng's default (8MB), to avoid relaxing its default protection
     constexpr uint64_t kPngChunkMallocMax = 8ull << 20;
 
-    /** 从PNG文件头部数据中解析IHDR的宽高，并检查是否超过限制
-    *   该检查发生在交给libpng之前，确保尺寸超限时也能输出统一的拒绝日志
-    * @return 返回true表示未超限（数据不足时也返回true，交给libpng继续判断）
+    /** Parse the IHDR width and height from PNG file header data and check whether they exceed the limits
+    *   This check happens before handing off to libpng, ensuring that dimension overages also produce a unified rejection log
+    * @return Returns true if within limits (also returns true when data is insufficient, leaving the decision to libpng)
     */
     bool CheckPngHeaderLimit(const uint8_t* pData, size_t nSize,
                              const ImageLoadLimits& loadLimits,
                              const FilePath& imageFilePath)
     {
-        //PNG签名8字节 + IHDR长度4字节 + IHDR类型4字节 + 宽4字节 + 高4字节
+        //PNG signature 8 bytes + IHDR length 4 bytes + IHDR type 4 bytes + width 4 bytes + height 4 bytes
         if ((pData == nullptr) || (nSize < 24)) {
             return true;
         }
@@ -40,43 +40,43 @@ namespace
         return CheckImageSizeLimit(loadLimits, nWidth, nHeight, 1, imageFilePath, "PNG/APNG");
     }
 }
-//PNG/APNG的解码功能封装
+//Wraps PNG/APNG decoding functionality
 namespace ReadPngHeader
 {
     struct FrameDuration {
-        uint32_t sequence;      // 帧序号
-        uint16_t delay_num;     // 延迟分子
-        uint16_t delay_den;     // 延迟分母
-        uint32_t duration_ms;   // 转换后的毫秒数
+        uint32_t sequence;      // Frame sequence number
+        uint16_t delay_num;     // Delay numerator
+        uint16_t delay_den;     // Delay denominator
+        uint32_t duration_ms;   // Converted duration in milliseconds
     };
 
     struct PngImageInfo {
-        uint32_t width;         //图片宽度
-        uint32_t height;        //图片高度
-        bool is_apng;           //true表示为APNG图片，false表示为普通PNG图片
-        uint32_t frame_count;   //图片总帧数
-        int32_t  loop_count;    //播放循环次数
-        std::vector<FrameDuration> frames; //每帧的播放延迟时间
+        uint32_t width;         //Image width
+        uint32_t height;        //Image height
+        bool is_apng;           //true means APNG image, false means ordinary PNG image
+        uint32_t frame_count;   //Total number of image frames
+        int32_t  loop_count;    //Number of playback loops
+        std::vector<FrameDuration> frames; //Playback delay time of each frame
     };
 
-    // 自定义块回调函数
-    // 注意：返回值类型为 int，用于指示是否保留块
+    // Custom chunk callback function
+    // Note: the return type is int, used to indicate whether to keep the chunk
     static int read_chunk_callback(png_structp png_ptr, png_unknown_chunkp chunk)
     {
-        // libpng 1.6 中通过返回值控制是否保留块
+        // In libpng 1.6, the return value controls whether the chunk is kept
         int keep = 0;
 
         if ((chunk->size == 26) && (memcmp(chunk->name, "fcTL", 4) == 0)) {
             PngImageInfo* imageInfo = (PngImageInfo*)png_get_user_chunk_ptr(png_ptr);
             FrameDuration fd;
-            // 解析 fcTL 块数据（APNG 帧控制块）
-            fd.sequence = png_get_uint_32(chunk->data);                  // 0-3字节：帧序号
-            fd.delay_num = png_get_uint_16(chunk->data + 20);             // 20-21字节：延迟分子
-            fd.delay_den = png_get_uint_16(chunk->data + 22);             // 22-23字节：延迟分母
+            // Parse fcTL chunk data (APNG frame control chunk)
+            fd.sequence = png_get_uint_32(chunk->data);                  // Bytes 0-3: frame sequence number
+            fd.delay_num = png_get_uint_16(chunk->data + 20);             // Bytes 20-21: delay numerator
+            fd.delay_den = png_get_uint_16(chunk->data + 22);             // Bytes 22-23: delay denominator
 
-            // 计算毫秒数（四舍五入）
+            // Calculate milliseconds (rounded)
             if (fd.delay_den == 0) {
-                fd.duration_ms = fd.delay_num * 10;  // 默认为100分母（1000/100=10）
+                fd.duration_ms = fd.delay_num * 10;  // Default denominator is 100 (1000/100=10)
             }
             else {
                 fd.duration_ms = static_cast<unsigned int>(
@@ -84,24 +84,24 @@ namespace ReadPngHeader
                     );
             }
             if (fd.duration_ms == 0) {
-                fd.duration_ms = 100; //默认值
+                fd.duration_ms = 100; //Default value
             }
             if (imageInfo != nullptr) {
                 imageInfo->frames.push_back(fd);
-                keep = 1; // 保留该块
+                keep = 1; // Keep this chunk
             }
         }
-        return keep; // 返回1表示保留块，0表示不保留
+        return keep; // Return 1 to keep the chunk, 0 to discard it
     }
 
-    // 从内存数据解析（重载版本）
+    // Parse from memory data (overload)
     struct PngBuffer {
         const uint8_t* data;
         size_t size;
         size_t offset;
     };
 
-    //从内存数据读取数据的回调函数
+    //Callback for reading data from memory
     static void png_read_mem_callback(png_structp png, png_bytep data, png_size_t length) {
         PngBuffer* buf = static_cast<PngBuffer*>(png_get_io_ptr(png));
         if (buf->offset + length > buf->size) {
@@ -112,7 +112,7 @@ namespace ReadPngHeader
         buf->offset += length;
     }
 
-    //从内存数据加载图片信息
+    //Load image information from memory data
     bool load_apng_image_info(const std::vector<uint8_t>& fileData, PngImageInfo& pngImageInfo,
                               const ImageLoadLimits& loadLimits)
     {
@@ -123,10 +123,10 @@ namespace ReadPngHeader
         pngImageInfo.loop_count = 0;
         pngImageInfo.frames.clear();
         if (fileData.size() < 8) {
-            return false;  // 至少需要8字节签名
+            return false;  // At least an 8-byte signature is required
         }
 
-        // 检查PNG签名
+        // Check the PNG signature
         if (png_sig_cmp(reinterpret_cast<const png_byte*>(fileData.data()), 0, 8) != 0) {
             return false;
         }
@@ -150,15 +150,15 @@ namespace ReadPngHeader
         }
 #pragma warning (pop)
 
-        // 设置内存读取回调和用户数据
+        // Set the memory read callback and user data
         PngBuffer buf = { fileData.data(), fileData.size(), 0 };
         png_set_read_fn(png, &buf, png_read_mem_callback);
 
-        //限制单边尺寸和超大附属块的内存分配（防止图片解压炸弹）
+        //Limit single-side dimensions and memory allocation for oversized ancillary chunks (prevents decompression bombs)
         png_set_user_limits(png, (png_uint_32)loadLimits.m_nMaxWidth, (png_uint_32)loadLimits.m_nMaxHeight);
         png_set_chunk_malloc_max(png, (png_alloc_size_t)std::min<uint64_t>(loadLimits.m_nMaxFileSize, kPngChunkMallocMax));
 
-        // 注册用户块回调
+        // Register the user chunk callback
         png_set_read_user_chunk_fn(png, &pngImageInfo, read_chunk_callback);
         const png_byte chunk_name[] = "fcTL";
         png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_ALWAYS, chunk_name, 1);
@@ -170,7 +170,7 @@ namespace ReadPngHeader
         pngImageInfo.height = info->height;
 
         if (!png_get_valid(png, info, PNG_INFO_acTL)) {
-            //单帧图片
+            //Single-frame image
             pngImageInfo.frame_count = 1;
             pngImageInfo.loop_count = 0;
             pngImageInfo.is_apng = false;
@@ -194,7 +194,7 @@ namespace ReadPngHeader
             return false;
         }
         if (pngImageInfo.frame_count > 1) {
-            //多帧图片
+            //Multi-frame image
             ASSERT(pngImageInfo.frame_count == pngImageInfo.frames.size());
             if (pngImageInfo.frame_count != pngImageInfo.frames.size()) {
                 return false;
@@ -206,7 +206,7 @@ namespace ReadPngHeader
         return true;
     }
 
-    // 从文件读取数据的回调函数
+    // Callback for reading data from a file
     static void png_read_file_callback(png_structp png, png_bytep data, png_size_t length) {
         std::ifstream* fp = static_cast<std::ifstream*>(png_get_io_ptr(png));
         fp->read(reinterpret_cast<char*>(data), length);
@@ -215,11 +215,11 @@ namespace ReadPngHeader
         }
     }
 
-    //从文件加载图片信息
+    //Load image information from a file
     bool load_apng_image_info(const std::string& filePath, PngImageInfo& pngImageInfo,
                               const ImageLoadLimits& loadLimits)
     {
-        // 初始化输出结构
+        // Initialize the output structure
         pngImageInfo.width = 0;
         pngImageInfo.height = 0;
         pngImageInfo.is_apng = false;
@@ -227,20 +227,20 @@ namespace ReadPngHeader
         pngImageInfo.loop_count = 0;
         pngImageInfo.frames.clear();
 
-        // 打开文件
+        // Open the file
         std::ifstream fp(filePath, std::ios::binary);
         if (!fp) {
             return false;
         }
 
-        // 检查 PNG 签名（8字节）
+        // Check the PNG signature (8 bytes)
         png_byte sig[8] = {0};
         fp.read(reinterpret_cast<char*>(sig), 8);
         if (!fp || png_sig_cmp(sig, 0, 8) != 0) {
             return false;
         }
 
-        // 创建 png_struct 和 png_info
+        // Create png_struct and png_info
         png_structp png = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr,
                                                  APngDecoder::PngErrorCallback, APngDecoder::PngWarningCallback);
         if (!png) {
@@ -253,7 +253,7 @@ namespace ReadPngHeader
             return false;
         }
 
-        // 设置错误处理（libpng 用 setjmp/longjmp）
+        // Set up error handling (libpng uses setjmp/longjmp)
 #pragma warning(push)
 #pragma warning(disable: 4611)
         if (setjmp(png_jmpbuf(png))) {
@@ -262,17 +262,17 @@ namespace ReadPngHeader
         }
 #pragma warning(pop)
 
-        // 设置文件读取回调
+        // Set the file read callback
         png_set_read_fn(png, &fp, png_read_file_callback);
 
-        //限制单边尺寸和超大附属块的内存分配（防止图片解压炸弹）
+        //Limit single-side dimensions and memory allocation for oversized ancillary chunks (prevents decompression bombs)
         png_set_user_limits(png, (png_uint_32)loadLimits.m_nMaxWidth, (png_uint_32)loadLimits.m_nMaxHeight);
         png_set_chunk_malloc_max(png, (png_alloc_size_t)std::min<uint64_t>(loadLimits.m_nMaxFileSize, kPngChunkMallocMax));
 
-        // 告诉 libpng 我们已经读取了 8 字节签名
+        // Tell libpng that we have already read the 8-byte signature
         png_set_sig_bytes(png, 8);
 
-        // 注册用户块回调
+        // Register the user chunk callback
         png_set_read_user_chunk_fn(png, &pngImageInfo, read_chunk_callback);
         const png_byte chunk_name[] = "fcTL";
         png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_ALWAYS, chunk_name, 1);
@@ -284,7 +284,7 @@ namespace ReadPngHeader
         pngImageInfo.height = info->height;
 
         if (!png_get_valid(png, info, PNG_INFO_acTL)) {
-            //单帧图片
+            //Single-frame image
             pngImageInfo.frame_count = 1;
             pngImageInfo.loop_count = 0;
             pngImageInfo.is_apng = false;
@@ -308,7 +308,7 @@ namespace ReadPngHeader
             return false;
         }
         if (pngImageInfo.frame_count > 1) {
-            //多帧图片
+            //Multi-frame image
             ASSERT(pngImageInfo.frame_count == pngImageInfo.frames.size());
             if (pngImageInfo.frame_count != pngImageInfo.frames.size()) {
                 return false;
@@ -324,60 +324,60 @@ namespace ReadPngHeader
 struct Image_PNG::TImpl
 {
 public:
-    //文件数据
+    //File data
     std::vector<uint8_t> m_fileData;
 
-    //文件路径
+    //File path
     FilePath m_imageFilePath;
 
-    //图片宽度(按照m_fImageSizeScale缩放过的值)
+    //Image width (scaled by m_fImageSizeScale)
     uint32_t m_nWidth = 0;
 
-    //图片高度(按照m_fImageSizeScale缩放过的值)
+    //Image height (scaled by m_fImageSizeScale)
     uint32_t m_nHeight = 0;
 
-    //图片总帧数
+    //Total number of image frames
     int32_t m_nFrameCount = 0;
 
-    //播放循环次数
+    //Number of playback loops
     int32_t m_nLoops = -1;
 
-    //是否加载所有帧
+    //Whether to load all frames
     bool m_bLoadAllFrames = true;
 
-    //图片数据出错时，是否允许断言
+    //Whether assertions are allowed when image data is erroneous
     bool m_bAssertEnabled = true;
 
-    //是否存在图片数据解码错误
+    //Whether an image data decoding error exists
     bool m_bDecodeError = false;
 
-    //缩放比例
+    //Scale factor
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
-    //各个图片帧的数据
+    //Data for each image frame
     std::vector<AnimationFramePtr> m_frames;
 
-    //每一帧的播放延迟时间，毫秒
+    //Playback delay time of each frame, in milliseconds
     std::vector<int32_t> m_framesDelayMs;
 
-    //解码单帧时使用的临时像素缓冲（复用，避免每帧解码都重新分配内存）
+    //Temporary pixel buffer used when decoding a single frame (reused to avoid reallocating memory per frame)
     std::vector<uint8_t> m_framePixelBuffer;
 
 public:
-    //图片数据解码器
+    //Image data decoder
     std::unique_ptr<APngDecoder> m_pImageDecoder;
 
-    //是否支持异步线程解码图片数据
+    //Whether asynchronous thread decoding of image data is supported
     bool m_bAsyncDecode = false;
 
-    //是否正在解码图片数据
+    //Whether image data is currently being decoded
     std::atomic<bool> m_bAsyncDecoding = false;
 
-    //各个图片帧的数据(延迟解码的数据)
+    //Data for each image frame (delayed decode data)
     std::vector<AnimationFramePtr> m_delayFrames;
 
 public:
-    //从已经加载成功的文件初始化图片信息
+    //Initialize image information from a successfully loaded file
     bool InitImageData(std::vector<uint8_t>& fileData,
                        const ReadPngHeader::PngImageInfo& pngImageInfo,
                        bool bLoadAllFrames,
@@ -389,7 +389,7 @@ public:
         m_bLoadAllFrames = bLoadAllFrames;
         m_bAsyncDecode = bAsyncDecode;
 
-        //只加载关键信息，不解码图片数据(记录总帧数和宽高)
+        //Only load essential information without decoding image data (record total frame count and width/height)
         m_nWidth = pngImageInfo.width;
         m_nHeight = pngImageInfo.height;
         float fScale = fImageSizeScale;
@@ -418,7 +418,7 @@ public:
             bLoaded = false;
         }
         else if (bLoadAllFrames) {
-            //支持加载多帧
+            //Support loading multiple frames
             m_framesDelayMs.clear();
             if (pngImageInfo.frame_count > 1) {
                 for (const ReadPngHeader::FrameDuration& frameDuration : pngImageInfo.frames) {
@@ -429,7 +429,7 @@ public:
             }
         }
         else {
-            //按单帧加载
+            //Load as a single frame
             m_nFrameCount = 1;
         }
         if (!bLoaded) {
@@ -438,7 +438,7 @@ public:
         return bLoaded;
     }
 
-    //清理资源
+    //Clean up resources
     void ClearImageData()
     {
         m_pImageDecoder.reset();
@@ -452,7 +452,7 @@ public:
         }
     }
 
-    //解码是否完成
+    //Whether decoding is complete
     bool IsDecodeFinished() const
     {
         if (((int32_t)m_frames.size() == m_nFrameCount) || m_bDecodeError) {
@@ -496,7 +496,7 @@ bool Image_PNG::LoadImageFile(std::vector<uint8_t>& fileData,
     m_impl->m_fileData.swap(fileData);
 
     if (!m_impl->m_fileData.empty()) {
-        //在交给libpng之前先检查IHDR尺寸，确保尺寸超限时输出统一的拒绝日志
+        //Check IHDR dimensions before handing off to libpng, ensuring a unified rejection log when dimensions exceed limits
         if (!CheckPngHeaderLimit(m_impl->m_fileData.data(), m_impl->m_fileData.size(),
                                  loadLimits, imageFilePath)) {
             m_impl->m_fileData.swap(fileData);
@@ -505,15 +505,15 @@ bool Image_PNG::LoadImageFile(std::vector<uint8_t>& fileData,
             }
             return false;
         }
-        //只加载关键信息，不解码图片数据
+        //Only load essential information without decoding image data
         ReadPngHeader::PngImageInfo pngImageInfo;
         bool bLoaded = ReadPngHeader::load_apng_image_info(m_impl->m_fileData, pngImageInfo, loadLimits);
         if (!bLoaded) {
-            //加载失败时，需要恢复原文件数据
+            //On load failure, restore the original file data
             m_impl->m_fileData.swap(fileData);
             return false;
         }
-        //检查图片尺寸和帧数是否超过限制（必须在分配像素内存之前）
+        //Check whether image dimensions and frame count exceed limits (must occur before allocating pixel memory)
         if (!CheckImageSizeLimit(loadLimits, pngImageInfo.width, pngImageInfo.height,
                                  pngImageInfo.frame_count, imageFilePath, "PNG/APNG")) {
             m_impl->m_fileData.swap(fileData);
@@ -525,7 +525,7 @@ bool Image_PNG::LoadImageFile(std::vector<uint8_t>& fileData,
         return m_impl->InitImageData(fileData, pngImageInfo, bLoadAllFrames, bAsyncDecode, fImageSizeScale, rcMaxDestRectSize);
     }
     else {
-        //在交给libpng之前先检查IHDR尺寸，确保尺寸超限时输出统一的拒绝日志
+        //Check IHDR dimensions before handing off to libpng, ensuring a unified rejection log when dimensions exceed limits
         std::vector<uint8_t> headerData;
         FileUtil::ReadFileHeaderData(imageFilePath, 24, headerData);
         if (!CheckPngHeaderLimit(headerData.data(), headerData.size(), loadLimits, imageFilePath)) {
@@ -541,7 +541,7 @@ bool Image_PNG::LoadImageFile(std::vector<uint8_t>& fileData,
         if (!bLoaded) {
             return false;
         }
-        //检查图片尺寸和帧数是否超过限制（必须在分配像素内存之前）
+        //Check whether image dimensions and frame count exceed limits (must occur before allocating pixel memory)
         if (!CheckImageSizeLimit(loadLimits, pngImageInfo.width, pngImageInfo.height,
                                  pngImageInfo.frame_count, imageFilePath, "PNG/APNG")) {
             if (bLimitExceeded != nullptr) {
@@ -580,7 +580,7 @@ AnimationFramePtr Image_PNG::DecodeImageFrame()
         }
     }
     if (m_impl->m_pImageDecoder == nullptr) {
-        //清除数据，标记错误
+        //Clear data and mark error
         m_impl->m_bDecodeError = true;
         m_impl->ClearImageData();        
         return nullptr;
@@ -593,7 +593,7 @@ AnimationFramePtr Image_PNG::DecodeImageFrame()
     }
     if ((m_impl->m_nWidth != ImageUtil::GetScaledImageSize((uint32_t)pngDecoder.GetWidth(), fImageSizeScale)) ||
         (m_impl->m_nHeight != ImageUtil::GetScaledImageSize((uint32_t)pngDecoder.GetHeight(), fImageSizeScale))) {
-        //清除数据，标记错误
+        //Clear data and mark error
         m_impl->m_bDecodeError = true;
         m_impl->ClearImageData();
         return nullptr;
@@ -608,7 +608,7 @@ AnimationFramePtr Image_PNG::DecodeImageFrame()
             ASSERT(nTotalFrames == m_impl->m_nFrameCount);
         }
         if (nTotalFrames != m_impl->m_nFrameCount) {
-            //数据错误，清除数据，标记错误
+            //Data error; clear data and mark error
             m_impl->m_bDecodeError = true;
             m_impl->ClearImageData();
             return nullptr;
@@ -617,7 +617,7 @@ AnimationFramePtr Image_PNG::DecodeImageFrame()
             ASSERT(nFrameIndex >= 0 && nFrameIndex < m_impl->m_nFrameCount);
         }
         if ((nFrameIndex < 0) || (nFrameIndex >= m_impl->m_nFrameCount)) {
-            //数据错误，清除数据，标记错误
+            //Data error; clear data and mark error
             m_impl->m_bDecodeError = true;
             m_impl->ClearImageData();
             return nullptr;
@@ -632,7 +632,7 @@ AnimationFramePtr Image_PNG::DecodeImageFrame()
         pFrameData->m_pBitmap.reset(pRenderFactory->CreateBitmap());
         ASSERT(pFrameData->m_pBitmap != nullptr);
         if (pFrameData->m_pBitmap != nullptr) {
-            //使用 size_t 避免溢出
+            //Use size_t to avoid overflow
             size_t nBitmapSize = (size_t)pngDecoder.GetWidth() * (size_t)pngDecoder.GetHeight() * 4;
             std::vector<uint8_t>& bitmapData = m_impl->m_framePixelBuffer;
             if (bitmapData.size() != nBitmapSize) {
@@ -658,7 +658,7 @@ bool Image_PNG::IsDelayDecodeEnabled() const
 {
     if ((m_impl->m_bAsyncDecode && !m_impl->m_bDecodeError) &&
         (!m_impl->m_fileData.empty() || !m_impl->m_imageFilePath.IsEmpty())) {
-        //仅多帧时支持多线程解码
+        //Multi-threaded decoding is supported only for multiple frames
         return true;
     }
     return false;
@@ -682,7 +682,7 @@ bool Image_PNG::IsDelayDecodeFinished() const
 uint32_t Image_PNG::GetDecodedFrameIndex() const
 {
     if (m_impl->m_frames.empty()) {
-        //没有已解码的帧
+        //No decoded frames
         return (uint32_t)-1;
     }
     else {
@@ -711,7 +711,7 @@ bool Image_PNG::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
         }
         return false;
     }
-    //正常调度时，该状态已由UI线程在提交任务前置位；此处置位用于兼容直接调用DelayDecode的场景
+    //Under normal scheduling, this state has already been set by the UI thread before submitting the task; setting it here supports direct calls to DelayDecode
     m_impl->m_bAsyncDecoding = true;
     const size_t nFrameCount = (size_t)m_impl->m_nFrameCount;
 
@@ -719,14 +719,14 @@ bool Image_PNG::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
     while (((IsAborted == nullptr) || !IsAborted()) &&
            (nMinFrameIndex >= (m_impl->m_frames.size() + m_impl->m_delayFrames.size())) &&
            ((m_impl->m_frames.size() + m_impl->m_delayFrames.size()) < nFrameCount)) {
-        //每次解码一帧图片
+        //Decode one image frame each time
         AnimationFramePtr pNewAnimationFrame = DecodeImageFrame();
         if (pNewAnimationFrame != nullptr) {
             bDecodeResult = true;
             m_impl->m_delayFrames.push_back(pNewAnimationFrame);
         }
         else {
-            //解码错误
+            //Decode error
             bDecodeResult = false;
             m_impl->m_bDecodeError = true;
             if (bDecodeError != nullptr) {
@@ -738,7 +738,7 @@ bool Image_PNG::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
 
     m_impl->m_bAsyncDecoding = false;
     if (!bDecodeResult) {
-        //需要区分"被外部中止"与"遇到解码错误"：被中止时没有解码出帧是正常情况
+        //Need to distinguish "aborted externally" from "decoding error": having no decoded frame after abort is normal
         const bool bAborted = (IsAborted != nullptr) && IsAborted();
         ASSERT_UNUSED_VARIABLE(bAborted || m_impl->m_bDecodeError);
     }
@@ -750,7 +750,7 @@ bool Image_PNG::MergeDelayDecodeData()
     GlobalManager::Instance().AssertUIThread();
     bool bRet = false;
     if (!m_impl->m_bAsyncDecoding && !m_impl->m_delayFrames.empty()) {
-        //合并数据
+        //Merge data
         for (auto p : m_impl->m_delayFrames) {
             m_impl->m_frames.push_back(p);
         }
@@ -758,7 +758,7 @@ bool Image_PNG::MergeDelayDecodeData()
         bRet = true;
     }
     if (!m_impl->m_bAsyncDecoding) {
-        //如果解码完成或者解码错误，则释放图片资源
+        //If decoding is complete or a decoding error occurred, release image resources
         if (m_impl->IsDecodeFinished()) {
             m_impl->ClearImageData();
         }
@@ -839,7 +839,7 @@ bool Image_PNG::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
     }
 
     if (!m_impl->m_bAsyncDecode) {
-        //同步解码的情况, 解码所需要的帧
+        //Synchronous decoding case: decode the required frames
         while ((nFrameIndex >= (int32_t)m_impl->m_frames.size()) &&
                ((int32_t)m_impl->m_frames.size() < m_impl->m_nFrameCount)) {
 
@@ -854,7 +854,7 @@ bool Image_PNG::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
             }
         }
         if (m_impl->IsDecodeFinished()) {
-            //解码完成，释放资源
+            //Decoding complete; release resources
             m_impl->ClearImageData();
         }
         else if (!m_impl->m_bDecodeError) {
@@ -866,7 +866,7 @@ bool Image_PNG::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
         }
     }
     else {
-        //合并数据
+        //Merge data
         MergeDelayDecodeData();
     }
     bool bRet = false;
@@ -887,7 +887,7 @@ bool Image_PNG::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
     }
     else if (m_impl->m_bAsyncDecode) {
         if ((int32_t)m_impl->m_frames.size() < m_impl->m_nFrameCount) {
-            //尚未完成多帧解码
+            //Multi-frame decoding not yet complete
             pAnimationFrame->m_bDataPending = true;
             pAnimationFrame->m_bDataError = false;
             pAnimationFrame->m_pBitmap.reset();

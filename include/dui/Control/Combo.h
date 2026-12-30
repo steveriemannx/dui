@@ -10,7 +10,7 @@ namespace ui
 class RichEdit;
 class CComboWnd;
 
-/** 组合框控件
+/** Combo box control
 */
 class DUI_API Combo : public Box
 {
@@ -22,430 +22,430 @@ public:
     Combo& operator=(const Combo& r) = delete;
     virtual ~Combo() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Overrides parent class methods to provide customized functionality; see the parent class declaration
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual bool CanPlaceCaptionBar() const override;
     virtual std::string GetBorderColor(ControlStateType stateType) const override;
 
 public:
-    /** Combo类型
+    /** Combo type
     */
     enum ComboType
     {
-        //下拉列表, 不可编辑输入
+        // Drop-down list, not editable
         kCombo_DropList = 0,
 
-        //编辑列表，可编辑输入
+        // Editable drop-down list
         kCombo_DropDown = 1
     };
 
-    /** 设置Combo类型
+    /** Sets the combo type
     */
     void SetComboType(ComboType comboType);
 
-    /** 获取Combo类型
+    /** Gets the combo type
     */
     ComboType GetComboType() const;
 
-    /** 获取下拉框列表大小(宽度和高度)
+    /** Gets the drop-down list size (width and height)
     */
     const UiSize& GetDropBoxSize() const;
 
-    /** 设置下拉框列表大小(宽度和高度)
-     * @param [in] szDropBox 要设置的大小信息
-     * @param [in] bNeedScaleDpi 是否需要做DPI自适应
+    /** Sets the drop-down list size (width and height)
+     * @param [in] szDropBox Size information to set
+     * @param [in] bNeedScaleDpi Whether DPI scaling is needed
      */
     void SetDropBoxSize(UiSize szDropBox, bool bNeedScaleDpi);
 
-    /** 设置 Combobox 是否向上弹出
-     * @param[in] top 为 true 则向上弹出，false 为默认向下弹出
+    /** Sets whether the ComboBox pops up upward
+     * @param[in] top true to pop up upward, false to use the default downward popup
      */
     void SetPopupTop(bool top) { m_bPopupTop = top; }
 
-    /** 判断 Combobox 弹出模式是否是向上弹出
-     * @return 返回 true 表示向上弹出，否则为 false
+    /** Determines whether the ComboBox popup mode is upward
+     * @return true if it pops up upward, false otherwise
      */
     bool IsPopupTop() const { return m_bPopupTop; }
 
-    /** 设置下拉表TreeView的Class属性
+    /** Sets the Class property of the drop-down TreeView
     */
     void SetComboTreeClass(const std::string& classValue);
 
-    /** 设置下拉表TreeView的节点Class属性
+    /** Sets the node Class property of the drop-down TreeView
     */
     void SetComboTreeNodeClass(const std::string& classValue);
 
-    /** 设置显示图标的Class属性
+    /** Sets the Class property of the icon display control
     */
     void SetIconControlClass(const std::string& classValue);
 
-    /** 设置编辑控件的Class属性
+    /** Sets the Class property of the edit control
     */
     void SetEditControlClass(const std::string& classValue);
 
-    /** 设置按钮控件的Class属性
+    /** Sets the Class property of the button control
     */
     void SetButtonControlClass(const std::string& classValue);
 
 public:
-    /** 获取Combo列表中的子项个数
+    /** Gets the number of items in the combo list
     */
     size_t GetCount() const;
 
-    /** 获取当前选择项索引
-     * @return 返回当前选择项索引, (如果无有效索引，则返回Box::InvalidIndex)
+    /** Gets the index of the currently selected item
+     * @return The current selection index (returns Box::InvalidIndex if there is no valid index)
      */
     size_t GetCurSel() const;
 
-    /** 选择一个子项, 触发选择变化事件
-     * @param [in] iIndex 要选择的子项索引
-     * @param [in] bTriggerEvent true表示触发变化事件，false表示不触发变化事件
-     * @return 返回 true 表示成功，否则为 false
+    /** Selects an item and triggers the selection changed event
+     * @param [in] iIndex Index of the item to select
+     * @param [in] bTriggerEvent true to trigger the change event, false not to
+     * @return true on success, false otherwise
      */
     bool SetCurSel(size_t iIndex, bool bTriggerEvent = true);
 
-    /** 获取子项关联的数据
-    * @param [in] iIndex 子项索引号
-    * @return 返回该索引号关联的数据
+    /** Gets the data associated with an item
+    * @param [in] iIndex Item index
+    * @return The data associated with that index
     */
     size_t GetItemData(size_t iIndex) const;
 
-    /** 获取是否含有子项关联的数据
-    * @param [in] iIndex 子项索引号
+    /** Checks whether the item has associated data
+    * @param [in] iIndex Item index
     */
     bool HasItemData(size_t iIndex) const;
 
-    /** 设置子项关联的数据
-    * @param [in] iIndex 子项索引号
-    * @param [in] itemData 需要保存的数据
+    /** Sets the data associated with an item
+    * @param [in] iIndex Item index
+    * @param [in] itemData Data to store
     */
     bool SetItemData(size_t iIndex, size_t itemData);
 
-    /** 获取子项的文本
-    * @param [in] iIndex 子项索引号
+    /** Gets the item text
+    * @param [in] iIndex Item index
     */
     std::string GetItemText(size_t iIndex) const;
 
-    /** 获取子项的文本ID（支持多语言版）
-    * @param [in] iIndex 子项索引号
+    /** Gets the item text ID (supports multi-language)
+    * @param [in] iIndex Item index
     */
     std::string GetItemTextId(size_t iIndex) const;
 
-    /** 设置子项的文本
-    * @param [in] iIndex 子项索引号
-    * @param [in] itemText 子项的文本内容
+    /** Sets the item text
+    * @param [in] iIndex Item index
+    * @param [in] itemText Item text content
     */
     bool SetItemText(size_t iIndex, const std::string& itemText);
 
-    /** 设置子项的文本ID（支持多语言版）
-    * @param [in] iIndex 子项索引号
-    * @param [in] itemTextId 子项的文本内容ID
+    /** Sets the item text ID (supports multi-language)
+    * @param [in] iIndex Item index
+    * @param [in] itemTextId Item text content ID
     */
     bool SetItemTextId(size_t iIndex, const std::string& itemTextId);
 
-    /** 添加一个子项字符串
-    * @param [in] itemText 子项的文本内容
-    * @return 返回新添加的子项索引号
+    /** Adds a text item
+    * @param [in] itemText Item text content
+    * @return Index of the newly added item
     */
     size_t AddTextItem(const std::string& itemText);
 
-    /** 添加一个子项字符串ID
-    * @param [in] itemTextId 子项的文本内容（支持多语言版）
-    * @return 返回新添加的子项索引号
+    /** Adds a text ID item
+    * @param [in] itemTextId Item text content (supports multi-language)
+    * @return Index of the newly added item
     */
     size_t AddTextIdItem(const std::string& itemTextId);
 
-    /** 在指定索引号位置, 插入一个子项字符串, 返回新添加的子项索引号
-    * @param [in] iIndex 子项索引号
-    * @param [in] itemText 子项的文本内容
+    /** Inserts a text item at the specified index and returns the index of the newly added item
+    * @param [in] iIndex Item index
+    * @param [in] itemText Item text content
     */
     size_t InsertTextItem(size_t iIndex, const std::string& itemText);
 
-    /** 在指定索引号位置, 插入一个子项字符串, 返回新添加的子项索引号
-    * @param [in] iIndex 子项索引号
-    * @param [in] itemText 子项的文本内容ID（支持多语言版）
+    /** Inserts a text item at the specified index and returns the index of the newly added item
+    * @param [in] iIndex Item index
+    * @param [in] itemText Item text content ID (supports multi-language)
     */
     size_t InsertTextIdItem(size_t iIndex, const std::string& itemTextId);
 
-    /** 删除一个子项
-    * @param [in] iIndex 子项索引号
+    /** Deletes an item
+    * @param [in] iIndex Item index
     */
     bool DeleteItem(size_t iIndex);
 
-    /** 移除所有子节点
+    /** Removes all child items
      */
     void DeleteAllItems();
 
-    /** 选择匹配的文本项目
-    * @param [in] itemText 子项的文本内容
-    * @param [in] bTriggerEvent bTriggerEvent 是否触发选择事件, 如果为true，会触发一个kEventSelect事件
-    * @return 返回该选中项的索引号，如果未能选中，则返回Box::InvalidIndex
+    /** Selects the matching text item
+    * @param [in] itemText Item text content
+    * @param [in] bTriggerEvent Whether to trigger the selection event; if true, a kEventSelect event is triggered
+    * @return Index of the selected item, or Box::InvalidIndex if it could not be selected
     */
     size_t SelectTextItem(const std::string& itemText, bool bTriggerEvent = true);
 
 public:
-    /** 获取当前编辑框内的文本
+    /** Gets the text in the edit box
      */
     std::string GetText() const;
 
-    /** 设置编辑框内的文本
+    /** Sets the text in the edit box
     */
     void SetText(const std::string& text);
 
-    /** 让控件获取焦点
+    /** Gives focus to the control
      */
     virtual void SetFocus() override;
 
 public:
-    /** 获取下拉列表的树接口
+    /** Gets the tree interface of the drop-down list
     */
     TreeView* GetTreeView();
 
-    /** 获取图标控件
+    /** Gets the icon control
     */
     Control* GetIconControl() const;
 
-    /** 编辑框控件
+    /** Edit box control
     */
     RichEdit* GetEditControl() const;
 
-    /** 按钮控件
+    /** Button control
     */
     Button* GetButtonContrl() const;
 
-    /** 更新下拉列表窗口的位置
+    /** Updates the position of the drop-down list window
     */
     void UpdateComboWndPos();
 
-    /** 下拉框的窗口接口(只有在显示时能获取到，隐藏时即失效)
+    /** Drop-down window interface (available only while shown; invalid once hidden)
     */
     Window* GetComboWnd() const;
 
-    /** 设置下拉窗口的阴影类型
+    /** Sets the shadow type of the drop-down window
     */
     void SetComboWndShadowType(ShadowType nShadowType);
 
-    /** 获取下拉窗口的阴影类型
+    /** Gets the shadow type of the drop-down window
     */
     ShadowType GetComboWndShadowType() const;
 
-    /** 下拉列表窗口获得焦点时处理方向键（供下拉窗口转发键盘消息时使用）
-     * @param[in] vkCode 按下的功能键
-     * @return 始终返回 true
+    /** Handles arrow keys when the drop-down list window has focus (used when the drop-down window forwards keyboard messages)
+     * @param[in] vkCode The function key pressed
+     * @return Always returns true
      */
     bool ProcessDropListKeyDown(VirtualKeyCode vkCode);
 
 public:
-    /** 监听子项被选择事件
-     * @param [in] callback 子项被选择后触发的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for item selection events
+     * @param [in] callback Callback invoked after an item is selected
+     * @param [in] callbackID The ID corresponding to this callback (used to remove the callback)
      */
     void AttachSelect(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelect, callback, callbackID);}
 
-    /** 监听下拉窗创建事件
-     * @param [in] callback 下拉窗关闭后触发的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for drop-down window create events
+     * @param [in] callback Callback invoked after the drop-down window is closed
+     * @param [in] callbackID The ID corresponding to this callback (used to remove the callback)
      */
     void AttachWindowCreate(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventWindowCreate, callback, callbackID); }
 
-    /** 监听下拉窗关闭事件
-     * @param [in] callback 下拉窗关闭后触发的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for drop-down window close events
+     * @param [in] callback Callback invoked after the drop-down window is closed
+     * @param [in] callbackID The ID corresponding to this callback (used to remove the callback)
      */
     void AttachWindowClose(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventWindowClose, callback, callbackID); }
 
 protected:
-    /** 控件初始化
+    /** Control initialization
     */
     virtual void OnInit() override;
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Updates control sizes and layout when DPI changes
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, consistent with Dpi().GetScale()
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** 语言发生变化，刷新界面文字显示相关的内容
-    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    /** Refreshes UI text display when the language changes
+    * @param [in] bRedraw true means internal repainting is required; otherwise the control does not repaint internally and the caller repaints it
     */
     virtual void OnLanguageChanged(bool bRedraw) override;
 
 protected:
-    /** 显示下拉列表
+    /** Shows the drop-down list
     */
     virtual void ShowComboList();
 
-    /** 关闭下拉列表
+    /** Hides the drop-down list
     */
     virtual void HideComboList();
 
-    /** 更新下拉列表
+    /** Updates the drop-down list
     */
     virtual void UpdateComboList();
 
-    /** 默认的子项被选择处理函数
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Default item selected handler
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnSelectItem(const EventArgs& args);
 
-    /** 下拉框窗口关闭
-    * @param [in] bCanceled true表示取消，否则表示正常关闭
-    * @param [in] needUpdateSelItem true表示需要更新选择项，否则不需要更新选择项
-    * @param [in] oldEditText 下拉框显示时，编辑框的文本内容
+    /** Drop-down window closed
+    * @param [in] bCanceled true means canceled, otherwise a normal close
+    * @param [in] needUpdateSelItem true means the selected item needs updating, otherwise not
+    * @param [in] oldEditText Text content of the edit box when the drop-down was shown
     */
     virtual void OnComboWndClosed(bool bCanceled, 
                                   bool needUpdateSelItem,
                                   const std::string& oldEditText);
 
-    /** 鼠标按下按钮
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Mouse button pressed
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnButtonDown(const EventArgs& args);
 
-    /** 点击按钮
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Button clicked
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnButtonClicked(const EventArgs& args);
 
-    /** 鼠标在Edit上面按下按钮
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Mouse button pressed on the Edit control
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnEditButtonDown(const EventArgs& args);
 
-    /** 鼠标在Edit上面弹起按钮
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Mouse button released on the Edit control
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnEditButtonUp(const EventArgs& args);
 
-    /** 在Edit上按键
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Key pressed on the Edit control
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnEditKeyDown(const EventArgs& args);
 
-    /** Edit控件获得焦点
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Edit control gains focus
+    * @param[in] args Argument list
+    * @return Always returns true
     */
     virtual bool OnEditSetFocus(const EventArgs& args);
 
-    /** Edit控件失去焦点
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Edit control loses focus
+    * @param[in] args Argument list
+    * @return Always returns true
     */
     virtual bool OnEditKillFocus(const EventArgs& args);
 
-    /** 窗口失去焦点
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Window loses focus
+    * @param[in] args Argument list
+    * @return Always returns true
     */
     virtual bool OnWindowKillFocus(const EventArgs& args) override;
 
-    /** 焦点丢失后延迟关闭下拉列表
-    * 下拉窗口显示/激活过程中，焦点会经历短暂的切换，立即关闭会导致
-    * 下拉列表展开后马上又被关闭；延迟后再确认焦点状态，避免误关闭。
+    /** Delays hiding the drop-down list after focus is lost
+    * While the drop-down window is shown/activated, focus briefly switches; closing immediately would
+    * close the drop-down right after it expands; confirm focus state after a delay to avoid accidental closing.
     */
     void HideComboListOnFocusLost();
 
-    /** 窗口移动
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Window moved
+    * @param[in] args Argument list
+    * @return Always returns true
     */
     virtual bool OnWindowMove(const EventArgs& args);
 
-    /** 选择项变化，同步Edit控件的文本
+    /** Selected item changed; syncs the Edit control text
     */
     virtual void OnSelectedItemChanged();
 
-    /** Edit的文本内容发生变化
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Edit text content changed
+     * @param[in] args Argument list
+     * @return Always returns true
      */
     virtual bool OnEditTextChanged(const ui::EventArgs& args);
 
 private:
-    /** 设置控件的属性列表
+    /** Sets the control's attribute list
     */
     void SetAttributeList(Control* pControl, const std::string& classValue);
 
-    /** 移除控件
+    /** Removes a control
     */
     void RemoveControl(Control* pControl);
 
-    /** 创建一个新的树节点
-    * @param [in] itemText 子项的文本内容
-    * @param [in] bTextId itemText的文本内容是否为文本ID（支持多语言版）
+    /** Creates a new tree node
+    * @param [in] itemText Item text content
+    * @param [in] bTextId Whether itemText is a text ID (supports multi-language)
     */
     TreeNode* CreateTreeNode(const std::string& itemText, bool bTextId);
 
-    /** 挂载该控件的鼠标事件，设置焦点
+    /** Attaches mouse events for the control and sets focus
     */
     void AttachMouseEvents(Control* pControl);
 
-    /** 在指定索引号位置, 插入一个子项字符串, 返回新添加的子项索引号
-    * @param [in] iIndex 子项索引号
-    * @param [in] itemText 子项的文本内容
-    * @param [in] bTextId itemText的文本内容是否为文本ID（支持多语言版）
+    /** Inserts a text item at the specified index and returns the index of the newly added item
+    * @param [in] iIndex Item index
+    * @param [in] itemText Item text content
+    * @param [in] bTextId Whether itemText is a text ID (supports multi-language)
     */
     size_t PrivateInsertTextItem(size_t iIndex, const std::string& itemText, bool bTextId);
 
 private:
-    /** Combo类型
+    /** Combo type
     */
     uint8_t m_comboType;
 
-    /** 列表树的接口
+    /** Tree view interface
     */
     TreeView m_treeView;
 
-    /** 下拉列表的窗口接口
+    /** Drop-down list window interface
     */
     CComboWnd* m_pWindow;
 
-    /** 阴影类型
+    /** Shadow type
     */
     ShadowType m_nShadowType;
 
-    /** 下拉列表的大小（宽度和高度）
+    /** Drop-down list size (width and height)
     */
     UiSize m_szDropBox;
 
-    /** 下拉列表是否向上弹出
+    /** Whether the drop-down list pops up upward
     */
     bool m_bPopupTop;
 
-    /** 下拉表TreeView的节点Class属性
+    /** Node Class property of the drop-down TreeView
     */
     UiString m_treeNodeClass;
 
 private:
-    /** 图标控件
+    /** Icon control
     */
     ControlPtr m_pIconControl;
 
-    /** 编辑框控件
+    /** Edit box control
     */
     ControlPtrT<RichEdit> m_pEditControl;
 
-    /** 按钮控件
+    /** Button control
     */
     ControlPtrT<Button> m_pButtonControl;
 
-    /** 当前选择项索引号
+    /** Current selected item index
     */
     size_t m_iCurSel;
 
-    /** 鼠标按下的时候，是否正在显示下拉列表
+    /** Whether the drop-down list is being shown when the mouse button is pressed
     */
     bool m_bDropListShown;
 
-    /** 焦点丢失后，延迟关闭下拉列表的定时器ID（0表示无）
+    /** Timer ID for delayed hiding of the drop-down list after focus loss (0 means none)
     */
     size_t m_nFocusLostTimerId = 0;
 };

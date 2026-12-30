@@ -20,21 +20,21 @@ public:
     virtual ~CheckCombo() override;
 
 public:
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override the base class methods to provide custom behavior; see the base class declarations
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void SetPos(UiRect rc) override;
     virtual uint32_t GetControlFlags() const override;
     virtual bool OnKeyDown(const EventArgs& msg) override;
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Called when the DPI changes; updates the control size and layout
+    * @param [in] nOldDpiScale Previous DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, matching the value of Dpi().GetScale()
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
 public:
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override the base class methods to provide custom behavior; see the base class declarations
     virtual bool AddItem(Control* pControl) override;
     virtual bool AddItemAt(Control* pControl, size_t iIndex) override;
     virtual bool RemoveItem(Control* pControl) override;
@@ -45,185 +45,185 @@ public:
     virtual bool SetItemIndex(Control* pControl, size_t iIndex) override;
     virtual size_t GetItemCount() const override;
 
-    /** 添加一个下拉框的列表项
-    * @param [in] itemText 文本内容
+    /** Adds a drop-down list item
+    * @param [in] itemText Text content
     */
     bool AddTextItem(const std::string& itemText);
 
-    /** 添加一个下拉框的列表项
-    * @param [in] itemTextId 文本内容ID（支持多语言版）
+    /** Adds a drop-down list item
+    * @param [in] itemTextId Text content ID (supports multilingual versions)
     */
     bool AddTextIdItem(const std::string& itemTextId);
 
-    /** 选择列表项
-    * @param [in] itemText 文本内容
-    * @param [in] bSelect true表示选择，false表示取消选择
+    /** Selects a list item
+    * @param [in] itemText Text content
+    * @param [in] bSelect true to select, false to deselect
     */
     bool SelectTextItem(const std::string& itemText, bool bSelect);
 
-    /** 选择列表项
-    * @param [in] itemTextId 文本内容ID（支持多语言版）
-    * @param [in] bSelect true表示选择，false表示取消选择
+    /** Selects a list item
+    * @param [in] itemTextId Text content ID (supports multilingual versions)
+    * @param [in] bSelect true to select, false to deselect
     */
     bool SelectTextIdItem(const std::string& itemTextId, bool bSelect);
 
-    /** 获取选择的文本列表
+    /** Gets the list of selected texts
     */
     void GetSelectedText(std::vector<std::string>& selectedText) const;
 
-    /** 清除所有列表项和选择项
+    /** Clears all list items and selections
     */
     void ClearAll();
 
 public:
-    /** 设置提示文本（没有选择任何项时显示，用于提示用户操作）
-    * @param [in] promptText 提示文本内容
+    /** Sets the prompt text (shown when no item is selected, to guide the user)
+    * @param [in] promptText Prompt text content
     */
     void SetPromptText(const std::string& promptText);
 
-    /** 设置提示文本ID（支持多语言，没有选择任何项时显示）
-    * @param [in] promptTextId 提示文本的ID
+    /** Sets the prompt text ID (supports multilingual text, shown when no item is selected)
+    * @param [in] promptTextId ID of the prompt text
     */
     void SetPromptTextId(const std::string& promptTextId);
 
-    /** 设置提示文本的颜色
-    * @param [in] promptColor 提示文本的颜色值
+    /** Sets the prompt text color
+    * @param [in] promptColor Color value of the prompt text
     */
     void SetPromptTextColor(const std::string& promptColor);
 
 public:
-    /** 获取当前所属的 List 对象
+    /** Gets the current List object
     */
     ScrollBox* GetListBox() { return m_pDropList.get(); }
 
-    /** 设置下拉框的属性信息
-    * @param [in] pstrList 转义后的 XML 格式属性列表
+    /** Sets the drop-down attribute information
+    * @param [in] pstrList Escaped attribute list in XML format
     */
     void SetDropBoxAttributeList(const std::string& pstrList);
 
-    /** 获取下拉框容器大小
+    /** Gets the size of the drop-down container
     */
     const UiSize& GetDropBoxSize() const;
 
-    /** 设置下拉框列表大小(宽度和高度)
-     * @param [in] szDropBox 要设置的大小信息
-     * @param [in] bNeedScaleDpi 是否需要做DPI自适应
+    /** Sets the drop-down list size (width and height)
+     * @param [in] szDropBox Size to set
+     * @param [in] bNeedScaleDpi Whether to apply DPI scaling
      */
     void SetDropBoxSize(UiSize szDropBox, bool bNeedScaleDpi);
 
-    /** 设置 Combobox 是否向上弹出
-    * @param [in] top 为 true 则向上弹出，false 为向下弹出
+    /** Sets whether the ComboBox pops up upward
+    * @param [in] top true to pop up upward, false to pop down
     */
     void SetPopupTop(bool top) { m_bPopupTop = top; };
 
-    /** 判断 Combobox 弹出模式是否是向上弹出
+    /** Returns whether the ComboBox pop-up mode is upward
     */
     bool IsPopupTop() const { return m_bPopupTop; };
 
-    /** 设置下拉列表中每一个列表项的属性
+    /** Sets the attributes of each item in the drop-down list
     */
     void SetDropboxItemClass(const std::string& classValue);
 
-    /** 设置选择项中每一个子项的属性
+    /** Sets the attributes of each child item in the selected items
     */
     void SetSelectedItemClass(const std::string& classValue);
 
-    /** 更新下拉列表窗口的位置
+    /** Updates the position of the drop-down list window
     */
     void UpdateComboWndPos();
 
-    /** 下拉框的窗口接口(只有在显示时能获取到，隐藏时即失效)
+    /** Drop-down window interface (available only while shown; invalid once hidden)
     */
     Window* GetCheckComboWnd() const;
 
-    /** 设置下拉窗口的阴影类型
+    /** Sets the shadow type of the drop-down window
     */
     void SetComboWndShadowType(ShadowType nShadowType);
 
-    /** 获取下拉窗口的阴影类型
+    /** Gets the shadow type of the drop-down window
     */
     ShadowType GetComboWndShadowType() const;
 
 public:
-    /** 监听下拉窗创建事件
-     * @param [in] callback 下拉窗关闭后触发的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for the drop-down window creation event
+     * @param [in] callback Callback invoked after the drop-down window closes
+     * @param [in] callbackID ID of the callback (used to remove the callback)
      */
     void AttachWindowCreate(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventWindowCreate, callback, callbackID); }
 
-    /** 监听下拉窗关闭事件
-    * @param [in] callback 下拉窗关闭后触发的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for the drop-down window close event
+    * @param [in] callback Callback invoked after the drop-down window closes
+    * @param [in] callbackID ID of the callback (used to remove the callback)
     */
     void AttachWindowClose(const ui::EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(ui::kEventWindowClose, callback, callbackID); }
 
 private:
-    /** 默认的子项被选择处理函数
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Default handler for an item being selected
+    * @param[in] args Argument list
+    * @return Always returns true
     */
     bool OnSelectItem(const ui::EventArgs& args);
     bool OnUnSelectItem(const ui::EventArgs& args);
 
-    /** 鼠标按下消息
+    /** Mouse button down message
     */
     virtual bool ButtonDown(const EventArgs& msg) override;
 
 private:
-    /** 设置控件的属性列表
+    /** Sets the attribute list of the control
     */
     void SetAttributeList(Control* pControl, const std::string& classValue);
 
-    /** 更新选择列表的高度
+    /** Updates the height of the selected list
     */
     void UpdateSelectedListHeight();
 
-    /** 更新提示文本的显示状态：没有选择任何项时显示
+    /** Updates the visibility of the prompt: shown when no item is selected
     */
     void UpdatePromptVisible();
 
 private:
-    /** 下拉框的窗口接口（弱引用，窗口销毁后自动失效）
+    /** Drop-down window interface (weak reference; becomes invalid automatically when the window is destroyed)
     */
     ControlPtrT<CCheckComboWnd> m_pCheckComboWnd;
 
-    /** 阴影类型
+    /** Shadow type
     */
     ShadowType m_nShadowType;
 
-    /** 下拉列表容器
+    /** Drop-down list container
     */
     std::unique_ptr<ui::ScrollBox> m_pDropList;
 
-    /** 选择的列表项容器
+    /** Container for selected list items
     */
     std::unique_ptr<ui::ScrollBox> m_pList;
     
-    /** 下拉框的宽度和高度
+    /** Width and height of the drop-down box
     */
     ui::UiSize m_szDropBox;
 
-    /** 下拉框是否向上弹出
+    /** Whether the drop-down pops up upward
     */
     bool m_bPopupTop;
 
-    /** 容器的高度
+    /** Height of the container
     */
     int32_t m_iOrgHeight;
 
-    /** 选择项的文本
+    /** Text of the selected items
     */
     std::vector<std::string> m_vecDate;
 
-    /** 提示文本控件（没有选择任何项时显示，提示用户操作）
+    /** Prompt text control (shown when no item is selected, to guide the user)
     */
     std::unique_ptr<ui::Label> m_pPrompt;
 
-    /** 下拉列表中每一个列表项的属性
+    /** Attributes of each item in the drop-down list
     */
     UiString m_dropboxItemClass;
 
-    /** 选择项中每一个子项的属性
+    /** Attributes of each child item in the selected items
     */
     UiString m_selectedItemClass;
 };

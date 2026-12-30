@@ -20,13 +20,13 @@ class ToolTip;
 class WindowBuilder;
 class WindowRoot;
 
-/** 窗口类
-*  //外部调用需要初始化的基本流程:
-*  1. 调用Window::CreateWnd创建窗口;
-*  //以下内容，可用实现在PreInitWindow函数中:
+/** Window class
+*  // Basic initialization sequence for external callers:
+*  1. Call Window::CreateWnd to create the window;
+*  // The following may be implemented in the PreInitWindow function:
 *  2. Window::SetResourcePath;
-*  3. WindowBuilder::Create, 得到Box* pRoot;
-*  4. Window::AttachShadow(pRoot), 得到附加阴影的Box* pRoot, 以支持窗口阴影效果;
+*  3. WindowBuilder::Create to obtain Box* pRoot;
+*  4. Window::AttachShadow(pRoot) to obtain a shadow-attached Box* pRoot that supports window shadow effects;
 *  5. Window::AttachBox(pRoot);
 */
 class DUI_API Window : public WindowBase
@@ -38,386 +38,386 @@ public:
     virtual ~Window() override;
 
 public:
-    /** 设置窗口资源路径(相对于资源根目录的路径)
-    * @param [in] strPath 要设置的路径
+    /** Sets the window resource path (relative to the resource root directory)
+    * @param [in] strPath Path to set
     */
     void SetResourcePath(const FilePath& strPath);
 
-    /** 获取窗口资源路径
+    /** Gets the window resource path
     */
     const FilePath& GetResourcePath() const;
 
-    /** 设置窗口关联的XML文件所在路径(相对于GetResourcePath()的路径)
-    * @param [in] xmlPath 要设置的路径
+    /** Sets the path where the XML file associated with the window is located (relative to GetResourcePath())
+    * @param [in] xmlPath Path to set
     */
     void SetXmlPath(const FilePath& xmlPath);
 
-    /** 获取窗口关联的XML文件所在路径
-    * @return 返回XML文件所在子目录，实际XML文件的所在路径是：GetResourcePath() + GetXmlPath()
+    /** Gets the path where the XML file associated with the window is located
+    * @return Returns the subdirectory containing the XML file; the actual XML file path is: GetResourcePath() + GetXmlPath()
     */
     const FilePath& GetXmlPath() const;
 
-    /** 绑定窗口的顶层容器
-    * @param [in] pRoot 容器指针，一般是Xml里面配置的最外层的容器指针
+    /** Binds the top-level container of the window
+    * @param [in] pRoot Container pointer, usually the outermost container configured in XML
     */
     bool AttachBox(Box* pRoot);
 
-    /** 获取窗口顶层的容器
-    @return 返回窗口顶层的容器，可能是阴影的Box容器（当调用AttachBox时），也可能是Xml里面配置的Box容器
+    /** Gets the top-level container of the window
+    @return Returns the window's top-level container, which may be the shadow Box container (when AttachBox is called) or the Box container configured in XML
     */
     Box* GetRoot() const;
 
-    /** 获取Xml里面配置的顶层的容器
-    @return 返回Xml里面配置的Box容器
+    /** Gets the top-level container configured in XML
+    @return Returns the Box container configured in XML
     */
     Box* GetXmlRoot() const;
 
-    /** 获取父窗口
+    /** Gets the parent window
     */
     Window* GetParentWindow() const;
 
-    /** 窗口关闭的时候，发送退出消息循环的请求
-    * @param [in] bPostQuitMsg 如果为true，表示窗口关闭的时候，发送退出消息循环请求
+    /** Requests quitting the message loop when the window is closed
+    * @param [in] bPostQuitMsg If true, requests quitting the message loop when the window is closed
     */
     void PostQuitMsgWhenClosed(bool bPostQuitMsg);
 
-    /** 设置该窗口的渲染引擎绘制后台类型及参数
-    * @param [in] backendType 渲染引擎绘制后台类型
-    *        注意：kNativeGL_BackendType仅在Windows平台且非SDL构建模式下支持；
-    *              SDL构建模式和其他平台会自动回退为CPU绘制，Windows ARM64也不支持GL
-    * @param [in] nMsaaSampleCount MSAA的采样数（仅OpenGL绘制有效；0表示使用默认值，最小值1，非法值按1处理）
-    * @param [in] bDisableVsync 是否禁用垂直同步（仅OpenGL绘制有效；true表示禁用，false表示启用）
-    * @return 如果设置成功返回true, 否则返回false
+    /** Sets the render backend type and parameters for the window's rendering engine
+    * @param [in] backendType Render backend type of the rendering engine
+    *        Note: kNativeGL_BackendType is supported only on Windows in non-SDL builds;
+    *              SDL builds and other platforms automatically fall back to CPU rendering; Windows ARM64 also does not support GL
+    * @param [in] nMsaaSampleCount MSAA sample count (effective only for OpenGL; 0 means use the default; minimum 1, invalid values are treated as 1)
+    * @param [in] bDisableVsync Whether to disable vertical sync (effective only for OpenGL; true disables, false enables)
+    * @return Returns true on success, otherwise false
     */
     bool SetRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount = 0, bool bDisableVsync = kDefaultDisableVsync);
 
-    /** 设置该窗口的渲染引擎绘制后台类型
-     * @return 如果设置成功返回true, 否则返回false
+    /** Sets the render backend type for the window's rendering engine
+     * @return Returns true on success, otherwise false
      */
 
-    /** 获取渲染引擎绘制后台类型
+    /** Gets the render backend type of the rendering engine
     */
     RenderBackendType GetRenderBackendType() const;
 
-    /** 获取渲染引擎的MSAA采样数
+    /** Gets the MSAA sample count of the rendering engine
     */
     int32_t GetRenderMsaaSampleCount() const;
 
-    /** 获取渲染引擎的垂直同步设置（true表示禁用垂直同步）
+    /** Gets the vertical sync setting of the rendering engine (true means vertical sync is disabled)
     */
     bool IsRenderDisableVsync() const;
 
-    /** 保存窗口属性的请求值（由WindowBuilder在解析XML后调用）
-    *   动态切换（GL↔CPU、系统标题栏开关等）时，按请求值重新Resolve并恢复被冲突关闭的属性。
+    /** Saves the requested window attribute values (called by WindowBuilder after parsing XML)
+    *   On dynamic switches (GL↔CPU, system caption bar toggle, etc.), re-resolves from the requested values and restores attributes disabled by conflicts.
     */
     void SetRequestedWindowAttributes(const WindowAttributeValues& values);
 
-    /** 获取窗口属性的请求值（仅当SetRequestedWindowAttributes被调用过时有效）
+    /** Gets the requested window attribute values (valid only after SetRequestedWindowAttributes has been called)
     */
     const WindowAttributeValues& GetRequestedWindowAttributes() const;
 
-    /** 设置窗口图标（支持*.ico格式，其他格式也支持，但推荐ICO格式）
-    *  @param [in] iconFilePath 图标文件的路径（在资源根目录内的相对路径）
+    /** Sets the window icon (supports *.ico; other formats are also supported, but ICO is recommended)
+    *  @param [in] iconFilePath Icon file path (relative to the resource root directory)
     */
     bool SetWindowIcon(const std::string& iconFilePath);
 
 public:
-    /** @name 窗口阴影相关接口
+    /** @name Window shadow related interfaces
     * @{
     */
-    /** 附加窗口阴影
-    * @param pXmlRoot XML文件中配置的顶层容器
-    * @return 如果IsShadowAttached()为true，返回阴影的容器指针；如果IsShadowAttached()为false，则返回pXmlRoot
+    /** Attaches window shadow
+    * @param pXmlRoot Top-level container configured in the XML file
+    * @return If IsShadowAttached() is true, returns the shadow container pointer; if IsShadowAttached() is false, returns pXmlRoot
     */
     virtual Box* AttachShadow(Box* pXmlRoot);
 
-    /** 设置窗口是否附加阴影效果
-    * @param [in] bShadowAttached 为 true 时附加，false 时不附加
+    /** Sets whether the window has a shadow effect
+    * @param [in] bShadowAttached Attach when true, do not attach when false
     */
     void SetShadowAttached(bool bShadowAttached);
 
-    /** 获取是否附加阴影效果
+    /** Gets whether a shadow effect is attached
     */
     bool IsShadowAttached() const;
 
-    /** 设置阴影类型
+    /** Sets the shadow type
     */
     void SetShadowType(ShadowType nShadowType);
 
-    /** 获取阴影类型
+    /** Gets the shadow type
     */
     ShadowType GetShadowType() const;
 
-    /** 获取阴影图片
+    /** Gets the shadow image
     */
     std::string GetShadowImage() const;
 
-    /** 设置窗口阴影图片
-    * @param [in] shadowImage 图片位置
+    /** Sets the window shadow image
+    * @param [in] shadowImage Image path
     */
     void SetShadowImage(const std::string& shadowImage);
 
-    /** 设置阴影的边框大小(未经DPI缩放)
+    /** Sets the shadow border size (unscaled by DPI)
     */
     void SetShadowBorderSize(int32_t nShadowBorderSize);
 
-    /** 获取阴影的边框大小(未经DPI缩放)
+    /** Gets the shadow border size (unscaled by DPI)
     */
     int32_t GetShadowBorderSize() const;
 
-    /** 设置阴影的边框颜色
+    /** Sets the shadow border color
     */
     void SetShadowBorderColor(const std::string& shadowBorderColor);
 
-    /** 获取阴影的边框颜色
+    /** Gets the shadow border color
     */
     std::string GetShadowBorderColor() const;
 
-    /** 获取当前的阴影九宫格属性（已经做过DPI缩放）
-     *@return 如果阴影未Attached或者窗口最大化，返回UiPadding(0, 0, 0, 0)，否则返回设置的九宫格属性（已经做过DPI缩放）
+    /** Gets the current shadow nine-patch properties (DPI-scaled)
+     *@return If the shadow is not attached or the window is maximized, returns UiPadding(0, 0, 0, 0); otherwise returns the configured nine-patch properties (DPI-scaled)
      */
     UiPadding GetCurrentShadowCorner() const;
 
-    /** 获取已经设置的阴影九宫格属性
-     *@return 返回通过SetShadowCorner函数设置的九宫格属性，未经DPI缩放的值
+    /** Gets the configured shadow nine-patch properties
+     *@return Returns the nine-patch properties set via SetShadowCorner, unscaled by DPI
      */
     UiPadding GetShadowCorner() const;
 
-    /** 设置阴影素材的九宫格描述
-    * @param [in] rcShadowCorner 阴影图片的九宫格属性，未经DPI缩放的值
+    /** Sets the nine-patch description of the shadow asset
+    * @param [in] rcShadowCorner Nine-patch properties of the shadow image, unscaled by DPI
     */
     void SetShadowCorner(const UiPadding& rcShadowCorner);
 
-    /** 获取阴影的圆角大小
-    * @return 返回阴影的圆角大小，未经DPI缩放的值
+    /** Gets the shadow corner radius
+    * @return Returns the shadow corner radius, unscaled by DPI
     */
     UiSize GetShadowBorderRound() const;
 
-    /** 设置阴影的圆角大小
-    * @param [in] szBorderRound 阴影的圆角大小，未经DPI缩放的值
+    /** Sets the shadow corner radius
+    * @param [in] szBorderRound Shadow corner radius, unscaled by DPI
     */
     void SetShadowBorderRound(UiSize szBorderRound);
 
-    /** 设置阴影是否支持窗口贴边操作
+    /** Sets whether the shadow supports window edge snapping
     */
     void SetEnableShadowSnap(bool bEnable);
 
-    /** 获取阴影是否支持窗口贴边操作
+    /** Gets whether the shadow supports window edge snapping
     */
     bool IsEnableShadowSnap() const;
 
     /** @}*/
 
 public:
-    /** 获取当前持有焦点的控件
+    /** Gets the control that currently has focus
     */
     Control* GetFocusControl() const;
 
-    /** 获取当前鼠标事件的控件
+    /** Gets the control for the current mouse event
     */
     Control* GetEventClick() const;
 
-    /** 设置焦点到指定控件上(设置窗口为焦点窗口，并设置该控件为焦点控件)
-    * @param [in] pControl 控件指针
+    /** Sets focus to the specified control (makes the window the focused window and the control the focused control)
+    * @param [in] pControl Control pointer
     */
     void SetFocusControl(Control* pControl);
 
-    /** 让控件失去焦点（不影响窗口焦点）
+    /** Removes focus from the control (does not affect window focus)
     */
     void KillFocusControl();
 
-    /** 设置控件焦点时(即调用SetFocusControl函数时)，是否同时设置窗口焦点
+    /** Whether to also set window focus when setting control focus (i.e. when calling SetFocusControl)
     */
     void SetCheckSetWindowFocus(bool bCheckSetWindowFocus);
 
-    /** 控件焦点时(即调用SetFocusControl函数)，是否同时设置窗口焦点
+    /** Whether window focus is also set when control focus is set (i.e. when calling SetFocusControl)
     */
     bool IsCheckSetWindowFocus() const;
 
-    /** 获取当前鼠标在哪个控件上
+    /** Gets which control the mouse is currently over
     */
     Control* GetHoverControl() const;
 
-    /** 切换控件焦点到下一个（或上一个）控件
-    * @param [in] bForward true 为上一个控件，否则为 false，默认为 true
+    /** Moves control focus to the next (or previous) control
+    * @param [in] bForward true for the next control, otherwise false; default is true
     */
     bool SetNextTabControl(bool bForward = true);
 
 public:
-    /** @name 窗口绘制相关接口
+    /** @name Window drawing related interfaces
     * @{
     */
-    /** 设置控件是否已经布局
-    * @param [in] bArrange true 为已经排列，否则为 false
+    /** Sets whether controls have been laid out
+    * @param [in] bArrange true if already arranged, otherwise false
     */
     void SetArrange(bool bArrange);
 
-    /** 清理图片缓存
+    /** Clears the image cache
     */
     void ClearImageCache();
 
-    /** 标记窗口区域无效
+    /** Marks the window area as invalid
     */
     void InvalidateAll();
 
-    /** 最近一次输入是否来自键盘（用于决定是否显示焦点框等键盘焦点提示）
-    *  Windows原生行为：使用键盘操作后显示焦点提示，使用鼠标点击后隐藏
-    * @return true 表示最近一次输入是键盘操作；false 表示是鼠标操作，或尚未有输入
+    /** Whether the most recent input came from the keyboard (used to decide whether to show keyboard focus cues such as the focus rectangle)
+    *  Native Windows behavior: show focus cues after keyboard input and hide them after mouse clicks
+    * @return true if the most recent input was keyboard input; false if it was mouse input or there has been no input yet
     */
     bool IsKeyboardCueVisible() const { return m_bKeyboardCueVisible; }
 
-    /** 当前是否正在通过TAB键切换控件焦点（用于编辑框等控件区分焦点来源）
-    * @return true 表示正在通过TAB键切换焦点；false 表示其他方式（鼠标点击、代码设置等）
+    /** Whether control focus is currently being changed via the TAB key (used by controls such as edit boxes to distinguish the focus source)
+    * @return true if focus is being changed via TAB; false for other methods (mouse click, code assignment, etc.)
     */
     bool IsTabFocusChange() const { return m_bTabFocusChange; }
 
     /** @} */
 
 public:
-    /**@name 控件查找相关接口
+    /**@name Control lookup related interfaces
     * @{
     */
-    /** 根据坐标查找指定控件，采用默认属性：UIFIND_VISIBLE | UIFIND_HITTEST | UIFIND_TOP_FIRST
-    * @param [in] pt 指定坐标
+    /** Finds the control at the specified coordinates using default flags: UIFIND_VISIBLE | UIFIND_HITTEST | UIFIND_TOP_FIRST
+    * @param [in] pt Specified coordinates
     */
     Control* FindControl(const UiPoint& pt) const;
 
-    /** 根据坐标查找支持ToolTip的控件
+    /** Finds the control that supports ToolTip at the specified coordinates
     */
     Control* FindToolTipControl(const UiPoint& pt) const;
 
-    /** 根据坐标查找可以响应WM_CONTEXTMENU的控件
-    * @param [in] pt 指定坐标
+    /** Finds the control that can respond to WM_CONTEXTMENU at the specified coordinates
+    * @param [in] pt Specified coordinates
     */
     Control* FindContextMenuControl(const UiPoint* pt) const;
 
-    /** 查找可以支持拖放的Box容器
-    * @param [in] pt 指定坐标
-    * @param [in] nDropInId 拖放的ID值（每个控件可以设置一个ID，来接收拖放）
+    /** Finds a Box container that supports drag-and-drop
+    * @param [in] pt Specified coordinates
+    * @param [in] nDropInId Drop ID value (each control can set an ID to receive drops)
     */
     Box* FindDroppableBox(const UiPoint& pt, uint8_t nDropInId) const;
 
-    /** 根据控件名称查找控件
-    * @param [in] strName 控件名称（注意：区分大小写）
+    /** Finds a control by control name
+    * @param [in] strName Control name (note: case-sensitive)
     */
     Control* FindControl(const std::string& strName) const;
 
-    /** 根据坐标查找子控件
-    * @param [in] pParent 要搜索的控件
-    * @param [in] pt 要查找的坐标
+    /** Finds a child control by coordinates
+    * @param [in] pParent Control to search within
+    * @param [in] pt Coordinates to look up
     */
     Control* FindSubControlByPoint(Control* pParent, const UiPoint& pt) const;
 
-    /** 根据名字查找子控件
-    * @param [in] pParent 要搜索的控件
-    * @param [in] strName 要查找的名称（注意：区分大小写）
+    /** Finds a child control by name
+    * @param [in] pParent Control to search within
+    * @param [in] strName Name to look up (note: case-sensitive)
     */
     Control* FindSubControlByName(Control* pParent, const std::string& strName) const;
 
     /** @} */
 
 public:
-    /** 获取一个点对应的窗口接口
-    * @param [in] pt 屏幕坐标点
-    * @param [in] bIgnoreChildWindow true表示忽略子窗口，false表示不忽略子窗口
+    /** Gets the window interface corresponding to a point
+    * @param [in] pt Screen coordinate point
+    * @param [in] bIgnoreChildWindow true to ignore child windows, false to not ignore child windows
     */
     Window* WindowFromPoint(const UiPoint& pt, bool bIgnoreChildWindow = false);
 
-    /** 更新ToolTip信息（此时ToolTip的信息已经发生变化）
+    /** Updates ToolTip information (the ToolTip information has changed)
     */
     void UpdateToolTip();
 
 public:
-    /** 设置窗口初始大小, 对应XML文件中的 size 属性
-    * @param [in] cx 宽度，已做过DPI缩放
-    * @param [in] cy 高度，已做过DPI缩放
+    /** Sets the initial window size, corresponding to the size attribute in the XML file
+    * @param [in] cx Width, already DPI-scaled
+    * @param [in] cy Height, already DPI-scaled
     */
     void SetInitSize(int cx, int cy);
 
-    /** 初始化控件，在容器中添加控件时会被调用（用于对控件名称做缓存）
-    * @param [in] pControl 控件指针
+    /** Initializes a control; called when adding a control to a container (used to cache control names)
+    * @param [in] pControl Control pointer
     */
     bool InitControls(Control* pControl);
 
-    /** 回收控件
-    * @param [in] pControl 控件指针
+    /** Reaps a control
+    * @param [in] pControl Control pointer
     */
     void ReapObjects(Control* pControl);
 
-    /** 添加一个通用样式
-    * @param [in] strClassName 通用样式的名称
-    * @param [in] strControlAttrList 通用样式的 XML 转义格式数据
+    /** Adds a common style
+    * @param [in] strClassName Name of the common style
+    * @param [in] strControlAttrList Common style data in XML-escaped format
     */
     void AddClass(const std::string& strClassName, const std::string& strControlAttrList);
 
-    /** 获取指定通用样式的内容
-    * @param [in] strClassName 通用样式名称
-    * @return 返回指定名称的通用样式内容，XML 转义格式数据
+    /** Gets the content of the specified common style
+    * @param [in] strClassName Common style name
+    * @return Returns the common style content for the specified name, in XML-escaped format
     */
     std::string GetClassAttributes(const std::string& strClassName) const;
 
-    /** 删除一个通用样式
-    * @param [in] strClassName 要删除的通用样式名称
+    /** Removes a common style
+    * @param [in] strClassName Name of the common style to remove
     */
     bool RemoveClass(const std::string& strClassName);
 
-    /** 删除所有通用样式
+    /** Removes all common styles
     */
     void RemoveAllClass();
 
 public:
-    /** 添加一个颜色值提供窗口内使用(该颜色为固定值，不支持颜色主题切换)
-    * @param [in] strName 颜色名称（如 white）
-    * @param [in] strValue 颜色具体数值（如 #FFFFFFFF）
+    /** Adds a color value for use within the window (fixed color; does not support color theme switching)
+    * @param [in] strName Color name (e.g. white)
+    * @param [in] strValue Color value (e.g. #FFFFFFFF)
     */
     void AddThemeColor(const std::string& strName, const std::string& strValue);
 
-    /** 添加一个颜色值提供窗口内使用(该颜色为固定值，不支持颜色主题切换)
-    * @param [in] strName 颜色名称（如 white）
-    * @param [in] argb 颜色具体数值, 以ARGB格式表示
+    /** Adds a color value for use within the window (fixed color; does not support color theme switching)
+    * @param [in] strName Color name (e.g. white)
+    * @param [in] argb Color value in ARGB format
     */
     void AddThemeColor(const std::string& strName, UiColor argb);
 
-    /** 删除指定名称的颜色属性(该颜色为固定值，不支持颜色主题切换)
-    * @param [in] strName 要删除的颜色名称
+    /** Removes the color property with the specified name (fixed color; does not support color theme switching)
+    * @param [in] strName Name of the color to remove
     */
     void RemoveThemeColor(const std::string& strName);
 
-    /** 根据名称获取一个颜色的具体数值
-    * @param [in] strName 要获取的颜色名称
-    * @return 返回 ARGB 格式的颜色描述值
+    /** Gets the value of a color by name
+    * @param [in] strName Name of the color to get
+    * @return Returns the color value in ARGB format
     */
     UiColor GetThemeColor(const std::string& strName) const;
 
 public:
-    /** 打开一个颜色主题颜色配置，从而使得该窗口使用自己的颜色管理器（ColorManager），不跟随全局颜色管理器（GlobalManager::Instance().Color()）
-    * @param [in] themePath 主题资源所在的路径，比如"color_light"为默认浅色主题，"color_dark"为默认深色主题
+    /** Opens a color theme configuration so that the window uses its own color manager (ColorManager) instead of the global color manager (GlobalManager::Instance().Color())
+    * @param [in] themePath Path of the theme resources, e.g. "color_light" for the default light theme and "color_dark" for the default dark theme
     */
     /** Compatibility no-op for old DUI alpha-fix-corner option. */
     void SetAlphaFixCorner(const UiRect& rc, bool bNeedDpiScale);
 
     bool OpenColorTheme(const FilePath& themePath);
 
-    /** 打开一个颜色主题颜色配置，从而使得该窗口使用自己的颜色管理器（ColorManager），不跟随全局颜色管理器（GlobalManager::Instance().Color()）
-    * @param [in] themeXmlFileData 主题资源的XML文件数据
+    /** Opens a color theme configuration so that the window uses its own color manager (ColorManager) instead of the global color manager (GlobalManager::Instance().Color())
+    * @param [in] themeXmlFileData XML file data of the theme resources
     */
     bool OpenColorThemeData(const std::string& themeXmlFileData);
 
-    /** 关闭一打开的颜色主题配置，使用全局颜色管理器（GlobalManager::Instance().Color()）
+    /** Closes the opened color theme configuration and uses the global color manager (GlobalManager::Instance().Color())
     */
     void CloseColorTheme();
 
-    /** 判断当前主题是否为深色主题
+    /** Determines whether the current theme is a dark theme
     */
     bool IsColorThemeDarkMode() const;
 
-    /** 获取窗口自身颜色主题的XML配置数据
-    * @return 返回通过 OpenColorTheme/OpenColorThemeData 设置的主题数据；未设置私有颜色主题时返回空串
+    /** Gets the XML configuration data of the window's own color theme
+    * @return Returns the theme data set via OpenColorTheme/OpenColorThemeData; returns an empty string if no private color theme is set
     */
     const std::string& GetColorThemeXmlData() const;
 
-    /** 获取默认禁用状态下字体颜色
-     * @return 默认禁用状态颜色的字符串表示
+    /** Gets the default disabled-state text color
+     * @return String representation of the default disabled-state color
      */
     void AddTextColor(const std::string& strName, const std::string& strValue);
     UiColor GetTextColor(const std::string& strName) const;
@@ -425,756 +425,756 @@ public:
 
     const std::string& GetDefaultDisabledTextColor();
 
-    /** 获取默认字体颜色
+    /** Gets the default text color
      */
     const std::string& GetDefaultTextColor();
 
 public:
-    /** 添加一个选项组
-    * @param [in] strGroupName 组名称
-    * @param [in] pControl 控件指针
+    /** Adds an option group
+    * @param [in] strGroupName Group name
+    * @param [in] pControl Control pointer
     */
     bool AddOptionGroup(const std::string& strGroupName, Control* pControl);
 
-    /** 获取指定选项组中控件列表
-    * @param [in] strGroupName 指定组名称
-    * @return 返回该组下的所有控件列表
+    /** Gets the list of controls in the specified option group
+    * @param [in] strGroupName Name of the specified group
+    * @return Returns the list of all controls in the group
     */
     std::vector<Control*>* GetOptionGroup(const std::string& strGroupName);
 
-    /** 删除一个选项组
-    * @param [in] strGroupName 组名称
-    * @param [in] pControl 控件名称
+    /** Removes an option group
+    * @param [in] strGroupName Group name
+    * @param [in] pControl Control pointer
     */
     void RemoveOptionGroup(const std::string& strGroupName, Control* pControl);
 
-    /** 删除所有选项组
+    /** Removes all option groups
     */
     void RemoveAllOptionGroups();
 
 public:
-    /** 这个消息中，指定的按键是否按下
-    * @param [in] msg 当前处理的消息
-    * @param [in] modifierKey 需要判断的键盘状态
+    /** Whether the specified key is pressed in this message
+    * @param [in] msg Message currently being processed
+    * @param [in] modifierKey Keyboard state to check
     */
     bool IsKeyDown(const EventArgs& msg, ModifierKey modifierKey) const;
 
-    /** 判断绘制引擎对象是否已经创建
+    /** Determines whether the rendering engine object has been created
     */
     virtual bool IsRenderCreated() const override;
 
-    /** 获取绘制引擎对象
+    /** Gets the rendering engine object
     */
     virtual IRender* GetRender() const override;
 
-    /** 获取窗口绘制引擎对象（包含窗口刷新、平台DC与窗口形状等窗口相关能力）
+    /** Gets the window rendering engine object (includes window-related capabilities such as window refresh, platform DC and window shape)
     */
     IRenderWindow* GetRenderWindow() const;
 
-    /** 创建窗口内容的快照图片（将窗口客户区的内容绘制到离屏画布）
-    * @return 返回快照位图，由调用方管理；窗口未创建或创建失败时返回nullptr
-    * @note 必须在该窗口的UI线程中调用；快照不包含系统绘制的标题栏与系统阴影
+    /** Creates a snapshot image of the window content (renders the window client area to an off-screen canvas)
+    * @return Returns the snapshot bitmap, managed by the caller; returns nullptr if the window has not been created or creation failed
+    * @note Must be called on the window's UI thread; the snapshot does not include the system-drawn title bar or system shadow
     */
     std::shared_ptr<IBitmap> Snapshot();
 
-    /** 获取为Render使用的本窗口关联的DPI转换对象
+    /** Gets the DPI conversion object associated with this window for use by Render
     */
     std::shared_ptr<IRenderDpi> GetRenderDpi();
 
-    /** 设置窗口的属性是否已经设置完成(避免重复设置窗口属性)
+    /** Sets whether window attributes have been applied (avoids applying window attributes repeatedly)
     */
     void SetWindowAttributesApplied(bool bApplied);
 
-    /** 获取窗口的属性是否已经设置完成
+    /** Gets whether window attributes have been applied
     */
     bool IsWindowAttributesApplied() const;
 
-    /** 初始化皮肤配置文件
-    * @param [in] skinFolder 窗口皮肤目录, 为相对路径
-    * @param [in] skinFile 窗口皮肤 XML 描述文件
+    /** Initializes the skin configuration file
+    * @param [in] skinFolder Window skin directory, as a relative path
+    * @param [in] skinFile Window skin XML description file
     */
     void InitSkin(const std::string& skinFolder, const std::string& skinFile);
 
 public:
-    /**  创建窗口时被调用，由子类实现用以获取窗口皮肤目录
-    * @return 子类需实现并返回窗口皮肤目录, 为相对路径
+    /**  Called when creating the window; implemented by subclasses to return the window skin directory
+    * @return Subclasses must implement and return the window skin directory as a relative path
     */
     virtual std::string GetSkinFolder();
 
-    /**  创建窗口时被调用，由子类实现用以获取窗口皮肤 XML 描述文件
-    * @return 子类需实现并返回窗口皮肤 XML 描述文件
-    *         返回的内容，可以是XML文件内容（以字符'<'为开始的字符串），
-    *         或者是文件路径（不是以'<'字符开始的字符串），文件要在GetSkinFolder()路径中能够找到
+    /**  Called when creating the window; implemented by subclasses to return the window skin XML description file
+    * @return Subclasses must implement and return the window skin XML description file
+    *         The returned content may be XML file content (a string starting with the '<' character),
+    *         or a file path (a string not starting with '<'); the file must be found under the GetSkinFolder() path
     */
     virtual std::string GetSkinFile();
 
-    /** 当要创建的控件不是标准的控件名称时会调用该函数
-    * @param [in] strClass 控件名称
-    * @return 返回一个自定义控件指针，一般情况下根据 strClass 参数创建自定义的控件
+    /** Called when the control to create is not a standard control name
+    * @param [in] strClass Control name
+    * @return Returns a custom control pointer; generally creates a custom control based on the strClass parameter
     */
     virtual Control* CreateControl(const std::string& strClass);
 
 public:   
-    /** 设置窗口指定属性
-     * @param[in] strName 要设置的属性名称（如 width）
-     * @param[in] strValue 要设置的属性值（如 100）
+    /** Sets a specified window attribute
+     * @param[in] strName Attribute name to set (e.g. width)
+     * @param[in] strValue Attribute value to set (e.g. 100)
      */
     virtual void SetAttribute(const std::string& strName, const std::string& strValue);
 
-    /** 设置控件的 class 全局属性
-     * @param[in] strClass 要设置的 class 名称，该名称必须在 global.xml 中存在
+    /** Sets the class global attribute of the control
+     * @param[in] strClass Class name to set; this name must exist in global.xml
      */
     void SetClass(const std::string& strClass);
 
-    /** 应用一套属性列表
-     * @param[in] strList 属性列表的字符串表示，如 `width="800" height="600"`
+    /** Applies a list of attributes
+     * @param[in] strList String representation of the attribute list, e.g. `width="800" height="600"`
      */
     void ApplyAttributeList(const std::string& strList);
 
-    /** 设置是否允许拖放操作（拖入文本和拖入文件操作）
-    * @param [in] bEnable true表示允许拖放操作，false表示禁止拖放操作
+    /** Sets whether drag-and-drop operations are allowed (dropping text and dropping files)
+    * @param [in] bEnable true allows drag-and-drop, false disallows drag-and-drop
     */
     void SetEnableDragDrop(bool bEnable);
 
-    /** 注销一个拖放接口
+    /** Unregisters a drop interface
     */
     bool IsEnableDragDrop() const;
 
 public:
-    /** 设置全屏显示的控件，全屏显示控件以后，可以使用ExitFullscreen()函数退出全屏状态
-    * @param [in] pFullscreenControl 需要全屏显示的控件
-    * @param [in] exitButtonClass 退出全屏按钮的Class名称，如果为空则表示不支持显示"退出全屏"按钮
-    *             默认的退出全屏Class名称为"btn_exit_fullscreen"，在globlal.xml中定义
+    /** Sets the control displayed in fullscreen; after entering fullscreen, call ExitFullscreen() to exit fullscreen
+    * @param [in] pFullscreenControl Control to display in fullscreen
+    * @param [in] exitButtonClass Class name of the exit-fullscreen button; if empty, displaying the "exit fullscreen" button is not supported
+    *             The default exit-fullscreen class name is "btn_exit_fullscreen", defined in globlal.xml
     */
     bool SetFullscreenControl(Control* pFullscreenControl,
                               const std::string& exitButtonClass = "btn_exit_fullscreen");
 
-    /** 获取全屏显示的控件
-    * @return 返回全屏显示的控件接口，如果无全屏显示的控件返回nullptr
+    /** Gets the control displayed in fullscreen
+    * @return Returns the fullscreen control interface; returns nullptr if no control is displayed in fullscreen
     */
     Control* GetFullscreenControl() const;
 
-    /** 退出控件的全屏显示状态，恢复到原来控件全屏前的状态
+    /** Exits the control's fullscreen state and restores the state before fullscreen
     */
     void ExitControlFullscreen();
 
-    /** 立即执行挂起的控件布局（不触发窗口绘制）
-    *   说明：控件的可见状态等变化只会登记"需要重新布局"，实际布局在窗口绘制时统一执行；
-    *        分层窗口的 UpdateWindow 不会触发 WM_PAINT（内部走 post 消息），
-    *        因此在显示浮层/弹出窗口前需要调用本函数，确保锚点控件的最终位置已经确定，
-    *        避免弹出窗口先在错误位置出现、之后再跳到正确位置（闪跳）。
+    /** Immediately executes pending control layout (does not trigger window painting)
+    *   Note: changes such as control visibility only mark "needs re-layout"; actual layout is performed uniformly when the window paints;
+    *        UpdateWindow on a layered window does not trigger WM_PAINT (it posts a message internally),
+    *        so call this function before showing a popup/pop-up window to ensure the anchor control's final position is determined,
+    *        avoiding the popup first appearing at the wrong position and then jumping to the correct position (flicker).
     */
     void UpdateLayoutNow();
 
-    /** 立即完成窗口大小调整与控件布局（不触发窗口绘制）
-    *   说明：如果root的宽度或高度是auto类型，则先根据内容调整窗口大小，然后执行挂起的控件布局。
-    *        在显示弹出式窗口(ToolTip等)前需要调用本函数：SDL平台(Wayland)的弹出窗口(xdg_popup)
-    *        在显示时就会固定窗口大小，显示后再调整窗口大小不会生效，会导致内容显示不完整。
+    /** Immediately completes window resizing and control layout (does not trigger window painting)
+    *   Note: if the root width or height is of auto type, resizes the window from the content first, then executes pending control layout.
+    *        Call this function before showing popup windows (ToolTip, etc.): on the SDL platform (Wayland), popup windows (xdg_popup)
+    *        fix their size when shown; resizing them after display has no effect and causes incomplete content display.
     */
     void UpdateWindowSizeAndLayout();
 
 public:
-    /** 语言发生变化
-    *   更新窗口标题，通知控件树重新应用语言资源并重新布局，然后发送 kWindowLanguageChangedMsg 事件并重绘
+    /** Language changed
+    *   Updates the window title, notifies the control tree to reapply language resources and re-layout, then sends the kWindowLanguageChangedMsg event and repaints
     */
     void NotifyLanguageChanged();
 
-    /** 主题发生变化
-    *   通知窗口自身和控件树重新应用主题并重新布局，发送 kWindowThemeChangedMsg 事件，并重绘界面
+    /** Theme changed
+    *   Notifies the window itself and the control tree to reapply the theme and re-layout, sends the kWindowThemeChangedMsg event, and repaints the interface
     */
     void NotifyThemeChanged();
 
-    /** 清除鼠标键盘操作状态
+    /** Clears mouse and keyboard operation state
     */
     void ClearInputStatus();
 
 protected:
-    /** 正在初始化窗口数据(内部函数，子类重写后，必须调用基类函数，否则影响功能)
+    /** Initializing window data (internal function; subclasses overriding it must call the base class function, otherwise functionality is affected)
     */
     virtual void PreInitWindow() override;
 
-    /** 初始化窗口数据（当窗口创建完成以后调用此函数），供子类中做一些初始化的工作
+    /** Initializes window data (called after window creation completes), allowing subclasses to perform initialization work
     */
     virtual void OnInitWindow() override {};
 
-    /** 完成初始化窗口数据
+    /** Completes window data initialization
     */
     virtual void PostInitWindow() override;
 
-    /** 完成界面布局的初始化，各个控件的位置大小等布局信息完成初始化
+    /** Completes initialization of the interface layout, including positions and sizes of controls
     */
     virtual void OnInitLayout() override {};
 
-    /** 当窗口即将被关闭时调用此函数，供子类中做一些收尾工作
+    /** Called when the window is about to close, allowing subclasses to perform cleanup work
     */
     virtual void OnPreCloseWindow() {};
 
-    /** 当窗口已经被关闭时调用此函数，供子类中做一些收尾工作
+    /** Called after the window has closed, allowing subclasses to perform cleanup work
     */
     virtual void OnCloseWindow() {};
 
-    /** 在窗口销毁时会被调用，这是该窗口的最后一个消息（该类默认实现是调用delete销毁自身，若不想销毁自身，可重写该函数）
+    /** Called when the window is destroyed; this is the last message for the window (the default implementation calls delete to destroy itself; override this function if self-destruction is not desired)
     */
     virtual void OnFinalMessage();
 
-    /** 窗口的阴影类型发生了变化
+    /** The window shadow type has changed
     */
     virtual void OnWindowShadowTypeChanged() {};
 
-    /** 窗口的渲染对象创建事件（新建或者重建）
+    /** Window render object creation event (newly created or recreated)
     */
     virtual void OnWindowRenderCreated();
 
-    /** 语言切换事件（当前语言可通过GlobalManager获取）
-    * @return 返回false表示不再触发窗口的kWindowLanguageChangedMsg事件, 否则触发该事件
+    /** Language change event (the current language can be obtained via GlobalManager)
+    * @return Returning false means the window's kWindowLanguageChangedMsg event will not be fired; otherwise the event is fired
     */
     virtual bool OnLanguageChanged();
 
-    /** 主题切换事件（当前主题可通过ThemeManager获取）
-    * @return 返回false表示不再触发窗口的kWindowThemeChangedMsg事件, 否则触发该事件
+    /** Theme change event (the current theme can be obtained via ThemeManager)
+    * @return Returning false means the window's kWindowThemeChangedMsg event will not be fired; otherwise the event is fired
     */
     virtual bool OnThemeChanged();
 
 protected:
-    /** 获取指定坐标点的控件接口
-    * @param [in] pt 客户区坐标点
+    /** Gets the control interface at the specified coordinate point
+    * @param [in] pt Client-area coordinate point
     */
     virtual Control* OnFindControl(const UiPoint& pt) const override;
 
-    /** 切换系统标题栏与自绘标题栏
+    /** Switches between the system caption bar and custom-drawn caption bar
     */
     virtual void OnUseSystemCaptionBarChanged() override;
 
-    /** 准备绘制
-    * @return 返回true表示继续绘制，返回false表示不再继续绘制
+    /** Prepares for painting
+    * @return Returns true to continue painting, false to stop painting
     */
     virtual bool OnPreparePaint() override;
 
-    /** 窗口的层窗口属性发生变化
+    /** The window's layered window property has changed
     */
     virtual void OnLayeredWindowChanged() override;
 
-    /** 运行时显式设置系统标题栏后，更新请求值
+    /** Updates the requested value after the system caption bar is explicitly set at runtime
     */
     virtual void OnRequestedUseSystemCaptionChanged(bool bUseSystemCaption) override;
 
-    /** 运行时显式设置分层窗口后，更新请求值
+    /** Updates the requested value after the layered window property is explicitly set at runtime
     */
     virtual void OnRequestedLayeredWindowChanged(bool bIsLayeredWindow) override;
 
-    /** 运行时显式设置窗口透明度后，更新请求值
+    /** Updates the requested value after window transparency is explicitly set at runtime
     */
     virtual void OnRequestedLayeredWindowAlphaChanged(int32_t nAlpha) override;
 
-    /** 运行时显式设置窗口不透明度后，更新请求值
+    /** Updates the requested value after window opacity is explicitly set at runtime
     */
     virtual void OnRequestedLayeredWindowOpacityChanged(int32_t nOpacity) override;
 
-    /** 窗口的透明度发生变化
+    /** Window transparency has changed
     */
     virtual void OnWindowAlphaChanged() override;
 
-    /** 窗口激活状态发生变化
+    /** Window activation state has changed
     */
     virtual void OnWindowActiveChanged(bool bActive) override;
 
-    /** 进入全屏状态
+    /** Enters fullscreen state
     */
     virtual void OnWindowEnterFullscreen() override;
 
-    /** 退出全屏状态
+    /** Exits fullscreen state
     */
     virtual void OnWindowExitFullscreen() override;
 
-    /** 窗口的DPI缩放比发生变化，更新控件大小和布局(供子类使用)
-    * @param [in] nOldScaleFactor 旧的DPI缩放百分比
-    * @param [in] nNewScaleFactor 新的DPI缩放百分比，与Dpi().GetDisplayScaleFactor()的值一致
+    /** Window DPI scale changed; updates control sizes and layout (for subclass use)
+    * @param [in] nOldScaleFactor Old DPI scale percentage
+    * @param [in] nNewScaleFactor New DPI scale percentage, consistent with Dpi().GetDisplayScaleFactor()
     */
     virtual void OnWindowDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor) override;
 
-    /** 获取设置的窗口阴影的大小
-    * @param [out] rcShadow 返回设置窗口阴影的大小，未经过DPI缩放
+    /** Gets the configured window shadow size
+    * @param [out] rcShadow Returns the configured window shadow size, unscaled by DPI
     */
     virtual void GetShadowCorner(UiPadding& rcShadow) const override;
 
-    /** 获取当前的阴影九宫格属性（已经做过DPI缩放）
-     *@param [out] rcShadow 如果阴影未Attached或者窗口最大化，返回UiPadding(0, 0, 0, 0)，否则返回设置的九宫格属性（已经做过DPI缩放）
+    /** Gets the current shadow nine-patch properties (DPI-scaled)
+     *@param [out] rcShadow If the shadow is not attached or the window is maximized, returns UiPadding(0, 0, 0, 0); otherwise returns the configured nine-patch properties (DPI-scaled)
      */
     virtual void GetCurrentShadowCorner(UiPadding& rcShadow) const override;
 
-    /** 判断一个点是否在放置在标题栏上的控件上
+    /** Determines whether a point is on a control placed in the caption bar
     */
     virtual bool IsPtInCaptionBarControl(const UiPoint& pt) const override;
 
-    /** 判断是否含有最大化和最小化按钮
-    * @param [out] bMinimizeBox 返回true表示含有最小化按钮
-    * @param [out] bMaximizeBox 返回true表示含有最大化按钮
+    /** Determines whether maximize and minimize buttons are present
+    * @param [out] bMinimizeBox Returns true if a minimize button is present
+    * @param [out] bMaximizeBox Returns true if a maximize button is present
     */
     virtual bool HasMinMaxBox(bool& bMinimizeBox, bool& bMaximizeBox) const override;
 
-    /** 判断一个点是否在最大化或者还原按钮上
+    /** Determines whether a point is on the maximize or restore button
     */
     virtual bool IsPtInMaximizeRestoreButton(const UiPoint& pt) const override;
 
-    /** 获取创建窗口的属性（从XML文件的Window标签中读取的属性值）
-    * @param [out] createAttributes 返回从XML文件的Window标签中读取的创建窗口的属性
+    /** Gets window creation attributes (values read from the Window tag in the XML file)
+    * @param [out] createAttributes Returns the window creation attributes read from the Window tag in the XML file
     */
     virtual void GetCreateWindowAttributes(WindowCreateAttributes& createAttributes) override;
 
-    /** 是否自动设置窗口形状（Windows平台是指设置窗口的RGN）
-    *   默认情况下，子窗口不自动设置，顶层窗口自动设置
+    /** Whether to set the window shape automatically (on Windows, sets the window RGN)
+    *   By default, child windows are not set automatically, while top-level windows are set automatically
     */
     virtual bool NeedSetWindowRgn() override;
 
-    /** 获取设置窗口RGN的圆角值, 默认为窗口的圆角值，如果窗口未设置圆角值，则获取阴影的圆角值
-    * @return 返回圆角值（未经DPI缩放）
+    /** Gets the corner radius for the window RGN; defaults to the window corner radius, or the shadow corner radius if the window has no corner radius set
+    * @return Returns the corner radius (unscaled by DPI)
     */
     virtual UiSize GetWindowRgnRoundCorner() const override;
 
-    /** 根据当前窗口的阴影支持情况，设置窗口的分层窗口属性（仅Windows平台，对应WS_EX_LAYERED属性，使用SDL时不需要）
-    * @param [in] bRedraw 是否重绘
+    /** Sets the window's layered window property based on the current window shadow support (Windows only, corresponds to WS_EX_LAYERED; not needed with SDL)
+    * @param [in] bRedraw Whether to redraw
     */
     virtual void UpdateLayeredWindowStyleEx(bool bRedraw);
 
-    /** @name 窗口消息处理相关
+    /** @name Window message handling related
         * @{
     */
-    /** 窗口消息的派发函数
-    * @param [in] uMsg 消息体
-    * @param [in] wParam 消息附加参数
-    * @param [in] lParam 消息附加参数
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果
+    /** Window message dispatch function
+    * @param [in] uMsg Message
+    * @param [in] wParam Additional message parameter
+    * @param [in] lParam Additional message parameter
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result
     */
     virtual LRESULT OnWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled) override;
 
-    /** 窗口创建成功的事件(WM_CREATE/WM_INITDIALOG)
-    * @param [in] bDoModal 当前是否为通过DoModal函数显示的模态对话框
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window creation succeeded event (WM_CREATE/WM_INITDIALOG)
+    * @param [in] bDoModal Whether this is a modal dialog displayed via DoModal
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual void OnWindowCreateMsg(bool bDoModal, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口关闭消息（WM_CLOSE）
-     * @param [in] wParam 消息的wParam参数
-     * @param [in] nativeMsg 从系统接收到的原始消息内容
-     * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-     * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window close message (WM_CLOSE)
+     * @param [in] wParam The message's wParam parameter
+     * @param [in] nativeMsg Raw message content received from the system
+     * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+     * @return Returns the message handling result; if the application handles this message, it should return zero
      */
     virtual LRESULT OnWindowCloseMsg(uint32_t wParam, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口显示或者隐藏(WM_SHOWWINDOW)
-    * @param [in] bShow true表示窗口正在显示，false表示窗口正在隐藏
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window shown or hidden (WM_SHOWWINDOW)
+    * @param [in] bShow true means the window is being shown, false means it is being hidden
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnShowWindowMsg(bool bShow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口绘制(SDL_EVENT_WINDOW_EXPOSED/WM_PAINT)
-    * @param [in] rcPaint 本次绘制，需要更新的矩形区域
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    *             SDL实现：nativeMsg.uMsg值为SDL_EVENT_WINDOW_EXPOSED，nativeMsg.wParam的值为SDL_Window*指针
-    *             Windows实现：nativeMsg.uMsg值为WM_PAINT，nativeMsg.wParam的值为窗口的HWND句柄
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window paint (SDL_EVENT_WINDOW_EXPOSED/WM_PAINT)
+    * @param [in] rcPaint Rectangle area to update in this paint
+    * @param [in] nativeMsg Raw message content received from the system
+    *             SDL implementation: nativeMsg.uMsg is SDL_EVENT_WINDOW_EXPOSED, nativeMsg.wParam is an SDL_Window* pointer
+    *             Windows implementation: nativeMsg.uMsg is WM_PAINT, nativeMsg.wParam is the window's HWND handle
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnPaintMsg(const UiRect& rcPaint, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口位置大小发生改变(WM_WINDOWPOSCHANGED)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window position and size changed (WM_WINDOWPOSCHANGED)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnWindowPosChangedMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口大小发生改变(WM_SIZE)
-    * @param [in] sizeType 触发窗口大小改变的类型
-    * @param [in] newWindowSize 新的窗口大小（宽度和高度）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window size changed (WM_SIZE)
+    * @param [in] sizeType Type of window size change
+    * @param [in] newWindowSize New window size (width and height)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnSizeMsg(WindowSizeType sizeType, const UiSize& newWindowSize, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口移动(WM_MOVE)
-    * @param [in] ptTopLeft 窗口客户端区域左上角的 x 坐标和 y 坐标（坐标为屏幕坐标）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window moved (WM_MOVE)
+    * @param [in] ptTopLeft X and y coordinates of the top-left corner of the window client area (screen coordinates)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMoveMsg(const UiPoint& ptTopLeft, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口获得焦点(WM_SETFOCUS)
-    * @param [in] pLostFocusWindow 已失去键盘焦点的窗口（可以为nullptr）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window gained focus (WM_SETFOCUS)
+    * @param [in] pLostFocusWindow Window that lost keyboard focus (may be nullptr)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnSetFocusMsg(WindowBase* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口失去焦点(WM_KILLFOCUS)
-    * @param [in] pSetFocusWindow 接收键盘焦点的窗口（可以为nullptr）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window lost focus (WM_KILLFOCUS)
+    * @param [in] pSetFocusWindow Window that receives keyboard focus (may be nullptr)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 通知应用程序输入焦点变化(WM_IME_SETCONTEXT)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Notifies the application of input focus change (WM_IME_SETCONTEXT)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnImeSetContextMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 输入法开始生成组合字符串(WM_IME_STARTCOMPOSITION)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** IME starts composing a string (WM_IME_STARTCOMPOSITION)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnImeStartCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 更改按键组合状态(WM_IME_COMPOSITION)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Changes key composition state (WM_IME_COMPOSITION)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnImeCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 输入法结束组合(WM_IME_ENDCOMPOSITION)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** IME ends composition (WM_IME_ENDCOMPOSITION)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnImeEndCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 设置光标(WM_SETCURSOR)
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 如果应用程序处理了此消息，它应返回 TRUE 以停止进一步处理或 FALSE 以继续
+    /** Sets cursor (WM_SETCURSOR)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return If the application handles this message, it should return TRUE to stop further processing or FALSE to continue
     */
     virtual LRESULT OnSetCursorMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 通知窗口用户希望显示上下文菜单(WM_CONTEXTMENU)，用户可能单击了鼠标右键 (在窗口中右键单击) ，按下了 Shift+F10 或按下了应用程序键， (上下文菜单键) 某些键盘上可用。
-    * @param [in] pt 鼠标所在位置，客户区坐标, 如果是(-1,-1)表示用户键入了 SHIFT+F10
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Notifies the window that the user wants to display a context menu (WM_CONTEXTMENU); the user may have right-clicked the mouse (right-clicked in the window), pressed Shift+F10, or pressed the application key (context menu key) available on some keyboards.
+    * @param [in] pt Mouse position, in client coordinates; (-1,-1) means the user typed SHIFT+F10
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnContextMenuMsg(const UiPoint& pt, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 键盘按下(WM_KEYDOWN 或者 WM_SYSKEYDOWN)
-    * @param [in] vkCode 虚拟键盘代码
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kFirstPress, ModifierKey::kAlt
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Key down (WM_KEYDOWN or WM_SYSKEYDOWN)
+    * @param [in] vkCode Virtual key code
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kFirstPress, ModifierKey::kAlt
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 键盘按下(WM_KEYUP 或者 WM_SYSKEYUP)
-    * @param [in] vkCode 虚拟键盘代码
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kAlt
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Key up (WM_KEYUP or WM_SYSKEYUP)
+    * @param [in] vkCode Virtual key code
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kAlt
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnKeyUpMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 键盘按下(WM_CHAR)
-    * @param [in] vkCode 虚拟键盘代码
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kFirstPress, ModifierKey::kAlt
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Key press (WM_CHAR)
+    * @param [in] vkCode Virtual key code
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kFirstPress, ModifierKey::kAlt
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnCharMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 快捷键消息（WM_HOTKEY）
-    * @param [in] hotkeyId 热键的ID
-    * @param [in] vkCode 虚拟键盘代码
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kAlt, ModifierKey::kControl, ModifierKey::kShift, ModifierKey::kWin
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Hotkey message (WM_HOTKEY)
+    * @param [in] hotkeyId Hotkey ID
+    * @param [in] vkCode Virtual key code
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kAlt, ModifierKey::kControl, ModifierKey::kShift, ModifierKey::kWin
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnHotKeyMsg(int32_t hotkeyId, VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 旋转鼠标滚轮(WM_MOUSEWHEEL)
-    * @param [in] wheelDelta 滚轮旋转的距离，以 WHEEL_DELTA (120) 的倍数或除法表示。 正值表示滚轮向前旋转（远离用户）；负值表示滚轮向后旋转（朝向用户）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Mouse wheel rotation (WM_MOUSEWHEEL)
+    * @param [in] wheelDelta Distance the wheel is rotated, expressed as a multiple or division of WHEEL_DELTA (120). Positive means the wheel rotates forward (away from the user); negative means backward (toward the user)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseWheelMsg(int32_t wheelDelta, const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标移动消息（WM_MOUSEMOVE）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] bFromNC true表示这是NC消息（WM_NCMOUSEMOVE）, false 表示是WM_MOUSEMOVE消息
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Mouse move message (WM_MOUSEMOVE)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] bFromNC true means this is a non-client message (WM_NCMOUSEMOVE), false means WM_MOUSEMOVE
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseMoveMsg(const UiPoint& pt, uint32_t modifierKey, bool bFromNC, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标悬停消息（WM_MOUSEHOVER）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Mouse hover message (WM_MOUSEHOVER)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseHoverMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标离开消息（WM_MOUSELEAVE）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Mouse leave message (WM_MOUSELEAVE)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseLeaveMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标左键按下消息（WM_LBUTTONDOWN）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Left mouse button down message (WM_LBUTTONDOWN)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseLButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标左键弹起消息（WM_LBUTTONUP）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Left mouse button up message (WM_LBUTTONUP)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseLButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标左键双击消息（WM_LBUTTONDBLCLK）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Left mouse button double-click message (WM_LBUTTONDBLCLK)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseLButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标右键按下消息（WM_RBUTTONDOWN）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Right mouse button down message (WM_RBUTTONDOWN)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseRButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标右键弹起消息（WM_RBUTTONUP）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Right mouse button up message (WM_RBUTTONUP)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseRButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标右键双击消息（WM_RBUTTONDBLCLK）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Right mouse button double-click message (WM_RBUTTONDBLCLK)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseRButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标中键按下消息（WM_MBUTTONDOWN）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Middle mouse button down message (WM_MBUTTONDOWN)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseMButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标中键弹起消息（WM_MBUTTONUP）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Middle mouse button up message (WM_MBUTTONUP)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseMButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 鼠标中键双击消息（WM_MBUTTONDBLCLK）
-    * @param [in] pt 鼠标所在位置，客户区坐标
-    * @param [in] modifierKey 按键标志位，有效值：ModifierKey::kControl, ModifierKey::kShift
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Middle mouse button double-click message (WM_MBUTTONDBLCLK)
+    * @param [in] pt Mouse position, in client coordinates
+    * @param [in] modifierKey Key modifier flags; valid values: ModifierKey::kControl, ModifierKey::kShift
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnMouseMButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口丢失鼠标捕获（WM_CAPTURECHANGED）
-    * @param [in] nativeMsg 从系统接收到的原始消息内容
-    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
-    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    /** Window lost mouse capture (WM_CAPTURECHANGED)
+    * @param [in] nativeMsg Raw message content received from the system
+    * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
+    * @return Returns the message handling result; if the application handles this message, it should return zero
     */
     virtual LRESULT OnCaptureChangedMsg(const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** 窗口位置的贴边操作
-    * @param [in] bLeftSnap 窗口左侧贴边
-    * @param [in] bRightSnap 窗口右侧贴边
-    * @param [in] bTopSnap 窗口上侧贴边
-    * @param [in] bBottomSnap 窗口下侧贴边
+    /** Window position snapping
+    * @param [in] bLeftSnap Window snapped to the left edge
+    * @param [in] bRightSnap Window snapped to the right edge
+    * @param [in] bTopSnap Window snapped to the top edge
+    * @param [in] bBottomSnap Window snapped to the bottom edge
     */
     virtual void OnWindowPosSnapped(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap) override;
 
-    /** 窗口拖放相关的操作接口(接口参数是与实现方式相关的)
-    * @param [in] dropType 拖放操作的来源类型
-    * @param [in,out] pDropData 具体类型根据dropType判断：
-    *                 当dropType为kControlDropTypeWindows时（代表Windows平台SDK实现），pDropData的类型是ControlDropData_Windows*
-    *                 当dropType为kControlDropTypeSDL时（代表SDL实现），pDropData的类型是ControlDropData_SDL*
-    *                 pDropData->m_bHandled是消息处理标志，如果返回true表示该事件已经处理，不再转发给界面中的其他UI控件处理，相当于截获此消息
-    *                 pDropData->m_hResult是消息处理后的返回值，最终返回给操作系统，Windows平台成功是返回S_OK
+    /** Window drag-and-drop related operation interface (interface parameters are implementation-dependent)
+    * @param [in] dropType Source type of the drag-and-drop operation
+    * @param [in,out] pDropData Concrete type depends on dropType:
+    *                 When dropType is kControlDropTypeWindows (Windows platform SDK implementation), pDropData is of type ControlDropData_Windows*
+    *                 When dropType is kControlDropTypeSDL (SDL implementation), pDropData is of type ControlDropData_SDL*
+    *                 pDropData->m_bHandled is the message-handled flag; if true, the event has been handled and is not forwarded to other UI controls, equivalent to intercepting the message
+    *                 pDropData->m_hResult is the return value after message handling, ultimately returned to the operating system; on Windows, success returns S_OK
     */
     virtual void OnDropEnterMsg(ui::ControlDropType dropType, void* pDropData) override;
     virtual void OnDropOverMsg(ui::ControlDropType dropType, void* pDropData) override;
     virtual void OnDropMsg(ui::ControlDropType dropType, void* pDropData) override;
     virtual void OnDropLeaveMsg() override;
 
-    /** 处理屏幕分辨率变化的系统通知消息(WM_DISPLAYCHANGE)
-    * @param [in] nColorDepth 显示的新图像深度，以每像素位数为单位
-    * @param [in] nScreenWidth 屏幕的水平分辨率
-    * @param [in] nScreenHeight 屏幕的垂直分辨率
+    /** Handles the system notification for screen resolution change (WM_DISPLAYCHANGE)
+    * @param [in] nColorDepth New display image depth, in bits per pixel
+    * @param [in] nScreenWidth Horizontal screen resolution
+    * @param [in] nScreenHeight Vertical screen resolution
     */
     virtual void OnDisplayResolutionChangedMsg(int32_t nColorDepth, int32_t nScreenWidth, int32_t nScreenHeight) override;
 
-    /** 处理DPI变化的系统通知消息(WM_DPICHANGED)
-    * @param [in] fNewDisplayScale 新的窗口的界面显示比例值，1.0f时表示无缩放
-    * @param [in] fNewPixelDensity 新的窗口的像素密度值（仅SDL实现时使用）
+    /** Handles the system notification for DPI change (WM_DPICHANGED)
+    * @param [in] fNewDisplayScale New window display scale; 1.0f means no scaling
+    * @param [in] fNewPixelDensity New window pixel density (used only in SDL implementation)
     */
     virtual void OnDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) override;
 
-    /** 处理DWM服务变化的系统通知消息(WM_DWMCOMPOSITIONCHANGED)
-    * @param [in] bDwmCompositionEnabled true表示DWM服务开启，false表示DWM服务关闭
+    /** Handles the system notification for DWM composition change (WM_DWMCOMPOSITIONCHANGED)
+    * @param [in] bDwmCompositionEnabled true means DWM composition is enabled, false means it is disabled
     */
     virtual void OnDwmCompositionChangedMsg(bool bDwmCompositionEnabled) override;
 
     /** @}*/
 
 private:
-    /** 窗口正在关闭，处理内部状态（内部函数）
+    /** Window is closing; handles internal state (internal function)
     */
     virtual void PreCloseWindow() override final;
 
-    /** 窗口已经关闭，处理内部状态（内部函数）
+    /** Window has closed; handles internal state (internal function)
     */
     virtual void PostCloseWindow() override final;
 
-    /** 在窗口销毁时会被调用，这是该窗口的最后一个消息
+    /** Called when the window is destroyed; this is the last message for the window
     */
     virtual void FinalMessage() override final;
 
-    /** 窗口的DPI缩放比发生变化，更新控件大小和布局(该函数不允许重写，如果需要此事件，可以重写OnWindowDisplayScaleChanged函数，实现功能)
-    * @param [in] nOldScaleFactor 旧的DPI缩放百分比
-    * @param [in] nNewScaleFactor 新的DPI缩放百分比，与Dpi().GetDisplayScaleFactor()的值一致
+    /** Window DPI scale changed; updates control sizes and layout (this function cannot be overridden; to handle this event, override OnWindowDisplayScaleChanged)
+    * @param [in] nOldScaleFactor Old DPI scale percentage
+    * @param [in] nNewScaleFactor New DPI scale percentage, consistent with Dpi().GetDisplayScaleFactor()
     */
     virtual void OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor) override final;
 
-    /** 进入全屏状态
+    /** Enters fullscreen state
     */
     virtual void NotifyWindowEnterFullscreen() override final;
 
-    /** 退出全屏状态
+    /** Exits fullscreen state
     */
     virtual void NotifyWindowExitFullscreen() override final;
 
 private:
-    //鼠标等按下消息处理函数
+    // Handler for mouse button down messages
     void OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMsg& nativeMsg, uint32_t modifierKey);
 
-    //鼠标等弹起消息处理函数
+    // Handler for mouse button up messages
     void OnButtonUp(EventType eventType, const UiPoint& pt, const NativeMsg& nativeMsg, uint32_t modifierKey);
 
-    /** 判断是否需要发送鼠标进入或离开消息
-    * @param [in] pt 鼠标当前位置
-    * @param [in] modifierKey 按键标志
-    * @param [in] bHideToolTip 是否需要隐藏ToolTip
-    * @return 返回 true 需要发送鼠标进入或离开消息，返回 false 为不需要
+    /** Determines whether to send mouse enter or leave messages
+    * @param [in] pt Current mouse position
+    * @param [in] modifierKey Key modifier flags
+    * @param [in] bHideToolTip Whether to hide ToolTip
+    * @return Returns true if mouse enter or leave messages need to be sent, false otherwise
     */
     bool HandleMouseEnterLeave(const UiPoint& pt, uint32_t modifierKey, bool bHideToolTip);
 
 private:
-    /**@name 动画效果相关接口
+    /**@name Animation effect related interfaces
     * @{
     */
-    /** 设置绘制偏移
-    * @param [in] renderOffset 偏移值
+    /** Sets the render offset
+    * @param [in] renderOffset Offset value
     */
     void SetRenderOffset(UiPoint renderOffset);
 
-    /** 设置绘制偏移 x 坐标
-    * @param [in] renderOffsetX 坐标值
+    /** Sets the render offset x coordinate
+    * @param [in] renderOffsetX Coordinate value
     */
     void SetRenderOffsetX(int renderOffsetX);
 
-    /** 设置绘制偏移 y 坐标
-    * @param [in] renderOffsetY 坐标值
+    /** Sets the render offset y coordinate
+    * @param [in] renderOffsetY Coordinate value
     */
     void SetRenderOffsetY(int renderOffsetY);
 
     /** @} */
 
 private:
-    /** 根据root自动调整窗口大小
-    * @return 如果调整了窗口大小返回true，否则返回false
+    /** Automatically resizes the window based on root
+    * @return Returns true if the window was resized, otherwise false
     */
     bool AutoResizeWindow(bool bRepaint);
 
-    /** 对控件进行布局调整
+    /** Performs layout arrangement for controls
     */
     void ArrangeRoot();
 
-    /** 清理窗口资源
+    /** Cleans up window resources
     */
     void ClearWindow();
 
-    /** 初始化布局
+    /** Initializes layout
     */
     void OnFirstLayout();
 
-    /** 窗口显示或者隐藏
+    /** Window shown or hidden
     */
     void OnShowWindow(bool bShow);
 
-    /** 更新窗口状态，并创建Render等
+    /** Updates window state and creates the Render, etc.
     */
     bool PreparePaint(bool bArrange);
 
-    /** 绘制函数体
-    * @param [in] rcPaint 本次绘制更新的矩形区域
-    * @return 如果执行了绘制返回true，否则返回false
+    /** Painting function body
+    * @param [in] rcPaint Rectangle area updated by this paint
+    * @return Returns true if painting was performed, otherwise false
     */
     bool Paint(const UiRect& rcPaint);
 
-    /** 调整Render的尺寸，与当前客户区的大小一致
+    /** Resizes Render to match the current client area size
     */
     bool ResizeRenderToClientSize() const;
 
-    /** 解析窗口关联的XML文件
+    /** Parses the XML file associated with the window
     */
     void ParseWindowXml();
 
-    /** 焦点控件发生变化
+    /** Focused control changed
     */
     void OnFocusControlChanged();
 
-    /** 获取阴影操作接口
+    /** Gets the shadow operation interface
     */
     Shadow* GetShadow() const;
 public:
@@ -1183,124 +1183,124 @@ public:
 
 private:
 
-    /** 处理阴影变化事件相关业务
+    /** Handles shadow change event business logic
     */
     void ProcessWindowShadowTypeChanged();
 
-    /** 获取GL绘制方式下可用的阴影类型（GL不支持自绘阴影）
+    /** Gets an available shadow type for GL rendering (GL does not support custom-drawn shadows)
     */
     ShadowType GetGLShadowType(ShadowType nShadowType) const;
 
-    /** 应用阴影类型（内部使用，不保存阴影类型）
+    /** Applies the shadow type (internal use; does not save the shadow type)
     */
     void ApplyShadowType(ShadowType nShadowType);
 
-    /** GL绘制方式下，应用可用的阴影类型（同时保存原来的阴影类型，供切换回CPU绘制时恢复）
+    /** Under GL rendering, applies an available shadow type (also saves the original shadow type for restoration when switching back to CPU rendering)
     */
     void ApplyGLShadowType();
 
-    /** 切换回CPU绘制方式后，恢复原来保存的阴影类型
+    /** Restores the previously saved shadow type after switching back to CPU rendering
     */
     void RestoreShadowType();
 
 private:
-    //焦点控件
+    // Focused control
     ControlPtr m_pFocus;
 
-    //鼠标所在的悬停控件
+    // Hovered control under the mouse
     ControlPtr m_pEventHover;
 
-    //鼠标所在的ToolTip控件
+    // ToolTip control under the mouse
     ControlPtr m_pEventToolTip;
 
-    /** 点击的控件：
-        在 WM_LBUTTONDOWN/WM_RBUTTONDOWN/WM_LBUTTONDBLCLK 赋值
-        在 WM_LBUTTONUP中/WM_KILLFOCUS 清空
+    /** Clicked control:
+        Set on WM_LBUTTONDOWN/WM_RBUTTONDOWN/WM_LBUTTONDBLCLK
+        Cleared on WM_LBUTTONUP/WM_KILLFOCUS
     */
     ControlPtr m_pEventClick;
 
-    /** 键盘按下的控件
-    *   在 WM_KEYDOWN / WM_SYSKEYDOWN 赋值
-    *   在 WM_KEYUP / WM_SYSKEYUP清空
+    /** Control with a keyboard key pressed
+    *   Set on WM_KEYDOWN / WM_SYSKEYDOWN
+    *   Cleared on WM_KEYUP / WM_SYSKEYUP
     */
     ControlPtr m_pEventKey;
 
-    /** 控件查找辅助类
+    /** Control lookup helper class
     */
     ControlFinder m_controlFinder;
 
-    /** 窗口根节点管理类（包含Root容器、阴影、控件全屏状态等）
+    /** Window root node manager (includes the Root container, shadow, control fullscreen state, etc.)
     */
     std::unique_ptr<WindowRoot> m_windowRoot;
 
-    /** 更新“最近一次输入来源”状态（键盘/鼠标）：状态变化时重绘窗口，使焦点框立即显示或隐藏
+    /** Updates the "last input source" state (keyboard/mouse): repaints the window when the state changes so the focus rectangle is shown or hidden immediately
     */
     void UpdateKeyboardCue(bool bFromKeyboard);
 
 private:
-    //最近一次输入是否来自键盘（用于决定是否显示焦点框等键盘焦点提示）
+    // Whether the most recent input came from the keyboard (used to decide whether to show keyboard focus cues such as the focus rectangle)
     bool m_bKeyboardCueVisible = false;
 
-    //当前是否正在通过TAB键切换控件焦点
+    // Whether control focus is currently being changed via the TAB key
     bool m_bTabFocusChange = false;
 
-    //布局是否变化，如果变化(true)则需要重新计算布局
+    // Whether layout has changed; if true, layout needs to be recalculated
     bool m_bIsArranged;
 
-    //布局是否已经初始化
+    // Whether layout has been initialized
     bool m_bFirstLayout;
 
-    //布局初始化回调函数是否已经调用
+    // Whether the layout initialization callback has been called
     bool m_bInitLayout;
 
-    //设置控件焦点时，是否同时设置窗口焦点
+    // Whether to also set window focus when setting control focus
     bool m_bCheckSetWindowFocus;
 
-    //绘制时的偏移量（动画用）
+    // Render offset (used for animation)
     UiPoint m_renderOffset;
 
-    //绘制引擎（窗口渲染接口）
+    // Rendering engine (window render interface)
     std::unique_ptr<IRenderWindow> m_render;
 
 private:
-    /** 每个窗口的资源路径(相对于资源根目录的路径)
+    /** Resource path of each window (relative to the resource root directory)
     */
     FilePath m_resourcePath;
 
-    /** 窗口关联的XML文件所在路径(相对于m_resourcePath目录的路径), 实际XML文件所在目录是：m_resourcePath + m_xmlPath
+    /** Path where the window's associated XML file is located (relative to m_resourcePath); the actual XML directory is: m_resourcePath + m_xmlPath
     */
     FilePath m_xmlPath;
 
-    /** 皮肤路径
+    /** Skin folder path
     */
     std::string m_skinFolder;
 
-    /** 皮肤配置文件
+    /** Skin configuration file
     */
     std::string m_skinFile;
 
-    /** XML解析及控件创建
+    /** XML parsing and control creation
     */
     std::unique_ptr<WindowBuilder> m_windowBuilder;
 
-    /** 窗口自身的主题颜色管理器（不使用全局主题颜色管理器）
+    /** The window's own theme color manager (does not use the global theme color manager)
     */
     std::unique_ptr<ColorManager> m_pColorManager;
 
-    /** 窗口自身颜色主题的XML配置数据（为空表示使用全局颜色主题）
+    /** XML configuration data of the window's own color theme (empty means use the global color theme)
     */
     std::string m_colorThemeXmlData;
 
 private:
-    /** 窗口配置中class名称与属性映射关系
+    /** Mapping between class names and attributes in the window configuration
     */
     std::map<std::string, std::string> m_defaultAttrHash;
 
-    /** 窗口颜色字符串与颜色值（ARGB）的映射关系
+    /** Mapping between window color strings and color values (ARGB)
     */
     ColorMap m_colorMap;
 
-    /** 该窗口下每个Option group下的控件（即单选控件是分组的）
+    /** Controls under each Option group in this window (radio controls are grouped)
     */
     std::map<std::string, std::vector<Control*>> m_mOptionGroup;
 
@@ -1308,68 +1308,68 @@ private:
     */
     std::unique_ptr<ToolTip> m_toolTip;
 
-    /** 渲染引擎的后台绘制方式（CPU、OpenGL等）
+    /** Render backend type of the rendering engine (CPU, OpenGL, etc.)
     */
     RenderBackendType m_renderBackendType;
 
-    /** OpenGL绘制时的MSAA采样数（0表示使用默认值）
+    /** MSAA sample count for OpenGL rendering (0 means use the default)
     */
     int32_t m_nMsaaSampleCount;
 
-    /** OpenGL绘制时是否禁用垂直同步
+    /** Whether vertical sync is disabled for OpenGL rendering
     */
     bool m_bDisableVsync;
 
-    /** 窗口的初始大小
+    /** Initial window size
     */
     UiSize m_szInitSize;
 
-    /** 窗口关闭的时候，发送退出消息循环的请求
+    /** Requests quitting the message loop when the window is closed
     */
     bool m_bPostQuitMsgWhenClosed;
 
-    /** 窗口的属性是否已经设置完成
+    /** Whether window attributes have been applied
     */
     bool m_bWindowAttributesApplied;
 
-    /** 窗口的初始化是否已经完成（PostInitWindow是否已经执行）
+    /** Whether window initialization has completed (whether PostInitWindow has executed)
     */
     bool m_bWindowInitFinished;
 
-    /** 是否延迟窗口阴影相关状态的刷新（初始化期间合并多次更新，减少RGN/层窗口的重复处理）
+    /** Whether to defer refreshing window shadow-related state (merges multiple updates during initialization to reduce repeated RGN/layered-window processing)
     */
     bool m_bDeferShadowUpdate;
 
-    /** 是否存在被延迟的阴影状态刷新
+    /** Whether a deferred shadow state refresh is pending
     */
     bool m_bShadowUpdatePending;
 
-    /** 切换到GL绘制方式前保存的阴影类型（切换回CPU绘制时恢复，避免显示异常）
+    /** Shadow type saved before switching to GL rendering (restored when switching back to CPU rendering to avoid display anomalies)
     */
     ShadowType m_savedShadowType;
 
-    /** 是否保存了阴影类型
+    /** Whether a shadow type has been saved
     */
     bool m_bShadowTypeSaved;
 
-    /** 窗口属性的请求值（XML/Class/运行时API），用于动态切换时重新Resolve
+    /** Requested window attribute values (XML/Class/runtime API), used to re-resolve on dynamic switches
     */
     WindowAttributeValues m_requestedAttributes;
 
-    /** 请求值是否有效（窗口XML属性已经解析并保存）
+    /** Whether the requested values are valid (window XML attributes have been parsed and saved)
     */
     bool m_bRequestedAttributesValid;
 
-    /** 是否正在应用Resolve结果（避免内部应用过程更新请求值）
+    /** Whether resolved results are currently being applied (prevents internal application from updating requested values)
     */
     bool m_bApplyingResolvedAttributes;
 
 private:
-    /** 应用渲染后端配置（不更新请求值，供SetAttribute的逐字段修改使用）
+    /** Applies the render backend configuration (does not update requested values; used by SetAttribute for field-by-field modification)
     */
     bool ApplyRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount, bool bDisableVsync);
 
-    /** 按请求值重新Resolve，并恢复被动态切换关闭的分层窗口、透明度与阴影属性
+    /** Re-resolves from the requested values and restores layered-window, transparency and shadow attributes disabled by dynamic switches
     */
     void RestoreRequestedWindowAttributes();
     std::map<std::string, std::string> m_compatTextColorMap;

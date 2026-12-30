@@ -31,18 +31,18 @@ namespace ui
 
 namespace
 {
-    /** 挂载点信息（各平台统一的数据结构）
+    /** Mount point information (unified data structure across platforms)
     */
     struct MountRecord
     {
-        std::string m_device;      //设备名，如"/dev/sda2"
-        std::string m_mountPoint;  //挂载点，如"/"
-        std::string m_fileSystem;  //文件系统类型，如"ext4"
-        uint64_t m_totalBytes = 0; //总空间大小（字节）
-        uint64_t m_freeBytes = 0;  //可用空间大小（字节）
+        std::string m_device;      // Device name, e.g. "/dev/sda2"
+        std::string m_mountPoint;  // Mount point, e.g. "/"
+        std::string m_fileSystem;  // File system type, e.g. "ext4"
+        uint64_t m_totalBytes = 0; // Total capacity (bytes)
+        uint64_t m_freeBytes = 0;  // Free capacity (bytes)
     };
 
-    /** 比较两个显示名称（忽略大小写），用于目录内容的排序
+    /** Compares two display names (case-insensitive), used for sorting directory contents
     */
     bool CompareDisplayName(const DirectoryTree::PathInfo& lhs, const DirectoryTree::PathInfo& rhs)
     {
@@ -50,7 +50,7 @@ namespace
     }
 
 #if defined (DUI_BUILD_FOR_LINUX)
-    /** 还原挂载表中的八进制转义字符（如"\\040"表示空格）
+    /** Restores octal escape characters in the mount table (e.g. "\\040" represents a space)
     */
     std::string UnescapeMountPath(const std::string& value)
     {
@@ -73,7 +73,7 @@ namespace
     }
 #endif //DUI_BUILD_FOR_LINUX
 
-    /** 判断是否为需要跳过的虚拟文件系统
+    /** Determines whether a mount is a virtual file system that should be skipped
     */
     bool ShouldSkipMount(const MountRecord& mountRecord)
     {
@@ -88,7 +88,7 @@ namespace
             return true;
         }
 #if defined (DUI_BUILD_FOR_MACOS)
-        //macOS的内部APFS卷不作为用户可见的磁盘
+        // Internal macOS APFS volumes are not exposed as user-visible disks
         if ((mountRecord.m_mountPoint.find("/System/Volumes/") == 0) ||
             (mountRecord.m_mountPoint.find("/private/var/vm") == 0)) {
             return true;
@@ -97,7 +97,7 @@ namespace
         return false;
     }
 
-    /** 判断是否为网络文件系统
+    /** Determines whether it is a network file system
     */
     bool IsNetworkFileSystem(const std::string& fsType)
     {
@@ -107,8 +107,8 @@ namespace
     }
 
 #if defined (DUI_BUILD_FOR_LINUX)
-    /** 获取设备名的基名（去掉分区号）
-    * 例如: sda1 -> sda, nvme0n1p1 -> nvme0n1, mmcblk0p1 -> mmcblk0
+    /** Gets the base name of a device name (removing the partition number)
+    * e.g.: sda1 -> sda, nvme0n1p1 -> nvme0n1, mmcblk0p1 -> mmcblk0
     */
     std::string GetBaseDevice(const std::string& devicePath)
     {
@@ -121,7 +121,7 @@ namespace
             return std::string();
         }
 
-        //nvme/mccblk 类型的分区使用"p<数字>"后缀
+        // nvme/mmcblk-type partitions use a "p<number>" suffix
         size_t pos = devName.find_last_of('p');
         if ((pos != std::string::npos) && (pos > 0) && ((pos + 1) < devName.size())) {
             bool bAllDigits = true;
@@ -136,12 +136,12 @@ namespace
             }
         }
 
-        //nvme/mccblk 的整盘设备名本身以数字结尾，不能再去掉数字
+        // Whole-disk device names for nvme/mmcblk themselves end with a digit, so the digit must not be stripped
         if ((devName.compare(0, 4, "nvme") == 0) || (devName.compare(0, 6, "mmcblk") == 0)) {
             return devName;
         }
 
-        //普通磁盘的分区使用末尾数字后缀，如 sda1 -> sda
+        // Normal disks use a trailing digit suffix for partitions, e.g. sda1 -> sda
         size_t end = devName.size();
         while ((end > 0) && std::isdigit((unsigned char)devName[end - 1])) {
             --end;
@@ -152,7 +152,7 @@ namespace
         return devName;
     }
 
-    /** 读取文件中的第一个内容（用于读取sysfs属性）
+    /** Reads the first content in a file (used to read sysfs attributes)
     */
     std::string ReadFirstLine(const std::string& filePath)
     {
@@ -166,7 +166,7 @@ namespace
     }
 #endif //DUI_BUILD_FOR_LINUX
 
-    /** 判断设备的类型
+    /** Determines the device type
     */
     DirectoryTree::DeviceType DetectDeviceType(const std::string& device, const std::string& fsType)
     {
@@ -187,7 +187,7 @@ namespace
             return DirectoryTree::DeviceType::VIRT_DISK;
         }
         if (device.compare(0, 5, "/dev/") != 0) {
-            //非块设备(如 "server:/share")
+            // Non-block device (e.g. "server:/share")
             return DirectoryTree::DeviceType::SHARE;
         }
 
@@ -227,7 +227,7 @@ namespace
 #endif
     }
 
-    /** 获取驱动器的图标文件
+    /** Gets the drive icon file
     */
     std::string GetDriveIconImage(DirectoryTree::DeviceType deviceType)
     {
@@ -241,7 +241,7 @@ namespace
     }
 
 #if defined (DUI_BUILD_FOR_MACOS) || defined (DUI_BUILD_FOR_FREEBSD)
-    /** 获取挂载点列表（macOS/FreeBSD使用getmntinfo）
+    /** Gets the mount point list (macOS/FreeBSD use getmntinfo)
     */
     void GetMountRecords(std::vector<MountRecord>& mountRecords)
     {
@@ -270,7 +270,7 @@ namespace
         }
     }
 #else
-    /** 获取挂载点列表（Linux使用/proc/mounts）
+    /** Gets the mount point list (Linux uses /proc/mounts)
     */
     void GetMountRecords(std::vector<MountRecord>& mountRecords)
     {
@@ -303,7 +303,7 @@ namespace
     }
 #endif
 
-    /** 获取当前用户的主目录
+    /** Gets the current user's home directory
     */
     std::string GetHomePath()
     {
@@ -317,19 +317,19 @@ namespace
 
 struct DirectoryTreeImpl::TImpl
 {
-    /** 共享的文件夹图标
+    /** Shared folder icon
     */
     uint32_t m_nFolderIconID = 0;
 
-    /** 共享的文件图标
+    /** Shared file icon
     */
     uint32_t m_nFileIconID = 0;
 
-    /** 共享的"计算机"图标
+    /** Shared "computer" icon
     */
     uint32_t m_nMyComputerIconID = 0;
 
-    /** 共享的磁盘图标（按设备类型缓存）
+    /** Shared disk icons (cached by device type)
     */
     std::map<std::string, uint32_t> m_driveIconMap;
 };
@@ -419,7 +419,7 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
     }
     filePath = dirPath;
     nIconID = GlobalManager::Instance().Icon().AddIcon(iconFile);
-    //displayName为空时，由调用方使用传入的语言ID
+    // When displayName is empty, the caller uses the passed language ID
     return true;
 }
 
@@ -459,7 +459,7 @@ void DirectoryTreeImpl::GetRootPathInfoList(bool bLargeIcon, std::vector<Directo
 {
     pathInfoList.clear();
 
-    //根目录
+    // Root directory
     DirectoryTree::PathInfo rootInfo;
     rootInfo.m_bFolder = true;
     rootInfo.m_displayName = ("/");

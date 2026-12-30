@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>文件拖放示例</title>
     <script>
-        /* 界面语言：优先使用地址栏参数 lang=zh|en，否则跟随浏览器语言（中文环境显示中文，其他语言显示英文） */
+        /* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
         window.__demoLang = (function () {
             const m = /[?&]lang=(zh|en)/i.exec(location.search);
             if (m) { return m[1].toLowerCase(); }
             return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
         })();
-        /* 动态文案：中文用 zh，英文用 en */
+        /* Dynamic text: use zh for Chinese and en for English. */
         window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en; };
-        /* 静态文案：英文环境下按字典替换文本节点与页面标题 */
+        /* Static text: in English mode, replace text nodes and the page title from the dictionary. */
         document.addEventListener('DOMContentLoaded', function () {
+            document.documentElement.lang = window.__demoLang === 'zh' ? 'zh-CN' : 'en';
             if (window.__demoLang === 'zh') { return; }
-            document.documentElement.lang = 'en';
             const dict = {
                 '文件拖放示例': 'File Drag and Drop Sample',
                 '拖放文件到下方区域': 'Drag files into the area below',
@@ -37,9 +37,9 @@
         });
     </script>
     <script>
-        //JS/C++通信的函数
+        // JS/C++ communication function.
         const SendDropFilesToBrowser = (files) => {
-            // 调用一个 C++ 已经注册过的方法，将拖放的文件名传给主进程（json格式，网页无法获取到完整路径）
+            // Call a method already registered from C++, passing the dropped file names to the main process as JSON (the web page cannot access full paths).
             NimCefWebInstance.call('OnDropFilesToBrowser', files, (error, result) => {
                 console.log(result)
             })
@@ -162,7 +162,7 @@
     </div>
 
     <script>
-        // 存储当前拖放的文件信息
+        // Store information about the currently dropped files.
         let droppedFiles = [];
 
         const dropZone = document.getElementById('dropZone');
@@ -171,7 +171,7 @@
         const fileList = document.getElementById('fileList');
         const filesInfoOutput = document.getElementById('filesInfoOutput');
 
-        // 阻止默认拖放行为
+        // Prevent default drag-and-drop behavior.
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
             dropZone.addEventListener(eventName, preventDefaults, false);
             document.body.addEventListener(eventName, preventDefaults, false);
@@ -182,7 +182,7 @@
             e.stopPropagation();
         }
 
-        // 高亮拖放区域
+        // Highlight the drop zone.
         ['dragenter', 'dragover'].forEach(eventName => {
             dropZone.addEventListener(eventName, highlight, false);
         });
@@ -199,7 +199,7 @@
             dropZone.classList.remove('active');
         }
 
-        // 处理文件拖放
+        // Handle file drops.
         dropZone.addEventListener('drop', handleDrop, false);
 
         function handleDrop(e) {
@@ -208,7 +208,7 @@
             handleFiles(files);
         }
 
-        // 处理文件选择
+        // Handle file selection.
         browseBtn.addEventListener('click', () => {
             fileInput.click();
         });
@@ -217,17 +217,17 @@
             handleFiles(fileInput.files);
         });
 
-        // 处理文件列表
+        // Handle the file list.
         function handleFiles(files) {
             if (files.length > 0) {
-                // 清空之前的文件信息
+                // Clear previous file information.
                 droppedFiles = [];
                 fileList.innerHTML = '';
                 
-                // 遍历文件并显示
+                // Iterate over the files and display them.
                 Array.from(files).forEach(file => {
                     const fileId = createUniqueId();
-                    // 存储文件信息
+                    // Store file information.
                     droppedFiles.push({
                         name: file.name,
                         size: file.size,
@@ -240,25 +240,25 @@
                     processFile(file, fileId);
                 });
                 
-                // 显示文件信息已更新
-                console.log('文件信息列表已更新:', getDroppedFilesInfo());
+                // Log that the file information was updated.
+                console.log('File info list updated:', getDroppedFilesInfo());
             }
             
-            //发送给C++端
+            // Send to the C++ side.
             SendDropFilesToBrowser(getDroppedFilesInfo())
         }
 
-        // 创建唯一ID
+        // Create a unique ID.
         function createUniqueId() {
             return `file-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
         }
 
-        // 获取文件路径信息
+        // Get the file path information.
         function getFileInfo(file) {
-            // 尝试获取webkitRelativePath（用于目录选择）
+            // Try to get webkitRelativePath (used for directory selection).
             let pathInfo = file.webkitRelativePath || '';
             
-            // 如果没有相对路径，使用文件名
+            // If there is no relative path, use the file name.
             if (!pathInfo) {
                 pathInfo = file.name;
             }
@@ -266,7 +266,7 @@
             return pathInfo;
         }
 
-        // 格式化文件大小
+        // Format the file size.
         function formatFileSize(bytes) {
             if (bytes === 0) return '0 Bytes';
             
@@ -277,7 +277,7 @@
             return `${size} ${units[unitIndex]}`;
         }
 
-        // HTML安全转义
+        // Escape HTML safely.
         function escapeHTML(str) {
             if (!str) return '';
             return str
@@ -288,7 +288,7 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // 显示文件信息
+        // Display file information.
         function displayFile(file, fileId) {
             const fileInfo = getFileInfo(file);
             
@@ -312,11 +312,11 @@
             fileList.appendChild(fileItem);
         }
 
-        // 处理文件（读取内容并显示预览）
+        // Process a file (read its content and show a preview).
         function processFile(file, fileId) {
-            console.log('处理文件:', file.name);
+            console.log('Processing file:', file.name);
             
-            // 对于文本类型文件，读取内容并显示预览
+            // For text files, read the content and show a preview.
             const isTextFile = 
                 file.type.startsWith('text/') || 
                 file.name.endsWith('.txt') || 
@@ -335,19 +335,19 @@
                 reader.onload = function(e) {
                     const content = e.target.result;
                     
-                    // 为长内容添加展开/折叠功能
+                    // Add expand/collapse support for long content.
                     const truncatedContent = content.length > 1000 
-                        ? content.substring(0, 1000) + window.__t('... [点击展开]', '... [Click to expand]') 
+                        ? content.substring(0, 1000) + window.__t('... [点击展开]', '... [Click to expand]')
                         : content;
                     
-                    // 在控制台打印完整内容
-                    console.log('文件完整内容:', content);
+                    // Log the full content to the console.
+                    console.log('Full file content:', content);
                     
-                    // 在页面上显示预览
+                    // Show the preview on the page.
                     if (previewElement) {
                         previewElement.textContent = truncatedContent;
                         
-                        // 如果内容被截断，添加展开功能
+                        // If the content was truncated, add an expand button.
                         if (content.length > 1000) {
                             previewElement.innerHTML += `
                                 <button class="expand-button" onclick="toggleContent('${fileId}')">
@@ -364,15 +364,15 @@
                     }
                 };
                 
-                // 尝试检测文件编码
+                // Try to detect the file encoding.
                 try {
                     reader.readAsText(file);
                 } catch (e) {
-                    // 默认使用UTF-8
+                    // Default to UTF-8.
                     reader.readAsText(file, 'UTF-8');
                 }
             } else {
-                // 非文本文件显示类型信息
+                // For non-text files, show type information.
                 if (previewElement) {
                     previewElement.innerHTML = `
                         <div style="color: #6c757d;">
@@ -384,23 +384,23 @@
             }
         }
 
-        // 展开/折叠内容
+        // Expand or collapse the content.
         function toggleContent(fileId) {
             const previewElement = document.getElementById(`preview-${fileId}`);
             const button = previewElement.querySelector('.expand-button');
             
             if (previewElement.classList.contains('expanded')) {
-                // 折叠内容
+                // Collapse the content.
                 previewElement.classList.remove('expanded');
                 button.textContent = window.__t('展开', 'Expand');
             } else {
-                // 展开内容
+                // Expand the content.
                 previewElement.classList.add('expanded');
                 button.textContent = window.__t('折叠', 'Collapse');
             }
         }
 
-        // 获取拖放的文件信息列表
+        // Get the list of dropped file information.
         function getDroppedFilesInfo() {
             return droppedFiles.map(file => ({
                 name: file.name,
@@ -408,7 +408,7 @@
             }));
         }
 
-        // 显示文件信息列表（用于测试）
+        // Show the file information list (for testing).
         function showFilesInfo() {
             const filesInfo = getDroppedFilesInfo();
             filesInfoOutput.textContent = JSON.stringify(filesInfo, null, 2);

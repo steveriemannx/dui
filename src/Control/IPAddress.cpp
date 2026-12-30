@@ -14,27 +14,27 @@ namespace ui
 
 namespace
 {
-    /** 段的数量（IPv4地址分为四段）
+    /** Number of segments (an IPv4 address is divided into four segments)
     */
     constexpr int32_t kSegmentCount = 4;
 
-    /** 每段的最大值
+    /** Maximum value of each segment
     */
     constexpr int32_t kSegmentMaxValue = 255;
 
-    /** 每段编辑框的宽度
+    /** Width of each segment edit box
     */
     constexpr int32_t kSegmentWidth = 28;
 
-    /** 分隔符（'.'）的宽度
+    /** Width of the separator ('.')
     */
     constexpr int32_t kSeparatorWidth = 6;
 
-    /** 当前聚焦段的背景色
+    /** Background color of the currently focused segment
     */
     const std::string kHighlightColor("bg_list_item_hovered");
 
-    /** 将数值限制在合法范围内
+    /** Clamp the value to the valid range
     */
     int32_t ClampSegmentValue(int32_t nValue)
     {
@@ -47,7 +47,7 @@ namespace
         return nValue;
     }
 
-    /** 判断字符串是否全部由数字字符组成（空字符串返回 false）
+    /** Check whether the string consists entirely of numeric characters (returns false for an empty string)
     */
     bool IsAllDigits(const std::string& text)
     {
@@ -64,9 +64,9 @@ namespace
         return true;
     }
 
-    /** 解析IP地址字符串，要求必须是四段纯数字，数值会限制到 0~255
-     * @param [out] values 解析出的四段数值
-     * @return 返回 true 表示解析成功
+    /** Parse an IP address string; must be four pure-numeric segments; values are clamped to 0~255
+     * @param [out] values Parsed four segment values
+     * @return Returns true on successful parsing
      */
     bool TryParseIPAddress(const std::string& ipAddress, int32_t values[kSegmentCount])
     {
@@ -84,7 +84,7 @@ namespace
         return true;
     }
 
-    /** 判断控件是否为本控件中的某个编辑框
+    /** Check whether the control is one of this control's edit boxes
     */
     bool IsSegmentControl(const std::vector<RichEdit*>& editList, Control* pControl)
     {
@@ -99,7 +99,7 @@ IPAddress::IPAddress(Window* pWindow):
     m_bAllowEmpty(false),
     m_nSegmentWidth(kSegmentWidth)
 {
-    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    // Keyboard focus feedback for interactive controls: show the focus rect by default (drawn only after keyboard interaction, not for mouse interaction)
     SetShowFocusedRect(true);
 }
 
@@ -111,11 +111,11 @@ void IPAddress::SetAttribute(const std::string& strName, const std::string& strV
         SetIPAddress(strValue);
     }
     else if (strName == "allow_empty") {
-        //是否允许空值（四段都为空时，GetIPAddress 返回空字符串）
+        // Whether to allow empty values (when all four segments are empty, GetIPAddress returns an empty string)
         m_bAllowEmpty = StringUtil::IsValueTrue(strValue);
     }
     else if (strName == "segment_width") {
-        //每段编辑框的宽度（逻辑像素）
+        // Width of each segment edit box (logical pixels)
         int32_t nWidth = StringUtil::StringToInt32(strValue);
         if (nWidth < 1) {
             nWidth = 1;
@@ -148,7 +148,7 @@ void IPAddress::OnInit()
         pRichEdit->SetAttribute("want_tab", "false");
         pRichEdit->SetAttribute("text_padding", "0,0,0,0");
         pRichEdit->SetAttribute("border_round", "3,3");
-        //空格时显示占位符"0"，提示该段需要输入数字
+        // Show the placeholder "0" when empty to indicate that this segment requires a number
         pRichEdit->SetPromptMode(true);
         pRichEdit->SetPromptText("0");
         pRichEdit->SetAttribute("prompt_color", "text_richedit_prompt");
@@ -176,12 +176,12 @@ void IPAddress::OnInit()
             continue;
         }
         pRichEdit->AttachReturn([this, index](const EventArgs& /*args*/) {
-            //先通知外部（如属性页）处理回车：外部结束编辑时，不再切换编辑框
+            // Notify the outside (such as a property page) to handle Enter first; if the outside ends editing, do not switch edit boxes
             SendEvent(kEventReturn);
             if (!IsVisible()) {
                 return true;
             }
-            //回车后，切换到下一个编辑框，并且循环
+            // After Enter, switch to the next edit box and wrap around
             if (index < m_editList.size()) {
                 if (index == (m_editList.size() - 1)) {
                     FocusSegment(0, true);
@@ -193,7 +193,7 @@ void IPAddress::OnInit()
             return true;
             });
         pRichEdit->AttachEsc([this](const EventArgs& /*args*/) {
-            //通知外部（如属性页）取消编辑
+            // Notify the outside (such as a property page) to cancel editing
             SendEvent(kEventEsc);
             return true;
             });
@@ -214,13 +214,13 @@ void IPAddress::OnInit()
             }, 0);
     }
     if (!m_ipAddress.empty()) {
-        //初始化前设置的IP地址：静默应用，不触发文本变化事件
+        // IP address set before initialization: apply silently without triggering text change events
         int32_t values[kSegmentCount] = { 0 };
         if (TryParseIPAddress(std::string(m_ipAddress.c_str()), values)) {
             ApplyIPAddress(values);
         }
     }
-    //记录初始值，避免初始化后立即触发一次文本变化事件
+    // Record the initial value to avoid triggering a text change event immediately after initialization
     m_lastIPAddress = GetSegmentText();
 }
 
@@ -245,22 +245,22 @@ void IPAddress::SetFocus()
 void IPAddress::SetIPAddress(const std::string& ipAddress)
 {
     if (ipAddress.empty()) {
-        //设置为空字符串：等价于清空IP地址
+        // Setting an empty string is equivalent to clearing the IP address
         ClearIPAddress();
         return;
     }
     int32_t values[kSegmentCount] = { 0 };
     if (!TryParseIPAddress(ipAddress, values)) {
-        //格式非法（非四段纯数字）：忽略本次设置，不修改当前值
+        // Invalid format (not four pure-numeric segments): ignore this setting and do not modify the current value
         return;
     }
     m_ipAddress = ipAddress;
     if (m_editList.size() != static_cast<size_t>(kSegmentCount)) {
-        //尚未初始化完成，等 OnInit 时再应用
+        // Not initialized yet; apply during OnInit
         return;
     }
     ApplyIPAddress(values);
-    //程序化赋值属于值发生变化，对外发送文本变化事件
+    // Programmatic assignment counts as a value change, so send a text change event externally
     NotifyValueChanged();
 }
 
@@ -269,7 +269,7 @@ void IPAddress::ApplyIPAddress(const int32_t values[4])
     for (int32_t index = 0; index < kSegmentCount; ++index) {
         RichEdit* pRichEdit = m_editList[static_cast<size_t>(index)];
         if (pRichEdit != nullptr) {
-            //程序化赋值不触发文本变化事件
+            // Programmatic assignment does not trigger text change events
             pRichEdit->SetTextNoEvent(StringUtil::Printf("%d", values[index]));
         }
     }
@@ -279,7 +279,7 @@ void IPAddress::ApplyIPAddress(const int32_t values[4])
 std::string IPAddress::GetSegmentText() const
 {
     if (m_editList.size() != static_cast<size_t>(kSegmentCount)) {
-        //尚未初始化完成时，返回初始化前设置的IP地址
+        // Before initialization completes, return the IP address set before initialization
         return m_ipAddress.empty() ? std::string() : std::string(m_ipAddress.c_str());
     }
     std::string segmentText;
@@ -318,7 +318,7 @@ std::string IPAddress::GetIPAddress() const
 bool IPAddress::IsComplete() const
 {
     if (m_editList.size() != static_cast<size_t>(kSegmentCount)) {
-        //尚未初始化完成时，基于初始化前设置的IP地址判断
+        // Before initialization completes, evaluate based on the IP address set before initialization
         int32_t values[kSegmentCount] = { 0 };
         return !m_ipAddress.empty() && TryParseIPAddress(std::string(m_ipAddress.c_str()), values);
     }
@@ -333,7 +333,7 @@ bool IPAddress::IsComplete() const
 bool IPAddress::IsValid() const
 {
     if (m_editList.size() != static_cast<size_t>(kSegmentCount)) {
-        //尚未初始化完成时，基于初始化前设置的IP地址判断
+        // Before initialization completes, evaluate based on the IP address set before initialization
         int32_t values[kSegmentCount] = { 0 };
         return !m_ipAddress.empty() && TryParseIPAddress(std::string(m_ipAddress.c_str()), values);
     }
@@ -383,8 +383,8 @@ void IPAddress::SendEventMsg(const EventArgs& msg)
     if ((msg.GetSender() == this) && (msg.eventType == kEventKillFocus)) {
         Control* pNewFocus = (Control*)msg.wParam;
         if (IsSegmentControl(m_editList, pNewFocus)) {
-            //焦点从本控件自身移动到本控件的编辑框时，基类也会发出KillFocus事件，
-            //此时焦点仍在控件内部，不应对外发出KillFocus事件
+            // When focus moves from this control itself to one of its edit boxes, the base class also emits a KillFocus event;
+            // focus is still inside the control, so a KillFocus event should not be emitted externally
             return;
         }
     }
@@ -394,13 +394,13 @@ void IPAddress::SendEventMsg(const EventArgs& msg)
 void IPAddress::OnKillFocusEvent(RichEdit* pRichEdit, Control* pNewFocus)
 {
     if ((pNewFocus == this) || IsSegmentControl(m_editList, pNewFocus)) {
-        //焦点在本控件内部移动，不算失去焦点
+        // Focus moves within this control; not considered losing focus
         return;
     }
     m_pLastFocus = pRichEdit;
     m_nFocusIndex = -1;
     UpdateSegmentBkColor();
-    //焦点转移到其他的控件，发出KillFocus事件
+    // Focus moved to another control; emit the KillFocus event
     SendEvent(kEventKillFocus);
 }
 
@@ -413,7 +413,7 @@ void IPAddress::OnSegmentTextChanged(size_t index)
     if (pRichEdit == nullptr) {
         return;
     }
-    //输入满3位时，自动跳到下一段（最后一段不再跳转）
+    // When 3 digits have been entered, automatically jump to the next segment (the last segment does not jump)
     if (((index + 1) < m_editList.size()) && (pRichEdit->GetText().size() >= 3)) {
         FocusSegment(index + 1, true);
     }
@@ -423,8 +423,8 @@ void IPAddress::OnSegmentTextChanged(size_t index)
 
 bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
 {
-    //返回值含义：返回 true 表示该按键没有被本控件消费，继续交给编辑框默认处理；
-    //返回 false 表示已消费该按键，编辑框不再处理
+    // Return value meaning: returning true means the key was not consumed by this control and continues to the edit box's default handling;
+    // returning false means the key has been consumed and the edit box will not process it
     if (index >= m_editList.size()) {
         return true;
     }
@@ -437,7 +437,7 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
     case kVK_OEM_PERIOD:
     case kVK_DECIMAL:
         {
-            //输入'.'时，切换到下一段（不插入字符）
+            // Typing '.' switches to the next segment (without inserting the character)
             if ((index + 1) < m_editList.size()) {
                 FocusSegment(index + 1, true);
             }
@@ -445,8 +445,8 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_BACK:
         {
-            //仅当段内没有内容，或者光标在段首时，才切换到上一段的末尾；
-            //其余情况由编辑框处理，删除光标前的一个字符
+            // Only switch to the end of the previous segment when the current segment is empty or the caret is at the segment start;
+            // otherwise let the edit box handle it, deleting one character before the caret
             int32_t nStartChar = 0;
             int32_t nEndChar = 0;
             pRichEdit->GetSel(nStartChar, nEndChar);
@@ -458,8 +458,8 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_LEFT:
         {
-            //仅当光标在段首时，才切换到上一段的末尾；
-            //其余情况由编辑框处理，光标左移一个字符
+            // Only switch to the end of the previous segment when the caret is at the segment start;
+            // otherwise let the edit box handle it, moving the caret left by one character
             int32_t nStartChar = 0;
             int32_t nEndChar = 0;
             pRichEdit->GetSel(nStartChar, nEndChar);
@@ -471,14 +471,14 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_RIGHT:
         {
-            //仅当光标在段尾时，才切换到下一段的开头；
-            //其余情况由编辑框处理，光标右移一个字符
+            // Only switch to the start of the next segment when the caret is at the segment end;
+            // otherwise let the edit box handle it, moving the caret right by one character
             int32_t nStartChar = 0;
             int32_t nEndChar = 0;
             pRichEdit->GetSel(nStartChar, nEndChar);
             const int32_t nTextLength = static_cast<int32_t>(pRichEdit->GetText().size());
             if (((index + 1) < m_editList.size()) && (nStartChar == nTextLength) && (nEndChar == nTextLength)) {
-                //光标置于下一段的开头
+                // Place the caret at the start of the next segment
                 FocusSegment(index + 1, false, true);
                 return false;
             }
@@ -486,7 +486,7 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_UP:
         {
-            //带修饰键时（如 Ctrl+↑）不处理，避免与框架的快捷键冲突
+            // Ignore when modifier keys are held (e.g. Ctrl+Up) to avoid conflicts with framework shortcuts
             if ((msg.modifierKey & (ModifierKey::kShift | ModifierKey::kControl | ModifierKey::kAlt)) != 0) {
                 return true;
             }
@@ -495,7 +495,7 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_DOWN:
         {
-            //带修饰键时（如 Ctrl+↓）不处理，避免与框架的快捷键冲突
+            // Ignore when modifier keys are held (e.g. Ctrl+Down) to avoid conflicts with framework shortcuts
             if ((msg.modifierKey & (ModifierKey::kShift | ModifierKey::kControl | ModifierKey::kAlt)) != 0) {
                 return true;
             }
@@ -504,7 +504,7 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_C:
         {
-            //Ctrl+C：复制完整的IP地址（四段未填写完整时，交给编辑框复制当前选中的文本）
+            // Ctrl+C: copy the complete IP address (if the four segments are incomplete, let the edit box copy the currently selected text)
             if (!bCtrl || !IsComplete()) {
                 return true;
             }
@@ -519,7 +519,7 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
         }
     case kVK_V:
         {
-            //Ctrl+V：剪贴板内容为完整的IP地址时，整体粘贴
+            // Ctrl+V: if the clipboard contains a complete IP address, paste it as a whole
             if (!bCtrl) {
                 return true;
             }
@@ -536,14 +536,14 @@ bool IPAddress::OnSegmentKeyDown(size_t index, const EventArgs& msg)
             if (!TryParseIPAddress(text, values)) {
                 return true;
             }
-            //整体粘贴（值变化时由SetIPAddress对外发送文本变化事件）
+            // Paste as a whole (SetIPAddress sends text change events externally when the value changes)
             SetIPAddress(text);
             return false;
         }
     default:
         break;
     }
-    //其余按键（数字、Delete、Home/End 等）交给编辑框默认处理
+    // All other keys (digits, Delete, Home/End, etc.) are handled by the edit box by default
     return true;
 }
 
@@ -557,7 +557,7 @@ void IPAddress::OnSegmentSetFocus(size_t index)
     m_pLastFocus = m_editList[index];
     UpdateSegmentBkColor();
     if (!bWasFocused) {
-        //焦点从控件外部进入时，对外发送SetFocus事件
+        // When focus enters from outside the control, emit the SetFocus event externally
         SendEvent(kEventSetFocus);
     }
 }
@@ -601,7 +601,7 @@ void IPAddress::UpdateSegmentBkColor()
 
 void IPAddress::NotifyValueChanged()
 {
-    //以四段原始文本比较，确保"某段由空变为0"等值变化也能触发事件
+    // Compare the raw text of all four segments to ensure value changes such as "a segment changes from empty to 0" also trigger events
     const std::string segmentText = GetSegmentText();
     if (!(m_lastIPAddress == segmentText)) {
         m_lastIPAddress = segmentText;

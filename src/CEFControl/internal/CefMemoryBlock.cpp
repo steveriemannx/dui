@@ -37,32 +37,32 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
     }
 
     if ((m_nWidth != width) || (m_nHeight != height) || (m_pBits == nullptr)) {
-        //需重新初始化
+        // Reinitialization is required
         if (m_pBits != nullptr) {
             delete[] m_pBits;
             m_pBits = nullptr;
         }
-        //注意：width * height * sizeof(uint32_t) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+        // Note: width * height * sizeof(uint32_t) may overflow in the int32 range (for example, 32768*32768*4 > INT32_MAX), so it must be converted to size_t first
         m_pBits = new uint8_t[(size_t)width * height * sizeof(uint32_t)];
         m_nWidth = width;
         m_nHeight = height;
         bDirtyRectValid = false;
     }
-    //复制数据
+    // Copy data
     if (m_pBits != nullptr) {
         if (!bDirtyRectValid || dirtyRectList.empty() || dirtyRectList[0] == UiRect(0, 0, width, height)) {
-            //完整绘制
-            //注意：width * height * sizeof(uint32_t) 在 int32 范围内可能溢出，必须先转为 size_t
+            // Full paint
+            // Note: width * height * sizeof(uint32_t) may overflow in the int32 range, so it must be converted to size_t first
             memcpy(m_pBits, buffer, (size_t)width * height * sizeof(uint32_t));
         }
         else {
-            //增量绘制：只绘制脏区域
+            // Incremental paint: paint only the dirty regions
             uint32_t* pBmpBits = (uint32_t*)m_pBits;
             const uint32_t* pSrcBits = (const uint32_t*)buffer;
             size_t offset = 0;
             for (const UiRect& rect : dirtyRectList) {
                 for (int32_t i = rect.top; i < rect.bottom; ++i) {
-                    //按行复制数据
+                    // Copy data row by row
                     offset = (size_t)i * width + rect.left;
                     memcpy(pBmpBits + offset, pSrcBits + offset, rect.Width() * sizeof (uint32_t));
                 }
@@ -87,7 +87,7 @@ void CefMemoryBlock::Clear()
 void CefMemoryBlock::PaintData(IRender* pRender,const UiRect& rc)
 {
     std::lock_guard<std::mutex> threadGuard(m_memMutex);
-    //通过直接写入数据的接口，性能最佳
+    // Writing data directly through this interface gives the best performance
     if ((GetWidth() <= 0) || (GetHeight() <= 0) || rc.IsEmpty()) {
         return;
     }
@@ -99,13 +99,13 @@ void CefMemoryBlock::PaintData(IRender* pRender,const UiRect& rc)
     if (!rcMemory.IsEmpty() && IsValid()) {
         bool bRet = false;
         if ((rc.Width() == GetWidth()) && (rc.Height() == GetHeight())) {
-            //目标区域与图像数据的大小相同，直接写入
-            //注意：GetWidth() * GetHeight() * sizeof(uint32_t) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+            // The target region has the same size as the image data, write directly
+            // Note: GetWidth() * GetHeight() * sizeof(uint32_t) may overflow in the int32 range (for example, 32768*32768*4 > INT32_MAX), so it must be converted to size_t first
             bRet = pRender->WritePixels(GetBits(), (size_t)GetWidth() * GetHeight() * sizeof(uint32_t), rcMemory);
         }
         else {
-            const UiRect& rcPaint = rc;//实际的脏区域（避免绘制越界，因为WritePixels函数会忽略Clip，导致越界绘制，覆盖其他控件）
-            //注意：GetWidth() * GetHeight() * sizeof(uint32_t) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+            const UiRect& rcPaint = rc;// The actual dirty region (avoids drawing out of bounds, because WritePixels ignores the clip, which would draw outside the region and overwrite other controls)
+            // Note: GetWidth() * GetHeight() * sizeof(uint32_t) may overflow in the int32 range (for example, 32768*32768*4 > INT32_MAX), so it must be converted to size_t first
             bRet = pRender->WritePixels(GetBits(), (size_t)GetWidth() * GetHeight() * sizeof(uint32_t), rcMemory, rcPaint);
         }
         ASSERT_UNUSED_VARIABLE(bRet);
@@ -128,7 +128,7 @@ bool CefMemoryBlock::MakeImageSnapshot(IRender* pRender)
     dcPaint.bottom = dcPaint.top + nHeight;
 
     if (pRender->Resize(nWidth, nHeight)) {
-        //注意：nWidth * nHeight * sizeof(uint32_t) 在 int32 范围内可能溢出，必须先转为 size_t
+        // Note: nWidth * nHeight * sizeof(uint32_t) may overflow in the int32 range, so it must be converted to size_t first
         return pRender->WritePixels(pBits, (size_t)nWidth * nHeight * sizeof(uint32_t), dcPaint);
     }
     return false;    

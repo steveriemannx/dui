@@ -26,7 +26,7 @@ ChildWindow::ChildWindow(Window* pWindow) :
 
 ChildWindow::~ChildWindow()
 {
-    //从父窗口反注册回调，避免控件反复创建/销毁后父窗口的回调表持续增长
+    //Unregister callbacks from the parent window to prevent its callback table from growing when controls are repeatedly created/destroyed
     UnregisterWindowCallbacks(GetWindow());
     if ((m_pChildWnd != nullptr) && m_pChildWnd->IsWindow()) {
         //Close the window synchronously
@@ -83,7 +83,7 @@ void ChildWindow::SetWindow(Window* pWindow)
     }
     if (pOldWindow != pWindow) {
         UnregisterWindowCallbacks(pOldWindow);
-        //仅在子窗口已创建时注册回调，避免重复注册（CreateChildWindow 中也会注册）
+        //Register callbacks only when the child window exists, avoiding duplicate registration (also registered in CreateChildWindow)
         if ((m_pChildWnd != nullptr) && (pWindow != nullptr)) {
             RegisterWindowCallbacks(pWindow);
         }
@@ -131,9 +131,9 @@ void ChildWindow::AdjustChildWindowPos()
         pt.x = rc.left;
         pt.y = rc.top;
 #if defined (DUI_BUILD_FOR_SDL) && !defined (DUI_BUILD_FOR_WIN)
-        //SDL使用的是屏幕坐标，Windows SDK使用的是客户区坐标
-        //Wayland下子窗口是xdg_popup，位置必须使用相对父窗口的坐标，不能加父窗口的屏幕坐标
-        //(Wayland下无法获取窗口的全局位置，且xdg_popup只支持相对父窗口定位)
+        //SDL uses screen coordinates, while the Windows SDK uses client-area coordinates
+        //Under Wayland, child windows are xdg_popup; positions must use coordinates relative to the parent window and must not add the parent window's screen coordinates
+        //(Under Wayland, the window's global position cannot be obtained, and xdg_popup only supports positioning relative to the parent window)
         const bool bWayland = VideoDriverUtil::IsWayland();
         UiRect rcWindow;
         if (!bWayland && (GetWindow() != nullptr)) {
@@ -202,10 +202,10 @@ void ChildWindow::RegisterWindowCallbacks(Window* pWindow)
 
 void ChildWindow::UnregisterWindowCallbacks(Window* pWindow)
 {
-    //注意：窗口关闭/析构过程中，原生窗口可能已经销毁（Window::IsWindow()为false），
-    //      但Window对象仍然有效，且其事件回调表是纯内存数据，此时仍需要移除回调，
-    //      否则控件销毁后窗口的回调表中会残留无效指针。
-    //      因此这里只校验Window对象指针，不校验原生窗口是否有效。
+    //Note: during window closing/destruction, the native window may already be destroyed (Window::IsWindow() is false),
+    //      but the Window object is still valid and its event callback table is pure in-memory data; callbacks still need to be removed,
+    //      otherwise invalid pointers remain in the window's callback table after the control is destroyed.
+    //      Therefore only the Window object pointer is validated here, not whether the native window is valid.
     if (pWindow == nullptr) {
         return;
     }

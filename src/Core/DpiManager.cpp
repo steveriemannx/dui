@@ -121,8 +121,8 @@ void DpiManager::SetDisplayScaleForWindow(const WindowBase* pWindow)
 
 void DpiManager::SetDisplayScale(float fDisplayScale, float fPixelDensity)
 {
-    //未调用 StartUp（如仅使用解析类接口的单元测试）时，全局DPI状态未初始化，
-    //这里不做断言，后续按"未初始化"分支处理。
+    //When StartUp has not been called (for example in unit tests that only use the parsing class interfaces), the global DPI state is uninitialized,
+    //so no assertion is made here; subsequent code follows the "uninitialized" branch.
     if (!m_bDpiInited && GlobalManager::Instance().Dpi().m_bDpiInited) {
         //Initialize the DPI state variables from the global object to keep the state consistent across the whole system
         m_bDpiInited = true;
@@ -256,13 +256,13 @@ uint32_t DpiManager::GetUnscaleInt(uint32_t nValue) const
 
 float DpiManager::GetScaleFloat(int32_t nValue) const
 {
-    //使用64位中间量进行乘法，避免nValue较大时32位整数乘法溢出（溢出属于未定义行为）
+    //Use a 64-bit intermediate for multiplication to avoid 32-bit integer multiplication overflow when nValue is large (overflow is undefined behavior)
     return (float)((int64_t)nValue * (int64_t)m_nScaleFactor) / 100.0f;
 }
 
 float DpiManager::GetScaleFloat(uint32_t nValue) const
 {
-    //使用64位中间量进行乘法，避免nValue较大时32位整数乘法溢出
+    //Use a 64-bit intermediate for multiplication to avoid 32-bit integer multiplication overflow when nValue is large
     return (float)((uint64_t)nValue * (uint64_t)m_nScaleFactor) / 100.0f;
 }
 
@@ -284,7 +284,7 @@ int32_t DpiManager::GetScaleInt(int32_t nValue, uint32_t nOldScaleFactor) const
     if ((nOldScaleFactor == 0) || (m_nScaleFactor == 0)) {
         return nValue;
     }
-    //原实现把MulDiv的int32_t结果强转为uint32_t后再赋给int32_t，负值时行为依赖实现，此处直接使用有符号结果
+    //The original implementation cast the int32_t result of MulDiv to uint32_t and then assigned it to int32_t; negative values depended on implementation behavior. Use the signed result directly here.
     nValue = MulDiv(nValue, (int32_t)m_nScaleFactor, (int32_t)nOldScaleFactor);
     return nValue;
 }
@@ -539,7 +539,7 @@ void DpiManager::ClientSizeToWindowSize(UiMargin& margin) const
 
 int32_t DpiManager::GetDipSizeFromClientSize(int32_t clientSize) const
 {
-    //客户区尺寸（物理像素） -> 窗口尺寸 -> DIP尺寸
+    //Client area size (physical pixels) -> window size -> DIP size
     ClientSizeToWindowSize(clientSize);
     UnscaleInt(clientSize);
     return clientSize;

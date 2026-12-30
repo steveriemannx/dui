@@ -10,75 +10,75 @@
 namespace ui
 {
 
-/** 磁盘分区信息辅助类（字符串编码类型：UTF-16或者UTF-8）
-*   提供本地磁盘枚举、分区信息查询与剩余空间计算，仅在 Windows 平台可用。
+/** Disk partition information helper class (string encoding type: UTF-16 or UTF-8)
+*   Provides local drive enumeration, partition information queries, and free space calculation; available only on Windows.
 */
 class DUI_API DiskUtils
 {
 public:
 
-    /** 磁盘分区的详细信息
+    /** Detailed information of a disk partition
     */
     struct DiskInfo
     { 
-        /** 分区卷标（可能为空字符串）
+        /** Partition volume label (may be an empty string)
         */
         std::string m_volumeName;
         
-        /** 分区类型名称，如"本地磁盘"、"可移动磁盘"等
+        /** Partition type name, such as "Local Disk", "Removable Disk", etc.
         */
         std::string m_volumeType;
         
-        /** 文件系统类型，如NTFS等；无文件系统时为空字符串
+        /** File system type, such as NTFS; empty string when there is no file system
         */
         std::string m_fileSystem;
         
-        /** 簇大小（单位：字节）；获取失败时为0
+        /** Cluster size (in bytes); 0 if the query fails
         */
         uint32_t m_clusterBytes = 0;
         
-        /** 总大小（单位：字节）
+        /** Total size (in bytes)
         */
         uint64_t m_totalBytes = 0;
         
-        /** 可用空间大小（单位：字节）
+        /** Available space (in bytes)
         */
         uint64_t m_freeBytes = 0;
         
-        /** 是否成功获取到文件系统信息（false 时簇大小与容量信息均为0）
+        /** Whether file system information was obtained successfully (when false, cluster size and capacity fields are all 0)
         */
         bool m_hasFileSystem = false;
     };
     
 public:
     
-    /** 获取本地磁盘列表
-    * @param [out] driveList 返回本地磁盘的列表，磁盘格式如："C:\\"等；结果追加到列表中，不清理原有内容
-    * @return 成功返回true，否则返回false
+    /** Get the list of local drives
+    * @param [out] driveList Returns the list of local drives, with drive names such as "C:\\"; results are appended to the list without clearing existing content
+    * @return Returns true on success, otherwise false
     */
     static bool GetLogicalDriveList(std::vector<std::string>& driveList);
     
-    /** 获取分区信息
-    * @param [in] driveString 驱动器名称，格式如："C:\\"
-    * @param [out] diskInfo 返回磁盘对应信息；查询失败时不会被修改
-    * @return 成功返回true，否则返回false
+    /** Get partition information
+    * @param [in] driveString Drive name, such as "C:\\"
+    * @param [out] diskInfo Returns the corresponding disk information; not modified when the query fails
+    * @return Returns true on success, otherwise false
     */
     static bool GetLogicalDriveInfo(const std::string& driveString, DiskInfo& diskInfo);
 
-    /** 根据路径得到所在磁盘的盘符
-    * @param [in] path 当前路径
-    * @return 盘符名称，如 "C:\\"；路径不以盘符开头（长度不足或第二个字符不是':'）时返回空字符串
+    /** Get the drive letter of the disk containing a path
+    * @param [in] path Current path
+    * @return Drive letter name such as "C:\\"; returns an empty string if the path does not start with a drive letter (too short or the second character is not ':')
     */
     static std::string GetDriveFromDirectoryPath(const std::string& path);
 
-    /** 获取剩余空间最大的本地磁盘的盘符（只统计固定磁盘）
-    * @return 返回磁盘的盘符，比如: "C:\\"；没有可用本地磁盘时返回空字符串
+    /** Get the drive letter of the local disk with the most free space (fixed disks only)
+    * @return Returns the drive letter such as "C:\\"; returns an empty string when no local disk is available
     */
     static std::string GetMaxFreeSpaceLocalDisk();
 
-    /** 获取指定目录的剩余磁盘空间
-    * @param [in] fullDirectory 文件或目录的完整路径
-    * @return 剩余磁盘空间大小（单位：字节）；获取失败返回0
+    /** Get the free disk space of the specified directory
+    * @param [in] fullDirectory Full path of the file or directory
+    * @return Free disk space size (in bytes); returns 0 on failure
     */
     static uint64_t GetFreeDiskSpace(const std::string& fullDirectory);
 };

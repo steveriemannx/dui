@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Avatar 头像示例图片：由"天空 + 太阳 + 远山 + 草地"构成的照片风格画面
-     目的是演示 image 形态的 cover 填充（等比放大铺满头像）与圆形裁剪效果，颜色固定、不参与主题替换 -->
+<!-- Avatar sample image: a photo-style scene made of "sky + sun + distant mountains + grass"
+     Intended to demonstrate the cover fill of image mode (scaled proportionally to cover the avatar) and circular clipping; colors are fixed and not affected by theme replacement -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256px" height="256px">
   <defs>
     <linearGradient id="avatarSky" x1="0" y1="0" x2="0" y2="1">

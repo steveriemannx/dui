@@ -21,77 +21,77 @@
 
 namespace ui {
 
-//待绘制的文本
+//Text to be drawn
 struct TPendingDrawRichText
 {
-    //在richTextData中的索引号
+    //Index in richTextData
     uint32_t m_nDataIndex = 0;
 
-    //物理行号
+    //Physical line number
     uint32_t m_nLineNumber = 0;
 
-    //行号(是绘制后的逻辑行号，当自动换行的时候，一个物理行显示为多个逻辑行，物理行号是指按文本中的换行符划分的行号）
+    //Line number (logical line number after layout; when auto-wrapping, one physical line displays as multiple logical lines; physical line number refers to lines split by newline characters in the text)
     uint32_t m_nRowIndex = 0;
 
-    //待绘制文本
+    //Text to be drawn
     std::wstring_view m_textView;
 
-    //绘制目标区域
+    //Drawing target area
     UiRect m_destRect;
 
-    //Font对象
+    //Font object
     std::shared_ptr<IFont> m_spFont;
 
-    /** 文字颜色
+    /** Text color
     */
     UiColor m_textColor;
 
-    /** 背景颜色
+    /** Background color
     */
     UiColor m_bgColor;
 
-    /** 绘制文字的属性(包含文本对齐方式等属性，参见 enum DrawStringFormat)
+    /** Drawing attributes for text (including text alignment etc.; see enum DrawStringFormat)
     */
     uint16_t m_textStyle = 0;
 
-    /** 文本超出可用宽度时是否使用省略号（来自RichTextData::m_bTextOverflowEllipsis）
+    /** Whether to use an ellipsis when text exceeds the available width (from RichTextData::m_bTextOverflowEllipsis)
     */
     bool m_bTextOverflowEllipsis = true;
 
-    /** 字间距（像素） */
+    /** Letter spacing (pixels) */
     SkScalar m_fLetterSpacing = 0;
 
-    /** 两端对齐时，额外分配给每个字形的间距（像素） */
+    /** Extra spacing distributed to each glyph for justification (pixels) */
     SkScalar m_fJustifySpacing = 0;
 
-    /** 本段文本包含的字形数量（用于两端对齐） */
+    /** Number of glyphs contained in this text segment (used for justification) */
     uint32_t m_nGlyphCount = 0;
 
-    /** 本段文本的绘制用字形运行结果（布局阶段产出，绘制阶段直接批量提交，不再重新断行/解析字形） */
+    /** Glyph run result for drawing this text segment (produced during layout; drawing submits in bulk directly without re-breaking lines/parsing glyphs) */
     std::shared_ptr<TextGlyphRunList> m_spGlyphRuns;
 
-    /** m_spGlyphRuns 中所有字形的宽度之和（用于计算绘制时的水平对齐） */
+    /** Sum of widths of all glyphs in m_spGlyphRuns (used to calculate horizontal alignment when drawing) */
     SkScalar m_fGlyphRunsWidth = 0;
 
-    /** 是否绘制水平分割线（用于 <hr> 标签） */
+    /** Whether to draw a horizontal divider line (for the <hr> tag) */
     bool m_bHorizontalRule = false;
 
-    /** 内联图片的位图（用于 <img> 标签），非空时绘制图片，忽略文字内容 */
+    /** Bitmap of the inline image (for the <img> tag); when non-empty, draws the image and ignores text content */
     std::shared_ptr<IBitmap> m_spImage;
 };
 
-/** 省略号的文本内容（静态存储，绘制缓存中以 string_view 引用）
+/** Text content of the ellipsis (static storage; referenced as string_view in the draw cache)
 */
 static const std::wstring::value_type g_ellipsisText[] = { (std::wstring::value_type)0x2026, (std::wstring::value_type)0 };
 
-/** 获取省略号的文本视图
+/** Get the text view of the ellipsis
 */
 static std::wstring_view GetEllipsisTextView()
 {
     return std::wstring_view(g_ellipsisText, 1);
 }
 
-/** 文本中是否包含可绘制的字符（排除回车和换行符）
+/** Whether the text contains drawable characters (excluding CR and LF)
 */
 static bool HasDrawableText(const std::wstring_view& textView)
 {
@@ -103,12 +103,12 @@ static bool HasDrawableText(const std::wstring_view& textView)
     return false;
 }
 
-/** 绘制缓存
+/** Draw cache
 */
 class DrawRichTextCache
 {
 public:
-    /** 原始参数
+    /** Original parameters
     */
     UiRect m_textRect;
     RichTextDataList m_richTextData;
@@ -116,28 +116,28 @@ public:
     SkTextEncoding m_textEncoding = SkTextEncoding::kUTF16;
     size_t m_textCharSize = sizeof(std::wstring::value_type);
 
-    /** 生成好的待绘制的数据
+    /** Generated data to be drawn
     */
     std::vector<TPendingDrawRichText> m_pendingTextData;
 
-    /** 每行文本的宽度（用于逐行水平对齐）
-        （按本缓存覆盖的局部行号索引，局部行号 = 全局行号 - m_nFirstRowIndex）
+    /** Width of each line of text (used for per-line horizontal alignment)
+        (Indexed by local line number covered by this cache; local line number = global line number - m_nFirstRowIndex)
     */
     std::vector<int32_t> m_rowWidthVector;
 
-    /** 本缓存覆盖的第一个逻辑行号（全局行号）
+    /** First logical line number covered by this cache (global line number)
     */
     uint32_t m_nFirstRowIndex = 0;
 
-    /** 本缓存覆盖的第一个物理行号
+    /** First physical line number covered by this cache
     */
     uint32_t m_nFirstLineNumber = 0;
 
-    /** 本缓存覆盖的物理行数（0表示覆盖全部行）
+    /** Number of physical lines covered by this cache (0 means all lines)
     */
     uint32_t m_nLineCount = 0;
 
-    /** 全文的逻辑行总数（0表示未知）
+    /** Total number of logical lines in the full text (0 means unknown)
     */
     uint32_t m_nTotalRowCount = 0;
 };
@@ -150,7 +150,7 @@ DrawRichText::DrawRichText(IRender* pRender, SkCanvas* pSkCanvas, SkPaint* pSkPa
 {
 }
 
-//设置行高数据
+//Set line height data
 inline static void SaveRowHeight(FastVector<int32_t>& rowHeightVector, uint32_t nRowIndex, int32_t nRowHeight)
 {
     if (nRowIndex >= rowHeightVector.size()) {
@@ -159,7 +159,7 @@ inline static void SaveRowHeight(FastVector<int32_t>& rowHeightVector, uint32_t 
     rowHeightVector[nRowIndex] = nRowHeight;
 }
 
-//设置行宽数据
+//Set line width data
 inline static void SaveRowWidth(FastVector<int32_t>& rowWidthVector, uint32_t nRowIndex, int32_t nRowWidth)
 {
     if (nRowIndex >= rowWidthVector.size()) {
@@ -168,7 +168,7 @@ inline static void SaveRowWidth(FastVector<int32_t>& rowWidthVector, uint32_t nR
     rowWidthVector[nRowIndex] = nRowWidth;
 }
 
-//设置行内容的向下偏移量
+//Set downward offset of line content
 inline static void SaveRowTopOffset(FastVector<int32_t>& rowTopOffsetVector, uint32_t nRowIndex, int32_t nRowTopOffset)
 {
     if (nRowIndex >= rowTopOffsetVector.size()) {
@@ -193,7 +193,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         return UiRect();
     }
 
-    //内部使用string_view实现，避免字符串复制影响性能
+    //Internally implemented with string_view to avoid performance impact from string copies
     if (rcTextRect.IsEmpty()) {
         return UiRect();
     }
@@ -203,7 +203,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
     }
 
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    //Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "DrawRichText::InternalDrawRichText";
@@ -213,7 +213,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
     PerformanceUtilFast statPerformance(statNameHash);
 #endif //  DUI_PERFORMANCE_STAT_ENABLED
 
-    //绘制区域：绘制区域的坐标以 (rcTextRect.left,rcTextRect.top)作为(0,0)点
+    //Drawing area: coordinates are based on (rcTextRect.left,rcTextRect.top) as (0,0)
     UiRect rcDrawRect = rcTextRect;
     rcDrawRect.Offset(-szScrollOffset.cx, -szScrollOffset.cy);
 
@@ -222,56 +222,56 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         if (!bMeasureOnly) {
             return UiRect();
         }
-        //使用(0,0)坐标点，作为估算的(0,0)点
+        //Use (0,0) as the estimated (0,0) point
         rcDrawRect.Offset(-rcDrawRect.left, -rcDrawRect.top);
         ASSERT(rcDrawRect.left == 0);
         ASSERT(rcDrawRect.top == 0);
     }
 
-    //文本编码：固定为UTF16 或者 UTF32
+    //Text encoding: fixed to UTF16 or UTF32
     constexpr const SkTextEncoding textEncoding = (sizeof(std::wstring::value_type) == sizeof(uint32_t)) ? SkTextEncoding::kUTF32 : SkTextEncoding::kUTF16;
     constexpr const size_t textCharSize = sizeof(std::wstring::value_type);
 
-    //当绘制超过目标矩形边界时，是否继续绘制
+    //Whether to continue drawing when drawing exceeds the target rectangle bounds
     const bool bBreakWhenOutOfRect = !bMeasureOnly && (pDrawRichTextCache == nullptr);
 
-    //是否在布局阶段构建字形运行结果：只在需要绘制时构建（纯测量不会用到，避免增加测量开销）
+    //Whether to build glyph runs during layout: only built when drawing is needed (pure measurement does not use them, avoiding extra measurement cost)
     const bool bBuildGlyphRuns = !bMeasureOnly || (pDrawRichTextCache != nullptr);
 
     std::vector<TPendingDrawRichText> pendingTextData;
     pendingTextData.reserve(richTextData.Size());
 
-    const int32_t nTextRectRightMax = (int32_t)rcTextRect.right;   //绘制区域的最右侧
-    const int32_t nTextRectBottomMax = (int32_t)rcTextRect.bottom; //绘制区域的最底端
+    const int32_t nTextRectRightMax = (int32_t)rcTextRect.right;   //Rightmost edge of the drawing area
+    const int32_t nTextRectBottomMax = (int32_t)rcTextRect.bottom; //Bottom edge of the drawing area
 
-    //按可视区域构建缓存时，构建到窗口底部即停止（用于限制构建范围）
+    //When building cache by visible area, stop at the window bottom (to limit build range)
     const bool bBuildWindow = (pDrawWindow != nullptr);
     const int32_t nBottomLimit = bBuildWindow ? pDrawWindow->m_nBottom : nTextRectBottomMax;
     const bool bStopAtBottom = bBreakWhenOutOfRect || bBuildWindow;
 
-    SkScalar xPos = (SkScalar)rcDrawRect.left;  //水平坐标：字符绘制的时候，是按浮点型坐标，每个字符所占的宽度是浮点型的，不能对齐到像素
-    //垂直坐标，对齐到像素，所以用整型（按窗口构建缓存时，从窗口第一行的顶部坐标开始）
+    SkScalar xPos = (SkScalar)rcDrawRect.left;  //Horizontal coordinate: character drawing uses floating-point coordinates; each character's width is floating-point and cannot be pixel-aligned
+    //Vertical coordinate, aligned to pixels, so use integer (when building cache by window, start from the top coordinate of the window's first line)
     int32_t yPos = bBuildWindow ? pDrawWindow->m_nFirstRowTop : rcDrawRect.top;
-    int32_t nRowHeight = 0;   //行高（本行中，所有字符绘制高度的最大值，对齐到像素）
-    int32_t nRowTopOffset = 0;//本行内容的向下偏移量（行内有高于文本的内联图片时，文本和图片整体下移）
-    uint32_t nLineNumber = 0; //物理行号
-    uint32_t nRowIndex = 0;   //逻辑行号
-    uint32_t nLineTextRowIndex = 0; //物理行内的逻辑行号(每个物理行中，从0开始编号，跨文本片段连续编号)
+    int32_t nRowHeight = 0;   //Row height (maximum of all character drawing heights in this row, aligned to pixels)
+    int32_t nRowTopOffset = 0;//Downward offset of this row's content (when the row contains an inline image taller than text, text and image shift down together)
+    uint32_t nLineNumber = 0; //Physical line number
+    uint32_t nRowIndex = 0;   //Logical line number
+    uint32_t nLineTextRowIndex = 0; //Logical line index within a physical line (each physical line numbered from 0, continuous across text segments)
 
-    FastVector<int32_t> rowHeightVector; //每行的实际行高表
+    FastVector<int32_t> rowHeightVector; //Actual row height table for each line
     rowHeightVector.reserve(richTextData.Size() * 2);
 
-    FastVector<int32_t> rowWidthVector; //每行的实际文本宽度表（用于逐行水平对齐）
+    FastVector<int32_t> rowWidthVector; //Actual text width table for each line (used for per-line horizontal alignment)
     rowWidthVector.reserve(richTextData.Size() * 2);
 
-    FastVector<int32_t> rowTopOffsetVector; //每行内容的向下偏移量表
+    FastVector<int32_t> rowTopOffsetVector; //Downward offset table for each line's content
     rowTopOffsetVector.reserve(richTextData.Size() * 2);
-    SkScalar rowRightX = (SkScalar)rcDrawRect.left; //本行文本的最右侧坐标
+    SkScalar rowRightX = (SkScalar)rcDrawRect.left; //Rightmost coordinate of this line's text
 
-    int32_t nMaxRowWidth = 0;                //内容的最大行宽（作为测量结果的宽度）
-    int32_t nContentBottom = rcDrawRect.top; //内容的最底端（作为测量结果的高度）
+    int32_t nMaxRowWidth = 0;                //Maximum line width of content (used as measured result width)
+    int32_t nContentBottom = rcDrawRect.top; //Bottom edge of content (used as measured result height)
 
-    //保存行宽数据，并记录内容的最大行宽
+    //Save row width data and record the maximum content line width
     auto saveRowWidth = [&rowWidthVector, &nMaxRowWidth](uint32_t nRow, int32_t nWidth) {
         SaveRowWidth(rowWidthVector, nRow, nWidth);
         if (nWidth > nMaxRowWidth) {
@@ -279,12 +279,12 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         }
     };
 
-    //字体缓存(由于创建字体比较耗时，所以尽量复用相同的对象；索引表中相同字体始终对应同一对象)
+    //Font cache (font creation is relatively expensive, so reuse the same objects as much as possible; identical fonts always correspond to the same object in the index table)
     const UiFontEx* pLastFontInfo = nullptr;
     std::shared_ptr<IFont> spLastSkiaFont;
 
     if (pLineInfoParam != nullptr) {
-        //设置起始行号
+        //Set starting line number
         nLineNumber = (uint32_t)pLineInfoParam->m_nStartLineIndex;
         ASSERT(pLineInfoParam->m_pLineInfoList != nullptr);
         if (pLineInfoParam->m_pLineInfoList == nullptr) {
@@ -294,50 +294,50 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         if (nLineNumber >= pLineInfoParam->m_pLineInfoList->size()) {
             return UiRect();
         }
-        //起始的逻辑行号
+        //Starting logical line number
         nRowIndex = pLineInfoParam->m_nStartRowIndex;
     }
 
-    //绘制属性
+    //Drawing attributes
     SkPaint skPaint = *m_pSkPaint;
     if (uFade != 0xFF) {
-        //透明度
+        //Opacity
         skPaint.setAlpha(uFade);
     }
     UiColor textColor;
 
-    BreakTextTempData breakTextData;            //评估可绘制字符数量的临时变量（外部管理，以减少内存分配，提高性能）
-    breakTextData.m_bNeedGlyphFonts = bBuildGlyphRuns; //只有需要构建绘制用run时，才产出字形命中的字体
-    MeasureTextTempData measureTempData;        //内部临时变量，为提升执行速度，在外部声明变量
+    BreakTextTempData breakTextData;            //Temporary variable for evaluating the number of drawable characters (managed externally to reduce memory allocation and improve performance)
+    breakTextData.m_bNeedGlyphFonts = bBuildGlyphRuns; //Only produce glyph-hit fonts when building drawing runs is needed
+    MeasureTextTempData measureTempData;        //Internal temporary variable; declared externally for speed
 
-    //按换行符进行文本切分
+    //Split text by newline characters
     std::vector<std::wstring_view> lineTextViewList;
 
-    //分行时文本切分的内部临时变量，为提升执行速度，在外部声明变量
+    //Internal temporary variable for text splitting during line breaking; declared externally for speed
     std::vector<uint32_t> lineSeprators;
 
-    //是否正在绘制TAB键（按4个字符对齐）
+    //Whether currently drawing a TAB (aligned to 4 characters)
     bool bDrawTabChar = false;
 
-    //当前是否为段落的起始位置（首行缩进只对段落的第一行生效）
+    //Whether currently at the start of a paragraph (first-line indent applies only to the paragraph's first line)
     bool bParagraphStart = true;
 
-    //多行文本中因超出可视宽度而被裁剪的行（用于在每行末尾追加省略号）
+    //Lines clipped because they exceed the visible width in multi-line text (used to append ellipsis at each line end)
     struct TruncatedRowData
     {
-        uint32_t m_nRowIndex = 0;    //逻辑行号（局部）
-        uint32_t m_nLineNumber = 0;  //物理行号
-        uint32_t m_nDataIndex = 0;   //文本片段索引
-        int32_t m_nRowTop = 0;       //行顶部坐标
-        std::shared_ptr<IFont> m_spFont; //该行的字体
-        UiColor m_textColor;         //该行的文字颜色
+        uint32_t m_nRowIndex = 0;    //Logical line number (local)
+        uint32_t m_nLineNumber = 0;  //Physical line number
+        uint32_t m_nDataIndex = 0;   //Text segment index
+        int32_t m_nRowTop = 0;       //Line top coordinate
+        std::shared_ptr<IFont> m_spFont; //Font of this line
+        UiColor m_textColor;         //Text color of this line
     };
     std::vector<TruncatedRowData> truncatedRowList;
 
-    //当前行是否已经绘制了文本（用于避免块级标签产生多余的空行）
+    //Whether text has already been drawn on the current line (to avoid extra blank lines from block-level tags)
     bool bRowHasText = false;
 
-    //段落结束的行号（这些行不做两端对齐）
+    //Line numbers where paragraphs end (these lines are not justified)
     std::vector<uint8_t> rowParagraphEnd;
     auto markRowParagraphEnd = [&rowParagraphEnd](uint32_t nRow) {
         if (rowParagraphEnd.size() <= nRow) {
@@ -346,17 +346,17 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         rowParagraphEnd[(size_t)nRow] = 1;
     };
 
-    //是否因超出最大行数而截断
+    //Whether truncated due to exceeding the maximum line count
     bool bTruncated = false;
 
-    //截断时最后一行的top坐标与是否显示省略号
+    //Top coordinate of the last line on truncation and whether to show an ellipsis
     int32_t nTruncatedRowTop = 0;
     bool bTruncatedEllipsis = true;
 
-    //发生截断时所在的文本片段索引（用于省略号的绘制区域归属）
+    //Text segment index where truncation occurred (for assigning the ellipsis drawing area)
     uint32_t nTruncatedDataIndex = 0;
 
-    //是否因不换行文本超出可视宽度而在当前行（尚未换行的行）被截断
+    //Whether truncated on the current line (not yet wrapped) because non-wrapping text exceeds the visible width
     bool bTruncatedAtCurrentRow = false;
 
     // const std::string statHashBreakName = "DrawRichText::InternalDrawRichText Break";
@@ -365,14 +365,14 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
 
     for (size_t index = 0; index < richTextData.Size(); ++index) {
         const RichTextData& textData = richTextData[index];
-        //解析本片段引用的字体、颜色与内联图片
+        //Parse the font, color and inline image referenced by this segment
         const UiFontEx* pFontInfo = richTextData.m_attrs.GetFont(textData.m_nFontIndex);
         const UiColor dataTextColor = richTextData.m_attrs.GetColor(textData.m_nTextColorIndex);
         const UiColor dataBgColor = richTextData.m_attrs.GetColor(textData.m_nBgColorIndex);
         const RichTextImageInfo& imageInfo = richTextData.m_attrs.GetImage(textData.m_nImageIndex);
         const std::shared_ptr<IBitmap>& pImage = imageInfo.m_pImage;
         if (textData.m_bHorizontalRule) {
-            //水平分割线：独占一行
+            //Horizontal divider line: occupies its own line
             if (xPos > (SkScalar)rcDrawRect.left) {
                 ASSERT(((int64_t)yPos + (int64_t)nRowHeight) < INT32_MAX);
                 yPos += nRowHeight;
@@ -430,17 +430,17 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
             continue;
         }
 
-        //首行缩进：仅对段落的第一行生效（纯换行符不缩进，避免产生空行占位）
+        //First-line indent: applies only to the first line of a paragraph (pure newline characters are not indented to avoid creating a blank placeholder)
         if (bParagraphStart && (textData.m_nFirstLineIndent > 0) && (xPos <= (SkScalar)rcDrawRect.left) &&
             (HasDrawableText(textData.m_textView) || (pImage != nullptr))) {
             xPos += (SkScalar)textData.m_nFirstLineIndent;
             rowRightX = std::max(rowRightX, xPos);
         }
 
-        //设置文本颜色
+        //Set text color
         if (textColor != dataTextColor) {
             const UiColor& color = dataTextColor;
-            //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+            //Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
             skPaint.setARGB((uint8_t)(((uint32_t)color.GetA() * (uint32_t)uFade + 127) / 255),
                             color.GetR(), color.GetG(), color.GetB());
             textColor = dataTextColor;
@@ -448,7 +448,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         
         std::shared_ptr<IFont> spSkiaFont;
         if ((spLastSkiaFont != nullptr) && (pFontInfo != nullptr) && (pFontInfo == pLastFontInfo)) {
-            //复用缓存中的字体对象
+            //Reuse the font object from the cache
             spSkiaFont = spLastSkiaFont;
         }
         else {
@@ -486,27 +486,27 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
 
         const SkFont& skFont = *pSkFont;
         SkFontMetrics fontMetrics;
-        SkScalar fFontHeight = skFont.getMetrics(&fontMetrics);     //字体高度，换行时使用
-        const SkScalar textMeasuredHeight = fontMetrics.fDescent - fontMetrics.fAscent; //当前要绘制的文本所需高度(使用字体的高度)
-        fFontHeight = textData.m_fRowSpacingMul * fFontHeight + textData.m_fRowSpacingAdd; //运用行间距倍数和行间距附加量
-        const int32_t nFontHeight = SkScalarCeilToInt(fFontHeight);   //行高对齐到像素
+        SkScalar fFontHeight = skFont.getMetrics(&fontMetrics);     //Font height, used when wrapping
+        const SkScalar textMeasuredHeight = fontMetrics.fDescent - fontMetrics.fAscent; //Height needed for the text to draw (using the font height)
+        fFontHeight = textData.m_fRowSpacingMul * fFontHeight + textData.m_fRowSpacingAdd; //Apply line spacing multiplier and additional line spacing
+        const int32_t nFontHeight = SkScalarCeilToInt(fFontHeight);   //Row height aligned to pixels
         nRowHeight = std::max(nRowHeight, nFontHeight);
         if (nRowHeight <= 0) {
             continue;
         }
         const uint32_t uTextStyle = textData.m_textStyle;
-        const bool bSingleLineMode = (uTextStyle & DrawStringFormat::TEXT_SINGLELINE) ? true : false; //是否为单行模式，单行模式下，不换行
+        const bool bSingleLineMode = (uTextStyle & DrawStringFormat::TEXT_SINGLELINE) ? true : false; //Whether in single-line mode; wrapping is disabled in single-line mode
         const bool bWordWrap = bSingleLineMode ? false : ((uTextStyle & DrawStringFormat::TEXT_WORD_WRAP) ? true : false);
-        //不换行/单行模式下：测量时按内容完整宽度布局；生成绘制缓存（实际绘制）时按可视宽度裁剪，避免越界绘制
-        //注意：带行信息的测量（pLineInfoParam != nullptr，如RichEdit的排版与光标定位）必须按完整内容测量，
-        //因此只对纯绘制缓存（pLineInfoParam == nullptr）启用裁剪；
-        //支持横向滚动的控件（m_bCacheFullTextWidth == true）需要缓存整行文本，不能按可视宽度裁剪
+        //Non-wrapping/single-line mode: measure using full content width; when generating draw cache (actual drawing), clip by visible width to avoid out-of-bounds drawing
+        //Note: measurement with line info (pLineInfoParam != nullptr, e.g. RichEdit layout and cursor positioning) must measure full content,
+        //so clipping is enabled only for pure draw cache (pLineInfoParam == nullptr);
+        //Controls supporting horizontal scrolling (m_bCacheFullTextWidth == true) need to cache full-line text and cannot clip by visible width
         const bool bClipNoWrapText = (!bWordWrap || bSingleLineMode) && (pDrawRichTextCache != nullptr) &&
                                      (pLineInfoParam == nullptr) && !textData.m_bCacheFullTextWidth;
-        bool bBreakAll = false;//标记是否终止
+        bool bBreakAll = false;//Flag indicating termination
 
         if (pImage != nullptr) {
-            //内联图片：图片底部与当前文本的基线对齐，图片独占一个绘制片段
+            //Inline image: image bottom aligns with the current text baseline; image occupies its own drawing segment
             int32_t nImageWidth = imageInfo.m_nWidth;
             int32_t nImageHeight = imageInfo.m_nHeight;
             if (nImageWidth <= 0) {
@@ -516,11 +516,11 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 nImageHeight = (int32_t)pImage->GetHeight();
             }
             if ((nImageWidth <= 0) || (nImageHeight <= 0)) {
-                //无法获取图片尺寸，忽略该图片
+                //Cannot get image dimensions; ignore this image
                 continue;
             }
 
-            //自动换行：当前行放不下图片时，先换行
+            //Auto-wrap: when the image does not fit on the current line, wrap first
             if (bWordWrap && (xPos > (SkScalar)rcDrawRect.left) &&
                 ((xPos + (SkScalar)nImageWidth) > (SkScalar)rcDrawRect.right)) {
                 xPos = (SkScalar)rcDrawRect.left;
@@ -537,7 +537,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 ++nRowIndex;
 
                 if ((textData.m_nMaxLines > 0) && (nRowIndex >= (uint32_t)textData.m_nMaxLines)) {
-                    //超过最大行数：终止绘制
+                    //Exceeded maximum line count: stop drawing
                     bTruncated = true;
                     nTruncatedRowTop = (int32_t)(yPos - rowHeightVector[nRowIndex - 1]);
                     bTruncatedEllipsis = textData.m_bTextOverflowEllipsis;
@@ -546,18 +546,18 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     break;
                 }
                 if (bStopAtBottom && (yPos >= nBottomLimit)) {
-                    //Y坐标底部已经超出目标矩形的范围，终止绘制
+                    //Y coordinate bottom already exceeds the target rectangle range; stop drawing
                     bBreakAll = true;
                     break;
                 }
             }
 
-            //计算图片的绘制区域：图片底部对齐到文本基线
+            //Calculate the image drawing area: image bottom aligns to the text baseline
             const int32_t nAscent = SkScalarCeilToInt(-fontMetrics.fAscent);
             int32_t nImageBottom = yPos + nRowTopOffset + nAscent;
             int32_t nImageTop = nImageBottom - nImageHeight;
             if (nImageTop < yPos) {
-                //图片高于本行的文本：本行向下扩展，图片顶部对齐到行顶，文本基线同步下移
+                //Image is taller than this line's text: expand this line downward, align image top to line top, and shift the text baseline down accordingly
                 const int32_t nShift = yPos - nImageTop;
                 for (TPendingDrawRichText& pendingData : pendingTextData) {
                     if (pendingData.m_nRowIndex == nRowIndex) {
@@ -590,7 +590,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
             continue;
         }
 
-        //按换行符进行文本切分
+        //Split text by newline characters
         lineTextViewList.clear();
         SplitLines(textData.m_textView, lineSeprators, lineTextViewList);
 
@@ -598,32 +598,32 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
             bDrawTabChar = false;
             if (lineTextView.size() == 1) {              
                 if (lineTextView[0] == L'\r') {
-                    //处理回车
+                    //Handle carriage return
                     if (pLineInfoParam != nullptr) {
                         OnDrawUnicodeChar(pLineInfoParam, lineTextView[0], 1, 2, nLineNumber, nLineTextRowIndex, xPos, yPos, 0, nRowHeight);
                     }
-                    continue; //忽略回车
+                    continue; //Ignore carriage return
                 }
                 if (lineTextView[0] == L'\t') {
-                    //处理TAB键
+                    //Handle TAB key
                     bDrawTabChar = true;
                 }
                 else if (lineTextView[0] == L'\n') {
-                    //处理换行符
+                    //Handle newline character
                     if (pLineInfoParam != nullptr) {
                         OnDrawUnicodeChar(pLineInfoParam, lineTextView[0], 1, 2, nLineNumber, nLineTextRowIndex, xPos, yPos, 0, nRowHeight);
                     }
 
-                    //换行：执行换行操作(物理换行)
+                    //Newline: execute line break (physical line break)
                     if (!bSingleLineMode) {
                         if (bBuildWindow && (pDrawWindow->m_nFirstRowIndex > 0) &&
                             (nRowIndex == 0) && !bRowHasText && (nRowHeight == 0)) {
-                            //按窗口构建缓存且窗口第一行是空行时，需要与完整排版保持一致：
-                            //完整排版中，该行的行高已在上一行换行时初始化为当前字体的高度
+                            //When building cache by window and the window's first line is empty, it must stay consistent with full layout:
+                            //in full layout, this line's height was initialized to the current font height when the previous line wrapped
                             nRowHeight = nFontHeight;
                         }
                         if (!bRowHasText && (nRowHeight == 0) && (nRowIndex > 0)) {
-                            //当前行是空行且行高为0（例如块级标签紧跟在<hr>之后），忽略这个多余的换行，避免产生空行
+                            //Current line is empty and row height is 0 (e.g. block tag immediately after <hr>); ignore this redundant newline to avoid creating a blank line
                             bParagraphStart = true;
                             continue;
                         }
@@ -640,11 +640,11 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                         nRowTopOffset = 0;
                         bRowHasText = false;
                         ++nRowIndex;
-                        nLineTextRowIndex = 0; //新物理行内的逻辑行号从0开始
+                        nLineTextRowIndex = 0; //Logical line index within the new physical line starts from 0
                         ++nLineNumber;
                         bParagraphStart = true;
                         if ((textData.m_nMaxLines > 0) && (nRowIndex >= (uint32_t)textData.m_nMaxLines)) {
-                            //超过最大行数：终止绘制
+                            //Exceeded maximum line count: stop drawing
                             bTruncated = true;
                             nTruncatedRowTop = (int32_t)(yPos - rowHeightVector[nRowIndex - 1]);
                             bTruncatedEllipsis = textData.m_bTextOverflowEllipsis;
@@ -653,21 +653,21 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                             break;
                         }
                     }
-                    continue; //处理下一行
+                    continue; //Process next line
                 }
             }
 
-            //绘制的文本下标开始值
+            //Start index of text to draw
             const size_t textCount = lineTextView.size();
             size_t textStartIndex = 0;
             while (textStartIndex < textCount) {
-                //估算文本绘制区域                
+                //Estimate text drawing area
                 size_t byteLength = (textCount - textStartIndex) * textCharSize;                
-                SkScalar maxWidth = SkIntToScalar(rcDrawRect.right) - xPos;//可用宽度
+                SkScalar maxWidth = SkIntToScalar(rcDrawRect.right) - xPos;//Available width
                 if (!bWordWrap || bSingleLineMode) {
-                    //不自动换行 或者 单行模式：测量时使用完整内容宽度；
-                    //生成绘制缓存（实际绘制）时按可视宽度裁剪，避免文本越界绘制
-                    //（支持横向滚动的控件不裁剪，缓存整行文本）
+                    //No auto-wrap or single-line mode: use full content width when measuring;
+                    //when generating draw cache (actual drawing), clip by visible width to avoid text drawing out of bounds
+                    //(controls supporting horizontal scrolling do not clip and cache full-line text)
                     if (!bClipNoWrapText) {
                         maxWidth = SK_FloatInfinity;
                     }
@@ -676,7 +676,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 //    ASSERT(maxWidth > 0);
                 //}
                 maxWidth = std::max(maxWidth, 0.0f);
-                SkScalar textMeasuredWidth = 0;  //当前要绘制的文本，估算的所需宽度                
+                SkScalar textMeasuredWidth = 0;  //Estimated required width for the text to draw
 
                 breakTextData.glyphIDs.clear();
                 breakTextData.glyphChars.clear();
@@ -685,24 +685,24 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 size_t nDrawLength = 0;
                 if (bDrawTabChar) {
                     ASSERT(textCount == 1);
-                    // 获取当前字体下一个空格的宽度
+                    // Get the width of the next space in the current font
                     const std::wstring blank = L"0";
                     SkScalar standardCharWidth = skFont.measureText(blank.c_str(), sizeof(std::wstring::value_type), textEncoding, nullptr, &skPaint);
-                    // 每个制表位 = 4个标准字符宽度
+                    // Each tab stop = 4 standard character widths
                     const int TAB_COUNT = 4;
                     SkScalar tabStopWidth = standardCharWidth * TAB_COUNT;
 
-                    // 计算当前位置需要补齐多少宽度才到下一个制表位
-                    // 制表位按行内偏移计算（相对于文本区域左边界），避免使用绝对坐标
+                    // Calculate how much width is needed at the current position to reach the next tab stop
+                    // Tab stops are computed using in-line offset (relative to the text area left boundary) to avoid absolute coordinates
                     SkScalar currentX = xPos - SkIntToScalar(rcDrawRect.left);
                     SkScalar remainder = fmod(currentX, tabStopWidth);
-                    SkScalar tabWidth = tabStopWidth - remainder; // 最终制表符宽度
+                    SkScalar tabWidth = tabStopWidth - remainder; // Final tab width
 
-                    // 最终制表符宽度
+                    // Final tab width
                     textMeasuredWidth = tabWidth;
                     nDrawLength = textCount * sizeof(std::wstring::value_type);
                     if (nDrawLength > 0) {
-                        //TAB键按一个字符处理
+                        //TAB key treated as one character
                         breakTextData.glyphChars.clear();
                         breakTextData.glyphWidths.clear();
                         breakTextData.glyphIDs.resize(1, 0);
@@ -711,7 +711,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     }
                 }
                 else {
-                    //breakText函数执行时间占比约40%
+                    //breakText function accounts for about 40% of execution time
                     //PerformanceStatFast ssStatHashBreak(statHashBreak);
                     nDrawLength = DrawSkiaText::BreakText(lineTextView.data() + textStartIndex,
                                                           byteLength, textEncoding,
@@ -720,20 +720,20 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                                                           measureTempData, &breakTextData);
                 }
 
-                bool bEllipsisTruncated = false;    //是否为省略号预留宽度而截断了绘制内容
+                bool bEllipsisTruncated = false;    //Whether drawing content was truncated to reserve width for the ellipsis
                 if (bClipNoWrapText && (nDrawLength < byteLength) && textData.m_bTextOverflowEllipsis && !bDrawTabChar) {
-                    //不换行文本：剩余内容超出可视宽度，需要为末尾的省略号预留宽度。
-                    //直接从已断行的字形数据中截取能放下的前缀，避免对同一段文本再次全量断行
+                    //Non-wrapping text: remaining content exceeds visible width; need to reserve width for the trailing ellipsis.
+                    //Directly take the prefix that fits from already broken glyph data, avoiding full line breaking of the same text again
                     const SkScalar fEllipsisWidth = skFont.measureText(g_ellipsisText, sizeof(std::wstring::value_type), textEncoding, nullptr, &skPaint);
                     const SkScalar fPrefixWidth = std::max(maxWidth - fEllipsisWidth, 0.0f);
                     const size_t nGlyphCount = breakTextData.glyphWidths.size();
-                    size_t nKeepCount = 0;      //保留下来的字形个数
-                    size_t nKeepBytes = 0;      //保留下来的文本字节数
-                    SkScalar fKeepWidth = 0;    //保留下来的文本宽度
+                    size_t nKeepCount = 0;      //Number of retained glyphs
+                    size_t nKeepBytes = 0;      //Number of retained text bytes
+                    SkScalar fKeepWidth = 0;    //Width of retained text
                     for (size_t nGlyph = 0; nGlyph < nGlyphCount; ++nGlyph) {
                         const SkScalar fGlyphWidth = breakTextData.glyphWidths[nGlyph];
                         if ((fKeepWidth > 0.01) && ((fKeepWidth + fGlyphWidth) > fPrefixWidth)) {
-                            //已经达到宽度限制（至少保留一个字符，与BreakText的行为保持一致）
+                            //Width limit reached (keep at least one character, consistent with BreakText behavior)
                             break;
                         }
                         fKeepWidth += fGlyphWidth;
@@ -754,7 +754,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     }
                 }
 
-                //字间距：BreakText按字体默认间距计算，这里按字间距修正可绘制的字形数量
+                //Letter spacing: BreakText calculates with font default spacing; here adjust the number of drawable glyphs according to letter spacing
                 if (!bDrawTabChar && (nDrawLength > 0) && (textData.m_fLetterSpacing > 0.0f)) {
                     while (!breakTextData.glyphWidths.empty()) {
                         SkScalar fTotalWidth = 0;
@@ -766,7 +766,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                             }
                         }
                         if ((nGlyphCount <= 1) || (fTotalWidth <= maxWidth)) {
-                            //当前字形可以放下
+                            //Current glyph fits
                             textMeasuredWidth = fTotalWidth;
                             nDrawLength = 0;
                             for (size_t nGlyph = 0; nGlyph < nGlyphCount; ++nGlyph) {
@@ -774,7 +774,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                             }
                             break;
                         }
-                        //放不下时，去掉最后一个字形后重新计算
+                        //If it does not fit, remove the last glyph and recalculate
                         const size_t nLastGlyph = nGlyphCount - 1;
                         nDrawLength -= breakTextData.glyphChars[nLastGlyph];
                         breakTextData.glyphIDs.resize(nLastGlyph);
@@ -783,7 +783,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     }
                 }
 
-                //校验
+                //Validate
                 bool bBreakTextError = false;
                 if (nDrawLength == 0) {
                     ASSERT(breakTextData.glyphIDs.empty() && breakTextData.glyphChars.empty() && breakTextData.glyphWidths.empty());
@@ -799,18 +799,18 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     }
                 }
                 if (bBreakTextError) {
-                    //出错了(BreakText函数返回了不正常的值)
+                    //Error (BreakText returned an abnormal value)
                     bBreakAll = true;
                     break;
                 }
                 
                 if (nDrawLength == 0) {
-                    //位于行首时可用宽度最大，此时仍无法绘制任何字符，说明无法继续绘制
+                    //At line start the available width is maximal; if still unable to draw any character, cannot continue drawing
                     const bool bAtRowStart = (xPos <= SkIntToScalar(rcDrawRect.left));
                     if (!bWordWrap || bSingleLineMode || bAtRowStart) {
-                        //出错了(不能换行，或者换行后依然不够)
+                        //Error (cannot wrap, or still insufficient after wrapping)
                         if (bClipNoWrapText) {
-                            //不可换行文本超出可视宽度：按截断处理（必要时在行末追加省略号）
+                            //Non-wrapping text exceeds visible width: handle as truncation (append ellipsis at line end if necessary)
                             bTruncated = true;
                             bTruncatedAtCurrentRow = true;
                             bTruncatedEllipsis = textData.m_bTextOverflowEllipsis;
@@ -836,12 +836,12 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     newPendingTextData.m_fLetterSpacing = textData.m_fLetterSpacing;
                     newPendingTextData.m_nGlyphCount = (uint32_t)breakTextData.glyphIDs.size();
 
-                    //构建绘制用的字形运行结果：绘制阶段直接批量提交，不再重新断行与解析字形。
-                    //字形ID与宽度直接复用断行结果，保证绘制位置与布局阶段的排版一致。
+                    //Build glyph runs for drawing: drawing submits them in bulk directly without re-breaking lines or parsing glyphs.
+                    //Glyph IDs and widths reuse line-breaking results directly, ensuring drawing positions match layout-stage typography.
                     if (!bDrawTabChar && bBuildGlyphRuns && !bEllipsisTruncated) {
                         size_t nGlyphCount = breakTextData.glyphIDs.size();
                         if (breakTextData.glyphFonts.size() < nGlyphCount) {
-                            //字间距修正会裁掉末尾的字形，此时字形ID/宽度/字体数组取交集
+                            //Letter spacing adjustment may trim trailing glyphs; in that case take the intersection of glyph ID/width/font arrays
                             nGlyphCount = breakTextData.glyphFonts.size();
                         }
                         if (nGlyphCount > 0) {
@@ -849,13 +849,13 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                             for (size_t nIndex = 0; nIndex < nGlyphCount; ++nIndex) {
                                 nTextBytes += breakTextData.glyphChars[nIndex];
                             }
-                            //行尾空白不参与绘制（与SkTextBox的行为保持一致，避免影响水平对齐）
+                            //Trailing whitespace does not participate in drawing (consistent with SkTextBox behavior, avoiding impact on horizontal alignment)
                             while ((nGlyphCount > 0) && (nTextBytes >= textCharSize) &&
                                    (newPendingTextData.m_textView[(nTextBytes / textCharSize) - 1] == L' ')) {
                                 --nGlyphCount;
                                 nTextBytes -= textCharSize;
                             }
-                            //字形数量需要与参与绘制的字形保持一致（两端对齐时按实际绘制的字形数分配额外间距）
+                            //Glyph count must match glyphs participating in drawing (for justification, distribute extra spacing according to actual drawn glyph count)
                             newPendingTextData.m_nGlyphCount = (uint32_t)nGlyphCount;
                             if (nGlyphCount > 0) {
                                 std::shared_ptr<TextGlyphRunList> spGlyphRuns = std::make_shared<TextGlyphRunList>();
@@ -872,28 +872,28 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     bParagraphStart = false;
                     bRowHasText = true;
 
-                    //绘制文字所需的矩形区域
-                    newPendingTextData.m_destRect.left = SkScalarTruncToInt(xPos); //左值：直接截断，如果有小数部分，直接去掉小数即可
+                    //Rectangle area needed to draw text
+                    newPendingTextData.m_destRect.left = SkScalarTruncToInt(xPos); //Left value: truncate directly; drop the fractional part if present
 
-                    SkScalar fRight = xPos + textMeasuredWidth;             //右值：如果有小数，则需要增加1个像素
+                    SkScalar fRight = xPos + textMeasuredWidth;             //Right value: if fractional, add 1 pixel
                     newPendingTextData.m_destRect.right = SkScalarCeilToInt(fRight);
                     newPendingTextData.m_destRect.top = yPos + nRowTopOffset + textData.m_nBaselineOffset;
-                    newPendingTextData.m_destRect.bottom = newPendingTextData.m_destRect.top + SkScalarCeilToInt(textMeasuredHeight); //记录字符的真实高度
-                    rowRightX = std::max(rowRightX, fRight); //更新本行的最右侧坐标
+                    newPendingTextData.m_destRect.bottom = newPendingTextData.m_destRect.top + SkScalarCeilToInt(textMeasuredHeight); //Record actual character height
+                    rowRightX = std::max(rowRightX, fRight); //Update the rightmost coordinate of this line
 
                     if (pLineInfoParam != nullptr) {
-                        //评估每个字符的矩形范围
+                        //Evaluate the rectangle range of each character
                         const size_t glyphCount = breakTextData.glyphChars.size();
                         SkScalar glyphWidth = 0;
                         uint8_t glyphCharCount = 0;
                         SkScalar glyphLeft = (SkScalar)SkScalarTruncToInt(xPos);
                         for (size_t glyphIndex = 0; glyphIndex < glyphCount; ++glyphIndex) {
-                            glyphWidth = breakTextData.glyphWidths[glyphIndex];     //字符宽度
-                            glyphCharCount = breakTextData.glyphChars[glyphIndex];  //该字占几个字节，2或者4
+                            glyphWidth = breakTextData.glyphWidths[glyphIndex];     //Character width
+                            glyphCharCount = breakTextData.glyphChars[glyphIndex];  //Number of bytes this character occupies, 2 or 4
                             ASSERT((glyphCharCount == 2) || (glyphCharCount == 4));
                             ASSERT((glyphCharCount % sizeof(std::wstring::value_type)) == 0);
-                            glyphCharCount /= sizeof(std::wstring::value_type); //转换为StringW编码字符数，内部使用
-                            ASSERT((glyphCharCount == 1) || (glyphCharCount == 2)); //该字占几个字符（UTF16编码，可能是1或者2）
+                            glyphCharCount /= sizeof(std::wstring::value_type); //Convert to StringW encoded character count for internal use
+                            ASSERT((glyphCharCount == 1) || (glyphCharCount == 2)); //Number of characters this character occupies (UTF16 encoding, may be 1 or 2)
                             OnDrawUnicodeChar(pLineInfoParam, 0, glyphCharCount, glyphCount, nLineNumber, nLineTextRowIndex, glyphLeft, yPos, glyphWidth, nRowHeight);
                             glyphLeft += glyphWidth;
                         }
@@ -901,9 +901,9 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 }
 
                 if (bClipNoWrapText && (nDrawLength < byteLength)) {
-                    //不可换行文本超出可视宽度：截断当前行的剩余内容（必要时在行末追加省略号）
+                    //Non-wrapping text exceeds visible width: truncate remaining content on the current line (append ellipsis at line end if necessary)
                     if (bSingleLineMode) {
-                        //单行模式：没有后续文本行，终止绘制
+                        //Single-line mode: no subsequent text lines; stop drawing
                         bTruncated = true;
                         bTruncatedAtCurrentRow = true;
                         bTruncatedEllipsis = textData.m_bTextOverflowEllipsis;
@@ -912,7 +912,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                         bBreakAll = true;
                         break;
                     }
-                    //多行且不自动换行：只截断当前行，后续文本行必须继续绘制（不能终止整个绘制流程）
+                    //Multi-line and no auto-wrap: only truncate the current line; subsequent text lines must continue drawing (cannot stop the whole drawing flow)
                     if (textData.m_bTextOverflowEllipsis) {
                         TruncatedRowData rowData;
                         rowData.m_nRowIndex = nRowIndex;
@@ -926,13 +926,13 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     ASSERT(((int64_t)xPos + (int64_t)textMeasuredWidth) < INT32_MAX);
                     xPos += textMeasuredWidth;
                     rowRightX = std::max(rowRightX, xPos);
-                    textStartIndex = textCount; //结束当前行的绘制，后续由换行符推进到下一行
+                    textStartIndex = textCount; //End drawing the current line; subsequent newline character advances to the next line
                     continue;
                 }
 
-                bool bNextRow = false; //是否需要换行的标志
+                bool bNextRow = false; //Flag indicating whether a line break is needed
                 if (nDrawLength < byteLength) {
-                    //宽度不足，需要换行
+                    //Insufficient width; need line break
                     if (!bSingleLineMode) {
                         bNextRow = true;
                     }                    
@@ -941,28 +941,28 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     xPos += textMeasuredWidth;
                 }
                 else {
-                    //当前行可容纳文本绘制
-                    textStartIndex = textCount;//标记，结束循环
+                    //Current line can accommodate text drawing
+                    textStartIndex = textCount;//Marker; end loop
                     ASSERT(((int64_t)xPos + (int64_t)textMeasuredWidth) < INT32_MAX);
                     xPos += textMeasuredWidth;
-                    //文本恰好占满一行时，如果后面没有其他文本，则不需要换行（避免多算一行）
+                    //When text exactly fills a line and there is no more text after it, no line break is needed (avoid counting an extra line)
                     const bool bHasMoreData = (index + 1) < richTextData.Size();
                     if ((xPos > nTextRectRightMax) || ((xPos >= nTextRectRightMax) && bHasMoreData)) {
-                        //X坐标右侧已经超出目标矩形的范围
+                        //X coordinate right side already exceeds target rectangle range
                         if (bBreakWhenOutOfRect && bSingleLineMode) {
-                            //单行模式，终止绘制
+                            //Single-line mode; stop drawing
                             bBreakAll = true;
                             break;
                         }
                         else if (bWordWrap && !bSingleLineMode) {
-                            //在自动换行的情况下，换行
+                            //In auto-wrap mode, wrap the line
                             bNextRow = true;
                         }
                     }
                 }
 
                 if (bNextRow) {
-                    //换行：执行换行操作（逻辑换行，对nLineNumber不增加）
+                    //Newline: execute line break (logical line break; nLineNumber is not incremented)
                     xPos = (SkScalar)rcDrawRect.left;
                     ASSERT(((int64_t)yPos + (int64_t)nRowHeight) < INT32_MAX);
                     yPos += nRowHeight;
@@ -978,7 +978,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     ++nLineTextRowIndex;
 
                     if ((textData.m_nMaxLines > 0) && (nRowIndex >= (uint32_t)textData.m_nMaxLines)) {
-                        //超过最大行数：终止绘制
+                        //Exceeded maximum line count: stop drawing
                         bTruncated = true;
                         nTruncatedRowTop = (int32_t)(yPos - rowHeightVector[nRowIndex - 1]);
                         bTruncatedEllipsis = textData.m_bTextOverflowEllipsis;
@@ -988,7 +988,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                     }
 
                     if (bStopAtBottom && (yPos >= nBottomLimit)) {
-                        //Y坐标底部已经超出目标矩形的范围，终止绘制
+                        //Y coordinate bottom already exceeds the target rectangle range; stop drawing
                         bBreakAll = true;
                         break;
                     }
@@ -1003,8 +1003,8 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         }
     }
 
-    //记录最后一行的行高：最后一行没有内容时不计入（如文本以换行结尾），避免多算一行；
-    //不换行文本在当前行被截断时，即使该行还没有绘制任何文本，也需要记录行高（用于绘制省略号）
+    //Record the last line's row height: if the last line has no content it is not counted (e.g. text ends with newline), avoiding an extra line;
+    //When non-wrapping text is truncated on the current line, even if no text has been drawn on that line, the row height still needs to be recorded (used to draw the ellipsis)
     if (bRowHasText || rowHeightVector.empty() || bTruncatedAtCurrentRow) {
         SaveRowHeight(rowHeightVector, nRowIndex, nRowHeight);
         saveRowWidth(nRowIndex, SkScalarCeilToInt(rowRightX - rcDrawRect.left));
@@ -1012,7 +1012,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         nContentBottom = yPos + nRowHeight;
     }
 
-    //文本被截断：在最后一行的末尾追加省略号（text_overflow="clip"时不追加）
+    //Text truncated: append ellipsis at the end of the last line (not appended when text_overflow="clip")
     if (bTruncated && bTruncatedEllipsis && (spLastSkiaFont != nullptr) &&
         ((nRowIndex > 0) || bTruncatedAtCurrentRow)) {
         const uint32_t nLastRow = bTruncatedAtCurrentRow ? nRowIndex : (nRowIndex - 1);
@@ -1047,7 +1047,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         }
     }
 
-    //多行且不自动换行：被裁剪的每一行都需要在行末追加省略号
+    //Multi-line and no auto-wrap: each clipped line needs an ellipsis appended at its end
     for (const TruncatedRowData& rowData : truncatedRowList) {
         if ((rowData.m_nRowIndex >= rowHeightVector.size()) || (rowData.m_nRowIndex >= rowWidthVector.size())) {
             continue;
@@ -1084,7 +1084,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         ellipsisData.m_destRect.bottom = ellipsisData.m_destRect.top + rowHeightVector[rowData.m_nRowIndex] - nTruncatedRowTopOffset;
     }
 
-    //逐行两端对齐：把行内的剩余宽度平均分配到该行的每个字形之间
+    //Per-line justification: distribute remaining width within the line evenly among each glyph in the line
     const int32_t nAvailableWidth = rcDrawRect.Width();
     if ((nAvailableWidth > 0) && !pendingTextData.empty()) {
         std::vector<uint32_t> rowGlyphCount(rowWidthVector.size(), 0);
@@ -1094,7 +1094,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 continue;
             }
             if (textData.m_spImage != nullptr) {
-                //含内联图片的行不两端对齐（图片宽度固定，无法分摊额外间距）
+                //Lines containing inline images are not justified (image width is fixed and cannot share extra spacing)
                 rowHasImage[textData.m_nRowIndex] = 1;
             }
             else if (!textData.m_bHorizontalRule) {
@@ -1103,7 +1103,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         }
         size_t nLastRowIndex = rowWidthVector.empty() ? 0 : (rowWidthVector.size() - 1);
         if (bBuildWindow && (pDrawWindow->m_nTotalRowCount > pDrawWindow->m_nFirstRowIndex)) {
-            //按窗口构建时，最后一行是全文的最后一行（局部行号）
+            //When building by window, the last line is the last line of the whole document (local line number)
             nLastRowIndex = (size_t)(pDrawWindow->m_nTotalRowCount - 1 - pDrawWindow->m_nFirstRowIndex);
         }
         for (TPendingDrawRichText& textData : pendingTextData) {
@@ -1112,13 +1112,13 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 continue;
             }
             if ((textData.m_nRowIndex >= nLastRowIndex) || (textData.m_nRowIndex >= rowWidthVector.size())) {
-                continue; //最后一行不两端对齐
+                continue; //Last line is not justified
             }
             if ((textData.m_nRowIndex < rowHasImage.size()) && (rowHasImage[textData.m_nRowIndex] != 0)) {
-                continue; //含内联图片的行不两端对齐
+                continue; //Lines containing inline images are not justified
             }
             if ((textData.m_nRowIndex < rowParagraphEnd.size()) && (rowParagraphEnd[textData.m_nRowIndex] != 0)) {
-                continue; //段落的最后一行不两端对齐
+                continue; //Last line of a paragraph is not justified
             }
             const int32_t nRowWidth = rowWidthVector[textData.m_nRowIndex];
             const uint32_t nGlyphCount = rowGlyphCount[textData.m_nRowIndex];
@@ -1128,10 +1128,10 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         }
     }
 
-    //更新每行的行高(只有提前确定行高，才能正确绘制纵向对齐的文本)
+    //Update each line's row height (only by determining row height in advance can vertically aligned text be drawn correctly)
     for (TPendingDrawRichText& textData : pendingTextData) {
         if (textData.m_spImage != nullptr) {
-            //内联图片的高度由图片自身决定，不随行高变化
+            //Inline image height is determined by the image itself and does not change with row height
             continue;
         }
         if (textData.m_nRowIndex < rowHeightVector.size()) {
@@ -1139,12 +1139,12 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
             if (textData.m_nRowIndex < rowTopOffsetVector.size()) {
                 nTextRowTopOffset = rowTopOffsetVector[textData.m_nRowIndex];
             }
-            //本行内容整体下移时，文本的矩形底部不应超出本行的底部
+            //When this line's content shifts down as a whole, the text rectangle bottom should not exceed this line's bottom
             textData.m_destRect.bottom = textData.m_destRect.top + rowHeightVector[textData.m_nRowIndex] - nTextRowTopOffset;
         }
     }
 
-    //逐行水平对齐：按行计算起始偏移（水平居中或右对齐）
+    //Per-line horizontal alignment: calculate starting offset per line (horizontal center or right align)
     if (!bMeasureOnly) {
         for (TPendingDrawRichText& textData : pendingTextData) {
             if (textData.m_nRowIndex >= rowWidthVector.size()) {
@@ -1170,7 +1170,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         pRichTextRects->clear();
         pRichTextRects->resize(richTextData.Size());
         for (const TPendingDrawRichText& textData : pendingTextData) {
-            //保存绘制的目标区域，同一个文本，可能会有多个区域（换行时）
+            //Save drawing target area; the same text may have multiple areas (when wrapping)
             ASSERT(textData.m_nDataIndex < pRichTextRects->size());
             std::vector<UiRect>& textRects = (*pRichTextRects)[textData.m_nDataIndex];
             textRects.push_back(textData.m_destRect); 
@@ -1178,7 +1178,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
     }
 
     if (pDrawRichTextCache != nullptr) {
-        //生成绘制缓存，但不执行绘制
+        //Generate draw cache without executing drawing
         std::shared_ptr<DrawRichTextCache> spDrawRichTextCache = std::make_shared<DrawRichTextCache>();
         *pDrawRichTextCache = spDrawRichTextCache;
         spDrawRichTextCache->m_richTextData = richTextData;
@@ -1188,7 +1188,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
         spDrawRichTextCache->m_textCharSize = textCharSize;
 
         if (bBuildWindow) {
-            //按窗口构建：把局部行号转换为全局行号（行高表与行宽表仍按局部行号索引）
+            //Build by window: convert local line number to global line number (row height and row width tables still indexed by local line number)
             const uint32_t nRowBase = pDrawWindow->m_nFirstRowIndex;
             const uint32_t nLineBase = pDrawWindow->m_nFirstLineNumber;
             for (TPendingDrawRichText& textData : pendingTextData) {
@@ -1207,19 +1207,19 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
     else if (!bMeasureOnly) {
         UiRect rcTemp;
         for (const TPendingDrawRichText& textData : pendingTextData) {
-            //执行绘制            
+            //Execute drawing
             const UiRect& rcDestRect = textData.m_destRect;
             if (!UiRect::Intersect(rcTemp, rcDestRect, rcTextRect)) {
                 continue;
             }
 
-            //绘制水平分割线
+            //Draw horizontal divider line
             if (textData.m_bHorizontalRule) {
                 m_pRender->FillRect(UiRectF::MakeFromRect(rcTemp), textData.m_textColor, uFade);
                 continue;
             }
 
-            //绘制内联图片
+            //Draw inline image
             if (textData.m_spImage != nullptr) {
                 const int32_t nImageWidth = (int32_t)textData.m_spImage->GetWidth();
                 const int32_t nImageHeight = (int32_t)textData.m_spImage->GetHeight();
@@ -1236,20 +1236,20 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 continue;
             }
 
-            //绘制文字的背景色（无背景色时不绘制，与使用缓存时的逻辑保持一致）
+            //Draw text background color (not drawn when there is no background color, consistent with the logic when using cache)
             if (!textData.m_bgColor.IsEmpty()) {
                 m_pRender->FillRect(UiRectF::MakeFromRect(rcDestRect), textData.m_bgColor, uFade);
             }
 
             if (textColor != textData.m_textColor) {
                 const UiColor& color = textData.m_textColor;
-                //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+                //Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
                 skPaint.setARGB((uint8_t)(((uint32_t)color.GetA() * (uint32_t)uFade + 127) / 255),
                                 color.GetR(), color.GetG(), color.GetB());
                 textColor = textData.m_textColor;
             }
 
-            //不自动换行时，超出的部分裁剪到控件区域内；启用省略号时在裁剪处显示省略号
+            //When not auto-wrapping, clip overflow to the control area; when ellipsis is enabled, show ellipsis at the clip point
             uint32_t uDrawFormat = textData.m_textStyle | DrawStringFormat::TEXT_SINGLELINE;
             UiRect rcDrawText = rcDestRect;
             if (!(textData.m_textStyle & DrawStringFormat::TEXT_WORD_WRAP) &&
@@ -1261,17 +1261,17 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
                 continue;
             }
 
-            //绘制文字
+            //Draw text
             if ((textData.m_textView.size() == 1) && (textData.m_textView[0] == L'\t')) {
-                //绘制TAB键
+                //Draw TAB key
                 const char* text = (const char*)" ";
-                const size_t len = 1; //字节数
+                const size_t len = 1; //Number of bytes
                 DrawTextString(rcDrawText, text, len, SkTextEncoding::kUTF8,
                                uDrawFormat,
                                skPaint, textData.m_spFont.get());
             }
             else {
-                //字间距 + 两端对齐的额外间距
+                //Letter spacing + extra justification spacing
                 const SkScalar fSpacing = textData.m_fLetterSpacing + textData.m_fJustifySpacing;
                 DrawTextRun(rcDrawText, textData.m_textView, textCharSize, textEncoding,
                             uDrawFormat, skPaint, textData.m_spFont.get(), fSpacing,
@@ -1279,7 +1279,7 @@ UiRect DrawRichText::InternalDrawRichText(const UiRect& rcTextRect,
             }
         }
     }
-    //返回内容的最大行宽和总高度（以(0,0)为起点，与入参的坐标系无关）
+    //Return maximum line width and total height of content (starting from (0,0), independent of input coordinate system)
     return UiRect(0, 0, nMaxRowWidth, nContentBottom - rcDrawRect.top);
 }
 
@@ -1308,8 +1308,8 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
         return;
     }
 
-    //布局阶段已经产出了字形运行结果时，直接批量提交（不再重新断行、不再解析字符）。
-    //启用省略号时绘制内容会被截断，下划线/删除线需要在绘制文字后另画线条，这两种情况仍走原实现。
+    //When layout has already produced glyph run results, submit in bulk directly (no re-breaking lines or parsing characters).
+    //When ellipsis is enabled drawing content is truncated, and underline/strikethrough need lines drawn after text; these two cases still use the original implementation.
     if ((pGlyphRuns != nullptr) && !pGlyphRuns->IsEmpty() &&
         (m_pSkCanvas != nullptr) && (m_pSkPointOrg != nullptr) &&
         ((uFormat & (DrawStringFormat::TEXT_END_ELLIPSIS | DrawStringFormat::TEXT_PATH_ELLIPSIS)) == 0)) {
@@ -1321,7 +1321,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
             for (size_t nRunIndex = 0; nRunIndex < nRunCount; ++nRunIndex) {
                 nGlyphCount += pGlyphRuns->GetRun(nRunIndex).m_nCount;
             }
-            //整段文本的实际宽度（包含字间距）
+            //Actual width of the entire text segment (including letter spacing)
             SkScalar fTotalWidth = fGlyphRunsWidth;
             if ((fSpacing > 0.0f) && (nGlyphCount > 1)) {
                 fTotalWidth += (SkScalar)(nGlyphCount - 1) * fSpacing;
@@ -1333,7 +1333,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
             const SkScalar fBoxWidth = SkIntToScalar(textRect.Width());
             const SkScalar fBoxHeight = SkIntToScalar(textRect.Height());
 
-            //水平对齐
+            //Horizontal alignment
             SkScalar fX = SkIntToScalar(textRect.left);
             if (fTotalWidth < fBoxWidth) {
                 if (uFormat & DrawStringFormat::TEXT_HCENTER) {
@@ -1344,7 +1344,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
                 }
             }
 
-            //纵向对齐
+            //Vertical alignment
             SkScalar fTop = SkIntToScalar(textRect.top);
             if (uFormat & DrawStringFormat::TEXT_VCENTER) {
                 fTop += (fBoxHeight - fTextHeight) / 2;
@@ -1354,7 +1354,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
             }
             const SkScalar fBaseline = fTop - fontMetrics.fAscent;
 
-            //裁剪到绘制区域（两端对齐/字间距会使文本超出片段自身的宽度，这里按整段文本的实际宽度放宽右边界）
+            //Clip to drawing area (justification/letter spacing can make text exceed the segment's own width; widen the right boundary according to the actual width of the whole text here)
             SkCanvas* skCanvas = m_pSkCanvas;
             skCanvas->save();
             if (!(uFormat & DrawStringFormat::TEXT_NOCLIP)) {
@@ -1377,14 +1377,14 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
     }
 
     if (fSpacing <= 0.0f) {
-        //按默认字间距绘制
+        //Draw with default letter spacing
         const char* text = (const char*)textView.data();
-        const size_t len = textView.size() * textCharSize; //字节数
+        const size_t len = textView.size() * textCharSize; //Number of bytes
         DrawTextString(textRect, text, len, textEncoding, uFormat, skPaint, pFont);
         return;
     }
 
-    //按字间距逐字绘制
+    //Draw glyph by glyph with letter spacing
     Font_Skia* pSkiaFont = dynamic_cast<Font_Skia*>(pFont);
     if ((pSkiaFont == nullptr) || (m_pSkCanvas == nullptr) || (m_pSkPointOrg == nullptr)) {
         return;
@@ -1414,7 +1414,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
             (ch >= 0xD800) && (ch <= 0xDBFF) && ((nIndex + 1) < textView.size())) {
             const DUTF32Char chLow = (DUTF32Char)textView[nIndex + 1];
             if ((chLow >= 0xDC00) && (chLow <= 0xDFFF)) {
-                //UTF16编码的代理对
+                //UTF16 surrogate pair
                 ch = 0x10000 + ((ch - 0xD800) << 10) + (chLow - 0xDC00);
                 nCharCount = 2;
             }
@@ -1438,7 +1438,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
     const SkScalar fBoxWidth = SkIntToScalar(textRect.Width());
     const SkScalar fBoxHeight = SkIntToScalar(textRect.Height());
 
-    //水平对齐
+    //Horizontal alignment
     SkScalar fX = SkIntToScalar(textRect.left);
     if (fTotalWidth < fBoxWidth) {
         if (uFormat & DrawStringFormat::TEXT_HCENTER) {
@@ -1449,7 +1449,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
         }
     }
 
-    //纵向对齐
+    //Vertical alignment
     SkScalar fTop = SkIntToScalar(textRect.top);
     if (uFormat & DrawStringFormat::TEXT_VCENTER) {
         fTop += (fBoxHeight - fTextHeight) / 2;
@@ -1459,7 +1459,7 @@ void DrawRichText::DrawTextRun(const UiRect& textRect, const std::wstring_view& 
     }
     const SkScalar fBaseline = fTop - fontMetrics.fAscent;
 
-    //裁剪到绘制区域（两端对齐/字间距会使文本超出片段自身的宽度，这里按整段文本的实际宽度放宽右边界）
+    //Clip to drawing area (justification/letter spacing can make text exceed the segment's own width; widen the right boundary according to the actual width of the whole text here)
     SkCanvas* skCanvas = m_pSkCanvas;
     skCanvas->save();
     SkScalar fClipRight = SkIntToScalar(textRect.right);
@@ -1495,11 +1495,11 @@ void DrawRichText::SplitLines(const std::wstring_view& lineText, std::vector<uin
         }
     }
     if (lineSeprators.empty()) {
-        //没有换行分隔符，单行
+        //No newline separator, single line
         lineTextViewList.emplace_back(std::wstring_view(lineText.data(), lineText.size()));
     }
     else {
-        //有换行分隔符，切分为多行, 并保留换行符
+        //Has newline separators, split into multiple lines and preserve newline characters
         size_t nLastIndex = 0;
         size_t nCurrentIndex = 0;
         size_t nCharCount = 0;
@@ -1507,7 +1507,7 @@ void DrawRichText::SplitLines(const std::wstring_view& lineText, std::vector<uin
         lineTextViewList.reserve(nLineSepCount * 2 + 1);
         for (size_t nLine = 0; nLine < nLineSepCount; ++nLine) {
             if (nLine == 0) {
-                //首行
+                //First line
                 nLastIndex = 0;
                 nCurrentIndex = lineSeprators[nLine];
                 ASSERT(nCurrentIndex < lineText.size());
@@ -1518,7 +1518,7 @@ void DrawRichText::SplitLines(const std::wstring_view& lineText, std::vector<uin
                 lineTextViewList.emplace_back(std::wstring_view(lineText.data() + nCurrentIndex, 1));
             }
             else {
-                //中间行
+                //Middle line
                 nLastIndex = lineSeprators[nLine - 1];
                 nCurrentIndex = lineSeprators[nLine];
                 ASSERT(nCurrentIndex > nLastIndex);
@@ -1531,7 +1531,7 @@ void DrawRichText::SplitLines(const std::wstring_view& lineText, std::vector<uin
             }
 
             if (nLine == (nLineSepCount - 1)) {
-                //末行: 将最后一行数据添加进来
+                //Last line: add the last line's data
                 nLastIndex = lineSeprators[nLine];
                 nCurrentIndex = lineText.size();
                 ASSERT(nCurrentIndex > nLastIndex);
@@ -1549,7 +1549,7 @@ void DrawRichText::OnDrawUnicodeChar(RichTextLineInfoParam* pLineInfoParam,
                                      size_t nLineTextIndex, uint32_t nLineTextRowIndex,
                                      float xPos, int32_t nRowTop, float glyphWidth, int32_t nRowHeight)
 {
-    //该函数执行频率非常高，每个字符都会调用一次，性能敏感    
+    //This function is called very frequently, once per character; performance sensitive
     if (pLineInfoParam == nullptr) {
         ASSERT(pLineInfoParam != nullptr);
         return;
@@ -1558,7 +1558,7 @@ void DrawRichText::OnDrawUnicodeChar(RichTextLineInfoParam* pLineInfoParam,
         ASSERT(pLineInfoParam->m_pLineInfoList != nullptr);
         return;
     }
-    size_t nIndex = nLineTextIndex; //外部已经加上了pLineInfoParam->m_nStartLineIndex的值    
+    size_t nIndex = nLineTextIndex; //External has already added the pLineInfoParam->m_nStartLineIndex value
     if (nIndex >= pLineInfoParam->m_pLineInfoList->size()) {
         ASSERT(nIndex < pLineInfoParam->m_pLineInfoList->size());
         return;
@@ -1579,7 +1579,7 @@ void DrawRichText::OnDrawUnicodeChar(RichTextLineInfoParam* pLineInfoParam,
     }    
     RichTextRowInfo& rowInfo = lineInfo.m_rowInfo[nLineTextRowIndex];
     if (!bFound) {
-        //该行的第一个字符：行矩形的高度取当前行高
+        //First character of the line: the line rectangle height uses the current row height
         rowInfo.m_rowRect.left = xPos;
         rowInfo.m_rowRect.right = xPos + glyphWidth;
         rowInfo.m_rowRect.top = (SkScalar)nRowTop;
@@ -1590,32 +1590,32 @@ void DrawRichText::OnDrawUnicodeChar(RichTextLineInfoParam* pLineInfoParam,
     }
     else {
         rowInfo.m_rowRect.right += glyphWidth;
-        //行内出现更高的内容（如高于文本的内联图片、更大字号的文字）时，行高会增大，
-        //此时需要同步更新行矩形的高度（行的顶部不变），否则字符位置信息与实际行高不一致
+        //When taller content appears within the line (e.g. an inline image taller than text, or larger font text), row height increases,
+        //and the line rectangle height must be updated accordingly (line top unchanged); otherwise character position info would not match actual row height
         if (nRowHeight != (int32_t)rowInfo.m_rowRect.Height()) {
             rowInfo.m_rowRect.bottom = rowInfo.m_rowRect.top + nRowHeight;
         }
     }
 
-    //字符位置按"相对本行左边界的 x 偏移量"保存（超宽行由字符表内部自动切换为 32 位偏移）
+    //Character positions are stored as "x offset relative to the line's left boundary" (very wide lines automatically switch to 32-bit offsets internally in the character table)
     const float fCharX = xPos - rowInfo.m_rowRect.left;
     uint8_t charFlag = 0;
     float fCharWidth = glyphWidth;
     if (ch == '\r') {
-        //回车
+        //Carriage return
         charFlag = (uint8_t)(RichTextCharFlag::kIsIgnoredChar | RichTextCharFlag::kIsReturn);
         fCharWidth = 0;
     }
     else if (ch == '\n') {
-        //换行
+        //Newline
         charFlag = (uint8_t)RichTextCharFlag::kIsNewLine;
         fCharWidth = 0;
     }
     rowInfo.m_charInfo.PushBack(fCharX, fCharWidth, charFlag);
 
     if (glyphChars == 2) {
-        //低代理字符（不绘制，不占宽度）：位置取高代理字符的结束位置，
-        //保证代理对整体的字符宽度等于所绘制字形的宽度（光标定位与鼠标命中的计算依赖该宽度）
+        //Low surrogate character (not drawn, occupies no width): position uses the end position of the high surrogate character,
+        //ensuring the overall character width of the surrogate pair equals the width of the drawn glyph (cursor positioning and mouse hit testing depend on this width)
         rowInfo.m_charInfo.PushBack(fCharX + glyphWidth, 0,
                                     (uint8_t)(RichTextCharFlag::kIsIgnoredChar | RichTextCharFlag::kIsLowSurrogate));
     }
@@ -1636,7 +1636,7 @@ bool DrawRichText::IsValidDrawRichTextCache(const UiRect& textRect,
     }
     if ((spDrawRichTextCache->m_textRect.Width() != textRect.Width()) ||
         (spDrawRichTextCache->m_textRect.Height() != textRect.Height())) {
-        //矩形大小发生变化，不能使用缓存(位置变化时，可以使用缓存)
+        //Rectangle size changed; cannot use cache (cache can be used when only position changes)
         return false;
     }
     if (spDrawRichTextCache->m_richTextData.Size() != richTextData.Size()) {
@@ -1656,7 +1656,7 @@ bool DrawRichText::IsValidDrawRichTextCache(const UiRect& textRect,
         else if (bCompareTextColor &&
                  !RichTextAttrTable::IsColorEqual(richTextData.m_attrs, textData.m_nTextColorIndex,
                                                   spDrawRichTextCache->m_richTextData.m_attrs, textDataCache.m_nTextColorIndex)) {
-            //文字颜色不影响排版：绘制时可通过pTextColors覆盖，避免悬停/按下时重新排版
+            //Text color does not affect layout: can be overridden via pTextColors during drawing to avoid re-layout on hover/press
             bValid = false;
         }
         else if (!RichTextAttrTable::IsColorEqual(richTextData.m_attrs, textData.m_nBgColorIndex,
@@ -1727,7 +1727,7 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
     ASSERT(!modifiedLines.empty() || !deletedLines.empty());
 
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    //Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "DrawRichText::UpdateDrawRichTextCache";
@@ -1750,7 +1750,7 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
         }
     }
 
-    //删除的行数据，对应移除
+    //Removed line data is removed correspondingly
     DrawRichTextCache& oldData = *spOldDrawRichTextCache;
     oldData.m_richTextData.Swap(richTextDataNew);
 
@@ -1768,23 +1768,23 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
         }
     }
 
-    //更新缓存开始的元素下标值    
+    //Update the starting element index of the cache
     size_t nUpdateCacheStartIndex = (size_t)-1;
-    //是否将修改的内容追加到最后了
+    //Whether modified content was appended to the end
     bool bAppendUpdateAtEnd = false;
     if (spUpdateDrawRichTextCache != nullptr) {
         DrawRichTextCache& updateData = *spUpdateDrawRichTextCache;
-        if (!updateData.m_pendingTextData.empty()) {//容器可能为空（当本行为空行时为空）
-            //缓存的文本矩形，其位置可能发生变化（如控件移动、滚动后重新布局），
-            //此时仍可复用缓存（绘制时按新的矩形位置计算目标区域），
-            //但宽度和高度必须一致，否则行数据（相对坐标）不能合并
+        if (!updateData.m_pendingTextData.empty()) {//Container may be empty (empty when this line is an empty line)
+            //The cached text rectangle position may change (e.g. control moved, re-layout after scrolling),
+            //in which case the cache can still be reused (target area is calculated from the new rectangle position when drawing),
+            //but width and height must be identical, otherwise line data (relative coordinates) cannot be merged
             ASSERT((updateData.m_textRect.Width() == oldData.m_textRect.Width()) &&
                    (updateData.m_textRect.Height() == oldData.m_textRect.Height()));
             if ((updateData.m_textRect.Width() != oldData.m_textRect.Width()) ||
                 (updateData.m_textRect.Height() != oldData.m_textRect.Height())) {
                 return false;
             }
-            //同步缓存中记录的文本矩形，避免后续比较（IsDrawRichTextCacheEqual）时位置不一致
+            //Sync the text rectangle recorded in the cache to avoid position mismatch in later comparisons (IsDrawRichTextCacheEqual)
             oldData.m_textRect = updateData.m_textRect;
             ASSERT(updateData.m_textEncoding == oldData.m_textEncoding);
             if (updateData.m_textEncoding != oldData.m_textEncoding) {
@@ -1794,7 +1794,7 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
             if (updateData.m_textCharSize != oldData.m_textCharSize) {
                 return false;
             }
-            //将新的绘制缓存，合并到原绘制缓存中
+            //Merge the new draw cache into the original draw cache
             const int32_t nCount = (int32_t)oldData.m_pendingTextData.size();
             for (int32_t nIndex = 0; nIndex < nCount; ++nIndex) {
                 const TPendingDrawRichText& pendingData = oldData.m_pendingTextData[nIndex];
@@ -1805,7 +1805,7 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
                 }
             }
             if (nUpdateCacheStartIndex == (size_t)-1) {
-                //追加在最后, 行号（物理行号，逻辑行号）无需更新，因为增量绘制的时候已经设置了正确的值
+                //Append at the end; line numbers (physical line number, logical line number) need not be updated because incremental drawing has already set correct values
                 bAppendUpdateAtEnd = true;
                 oldData.m_pendingTextData.insert(oldData.m_pendingTextData.end(), updateData.m_pendingTextData.begin(), updateData.m_pendingTextData.end());                
             }
@@ -1816,7 +1816,7 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
     int32_t nRowIndexDiff = (int32_t)nModifiedRows - (int32_t)nDeletedRows;
     bool bUpdateIndex = (nLineNumberDiff != 0) || (nRowIndexDiff != 0);
 
-    //修正物理行号，逻辑行号，本行的绘制目标区域值
+    //Fix physical line number, logical line number, and this line's drawing target area value
     const size_t nRowRectCount = rowRectTopList.size();
     bool bUpdateLineRows = false;
     const int32_t nCount = (int32_t)oldData.m_pendingTextData.size();
@@ -1824,13 +1824,13 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
         TPendingDrawRichText& pendingData = oldData.m_pendingTextData[nIndex];
         if (!bUpdateLineRows && bUpdateIndex) {
             if ((nUpdateCacheStartIndex != (size_t)-1)) {
-                //更新行号(有修改，并且修改点不再最后)
+                //Update line number (modified, and modification point is not at the end)
                 if (nIndex >= (int32_t)nUpdateCacheStartIndex) {
                     bUpdateLineRows = true;
                 }
             }
             else if (!bAppendUpdateAtEnd) {
-                //无修改，只有删除；或者新修改的行只是空行的情况
+                //No modification, only deletion; or the newly modified line is just an empty line
                 if (pendingData.m_nLineNumber >= nStartLine) {
                     bUpdateLineRows = true;
                 }
@@ -1852,10 +1852,10 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
         }
 
         if (pendingData.m_nLineNumber >= nStartLine) {
-            //对应数据的索引下标更新为无效值，后续不再使用
+            //Update the corresponding data index to an invalid value; not used further
             pendingData.m_nDataIndex = (uint32_t)-1;
 
-            //更新本行的绘制目标区域
+            //Update this line's drawing target area
             ASSERT(pendingData.m_nRowIndex < nRowRectCount);
             if (pendingData.m_nRowIndex < nRowRectCount) {
                 pendingData.m_destRect.bottom = rowRectTopList[pendingData.m_nRowIndex] + pendingData.m_destRect.Height();
@@ -1863,7 +1863,7 @@ bool DrawRichText::UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& s
             }
         }
     }
-    //增量更新后，每行的宽度数据已失效，避免使用过期的数据做逐行对齐
+    //After incremental update, each line's width data is invalid; avoid using stale data for per-line alignment
     oldData.m_rowWidthVector.clear();
     return true;
 }
@@ -1952,7 +1952,7 @@ bool DrawRichText::IsDrawRichTextCacheEqual(const DrawRichTextCache& first, cons
         const TPendingDrawRichText& v1 = first.m_pendingTextData[nIndex];
         const TPendingDrawRichText& v2 = second.m_pendingTextData[nIndex];
 
-        //m_nDataIndex 此值不需要比较
+        //m_nDataIndex does not need comparison
         ASSERT(v1.m_nLineNumber == v2.m_nLineNumber);
         if (v1.m_nLineNumber != v2.m_nLineNumber) {
             return false;
@@ -2038,7 +2038,7 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
     }
 
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    //Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "DrawRichText::DrawRichTextCacheData";
@@ -2053,16 +2053,16 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
 
     const std::vector<TPendingDrawRichText>& pendingTextData = spDrawRichTextCache->m_pendingTextData;
 
-    //缓存可能只覆盖部分行（按可视区域懒构建），行宽表按局部行号索引
+    //Cache may cover only part of the lines (lazy build by visible area); row width table indexed by local line number
     const uint32_t nFirstRowIndex = spDrawRichTextCache->m_nFirstRowIndex;
     const size_t nRowWidthCount = spDrawRichTextCache->m_rowWidthVector.size();
 
     UiRect rcTemp;
     UiRect rcDestRect;
-    //绘制属性
+    //Drawing attributes
     SkPaint skPaint = *m_pSkPaint;
     if (uFade != 0xFF) {
-        //透明度
+        //Opacity
         skPaint.setAlpha(uFade);
     }
 
@@ -2073,8 +2073,8 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
 
     UiColor textColor;
 
-    //横向裁剪到可视文本区域：按文本完整宽度构建的绘制缓存（用于支持横向滚动的控件）中，
-    //滚动后片段的坐标会超出可视区域，这里统一裁剪，避免文本绘制到控件区域之外
+    //Clip horizontally to the visible text area: in draw caches built by full text width (for controls supporting horizontal scrolling),
+    //after scrolling segment coordinates may exceed the visible area; clip uniformly here to avoid text drawing outside the control area
     SkCanvas* skCanvas = m_pSkCanvas;
     skCanvas->save();
     {
@@ -2085,11 +2085,11 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
     }
 
     for (const TPendingDrawRichText& textData : pendingTextData) {
-        //通过缓存绘制的时候，不能使用textData.m_nDataIndex值，此值再增量绘制的情况下是不正确的
+        //When drawing via cache, cannot use textData.m_nDataIndex value; this value is incorrect under incremental drawing
 
-        //可视区域快速剔除：先判断片段是否落在文本矩形范围内，
-        //不可见时跳过后续的坐标偏移、逐行对齐等处理（大文档绘制时可减少大量无效计算）。
-        //注意：pRichTextRects不为空时需要返回所有片段的位置，不能提前跳过。
+        //Fast visible-area culling: first check whether the segment falls within the text rectangle;
+        //if invisible, skip subsequent coordinate offset, per-line alignment, etc. (reduces much wasted computation when drawing large documents).
+        //Note: when pRichTextRects is not empty, all segment positions must be returned; cannot skip early.
         if (pRichTextRects == nullptr) {
             const int32_t nChunkTop = rcNewTextRect.top + textData.m_destRect.top - szNewScrollOffset.cy;
             if (nChunkTop >= rcNewTextRect.bottom) {
@@ -2100,7 +2100,7 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             }
         }
 
-        //执行绘制        
+        //Execute drawing
         rcDestRect = textData.m_destRect;
         rcDestRect.Offset(rcNewTextRect.left, rcNewTextRect.top);
         rcDestRect.Offset(-szNewScrollOffset.cx, -szNewScrollOffset.cy);
@@ -2111,7 +2111,7 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             }
         }
         else if ((textData.m_nRowIndex >= nFirstRowIndex) && ((size_t)(textData.m_nRowIndex - nFirstRowIndex) < nRowWidthCount)) {
-            //逐行水平对齐：按行计算起始偏移（水平居中或右对齐）
+            //Per-line horizontal alignment: calculate starting offset per line (horizontal center or right align)
             const int32_t nRowWidth = spDrawRichTextCache->m_rowWidthVector[(size_t)(textData.m_nRowIndex - nFirstRowIndex)];
             const int32_t nAvailableWidth = rcNewTextRect.Width();
             if ((nRowWidth > 0) && (nRowWidth < nAvailableWidth)) {
@@ -2128,9 +2128,9 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             }
         }
 
-        //记录绘制区域
+        //Record drawing area
         if (pRichTextRects != nullptr) {
-            //保存绘制的目标区域，同一个文本，可能会有多个区域（换行时）
+            //Save drawing target area; the same text may have multiple areas (when wrapping)
             ASSERT(textData.m_nDataIndex < pRichTextRects->size());
             std::vector<UiRect>& textRects = (*pRichTextRects)[textData.m_nDataIndex];
             textRects.push_back(rcDestRect);
@@ -2140,7 +2140,7 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             continue;
         }
 
-        //绘制水平分割线
+        //Draw horizontal divider line
         if (textData.m_bHorizontalRule) {
             const UiColor* pDrawTextColor = &textData.m_textColor;
             if ((pTextColors != nullptr) && (textData.m_nDataIndex < pTextColors->size())) {
@@ -2150,7 +2150,7 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             continue;
         }
 
-        //绘制内联图片
+        //Draw inline image
         if (textData.m_spImage != nullptr) {
             const int32_t nImageWidth = (int32_t)textData.m_spImage->GetWidth();
             const int32_t nImageHeight = (int32_t)textData.m_spImage->GetHeight();
@@ -2167,25 +2167,25 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             continue;
         }
 
-        //绘制文字的背景色
+        //Draw text background color
         if (!textData.m_bgColor.IsEmpty()) {
             m_pRender->FillRect(UiRectF::MakeFromRect(rcDestRect), textData.m_bgColor, uFade);
         }
 
-        //设置文本颜色（优先使用外部传入的颜色，用于悬停/按下等仅改变颜色的场景）
+        //Set text color (prefer externally passed color, for hover/press scenarios where only color changes)
         const UiColor* pDrawTextColor = &textData.m_textColor;
         if ((pTextColors != nullptr) && (textData.m_nDataIndex < pTextColors->size())) {
             pDrawTextColor = &((*pTextColors)[textData.m_nDataIndex]);
         }
         if (textColor != *pDrawTextColor) {
             const UiColor& color = *pDrawTextColor;
-            //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+            //Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
             skPaint.setARGB((uint8_t)(((uint32_t)color.GetA() * (uint32_t)uFade + 127) / 255),
                             color.GetR(), color.GetG(), color.GetB());
             textColor = *pDrawTextColor;
         }
 
-        //不自动换行时，超出的部分裁剪到控件区域内；启用省略号时在裁剪处显示省略号
+        //When not auto-wrapping, clip overflow to the control area; when ellipsis is enabled, show ellipsis at the clip point
         uint32_t uDrawFormat = textData.m_textStyle | DrawStringFormat::TEXT_SINGLELINE;
         UiRect rcDrawText = rcDestRect;
         rcDrawText.right = std::min(rcDrawText.right, rcNewTextRect.right);
@@ -2197,17 +2197,17 @@ void DrawRichText::DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache
             continue;
         }
 
-        //绘制文字
+        //Draw text
         if ((textData.m_textView.size() == 1) && (textData.m_textView[0] == L'\t')) {
-            //绘制TAB键
+            //Draw TAB key
             const char* text = (const char*)" ";
-            const size_t len = 1; //字节数
+            const size_t len = 1; //Number of bytes
             DrawTextString(rcDrawText, text, len, SkTextEncoding::kUTF8,
                             uDrawFormat,
                             skPaint, textData.m_spFont.get());
         }
         else {
-            //字间距 + 两端对齐的额外间距
+            //Letter spacing + extra justification spacing
             const SkScalar fSpacing = textData.m_fLetterSpacing + textData.m_fJustifySpacing;
             DrawTextRun(rcDrawText, textData.m_textView, textCharSize, textEncoding,
                         uDrawFormat, skPaint, textData.m_spFont.get(), fSpacing,
@@ -2250,20 +2250,20 @@ void DrawRichText::DrawTextString(const UiRect& textRect,
         return;
     }
 
-    //绘制区域
+    //Drawing area
     SkIRect rcSkDestI = { textRect.left, textRect.top, textRect.right, textRect.bottom };
     SkRect rcSkDest = SkRect::Make(rcSkDestI);
     rcSkDest.offset(*m_pSkPointOrg);
 
-    //设置绘制属性
+    //Set drawing attributes
     SkTextBox skTextBox;
     skTextBox.SetBox(rcSkDest);
     if (uFormat & DrawStringFormat::TEXT_SINGLELINE) {
-        //单行文本
+        //Single-line text
         skTextBox.SetLineMode(TextBoxLineMode::kOneLine_Mode);
     }
 
-    //绘制区域不足时，自动在末尾绘制省略号
+    //When the drawing area is insufficient, automatically draw an ellipsis at the end
     bool bEndEllipsis = false;
     if (uFormat & DrawStringFormat::TEXT_END_ELLIPSIS) {
         bEndEllipsis = true;
@@ -2276,38 +2276,38 @@ void DrawRichText::DrawTextString(const UiRect& textRect,
     }
     skTextBox.SetPathEllipsis(bPathEllipsis);
 
-    //绘制文字时，不使用裁剪区域（可能会导致文字绘制超出边界）
+    //Do not use a clip region when drawing text (may cause text to draw out of bounds)
     if (uFormat & DrawStringFormat::TEXT_NOCLIP) {
         skTextBox.SetClipBox(false);
     }
-    //删除线
+    //Strikethrough
     skTextBox.SetStrikeOut(pSkiaFont->IsStrikeOut());
-    //下划线
+    //Underline
     skTextBox.SetUnderline(pSkiaFont->IsUnderline());
 
     if (uFormat & DrawStringFormat::TEXT_HCENTER) {
-        //横向对齐：居中对齐
+        //Horizontal alignment: center
         skTextBox.SetTextAlign(SkTextBox::kCenter_Align);
     }
     else if (uFormat & DrawStringFormat::TEXT_RIGHT) {
-        //横向对齐：右对齐
+        //Horizontal alignment: right
         skTextBox.SetTextAlign(SkTextBox::kRight_Align);
     }
     else {
-        //横向对齐：左对齐
+        //Horizontal alignment: left
         skTextBox.SetTextAlign(SkTextBox::kLeft_Align);
     }
 
     if (uFormat & DrawStringFormat::TEXT_VCENTER) {
-        //纵向对齐：居中对齐
+        //Vertical alignment: center
         skTextBox.SetSpacingAlign(SkTextBox::kCenter_SpacingAlign);
     }
     else if (uFormat & DrawStringFormat::TEXT_BOTTOM) {
-        //纵向对齐：下对齐
+        //Vertical alignment: bottom
         skTextBox.SetSpacingAlign(SkTextBox::kEnd_SpacingAlign);
     }
     else {
-        //纵向对齐：上对齐
+        //Vertical alignment: top
         skTextBox.SetSpacingAlign(SkTextBox::kStart_SpacingAlign);
     }
     FallbackFontCreator fallbackFontCreator = [this, pFont](SkUnichar unicodeChar, SkGlyphID* glyphId) {

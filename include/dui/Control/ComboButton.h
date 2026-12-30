@@ -12,7 +12,7 @@ namespace ui
 typedef ButtonTemplate<VBox> ButtonVBox;
 class ComboButtonWnd;
 
-/** 带有下拉组合框的按钮
+/** A button with a drop-down combo box
 */
 class DUI_API ComboButton : public Box
 {
@@ -24,219 +24,219 @@ public:
     ComboButton& operator=(const ComboButton& r) = delete;
     virtual ~ComboButton() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Overrides base-class methods to provide custom behavior; see the base-class declarations
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual bool CanPlaceCaptionBar() const override;
     virtual std::string GetBorderColor(ControlStateType stateType) const override;
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Called when DPI changes to update control size and layout
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, matching Dpi().GetScale()
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
 public:
 
-    /** 获取下拉框列表大小(宽度和高度)
+    /** Gets the drop-down list size (width and height)
     */
     const UiSize& GetDropBoxSize() const;
 
-    /** 设置下拉框列表大小(宽度和高度)
-     * @param [in] szDropBox 要设置的大小信息
-     * @param [in] bNeedScaleDpi 是否需要做DPI自适应
+    /** Sets the drop-down list size (width and height)
+     * @param [in] szDropBox Size to set
+     * @param [in] bNeedScaleDpi Whether DPI scaling is applied
      */
     void SetDropBoxSize(UiSize szDropBox, bool bNeedScaleDpi);
 
-    /** 设置 Combobox 是否向上弹出
-     * @param[in] top 为 true 则向上弹出，false 为默认向下弹出
+    /** Sets whether the combo box pops up upward
+     * @param[in] top true to pop up upward; false for the default downward popup
      */
     void SetPopupTop(bool top) { m_bPopupTop = top; }
 
-    /** 判断 Combobox 弹出模式是否是向上弹出
-     * @return 返回 true 表示向上弹出，否则为 false
+    /** Checks whether the combo box pops up upward
+     * @return Returns true if it pops up upward, otherwise false
      */
     bool IsPopupTop() const { return m_bPopupTop; }
 
-    /** 设置左侧按钮控件的Class属性
+    /** Sets the Class property of the left button control
     */
     void SetLeftButtonClass(const std::string& classValue);
 
-    /** 设置左侧按钮上侧的Label控件的Class属性
+    /** Sets the Class property of the Label control above the left button
     */
     void SetLeftButtonTopLabelClass(const std::string& classValue);
 
-    /** 设置左侧按钮下侧的Label控件的Class属性
+    /** Sets the Class property of the Label control below the left button
     */
     void SetLeftButtonBottomLabelClass(const std::string& classValue);
 
-    /** 设置右侧按钮控件的Class属性
+    /** Sets the Class property of the right button control
     */
     void SetRightButtonClass(const std::string& classValue);
 
-    /** 设置下拉列表容器的Class属性
+    /** Sets the Class property of the drop-down list container
     */
     void SetComboBoxClass(const std::string& classValue);
 
 public:
-    /** 获取下拉列表的容器接口
+    /** Gets the drop-down list container interface
     */
     Box* GetComboBox() const;
 
-    /** 获取按钮控件
+    /** Gets the button control
     */
     ButtonVBox* GetLeftButtonBox() const;
 
-    /** 获取按钮控件上侧的文本控件
+    /** Gets the text control above the button control
     */
     Label* GetLabelTop() const;
 
-    /** 获取按钮控件下侧的文本控件
+    /** Gets the text control below the button control
     */
     Label* GetLabelBottom() const;
 
-    /** 按钮控件
+    /** Button control
     */
     Button* GetRightButton() const;
 
-    /** 更新下拉列表窗口的位置
+    /** Updates the position of the drop-down list window
     */
     void UpdateComboWndPos();
 
-    /** 设置下拉窗口的阴影类型
+    /** Sets the shadow type of the drop-down window
     */
     void SetComboWndShadowType(ShadowType nShadowType);
 
-    /** 获取下拉窗口的阴影类型
+    /** Gets the shadow type of the drop-down window
     */
     ShadowType GetComboWndShadowType() const;
 
 public:
-    /** 监听子项按钮点击事件（左侧的按钮被点击）
-     * @param [in] callback 触发的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for child button click events (the left button is clicked)
+     * @param [in] callback Callback function to invoke
+     * @param [in] callbackID ID associated with this callback (used to remove it)
      */
     void AttachClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventClick, callback, callbackID);}
 
-    /** 监听下拉窗创建事件
-     * @param [in] callback 下拉窗关闭后触发的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for drop-down window creation events
+     * @param [in] callback Callback function invoked after the drop-down window is created
+     * @param [in] callbackID ID associated with this callback (used to remove it)
      */
     void AttachWindowCreate(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventWindowCreate, callback, callbackID); }
 
-    /** 监听下拉窗关闭事件
-     * @param [in] callback 下拉窗关闭后触发的回调函数，wParam 为1表示取消，为0表示正常关闭
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for drop-down window close events
+     * @param [in] callback Callback function invoked after the drop-down window closes; wParam is 1 for cancel and 0 for normal close
+     * @param [in] callbackID ID associated with this callback (used to remove it)
      */
     void AttachWindowClose(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventWindowClose, callback, callbackID); }
 
 protected:
-    /** 显示下拉列表
+    /** Shows the drop-down list
     */
     virtual void ShowComboList();
 
-    /** 关闭下拉列表
+    /** Closes the drop-down list
     */
     virtual void HideComboList();
 
-    /** 更新下拉列表
+    /** Updates the drop-down list
     */
     virtual void UpdateComboList();
 
-    /** 下拉框窗口关闭
-    * @param [in] bCanceled true表示取消，否则表示正常关闭
+    /** Drop-down window closed
+    * @param [in] bCanceled true for canceled, otherwise a normal close
     */
     virtual void OnComboWndClosed(bool bCanceled);
 
-    /** 左侧按钮点击事件
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Left button click event
+     * @param[in] args Event arguments
+     * @return Always returns true
      */
     virtual bool OnLeftButtonClicked(const EventArgs& args);
 
-    /** 右侧按钮鼠标按下事件
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Right button mouse-down event
+     * @param[in] args Event arguments
+     * @return Always returns true
      */
     virtual bool OnRightButtonDown(const EventArgs& args);
 
-    /** 右侧按钮点击事件
-     * @param[in] args 参数列表
-     * @return 始终返回 true
+    /** Right button click event
+     * @param[in] args Event arguments
+     * @return Always returns true
      */
     virtual bool OnRightButtonClicked(const EventArgs& args);
 
-    /** 窗口失去焦点
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Window loses focus
+    * @param[in] args Event arguments
+    * @return Always returns true
     */
     virtual bool OnWindowKillFocus(const EventArgs& args) override;
 
-    /** 窗口移动
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Window moved
+    * @param[in] args Event arguments
+    * @return Always returns true
     */
     virtual bool OnWindowMove(const EventArgs& args);
 
 protected:
-    /** 初始化函数
+    /** Initialization function
     */
     virtual void OnInit() override;
 
 private:
-    /** 设置控件的属性列表
+    /** Sets the property list of the control
     */
     void SetAttributeList(Control* pControl, const std::string& classValue);
 
-    /** 移除控件
+    /** Removes a control
     */
     void RemoveControl(Control* pControl);
 
-    /** 按钮的状态发生变化，同步状态
-    * @param[in] args 参数列表
-    * @return 始终返回 true
+    /** Button state changed; synchronize state
+    * @param[in] args Event arguments
+    * @return Always returns true
     */
     bool OnButtonStateChanged(const EventArgs& args);
 
 private:
-    /** 下拉列表的窗口接口（弱引用，窗口销毁后自动失效）
+    /** Drop-down list window interface (weak reference; invalidates automatically after the window is destroyed)
     */
     ControlPtrT<ComboButtonWnd> m_pWindow;
 
-    /** 阴影类型
+    /** Shadow type
     */
     ShadowType m_nShadowType;
 
-    /** 下拉列表的大小（宽度和高度）
+    /** Size of the drop-down list (width and height)
     */
     UiSize m_szDropBox;
 
-    /** 下拉列表是否向上弹出
+    /** Whether the drop-down list pops up upward
     */
     bool m_bPopupTop;
 
 private:
-    /** 下拉列表表容器
+    /** Drop-down list container
     */
     Box* m_pComboBox;
 
-    /** 按钮容器控件ButtonVBox
+    /** Button container control (ButtonVBox)
     */
     ButtonVBox* m_pLeftButton;
 
-    /** 按钮容器中上侧的文本控件(位于ButtonVBox里面)
+    /** Text control above in the button container (inside ButtonVBox)
     */
     Label* m_pLabelTop;
 
-    /** 按钮容器中下侧的文本控件(位于ButtonVBox里面)
+    /** Text control below in the button container (inside ButtonVBox)
     */
     Label* m_pLabelBottom;
 
-    /** 按钮控件（右侧下拉按钮）
+    /** Button control (right drop-down button)
     */
     Button* m_pRightButton;
 
-    /** 鼠标按下的时候，是否正在显示下拉列表
+    /** Whether the drop-down list is being shown while the mouse is pressed
     */
     bool m_bDropListShown;
 };

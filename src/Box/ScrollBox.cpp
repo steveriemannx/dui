@@ -95,15 +95,15 @@ void ScrollBox::SetAttribute(const std::string& strName, const std::string& strV
         SetHoldEnd(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "inertia_scroll") || (strName == "inertiascroll")) {
-        //是否启用惯性滚动
+        // Whether inertia scrolling is enabled
         SetInertiaScrollEnabled(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == "inertia_friction") || (strName == "inertiafriction")) {
-        //惯性滚动的摩擦系数
+        // Friction coefficient of inertia scrolling
         SetInertiaScrollParameters(StringUtil::StringToDouble(strValue), m_inertiaGain);
     }
     else if ((strName == "inertia_gain") || (strName == "inertiagain")) {
-        //惯性增益（额外滑行距离的比例）
+        // Inertia gain (ratio of extra glide distance)
         SetInertiaScrollParameters(m_inertiaFriction, StringUtil::StringToDouble(strValue));
     }
     else {
@@ -144,9 +144,9 @@ void ScrollBox::SetPos(UiRect rc)
 
 void ScrollBox::DoSetPos(UiRect rc, bool bScrollProcess)
 {
-    // 防止复杂布局下反复触发滚动条状态变化导致递归过深
-    // 实际正常流程最多 1 次递归（内部 SetPosInternally 在 bScrollProcess==true 时不再递归），
-    // 此处作为安全网，超过深度限制时主动中断以避免栈溢出
+    // Prevent repeated scroll bar state changes under complex layouts from causing excessively deep recursion
+    // In normal operation there is at most 1 recursion (internal SetPosInternally does not recurse when bScrollProcess==true);
+    // This serves as a safety net, actively aborting when the depth limit is exceeded to avoid stack overflow
     constexpr int32_t kMaxDoSetPosDepth = 8;
     thread_local int32_t s_recursionDepth = 0;
     if (++s_recursionDepth > kMaxDoSetPosDepth) {
@@ -193,8 +193,8 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
     bool bArrangedChildren = false;
     UiSize64 requiredSize;
     if (IsScrollBoxLayoutByActualAreaSize()) {
-        //该布局在支持滚动条的容器中，拉伸类型的子控件的布局与目标区域大小相关，需要预先计算目标区域大小
-        requiredSize = CalcRequiredSize(rc, true);//只计算子控件的大小和位置，不调整
+        // In containers that support scroll bars, the layout of stretch-type child controls depends on the target area size; the target area size must be calculated in advance
+        requiredSize = CalcRequiredSize(rc, true);// Only calculate the size and position of child controls, without applying them
         if ((requiredSize.cx > 0) && (requiredSize.cy > 0)) {
             int32_t cx = TruncateToInt32(requiredSize.cx);
             int32_t cy = TruncateToInt32(requiredSize.cy);
@@ -206,16 +206,16 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
             }
             UiRect realRect(rc.left, rc.top, rc.left + cx, rc.top + cy);
             if ((realRect.Width() != rc.Width()) || (realRect.Height() != rc.Height())) {
-                requiredSize = CalcRequiredSize(realRect, false); //计算子控件的大小和位置，并调整
+                requiredSize = CalcRequiredSize(realRect, false); // Calculate and apply the size and position of child controls
                 bArrangedChildren = true;
             }
         }
     }
     if (!bArrangedChildren) {
-        requiredSize = CalcRequiredSize(rc, false);//计算子控件的大小和位置，并调整
+        requiredSize = CalcRequiredSize(rc, false);// Calculate and apply the size and position of child controls
     }
 
-    //requiredSize需要剪去内边距，与ProcessVScrollBar/ProcessHScrollBar的逻辑保持一致
+    // requiredSize must subtract padding, consistent with the logic in ProcessVScrollBar/ProcessHScrollBar
     UiPadding rcPadding = GetPadding();
     requiredSize.cy -= ((int64_t)rcPadding.top + rcPadding.bottom);
     requiredSize.cx -= ((int64_t)rcPadding.left + rcPadding.right);
@@ -234,12 +234,12 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
     int64_t nScrollRangeX = 0;
     bool bShowHScrollBar = NeedShowHScrollBar(rc, requiredSize.cx, rcScrollBarPosX, nScrollRangeX);
 
-    //判断是否需要重新设置控件位置（当滚动条的状态发生变化时，需要重新设置）
+    // Determine whether the control position needs to be reset (required when the scroll bar state changes)
     bool bNeedResetPos = false;
     if (m_pVScrollBar != nullptr) {
         if (m_pVScrollBar->IsValid()) {
             if (!bShowVScrollBar) {
-                //滚动条变化：从显示到隐藏
+                // Scroll bar change: from shown to hidden
                 m_pVScrollBar->SetScrollPos(0);
                 m_pVScrollBar->SetScrollRange(0);
                 bNeedResetPos = true;
@@ -247,7 +247,7 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
         }
         else {
             if (bShowVScrollBar) {
-                //滚动条变化：从隐藏到显示
+                // Scroll bar change: from hidden to shown
                 ASSERT(nScrollRangeY > 0);
                 m_pVScrollBar->SetScrollRange(nScrollRangeY);
                 m_pVScrollBar->SetScrollPos(0);
@@ -258,7 +258,7 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
     if (m_pHScrollBar != nullptr) {
         if (m_pHScrollBar->IsValid()) {
             if (!bShowHScrollBar) {
-                //滚动条变化：从显示到隐藏
+                // Scroll bar change: from shown to hidden
                 m_pHScrollBar->SetScrollPos(0);
                 m_pHScrollBar->SetScrollRange(0);
                 bNeedResetPos = true;
@@ -266,7 +266,7 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
         }
         else {
             if (bShowHScrollBar) {
-                //滚动条变化：从隐藏到显示
+                // Scroll bar change: from hidden to shown
                 ASSERT(nScrollRangeX > 0);
                 m_pHScrollBar->SetScrollRange(nScrollRangeX);
                 m_pHScrollBar->SetScrollPos(0);
@@ -278,7 +278,7 @@ void ScrollBox::SetPosInternally(const UiRect& rc, bool bScrollProcess)
         ASSERT(!bScrollProcess);
     }
     if (bNeedResetPos && !bScrollProcess) {
-        //需要重新设置位置和大小（因滚动条的隐藏/显示属性变化，实际的内容区域发生了变化）
+        // Need to reset the position and size (the actual content area changed because the scroll bar visibility changed)
         DoSetPos(rc, true);
     }
     else {
@@ -307,7 +307,7 @@ UiSize64 ScrollBox::DoArrangeChildren(const UiRect& rc, bool bEstimateOnly)
     }
     UiRect childSize = rc;
     if (!m_bScrollBarFloat && (m_pVScrollBar != nullptr) && m_pVScrollBar->IsValid()) {
-        //目标区域减去垂直滚动条的宽度
+        // Subtract the vertical scroll bar width from the target area
         if (m_bVScrollBarAtLeft) {
             ASSERT(m_pVScrollBar->GetFixedWidth().GetInt32() > 0);
             childSize.left += m_pVScrollBar->GetFixedWidth().GetInt32();
@@ -318,13 +318,13 @@ UiSize64 ScrollBox::DoArrangeChildren(const UiRect& rc, bool bEstimateOnly)
         }
     }
     if (!m_bScrollBarFloat && (m_pHScrollBar != nullptr) && m_pHScrollBar->IsValid()) {
-        //目标区域减去水平滚动条的宽度
+        // Subtract the horizontal scroll bar height from the target area
         ASSERT(m_pHScrollBar->GetFixedHeight().GetInt32() > 0);
         childSize.bottom -= m_pHScrollBar->GetFixedHeight().GetInt32();
     }
     childSize.Validate();
 
-    //在目标区域中，对子控件进行布局管理（调整子控件的位置和大小）
+    // Lay out child controls within the target area (adjusting their positions and sizes)
     requiredSize = GetLayout()->ArrangeChildren(m_items, childSize, bEstimateOnly);
     return requiredSize;
 }
@@ -357,9 +357,9 @@ void ScrollBox::ProcessVScrollBar(UiRect rcScrollBarPos, int64_t nScrollRange, b
         return;
     }
 
-    int32_t nHScrollbarHeight = 0; //横向滚动条的高度
+    int32_t nHScrollbarHeight = 0; // Height of the horizontal scroll bar
     if ((m_pHScrollBar != nullptr) && bShowHScrollBar) {
-        //纵向滚动条的底部，需要到容器的底部
+        // The bottom of the vertical scroll bar must reach the bottom of the container
         nHScrollbarHeight = m_pHScrollBar->GetFixedHeight().GetInt32();
     }
     if (m_pVScrollBar != nullptr) {
@@ -423,7 +423,7 @@ void ScrollBox::ProcessHScrollBar(UiRect rcScrollBarPos, int64_t nScrollRange, b
         return;
     }
 
-    //垂直滚动条的位置: 横向滚动条的位置不能覆盖纵向滚动条的位置
+    // Vertical scroll bar position: the horizontal scroll bar must not overlap the vertical scroll bar
     if ((m_pVScrollBar != nullptr) && bShowVScrollBar) {
         int32_t nVScrollBarWidth = m_pVScrollBar->GetFixedWidth().GetInt32();
         if (nVScrollBarWidth > 0) {
@@ -460,7 +460,7 @@ void ScrollBox::ProcessHScrollBar(UiRect rcScrollBarPos, int64_t nScrollRange, b
 void ScrollBox::HandleEvent(const EventArgs& msg)
 {
     if (IsDisabledEvents(msg)) {
-        //如果是鼠标键盘消息，并且控件是Disabled的，转发给上层控件
+        // If it is a mouse or keyboard message and the control is disabled, forward it to the parent control
         Box* pParent = GetParent();
         if (pParent != nullptr) {
             pParent->SendEventMsg(msg);
@@ -498,9 +498,9 @@ void ScrollBox::HandleEvent(const EventArgs& msg)
         else if(msg.eventType == kEventMouseWheel ) {
             int32_t deltaValue = msg.eventData;
             if (msg.lParam != 0) {
-                //正常逻辑滚动
+                // Normal scrolling
                 if (m_bInertiaScroll && PhysicsAnimation::IsEnabled()) {
-                    //惯性滚动：先按滚轮距离滚动，再叠加一段按摩擦衰减的滑行
+                    // Inertia scrolling: first scroll by the wheel distance, then add a glide that decays with friction
                     const int32_t nWheelDistance = abs(deltaValue);
                     if (deltaValue > 0) {
                         LineUp(nWheelDistance);
@@ -518,7 +518,7 @@ void ScrollBox::HandleEvent(const EventArgs& msg)
                 }
             }
             else {
-                //严格按照传入参数滚动
+                // Scroll strictly according to the passed-in value
                 if (deltaValue > 0) {
                     TouchUp(abs(deltaValue));
                 }
@@ -628,7 +628,7 @@ void ScrollBox::PaintChild(IRender* pRender, const UiRect& rcPaint)
     }
 
     std::vector<Control*> delayItems;
-    //这些值在绘制过程中不会变化，提到循环外计算，避免每个子控件重复计算
+    // These values do not change during painting; hoist them out of the loop to avoid recomputing for each child control
     const UiSize scrollPos = GetScrollOffset();
     const UiRect rcBoxPaint = GetPosWithoutPadding();
     const UiPoint renderOffset = GetRenderOffset();
@@ -640,7 +640,7 @@ void ScrollBox::PaintChild(IRender* pRender, const UiRect& rcPaint)
             continue;
         }
         if (pControl->GetPaintOrder() != 0) {
-            //设置了绘制顺序， 放入延迟绘制列表
+            // A paint order is set, add to the deferred paint list
             delayItems.push_back(pControl);
             continue;
         }
@@ -659,7 +659,7 @@ void ScrollBox::PaintChild(IRender* pRender, const UiRect& rcPaint)
         std::sort(delayItems.begin(), delayItems.end(), [](const Control* a, const Control* b) {
             return a->GetPaintOrder() < b->GetPaintOrder();
             });
-        //绘制延迟绘制的控件
+        // Paint the deferred controls
         for (auto pControl : delayItems) {
             if (pControl == nullptr) {
                 continue;
@@ -723,8 +723,8 @@ Control* ScrollBox::FindControl(FINDCONTROLPROC Proc, void* pProcData,
                                 uint32_t uFlags, const UiPoint& ptMouse,
                                 const UiPoint& scrollPos)
 {
-    //ptMouse: 是适配过容器自身的坐标
-    //scrollPos: 是当前容器的滚动条偏移    
+    // ptMouse: coordinates already adapted to the container itself
+    // scrollPos: the current container's scroll bar offset
     if ((uFlags & UIFIND_VISIBLE) != 0 && !IsVisible()) {
         return nullptr;
     }
@@ -804,7 +804,7 @@ UiSize64 ScrollBox::GetScrollRange() const
 void ScrollBox::SetScrollPos(UiSize64 szPos)
 {
     if (!m_bInertiaScrolling) {
-        //外部改变滚动位置时，先停止正在进行的惯性滚动，避免两者相互争夺
+        // When the scroll position is changed externally, stop any ongoing inertia scrolling first to avoid competing with it
         StopInertiaScroll();
     }
     UiSize oldScrollOffset = GetScrollOffset();
@@ -1173,19 +1173,19 @@ void ScrollBox::StartInertiaScroll(int32_t nDirection, int32_t nWheelDistance)
         return;
     }
     if (nScrollRange > INT32_MAX) {
-        //惯性动画播放器使用int32_t数值，滚动范围超出时禁用惯性滚动，避免数值溢出
+        // The inertia animation player uses int32_t values; disable inertia scrolling when the scroll range exceeds it to avoid overflow
         return;
     }
     const int64_t nCurrentPos = GetScrollPos().cy;
     if ((nDirection < 0) && (nCurrentPos <= 0)) {
-        //已经在最上方，无需向上滑行
+        // Already at the top, no need to glide upward
         return;
     }
     if ((nDirection > 0) && (nCurrentPos >= nScrollRange)) {
-        //已经在最下方，无需向下滑行
+        // Already at the bottom, no need to glide downward
         return;
     }
-    //额外滑行距离 = 滚轮距离 * 惯性增益；惯性总距离为 初速度 / 摩擦系数
+    // Extra glide distance = wheel distance * inertia gain; total inertia distance = initial velocity / friction coefficient
     double nExtraDistance = static_cast<double>(nWheelDistance) * m_inertiaGain;
     if (nExtraDistance < 1.0) {
         nExtraDistance = 1.0;
@@ -1205,13 +1205,13 @@ void ScrollBox::StartInertiaScroll(int32_t nDirection, int32_t nWheelDistance)
             if (pScrollBox == nullptr) {
                 return;
             }
-            //应用惯性滚动时不要停止自身的动画
+            // Do not stop the animation itself while applying inertia scrolling
             pScrollBox->m_bInertiaScrolling = true;
             pScrollBox->SetScrollPosY(static_cast<int64_t>(nNewValue));
             pScrollBox->m_bInertiaScrolling = false;
         });
     }
-    //每次滚轮事件都从当前位置重新开始滑行（连续滚动时以最新速度为准）
+    // Restart the glide from the current position on every wheel event (the latest velocity wins during continuous scrolling)
     m_pInertiaPlayer->Stop();
     m_pInertiaPlayer->SetStartValue(static_cast<int32_t>(nCurrentPos));
     m_pInertiaPlayer->SetEndValue(static_cast<int32_t>(nCurrentPos));
@@ -1275,19 +1275,19 @@ void ScrollBox::ClearImageCache()
 
 UiSize ScrollBox::GetScrollOffsetForChild(const PlaceHolder* /*pChild*/) const
 {
-    //默认：所有子控件的坐标空间均按本容器的滚动量换算
+    // Default: the coordinate space of all child controls is translated by this container's scroll offset
     return GetScrollOffset();
 }
 
 UiSize64 ScrollBox::GetScrollOffset64ForChild(const PlaceHolder* /*pChild*/) const
 {
-    //默认：所有子控件的坐标空间均按本容器的滚动量换算
+    // Default: the coordinate space of all child controls is translated by this container's scroll offset
     return GetScrollOffset64();
 }
 
 UiSize ScrollBox::GetScrollOffset() const
 {
-    //这种虚拟滚动条位置的引入，是为了解决UiRect用32位整型值不能支持超大虚表（千万数据量级别以上）的问题
+    // The virtual scroll position was introduced because UiRect uses 32-bit integers and cannot support very large virtual lists (tens of millions of items or more)
     UiSize64 scrollPos = GetScrollPos();
     UiSize64 scrollVirtualOffset = GetScrollVirtualOffset();
     int64_t scrollPosX = scrollPos.cx - scrollVirtualOffset.cx;
@@ -1301,7 +1301,7 @@ UiSize ScrollBox::GetScrollOffset() const
 
 UiSize64 ScrollBox::GetScrollOffset64() const
 {
-    //这种虚拟滚动条位置的引入，是为了解决UiRect用32位整型值不能支持超大虚表（千万数据量级别以上）的问题
+    // The virtual scroll position was introduced because UiRect uses 32-bit integers and cannot support very large virtual lists (tens of millions of items or more)
     UiSize64 scrollPos = GetScrollPos();
     UiSize64 scrollVirtualOffset = GetScrollVirtualOffset();
     scrollPos.cx -= scrollVirtualOffset.cx;

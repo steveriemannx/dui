@@ -2,7 +2,7 @@
 <Window size="900,760" text="Avatar Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" min_size="820,620">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
@@ -16,16 +16,16 @@
             </HBox>
         </HBox>
 
-        <!-- 提示区 -->
+        <!-- Hint area -->
         <HBox height="34" padding="12,6,12,0">
             <Label text_id="STRID_AVATAR_HINT" text_color="text_muted" valign="center"
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 内容区 -->
+        <!-- Content area -->
         <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false">
             <VBox padding="12,8,12,12" width="stretch" height="auto">
-                <!-- 尺寸：size 支持 small(24) / default(32) / large(40) 预设与数值 -->
+                <!-- Size: size supports small(24) / default(32) / large(40) presets and numeric values -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto">
                     <Label text_id="STRID_AVATAR_SIZE_TITLE" font="system_bold_15" text_color="text_default"
@@ -57,7 +57,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 形状：circle（默认）/ square（圆角由 corner 决定）；非正方形时为椭圆 -->
+                <!-- Shape: circle (default) / square (corner radius determined by corner); non-square sizes produce an ellipse -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_AVATAR_SHAPE_TITLE" font="system_bold_15" text_color="text_default"
@@ -89,7 +89,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 内容类型：image（cover）/ icon（contain）/ text / text_id / 空 -->
+                <!-- Content types: image (cover) / icon (contain) / text / text_id / empty -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_AVATAR_CONTENT_TITLE" font="system_bold_15" text_color="text_default"
@@ -131,7 +131,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 自动调色板：同一文字颜色稳定；palette="false" 时回退 bg_avatar -->
+                <!-- Auto palette: stable for the same text color; falls back to bg_avatar when palette="false" -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_AVATAR_PALETTE_TITLE" font="system_bold_15" text_color="text_default"
@@ -151,7 +151,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 自定义颜色：color 属性（语义色名），优先级高于自动调色板 -->
+                <!-- Custom color: color attribute (semantic color name), takes precedence over the auto palette -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_AVATAR_COLOR_TITLE" font="system_bold_15" text_color="text_default"
@@ -189,7 +189,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 动态修改：SetSize / SetShape / SetText / SetImage / SetAutoPalette -->
+                <!-- Dynamic modification: SetSize / SetShape / SetText / SetImage / SetAutoPalette -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_AVATAR_DYNAMIC_TITLE" font="system_bold_15" text_color="text_default"
@@ -225,7 +225,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 占位：把剩余空间留在底部 -->
+                <!-- Spacer: leaves the remaining space at the bottom -->
                 <Control height="stretch" mouse_enabled="false"/>
             </VBox>
         </VScrollBox>

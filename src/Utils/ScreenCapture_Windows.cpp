@@ -7,13 +7,13 @@
 
 namespace ui
 {
-/** 创建位图
+/** Creates a bitmap
 */
 static HBITMAP CreateBitmap(const Window* pWindow, int32_t nWidth, int32_t nHeight, bool flipHeight, LPVOID* pBits)
 {
     ASSERT((nWidth > 0) && (nHeight > 0));
     if ((nWidth <= 0) || (nHeight <= 0)) {
-        //负数尺寸也是非法输入，直接返回失败
+        //Negative dimensions are also invalid input; return failure directly
         return nullptr;
     }
 
@@ -22,15 +22,15 @@ static HBITMAP CreateBitmap(const Window* pWindow, int32_t nWidth, int32_t nHeig
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = nWidth;
     if (flipHeight) {
-        bmi.bmiHeader.biHeight = -nHeight;//负数表示位图方向：从上到下，左上角为圆点
+        bmi.bmiHeader.biHeight = -nHeight;//Negative means bitmap orientation: top to bottom, with top-left as origin
     }
     else {
-        bmi.bmiHeader.biHeight = nHeight; //正数表示位图方向：从下到上，左下角为圆点
+        bmi.bmiHeader.biHeight = nHeight; //Positive means bitmap orientation: bottom to top, with bottom-left as origin
     }
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;
     bmi.bmiHeader.biCompression = BI_RGB;
-    //注意：nWidth * nHeight * sizeof(DWORD) 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+    //Note: nWidth * nHeight * sizeof(DWORD) may overflow int32 (e.g. 32768*32768*4 > INT32_MAX), so it must be cast to size_t first
     bmi.bmiHeader.biSizeImage = (DWORD)((size_t)nWidth * nHeight * sizeof(DWORD));
 
     HWND hWnd = (pWindow != nullptr) ? pWindow->NativeWnd()->GetHWND() : nullptr;
@@ -59,7 +59,7 @@ std::shared_ptr<IBitmap> ScreenCapture::CaptureBitmap(const Window* pWindow)
         return nullptr;
     }
 
-    //抓取屏幕位图
+    //Captures the screen bitmap
     UiRect rcMonitor;
     pWindow->GetMonitorRect(rcMonitor);
     int32_t xScreen = rcMonitor.left;
@@ -69,12 +69,12 @@ std::shared_ptr<IBitmap> ScreenCapture::CaptureBitmap(const Window* pWindow)
     if ((cxScreen <= 0) || (cyScreen <= 0)) {
         return nullptr;
     }
-    HWND hWnd = nullptr; //取桌面
-    HDC hdcSrc = ::GetDC(hWnd); // 获取屏幕句柄
+    HWND hWnd = nullptr; //Desktop
+    HDC hdcSrc = ::GetDC(hWnd); // Gets the screen DC
     if (hdcSrc == nullptr) {
         return nullptr;
     }
-    HDC hdcDst = ::CreateCompatibleDC(hdcSrc); // 创建一个兼容屏幕的DC
+    HDC hdcDst = ::CreateCompatibleDC(hdcSrc); // Creates a DC compatible with the screen
     if (hdcDst == nullptr) {
         ::ReleaseDC(hWnd, hdcSrc);
         return nullptr;
@@ -83,13 +83,13 @@ std::shared_ptr<IBitmap> ScreenCapture::CaptureBitmap(const Window* pWindow)
     LPVOID pBits = nullptr;
     HBITMAP hBitmap = CreateBitmap(pWindow, cxScreen, cyScreen, true, &pBits);
     if (hBitmap == nullptr) {
-        ::ReleaseDC(hWnd, hdcSrc); // 释放句柄
+        ::ReleaseDC(hWnd, hdcSrc); // Releases the DC
         ::DeleteDC(hdcDst);
         return nullptr;
     }
     ::SelectObject(hdcDst, hBitmap);
-    ::BitBlt(hdcDst, 0, 0, cxScreen, cyScreen, hdcSrc, xScreen, yScreen, SRCCOPY); // 复制屏幕内容到位图
-    ::ReleaseDC(hWnd, hdcSrc); // 释放句柄
+    ::BitBlt(hdcDst, 0, 0, cxScreen, cyScreen, hdcSrc, xScreen, yScreen, SRCCOPY); // Copies screen content to the bitmap
+    ::ReleaseDC(hWnd, hdcSrc); // Releases the DC
     ::DeleteDC(hdcDst);
 
     if (!spBitmap->Init(cxScreen, cyScreen, pBits)) {

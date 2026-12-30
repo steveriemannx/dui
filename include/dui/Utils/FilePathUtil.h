@@ -5,58 +5,58 @@
 
 namespace ui
 {
-/** 路径操作的辅助类（全部为静态函数）
- *  提供路径拼接、路径规范化、目录创建、文件扩展名获取、程序目录获取等常用路径操作；
- *  所有函数均不抛出异常，失败时返回空路径或false。
+/** Helper class for path operations (all static functions)
+ *  Provides common path operations such as path joining, path normalization, directory creation, file extension retrieval, and program directory retrieval;
+ *  No function throws exceptions; on failure they return an empty path or false.
  */
 class DUI_API FilePathUtil
 {
 public:
-    /** 连接两个路径，生成一个新的路径，用于路径拼接
-    * @param [in] path1 第一个路径（基础路径）
-    * @param [in] path2 第二个路径；若为绝对路径，则结果直接采用path2，否则拼接到path1之后
-    * @return 返回拼接后的新路径（path2没有根路径时，会自动添加必要的路径分隔符）
+    /** Join two paths to generate a new path, used for path concatenation
+    * @param [in] path1 First path (base path)
+    * @param [in] path2 Second path; if it is an absolute path, the result uses path2 directly, otherwise it is appended after path1
+    * @return Returns the new joined path (when path2 has no root path, the necessary path separator is added automatically)
     */
     static FilePath JoinFilePath(const FilePath& path1, const FilePath& path2);
 
-    /** 对路径中的分隔符和"."/".."进行规范化处理（适用于文件, 支持绝对路径和相对路径）
-    * @param [in] filePath 待规范化的路径
-    * @return 返回规范化后的新路径；发生异常时返回空路径
+    /** Normalize separators and "."/".." in a path (for files; supports absolute and relative paths)
+    * @param [in] filePath Path to normalize
+    * @return Returns the new normalized path; returns an empty path on exception
     */
     static FilePath NormalizeFilePath(const FilePath& filePath);
 
-    /** 对路径中的分隔符和"."/".."进行规范化处理（适用于文件, 支持绝对路径和相对路径）
-    * @param [in] filePath 待规范化的路径字符串，编码跟随std::string的类型：UTF8编码或者UTF16编码
-    * @return 返回规范化后的新字符串（编码与入口参数一致）；发生异常时返回空字符串
+    /** Normalize separators and "."/".." in a path (for files; supports absolute and relative paths)
+    * @param [in] filePath Path string to normalize; encoding follows the std::string type: UTF-8 or UTF-16 encoding
+    * @return Returns the new normalized string (encoding matches the input argument); returns an empty string on exception
     */
     static std::string NormalizeFilePath(const std::string& filePath);
 
-    /** 创建目录（不包含多级目录）
-    * @param [in] filePath 需要创建的目录（父目录必须已存在）
-    * @return 创建成功返回true；目录已存在、filePath为空或发生异常时返回false
+    /** Create a directory (does not include multiple levels)
+    * @param [in] filePath Directory to create (the parent directory must already exist)
+    * @return Returns true on success; returns false when the directory already exists, filePath is empty, or an exception occurs
     */
     static bool CreateOneDirectory(const std::string& filePath);
 
-    /** 创建目录（包含多级子目录）
-    * @param [in] filePath 需要创建的目录，路径中不存在中间目录时会逐级创建
-    * @return 创建成功返回true；目录已存在、filePath为空或发生异常时返回false
+    /** Create a directory (including multiple levels of subdirectories)
+    * @param [in] filePath Directory to create; intermediate directories are created level by level when missing from the path
+    * @return Returns true on success; returns false when the directory already exists, filePath is empty, or an exception occurs
     */
     static bool CreateDirectories(const std::string& filePath);
 
-    /** 获取文件路径中的文件名的后缀部分(UTF16编码/UTF8编码)
-    * @param [in] filePath 文件路径
-    * @return 返回文件的扩展名部分，不包含"."，且已转换为大写；无扩展名或路径以分隔符结尾时返回空字符串
+    /** Get the extension portion of the file name in the file path (UTF-16 / UTF-8 encoding)
+    * @param [in] filePath File path
+    * @return Returns the file extension, without ".", converted to uppercase; returns an empty string when there is no extension or the path ends with a separator
     */
     static std::string GetFileExtension(const std::string& filePath);
 
-    /** 获取当前进程的程序所在目录
-    * @return 返回获取的目录；Windows平台获取失败时返回空路径，其他平台获取失败时退回当前工作目录
+    /** Get the directory containing the current process's program
+    * @return Returns the obtained directory; returns an empty path when retrieval fails on Windows, and falls back to the current working directory on other platforms
     */
     static FilePath GetCurrentModuleDirectory();
 
 #ifdef DUI_BUILD_FOR_MACOS
-    /** 获取当前进程的程序app bundle资源所在目录（仅macOS平台）
-    * @return 返回获取的目录；获取失败时返回空路径
+    /** Get the directory containing the current process's app bundle resources (macOS only)
+    * @return Returns the obtained directory; returns an empty path when retrieval fails
     */
     static FilePath GetBundleResourcesPath();
 #endif

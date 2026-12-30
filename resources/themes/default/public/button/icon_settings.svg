@@ -1,5 +1,5 @@
 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <!-- 设置图标：三条滑杆 + 圆形旋钮（仅使用填充） -->
+    <!-- Settings icon: three sliders + circular knobs (fill only) -->
     <rect x="2" y="3" width="4" height="2" rx="1" fill="#333333"/>
     <rect x="10" y="3" width="6" height="2" rx="1" fill="#333333"/>
     <circle cx="8" cy="4" r="2" fill="#333333"/>

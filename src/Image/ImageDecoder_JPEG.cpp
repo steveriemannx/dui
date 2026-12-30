@@ -32,7 +32,7 @@ bool ImageDecoder_JPEG::CanDecode(const std::string& imageFilePath) const
 
 bool ImageDecoder_JPEG::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    //JPEG格式签名
+    // JPEG format signature
     static const uint8_t jpegSignature[] = { 0xFF, 0xD8, 0xFF };
     if ((data == nullptr) || (dataLen < sizeof(jpegSignature))) {
         return false;

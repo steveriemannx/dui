@@ -141,14 +141,18 @@ void MainForm::ShowPopupMenu(const ui::UiPoint& point)
         pLabel->SetTextId("MULTI_LANG_SELECT_LANGUAGE");
         pLabel->SetAttribute("text_padding", "0,0,6,0");
         pHeader->AddItem(pLabel);
-        menu->AddMenuControl(pHeader);
+        ui::MenuItem* pHeaderItem = new ui::MenuItem(menu);
+        pHeaderItem->AddItem(pHeader);
+        menu->AddMenuItem(pHeaderItem);
 
         ui::Box* pSeparator = new ui::Box(this);
         pSeparator->SetClass("menu_split_box");
         ui::Control* pLine = new ui::Control(this);
         pLine->SetClass("menu_split_line");
         pSeparator->AddItem(pLine);
-        menu->AddMenuControl(pSeparator);
+        ui::MenuItem* pSeparatorItem = new ui::MenuItem(menu);
+        pSeparatorItem->AddItem(pSeparator);
+        menu->AddMenuItem(pSeparatorItem);
     }
 
     // Current language file

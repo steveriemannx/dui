@@ -11,10 +11,10 @@
 #include "tools/window/RasterWindowContext.h"
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
 
-// DisplayParams.fGrContextOptions 类型为GrContextOptions:
-// 在GR_TEST_UTILS宏定义和不定义的情况下，结构体大小会不同，如果不一致会导致程序崩溃，注意检查该宏定义的一致性
+// DisplayParams.fGrContextOptions has type GrContextOptions:
+// Its struct size differs depending on whether GR_TEST_UTILS is defined; a mismatch will crash the program, so make sure this macro definition is consistent
 #ifndef SK_GL
-    #error 请检查宏定义：SK_GL与Skia库的编译选项保持一致
+    #error Check the macro definition: SK_GL must match the Skia library build options
 #endif
 
 namespace ui 
@@ -23,8 +23,8 @@ class UiRect;
 class IRenderWindow;
 class IRenderPaint;
 
-/** 该类的来源：skia\tools\window\win\RasterWindowContext_win.cpp，做了修改
-*   函数和变量命名规则与Skia一致，以便于后续同步代码时方便比对代码修改。
+/** Derived from skia\tools\window\win\RasterWindowContext_win.cpp, with modifications
+*   Function and variable naming follows Skia conventions to simplify comparing changes when syncing code later.
 */
 class SkRasterWindowContext_Windows: public skwindow::internal::RasterWindowContext
 {
@@ -35,69 +35,69 @@ public:
     virtual ~SkRasterWindowContext_Windows() override;
 
 public:
-    /// 重写父类方法，请参考父类声明
+    /// Overrides a base class method; see the base class declaration
     virtual sk_sp<SkSurface> getBackbufferSurface() override;
     virtual bool isValid() override { return SkToBool(m_hWnd); }
     virtual void resize(int w, int h) override;
     virtual void setDisplayParams(std::unique_ptr<const skwindow::DisplayParams> params) override;
 
 public:
-    /** 绘制并刷新到屏幕（Render的实现已经与窗口关联）, 同步完成
-    * @param [in] pRender 渲染引擎的接口
-    * @param [in] pRenderPaint 界面绘制所需的回调接口
+    /** Paint and present to the screen (the Render implementation is already associated with the window); completes synchronously
+    * @param [in] pRender Render engine interface
+    * @param [in] pRenderPaint Callback interface required for UI painting
     */
     bool PaintAndSwapBuffers(IRenderWindow* pRender, IRenderPaint* pRenderPaint);
 
-    /** 后备缓冲的内容是否完整有效（有效时可以直接提交到窗口，无需重新绘制）
+    /** Whether the back buffer content is complete and valid (when valid it can be submitted directly to the window without repainting)
     */
     bool IsBackBufferValid() const { return m_bBackBufferValid; }
 
-    /** 获取位图GDI句柄
+    /** Get the bitmap GDI handle
     */
     HBITMAP GetHBitmap() const;
 
 protected:
-    /// 重写父类方法，请参考父类声明
+    /// Overrides a base class method; see the base class declaration
     virtual void onSwapBuffers() override;
 
-    /** 绘制结束后，绘制数据从渲染引擎更新到窗口
-    * @param [in] hPaintDC 当前绘制的DC
-    * @param [in] rcPaintList 绘制的区域列表（多个不连续的脏矩形）
-    * @param [in] pRender 绘制引擎接口，用于将绘制结果应用到窗口
-    * @param [in] nLayeredWindowAlpha 窗口透明度，在UpdateLayeredWindow函数中作为参数使用
-    * @return 成功返回true，失败则返回false
+    /** After painting finishes, copy the painted data from the render engine to the window
+    * @param [in] hPaintDC DC of the current paint operation
+    * @param [in] rcPaintList List of painted regions (multiple disjoint dirty rectangles)
+    * @param [in] pRender Rendering engine interface used to apply the paint results to the window
+    * @param [in] nLayeredWindowAlpha Window opacity, passed as an argument to UpdateLayeredWindow
+    * @return true on success, false on failure
     */
     bool SwapPaintBuffers(HDC hPaintDC, const std::vector<UiRect>& rcPaintList, IRenderWindow* pRender, uint8_t nLayeredWindowAlpha) const;
 
-    /** 获取当前窗口的客户区矩形
-    * @param [out] rcClient 返回窗口的客户区坐标
+    /** Get the client-area rectangle of the current window
+    * @param [out] rcClient Receives the window's client-area coordinates
     */
     void GetClientRect(UiRect& rcClient) const;
 
-    /** 获取当前窗口的窗口区矩形
-    * @param [out] rcWindow 返回窗口左上角和右下角的屏幕坐标
+    /** Get the window rectangle of the current window
+    * @param [out] rcWindow Receives the screen coordinates of the window's top-left and bottom-right corners
     */
     void GetWindowRect(UiRect& rcWindow) const;
 
-    /** 创建一个设备无关的位图
-    *@return 返回位图句柄，由调用方释放位图资源
+    /** Create a device-independent bitmap
+    *@return Returns the bitmap handle; the caller is responsible for releasing the bitmap resource
     */
     HBITMAP CreateHBitmap(int32_t nWidth, int32_t nHeight, bool flipHeight, LPVOID* pBits) const;
 
 private:
-    /** Surface接口
+    /** Surface interface
     */
     sk_sp<SkSurface> m_fBackbufferSurface;
 
-    /** 窗口句柄
+    /** Window handle
     */
     HWND m_hWnd;
 
-    /** 位图GDI句柄
+    /** Bitmap GDI handle
     */
     HBITMAP m_hBitmap;
 
-    /** 后备缓冲的内容是否完整有效（完整绘制成功后为true，缓冲重建或尺寸变化后为false）
+    /** Whether the back buffer content is complete and valid (true after a full successful paint; false after buffer rebuild or size change)
     */
     bool m_bBackBufferValid;
 };

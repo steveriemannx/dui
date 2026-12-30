@@ -137,7 +137,7 @@ std::string HtmlToCFHtml(const std::string& html, const std::string& base_url) {
   size_t end_fragment_offset = start_fragment_offset + html.length();
   size_t end_html_offset = end_fragment_offset + strlen(end_markup);
   char raw_result[1024];
-  //注意：这里第2个参数是缓冲区大小(字节数)，第3个参数是最大写入字符数，不能写成sizeof(1024)
+  // Note: the 2nd argument is the buffer size (bytes) and the 3rd argument is the maximum number of characters to write; do not write sizeof(1024)
   _snprintf_s(raw_result, sizeof(raw_result), sizeof(raw_result), header, start_html_offset,
             end_html_offset, start_fragment_offset, end_fragment_offset);
   std::string result = raw_result;
@@ -706,7 +706,7 @@ DataObjectWin::DataObjectWin(FORMATETC* fmtetc, STGMEDIUM* stgmed, int count)
 }
 
 DataObjectWin::~DataObjectWin() {
-  //释放STGMEDIUM中保存的数据（如HGLOBAL），并释放数组，避免内存泄漏
+  // Release the data stored in STGMEDIUM (such as HGLOBAL) and free the arrays to avoid memory leaks
   for (int i = 0; i < m_nNumFormats; ++i) {
     ReleaseStgMedium(&m_pStgMedium[i]);
   }

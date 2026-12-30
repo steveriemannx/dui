@@ -11,7 +11,7 @@ namespace ui
 
 namespace
 {
-    /** 动画刷新的时间间隔（毫秒），约60帧/秒
+    /** Animation refresh interval (milliseconds), about 60 fps
     */
     const uint32_t kAnimationTimerIntervalMs = 16;
 }
@@ -50,17 +50,17 @@ bool AnimationScheduler::IsAnimationPaused()
 {
     const std::vector<WindowPtr> windowList = GlobalManager::Instance().Windows().GetAllWindowList();
     if (windowList.empty()) {
-        //没有窗口时不暂停，避免动画永远无法推进
+        // Do not pause when there are no windows; otherwise animations can never advance
         return false;
     }
     for (const WindowPtr& pWindow : windowList) {
         Window* pRawWindow = pWindow.get();
         if ((pRawWindow != nullptr) && pRawWindow->IsWindowVisible() && !pRawWindow->IsWindowMinimized()) {
-            //存在可见且非最小化的窗口，动画正常推进
+            // A visible, non-minimized window exists; animations advance normally
             return false;
         }
     }
-    //所有窗口都最小化或者不可见，暂停动画
+    // All windows are minimized or invisible; pause animations
     return true;
 }
 
@@ -82,7 +82,7 @@ void AnimationScheduler::Register(AnimationPlayer* pPlayer, const std::weak_ptr<
 
     if (!m_bTimerStarted) {
         m_bTimerStarted = true;
-        //重置真实时间基线，避免定时器停止期间累积的时间差造成动画跳变
+        // Reset the real-time baseline to avoid animation jumps from the elapsed time while the timer was stopped
         m_nLastRealTimeMillSeconds = GetRealTimeMillSeconds();
         TimerCallback timerCallback = std::bind(&AnimationScheduler::OnTimer, this);
         GlobalManager::Instance().Timer().AddTimer(m_timerFlag.GetWeakFlag(), timerCallback, kAnimationTimerIntervalMs);
@@ -101,7 +101,7 @@ void AnimationScheduler::Unregister(AnimationPlayer* pPlayer)
         }
     }
     if (m_players.empty() && m_bTimerStarted) {
-        //没有正在播放的动画，停止定时器，避免空转
+        // No animations are playing; stop the timer to avoid idle spinning
         m_bTimerStarted = false;
         m_timerFlag.Cancel();
     }
@@ -114,13 +114,13 @@ void AnimationScheduler::RequestArrange(const ControlPtr& pControl)
     }
     for (const ControlPtr& arrangeControl : m_arrangeList) {
         if (arrangeControl == pControl) {
-            //同一帧内已经请求过，去重
+            // Already requested in this frame; deduplicate
             return;
         }
     }
     m_arrangeList.push_back(pControl);
     if (!m_bInTick) {
-        //不在动画刷新过程中，立即重排
+        // Not in an animation refresh; arrange immediately
         FlushArrange();
     }
 }
@@ -132,7 +132,7 @@ void AnimationScheduler::OnTimer()
     m_nLastRealTimeMillSeconds = nRealNowMillSeconds;
 
     if (IsAnimationPaused()) {
-        //所有窗口都最小化或者不可见：不推进时间基准，相当于暂停所有动画
+        // All windows are minimized or invisible: do not advance the time base, effectively pausing all animations
         return;
     }
     if (nElapsedMillSeconds > 0) {
@@ -143,7 +143,7 @@ void AnimationScheduler::OnTimer()
     Tick(m_nVirtualTimeMillSeconds);
     m_bInTick = false;
 
-    //动画刷新结束后，统一执行本帧内累计的控件重排（每帧每个控件只重排一次）
+    // After the animation refresh, run all control arrangements collected in this frame (each control at most once per frame)
     FlushArrange();
 }
 
@@ -152,7 +152,7 @@ void AnimationScheduler::Tick(int64_t nNowMillSeconds)
     if (m_players.empty()) {
         return;
     }
-    //先移除已经失效的动画（动画播放器已销毁）
+    // First remove invalid animations (animation player destroyed)
     for (auto iter = m_players.begin(); iter != m_players.end(); ) {
         if (iter->weakFlag.expired() || (iter->pPlayer == nullptr)) {
             iter = m_players.erase(iter);
@@ -163,14 +163,14 @@ void AnimationScheduler::Tick(int64_t nNowMillSeconds)
     }
     if (m_players.empty()) {
         if (m_bTimerStarted) {
-            //所有动画都已结束（例如播放器被销毁且未主动注销），停止定时器，避免空转
+            // All animations have ended (e.g. player destroyed without unregistering); stop the timer to avoid idle spinning
             m_bTimerStarted = false;
             m_timerFlag.Cancel();
         }
         return;
     }
 
-    //复制一份列表后再遍历：动画的回调中可能注册/注销其他动画，甚至销毁控件
+    // Copy the list before iterating: animation callbacks may register/unregister other animations or even destroy controls
     const std::vector<TPlayerItem> tickList = m_players;
     for (const TPlayerItem& playerItem : tickList) {
         if ((playerItem.pPlayer != nullptr) && !playerItem.weakFlag.expired()) {

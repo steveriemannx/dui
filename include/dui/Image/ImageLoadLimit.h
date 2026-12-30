@@ -6,44 +6,44 @@
 
 namespace ui
 {
-/** 图片加载限制：防止图片解压炸弹（压缩文件很小、解码后像素内存极大）
+/** Image loading limits: guards against image decompression bombs (a tiny compressed file that decodes to a huge pixel buffer)
 */
 struct DUI_API ImageLoadLimits
 {
-    /** 单边最大宽度（像素）
+    /** Maximum width per dimension (pixels)
     */
     uint32_t m_nMaxWidth = 16384;
 
-    /** 单边最大高度（像素）
+    /** Maximum height per dimension (pixels)
     */
     uint32_t m_nMaxHeight = 16384;
 
-    /** 最大像素总数（单帧的宽 * 高），默认 32MP，RGBA 约 128MB
+    /** Maximum total pixels (width * height of a single frame), default 32MP, about 128MB in RGBA
     */
     uint64_t m_nMaxPixels = 32ull << 20;
 
-    /** 所有帧的像素总数上限（宽 * 高 * 帧数），默认 256MP，RGBA 约 1GB
-    *   用于防止“单帧未超限但帧数过多”导致的总内存耗尽
-    */
+    /** Upper limit on total pixels across all frames (width * height * frame count), default 256MP, about 1GB in RGBA
+     *   Prevents total memory exhaustion when each frame is within limits but there are too many frames
+     */
     uint64_t m_nMaxTotalPixels = 256ull << 20;
 
-    /** 动画图片的最大帧数
+    /** Maximum number of frames for animated images
     */
     uint32_t m_nMaxFrames = 512;
 
-    /** 本地图片文件的最大字节数，默认 128MB
+    /** Maximum byte size of a local image file, default 128MB
     */
     uint64_t m_nMaxFileSize = 128ull << 20;
 };
 
-/** 检查图片尺寸与帧数是否超过限制
-* @param [in] limits 图片加载限制
-* @param [in] nWidth 图片宽度（像素）
-* @param [in] nHeight 图片高度（像素）
-* @param [in] nFrameCount 图片帧数（单帧图片传 1）
-* @param [in] imageFilePath 图片路径（仅用于日志）
-* @param [in] formatName 图片格式名称（仅用于日志）
-* @return 返回true表示未超过限制；返回false表示超过限制（会输出日志）
+/** Checks whether the image dimensions and frame count exceed the limits
+* @param [in] limits Image loading limits
+* @param [in] nWidth Image width (pixels)
+* @param [in] nHeight Image height (pixels)
+* @param [in] nFrameCount Image frame count (pass 1 for single-frame images)
+* @param [in] imageFilePath Image path (used for logging only)
+* @param [in] formatName Image format name (used for logging only)
+* @return true if within limits; false if a limit is exceeded (a log message is output)
 */
 DUI_API bool CheckImageSizeLimit(const ImageLoadLimits& limits,
                                     uint32_t nWidth,
@@ -52,22 +52,22 @@ DUI_API bool CheckImageSizeLimit(const ImageLoadLimits& limits,
                                     const FilePath& imageFilePath,
                                     const std::string& formatName);
 
-/** 检查图片文件的字节数是否超过限制
-* @param [in] limits 图片加载限制
-* @param [in] nFileSize 图片文件的字节数
-* @param [in] imageFilePath 图片路径（仅用于日志）
-* @param [in] formatName 图片格式名称（仅用于日志）
-* @return 返回true表示未超过限制；返回false表示超过限制（会输出日志）
+/** Checks whether the image file byte size exceeds the limit
+* @param [in] limits Image loading limits
+* @param [in] nFileSize Image file size in bytes
+* @param [in] imageFilePath Image path (used for logging only)
+* @param [in] formatName Image format name (used for logging only)
+* @return true if within limits; false if a limit is exceeded (a log message is output)
 */
 DUI_API bool CheckImageFileSizeLimit(const ImageLoadLimits& limits,
                                         uint64_t nFileSize,
                                         const FilePath& imageFilePath,
                                         const std::string& formatName);
 
-/** 按限制等比缩小图片尺寸（用于SVG光栅化等无法拒绝、只能缩小的场景）
-* @param [in] limits 图片加载限制
-* @param [in,out] nWidth 图片宽度（像素）
-* @param [in,out] nHeight 图片高度（像素）
+/** Proportionally scales down the image dimensions to fit the limits (for SVG rasterization and similar cases where rejection is not possible and only downscaling is allowed)
+* @param [in] limits Image loading limits
+* @param [in,out] nWidth Image width (pixels)
+* @param [in,out] nHeight Image height (pixels)
 */
 DUI_API void ScaleImageSizeToLimit(const ImageLoadLimits& limits,
                                       uint32_t& nWidth,

@@ -28,23 +28,23 @@ void WebView2Control::SetAttribute(const std::string& strName, const std::string
 {
     std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "url") {
-        //初始化加载的URL
+        // Initial URL to load
         SetInitURL(strValue);
     }
     else if (strName == "url_is_local_file") {
-        //初始化加载的URL是否为本地文件
+        // Whether the initial URL is a local file
         SetInitUrlIsLocalFile(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "devtools_enabled") {
-        //是否允许打开开发者工具
+        // Whether to allow opening developer tools
         SetAreDevToolsEnabled(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "F12") {
-        //是否允许按F12打开开发者工具
+        // Whether to allow opening developer tools with F12
         SetEnableF12(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "F11") {
-        //是否允许F11快捷键(页面全屏/页面退出全屏)
+        // Whether to allow the F11 shortcut (page fullscreen/exit fullscreen)
         SetEnableF11(StringUtil::IsValueTrue(strValue));
     }
     else {
@@ -93,22 +93,22 @@ std::string WebView2Control::GetInitURL() const
 {
     std::string initUrl = m_initUrl.c_str();
     if (IsInitUrlIsLocalFile() && !initUrl.empty()) {
-        //该URL是本地路径
+        // The URL is a local path
         std::string url = StringUtil::MakeLowerString(initUrl);
         if ((url.find("http://") != 0) && (url.find("https://") != 0) && (url.find("file:///") != 0)) {
-            //有明确的协议前缀时，不做任何转换，否则按照本地exe所在路径的资源文件加载
+            // If there is an explicit protocol prefix, do not transform it; otherwise load as a resource file relative to the local executable path
             FilePath cefHtml(initUrl);
             if (cefHtml.IsAbsolutePath() && cefHtml.IsExistsFile()) {
-                //绝对路径, 并且文件存在
+                // Absolute path and the file exists
                 cefHtml.NormalizeFilePath();
             }
             else {
-                //相对路径: 直接拼接
+                // Relative path: concatenate directly
                 cefHtml = GlobalManager::GetResourceRootPath(true);
                 cefHtml.NormalizeDirectoryPath();
                 cefHtml += initUrl;
                 if (!cefHtml.IsExistsFile()) {
-                    //直接拼接的文件不存在，则尝试按规则在资源目录查找
+                    // If the directly concatenated file does not exist, try looking it up in the resource directory according to the rules
                     FilePath windowResPath;
                     if (GetWindow() != nullptr) {
                         windowResPath = GetWindow()->GetResourcePath();
@@ -194,7 +194,7 @@ void WebView2Control::SetWindow(Window* pWindow)
     }
 }
 
-// 其他成员函数实现，转发到Impl类
+// Other member function implementations, forwarding to the Impl class
 bool WebView2Control::InitializeAsync(const std::string& userDataFolder, InitializeCompletedCallback callback)
 {
     HRESULT hr = m_pImpl->InitializeAsync(userDataFolder, callback);
@@ -209,7 +209,7 @@ bool WebView2Control::Navigate(const std::string& url)
         navUrl = "https://" + navUrl;
     }
     if (!IsInitializing() && !IsInitialized()) {
-        //自动初始化（使用默认参数）
+        // Automatic initialization (using default parameters)
         InitializeAsync();
     }
 
@@ -502,7 +502,7 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
         return false;
     }
 
-    // 创建设备上下文
+    // Create the device context
     HDC hdcScreen = ::GetDC(nullptr);
     if (hdcScreen == nullptr) {
         return false;
@@ -520,7 +520,7 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
         return false;
     }
 
-    // 创建位图
+    // Create the bitmap
     HBITMAP hBitmap = ::CreateCompatibleBitmap(hdcWindow, width, height);
     if (hBitmap == nullptr) {
         ::DeleteDC(hdcMemDC);
@@ -531,14 +531,14 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
 
     HGDIOBJ hOldObj = ::SelectObject(hdcMemDC, hBitmap);
 
-    // 拷贝屏幕内容到位图
+    // Copy the screen content to the bitmap
     ::BitBlt(hdcMemDC, 0, 0, width, height, hdcWindow, rect.left, rect.top, SRCCOPY);
     
-    // 获取位图信息
+    // Get bitmap information
     BITMAPINFOHEADER bi;
     bi.biSize = sizeof(BITMAPINFOHEADER);
     bi.biWidth = width;
-    bi.biHeight = -height;  // 正数表示从下到上，负数表示从上到下
+    bi.biHeight = -height;  // Positive values are bottom-up, negative values are top-down
     bi.biPlanes = 1;
     bi.biBitCount = 32;
     bi.biCompression = BI_RGB;
@@ -548,22 +548,22 @@ static bool CaptureWindowBitmap_Win32(HWND hwnd, RECT rect, std::vector<uint8_t>
     bi.biClrUsed = 0;
     bi.biClrImportant = 0;
 
-    // 分配内存并获取位图数据（先转换为size_t，避免三个int相乘时溢出）
+    // Allocate memory and get bitmap data (cast to size_t first to avoid overflow when multiplying three ints)
     bitmap.resize((size_t)width * height * 4);
     int nLines = ::GetDIBits(hdcMemDC, hBitmap, 0, height, bitmap.data(), (BITMAPINFO*)&bi, DIB_RGB_COLORS);
 
-    // 清理资源
+    // Clean up resources
     ::SelectObject(hdcMemDC, hOldObj);
     ::DeleteObject(hBitmap);
     ::DeleteDC(hdcMemDC);
     ::ReleaseDC(nullptr, hdcScreen);
     ::ReleaseDC(hwnd, hdcWindow);
 
-    //GetDIBits失败时返回0，避免把未填充的图像数据当作有效结果
+    // Return 0 when GetDIBits fails, to avoid treating unfilled image data as a valid result
     return nLines == height;
 }
 
-/** 抓取网页的预览图（仅控件显示区域，并不是整个网页）
+/** Capture a preview image of the web page (only the control display area, not the entire page)
 */
 static bool CaptureWindowBitmap_Win32(WebView2Control* pWebView2Control, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
@@ -601,7 +601,7 @@ static bool CaptureWindowBitmap_Win32(WebView2Control* pWebView2Control, std::ve
 
     RECT rcValidWebView2Control = { 0, 0, 0, 0 };
     if (!::IntersectRect(&rcValidWebView2Control, &rcScreenWebView2Control, &rcWindow)) {
-        //控件完全位于父窗口之外（例如被滚动出可见区域），无需抓取
+        // The control is completely outside the parent window (for example, scrolled out of the visible area), so no capture is needed
         return false;
     }
 
@@ -617,7 +617,7 @@ static bool CaptureWindowBitmap_Win32(WebView2Control* pWebView2Control, std::ve
         return false;
     }
 
-    //注意：ScreenToClient只转换一个点，这里分别转换左上角和右下角
+    // Note: ScreenToClient converts only one point, so convert the top-left and bottom-right corners separately
     POINT ptTopLeft = { rcWebView2Control.left, rcWebView2Control.top };
     POINT ptBottomRight = { rcWebView2Control.right, rcWebView2Control.bottom };
     ::ScreenToClient(hDesktopWnd, &ptTopLeft);

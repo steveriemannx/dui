@@ -5,7 +5,7 @@
 
 namespace ui
 {
-/** 通用图片解码器接口，支持多种图片格式解码，比如BMP格式等
+/** Generic image decoder interface supporting multiple image formats, such as BMP
 */
 class ImageDecoder_Common: public IImageDecoder
 {
@@ -13,30 +13,30 @@ public:
     ImageDecoder_Common();
     virtual ~ImageDecoder_Common() override;
         
-    /** 获取该解码器支持的格式名称
+/** Get the format name supported by this decoder
     */
     virtual std::string GetFormatName() const override;
 
-    /** 检查该解码器是否支持给定的文件名
-    * @param [in] imageFilePath 实体文件名(比如："File.jpg"，可以带路径), 或者虚拟文件名（比如： "icon:1"）
+/** Check whether this decoder supports the given file name
+* @param [in] imageFilePath Physical file name (for example "File.jpg", optionally with a path), or virtual file name (for example "icon:1")
     */
     virtual bool CanDecode(const std::string& imageFilePath) const override;
          
-    /** 检查该解码器是否支持给定的数据流
-    * @param [in] data 数据的起始地址
-    * @param [in] dataLen 数据的长度
+/** Check whether this decoder supports the given data stream
+* @param [in] data Start address of the data
+* @param [in] dataLen Length of the data
     */
     virtual bool CanDecode(const uint8_t* data, size_t dataLen) const override;
    
-    /** 加载解码图片数据，返回解码后的图像数据
-    @param [in] decodeParam 图片解码的相关参数
+/** Load and decode image data, returning the decoded image data
+@param [in] decodeParam Image decoding parameters
     */
     virtual std::unique_ptr<IImage> LoadImageData(const ImageDecodeParam& decodeParam) override;
 
 private:
-    /** 异步解码：加载阶段只解析图片的宽高，像素解码放到解码线程中执行
-    @param [in] decodeParam 图片解码的相关参数
-    @return 返回nullptr表示不支持异步解码或者解析图片信息失败，需要回退到同步解码
+/** Async decoding: the load stage only parses the image width and height; pixel decoding runs on a decode thread
+@param [in] decodeParam Image decoding parameters
+@return Returns nullptr if async decoding is unsupported or parsing image info failed, requiring a fallback to synchronous decoding
     */
     std::unique_ptr<IImage> LoadImageDataAsync(const ImageDecodeParam& decodeParam);
 };

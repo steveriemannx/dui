@@ -4,7 +4,7 @@
 #include "dui/Core/GlobalManager.h"
 #include <set>
 
-/** 计算机虚拟节点的识别字符串
+/** Identifier string for the computer virtual node
 */
 #define TREE_NODE_MYCOMPUTER ("MyComputer")
 
@@ -29,7 +29,7 @@ DirectoryTree::DirectoryTree(Window* pWindow):
 
 DirectoryTree::~DirectoryTree()
 {
-    //移除所有的树节点，避免产生Destroy事件
+    //Remove all tree nodes to avoid generating Destroy events
     RemoveAllNodes();
 
     if (m_impl != nullptr) {
@@ -60,7 +60,7 @@ std::string DirectoryTree::GetType() const { return DUI_CTR_DIRECTORY_TREE; }
 void DirectoryTree::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
     std::string strValue = GetExpandVarStrings(strValue2);
-    //支持的属性列表: 基类实现的直接转发
+    //List of supported attributes: those implemented by the base class are forwarded directly
     if (strName == ("small_icon_size")) {
         SetSmallIconSize(StringUtil::StringToInt32(strValue));
     }
@@ -134,7 +134,7 @@ void DirectoryTree::SetShowHidenFiles(bool bShowHidenFiles)
         m_bShowHidenFiles = bShowHidenFiles;
         if (IsInited()) {
             if (m_bRefreshing) {
-                //已有刷新任务在运行，合并本次刷新请求
+                //A refresh task is already running; merge this refresh request
                 m_bNeedRefresh = true;
             }
             else {
@@ -155,7 +155,7 @@ void DirectoryTree::SetShowSystemFiles(bool bShowSystemFiles)
         m_bShowSystemFiles = bShowSystemFiles;
         if (IsInited()) {
             if (m_bRefreshing) {
-                //已有刷新任务在运行，合并本次刷新请求
+                //A refresh task is already running; merge this refresh request
                 m_bNeedRefresh = true;
             }
             else {
@@ -208,14 +208,14 @@ TreeNode* DirectoryTree::ShowVirtualDirectoryNode(VirtualDirectoryType type, con
 
 TreeNode* DirectoryTree::ShowAllDiskNodes(const std::string& computerName, const std::string& fileSystemName, bool bDisplayNameIsID)
 {
-    //基本结构:
-    //  -计算机
-    //     -C:\\盘
-    //     -D:\\盘
+    //Basic structure:
+    //  -Computer
+    //     -Drive C:
+    //     -Drive D:
     //     ...
     uint32_t nMyComputerIcon = m_impl->GetMyComputerIconID();
     TreeNode* pMyComputerNode = InsertTreeNode(nullptr, computerName, bDisplayNameIsID, FilePath(), false, true, nMyComputerIcon, true);
-    TreeNode* pFirstNode = pMyComputerNode; //返回计算机节点
+    TreeNode* pFirstNode = pMyComputerNode; //Return the computer node
     std::vector<DirectoryTree::PathInfo> pathInfoList;
     m_impl->GetRootPathInfoList(false, pathInfoList);
     UNUSED_VARIABLE(fileSystemName);
@@ -230,7 +230,7 @@ TreeNode* DirectoryTree::ShowAllDiskNodes(const std::string& computerName, const
         std::string displayName = pathInfo.m_displayName;
 #ifndef DUI_BUILD_FOR_WIN
         if (bFirstNode && (displayName == ("/")) && !fileSystemName.empty()) {
-            //替换为文件系统
+            //Replace with the file system name
             bFirstNode = false;
             displayName = fileSystemName;
             bCurrentDisplayNameIsID = bDisplayNameIsID;
@@ -284,7 +284,7 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
         pParentTreeNode = GetRootNode();
     }
 
-    //合并到已经存在的同路径节点，避免重复插入
+    //Merge into an existing node with the same path to avoid duplicate insertion
     if ((pParentTreeNode != nullptr) && !filePath.IsEmpty()) {
         std::vector<TreeNode*> childNodes;
         pParentTreeNode->GetChildNodes(childNodes);
@@ -302,7 +302,7 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
     }
 
     TreeNode* node = new TreeNode(GetWindow());
-    node->SetClass(("tree_node"));//在"global.xml"中定义
+    node->SetClass(("tree_node"));//Defined in "global.xml"
     if (bDisplayNameIsID) {
         node->SetTextId(displayName);
     }
@@ -323,11 +323,11 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
     }
     node->SetUserDataID(folderKey);
     if (bVirtualNode) {
-        //识别标志
+        //Identification flag
         node->SetDataID(TREE_NODE_MYCOMPUTER);
     }
 
-    node->SetBkIconID(nIconID, GetSmallIconSize(), true);//设置树节点的关联图标(图标大小与CheckBox的原图大小相同)
+    node->SetBkIconID(nIconID, GetSmallIconSize(), true);//Set the associated icon of the tree node (icon size matches the original CheckBox image size)
 
     if (isFolder) {
         pFolder->m_bContentLoaded = false;
@@ -368,12 +368,12 @@ bool DirectoryTree::OnTreeNodeExpand(const EventArgs& args)
     TreeNode* pTreeNode = dynamic_cast<TreeNode*>(args.GetSender());
     ASSERT(pTreeNode != nullptr);
     if (IsMyComputerNode(pTreeNode)) {
-        //"计算机" 节点，不做任何处理
+        //"Computer" node: do nothing
         return true;
     }
     FolderStatus* pFolder = GetFolderData(pTreeNode);
     if (pFolder != nullptr) {
-        //加载子目录列表
+        //Load the subdirectory list
         if (!pFolder->m_bContentLoaded) {
             pFolder->m_bContentLoaded = true;
             if (!ShowSubFolders(pTreeNode, pFolder->m_filePath, nullptr)) {
@@ -389,24 +389,24 @@ bool DirectoryTree::OnTreeNodeClick(const EventArgs& args)
     TreeNode* pTreeNode = dynamic_cast<TreeNode*>(args.GetSender());
     ASSERT(pTreeNode != nullptr);
     if (IsMyComputerNode(pTreeNode)) {
-        //"计算机" 节点
+        //"Computer" node
         if (m_pLastLoadedTreeNode == pTreeNode) {
-            //同一节点重复点击，避免重复枚举
+            //Repeated click on the same node: avoid repeated enumeration
             return true;
         }
         m_pLastLoadedTreeNode = pTreeNode;
         ShowMyComputerContents(pTreeNode, nullptr);
     }
     else {
-        //普通的文件夹节点
+        //Ordinary folder node
         FolderStatus* pFolder = GetFolderData(pTreeNode);
         if (pFolder != nullptr) {
             if (m_pLastLoadedTreeNode == pTreeNode) {
-                //同一节点重复点击，避免重复枚举
+                //Repeated click on the same node: avoid repeated enumeration
                 return true;
             }
             m_pLastLoadedTreeNode = pTreeNode;
-            //加载子目录列表到右侧区域
+            //Load the subdirectory list into the right-hand area
             ShowFolderContents(pTreeNode, pFolder->m_filePath, nullptr);
         }
     }
@@ -420,15 +420,15 @@ bool DirectoryTree::RefreshFolderContents(TreeNode* pTreeNode, StdClosure finish
     }
     bool bRet = false;
     if (IsMyComputerNode(pTreeNode)) {
-        //"计算机" 节点
+        //"Computer" node
         ShowMyComputerContents(pTreeNode, finishCallback);
         bRet = true;
     }
     else {
-        //普通的文件夹节点
+        //Ordinary folder node
         FolderStatus* pFolder = GetFolderData(pTreeNode);
         if (pFolder != nullptr) {
-            //加载子目录列表到右侧区域
+            //Load the subdirectory list into the right-hand area
             ShowFolderContents(pTreeNode, pFolder->m_filePath, finishCallback);
             bRet = true;
         }
@@ -468,7 +468,7 @@ bool DirectoryTree::OnTreeNodeDestroy(const EventArgs& args)
 
 bool DirectoryTree::ShowSubFolders(TreeNode* pTreeNode, const FilePath& path, StdClosure finishCallback)
 {
-    //校验是否相同
+    //Check whether they are identical
     if (!IsPathSame(pTreeNode, path)) {
         ASSERT(0);
         NotifyFinish(finishCallback);
@@ -480,18 +480,18 @@ bool DirectoryTree::ShowSubFolders(TreeNode* pTreeNode, const FilePath& path, St
         nThreadIdentifier = m_nThreadIdentifier;
     }
     std::weak_ptr<WeakFlag> treeNodeFlag = pTreeNode->GetWeakFlag();
-    //在工作线程中只使用界面线程的快照值，避免跨线程访问控件状态
+    //On the worker thread, use only snapshot values from the UI thread to avoid cross-thread access to control state
     const bool bShowHiddenFiles = m_bShowHidenFiles;
     const bool bShowSystemFiles = m_bShowSystemFiles;
     GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, ToWeakCallback([this, treeNodeFlag, pTreeNode, path, bShowHiddenFiles, bShowSystemFiles, finishCallback]() {
-            //在子线程中读取子目录数据
+            //Read subdirectory data on the worker thread
             PathInfoListPtr folderList = std::make_shared<std::vector<DirectoryTree::PathInfo>>();
             if (!treeNodeFlag.expired()) {
                 m_impl->GetFolderContents(path, treeNodeFlag, false, bShowHiddenFiles, bShowSystemFiles, *folderList, nullptr);
             }
             if (!treeNodeFlag.expired()) {
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, path, treeNodeFlag, pTreeNode, folderList, finishCallback]() {
-                        //这段代码在UI线程中执行
+                        //This code runs on the UI thread
                         bool bAdded = false;
                         if (!treeNodeFlag.expired()) {
                             bAdded = OnShowSubFolders(pTreeNode, path, folderList);
@@ -500,8 +500,8 @@ bool DirectoryTree::ShowSubFolders(TreeNode* pTreeNode, const FilePath& path, St
                             if (folderList != nullptr) {
                                 ClearPathInfoList(*folderList);
                             }
-                            //加载失败，回滚加载标记，允许再次展开时重试
-                            //节点已被销毁时不能再访问，避免使用悬垂指针
+                            //Load failed: roll back the loading flag to allow retrying on the next expansion
+                            //A destroyed node must not be accessed, to avoid using a dangling pointer
                             if (!treeNodeFlag.expired()) {
                                 FolderStatus* pFolder = GetFolderData(pTreeNode);
                                 if (pFolder != nullptr) {
@@ -516,7 +516,7 @@ bool DirectoryTree::ShowSubFolders(TreeNode* pTreeNode, const FilePath& path, St
             }
             else {
                 ClearPathInfoList(*folderList);
-                //任务已取消，仍需通知调用方结束
+                //The task has been canceled, but the caller must still be notified that it has ended
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, finishCallback]() {
                         NotifyFinish(finishCallback);
                     }));
@@ -541,14 +541,14 @@ bool DirectoryTree::OnShowSubFolders(TreeNode* pTreeNode, const FilePath& /*path
                 InsertTreeNode(pTreeNode, pathInfo.m_displayName, false,
                                pathInfo.m_filePath, pathInfo.m_bFolder, false,
                                pathInfo.m_nIconID, pathInfo.m_bIconShared);
-                //图标所有权已转移给树节点（或已被去重逻辑释放），避免重复释放
+                //Icon ownership has been transferred to the tree node (or released by deduplication logic); avoid double release
                 pathInfo.m_nIconID = 0;
             }
         }
     }
     FolderStatus* pFolder = GetFolderData(pTreeNode);
     if (pFolder != nullptr) {
-        //标记为已经展开，避免再重复展开
+        //Mark as expanded to avoid expanding again
         pFolder->m_bContentLoaded = true;
     }
     if (!pTreeNode->IsExpand()) {
@@ -588,7 +588,7 @@ bool DirectoryTree::OnShowSubFoldersEx(TreeNode* pTreeNode, const std::vector<Fi
             TreeNode* pNewTreeNode = InsertTreeNode(pParentTreeNode, pathInfo.m_displayName, false,
                                                     pathInfo.m_filePath, pathInfo.m_bFolder, false,
                                                     pathInfo.m_nIconID, pathInfo.m_bIconShared);
-            //图标所有权已转移给树节点（或已被去重逻辑释放），避免重复释放
+            //Icon ownership has been transferred to the tree node (or released by deduplication logic); avoid double release
             pathInfo.m_nIconID = 0;
             if ((pNextParentTreeNode == nullptr) && (pNewTreeNode != nullptr) && !path.IsEmpty()) {
                 FilePath checkPath = pathInfo.m_filePath;
@@ -600,8 +600,8 @@ bool DirectoryTree::OnShowSubFoldersEx(TreeNode* pTreeNode, const std::vector<Fi
         }
         if (!bLastNode) {
             if (pNextParentTreeNode == nullptr) {
-                //枚举结果中没有找到路径链上的下一级目录(例如目录被过滤、无访问权限或枚举失败)，
-                //按路径直接创建节点，保证路径链完整，避免导航中断
+                //The enumeration result did not find the next-level directory along the path chain (e.g. directory filtered out, no access permission, or enumeration failed),
+                //so create the node directly from the path to keep the path chain complete and avoid interrupting navigation
                 std::string pathText = path.ToString();
                 size_t nEnd = pathText.size();
                 while ((nEnd > 0) && ((pathText[nEnd - 1] == ('\\')) || (pathText[nEnd - 1] == ('/')))) {
@@ -626,19 +626,19 @@ bool DirectoryTree::OnShowSubFoldersEx(TreeNode* pTreeNode, const std::vector<Fi
     for (size_t index = 0; index < treeNodes.size(); ++index) {
         pParentTreeNode = treeNodes[index];
         if (!pParentTreeNode->IsExpand()) {
-            pParentTreeNode->SetExpand(true, false);//不触发展开事件，避免重复加载
+            pParentTreeNode->SetExpand(true, false);//Do not trigger expand events to avoid repeated loading
         }
     }
 
     for (TreeNode* pNode : treeNodes) {
         FolderStatus* pFolder = GetFolderData(pNode);
         if (pFolder != nullptr) {
-            //标记为已经展开，避免再重复展开
+            //Mark as expanded to avoid expanding again
             pFolder->m_bContentLoaded = true;
         }
     }
 
-    //选择，并确保可见
+    //Select and ensure visible
     if (!treeNodes.empty()) {
         SelectTreeNode(treeNodes.back());
     }
@@ -652,11 +652,11 @@ void DirectoryTree::ShowFolderContents(TreeNode* pTreeNode, const FilePath& path
         nThreadIdentifier = m_nThreadIdentifier;
     }
     std::weak_ptr<WeakFlag> treeNodeFlag = pTreeNode->GetWeakFlag();
-    //在工作线程中只使用界面线程的快照值，避免跨线程访问控件状态
+    //On the worker thread, use only snapshot values from the UI thread to avoid cross-thread access to control state
     const bool bShowHiddenFiles = m_bShowHidenFiles;
     const bool bShowSystemFiles = m_bShowSystemFiles;
     GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, ToWeakCallback([this, treeNodeFlag, pTreeNode, path, bShowHiddenFiles, bShowSystemFiles, finishCallback]() {
-            //在子线程中读取子目录数据
+            //Read subdirectory data on the worker thread
             PathInfoListPtr folderList = std::make_shared<std::vector<DirectoryTree::PathInfo>>();
             PathInfoListPtr fileList = std::make_shared<std::vector<DirectoryTree::PathInfo>>();
             if (!treeNodeFlag.expired()) {
@@ -664,7 +664,7 @@ void DirectoryTree::ShowFolderContents(TreeNode* pTreeNode, const FilePath& path
             }
             if (!treeNodeFlag.expired()) {
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, path, treeNodeFlag, pTreeNode, folderList, fileList, finishCallback]() {
-                        //这段代码在UI线程中执行
+                        //This code runs on the UI thread
                         bool bAdded = false;
                         if (!treeNodeFlag.expired()) {
                             bAdded = OnShowFolderContents(pTreeNode, path, folderList, fileList);
@@ -681,7 +681,7 @@ void DirectoryTree::ShowFolderContents(TreeNode* pTreeNode, const FilePath& path
             else {
                 ClearPathInfoList(*folderList);
                 ClearPathInfoList(*fileList);
-                //任务已取消，仍需通知调用方结束
+                //The task has been canceled, but the caller must still be notified that it has ended
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, finishCallback]() {
                         NotifyFinish(finishCallback);
                     }));
@@ -716,14 +716,14 @@ void DirectoryTree::ShowMyComputerContents(TreeNode* pTreeNode, StdClosure finis
     }
     std::weak_ptr<WeakFlag> treeNodeFlag = pTreeNode->GetWeakFlag();
     GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, ToWeakCallback([this, treeNodeFlag, pTreeNode, finishCallback]() {
-        //在子线程中读取子目录数据
+        //Read subdirectory data on the worker thread
         std::shared_ptr<std::vector<ui::DirectoryTree::DiskInfo>> spDiskInfoList = std::make_shared<std::vector<ui::DirectoryTree::DiskInfo>>();
         if (!treeNodeFlag.expired()) {
             m_impl->GetDiskInfoList(treeNodeFlag, false, *spDiskInfoList);
         }
         if (!treeNodeFlag.expired()) {
             GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, treeNodeFlag, pTreeNode, spDiskInfoList, finishCallback]() {
-                    //这段代码在UI线程中执行
+                    //This code runs on the UI thread
                     bool bAdded = false;
                     if (!treeNodeFlag.expired()) {
                         bAdded = OnShowMyComputerContents(pTreeNode, *spDiskInfoList);
@@ -738,7 +738,7 @@ void DirectoryTree::ShowMyComputerContents(TreeNode* pTreeNode, StdClosure finis
         }
         else {
             ClearDiskInfoList(*spDiskInfoList);
-            //任务已取消，仍需通知调用方结束
+            //The task has been canceled, but the caller must still be notified that it has ended
             GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, finishCallback]() {
                     NotifyFinish(finishCallback);
                 }));
@@ -751,7 +751,7 @@ bool DirectoryTree::OnShowMyComputerContents(TreeNode* pTreeNode,
 {
     GlobalManager::Instance().AssertUIThread();
     if (m_myComputerCallbackList.empty()) {
-        //没有设置回调函数，忽略
+        //No callback function set; ignore
         return false;
     }
 
@@ -774,7 +774,7 @@ bool DirectoryTree::SelectSubPath(TreeNode* pTreeNode, FilePath subPath, StdClos
         NotifyFinish(finishCallback);
         return false;
     }
-    //校验是否在目录中
+    //Check whether it is within the directory
     FolderStatus* pFolderStatus = GetFolderData(pTreeNode);
     ASSERT(pFolderStatus != nullptr);
     if (pFolderStatus == nullptr) {
@@ -783,14 +783,14 @@ bool DirectoryTree::SelectSubPath(TreeNode* pTreeNode, FilePath subPath, StdClos
     }
     if (!pFolderStatus->m_filePath.IsEmpty()) {
         if (!subPath.IsSubDirectory(pFolderStatus->m_filePath)) {
-            //路径与树节点不是父子目录关系
+            //The path and the tree node are not in a parent-child directory relationship
             NotifyFinish(finishCallback);
             return false;
         }
     }
 
     if (GetFolderData(subPath) != nullptr) {
-        //该目录已经存在于树的节点中
+        //This directory already exists in a node of the tree
         NotifyFinish(finishCallback);
         TreeNode* pSubTreeNode = FindPathTreeNode(subPath);
         if (pSubTreeNode != nullptr) {
@@ -799,7 +799,7 @@ bool DirectoryTree::SelectSubPath(TreeNode* pTreeNode, FilePath subPath, StdClos
         return true;
     }
 
-    //如果不存在，则逐级展开：构造从顶层到目标自身的路径链
+    //If it does not exist, expand level by level: build a path chain from the top level to the target itself
     std::vector<FilePath> chain;
     subPath.GetParentPathList(chain);
     subPath.FormatPathAsDirectory();
@@ -807,8 +807,8 @@ bool DirectoryTree::SelectSubPath(TreeNode* pTreeNode, FilePath subPath, StdClos
     for (FilePath& item : chain) {
         item.FormatPathAsDirectory();
     }
-    //GetParentPathList对"带尾部分隔符的目录路径"会把目录自身也作为父路径返回，
-    //这里按路径去重，避免同一目录在路径链中出现两次(否则会重复创建节点)
+    //GetParentPathList returns the directory itself as a parent path for "directory paths with a trailing separator";
+    //deduplicate by path here to avoid the same directory appearing twice in the path chain (which would create duplicate nodes)
     for (size_t index = 1; index < chain.size();) {
         if (NormalizePathKey(chain[index]) == NormalizePathKey(chain[index - 1])) {
             chain.erase(chain.begin() + index);
@@ -841,7 +841,7 @@ bool DirectoryTree::SelectPath(FilePath filePath, StdClosure finishCallback)
 
     FolderStatus* pFolderStatus = GetFolderData(filePath);
     if (pFolderStatus != nullptr) {
-        //该目录已经存在于树的节点中
+        //This directory already exists in a node of the tree
         TreeNode* pSubTreeNode = pFolderStatus->m_pTreeNode;
         if (pSubTreeNode != nullptr) {
             SelectTreeNode(pSubTreeNode);
@@ -850,7 +850,7 @@ bool DirectoryTree::SelectPath(FilePath filePath, StdClosure finishCallback)
         return true;
     }
 
-    //如果不存在，则逐级展开：构造从顶层到目标自身的路径链
+    //If it does not exist, expand level by level: build a path chain from the top level to the target itself
     std::vector<FilePath> chain;
     filePath.GetParentPathList(chain);
     filePath.FormatPathAsDirectory();
@@ -858,8 +858,8 @@ bool DirectoryTree::SelectPath(FilePath filePath, StdClosure finishCallback)
     for (FilePath& item : chain) {
         item.FormatPathAsDirectory();
     }
-    //GetParentPathList对"带尾部分隔符的目录路径"会把目录自身也作为父路径返回，
-    //这里按路径去重，避免同一目录在路径链中出现两次(否则会重复创建节点)
+    //GetParentPathList returns the directory itself as a parent path for "directory paths with a trailing separator";
+    //deduplicate by path here to avoid the same directory appearing twice in the path chain (which would create duplicate nodes)
     for (size_t index = 1; index < chain.size();) {
         if (NormalizePathKey(chain[index]) == NormalizePathKey(chain[index - 1])) {
             chain.erase(chain.begin() + index);
@@ -891,9 +891,9 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
     const bool bVirtualNode = pFolder->m_filePath.IsEmpty();
     const std::string destKey = NormalizePathKey(destFilePath);
 
-    //移除冗余目录(过滤掉，不是树节点子目录的路径)
-    //注意：首个锚点必须是基准节点自身的路径，OnShowSubFoldersEx按"路径链的前一项作为父节点"挂载，
-    //即使基准节点的内容已经加载过，也不能移除该锚点(否则子目录会被挂载到错误的父节点上)
+    //Remove redundant directories (filter out paths that are not subdirectories of the tree node)
+    //Note: the first anchor must be the base node's own path; OnShowSubFoldersEx mounts using "the previous entry in the path chain as the parent node",
+    //so even if the base node's contents have already been loaded, this anchor must not be removed (otherwise subdirectories would be mounted under the wrong parent node)
     std::vector<FilePath>::iterator iter = filePathList.begin();
     while (iter != filePathList.end()) {
         const FilePath& checkPath = *iter;
@@ -901,7 +901,7 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
             ++iter;
         }
         else if (!bVirtualNode && !checkPath.IsSubDirectory(destFilePath)) {
-            //如果不是子目录，移除
+            //If it is not a subdirectory, remove it
             iter = filePathList.erase(iter);
         }
         else {
@@ -909,7 +909,7 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
         }
     }
     if (filePathList.empty()) {
-        //没有需要展开的目录，直接选中基准节点
+        //No directories need expansion; select the base node directly
         SelectTreeNode(pTreeNode);
         NotifyFinish(finishCallback);
         return true;
@@ -920,13 +920,13 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
         nThreadIdentifier = m_nThreadIdentifier;
     }
     std::weak_ptr<WeakFlag> treeNodeFlag = pTreeNode->GetWeakFlag();
-    //在工作线程中只使用界面线程的快照值，避免跨线程访问控件状态
+    //On the worker thread, use only snapshot values from the UI thread to avoid cross-thread access to control state
     const bool bShowHiddenFiles = m_bShowHidenFiles;
     const bool bShowSystemFiles = m_bShowSystemFiles;
     GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, ToWeakCallback([this, treeNodeFlag, pTreeNode, filePathList, bShowHiddenFiles, bShowSystemFiles, finishCallback]() {
-            //在子线程中读取子目录数据：
-            //显式导航时，需要保证目标路径上的目录（可能是隐藏目录或系统目录）能够展开，
-            //因此枚举时不做属性过滤，随后按显示设置过滤，但保留导航路径链上的目录项
+            //Read subdirectory data on the worker thread:
+            //during explicit navigation, directories along the target path (possibly hidden or system directories) must be expandable,
+            //so do not filter attributes during enumeration; filter according to display settings afterwards, but keep directory entries on the navigation path chain
             std::set<std::string> chainKeys;
             for (const FilePath& filePath : filePathList) {
                 chainKeys.insert(NormalizePathKey(filePath));
@@ -941,7 +941,7 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
                         const bool bKeep = m_impl->NeedShowDirPath(pathInfo.m_filePath, bShowHiddenFiles, bShowSystemFiles) ||
                                            (chainKeys.find(NormalizePathKey(pathInfo.m_filePath)) != chainKeys.end());
                         if (bKeep) {
-                            //保留的目录项，交接图标所有权
+                            //Kept directory entry; hand over icon ownership
                             filteredList.push_back(pathInfo);
                             pathInfo.m_nIconID = 0;
                         }
@@ -959,7 +959,7 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
             }
             if (!treeNodeFlag.expired()) {
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, filePathList, treeNodeFlag, pTreeNode, folderListArray, finishCallback]() {
-                        //这段代码在UI线程中执行
+                        //This code runs on the UI thread
                         bool bAdded = false;
                         if (!treeNodeFlag.expired()) {
                             bAdded = OnShowSubFoldersEx(pTreeNode, filePathList, folderListArray);
@@ -982,7 +982,7 @@ bool DirectoryTree::OnSelectSubPath(TreeNode* pTreeNode, std::vector<FilePath> f
                         ClearPathInfoList(*spPathInfoList);
                     }
                 }
-                //任务已取消，仍需通知调用方结束
+                //The task has been canceled, but the caller must still be notified that it has ended
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, finishCallback]() {
                         NotifyFinish(finishCallback);
                     }));
@@ -1034,7 +1034,7 @@ bool DirectoryTree::IsChildTreeNode(TreeNode* pTreeNode, TreeNode* pChildTreeNod
 bool DirectoryTree::IsSamePath(const std::string& p1, const std::string& p2) const
 {
 #if !defined (DUI_BUILD_FOR_LINUX_LIKE)
-    //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
+    //Windows/MacOS file names are case-insensitive; Linux/FreeBSD are case-sensitive
     return StringUtil::IsEqualNoCase(p1, p2);
 #else
     return p1 == p2;
@@ -1063,7 +1063,7 @@ std::string DirectoryTree::NormalizePathKey(const FilePath& path) const
     normalPath.NormalizeDirectoryPath();
     pathKey = normalPath.ToString();
 #if !defined (DUI_BUILD_FOR_LINUX_LIKE)
-    //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
+    //Windows/MacOS file names are case-insensitive; Linux/FreeBSD are case-sensitive
     pathKey = StringUtil::MakeLowerString(pathKey);
 #endif
     return pathKey;
@@ -1087,7 +1087,7 @@ bool DirectoryTree::FindBaseNodeInChain(const std::vector<FilePath>& chain,
         return false;
     }
 
-    //确定查找的起始位置：指定基准节点时，只在其之后查找
+    //Determine the search start position: when a base node is specified, search only after it
     size_t startIndex = 0;
     const bool bVirtualBaseNode = IsMyComputerNode(pBaseNode);
     if (pBaseNode != nullptr) {
@@ -1096,7 +1096,7 @@ bool DirectoryTree::FindBaseNodeInChain(const std::vector<FilePath>& chain,
             return false;
         }
         if (bVirtualBaseNode) {
-            //"计算机"等虚拟节点没有路径，在整条路径链中查找
+            //Virtual nodes such as "Computer" have no path; search within the entire path chain
             pBaseOut = pBaseNode;
         }
         else {
@@ -1116,7 +1116,7 @@ bool DirectoryTree::FindBaseNodeInChain(const std::vector<FilePath>& chain,
         }
     }
 
-    //自顶向下查找最深的已经存在的树节点
+    //Search top-down for the deepest existing tree node
     size_t foundIndex = (size_t)-1;
     for (size_t index = startIndex; index < chain.size(); ++index) {
         FolderStatus* pFolder = GetFolderData(chain[index]);
@@ -1127,7 +1127,7 @@ bool DirectoryTree::FindBaseNodeInChain(const std::vector<FilePath>& chain,
     }
 
     if (bVirtualBaseNode && (foundIndex == (size_t)-1)) {
-        //虚拟节点下没有找到任何已经存在的节点，无法继续展开
+        //No existing node was found under the virtual node; cannot continue expanding
         pBaseOut = nullptr;
         return false;
     }
@@ -1136,7 +1136,7 @@ bool DirectoryTree::FindBaseNodeInChain(const std::vector<FilePath>& chain,
         return false;
     }
 
-    //剩余路径包含基准节点自身(以便在未加载时枚举其子目录)以及其后的路径
+    //The remaining path contains the base node itself (so its subdirectories can be enumerated when not loaded) and the path after it
     size_t firstIndex = (foundIndex == (size_t)-1) ? startIndex : foundIndex;
     if ((foundIndex == (size_t)-1) && !bVirtualBaseNode && (startIndex > 0)) {
         firstIndex = startIndex - 1;
@@ -1215,11 +1215,11 @@ bool DirectoryTree::RefreshTreeNodes(const std::vector<TreeNode*>& treeNodes, St
     }
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
     GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, ToWeakCallback([this, weakFlag, refreshData, finishCallback]() {
-            //在子线程中读取子目录数据的最新状态
+            //Read the latest state of subdirectory data on the worker thread
             std::vector<std::shared_ptr<RefreshNodeData>> updatedRefreshData(refreshData);
             RefreshPathInfo(updatedRefreshData);
 
-            //在UI线程中，更新界面
+            //Update the UI on the UI thread
             if (!weakFlag.expired()) {
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, updatedRefreshData, finishCallback]() {
                         UpdateTreeNodeData(updatedRefreshData);
@@ -1227,7 +1227,7 @@ bool DirectoryTree::RefreshTreeNodes(const std::vector<TreeNode*>& treeNodes, St
                         const bool bNeedRefresh = m_bNeedRefresh;
                         m_bNeedRefresh = false;
                         if (bNeedRefresh) {
-                            //刷新期间收到的新请求，补执行一次
+                            //New request received during refresh; execute it one more time
                             RefreshTree(nullptr);
                         }
                         NotifyFinish(finishCallback);
@@ -1239,7 +1239,7 @@ bool DirectoryTree::RefreshTreeNodes(const std::vector<TreeNode*>& treeNodes, St
                         ClearPathInfoList(spRefreshNodeData->m_newFolderList);
                     }
                 }
-                //任务已取消，仍需通知调用方结束
+                //The task has been canceled, but the caller must still be notified that it has ended
                 GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, finishCallback]() {
                         NotifyFinish(finishCallback);
                     }));
@@ -1250,17 +1250,17 @@ bool DirectoryTree::RefreshTreeNodes(const std::vector<TreeNode*>& treeNodes, St
 
 void DirectoryTree::RefreshPathInfo(std::vector<std::shared_ptr<RefreshNodeData>>& refreshData)
 {
-    //本函数在工作线程中执行，只使用界面线程传入的快照数据，禁止访问任何UI对象
+    //This function runs on the worker thread and uses only snapshot data passed from the UI thread; accessing any UI object is forbidden
     const size_t nNodeCount = refreshData.size();
     for (size_t nNodeIndex = 0; nNodeIndex < nNodeCount; ++nNodeIndex) {
         std::shared_ptr<RefreshNodeData>& pNodeData = refreshData[nNodeIndex];
         if ((pNodeData == nullptr) || pNodeData->m_weakFlag.expired() || (pNodeData->m_pTreeNode == nullptr)) {
-            //该节点已经被删除，无需同步
+            //The node has already been deleted; no synchronization needed
             continue;
         }
         if (pNodeData->m_nParentIndex < nNodeCount) {
             if (refreshData[pNodeData->m_nParentIndex]->m_bDeleted) {
-                //父节点已经删除，标记为删除，不需要再处理
+                //The parent node has already been deleted; mark as deleted and skip further processing
                 pNodeData->m_bDeleted = true;
             }
         }
@@ -1270,7 +1270,7 @@ void DirectoryTree::RefreshPathInfo(std::vector<std::shared_ptr<RefreshNodeData>
         }
 
         if (pNodeData->m_bMyComputer) {
-            //"计算机"节点，检查磁盘列表是否有变化（新增与移除都需要处理）
+            //"Computer" node: check whether the disk list changed (both additions and removals must be handled)
             std::vector<DirectoryTree::PathInfo> pathInfoList;
             m_impl->GetRootPathInfoList(false, pathInfoList);
 
@@ -1279,7 +1279,7 @@ void DirectoryTree::RefreshPathInfo(std::vector<std::shared_ptr<RefreshNodeData>
                 oldKeys.insert(NormalizePathKey(childPath));
             }
 
-            //标记已经移除的磁盘节点
+            //Mark removed disk nodes
             for (size_t index = 0; index < nNodeCount; ++index) {
                 std::shared_ptr<RefreshNodeData>& pChildData = refreshData[index];
                 if ((pChildData == nullptr) || pChildData->m_bDeleted) {
@@ -1303,12 +1303,12 @@ void DirectoryTree::RefreshPathInfo(std::vector<std::shared_ptr<RefreshNodeData>
                     }
                 }
                 if (!bExists) {
-                    //磁盘已经移除，从树中删除该节点
+                    //The disk has been removed; delete this node from the tree
                     pChildData->m_bDeleted = true;
                 }
             }
 
-            //计算新增的磁盘节点，并释放未使用的图标
+            //Compute newly added disk nodes and release unused icons
             for (DirectoryTree::PathInfo& pathInfo : pathInfoList) {
                 if (oldKeys.find(NormalizePathKey(pathInfo.m_filePath)) == oldKeys.end()) {
                     pNodeData->m_newFolderList.push_back(pathInfo);
@@ -1320,22 +1320,22 @@ void DirectoryTree::RefreshPathInfo(std::vector<std::shared_ptr<RefreshNodeData>
         }
 
         if (pNodeData->m_dirPath.IsEmpty()) {
-            //虚拟节点，无需同步
+            //Virtual node: no synchronization needed
             continue;
         }
 
         if (!m_impl->NeedShowDirPath(pNodeData->m_dirPath, pNodeData->m_bShowHiddenFiles, pNodeData->m_bShowSystemFiles)) {
-            //标记为删除
+            //Mark as deleted
             pNodeData->m_bDeleted = true;
             continue;
         }
 
         if (!pNodeData->m_bContentLoaded) {
-            //该节点未展开，不需要同步子目录信息
+            //This node is not expanded; no need to synchronize subdirectory information
             continue;
         }
 
-        //读取最新的子目录信息（只同步新增的目录项）
+        //Read the latest subdirectory information (synchronize only newly added directory entries)
         std::vector<DirectoryTree::PathInfo> folderList;
         m_impl->GetFolderContents(pNodeData->m_dirPath, pNodeData->m_weakFlag, false,
                                   pNodeData->m_bShowHiddenFiles, pNodeData->m_bShowSystemFiles,
@@ -1346,7 +1346,7 @@ void DirectoryTree::RefreshPathInfo(std::vector<std::shared_ptr<RefreshNodeData>
         }
         for (DirectoryTree::PathInfo& pathInfo : folderList) {
             if (dirSet.find(NormalizePathKey(pathInfo.m_filePath)) == dirSet.end()) {
-                //新增的目录项
+                //Newly added directory entry
                 pNodeData->m_newFolderList.push_back(pathInfo);
                 pathInfo.m_nIconID = 0;
             }
@@ -1363,12 +1363,12 @@ void DirectoryTree::UpdateTreeNodeData(const std::vector<std::shared_ptr<Refresh
             continue;
         }
         if (pNodeData->m_weakFlag.expired() || (pNodeData->m_pTreeNode == nullptr)) {
-            //树的节点已经无效
+            //The tree node is already invalid
             ClearPathInfoList(pNodeData->m_newFolderList);
             continue;
         }
         if (pNodeData->m_bDeleted) {
-            //该节点已经被删除, 从树上移除该节点
+            //The node has been deleted; remove it from the tree
             RemoveTreeNode(pNodeData->m_pTreeNode);
         }
     }
@@ -1378,18 +1378,18 @@ void DirectoryTree::UpdateTreeNodeData(const std::vector<std::shared_ptr<Refresh
             continue;
         }
         if (pNodeData->m_bDeleted || pNodeData->m_weakFlag.expired() || (pNodeData->m_pTreeNode == nullptr)) {
-            //树的节点已经无效(或已经删除)
+            //The tree node is already invalid (or has been deleted)
             ClearPathInfoList(pNodeData->m_newFolderList);
             continue;
         }
         if (!pNodeData->m_newFolderList.empty()) {
-            //该节点下，有新的目录建立，添加到树节点
+            //New directories were created under this node; add them to the tree node
             for (DirectoryTree::PathInfo& pathInfo : pNodeData->m_newFolderList) {
                 if (!pathInfo.m_filePath.IsEmpty()) {
                     InsertTreeNode(pNodeData->m_pTreeNode, pathInfo.m_displayName, false,
                                    pathInfo.m_filePath, pathInfo.m_bFolder, false,
                                    pathInfo.m_nIconID, pathInfo.m_bIconShared);
-                    //图标所有权已转移给树节点（或已被去重逻辑释放），避免重复释放
+                    //Icon ownership has been transferred to the tree node (or released by deduplication logic); avoid double release
                     pathInfo.m_nIconID = 0;
                 }
             }
@@ -1404,7 +1404,7 @@ void DirectoryTree::GetTreeNodeData(size_t nParentIndex, TreeNode* pTreeNode, st
     if (pFolder == nullptr) {
         return;
     }
-    //当前节点对应的路径
+    //Path corresponding to the current node
     FilePath dirPath(pFolder->m_filePath);
 
     std::shared_ptr<RefreshNodeData> nodeData = std::make_shared<RefreshNodeData>();
@@ -1414,7 +1414,7 @@ void DirectoryTree::GetTreeNodeData(size_t nParentIndex, TreeNode* pTreeNode, st
     nodeData->m_weakFlag = pTreeNode->GetWeakFlag();
     nodeData->m_bContentLoaded = pFolder->m_bContentLoaded;
     nodeData->m_bMyComputer = IsMyComputerNode(pTreeNode);
-    //记录界面线程的快照值，供工作线程使用
+    //Record snapshot values from the UI thread for use by the worker thread
     nodeData->m_bShowHiddenFiles = m_bShowHidenFiles;
     nodeData->m_bShowSystemFiles = m_bShowSystemFiles;
     nodeData->m_dirPath.Swap(dirPath);
@@ -1427,12 +1427,12 @@ void DirectoryTree::GetTreeNodeData(size_t nParentIndex, TreeNode* pTreeNode, st
         if (pSubFolder == nullptr) {
             continue;
         }
-        //当前子节点对应的路径
+        //Path corresponding to the current child node
         FilePath subDirPath(pSubFolder->m_filePath);
         nodeData->m_childPaths.emplace_back(std::move(subDirPath));
     }
 
-    //递归子节点(展开后，为非递归的结构)
+    //Recurse into child nodes (non-recursive structure after expansion)
     size_t nCurrentParentIndex = refreshData.size() - 1;
     for (TreeNode* pChildTreeNode : childNodes) {
         GetTreeNodeData(nCurrentParentIndex, pChildTreeNode, refreshData);
@@ -1444,15 +1444,15 @@ bool DirectoryTree::SelectTreeNode(TreeNode* pTreeNode)
     if (pTreeNode == nullptr) {
         return false;
     }
-    //主动选中节点（导航、前进后退等）需要刷新目录内容，清除重复点击的去重标记，
-    //确保随后的Activate事件能触发目录加载
+    //Actively selecting a node (navigation, forward/back, etc.) needs to refresh the directory contents; clear the repeated-click deduplication flag
+    //to ensure the subsequent Activate event triggers directory loading
     m_pLastLoadedTreeNode = nullptr;
     bool bRet = BaseClass::SelectTreeNode(pTreeNode);
     if (bRet) {
-        //选中节点后派发事件，供业务层在目录内容加载完成前即时更新地址栏等界面
+        //Dispatch the event after selecting the node so the business layer can immediately update the address bar and other UI before directory contents finish loading
         std::weak_ptr<WeakFlag> nodeFlag = pTreeNode->GetWeakFlag();
         SendEvent(kEventSelect, (WPARAM)pTreeNode);
-        //主动选择时，激活该节点
+        //When actively selected, activate the node
         if (!nodeFlag.expired()) {
             pTreeNode->Activate(nullptr);
         }

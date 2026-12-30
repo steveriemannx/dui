@@ -74,7 +74,7 @@ bool StateColorMap2::HasStateColor(ControlStateType stateType) const
 bool StateColorMap2::HasPaintStateColor(ControlStateType stateType) const
 {
     if ((m_pControl != nullptr) && !m_pControl->IsWindowActive()) {
-        //窗口非激活时，优先使用非激活状态的颜色；颜色值无效时回退到激活状态
+        //When the window is inactive, prefer the inactive-state color; fall back to the active state if the color value is invalid
         std::string strInactiveColor = m_pControl->GetInactiveStateColor(stateType);
         if (!strInactiveColor.empty() && !m_pControl->GetUiColor(strInactiveColor).IsEmpty()) {
             return true;
@@ -123,13 +123,13 @@ UiSize StateColorMap2::GetStateColorRound(ControlStateType stateType) const
 std::string StateColorMap2::GetPaintStateColor(ControlStateType stateType) const
 {
     if ((m_pControl != nullptr) && !m_pControl->IsWindowActive()) {
-        //窗口非激活：优先使用非激活状态的颜色；颜色值无效时回退到激活状态
+        //Window inactive: prefer the inactive-state color; fall back to the active state if the color value is invalid
         std::string strInactiveColor = m_pControl->GetInactiveStateColor(stateType);
         if (!strInactiveColor.empty() && !m_pControl->GetUiColor(strInactiveColor).IsEmpty()) {
             return strInactiveColor;
         }
     }
-    //窗口激活，或者未配置/无效的非激活颜色：使用激活状态的颜色
+    //Window active, or inactive color not configured/invalid: use the active-state color
     return GetStateColor(stateType);
 }
 
@@ -140,18 +140,18 @@ void StateColorMap2::PaintStateColor(IRender* pRender, const UiRect& rcPaint, Co
         return;
     }
     if (m_pControl != nullptr) {
-        //窗口处于非激活状态时，不播放Hovered动画，直接使用对应的非激活颜色
+        //When the window is inactive, do not play the Hovered animation; use the corresponding inactive color directly
         if (m_pControl->IsWindowActive() &&
             m_pControl->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
             if ((stateType == kControlStateNormal || stateType == kControlStateHovered) && HasPaintStateColor(kControlStateHovered)) {
                 const uint8_t nHoveredAlpha = m_pControl->GetHoveredAlpha();
-                //先绘制默认的颜色
+                //First paint the default color
                 std::string strColor = GetPaintStateColor(kControlStateNormal);
                 if (!strColor.empty()) {
                     DoPaintStateColor(pRender, rcPaint, kControlStateNormal, m_pControl->GetUiColor(strColor), 255 - nHoveredAlpha);
                 }
 
-                //绘制Hovered状态的颜色（半透明）
+                //Paint the Hovered-state color (semi-transparent)
                 DoPaintStateColor(pRender, rcPaint, kControlStateHovered, m_pControl->GetUiColor(GetPaintStateColor(kControlStateHovered)), nHoveredAlpha);
                 return;
             }
@@ -183,26 +183,26 @@ void StateColorMap2::DoPaintStateColor(IRender* pRender, const UiRect& rcPaint, 
     UiRect rcStatePaint = rcPaint;
     const UiMargin rcMargin = GetStateColorMargin(stateType);
     if (!rcMargin.IsEmpty()) {
-        rcStatePaint.Deflate(rcMargin);//剪去外边距        
+        rcStatePaint.Deflate(rcMargin);//subtract the margin
     }
 
     constexpr float fMinSize = 0.1f;
     const float fConfigStateColorMinWidth = !rcMargin.IsEmpty() ? m_fStateColorMinWidth : 0.0f;
     const float fConfigStateColorMinHeight = !rcMargin.IsEmpty() ? m_fStateColorMinHeight : 0.0f;
     if ((fConfigStateColorMinWidth < fMinSize) && (fConfigStateColorMinHeight < fMinSize)) {
-        //未设置最小宽度和最小高度限制
+        //Neither minimum width nor minimum height limit is set
         if (rcStatePaint.IsEmpty()) {
             return;
         }
     }
     else if (fConfigStateColorMinWidth < fMinSize) {
-        //未设置最小宽度限制
+        //Minimum width limit is not set
         if (rcStatePaint.Width() <= 0) {
             return;
         }
     }
     else if (fConfigStateColorMinHeight < fMinSize) {
-        //未设置最小高度限制
+        //Minimum height limit is not set
         if (rcStatePaint.Height() <= 0) {
             return;
         }
@@ -210,7 +210,7 @@ void StateColorMap2::DoPaintStateColor(IRender* pRender, const UiRect& rcPaint, 
 
     UiRectF rcStatePaintF = UiRectF::MakeFromRect(rcStatePaint);
     if (fConfigStateColorMinWidth >= fMinSize) {
-        //设置了最小宽度限制
+        //Minimum width limit is set
         float fStateColorMinWidth = (m_pControl != nullptr) ? m_pControl->Dpi().GetScaleFloat(fConfigStateColorMinWidth) : fConfigStateColorMinWidth;
         fStateColorMinWidth = std::min(fStateColorMinWidth, (float)rcPaint.Width());
         if (rcStatePaintF.Width() < fStateColorMinWidth) {
@@ -220,7 +220,7 @@ void StateColorMap2::DoPaintStateColor(IRender* pRender, const UiRect& rcPaint, 
         }
     }
     if (fConfigStateColorMinHeight >= fMinSize) {
-        //设置了最小高度限制
+        //Minimum height limit is set
         float fStateColorMinHeight = (m_pControl != nullptr) ? m_pControl->Dpi().GetScaleFloat(fConfigStateColorMinHeight) : fConfigStateColorMinHeight;
         fStateColorMinHeight = std::min(fStateColorMinHeight, (float)rcPaint.Height());
         if (rcStatePaintF.Height() < fStateColorMinHeight) {
@@ -232,11 +232,11 @@ void StateColorMap2::DoPaintStateColor(IRender* pRender, const UiRect& rcPaint, 
 
     UiSize szRound = GetStateColorRound(stateType);
     if (!szRound.IsEmpty()) {
-        //圆角矩形
+        //Rounded rectangle
         pRender->FillRoundRect(rcStatePaintF, (float)szRound.cx, (float)szRound.cy, colorValue, nAlpha);
     }
     else {
-        //直角矩形
+        //Square-cornered rectangle
         pRender->FillRect(rcStatePaintF, colorValue, nAlpha);
     }
 }

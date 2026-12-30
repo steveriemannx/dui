@@ -50,7 +50,7 @@
 
 namespace ui {
 
-/** 将图片采样质量转换为Skia的采样参数
+/** Convert image sampling quality to Skia sampling parameters
 */
 static SkSamplingOptions ToSkSamplingOptions(ImageSamplingQuality quality)
 {
@@ -103,14 +103,14 @@ void* Render_Skia::GetPixelBits() const
         }
     }
     if (pPixelBits == nullptr) {
-        //画布为空（尺寸为0）属于正常情况；仅当画布尺寸有效但仍无法访问像素时，才说明后端类型不符合预期
+        // An empty canvas (size 0) is normal; only when the canvas size is valid but pixels still cannot be accessed is the backend type unexpected
         ASSERT((GetWidth() <= 0) || (GetHeight() <= 0) || (GetRenderBackendType() != RenderBackendType::kRaster_BackendType));
     }
     return pPixelBits;
 }
 
-/** 将非预乘的ARGB颜色转换为预乘Alpha格式
-    （离屏画布的像素格式默认是预乘Alpha的，直接写入非预乘颜色会导致颜色偏亮）
+/** Convert non-premultiplied ARGB color to premultiplied alpha format
+    (offscreen canvas pixel format is premultiplied alpha by default; writing non-premultiplied color directly makes colors appear too bright)
 */
 static uint32_t PremultiplyARGB(uint32_t nARGB)
 {
@@ -124,9 +124,9 @@ static uint32_t PremultiplyARGB(uint32_t nARGB)
     return (nAlpha << 24) | (nRed << 16) | (nGreen << 8) | nBlue;
 }
 
-/** 用指定的 32 位像素值填充一段连续像素
-    说明：使用简单的标量循环，编译器会把它优化为 rep stosd 或向量存储，
-          对大块内存的填充性能与 memset 相当，无需手写 SIMD。
+/** Fill a contiguous pixel span with the specified 32-bit pixel value
+    Note: a simple scalar loop is used; the compiler optimizes it into rep stosd or vector stores,
+          giving fill performance for large memory blocks comparable to memset without hand-written SIMD.
 */
 static void FillPixelSpan(uint32_t* pPixel, size_t nCount, uint32_t nARGB)
 {
@@ -143,18 +143,18 @@ void Render_Skia::Clear(const UiColor& uiColor)
         const int32_t nWidth = GetWidth();
         const int32_t nHeight = GetHeight();
         if (nWidth > 0 && nHeight > 0) {
-            // 防止 nWidth * nHeight 溢出 int32_t
+            // Prevent nWidth * nHeight from overflowing int32_t
             if ((size_t)nWidth <= SIZE_MAX / (size_t)nHeight) {
                 const size_t totalPixels = (size_t)nWidth * (size_t)nHeight;
                 if (totalPixels <= (SIZE_MAX / sizeof(uint32_t))) {
                     const size_t totalBytes = totalPixels * sizeof(uint32_t);
                     uint32_t nARGB = PremultiplyARGB(uiColor.GetARGB());
                     if (nARGB == 0) {
-                        // nARGB == 0 时，使用 memset 高效清零
+                        // When nARGB == 0, use memset for efficient zeroing
                         ::memset(pPixelBits, 0, totalBytes);
                     }
                     else {
-                        // 非零填充：连续内存交给 FillPixelSpan（全字节相同走 memset，否则走 SSE2）
+                        // Non-zero fill: hand contiguous memory to FillPixelSpan (memset if all bytes are equal, otherwise SSE2)
                         FillPixelSpan((uint32_t*)pPixelBits, totalPixels, nARGB);
                     }
                 }
@@ -162,7 +162,7 @@ void Render_Skia::Clear(const UiColor& uiColor)
         }
     }
     else {
-        //使用GPU后端时无法直接访问像素数据，改用Skia接口清屏
+        // Pixel data cannot be accessed directly with the GPU backend; clear via the Skia interface instead
         SkCanvas* skCanvas = GetSkCanvas();
         if (skCanvas != nullptr) {
             skCanvas->clear(SkColor(uiColor.GetARGB()));
@@ -172,7 +172,7 @@ void Render_Skia::Clear(const UiColor& uiColor)
 
 void Render_Skia::ClearRect(const UiRect& rcDirty, const UiColor& uiColor)
 {
-    //与其他绘制接口保持一致：rcDirty 是客户区坐标，需要按视区原点换算到设备坐标
+    // Consistent with other drawing interfaces: rcDirty uses client coordinates and must be converted to device coordinates using the viewport origin
     const UiRect rcDevice((int32_t)rcDirty.left + (int32_t)m_pSkPointOrg->fX,
                           (int32_t)rcDirty.top + (int32_t)m_pSkPointOrg->fY,
                           (int32_t)rcDirty.right + (int32_t)m_pSkPointOrg->fX,
@@ -187,14 +187,14 @@ void Render_Skia::ClearRect(const UiRect& rcDirty, const UiColor& uiColor)
             const int32_t nRight = std::min((int32_t)rcDevice.right, nWidth);
             const int32_t nBottom = std::min((int32_t)rcDevice.bottom, nHeight);
             if ((nRight > nLeft) && (nBottom > nTop)) {
-                // 计算每行字节数（先做 size_t 提升再相乘，避免 nWidth*4 溢出）
+                // Compute bytes per row (promote to size_t before multiplying to avoid nWidth*4 overflow)
                 const size_t bytesPerRow = (size_t)nWidth * sizeof(uint32_t);
-                //像素缓冲区是预乘Alpha格式，颜色需要先做预乘处理
+                // The pixel buffer is premultiplied alpha; colors must be premultiplied first
                 const uint32_t nARGB = PremultiplyARGB(uiColor.GetARGB());
                 const size_t nCount = (size_t)(nRight - nLeft);
                 uint8_t* pBase = (uint8_t*)pPixelBits;
                 if ((nLeft == 0) && (nRight == nWidth)) {
-                    //横向覆盖整行时，各行在内存中连续，合并为一次填充
+                    // When covering a full horizontal row, rows are contiguous in memory and are merged into one fill
                     FillPixelSpan((uint32_t*)pBase + (size_t)nTop * (size_t)nWidth,
                                   (size_t)(nBottom - nTop) * (size_t)nWidth, nARGB);
                 }
@@ -208,7 +208,7 @@ void Render_Skia::ClearRect(const UiRect& rcDirty, const UiColor& uiColor)
         }
     }
     else {
-        //使用GPU后端时无法直接访问像素数据，改用Skia接口填充
+        // Pixel data cannot be accessed directly with the GPU backend; fill via the Skia interface instead
         SkCanvas* skCanvas = GetSkCanvas();
         if (skCanvas != nullptr) {
             SkPaint skPaint;
@@ -238,7 +238,7 @@ IBitmap* Render_Skia::MakeImageSnapshot()
         return pBitmap;
     }
 
-    //使用GPU后端时无法直接访问像素数据，先分配位图，再通过SkSurface回读像素
+    // Pixel data cannot be accessed directly with the GPU backend; allocate a bitmap first, then read pixels back via SkSurface
     bool bRet = pBitmap->Init(nWidth, nHeight, nullptr);
     if (bRet) {
         SkSurface* pSkSurface = GetSkSurface();
@@ -264,7 +264,7 @@ IBitmap* Render_Skia::MakeImageSnapshot(const UiRect& rc)
     if ((nWidth <= 0) || (nHeight <= 0)) {
         return nullptr;
     }
-    //裁剪到画布范围内
+    // Clip to the canvas bounds
     const int32_t nLeft = std::max((int32_t)rc.left, 0);
     const int32_t nTop = std::max((int32_t)rc.top, 0);
     const int32_t nRight = std::min((int32_t)rc.right, nWidth);
@@ -291,7 +291,7 @@ IBitmap* Render_Skia::MakeImageSnapshot(const UiRect& rc)
         return pBitmap;
     }
 
-    //使用GPU后端时无法直接访问像素数据，先分配位图，再通过SkSurface回读像素
+    // Pixel data cannot be accessed directly with the GPU backend; allocate a bitmap first, then read pixels back via SkSurface
     Bitmap_Skia* pBitmap = new Bitmap_Skia;
     bool bRet = pBitmap->Init(nCopyWidth, nCopyHeight, nullptr);
     if (bRet) {
@@ -318,11 +318,11 @@ void Render_Skia::GetAlphaDirtyRects(const UiRect& rcDirty, std::vector<UiRect>&
         return;
     }
     if (m_paintRects.empty()) {
-        //未设置脏区列表：与原逻辑一致，处理整个矩形
+        // No dirty region list set: process the whole rectangle, consistent with the original logic
         rcDirtyList.push_back(rcDirty);
         return;
     }
-    //脏区列表是BeginPaintRects时的客户区坐标，需要转换到当前绘制坐标系
+    // The dirty region list uses client coordinates from BeginPaintRects and must be converted to the current drawing coordinate system
     const int32_t nOffsetX = m_ptPaintRectsOrg.x - SkScalarTruncToInt(m_pSkPointOrg->fX);
     const int32_t nOffsetY = m_ptPaintRectsOrg.y - SkScalarTruncToInt(m_pSkPointOrg->fY);
     SkRegion skRegion;
@@ -338,7 +338,7 @@ void Render_Skia::GetAlphaDirtyRects(const UiRect& rcDirty, std::vector<UiRect>&
                         SkRegion::kUnion_Op);
         }
     }
-    //SkRegion的迭代结果互不重叠，避免同一像素被重复处理（RestoreAlpha对同一像素处理两次会得到错误结果）
+    // SkRegion iteration yields non-overlapping regions, avoiding the same pixel being processed twice (RestoreAlpha applied twice to the same pixel gives wrong results)
     SkRegion::Iterator it(skRegion);
     for (; !it.done(); it.next()) {
         const SkIRect& skRect = it.rect();
@@ -387,13 +387,13 @@ void Render_Skia::RestoreAlpha(const UiRect& rcDirty, const UiPadding& rcShadowP
 
 UiPoint Render_Skia::OffsetWindowOrg(UiPoint ptOffset)
 {
-    //内部变量 m_pSkPointOrg 保存的是"绘制内容的整体偏移量"：
-    //  设备坐标 = 客户区坐标 + m_pSkPointOrg
-    //而"视区原点"(WindowOrg) 的含义是：客户区坐标 pt 被映射到设备坐标(0,0)，
-    //即 设备坐标 = 客户区坐标 - WindowOrg，
-    //因此 m_pSkPointOrg == -WindowOrg（两者符号相反，对外接口统一使用 WindowOrg 语义）
+    // The member m_pSkPointOrg stores the "overall offset of drawn content":
+    //  device coordinates = client coordinates + m_pSkPointOrg
+    // The "viewport origin" (WindowOrg) means: client coordinate pt is mapped to device coordinate (0,0),
+    // i.e. device coordinates = client coordinates - WindowOrg,
+    // therefore m_pSkPointOrg == -WindowOrg (opposite signs; public interfaces uniformly use WindowOrg semantics)
     UiPoint ptOldWindowOrg = { -SkScalarTruncToInt(m_pSkPointOrg->fX), -SkScalarTruncToInt(m_pSkPointOrg->fY) };
-    //视区原点增加 ptOffset 后，绘制内容的偏移量需要相应减少
+    // When the viewport origin increases by ptOffset, the drawn content offset must decrease accordingly
     m_pSkPointOrg->offset(-SkIntToScalar(ptOffset.x), -SkIntToScalar(ptOffset.y));
     return ptOldWindowOrg;
 }
@@ -419,7 +419,7 @@ void Render_Skia::SetTransform(const IMatrix* pMatrix)
         return;
     }
     if (pMatrix == nullptr) {
-        //恢复为单位矩阵
+        // Restore to the identity matrix
         skCanvas->resetMatrix();
         return;
     }
@@ -457,7 +457,7 @@ void Render_Skia::SetBlendMode(BlendMode blendMode)
     case BlendMode::kSrcOver:
     default:                   skBlendMode = SkBlendMode::kSrcOver; break;
     }
-    //m_pSkPaint 是各绘制接口的绘制属性基板，修改后对后续绘制生效
+    // m_pSkPaint is the base draw-state object for all drawing interfaces; changes take effect for subsequent draws
     m_pSkPaint->setBlendMode(skBlendMode);
 }
 
@@ -480,22 +480,22 @@ void Render_Skia::RestoreClip(int32_t nState)
 {
     SkCanvas* skCanvas = GetSkCanvas();
     ASSERT(skCanvas != nullptr);
-    //nState 可能来自更早的SaveClip/ClipRect/ClipRoundRect/ClipPath调用（多层嵌套），
-    //此时当前保存状态已不是 nState，但仍然可以恢复到该状态，因此不能断言两者相等
+    // nState may come from an earlier SaveClip/ClipRect/ClipRoundRect/ClipPath call (multi-level nesting);
+    // at that point the current save state is no longer nState, but restoring to that state is still valid, so we must not assert they are equal
     if ((nState > 0) && (skCanvas != nullptr)) {
         skCanvas->restoreToCount(nState);
-        //恢复后同步保存状态标志，保证后续SaveClip/ClipRect/RestoreClip的断言一致
-        //（Skia的save()返回的是入栈前的栈深，restoreToCount(nState)后栈深即为nState，
-        //  当前栈顶对应的标志为nState - 1）
+        // After restoring, synchronize the save-state flag to keep assertions in later SaveClip/ClipRect/RestoreClip consistent
+        // (Skia's save() returns the stack depth before pushing; after restoreToCount(nState) the depth is nState,
+        //  so the flag corresponding to the current stack top is nState - 1)
         m_saveCount = skCanvas->getSaveCount() - 1;
     }
 }
 
 int32_t Render_Skia::ClipRect(const UiRect& rc, bool bIntersect)
 {
-    //空矩形是合法输入（表示裁剪后没有可绘制区域），不能直接返回-1：
-    //-1表示"没有压入裁剪状态"，调用方无法用RestoreClip恢复；
-    //因此这里照常save+clip，由Skia得到一个空裁剪区域，IsClipEmpty()返回true
+    // An empty rectangle is valid input (meaning nothing drawable after clipping) and cannot return -1 directly:
+    // -1 means "no clip state pushed", which callers cannot restore with RestoreClip;
+    // therefore perform save+clip as usual so Skia produces an empty clip region and IsClipEmpty() returns true
     SkIRect rcSkI = { rc.left, rc.top, rc.right, rc.bottom };
     SkRect rcSk = SkRect::Make(rcSkI);
     rcSk.offset(*m_pSkPointOrg);
@@ -503,7 +503,7 @@ int32_t Render_Skia::ClipRect(const UiRect& rc, bool bIntersect)
     SkCanvas* skCanvas = GetSkCanvas();
     ASSERT(skCanvas != nullptr);
     if (skCanvas != nullptr) {
-        // 同步更新 m_saveCount，使其与 Skia 内部 save 栈保持一致
+        // Synchronize m_saveCount to stay consistent with Skia's internal save stack
         m_saveCount = skCanvas->save();
         if (bIntersect) {
             skCanvas->clipRect(rcSk, SkClipOp::kIntersect, true);
@@ -525,11 +525,11 @@ int32_t Render_Skia::ClipRoundRect(const UiRect& rc, float rx, float ry, bool bI
     if (skCanvas == nullptr) {
         return -1;
     }
-    // 同步更新 m_saveCount，使其与 Skia 内部 save 栈保持一致
+    // Synchronize m_saveCount to stay consistent with Skia's internal save stack
     m_saveCount = skCanvas->save();
 
     if ((rc.right <= rc.left) || (rc.bottom <= rc.top)) {
-        //空矩形：裁剪为空区域（与ClipRect保持一致，仍然压入裁剪状态）
+        // Empty rectangle: clip to an empty region (consistent with ClipRect, still pushing a clip state)
         SkRect rcEmpty = SkRect::Make(rcSkI);
         rcEmpty.offset(*m_pSkPointOrg);
         skCanvas->clipRect(rcEmpty, SkClipOp::kIntersect, true);
@@ -538,11 +538,11 @@ int32_t Render_Skia::ClipRoundRect(const UiRect& rc, float rx, float ry, bool bI
 
     SkRect rcSk = SkRect::Make(rcSkI);
     rcSk.offset(*m_pSkPointOrg);
-    //圆角半径不能为负数
+    // Corner radius cannot be negative
     const SkScalar fRx = std::max<SkScalar>(0, (SkScalar)rx);
     const SkScalar fRy = std::max<SkScalar>(0, (SkScalar)ry);
     const SkRRect skRRect = SkRRect::MakeRectXY(rcSk, fRx, fRy);
-    //使用 clipRRect 而不是基于 SkRegion 的实现：由Skia直接处理圆角裁剪，支持抗锯齿，边缘更平滑
+    // Use clipRRect instead of a SkRegion-based implementation: Skia handles rounded clipping directly with antialiasing, giving smoother edges
     if (bIntersect) {
         skCanvas->clipRRect(skRRect, SkClipOp::kIntersect, true);
     }
@@ -555,20 +555,20 @@ int32_t Render_Skia::ClipRoundRect(const UiRect& rc, float rx, float ry, bool bI
 int32_t Render_Skia::ClipPath(const IPath* path, bool bIntersect)
 {
     const Path_Skia* pSkiaPath = dynamic_cast<const Path_Skia*>(path);
-    //path为nullptr属于调用方错误，返回-1；但path有效而类型不匹配时才需要断言
+    // A nullptr path is a caller error and returns -1; an assertion is only needed when path is valid but its type mismatches
     ASSERT((path == nullptr) || (pSkiaPath != nullptr));
     if (pSkiaPath == nullptr) {
         return -1;
     }
-    //裁剪区域使用设备坐标，需要加上视图原点偏移
+    // Clip regions use device coordinates, so the viewport origin offset must be added
     SkPath skPath = pSkiaPath->GetSkPathBuilder()->snapshot().makeOffset(m_pSkPointOrg->fX, m_pSkPointOrg->fY);
 
     SkCanvas* skCanvas = GetSkCanvas();
     ASSERT(skCanvas != nullptr);
     if (skCanvas != nullptr) {
-        // 同步更新 m_saveCount，使其与 Skia 内部 save 栈保持一致
+        // Synchronize m_saveCount to stay consistent with Skia's internal save stack
         m_saveCount = skCanvas->save();
-        //空路径是合法输入（裁剪后没有可绘制区域），仍然压入裁剪状态，便于调用方统一恢复
+        // An empty path is valid input (nothing drawable after clipping); still push a clip state so callers can restore uniformly
         if (bIntersect) {
             skCanvas->clipPath(skPath, SkClipOp::kIntersect, true);
         }
@@ -595,10 +595,10 @@ void Render_Skia::SaveLayer(const UiRect& rc, uint8_t alpha)
         skCanvas->saveLayer(&rcLayer, &layerPaint);
     }
     else {
-        //传空矩形表示整个画布
+        // Passing an empty rectangle means the whole canvas
         skCanvas->saveLayer(nullptr, &layerPaint);
     }
-    // 同步更新 m_saveCount，使其与 Skia 内部 save 栈保持一致
+    // Synchronize m_saveCount to stay consistent with Skia's internal save stack
     m_saveCount = skCanvas->getSaveCount() - 1;
 }
 
@@ -610,7 +610,7 @@ void Render_Skia::RestoreLayer()
         return;
     }
     skCanvas->restore();
-    // 同步更新 m_saveCount，使其与 Skia 内部 save 栈保持一致
+    // Synchronize m_saveCount to stay consistent with Skia's internal save stack
     m_saveCount = skCanvas->getSaveCount() - 1;
 }
 
@@ -618,21 +618,21 @@ void Render_Skia::SetRopMode(SkPaint& skPaint, RopMode rop) const
 {
     switch (rop) {
     case RopMode::kSrcCopy:
-        //用源图像覆盖目标区域
+        // Overwrite the destination area with the source image
         skPaint.setBlendMode(SkBlendMode::kSrc);
         break;
     case RopMode::kDstInvert:
-        //目标区域取反：把源图像转为纯白色（保留源图像的Alpha），再与目标区域做差值混合，
-        //结果为 255 - dst（等价于 DSTINVERT），源图像的像素颜色不参与绘制
+        // Invert the destination area: turn the source image pure white (preserving the source's alpha), then difference-blend with the destination,
+        // giving 255 - dst (equivalent to DSTINVERT); source pixel colors do not participate in drawing
         skPaint.setBlendMode(SkBlendMode::kDifference);
         skPaint.setColorFilter(SkColorFilters::Blend(SK_ColorWHITE, SkBlendMode::kSrcIn));
         break;
     case RopMode::kSrcInvert:
-        //源图像与目标区域做异或运算
+        // XOR the source image with the destination area
         skPaint.setBlendMode(SkBlendMode::kXor);
         break;
     case RopMode::kSrcAnd:
-        //Skia 没有位与混合模式，使用 kSrcIn 近似：仅保留目标区域覆盖范围内的源图像
+        // Skia has no bitwise-AND blend mode; approximate with kSrcIn, keeping only the source image within the destination area
         skPaint.setBlendMode(SkBlendMode::kSrcIn);
         break;
     default:
@@ -649,7 +649,7 @@ bool Render_Skia::BitBlt(int32_t x, int32_t y, int32_t cx, int32_t cy, const IRe
     if (pSrcRender == nullptr) {
         return false;
     }
-    // 防止负值或零尺寸导致 Skia::drawImageRect 内部 UB
+    // Prevent negative values or zero sizes from causing internal UB in Skia::drawImageRect
     if (cx <= 0 || cy <= 0) {
         return false;
     }
@@ -674,8 +674,8 @@ bool Render_Skia::BitBlt(int32_t x, int32_t y, int32_t cx, int32_t cy, const IRe
     skPaint.setStyle(SkPaint::kFill_Style);
     SetRopMode(skPaint, rop);
 
-    //源区域与源画布求交：超出源画布的部分裁剪掉，并按偏移量同步调整目标位置
-    //(与Win32 BitBlt的语义一致：越界部分裁剪后仍然返回成功，而不是直接失败)
+    // Intersect the source area with the source canvas: clip parts outside the source canvas and adjust the destination position by the offset accordingly
+    // (consistent with Win32 BitBlt semantics: out-of-bounds parts are clipped and the call still succeeds rather than failing)
     SkIRect rcSkSrcI = SkIRect::MakeXYWH(xSrc, ySrc, cx, cy);
     if (!rcSkSrcI.intersect(SkIRect::MakeWH(skSrcImage->width(), skSrcImage->height()))) {
         return false;
@@ -705,7 +705,7 @@ bool Render_Skia::StretchBlt(int32_t xDest, int32_t yDest, int32_t widthDest, in
     if (pSrcRender == nullptr) {
         return false;
     }
-    // 防止负值或零尺寸导致 Skia::drawImageRect 内部 UB
+    // Prevent negative values or zero sizes from causing internal UB in Skia::drawImageRect
     if (widthDest <= 0 || heightDest <= 0 || widthSrc <= 0 || heightSrc <= 0) {
         return false;
     }
@@ -730,7 +730,7 @@ bool Render_Skia::StretchBlt(int32_t xDest, int32_t yDest, int32_t widthDest, in
     skPaint.setStyle(SkPaint::kFill_Style);
     SetRopMode(skPaint, rop);
 
-    //源区域与源画布求交：超出源画布的部分裁剪掉，并按缩放比例同步调整目标区域
+    // Intersect the source area with the source canvas: clip parts outside the source canvas and adjust the destination area proportionally by the scale
     SkIRect rcSkSrcI = SkIRect::MakeXYWH(xSrc, ySrc, widthSrc, heightSrc);
     if (!rcSkSrcI.intersect(SkIRect::MakeWH(skSrcImage->width(), skSrcImage->height()))) {
         return false;
@@ -762,8 +762,8 @@ bool Render_Skia::StretchBlt(int32_t xDest, int32_t yDest, int32_t widthDest, in
 
 bool Render_Skia::AlphaBlend(int32_t xDest, int32_t yDest, int32_t widthDest, int32_t heightDest, IRender* pSrcRender, int32_t xSrc, int32_t ySrc, int32_t widthSrc, int32_t heightSrc, uint8_t alpha)
 {
-    // 1. 参数验证: 与 StretchBlt/BitBlt 保持一致, 提前过滤无效调用, 避免 Skia 内部 UB
-    //    (width*/height* 必须为正)
+    // 1. Parameter validation: keep consistent with StretchBlt/BitBlt; filter invalid calls early to avoid internal Skia UB
+    //    (width*/height* must be positive)
     if (widthDest <= 0 || heightDest <= 0 || widthSrc <= 0 || heightSrc <= 0) {
         return false;
     }
@@ -784,29 +784,29 @@ bool Render_Skia::AlphaBlend(int32_t xDest, int32_t yDest, int32_t widthDest, in
         return false;
     }
 
-    // 2. 早期获取目标画布: GetSkCanvas() 是虚函数, 在 makeImageSnapshot() 之前调用,
-    //    一旦画布无效可以快速失败, 避免后续相对昂贵的快照操作(GPU 同步或像素拷贝)
+    // 2. Get the target canvas early: GetSkCanvas() is virtual; calling it before makeImageSnapshot()
+    //    allows fast failure when the canvas is invalid, avoiding the relatively expensive snapshot (GPU sync or pixel copy)
     SkCanvas* skCanvas = GetSkCanvas();
     ASSERT(skCanvas != nullptr);
     if (skCanvas == nullptr) {
         return false;
     }
 
-    // 3. 源图像快照: 该操作是函数中相对昂贵的部分(可能涉及 GPU 同步或像素拷贝)
+    // 3. Source image snapshot: this is the relatively expensive part of the function (may involve GPU sync or pixel copy)
     sk_sp<SkImage> skSrcImage = skSurface->makeImageSnapshot();
     ASSERT(skSrcImage != nullptr);
     if (skSrcImage == nullptr) {
         return false;
     }
 
-    // 4. 构造 SkPaint: 继承 m_pSkPaint 的属性(颜色/滤镜等), 仅修改 Style 和 Alpha
+    // 4. Construct SkPaint: inherit properties from m_pSkPaint (color/filter, etc.), modifying only Style and Alpha
     SkPaint skPaint = *m_pSkPaint;
     skPaint.setStyle(SkPaint::kFill_Style);
     if (alpha != 0xFF) {
         skPaint.setAlpha(alpha);
     }
 
-    // 5. 源区域与源画布求交：超出源画布的部分裁剪掉，并按缩放比例同步调整目标区域
+    // 5. Intersect the source area with the source canvas: clip parts outside the source canvas and adjust the destination area proportionally by the scale
     SkIRect rcSkSrcI = SkIRect::MakeXYWH(xSrc, ySrc, widthSrc, heightSrc);
     if (!rcSkSrcI.intersect(SkIRect::MakeWH(skSrcImage->width(), skSrcImage->height()))) {
         return false;
@@ -829,65 +829,65 @@ bool Render_Skia::AlphaBlend(int32_t xDest, int32_t yDest, int32_t widthDest, in
                                        (SkScalar)nDstHeight);
     SkRect rcSkSrc = SkRect::Make(rcSkSrcI);
 
-    // 6. 执行绘制: 使用 kFast_SrcRectConstraint 走 Skia 快速路径(本函数已校验源矩形合法性)
+    // 6. Draw: use kFast_SrcRectConstraint to take Skia's fast path (this function has already validated the source rectangle)
     skCanvas->drawImageRect(skSrcImage, rcSkSrc, rcSkDest, ToSkSamplingOptions(m_imageSamplingQuality), &skPaint, SkCanvas::kFast_SrcRectConstraint);
     return true;
 }
 
-/** 计算平铺绘制图片时，应该循环绘制多少次（横向或者纵向绘制）
-* @param [in] nAvailableSpace 总的绘制可用空间（宽度或者高度）
-* @param [in] nImageSize 图片的大小（宽度或者高度）
-* @param [in] nTiledMargin 连续两次绘制时的图片间距，最左侧（或者上侧）无间距
-* @param [in] bFullyTiled true表示每次绘制图片必须保证图片能够完整显示，如果不能完整显示则不绘制，false表示不必保证图片完整绘制，运行绘制一部分
+/** Compute how many times to draw in a loop when tiling an image (horizontally or vertically)
+* @param [in] nAvailableSpace Total available drawing space (width or height)
+* @param [in] nImageSize Image size (width or height)
+* @param [in] nTiledMargin Spacing between consecutive draws; no spacing on the left (or top) side
+* @param [in] bFullyTiled true means each draw must show the image completely, otherwise nothing is drawn; false means partial draws are allowed
 */
 static int32_t CalcDrawImageTimes(int32_t nAvailableSpace, int32_t nImageSize, int32_t nTiledMargin, bool bFullyTiled)
 {
-    // 实现思路
-    //    边界条件处理：当可用空间小于等于 0、图片大小小于等于 0 时，无法绘制，返回 0。
-    //    单次绘制判断：计算第一张图片是否能绘制（考虑是否需要完整显示）。若不能绘制，直接返回 0。
-    //    多次绘制计算：若第一张图片可以绘制，计算剩余空间。对于剩余空间，每次绘制需要考虑图片大小和间距（从第二次绘制开始有间距），根据是否需要完整显示来确定总绘制次数。
+    // Implementation idea
+    //    Boundary handling: when available space <= 0 or image size <= 0, nothing can be drawn; return 0.
+    //    Single draw check: determine whether the first image can be drawn (considering whether full display is required). If not, return 0.
+    //    Multiple draw calculation: if the first image can be drawn, compute remaining space. Each further draw accounts for image size and spacing (spacing starts from the second draw), and the total count depends on whether full display is required.
 
-    // 边界条件：可用空间或图片大小无效时，无法绘制
+    // Boundary condition: nothing can be drawn when available space or image size is invalid
     if (nAvailableSpace <= 0 || nImageSize <= 0) {
         return 0;
     }
 
-    // 第一张图片所需空间（无需间距）
-    int32_t firstImageRequired = bFullyTiled ? nImageSize : 1; // 非完整绘制时，1像素即可绘制
+    // Space required for the first image (no spacing needed)
+    int32_t firstImageRequired = bFullyTiled ? nImageSize : 1; // When not requiring full display, 1 pixel suffices to draw
     if (nAvailableSpace < firstImageRequired) {
-        return 0; // 第一张图片都无法绘制
+        return 0; // The first image cannot be drawn at all
     }
 
-    // 已绘制1次，剩余空间减去第一张图片的占用
+    // 1 draw completed; subtract the first image's usage from remaining space
     int32_t remainingSpace = nAvailableSpace - nImageSize;
     int32_t drawTimes = 1;
 
-    // 剩余空间不足时，直接返回1
+    // Return 1 directly when remaining space is insufficient
     if (remainingSpace <= 0) {
         return drawTimes;
     }
 
-    // 后续每次绘制的前置间距（从第二次开始需要间距）
+    // Preceding spacing for each subsequent draw (spacing is needed from the second draw onward)
     while (true) {
-        // 先扣除间距（若间距不足，无法继续绘制）
+        // Deduct spacing first (if insufficient, cannot continue drawing)
         if (remainingSpace < nTiledMargin) {
             break;
         }
         remainingSpace -= nTiledMargin;
 
-        // 检查剩余空间是否能支持一次绘制（无论是否完整）
+        // Check whether remaining space supports one draw (whether or not full display is required)
         if (remainingSpace <= 0) {
             break;
         }
 
-        // 非完整绘制：只要剩余空间>0，就可以绘制一次（哪怕只显示1像素）
-        // 完整绘制：需要剩余空间 >= 图片大小
+        // Partial draw: as long as remaining space > 0, one draw is possible (even if only 1 pixel shows)
+        // Full draw: requires remaining space >= image size
         if ((!bFullyTiled) || (remainingSpace >= nImageSize)) {
             drawTimes++;
-            remainingSpace -= nImageSize; // 扣除图片占用的空间（无论是否完整显示）
+            remainingSpace -= nImageSize; // Deduct the space used by the image (regardless of full display)
         }
         else {
-            break; // 完整绘制模式下，剩余空间不足，无法继续
+            break; // In full-draw mode, remaining space is insufficient to continue
         }
     }
 
@@ -896,7 +896,7 @@ static int32_t CalcDrawImageTimes(int32_t nAvailableSpace, int32_t nImageSize, i
 
 void Render_Skia::DrawImage(const IBitmap* pBitmap, const UiRect& rcDest)
 {
-    //源图片区域无效时，绘制整个图片
+    // Draw the entire image when the source image area is invalid
     UiRect rcSource;
     if (pBitmap != nullptr) {
         rcSource.right = (int32_t)pBitmap->GetWidth();
@@ -914,12 +914,12 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     if (pBitmap == nullptr) {
         return;
     }
-    //变换矩阵与九宫格、平铺、窗口阴影模式互斥
+    // The transform matrix is mutually exclusive with nine-patch, tiling, and window shadow modes
     ASSERT((drawParam.pMatrix == nullptr) || drawParam.rcImageBorder.IsEmpty());
     ASSERT((drawParam.pMatrix == nullptr) || (drawParam.pTiledDrawParam == nullptr));
     ASSERT((drawParam.pMatrix == nullptr) || !drawParam.bWindowShadowMode);
 
-    //源图片区域无效时，绘制整个图片
+    // Draw the entire image when the source image area is invalid
     UiRect rcDrawImageSource = rcSource;
     if (rcDrawImageSource.IsEmpty()) {
         rcDrawImageSource.left = 0;
@@ -931,11 +931,11 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         return;
     }
 
-    //使用矩阵绘制时，实际绘制位置由矩阵决定，无法用rcDest判断可见性，故不做提前返回
+    // With a matrix transform, the actual draw position is determined by the matrix, so rcDest cannot be used for visibility; no early return
     const bool bCheckPaintRect = (drawParam.pMatrix == nullptr);
     UiRect rcEffectivePaint;
     if (bCheckPaintRect) {
-        //计算实际用于绘制判定的区域（rcPaint为空时，使用当前裁剪区域兜底）
+        // Compute the region actually used for draw visibility testing (fall back to the current clip region when rcPaint is empty)
         rcEffectivePaint = GetEffectivePaintRect(drawParam.rcPaint);
         UiRect rcTestTemp;
         if (!UiRect::Intersect(rcTestTemp, rcDest, rcEffectivePaint)) {
@@ -943,7 +943,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         }
     }
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    // Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "Render_Skia::DrawImage";
@@ -964,9 +964,9 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         return;
     }
     
-    //用 Bitmap_Skia 缓存的 SkImage：
-    //  同一个 Bitmap_Skia 跨帧 DrawImage 时返回同一个 SkImage 对象（uniqueID 不变），
-    //  Skia Ganesh 纹理缓存命中 → GPU 纹理只上传一次，避免每帧重复 CPU→GPU 上传
+    // SkImage cached by Bitmap_Skia:
+    //  The same Bitmap_Skia returns the same SkImage object across frames in DrawImage (uniqueID unchanged),
+    //  hitting Skia Ganesh's texture cache means the GPU texture uploads only once, avoiding repeated CPU→GPU uploads every frame
     sk_sp<SkImage> skImage = skiaBitmap->GetSkImage();
     if (skImage == nullptr) {
         ASSERT(!"Bitmap_Skia::GetSkImage failed");
@@ -982,13 +982,13 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         skPaint.setAlpha(drawParam.uFade);
     }
 
-    // 默认值就是kSrcOver
+    // The default value is kSrcOver
     skPaint.setBlendMode(SkBlendMode::kSrcOver);
 
-    //图片缩放时的采样质量
+    // Sampling quality when scaling the image
     const SkSamplingOptions skSampling = ToSkSamplingOptions(m_imageSamplingQuality);
 
-    //使用变换矩阵绘制：只绘制一次整图，不支持九宫格、平铺、窗口阴影模式
+    // Drawing with a transform matrix: draws the whole image once; nine-patch, tiling, and window shadow modes are not supported
     if (drawParam.pMatrix != nullptr) {
         const Matrix_Skia* pSkMatrix = dynamic_cast<const Matrix_Skia*>(drawParam.pMatrix);
         ASSERT(pSkMatrix != nullptr);
@@ -1002,7 +1002,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         return;
     }
 
-    // 平铺绘制相关参数
+    // Tiling-related parameters
     bool bTiledX = false;
     bool bTiledY = false;
     bool bFullTiledX = false;
@@ -1020,11 +1020,11 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         rcTiledPadding = drawParam.pTiledDrawParam->m_rcTiledPadding;
     }
 
-    //九宫格边距（目标区域与源图片共用同一组边距）
+    // Nine-patch margins (destination area and source image share the same margins)
     const UiMargin& rcImageBorder = drawParam.rcImageBorder;
 
-    //绘制目标区域使用的九宫格边距：当目标区域小于边距之和时，按比例压缩边距，
-    //避免中间区域出现负尺寸（表现为圆角被切掉、图形错位）
+    // Nine-patch margins used for the destination area: when the destination area is smaller than the sum of margins, compress them proportionally
+    // to avoid negative middle area sizes (which manifest as cut-off rounded corners or misaligned graphics)
     UiMargin rcDestBorder = rcImageBorder;
     if (!rcDestBorder.IsEmpty()) {
         const int32_t nBorderWidth = rcDestBorder.left + rcDestBorder.right;
@@ -1051,18 +1051,18 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         }
     }
 
-    // 绘制目标中间区域的矩形范围
+    // Rectangle range for drawing the destination middle area
     rcDrawDest.left = rcDest.left + rcDestBorder.left;
     rcDrawDest.top = rcDest.top + rcDestBorder.top;
     rcDrawDest.right = rcDest.right - rcDestBorder.right;
     rcDrawDest.bottom = rcDest.bottom - rcDestBorder.bottom;
 
     if (bTiledX || bTiledY) {
-        //中间部分，剪去平铺绘制的内边距
+        // Middle part: subtract the tiling inner padding
         rcDrawDest.Deflate(rcTiledPadding);
     }
 
-    // 绘制图片的源区域（中间部分）
+    // Source area of the image (middle part)
     rcDrawSource.left = rcDrawImageSource.left + rcImageBorder.left;
     rcDrawSource.top = rcDrawImageSource.top + rcImageBorder.top;
     rcDrawSource.right = rcDrawImageSource.right - rcImageBorder.right;
@@ -1070,18 +1070,18 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
 
     bool bWindowShadowMode = drawParam.bWindowShadowMode;
     if (rcImageBorder.IsEmpty()) {
-        //不是九宫格绘制时，禁用，避免图片无法绘出
+        // Disable when not doing nine-patch drawing, to avoid the image not being drawn
         bWindowShadowMode = false;
     }
 
     if (!bWindowShadowMode && UiRect::Intersect(rcTemp, rcEffectivePaint, rcDrawDest)) {
-        //绘制中间部分
+        // Draw the middle part
         if (!bTiledX && !bTiledY) {
-            //拉伸的方式绘制
+            // Draw by stretching
             DrawSkiaImage::DrawImage(skCanvas, rcDrawDest, *m_pSkPointOrg, skImage, rcDrawSource, skPaint, skSampling);
         }
         else if (bTiledX && bTiledY) {
-            //平铺：横向和纵向均平铺绘制
+            // Tiling: tile both horizontally and vertically
             const int32_t nImageWidth = rcDrawImageSource.Width() - rcImageBorder.left - rcImageBorder.right;
             const int32_t nAvailableSpaceX = rcDrawDest.Width();
             const int32_t iTimesX = CalcDrawImageTimes(nAvailableSpaceX, nImageWidth, nTiledMarginX, bFullTiledX);
@@ -1134,7 +1134,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
             }
         }
         else if (bTiledX) {
-            //只有横向平铺绘制，纵向则拉伸绘制
+            // Tile horizontally only; stretch vertically
             const int32_t nImageWidth = rcDrawImageSource.Width() - rcImageBorder.left - rcImageBorder.right;
             const int32_t nAvailableSpaceX = rcDrawDest.Width();
             const int32_t iTimesX = CalcDrawImageTimes(nAvailableSpaceX, nImageWidth, nTiledMarginX, bFullTiledX);
@@ -1152,7 +1152,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
                     lDestRight = rcDrawDest.right;
                 }
 
-                //源区域：如果设置了边角，则仅包含中间区域
+                // Source area: if corners are set, include only the middle area
                 rcDrawSource.left = rcDrawImageSource.left + rcImageBorder.left;
                 rcDrawSource.top = rcDrawImageSource.top + rcImageBorder.top;
                 rcDrawSource.right = rcDrawSource.left + lDrawWidth;
@@ -1170,7 +1170,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
             }
         }
         else { // bTiledY
-            //只有纵向平铺绘制，横向则拉伸绘制
+            // Tile vertically only; stretch horizontally
             const int32_t nImageHeight = rcDrawImageSource.Height() - rcImageBorder.top - rcImageBorder.bottom;
             const int32_t nAvailableSpaceY = rcDrawDest.Height();
             const int32_t iTimesY = CalcDrawImageTimes(nAvailableSpaceY, nImageHeight, nTiledMarginY, bFullTiledY);
@@ -1206,8 +1206,8 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
         }
     }
 
-    // 通用绘制九宫格四角/四边的辅助 Lambda
-    // 设置目标矩形和源矩形后，与绘制区域求交并执行绘制
+    // Shared helper Lambda for drawing the four corners/edges of a nine-patch
+    // Set destination and source rectangles, intersect with the draw area, and draw
     auto DrawCorner = [&](int32_t srcL, int32_t srcT, int32_t srcR, int32_t srcB,
                           int32_t dstL, int32_t dstT, int32_t dstR, int32_t dstB) {
         rcDrawSource = { srcL, srcT, srcR, srcB };
@@ -1219,7 +1219,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
 
     // left-top
     if (rcDestBorder.left > 0 && rcDestBorder.top > 0) {
-        //左上角
+        // Top-left corner
         DrawCorner(
             rcDrawImageSource.left, rcDrawImageSource.top,
             rcDrawImageSource.left + rcImageBorder.left, rcDrawImageSource.top + rcImageBorder.top,
@@ -1228,7 +1228,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // top
     if (rcDestBorder.top > 0) {
-        //边框：上
+        // Border: top
         DrawCorner(
             rcDrawImageSource.left + rcImageBorder.left, rcDrawImageSource.top,
             rcDrawImageSource.right - rcImageBorder.right, rcDrawImageSource.top + rcImageBorder.top,
@@ -1237,7 +1237,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // right-top
     if (rcDestBorder.right > 0 && rcDestBorder.top > 0) {
-        //右上角
+        // Top-right corner
         DrawCorner(
             rcDrawImageSource.right - rcImageBorder.right, rcDrawImageSource.top,
             rcDrawImageSource.right, rcDrawImageSource.top + rcImageBorder.top,
@@ -1246,7 +1246,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // left
     if (rcDestBorder.left > 0) {
-        //边框：左
+        // Border: left
         DrawCorner(
             rcDrawImageSource.left, rcDrawImageSource.top + rcImageBorder.top,
             rcDrawImageSource.left + rcImageBorder.left, rcDrawImageSource.bottom - rcImageBorder.bottom,
@@ -1255,7 +1255,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // right
     if (rcDestBorder.right > 0) {
-        //边框：右
+        // Border: right
         DrawCorner(
             rcDrawImageSource.right - rcImageBorder.right, rcDrawImageSource.top + rcImageBorder.top,
             rcDrawImageSource.right, rcDrawImageSource.bottom - rcImageBorder.bottom,
@@ -1264,7 +1264,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // left-bottom
     if (rcDestBorder.left > 0 && rcDestBorder.bottom > 0) {
-        //左下角
+        // Bottom-left corner
         DrawCorner(
             rcDrawImageSource.left, rcDrawImageSource.bottom - rcImageBorder.bottom,
             rcDrawImageSource.left + rcImageBorder.left, rcDrawImageSource.bottom,
@@ -1273,7 +1273,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // bottom
     if (rcDestBorder.bottom > 0) {
-        //边框：下
+        // Border: bottom
         DrawCorner(
             rcDrawImageSource.left + rcImageBorder.left, rcDrawImageSource.bottom - rcImageBorder.bottom,
             rcDrawImageSource.right - rcImageBorder.right, rcDrawImageSource.bottom,
@@ -1282,7 +1282,7 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
     }
     // right-bottom
     if (rcDestBorder.right > 0 && rcDestBorder.bottom > 0) {
-        //右下角
+        // Bottom-right corner
         DrawCorner(
             rcDrawImageSource.right - rcImageBorder.right, rcDrawImageSource.bottom - rcImageBorder.bottom,
             rcDrawImageSource.right, rcDrawImageSource.bottom,
@@ -1294,15 +1294,15 @@ void Render_Skia::DrawImage(const IBitmap* pBitmap,
 void Render_Skia::FillRect(const UiRectF& rc, UiColor dwColor, uint8_t uFade)
 {
     if ((GetWidth() <= 0) || (GetHeight() <= 0)) {
-        //画布尺寸为0（未初始化），跳过绘制
+        // Canvas size is 0 (uninitialized); skip drawing
         return;
     }
-    // 空矩形跳过：避免无效的 Skia drawRect 调用（含 NaN/Inf 退化为空矩形）
+    // Skip empty rectangles: avoid invalid Skia drawRect calls (NaN/Inf degenerate to an empty rectangle)
     if (rc.IsEmpty()) {
         return;
     }
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uAlpha = (uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uFade + 127) / 255);
     skPaint.setARGB(uAlpha, dwColor.GetR(), dwColor.GetG(), dwColor.GetB());
     skPaint.setStyle(SkPaint::kFill_Style);
@@ -1327,20 +1327,20 @@ void Render_Skia::InitGradientColor(SkPaint& skPaint, const UiRectF& rc, UiColor
     SkPoint pts[2] = { {0, 0}, {0, 0} };
     pts[0].set(rcSkDest.fLeft, rcSkDest.fTop);
     if (nColor2Direction == 2) {
-        //上->下
+        // Top -> bottom
         pts[1].set(rcSkDest.fLeft, rcSkDest.fBottom);
     }
     else if (nColor2Direction == 3) {
-        //左上->右下
+        // Top-left -> bottom-right
         pts[1].set(rcSkDest.fRight, rcSkDest.fBottom);
     }
     else if (nColor2Direction == 4) {
-        //右上->左下
+        // Top-right -> bottom-left
         pts[0].set(rcSkDest.fRight, rcSkDest.fTop);
         pts[1].set(rcSkDest.fLeft, rcSkDest.fBottom);
     }
     else {
-        //左->右
+        // Left -> right
         pts[1].set(rcSkDest.fRight, rcSkDest.fTop);
     }
 
@@ -1355,7 +1355,7 @@ void Render_Skia::InitGradientColor(SkPaint& skPaint, const UiRectF& rc, UiColor
 void Render_Skia::FillRect(const UiRectF& rc, UiColor dwColor, UiColor dwColor2, int8_t nColor2Direction, uint8_t uFade)
 {
     if ((GetWidth() <= 0) || (GetHeight() <= 0)) {
-        //画布尺寸为0（未初始化），跳过绘制
+        // Canvas size is 0 (uninitialized); skip drawing
         return;
     }
     if (dwColor2.IsEmpty()) {
@@ -1385,7 +1385,7 @@ void Render_Skia::FillRect(const UiRectF& rc, UiColor dwColor, UiColor dwColor2,
 void Render_Skia::DrawLine(const UiPointF& pt1, const UiPointF& pt2, UiColor penColor, float fWidth)
 {
     ASSERT((GetWidth() > 0) && (GetHeight() > 0));
-    // 退化检查：端点重合（pt1==pt2）跳过 drawLine 调用
+    // Degenerate check: skip drawLine when endpoints coincide (pt1==pt2)
     if (pt1.Equals(pt2)) {
         return;
     }
@@ -1433,7 +1433,7 @@ void Render_Skia::DrawLine(const UiPointF& pt1, const UiPointF& pt2, IPen* pen)
 void Render_Skia::DrawRect(const UiRectF& rc, UiColor penColor, float fWidth, bool bLineInRect)
 {
     ASSERT((GetWidth() > 0) && (GetHeight() > 0));
-    // 空矩形跳过：bLineInRect 模式还会再减去半线宽，可能让 fRight < fLeft
+    // Skip empty rectangles: bLineInRect mode also subtracts half the line width, which may make fRight < fLeft
     if (rc.IsEmpty()) {
         return;
     }
@@ -1444,7 +1444,7 @@ void Render_Skia::DrawRect(const UiRectF& rc, UiColor penColor, float fWidth, bo
 
     SkRect rcSkDest = SkRect::MakeLTRB(rc.left, rc.top, rc.right, rc.bottom);
     if (bLineInRect) {
-        //确保画的线，都在矩形范围内
+        // Ensure drawn lines stay within the rectangle
         SkScalar fHalfStrokeWidth = skPaint.getStrokeWidth() / 2;
         rcSkDest.fLeft += fHalfStrokeWidth;
         rcSkDest.fRight -= fHalfStrokeWidth;
@@ -1475,7 +1475,7 @@ void Render_Skia::DrawRect(const UiRectF& rc, IPen* pen, bool bLineInRect)
 
     SkRect rcSkDest = SkRect::MakeLTRB(rc.left, rc.top, rc.right, rc.bottom);
     if (bLineInRect) {
-        //确保画的线，都在矩形范围内
+        // Ensure drawn lines stay within the rectangle
         SkScalar fHalfStrokeWidth = skPaint.getStrokeWidth() / 2;
         rcSkDest.fLeft += fHalfStrokeWidth;
         rcSkDest.fRight -= fHalfStrokeWidth;
@@ -1542,7 +1542,7 @@ void Render_Skia::FillRoundRect(const UiRectF& rc, float rx, float ry, UiColor d
         return;
     }
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uAlpha = (uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uFade + 127) / 255);
     skPaint.setARGB(uAlpha, dwColor.GetR(), dwColor.GetG(), dwColor.GetB());
     skPaint.setStyle(SkPaint::kFill_Style);
@@ -1588,7 +1588,7 @@ void Render_Skia::FillRoundRect(const UiRectF& rc, float rx, float ry, UiColor d
 void Render_Skia::DrawCircle(const UiPointF& centerPt, float radius, UiColor penColor, float fWidth)
 {
     ASSERT((GetWidth() > 0) && (GetHeight() > 0));
-    // 退化检查：半径 <= 0 或 NaN 时跳过；使用 !(radius > 0) 同时排除负数和 NaN
+    // Degenerate check: skip when radius <= 0 or NaN; !(radius > 0) excludes both negatives and NaN
     if (!(radius > 0.0f)) {
         return;
     }
@@ -1637,7 +1637,7 @@ void Render_Skia::FillCircle(const UiPointF& centerPt, float radius, UiColor dwC
         return;
     }
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uAlpha = (uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uFade + 127) / 255);
     skPaint.setARGB(uAlpha, dwColor.GetR(), dwColor.GetG(), dwColor.GetB());
     skPaint.setStyle(SkPaint::kFill_Style);
@@ -1655,7 +1655,7 @@ void Render_Skia::FillCircle(const UiPointF& centerPt, float radius, UiColor dwC
 void Render_Skia::DrawEllipse(const UiRectF& rc, UiColor penColor, float fWidth)
 {
     ASSERT((GetWidth() > 0) && (GetHeight() > 0));
-    //退化检查：宽或高小于等于0时跳过
+    // Degenerate check: skip when width or height is <= 0
     if ((rc.right <= rc.left) || (rc.bottom <= rc.top)) {
         return;
     }
@@ -1707,7 +1707,7 @@ void Render_Skia::FillEllipse(const UiRectF& rc, UiColor dwColor, uint8_t uFade)
     ovalRect.offset(*m_pSkPointOrg);
 
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uAlpha = (uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uFade + 127) / 255);
     skPaint.setARGB(uAlpha, dwColor.GetR(), dwColor.GetG(), dwColor.GetB());
     skPaint.setStyle(SkPaint::kFill_Style);
@@ -1719,7 +1719,7 @@ void Render_Skia::FillEllipse(const UiRectF& rc, UiColor dwColor, uint8_t uFade)
     }
 }
 
-/** 由顶点数组构建闭合的多边形路径（顶点坐标加上视图原点偏移）
+/** Build a closed polygon path from a vertex array (vertex coordinates plus the viewport origin offset)
 */
 static SkPath MakePolygonPath(const UiPointF* points, int32_t count, const SkPoint& skPointOrg)
 {
@@ -1786,7 +1786,7 @@ void Render_Skia::FillPolygon(const UiPointF* points, int32_t count, UiColor dwC
     const SkPath skPath = MakePolygonPath(points, count, *m_pSkPointOrg);
 
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uAlpha = (uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uFade + 127) / 255);
     skPaint.setARGB(uAlpha, dwColor.GetR(), dwColor.GetG(), dwColor.GetB());
     skPaint.setStyle(SkPaint::kFill_Style);
@@ -1849,7 +1849,7 @@ void Render_Skia::FillArc(const UiRectF& rc, float startAngle, float sweepAngle,
     ovalRect.offset(*m_pSkPointOrg);
 
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uAlpha = (uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uFade + 127) / 255);
     skPaint.setARGB(uAlpha, dwColor.GetR(), dwColor.GetG(), dwColor.GetB());
     skPaint.setStyle(SkPaint::kFill_Style);
@@ -1880,7 +1880,7 @@ void Render_Skia::DrawPath(const IPath* path, const IPen* pen)
     SkCanvas* skCanvas = GetSkCanvas();
     ASSERT(skCanvas != nullptr);
     if (skCanvas != nullptr) {
-        //优化：用画布平移代替“路径深拷贝+偏移”，路径只 snapshot 一次（save/restore 成对，不影响裁剪栈计数）
+        // Optimization: use canvas translation instead of "deep-copy path + offset"; snapshot the path only once (save/restore is paired and does not affect the clip stack count)
         skCanvas->save();
         skCanvas->translate(m_pSkPointOrg->fX, m_pSkPointOrg->fY);
         skCanvas->drawPath(pSkiaPath->GetSkPathBuilder()->snapshot(), paint);
@@ -1907,11 +1907,11 @@ void Render_Skia::SetPaintByPen(SkPaint& skPaint, const IPen* pen)
 
     sk_sp<SkPathEffect> skPathEffect;
     IPen::DashStyle dashStyle = pen->GetDashStyle();
-    //线宽的倍数
+    // Line width multiplier
     float fRatio = pen->GetWidth() / GetScaleFloat(1.0f);
     const Pen_Skia* pSkiaPen = dynamic_cast<const Pen_Skia*>(pen);
     if ((pSkiaPen != nullptr) && !pSkiaPen->GetDashPattern().empty()) {
-        //自定义虚线样式：数组元素按DPI缩放后使用（与画笔宽度无关）
+        // Custom dash style: array elements are used after DPI scaling (independent of pen width)
         const std::vector<float>& dashPattern = pSkiaPen->GetDashPattern();
         const float fDpiScale = GetScaleFloat(1.0f);
         std::vector<SkScalar> intervals;
@@ -1925,7 +1925,7 @@ void Render_Skia::SetPaintByPen(SkPaint& skPaint, const IPen* pen)
         switch (dashStyle) {
     case IPen::kDashStyleSolid:
     {
-        //优化：实线不再创建 {w, 0} 的退化 DashPathEffect，避免每条实线都走 PathEffect 绘制路径（更快且无退化参数）
+        // Optimization: solid lines no longer create a degenerate {w, 0} DashPathEffect, avoiding the PathEffect draw path for every solid line (faster and free of degenerate parameters)
         break;
     }
     case IPen::kDashStyleDash:
@@ -1961,15 +1961,15 @@ void Render_Skia::SetPaintByPen(SkPaint& skPaint, const IPen* pen)
     }
     default:
     {
-        //优化：未知样式按实线处理，同样不创建退化的 DashPathEffect
+        // Optimization: unknown styles are treated as solid lines and likewise do not create a degenerate DashPathEffect
         break;
     }
     }
     }
     skPaint.setPathEffect(skPathEffect);
 
-    //说明：Skia 只支持一种线帽样式（同时作用于线段两端），因此使用起始笔帽样式；
-    //结束笔帽与虚线笔帽的样式无法在 Skia 中分别表达（保持一致性与可预期性，优先取起始笔帽）
+    // Note: Skia supports only one cap style (applied to both ends of a line), so the start cap style is used;
+    // end caps and dash caps cannot be expressed separately in Skia (for consistency and predictability, prefer the start cap)
     SkPaint::Cap cap = SkPaint::Cap::kDefault_Cap;
     switch (pen->GetStartCap()) {
     case IPen::kButt_Cap:
@@ -2004,10 +2004,10 @@ void Render_Skia::SetPaintByPen(SkPaint& skPaint, const IPen* pen)
 
     skPaint.setStrokeJoin(join);
     skPaint.setStyle(SkPaint::kStroke_Style);
-    //说明：这里必须使用画笔的原始线宽。
-    //（历史实现对开启抗锯齿的画笔使用了 "线宽 - 0.5" 的修正，导致实际线宽小于指定值，
-    //  且与 DrawRect/DrawRoundRect 等直接指定线宽的重载行为不一致；
-    //  线宽的像素对齐应由调用方通过坐标处理，接口语义是"按指定线宽绘制"）
+    // Note: the pen's original line width must be used here.
+    // (A historical implementation applied a "line width - 0.5" correction for antialiased pens, making the actual width smaller than specified
+    //  and inconsistent with overloads that specify line width directly, such as DrawRect/DrawRoundRect;
+    //  pixel alignment of line width should be handled by callers through coordinates; the interface semantics are "draw with the specified line width")
     skPaint.setStrokeWidth((SkScalar)pen->GetWidth());
 }
 
@@ -2029,11 +2029,11 @@ void Render_Skia::FillPath(const IPath* path, const IBrush* brush)
     paint.setStyle(SkPaint::kFill_Style);
     const Brush_Skia* pSkiaBrush = dynamic_cast<const Brush_Skia*>(brush);
     if (pSkiaBrush != nullptr) {
-        //渐变画刷：设置着色器（会覆盖纯色）
+        // Gradient brush: set the shader (overrides the solid color)
         pSkiaBrush->ApplyShader(paint, m_pSkPointOrg->fX, m_pSkPointOrg->fY);
     }
 
-    //优化：先 snapshot 再一次性平移，避免对整个 SkPathBuilder 做一次多余拷贝
+    // Optimization: snapshot first and translate in one go, avoiding an extra copy of the entire SkPathBuilder
     SkPath skPath = pSkiaPath->GetSkPathBuilder()->snapshot().makeOffset(m_pSkPointOrg->fX, m_pSkPointOrg->fY);
 
     SkCanvas* skCanvas = GetSkCanvas();
@@ -2063,7 +2063,7 @@ void Render_Skia::FillPath(const IPath* path, const UiRectF& rc, UiColor dwColor
 
     InitGradientColor(skPaint, rc, dwColor, dwColor2, nColor2Direction);
     
-    //优化：先 snapshot 再一次性平移，避免对整个 SkPathBuilder 做一次多余拷贝
+    // Optimization: snapshot first and translate in one go, avoiding an extra copy of the entire SkPathBuilder
     SkPath skPath = pSkiaPath->GetSkPathBuilder()->snapshot().makeOffset(m_pSkPointOrg->fX, m_pSkPointOrg->fY);
 
     SkCanvas* skCanvas = GetSkCanvas();
@@ -2076,22 +2076,22 @@ void Render_Skia::FillPath(const IPath* path, const UiRectF& rc, UiColor dwColor
 void Render_Skia::DrawString(const std::string& strText, const DrawStringParam& drawParam)
 {
     if ((GetWidth() <= 0) || (GetHeight() <= 0)) {
-        //这种情况是窗口大小为0的情况，返回，不加断言
+        // This is the case of a zero window size; return without asserting
         return;
     }
     if (drawParam.uFormat & TEXT_VERTICAL) {
-        //纵向绘制文本
+        // Draw text vertically
         VerticalDrawText drawTextUtil(GetSkCanvas(), m_pSkPaint.get(), m_pSkPointOrg.get());
         return drawTextUtil.DrawString(strText, drawParam);
     }
     else if ((drawParam.uFormat & TEXT_HJUSTIFY) || (drawParam.fLetterSpacing > 0.0001f)) {
-        //当横向文本，对齐方式设置为两端对齐时，或者设置了字间距时，使用该实现方案（因为修改SkTextBox的实现比较困难，维护难度高）
+        // For horizontal text with justified alignment or when letter spacing is set, use this implementation (modifying SkTextBox is difficult and hard to maintain)
         HorizontalDrawText drawTextUtil(GetSkCanvas(), m_pSkPaint.get(), m_pSkPointOrg.get());
         return drawTextUtil.DrawString(strText, drawParam);
     }
 
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    // Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "Render_Skia::DrawString";
@@ -2119,10 +2119,10 @@ void Render_Skia::DrawString(const std::string& strText, const DrawStringParam& 
     if (skCanvas == nullptr) {
         return;
     }
-    //文本编码
+    // Text encoding
     const SkTextEncoding textEncoding = GetTextEncoding();
     
-    //获取字体接口    
+    // Get font interface
     Font_Skia* pSkiaFont = dynamic_cast<Font_Skia*>(drawParam.pFont);
     ASSERT(pSkiaFont != nullptr);
     if (pSkiaFont == nullptr) {
@@ -2134,33 +2134,33 @@ void Render_Skia::DrawString(const std::string& strText, const DrawStringParam& 
         return;
     }
 
-    //绘制属性设置
+    // Draw property settings
     SkPaint skPaint = *m_pSkPaint;
-    //颜色自身的Alpha与叠加透明度相乘（uFade 不再覆盖颜色的Alpha）
+    // Multiply the color's own alpha by the overlay opacity (uFade no longer overrides the color's alpha)
     const uint8_t uTextAlpha = (uint8_t)(((uint32_t)drawParam.dwTextColor.GetA() * (uint32_t)drawParam.uFade + 127) / 255);
     skPaint.setARGB(uTextAlpha,
                     drawParam.dwTextColor.GetR(),
                     drawParam.dwTextColor.GetG(),
                     drawParam.dwTextColor.GetB());
 
-    //绘制区域
+    // Drawing area
     SkIRect rcSkDestI = { drawParam.textRect.left, drawParam.textRect.top,
                           drawParam.textRect.right, drawParam.textRect.bottom };
     SkRect rcSkDest = SkRect::Make(rcSkDestI);
     rcSkDest.offset(*m_pSkPointOrg);
 
-    //设置绘制属性
+    // Set draw properties
     SkTextBox skTextBox;
     skTextBox.SetBox(rcSkDest);
     if (drawParam.uFormat & DrawStringFormat::TEXT_SINGLELINE) {
-        //单行文本
+        // Single-line text
         skTextBox.SetLineMode(TextBoxLineMode::kOneLine_Mode);
     }
 
-    //设置行间距
+    // Set line spacing
     skTextBox.SetSpacing(drawParam.fSpacingMul, drawParam.fSpacingAdd);
 
-    //绘制区域不足时，自动在末尾绘制省略号
+    // Automatically draw an ellipsis at the end when the drawing area is insufficient
     bool bEndEllipsis = false;
     if (drawParam.uFormat & DrawStringFormat::TEXT_END_ELLIPSIS) {
         bEndEllipsis = true;
@@ -2173,38 +2173,38 @@ void Render_Skia::DrawString(const std::string& strText, const DrawStringParam& 
     }
     skTextBox.SetPathEllipsis(bPathEllipsis);
 
-    //绘制文字时，不使用裁剪区域（可能会导致文字绘制超出边界）
+    // Do not use the clip region when drawing text (may cause text to draw beyond bounds)
     if (drawParam.uFormat & DrawStringFormat::TEXT_NOCLIP) {
         skTextBox.SetClipBox(false);
     }
-    //删除线
+    // Strikethrough
     skTextBox.SetStrikeOut(drawParam.pFont->IsStrikeOut());
-    //下划线
+    // Underline
     skTextBox.SetUnderline(drawParam.pFont->IsUnderline());
 
     if (drawParam.uFormat & DrawStringFormat::TEXT_HCENTER) {
-        //横向对齐：居中对齐
+        // Horizontal alignment: center
         skTextBox.SetTextAlign(SkTextBox::kCenter_Align);
     }
     else if (drawParam.uFormat & DrawStringFormat::TEXT_RIGHT) {
-        //横向对齐：右对齐
+        // Horizontal alignment: right
         skTextBox.SetTextAlign(SkTextBox::kRight_Align);
     }
     else {
-        //横向对齐：左对齐
+        // Horizontal alignment: left
         skTextBox.SetTextAlign(SkTextBox::kLeft_Align);
     }
 
     if (drawParam.uFormat & DrawStringFormat::TEXT_VCENTER) {
-        //纵向对齐：居中对齐
+        // Vertical alignment: center
         skTextBox.SetSpacingAlign(SkTextBox::kCenter_SpacingAlign);
     }
     else if (drawParam.uFormat & DrawStringFormat::TEXT_BOTTOM) {
-        //纵向对齐：下对齐
+        // Vertical alignment: bottom
         skTextBox.SetSpacingAlign(SkTextBox::kEnd_SpacingAlign);
     }
     else {
-        //纵向对齐：上对齐
+        // Vertical alignment: top
         skTextBox.SetSpacingAlign(SkTextBox::kStart_SpacingAlign);
     }
 
@@ -2226,26 +2226,26 @@ UiRect Render_Skia::MeasureString(const std::string& strText, IFont* pFont, uint
 
 UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStringParam& measureParam)
 {
-    //文本测量只依赖字体与绘制属性，不依赖画布尺寸，因此不检查 GetWidth()/GetHeight()：
-    //未创建画布（如无窗口的纯测量场景）时，仍可得到正确的测量结果。
-    //画布仅作为构造参数传给文本工具类，测量过程并不使用它，无画布时传nullptr即可
+    // Text measurement depends only on the font and draw properties, not on canvas size, so GetWidth()/GetHeight() are not checked:
+    // even without a created canvas (such as pure measurement scenarios without a window), correct measurements are still obtained.
+    // The canvas is only passed as a constructor argument to the text utility class and is not used during measurement, so nullptr suffices when there is no canvas
     SkCanvas* skCanvas = nullptr;
     if ((GetWidth() > 0) && (GetHeight() > 0)) {
         skCanvas = GetSkCanvas();
     }
     if (measureParam.uFormat & TEXT_VERTICAL) {
-        //纵向绘制文本
+        // Draw text vertically
         VerticalDrawText drawTextUtil(skCanvas, m_pSkPaint.get(), m_pSkPointOrg.get());
         return drawTextUtil.MeasureString(strText, measureParam);
     }
     else if ((measureParam.uFormat & TEXT_HJUSTIFY) || (measureParam.fLetterSpacing > 0.0001f)) {
-        //当横向文本，对齐方式设置为两端对齐时，或者设置了字间距时，使用该实现方案（因为修改SkTextBox的实现比较困难，维护难度高）
+        // For horizontal text with justified alignment or when letter spacing is set, use this implementation (modifying SkTextBox is difficult and hard to maintain)
         HorizontalDrawText drawTextUtil(skCanvas, m_pSkPaint.get(), m_pSkPointOrg.get());
         return drawTextUtil.MeasureString(strText, measureParam);
     }
 
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    // Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "Render_Skia::MeasureString";
@@ -2264,12 +2264,12 @@ UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStrin
         return UiRect();
     }
 
-    //注意：此处不要求画布存在（GetSkCanvas() 可能为nullptr），测量过程不使用画布
+    // Note: a canvas is not required here (GetSkCanvas() may be nullptr); measurement does not use the canvas
     FallbackFontCreator fallbackFontCreator = [this, measureParam](SkUnichar unicodeChar, SkGlyphID* glyphId) {
         return DrawSkiaText::CreateFallbackFont(measureParam.pFont, unicodeChar, glyphId);
         };
 
-    //获取字体接口
+    // Get font interface
     Font_Skia* pSkiaFont = dynamic_cast<Font_Skia*>(measureParam.pFont);
     ASSERT(pSkiaFont != nullptr);
     if (pSkiaFont == nullptr) {
@@ -2281,7 +2281,7 @@ UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStrin
         return UiRect();
     }
 
-    //绘制属性设置
+    // Draw property settings
     SkPaint skPaint = *m_pSkPaint;
 
     bool bSingleLineMode = false;
@@ -2289,15 +2289,15 @@ UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStrin
         bSingleLineMode = true;
     }
         
-    //计算行高
+    // Compute line height
     SkFontMetrics fontMetrics;
     SkScalar fontHeight = pSkFont->getMetrics(&fontMetrics);
 
-    MeasureTextTempData measureTempData;  //内部临时变量，为提升执行速度，在外部声明变量
+    MeasureTextTempData measureTempData;  // Internal temporary variable declared outside to improve execution speed
 
     if (bSingleLineMode) {
-        //单行模式
-        SkRect bounds; //斜体字时，这个宽度包含了外延的宽度
+        // Single-line mode
+        SkRect bounds; // For italic text, this width includes the overhang width
         SkScalar textWidth = DrawSkiaText::MeasureText(*pSkFont, strText.c_str(),
                                                        strText.size() * sizeof(std::string::value_type), GetTextEncoding(),
                                                        &bounds, &skPaint, fallbackFontCreator, measureTempData);
@@ -2320,13 +2320,13 @@ UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStrin
         return rc;
     }
     else {
-        //多行模式
+        // Multi-line mode
         int32_t nRectWidth = measureParam.limitWidth;
         if (nRectWidth <= 0) {
             nRectWidth = INT32_MAX;
         }
-        std::vector<size_t> lineLenList; //每行文本数据的长度（字节）
-        std::vector<SkScalar> lineWidthList; //每行文本的宽度（复用断行时的字形宽度）
+        std::vector<size_t> lineLenList; // Length of each line's text data (bytes)
+        std::vector<SkScalar> lineWidthList; // Width of each line of text (reuses glyph widths from line breaking)
         int32_t lineCount = DrawSkiaText::CountLines((const char*)strText.c_str(),
                                                      strText.size() * sizeof(std::string::value_type),
                                                      GetTextEncoding(),
@@ -2336,19 +2336,19 @@ UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStrin
                                                      TextBoxLineMode::kWordBreak_Mode,
                                                      &lineLenList,
                                                      &lineWidthList);
-        //计算所需宽度
+        // Compute required width
         int32_t textWidth = 0;
         ASSERT((int32_t)lineLenList.size() == lineCount);
         ASSERT(lineWidthList.size() == lineLenList.size());
         if (!lineWidthList.empty()) {
-            //非斜体字：字形边界不会超出步进宽度，直接使用断行阶段已算好的行宽，避免逐行重新测量
+            // Non-italic text: glyph bounds do not exceed advance width; use line widths computed during line breaking directly, avoiding per-line re-measurement
             const bool bUseLayoutWidth = !measureParam.pFont->IsItalic();
             const std::string::value_type* pTextData = strText.c_str();
-            size_t nTextPos = 0; //当前行在文本中的字节偏移
+            size_t nTextPos = 0; // Byte offset of the current line in the text
             for (size_t nLineIndex = 0; nLineIndex < lineWidthList.size(); ++nLineIndex) {
                 SkScalar lineTextLen = lineWidthList[nLineIndex];
                 if (!bUseLayoutWidth) {
-                    //斜体字：字形边界可能超出步进宽度，保留逐行完整测量
+                    // Italic text: glyph bounds may exceed advance width; keep full per-line measurement
                     const size_t len = lineLenList[nLineIndex];
                     SkRect bounds;
                     lineTextLen = DrawSkiaText::MeasureText(*pSkFont,
@@ -2366,8 +2366,8 @@ UiRect Render_Skia::MeasureString(const std::string& strText, const MeasureStrin
                 textWidth = std::max(textWidth, lineTextIWidth);
             }
         }
-        //行间距：与 DrawString 中 SkTextBox 的计算规则保持一致
-        //（SkTextBox 中每行的行距为 字体高度 × 倍数 + 附加量，总高度按行数累加）
+        // Line spacing: keep consistent with SkTextBox's calculation in DrawString
+        // (in SkTextBox each line's spacing is font height × multiplier + extra, and total height accumulates by line count)
         const SkScalar scaledSpacing = fontHeight * measureParam.fSpacingMul + measureParam.fSpacingAdd;
         SkScalar textHeight = fontHeight;
         if (lineCount > 0) {
@@ -2505,7 +2505,7 @@ void Render_Skia::DrawBoxShadow(const UiRect& rc,
         return;
     }
 
-    //阴影的扩撒区域
+    // Shadow spread area
     ui::UiRect destRc = rc;    
     destRc.left -= nSpreadRadius;
     destRc.top -= nSpreadRadius;
@@ -2515,7 +2515,7 @@ void Render_Skia::DrawBoxShadow(const UiRect& rc,
     SkRect srcRc;
     srcRc.setXYWH((SkScalar)destRc.left, (SkScalar)destRc.top, (SkScalar)destRc.Width(), (SkScalar)destRc.Height());
 
-    //原始区域，做裁剪用
+    // Original area, used for clipping
     SkRect excludeRc;
     excludeRc.setXYWH((SkScalar)rc.left, (SkScalar)rc.top, (SkScalar)rc.Width(), (SkScalar)rc.Height());
 
@@ -2531,13 +2531,13 @@ void Render_Skia::DrawBoxShadow(const UiRect& rc,
 
     SkAutoCanvasRestore autoCanvasRestore(skCanvas, true);
 
-    //裁剪中间区域
+    // Clip the middle area
     excludePath.offset(m_pSkPointOrg->fX, m_pSkPointOrg->fY);
     skCanvas->clipPath(excludePath.snapshot(), SkClipOp::kDifference);
 
     shadowPath.offset(m_pSkPointOrg->fX, m_pSkPointOrg->fY);
 
-    //设置绘制阴影的属性
+    // Set shadow drawing properties
     const SkScalar sigmaX = (SkScalar)nBlurRadius;
     const SkScalar sigmaY = (SkScalar)nBlurRadius;
     paint.setAntiAlias(true);
@@ -2546,22 +2546,22 @@ void Render_Skia::DrawBoxShadow(const UiRect& rc,
 
     paint.setImageFilter(SkImageFilters::Blur(sigmaX, sigmaY, SkTileMode::kDecal, nullptr));
 
-    //设置绘制阴影的偏移量
+    // Set shadow draw offset
     const SkScalar offsetX = (SkScalar)cpOffset.x;
     const SkScalar offsetY = (SkScalar)cpOffset.y;
     SkMatrix mat;
     mat.postTranslate(offsetX, offsetY);
     shadowPath.transform(mat);
     if (uAlpha != 0xFF) {
-        //颜色自身的Alpha与叠加透明度相乘（uAlpha 不再覆盖颜色的Alpha）
+        // Multiply the color's own alpha by the overlay opacity (uAlpha no longer overrides the color's alpha)
         paint.setAlpha((uint8_t)(((uint32_t)dwColor.GetA() * (uint32_t)uAlpha + 127) / 255));
     }
     skCanvas->drawPath(shadowPath.snapshot(), paint);
 }
 
-/** 判断客户区坐标的矩形，按视区原点换算为设备坐标后，是否完全位于画布内
-*   注意：ScrollBox 等容器通过平移视区原点来实现滚动，此时客户区坐标可以超出画布尺寸，
-*        因此边界判断必须使用换算后的设备坐标，不能直接使用客户区坐标。
+/** Determine whether a rectangle in client coordinates, after conversion to device coordinates via the viewport origin, lies entirely inside the canvas
+*   Note: containers such as ScrollBox scroll by translating the viewport origin, so client coordinates may exceed the canvas size;
+*         therefore boundary checks must use the converted device coordinates, not client coordinates directly.
 */
 static bool IsRectInsideCanvas(const UiRect& rc, const SkPoint& ptOrg, int32_t nCanvasWidth, int32_t nCanvasHeight)
 {
@@ -2582,12 +2582,12 @@ bool Render_Skia::ReadPixels(const UiRect& rc, void* dstPixels, size_t dstPixels
     if (rc.IsEmpty()) {
         return false;
     }
-    //接口语义：读取区域必须完全位于画布内，否则无法保证目标缓冲区的数据完整，返回失败
-    //rc 是客户区坐标，需要按视区原点换算到设备坐标后再判断
+    // Interface semantics: the read region must lie entirely inside the canvas, otherwise the destination buffer cannot be guaranteed complete; return failure
+    // rc uses client coordinates and must be converted to device coordinates via the viewport origin before checking
     if (!IsRectInsideCanvas(rc, *m_pSkPointOrg, GetWidth(), GetHeight())) {
         return false;
     }
-    //修复：宽高相乘可能溢出 int，统一提升为 size_t 计算
+    // Fix: width * height may overflow int; uniformly promote to size_t for calculation
     const size_t needBytes = (size_t)rc.Width() * (size_t)rc.Height() * sizeof(uint32_t);
     ASSERT(dstPixelsLen >= needBytes);
     if (dstPixelsLen < needBytes) {
@@ -2618,12 +2618,12 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
     if (rc.IsEmpty()) {
         return false;
     }
-    //接口语义：写入区域必须完全位于画布内，否则只写入部分数据会导致语义不明确，返回失败
-    //rc 是客户区坐标，需要按视区原点换算到设备坐标后再判断
+    // Interface semantics: the write region must lie entirely inside the canvas, otherwise partial writes make semantics ambiguous; return failure
+    // rc uses client coordinates and must be converted to device coordinates via the viewport origin before checking
     if (!IsRectInsideCanvas(rc, *m_pSkPointOrg, GetWidth(), GetHeight())) {
         return false;
     }
-    //修复：宽高相乘可能溢出 int，统一提升为 size_t 计算
+    // Fix: width * height may overflow int; uniformly promote to size_t for calculation
     const size_t needBytes = (size_t)rc.Width() * (size_t)rc.Height() * sizeof(uint32_t);
     ASSERT(srcPixelsLen == needBytes);
     if (srcPixelsLen != needBytes) {
@@ -2638,7 +2638,7 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
 
     SkBitmap skBitmap;
     skBitmap.setInfo(SkImageInfo::Make(rc.Width(), rc.Height(), SkColorType::kN32_SkColorType, SkAlphaType::kPremul_SkAlphaType));
-    //Skia 的接口只接受非const指针，这里仅用于读取源数据，不会修改其内容
+    // Skia APIs accept only non-const pointers; this is used only to read source data and does not modify it
     skBitmap.setPixels(const_cast<void*>(srcPixels));
 
     bool bRet = skCanvas->writePixels(skBitmap, rc.left + (int32_t)m_pSkPointOrg->fX, rc.top + (int32_t)m_pSkPointOrg->fY);
@@ -2649,7 +2649,7 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
 bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const UiRect& rc, const UiRect& rcPaint)
 {
     if ((rc == rcPaint) && IsRectInsideCanvas(rc, *m_pSkPointOrg, GetWidth(), GetHeight())) {
-        //整块写入且完全位于画布内，走快速路径
+        // Full-block write entirely inside the canvas takes the fast path
         return WritePixels(srcPixels, srcPixelsLen, rc);
     }
     ASSERT(srcPixels != nullptr);
@@ -2660,7 +2660,7 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
     if (rc.IsEmpty()) {
         return false;
     }
-    //修复：宽高相乘可能溢出 int，统一提升为 size_t 计算
+    // Fix: width * height may overflow int; uniformly promote to size_t for calculation
     const size_t needBytes = (size_t)rc.Width() * (size_t)rc.Height() * sizeof(uint32_t);
     ASSERT(srcPixelsLen == needBytes);
     if (srcPixelsLen != needBytes) {
@@ -2673,14 +2673,14 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
         return false;
     }
 
-    //接口语义：仅写入 rcPaint 与 rc 交集的脏区域，因此 rc 可以部分位于画布外
-    //（例如 ScrollBox 通过平移视区原点实现滚动时，控件可能只有部分可见），
-    //超出画布的部分按画布范围裁剪，与 Skia writePixels 的裁剪语义保持一致。
+    // Interface semantics: write only the dirty region that is the intersection of rcPaint and rc, so rc may lie partly outside the canvas
+    // (for example, when ScrollBox scrolls by translating the viewport origin, a control may be only partially visible);
+    // portions outside the canvas are clipped to the canvas bounds, consistent with Skia writePixels clipping semantics.
     const int32_t nOrgX = (int32_t)m_pSkPointOrg->fX;
     const int32_t nOrgY = (int32_t)m_pSkPointOrg->fY;
     UiRect updateRect = rc;
     updateRect.Intersect(rcPaint);
-    //脏区域按视区原点换算到设备坐标，再裁剪到画布范围内
+    // Convert the dirty region from client to device coordinates via the viewport origin, then clip to the canvas bounds
     int32_t nLeft = updateRect.left + nOrgX;
     int32_t nTop = updateRect.top + nOrgY;
     int32_t nRight = nLeft + updateRect.Width();
@@ -2690,17 +2690,17 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
     nRight = std::min(nRight, GetWidth());
     nBottom = std::min(nBottom, GetHeight());
     if ((nRight <= nLeft) || (nBottom <= nTop)) {
-        //脏区域全部位于画布外，没有需要写入的数据
+        // The dirty region lies entirely outside the canvas; nothing to write
         return true;
     }
-    //设备坐标换算为源数据中的局部坐标（裁剪只会缩小区域，不会超出源数据范围）
+    // Convert device coordinates to local coordinates in the source data (clipping only shrinks the region, never exceeding the source data)
     const int32_t nSrcLeft = nLeft - nOrgX - (int32_t)rc.left;
     const int32_t nSrcTop = nTop - nOrgY - (int32_t)rc.top;
 
     SkImageInfo skImageInfo = SkImageInfo::Make(rc.Width(), rc.Height(), SkColorType::kN32_SkColorType, SkAlphaType::kPremul_SkAlphaType);
     SkBitmap skBitmap;
     skBitmap.setInfo(skImageInfo);
-    //Skia 的接口只接受非const指针，这里仅用于读取源数据，不会修改其内容
+    // Skia APIs accept only non-const pointers; this is used only to read source data and does not modify it
     skBitmap.setPixels(const_cast<void*>(srcPixels));
 
     SkBitmap dstDirtyBitmap;
@@ -2708,7 +2708,7 @@ bool Render_Skia::WritePixels(const void* srcPixels, size_t srcPixelsLen, const 
     bool bRet = skBitmap.extractSubset(&dstDirtyBitmap, dstRect);
     ASSERT(bRet);
     if(bRet) {
-        //nLeft, nTop 已经是设备坐标
+        // nLeft, nTop are already device coordinates
         bRet = skCanvas->writePixels(dstDirtyBitmap, nLeft, nTop);
         ASSERT_UNUSED_VARIABLE(bRet);
     }
@@ -2727,7 +2727,7 @@ RenderClipType Render_Skia::GetClipInfo(std::vector<UiRect>& clipRects) const
         }
         else if (skCanvas->isClipRect()) {
             clipType = RenderClipType::kRect;
-            //统一使用设备空间的裁剪边界：区域裁剪与矩形裁剪的坐标空间保持一致
+            // Uniformly use clip bounds in device space: region clipping and rectangle clipping share the same coordinate space
             const SkIRect skClip = skCanvas->getDeviceClipBounds();
             clipRects.push_back(UiRect(skClip.fLeft, skClip.fTop, skClip.fRight, skClip.fBottom));
         }
@@ -2746,7 +2746,7 @@ RenderClipType Render_Skia::GetClipInfo(std::vector<UiRect>& clipRects) const
         clipType = RenderClipType::kEmpty;
     }
     else {
-        //将坐标转换为客户区坐标
+        // Convert coordinates to client coordinates
         for (UiRect& rc : clipRects) {
             rc.Offset(-(int32_t)m_pSkPointOrg->x(), -(int32_t)m_pSkPointOrg->y());
         }
@@ -2759,15 +2759,15 @@ UiRect Render_Skia::GetEffectivePaintRect(const UiRect& rcPaint) const
     if (!rcPaint.IsEmpty()) {
         return rcPaint;
     }
-    //rcPaint为空：表示不限制绘制区域，使用当前裁剪区域兜底。
-    //注意：这里取裁剪区域的最大边界（设备坐标的裁剪边界），
-    //否则在窗口部分区域绘制时，控件无法获取到有效的绘制范围。
+    // rcPaint empty: means no drawing area restriction; fall back to the current clip region.
+    // Note: use the maximum clip bounds (device-coordinate clip bounds) here,
+    // otherwise controls cannot obtain a valid drawing range when only part of the window is painted.
     UiRect rcClip;
     SkCanvas* skCanvas = GetSkCanvas();
     if (skCanvas != nullptr) {
         const SkIRect skClip = skCanvas->getDeviceClipBounds();
         rcClip = { skClip.fLeft, skClip.fTop, skClip.fRight, skClip.fBottom };
-        //将坐标转换到调用方使用的坐标空间（与绘制时的WindowOrg偏移相反）
+        // Convert coordinates to the caller's coordinate space (opposite of the WindowOrg offset used when drawing)
         rcClip.Offset(-(int32_t)m_pSkPointOrg->x(), -(int32_t)m_pSkPointOrg->y());
     }
     return rcClip;
@@ -2785,8 +2785,8 @@ bool Render_Skia::IsClipEmpty() const
 int32_t Render_Skia::BeginPaintRects(const std::vector<UiRect>& rcPaintList)
 {
     m_paintRects = rcPaintList;
-    //记录当前的绘制原点：脏区列表是客户区坐标，而绘制过程中原点可能被偏移
-    //（如滚动容器的滚动偏移、控件动画偏移），进行控件级剔除时需要做坐标转换
+    // Record the current drawing origin: the dirty region list uses client coordinates, while the origin may be shifted during drawing
+    // (such as scroll container scroll offset or control animation offset), requiring coordinate conversion for control-level culling
     m_ptPaintRectsOrg.x = SkScalarTruncToInt(m_pSkPointOrg->fX);
     m_ptPaintRectsOrg.y = SkScalarTruncToInt(m_pSkPointOrg->fY);
     if (rcPaintList.empty()) {
@@ -2797,7 +2797,7 @@ int32_t Render_Skia::BeginPaintRects(const std::vector<UiRect>& rcPaintList)
         return -1;
     }
 
-    //构建多个脏矩形的并集区域（设备坐标）
+    // Build the union region of multiple dirty rectangles (device coordinates)
     SkRegion skRegion;
     UiRect rcUnion;
     for (const UiRect& rcPaint : rcPaintList) {
@@ -2816,7 +2816,7 @@ int32_t Render_Skia::BeginPaintRects(const std::vector<UiRect>& rcPaintList)
         return -1;
     }
 
-    //如果脏区覆盖整个画布，则不需要设置裁剪区域（裁剪比不裁剪略慢）
+    // If the dirty region covers the whole canvas, no clip region is needed (clipping is slightly slower than not clipping)
     const SkImageInfo skImageInfo = skCanvas->imageInfo();
     if (skRegion.isRect() && (skRegion.getBounds() == SkIRect::MakeWH(skImageInfo.width(), skImageInfo.height()))) {
         return -1;
@@ -2824,13 +2824,13 @@ int32_t Render_Skia::BeginPaintRects(const std::vector<UiRect>& rcPaintList)
 
     m_saveCount = skCanvas->save();
     if (skRegion.isRect()) {
-        //单个矩形：使用矩形裁剪，走Skia的快速路径
+        // Single rectangle: use rectangle clipping, taking Skia's fast path
         skCanvas->clipIRect(skRegion.getBounds());
     }
     else {
-        //多个不连续的矩形：使用区域裁剪。
-        //实测：Raster后端下区域裁剪与并集矩形裁剪的耗时相当（图片绘制无差异），
-        //但区域裁剪不会重绘脏区之间的内容，因此优先使用
+        // Multiple disjoint rectangles: use region clipping.
+        // Measured: under the Raster backend, region clipping and union-rectangle clipping take comparable time (no difference for image drawing),
+        // but region clipping avoids redrawing content between dirty regions, so it is preferred
         skCanvas->clipRegion(skRegion, SkClipOp::kIntersect);
     }
     return m_saveCount;
@@ -2852,17 +2852,17 @@ bool Render_Skia::IntersectPaintRect(const UiRect& rcItem, const UiRect& rcPaint
         return false;
     }
     if (m_paintRects.empty()) {
-        //未设置脏区列表：与原逻辑一致，直接使用传入的rcPaint（已是当前绘制坐标系）
+        // No dirty region list set: consistent with the original logic, use the passed rcPaint directly (already in the current drawing coordinate system)
         return UiRect::Intersect(rcResult, rcItem, rcPaint);
     }
 
-    //注意：脏区列表是BeginPaintRects时的客户区坐标，而绘制过程中原点可能被偏移
-    //（如滚动容器的滚动偏移、控件动画偏移），需要先把脏区转换到当前绘制坐标系，
-    //否则滚动后控件会被错误剔除，导致内容显示为空白
+    // Note: the dirty region list uses client coordinates from BeginPaintRects, while the origin may be shifted during drawing
+    // (such as scroll container scroll offset or control animation offset); convert dirty regions to the current drawing coordinate system first,
+    // otherwise controls are wrongly culled after scrolling, leaving blank content
     const int32_t nOffsetX = m_ptPaintRectsOrg.x - SkScalarTruncToInt(m_pSkPointOrg->fX);
     const int32_t nOffsetY = m_ptPaintRectsOrg.y - SkScalarTruncToInt(m_pSkPointOrg->fY);
     if (m_paintRects.size() == 1) {
-        //只有一个脏矩形（包含完整绘制的情况）：转换为当前绘制坐标系后判定，避免额外开销
+        // Only one dirty rectangle (including full-draw cases): convert to the current drawing coordinate system before testing, avoiding extra overhead
         UiRect rcPaintArea = m_paintRects[0];
         if ((nOffsetX != 0) || (nOffsetY != 0)) {
             rcPaintArea.Offset(nOffsetX, nOffsetY);
@@ -2870,7 +2870,7 @@ bool Render_Skia::IntersectPaintRect(const UiRect& rcItem, const UiRect& rcPaint
         return UiRect::Intersect(rcResult, rcItem, rcPaintArea);
     }
 
-    //多个脏矩形：只要与其中一个相交，就需要绘制；返回所有交集的并集边界
+    // Multiple dirty rectangles: draw if intersecting any one of them; return the union bounds of all intersections
     bool bIntersect = false;
     UiRect rcTemp;
     UiRect rcPaintItem;
@@ -2894,7 +2894,7 @@ bool Render_Skia::IntersectPaintRect(const UiRect& rcItem, const UiRect& rcPaint
 
 bool Render_Skia::IsEmpty() const
 {
-    //接口语义：绘制区域为空（宽度或高度为0，或者没有可用的画布）时返回true
+    // Interface semantics: returns true when the drawing area is empty (width or height is 0, or no canvas is available)
     SkCanvas* skCanvas = GetSkCanvas();
     return (skCanvas == nullptr) || (GetWidth() <= 0) || (GetHeight() <= 0);
 }

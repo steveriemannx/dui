@@ -8,48 +8,48 @@ namespace ui
 {
 class Control;
 
-/** 图片加载的路径信息
+/** Image load path information
 */
 enum class DUI_API ImageLoadPathType
 {
-    kUnknownPath,   //未知类型路径
-    kLocalPath,     //本地绝对路径(非资源路径)
-    kLocalResPath,  //本地绝对路径(资源路径内)
-    kZipResPath,    //压缩包内相对路径
-    kVirtualPath    //虚拟路径，比如:"icon:1"这种
+    kUnknownPath,   //Unknown path type
+    kLocalPath,     //Local absolute path (not a resource path)
+    kLocalResPath,  //Local absolute path (inside the resource path)
+    kZipResPath,    //Relative path inside a zip archive
+    kVirtualPath    //Virtual path, such as "icon:1"
 };
 
-/** 图片加载的路径信息
+/** Image load path information
 */
 struct DUI_API ImageLoadPath
 {
-    //图片路径（本地绝对路径或者压缩包内的相对路径）
+    //Image path (local absolute path or relative path inside a zip archive)
     FilePath m_imageFullPath;
 
-    //图片路径类型
+    //Image path type
     ImageLoadPathType m_pathType = ImageLoadPathType::kUnknownPath;
 };
 
-/** 图片加载参数，用于加载一个图片
+/** Image load parameters, used to load an image
 */
 class DUI_API ImageLoadParam
 {   
 public:
-    /** 默认构造函数
+    /** Default constructor
     */
     ImageLoadParam();
 
-    /** 构造函数
-    * @param [in] srcWidth 指定的图片宽度，像素值或者百分比值，比如"300"，或者"30%"，也可以为空
-    * @param [in] srcHeight 指定的图片高度，像素值或者百分比值，比如"300"，或者"30%"，也可以为空
-    * @param [in] bImageDpiScaleEnabled 该图片是否支持屏幕DPI自适应
-    * @param [in] nLoadDpiScale 绘制目标的DPI缩放百分比（举例：100代表缩放百分比为100%，无缩放）
-    * @param [in] bAsyncDecode 是否支持异步线程解码图片数据
-    * @param [in] bIconAsAnimation 如果是ICO文件，指定是否按多帧图片加载（按动画图片显示）
-    * @param [in] nIconFrameDelayMs 如果是ICO文件，当按多帧图片显示时，每帧播放的时间间隔，毫秒（仅当m_bIconAsAnimation为true时有效）
-    * @param [in] nIconSize 如果是ICO文件，用于指定需要加载的ICO图片的大小
-    * @param [in] fPagMaxFrameRate PAG格式默认播放的最大帧率（仅限PAG格式）
-    * @param [in] bAssertEnabled 图片加载失败时是否允许断言
+    /** Constructor
+    * @param [in] srcWidth Specified image width, as pixels or a percentage value, such as "300" or "30%"; may also be empty
+    * @param [in] srcHeight Specified image height, as pixels or a percentage value, such as "300" or "30%"; may also be empty
+    * @param [in] bImageDpiScaleEnabled Whether this image supports screen DPI adaptation
+    * @param [in] nLoadDpiScale DPI scale percentage of the drawing target (for example, 100 means 100% scale, no scaling)
+    * @param [in] bAsyncDecode Whether to support decoding image data on asynchronous threads
+    * @param [in] bIconAsAnimation For ICO files, specifies whether to load as a multi-frame image (display as an animated image)
+    * @param [in] nIconFrameDelayMs For ICO files, the playback interval per frame in milliseconds when displayed as a multi-frame image (effective only when m_bIconAsAnimation is true)
+    * @param [in] nIconSize For ICO files, specifies the size of the ICO image to load
+    * @param [in] fPagMaxFrameRate Default maximum playback frame rate for the PAG format (PAG format only)
+    * @param [in] bAssertEnabled Whether to allow assertions when image loading fails
     */
     ImageLoadParam(std::string srcWidth,
                    std::string srcHeight,
@@ -63,155 +63,155 @@ public:
                    bool bAssertEnabled /*= true*/,
                    const std::string& svgReplaceColors /*= ""*/);
 
-    /** 拷贝构造和复制
+    /** Copy constructor and copy assignment
     */
     ImageLoadParam(const ImageLoadParam& r) = default;
     ImageLoadParam& operator= (const ImageLoadParam& r) = default;
 
 public:
-    /** 设置图片路径（本地绝对路径或者压缩包内的相对路径）
+    /** Sets the image path (local absolute path or relative path inside a zip archive)
     */
     void SetImageLoadPath(const ImageLoadPath& imageLoadPath);
 
-    /** 获取图片路径（UTF8或者UTF16编码，本地绝对路径或者压缩包内的相对路径）
+    /** Gets the image path (UTF8 or UTF16 encoded, local absolute path or relative path inside a zip archive)
     */
     const ImageLoadPath& GetImageLoadPath() const;
 
-    /** 判断是否为svg图片（svg支持矢量缩放，需要做些特殊处理）
+    /** Determines whether this is an SVG image (SVG supports vector scaling and requires special handling)
     */
     bool IsSvgImageFile() const;
 
 public:
-    /** 设置加载图片时是否支持DPI自适应，即按照DPI缩放图片大小
+    /** Sets whether to support DPI adaptation when loading the image, i.e. scale the image size according to DPI
     */
     void SetImageDpiScaleEnabled(bool bImageDpiScaleEnabled);
 
-    /** 设置加载图片时是否支持DPI自适应，即按照DPI缩放图片大小
+    /** Sets whether to support DPI adaptation when loading the image, i.e. scale the image size according to DPI
     */
     bool IsImageDpiScaleEnabled() const;
 
-    /** 设置绘制目标的DPI缩放百分比（举例：100代表缩放百分比为100% ，无缩放）
+    /** Sets the DPI scale percentage of the drawing target (for example, 100 means 100% scale, no scaling)
     */
     void SetLoadDpiScale(uint32_t nLoadDpiScale);
 
-    /** 获取绘制目标的DPI缩放百分比（举例：100代表缩放百分比为100% ，无缩放）
+    /** Gets the DPI scale percentage of the drawing target (for example, 100 means 100% scale, no scaling)
     */
     uint32_t GetLoadDpiScale() const;
 
 public:
-    /** 如果是ICO文件，指定是否按多帧图片加载（按动画图片显示）
+    /** For ICO files, specifies whether to load as a multi-frame image (display as an animated image)
     */
     bool IsIconAsAnimation() const;
 
-    /** 如果是ICO文件，用于指定需要加载的ICO图片的大小
+    /** For ICO files, specifies the size of the ICO image to load
     */
     uint32_t GetIconSize() const;
 
-    /** 如果是ICO文件，当按多帧图片显示时，每帧播放的时间间隔，毫秒
-    *   仅当IsIconAsAnimation()为true时有效
+    /** For ICO files, the playback interval per frame in milliseconds when displayed as a multi-frame image
+    *   Effective only when IsIconAsAnimation() is true
     */
     int32_t GetIconFrameDelayMs() const;
 
-    /** PAG格式默认播放的最大帧率（仅限PAG格式）
+    /** Default maximum playback frame rate for the PAG format (PAG format only)
     */
     float GetPagMaxFrameRate() const;
 
-    /** 是否支持异步线程解码图片数据
+    /** Whether to support decoding image data on asynchronous threads
     */
     bool IsAsyncDecodeEnabled() const;
 
-    /** 当图片加载失败时，是否允许断言
+    /** Whether to allow assertions when image loading fails
     */
     bool IsAssertEnabled() const;
 
-    /** 获取SVG格式的颜色替换参数
+    /** Gets the color replacement parameters for the SVG format
     */
     std::string GetSvgReplaceColors() const;
 
 public:
-    /** 获取加载图片的缓存KEY
-    *   完整的格式是：<图片完整路径>@<界面缩放百分比>#<是否支持DPI自适应>$<宽度>:<高度>
-    * @param [in] nLoadDpiScale 请求图片对应的DPI缩放百分比
+    /** Gets the cache key for loading the image
+    *   The complete format is: <full image path>@<UI scale percentage>#<whether DPI adaptation is supported>$<width>:<height>
+    * @param [in] nLoadDpiScale DPI scale percentage corresponding to the requested image
     */
     std::string GetLoadKey(uint32_t nLoadDpiScale) const;
 
-    /** 获取图片加载是否包含固定设置大小的选项
+    /** Checks whether image loading includes a fixed-size option
     */
     bool HasImageFixedSize(void) const;
 
-    /** 获取图片加载的固定设置大小
-    * @param [out] nImageWidth 图片设置的宽度，如果返回0则无数据，比如：width='300'
-    * @param [out] nImageHeight 图片设置的高度，如果返回0则无数据，比如：height='300'
+    /** Gets the fixed size specified for image loading
+    * @param [out] nImageWidth Specified image width; 0 means no data, for example: width='300'
+    * @param [out] nImageHeight Specified image height; 0 means no data, for example: height='300'
     */
     bool GetImageFixedSize(uint32_t& nImageWidth, uint32_t& nImageHeight) const;
 
-    /** 获取图片加载是否包含固定百分比设置大小的选项
+    /** Checks whether image loading includes a fixed-percentage sizing option
     */
     bool HasImageFixedPercent() const;
 
-    /** 获取图片加载的固定百分比设置大小
-    * @param [out] fImageWidthPercent 图片设置的宽度，如果返回1.0f则无数据，比如：width='300%'
-    * @param [out] fImageHeightPercent 图片设置的高度，如果返回1.0f则无数据，比如：height='300%'
+    /** Gets the fixed percentage size specified for image loading
+    * @param [out] fImageWidthPercent Specified image width; 1.0f means no data, for example: width='300%'
+    * @param [out] fImageHeightPercent Specified image height; 1.0f means no data, for example: height='300%'
     */
     bool GetImageFixedPercent(float& fImageWidthPercent, float& fImageHeightPercent) const;
 
-    /** 设置该图片绘制目标区域大小(已做过DPI缩放)，用于优化加载性能
-    * @param [in] rcMaxDestRectSize 区域的宽度和高度
+    /** Sets the destination area size for drawing the image (already DPI-scaled), used to optimize loading performance
+    * @param [in] rcMaxDestRectSize Width and height of the area
     */
     void SetMaxDestRectSize(const UiSize& rcMaxDestRectSize);
 
-    /** 获取该图片绘制目标区域大小(已做过DPI缩放)，用于优化加载性能
+    /** Gets the destination area size for drawing the image (already DPI-scaled), used to optimize loading performance
     */
     UiSize GetMaxDestRectSize() const;
 
 private:
-    /** 获取图片加载的固定设置大小
+    /** Gets the fixed size specified for image loading
     */
     bool GetScaledFixedSize(const std::string& srcSize, uint32_t& nScaledSize) const;
 
-    /** 获取图片加载的百分比设置大小
+    /** Gets the percentage size specified for image loading
     */
     bool GetScaledFixedPercent(const std::string& srcSize, float& fScaledPercent) const;
 
 private:
-    //(属性名称："file")本地绝对路径或者压缩包内的相对路径，不包含属性
+    //(Attribute name: "file") Local absolute path or relative path inside a zip archive; does not include the attribute name
     ImageLoadPath m_srcImageLoadPath;
 
-    //设置图片宽度(属性名称："width")，可以放大或缩小图像：pixels或者百分比%，比如300，或者30%
+    //Sets the image width (attribute name: "width"); can enlarge or shrink the image: pixels or percentage %, such as 300 or 30%
     UiString m_srcWidth;
 
-    //设置图片高度(属性名称："height")，可以放大或缩小图像：pixels或者百分比%，比如200，或者30%
+    //Sets the image height (attribute name: "height"); can enlarge or shrink the image: pixels or percentage %, such as 200 or 30%
     UiString m_srcHeight;
 
-    //目标区域大小，用于优化加载性能（绘制阶段加载的图片，不需要图片宽高来确定目标区域，可做加载优化；对于大图，可以加载一个小图，保证绘制质量的情况下，提高绘制速度，并减少内存占用）
+    //Destination area size used to optimize loading performance (images loaded during the drawing stage do not need width/height to determine the destination area, enabling load optimization; for large images, a smaller image can be loaded to improve drawing speed and reduce memory usage while maintaining drawing quality)
     UiSize m_rcMaxDestRectSize;
 
-    //SVG格式的颜色替换参数(支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，现在只要一个svg就够了)
+    //Color replacement parameters for the SVG format (supports replacing color A with color B, avoiding the need to configure a separate SVG file for each color theme; only one SVG is needed now)
     UiString m_svgReplaceColors;
 
-    //绘制目标的DPI缩放百分比（举例：100代表缩放百分比为100%，无缩放）
+    //DPI scale percentage of the drawing target (for example, 100 means 100% scale, no scaling)
     uint32_t m_nLoadDpiScale;
 
-    //PAG格式默认播放的最大帧率（仅限PAG格式）
+    //Default maximum playback frame rate for the PAG format (PAG format only)
     float m_fPagMaxFrameRate;
 
-    //如果是ICO文件，用于指定需要加载的ICO图片的大小
+    //For ICO files, specifies the size of the ICO image to load
     uint32_t m_nIconSize;
 
-    //如果是ICO文件，当按多帧图片显示时，每帧播放的时间间隔，毫秒
-    //仅当m_bIconAsAnimation为true时有效
+    //For ICO files, the playback interval per frame in milliseconds when displayed as a multi-frame image
+    //Effective only when m_bIconAsAnimation is true
     int32_t m_nIconFrameDelayMs;
 
-    //如果是ICO文件，指定是否按多帧图片加载（按动画图片显示）
+    //For ICO files, specifies whether to load as a multi-frame image (display as an animated image)
     bool m_bIconAsAnimation;
 
-    //是否支持异步线程解码图片数据
+    //Whether to support decoding image data on asynchronous threads
     bool m_bAsyncDecode;
 
-    //加载图片时是否支持DPI自适应，即按照DPI缩放图片大小（"dpi_scale"）
+    //Whether to support DPI adaptation when loading the image, i.e. scale the image size according to DPI ("dpi_scale")
     bool m_bImageDpiScaleEnabled;
 
-    //图片加载失败时，是否断言（debug编译时）
+    //Whether to assert when image loading fails (in debug builds)
     bool m_bAssertEnabled;
 };
 

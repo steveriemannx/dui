@@ -5,7 +5,7 @@
 #include "dui/Core/Callback.h"
 #include <memory>
 
-//Skia相关类的前置声明
+//Forward declarations of Skia-related classes
 class SkSurface;
 class SkCanvas;
 struct SkPoint;
@@ -16,10 +16,10 @@ enum class SkTextEncoding;
 namespace ui 
 {
 
-/** Render_Skia 是 IRender 的 Skia 实现，负责用 Skia 完成画布管理与绘制，功能要点如下：
- *  1. 实现清除、裁剪、图层、位块传输、图片/图形/文字绘制等渲染能力
- *  2. 维护 Skia 的绘制状态，包括 Paint、视区原点、变换矩阵与混合模式
- *  3. 作为窗口渲染与离屏渲染的公共基类，具体的 Skia 画布由派生类提供
+/** Render_Skia is the Skia implementation of IRender, responsible for canvas management and rendering with Skia. Key features:
+ *  1. Implements rendering capabilities such as clearing, clipping, layers, bit blitting, and image/graphics/text drawing
+ *  2. Maintains Skia drawing state, including Paint, viewport origin, transformation matrix and blend mode
+ *  3. Serves as the common base class for window rendering and offscreen rendering; derived classes provide the concrete Skia canvas
  */
 class Render_Skia : public virtual IRender
 {
@@ -29,12 +29,12 @@ public:
     Render_Skia& operator = (const Render_Skia& r) = delete;
     virtual ~Render_Skia() override;
 
-    /// 重写父类方法，请参考父类声明：画布清除、位图快照与Alpha处理
+    /// Overrides base class methods; refer to the base class declarations: canvas clearing, bitmap snapshot and Alpha handling
     virtual void Clear(const UiColor& uiColor) override;
     virtual void ClearRect(const UiRect& rcDirty, const UiColor& uiColor) override;
 
-    /** 分离位图
-    * @return 返回位图接口，返回后由调用方管理资源（包括释放资源等）
+    /** Detach bitmap
+    * @return Returns the bitmap interface; after return, the caller manages the resource (including releasing it)
     */
     virtual IBitmap* MakeImageSnapshot() override;
     virtual IBitmap* MakeImageSnapshot(const UiRect& rc) override;
@@ -43,7 +43,7 @@ public:
     virtual void RestoreAlpha(const UiRect& rcDirty, const UiPadding& rcShadowPadding, uint8_t alpha) override;
     virtual void RestoreAlpha(const UiRect& rcDirty, const UiPadding& rcShadowPadding = UiPadding()) override;
 
-    /// 重写父类方法，请参考父类声明：视区原点、变换矩阵与混合模式
+    /// Overrides base class methods; refer to the base class declarations: viewport origin, transformation matrix and blend mode
     virtual UiPoint OffsetWindowOrg(UiPoint ptOffset) override;
     virtual UiPoint SetWindowOrg(UiPoint ptOffset) override;
     virtual UiPoint GetWindowOrg() const override;
@@ -52,7 +52,7 @@ public:
     virtual void SetBlendMode(BlendMode blendMode) override;
     virtual BlendMode GetBlendMode() const override;
 
-    /// 重写父类方法，请参考父类声明：裁剪区域与离屏图层
+    /// Overrides base class methods; refer to the base class declarations: clip region and offscreen layers
     virtual void SaveClip(int32_t& nState) override;
     virtual void RestoreClip(int32_t nState) override;
     virtual int32_t ClipRect(const UiRect& rc, bool bIntersect = true) override;
@@ -61,18 +61,18 @@ public:
     virtual void SaveLayer(const UiRect& rc, uint8_t alpha = 255) override;
     virtual void RestoreLayer() override;
 
-    /// 重写父类方法，请参考父类声明：位块传输
+    /// Overrides base class methods; refer to the base class declarations: bit blit
     virtual bool BitBlt(int32_t x, int32_t y, int32_t cx, int32_t cy, const IRender* pSrcRender, int32_t xSrc, int32_t ySrc, RopMode rop) override;
     virtual bool StretchBlt(int32_t xDest, int32_t yDest, int32_t widthDest, int32_t heightDest, const IRender* pSrcRender, int32_t xSrc, int32_t ySrc, int32_t widthSrc, int32_t heightSrc, RopMode rop) override;
     virtual bool AlphaBlend(int32_t xDest, int32_t yDest, int32_t widthDest, int32_t heightDest, IRender* pSrcRender, int32_t xSrc, int32_t ySrc, int32_t widthSrc, int32_t heightSrc, uint8_t alpha = 255) override;
 
-    /// 重写父类方法，请参考父类声明：图片绘制
+    /// Overrides base class methods; refer to the base class declarations: image drawing
     virtual void DrawImage(const IBitmap* pBitmap, const UiRect& rcDest) override;
     virtual void DrawImage(const IBitmap* pBitmap,
                            const UiRect& rcDest, const UiRect& rcSource,
                            const ImageDrawParam& drawParam = ImageDrawParam()) override;
 
-    /// 重写父类方法，请参考父类声明：图形绘制（线、矩形、圆角矩形、圆、圆弧、椭圆、多边形、路径）
+    /// Overrides base class methods; refer to the base class declarations: shape drawing (lines, rectangles, rounded rectangles, circles, arcs, ellipses, polygons, paths)
     virtual void DrawLine(const UiPointF& pt1, const UiPointF& pt2, UiColor penColor, float fWidth) override;
     virtual void DrawLine(const UiPointF& pt1, const UiPointF& pt2, IPen* pen) override;
 
@@ -108,7 +108,7 @@ public:
     virtual void FillPath(const IPath* path, const IBrush* brush) override;
     virtual void FillPath(const IPath* path, const UiRectF& rc, UiColor dwColor, UiColor dwColor2, int8_t nColor2Direction) override;
 
-    /// 重写父类方法，请参考父类声明：文字测量与绘制
+    /// Overrides base class methods; refer to the base class declarations: text measurement and drawing
     virtual UiRect MeasureString(const std::string& strText, const MeasureStringParam& measureParam) override;
     virtual UiRect MeasureString(const std::string& strText, IFont* pFont, uint32_t uFormat = 0) override;
     virtual void DrawString(const std::string& strText, const DrawStringParam& drawParam) override;
@@ -126,7 +126,7 @@ public:
                               uint8_t uFade = 255,
                               std::vector<std::vector<UiRect>>* pRichTextRects = nullptr) override;
 
-    /// 重写父类方法，请参考父类声明：格式文本绘制缓存
+    /// Overrides base class methods; refer to the base class declarations: formatted text drawing cache
     virtual bool CreateDrawRichTextCache(const UiRect& textRect,
                                          const UiSize& szScrollOffset,
                                          const RichTextDataList& richTextData,
@@ -163,7 +163,7 @@ public:
                                        std::vector<std::vector<UiRect>>* pRichTextRects = nullptr,
                                        const std::vector<UiColor>* pTextColors = nullptr) override;
 
-    /// 重写父类方法，请参考父类声明：阴影、像素读写、裁剪信息、脏区与DPI设置
+    /// Overrides base class methods; refer to the base class declarations: shadows, pixel read/write, clip information, dirty regions and DPI settings
     virtual void DrawBoxShadow(const UiRect& rc, const UiSize& roundSize, const UiPoint& cpOffset, int32_t nBlurRadius, int32_t nSpreadRadius, UiColor dwColor, uint8_t uAlpha) override;
 
     virtual bool ReadPixels(const UiRect& rc, void* dstPixels, size_t dstPixelsLen) override;
@@ -181,104 +181,104 @@ public:
     virtual ImageSamplingQuality GetImageSamplingQuality() const override;
 
 public:
-    /** 获取SkSurface接口
+    /** Get the SkSurface interface
     */
     virtual SkSurface* GetSkSurface() const = 0;
 
-    /** 获取SkCanvas接口
+    /** Get the SkCanvas interface
     */
     virtual SkCanvas* GetSkCanvas() const = 0;
 
 protected:
-    /** 视图的原点坐标
+    /** Origin coordinates of the view
     */
      SkPoint& GetPointOrg() const;
 
-    /** 获取Render使用的DPI转换接口
+    /** Get the DPI conversion interface used by this Render
     */
     IRenderDpiPtr GetRenderDpi() const;
 
-    /** 获取创建本Render的渲染工厂接口
+    /** Get the render factory interface that created this Render
     */
     IRenderFactory* GetRenderFactory() const;
 
 private:
-    /** 计算实际用于绘制判定的区域
-    * @param [in] rcPaint 调用方传入的可绘制区域；传空矩形表示不限制
-    * @return 返回rcPaint非空时原样返回；为空时使用当前裁剪区域（已转换为调用方坐标空间）
+    /** Compute the area actually used for paint determination
+    * @param [in] rcPaint Paintable area passed in by the caller; an empty rectangle means no restriction
+    * @return Returns rcPaint as-is when non-empty; when empty, uses the current clip region (already converted to the caller's coordinate space)
     */
     UiRect GetEffectivePaintRect(const UiRect& rcPaint) const;
 
-    /** 设置光栅操作模式（映射为Skia的混合模式，部分模式为近似实现）
+    /** Set raster operation mode (mapped to Skia blend modes; some modes are approximated)
     */
     void SetRopMode(SkPaint& skPaint, RopMode rop) const;
 
-    /** 根据Pen接口，初始化Paint对象
+    /** Initialize the Paint object from a Pen interface
     */
     void SetPaintByPen(SkPaint& skPaint, const IPen* pen);
 
-    /** 设置颜色渐变的绘制属性
+    /** Set drawing attributes for color gradients
     */
     void InitGradientColor(SkPaint& skPaint, const UiRectF& rc, UiColor dwColor, UiColor dwColor2, int8_t nColor2Direction) const;
 
-    /** 获取文本编码
+    /** Get text encoding
     */
     SkTextEncoding GetTextEncoding() const;
 
-    /** 获取位图数据
-    * @return 返回位图数据的地址, 数据长度为: 高度*宽度*sizeof(uint32_t)
+    /** Get bitmap data
+    * @return Returns the address of the bitmap data; data length is: height * width * sizeof(uint32_t)
     */
     void* GetPixelBits() const;
 
-    /** 浮点数的DPI转换
+    /** DPI conversion for floating-point values
     */
     float GetScaleFloat(float fValue) const;
 
 private:
-    /** Canvas保存的状态
+    /** Saved Canvas state
     */
     int32_t m_saveCount;
 
-    /** 绘制属性
+    /** Drawing attributes
     */
     std::unique_ptr<SkPaint> m_pSkPaint;
 
-    /** 视图的原点坐标
+    /** Origin coordinates of the view
     */
     std::unique_ptr<SkPoint> m_pSkPointOrg;
 
-    /** DPI转换辅助接口
+    /** DPI conversion helper interface
     */
     IRenderDpiPtr m_spRenderDpi;
 
-    /** 创建本Render的渲染工厂接口（用于创建字体等内部资源）
+    /** Render factory interface that created this Render (used to create internal resources such as fonts)
     */
     IRenderFactory* m_pRenderFactory;
 
-    /** 图片缩放时的采样质量
+    /** Sampling quality used when scaling images
     */
     ImageSamplingQuality m_imageSamplingQuality;
 
-    /** 当前的混合模式
+    /** Current blend mode
     */
     BlendMode m_blendMode;
 
-    /** 本次绘制的脏区列表（客户区坐标），为空表示未设置脏区（按rcPaint绘制）
+    /** Dirty region list for this paint (client coordinates); empty means no dirty regions are set (paint according to rcPaint)
     */
     std::vector<UiRect> m_paintRects;
 
-    /** 设置脏区列表时的绘制原点偏移量（设备坐标 = 客户区坐标 + 该偏移）
-    *   绘制过程中原点可能被偏移（如滚动容器的滚动偏移、控件动画偏移），
-    *   控件级剔除时需要据此把脏区矩形转换到当前绘制坐标系
+    /** Drawing origin offset when the dirty region list was set (device coordinates = client coordinates + this offset)
+    *   During drawing, the origin may be shifted (such as scroll offsets of scroll containers or control animation offsets);
+    *   control-level culling needs this to convert dirty region rectangles into the current drawing coordinate system
     */
     UiPoint m_ptPaintRectsOrg;
 
 private:
-    /** 获取Alpha处理的区域列表（与当前绘制脏区求交，返回互不重叠的矩形）
-    *   用于ClearAlpha/RestoreAlpha：这两个接口直接操作像素缓冲区，不受画布裁剪区域限制，
-    *   若不与脏区列表求交，会把脏区之间未被重绘的内容一并清除
-    * @param [in] rcDirty 需要处理的矩形（当前绘制坐标系）
-    * @param [out] rcDirtyList 返回需要处理的矩形列表（当前绘制坐标系，互不重叠）
+    /** Get the list of regions for Alpha processing (intersected with the current paint dirty regions, returning non-overlapping rectangles)
+    *   Used by ClearAlpha/RestoreAlpha: these two interfaces operate directly on the pixel buffer and are not restricted by the canvas clip region;
+    *   without intersecting with the dirty region list, content between dirty regions that was not redrawn would be cleared as well
+    * @param [in] rcDirty Rectangle to process (current drawing coordinate system)
+    * @param [out] rcDirtyList Returns the list of rectangles to process (current drawing coordinate system, non-overlapping)
     */
     void GetAlphaDirtyRects(const UiRect& rcDirty, std::vector<UiRect>& rcDirtyList) const;
 };

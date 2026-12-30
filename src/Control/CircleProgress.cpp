@@ -193,8 +193,8 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         //Start and end angles
         AccPoint(fStartAngle);
         AccPoint(fStartAngle + m_fSpanAngle);
-        //仅采样落在弧扫过区间内的象限极值点（0/90/180/270），
-        //否则会把弧未经过的方向也算进包围盒，导致绘制半径失真
+        //Sample only the quadrant extreme points (0/90/180/270) that fall within the arc's swept range,
+        //otherwise directions the arc did not pass through would be included in the bounding box, distorting the drawing radius
         const int32_t nFirstQuadrant = (int32_t)std::ceil(fStartAngle / 90.0f);
         const int32_t nLastQuadrant = (int32_t)std::floor((fStartAngle + m_fSpanAngle) / 90.0f);
         for (int32_t i = nFirstQuadrant; i <= nLastQuadrant; ++i) {
@@ -205,7 +205,7 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         const float fArcH = fMaxY - fMinY;
         const float fAvailW = (rect.right - rect.left) / 2.0f;
         const float fAvailH = (rect.bottom - rect.top) / 2.0f;
-        //半径需同时满足宽、高两个方向的约束，取两者中的较小值，避免弧从控件溢出
+        //The radius must satisfy constraints in both width and height directions; take the smaller to prevent the arc from overflowing the control
         float fRadius = -1.0f;
         if (fArcW > 0.001f) {
             fRadius = fAvailW / fArcW;
@@ -253,7 +253,7 @@ void CircleProgress::PaintStateImages(IRender* pRender)
     const UiRectF outerF = UiRectF::MakeFromRect(outer);
     const UiRectF rcBorderF = UiRectF::MakeFromRect(rcBorder);
 
-    //背景弧：起点与跨度均可配置（span<360 即为缺口环/仪表盘）
+    //Background arc: start point and span are configurable (span<360 gives a gapped ring/dial)
     pRender->DrawArc(outerF, fStartAngle, m_fSpanAngle, false, bgPen);
 
     //Foreground arc: a rotating arc of fixed length in indeterminate mode, otherwise it sweeps the
@@ -269,11 +269,11 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         }
     }
     else if (m_dwGradientColor.GetARGB() == 0) {
-        //不使用渐变色，直接用前景色铺满
+        //Do not use a gradient; fill directly with the foreground color
         pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen);
     }
     else {
-        //使用渐变色
+        //Use a gradient
         pRender->DrawArc(outerF, fStartAngle, fSweepAngle, false, fgPen, &m_dwGradientColor, &rcBorderF);
     }
 
@@ -285,7 +285,7 @@ void CircleProgress::PaintStateImages(IRender* pRender)
             : (fStartAngle + fSweepAngle);
         if (spMatrix != nullptr) {
             const UiPoint ptScrollOffset = GetScrollOffsetInScrollBox();
-            //图形初始位于 12 点方向（对应角度 270°），旋转到弧的末端角度需减去该初始角
+            //The shape initially points to 12 o'clock (angle 270°); rotating to the arc's end angle requires subtracting this initial angle
             spMatrix->RotateAt(fAngle - 270.0f, (float)center.x - ptScrollOffset.x, (float)center.y - ptScrollOffset.y);
         }
 

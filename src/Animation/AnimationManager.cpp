@@ -8,8 +8,8 @@ namespace ui
 {
 namespace
 {
-/** 显示/隐藏时，需要触发的动画类型列表
-*   函数内静态常量：只初始化一次，且初始化过程是线程安全的
+/** List of animation types to trigger when showing/hiding
+*   Static constant inside the function: initialized only once, and initialization is thread-safe
 */
 const std::vector<AnimationType>& GetAppearAnimationList()
 {
@@ -92,8 +92,8 @@ AnimationPlayer* AnimationManager::SetFadeWidth(bool bFadeWidth)
     AnimationPlayer* pAnimationPlayer = nullptr;
     int32_t cx = 0;
     if (bFadeWidth) {
-        // 使用一个超大尺寸去探测控件"不受限"时的自然宽度
-        // 该常量定义在 AnimationManager.h 中
+        // Use an oversized dimension to probe the control's natural width when "unconstrained"
+        // This constant is defined in AnimationManager.h
         UiEstSize estSize = m_pControl->EstimateSize(UiSize(kAnimationEstimateMaxSize, kAnimationEstimateMaxSize));
         cx = estSize.cx.GetInt32();
         ASSERT(cx > 0);
@@ -109,7 +109,7 @@ AnimationPlayer* AnimationManager::SetFadeWidth(bool bFadeWidth)
                     if (nNewValue < 0) {
                         nNewValue = 0;
                     }
-                    //由动画调度器在本帧统一重排（同一帧内多个尺寸动画只重排一次）
+                    // The animation scheduler performs a single arrange for this frame (multiple size animations in the same frame only arrange once)
                     pControl->SetFixedWidth(UiFixedInt(nNewValue), false, false);
                     AnimationScheduler::Instance().RequestArrange(pControl);
                 }
@@ -129,7 +129,7 @@ AnimationPlayer* AnimationManager::SetFadeHeight(bool bFadeHeight)
     AnimationPlayer* pAnimationPlayer = nullptr;
     int32_t cy = 0;
     if (bFadeHeight) {
-        // 使用一个超大尺寸去探测控件"不受限"时的自然高度
+        // Use an oversized dimension to probe the control's natural height when "unconstrained"
         UiEstSize estSize = m_pControl->EstimateSize(UiSize(kAnimationEstimateMaxSize, kAnimationEstimateMaxSize));
         cy = estSize.cy.GetInt32();
         ASSERT(cy > 0);
@@ -145,7 +145,7 @@ AnimationPlayer* AnimationManager::SetFadeHeight(bool bFadeHeight)
                     if (nNewValue < 0) {
                         nNewValue = 0;
                     }
-                    //由动画调度器在本帧统一重排（同一帧内多个尺寸动画只重排一次）
+                    // The animation scheduler performs a single arrange for this frame (multiple size animations in the same frame only arrange once)
                     pControl->SetFixedHeight(UiFixedInt(nNewValue), false, false);
                     AnimationScheduler::Instance().RequestArrange(pControl);
                 }
@@ -166,8 +166,8 @@ AnimationPlayer* AnimationManager::SetFadeSize(bool bFadeSize)
     int32_t cx = 0;
     int32_t cy = 0;
     if (bFadeSize) {
-        // 使用一个超大尺寸去探测控件"不受限"时的自然尺寸
-        // 该常量定义在 AnimationManager.h 中
+        // Use an oversized dimension to probe the control's natural size when "unconstrained"
+        // This constant is defined in AnimationManager.h
         UiEstSize estSize = m_pControl->EstimateSize(UiSize(kAnimationEstimateMaxSize, kAnimationEstimateMaxSize));
         cx = estSize.cx.GetInt32();
         cy = estSize.cy.GetInt32();
@@ -185,7 +185,7 @@ AnimationPlayer* AnimationManager::SetFadeSize(bool bFadeSize)
                 if (nNewValue > 0) {
                     int32_t cxNow = TruncateToInt32((int64_t)cx * nNewValue / 100);
                     int32_t cyNow = TruncateToInt32((int64_t)cy * nNewValue / 100);
-                    //宽高必须同时更新，先设置尺寸（不重排），由动画调度器在本帧统一重排一次
+                    // Width and height must be updated together; set the size first (without arranging), then let the animation scheduler perform a single arrange for this frame
                     pControl->SetFixedWidth(UiFixedInt(cxNow), false, false);
                     pControl->SetFixedHeight(UiFixedInt(cyNow), false, false);
                     AnimationScheduler::Instance().RequestArrange(pControl);
@@ -207,7 +207,7 @@ AnimationPlayer* AnimationManager::SetFadeInOutX(bool bFade, bool bIsFromRight)
     AnimationPlayer* pAnimationPlayer = nullptr;
     int32_t cx = 0;
     if (bFade) {
-        // 使用一个超大尺寸去探测控件"不受限"时的自然宽度
+        // Use an oversized dimension to probe the control's natural width when "unconstrained"
         UiEstSize estSize = m_pControl->EstimateSize(UiSize(kAnimationEstimateMaxSize, kAnimationEstimateMaxSize));
         cx = estSize.cx.GetInt32();
         if (cx <= 0) {
@@ -246,7 +246,7 @@ AnimationPlayer* AnimationManager::SetFadeInOutY(bool bFade, bool bIsFromBottom)
     AnimationPlayer* pAnimationPlayer = nullptr;
     int32_t cy = 0;
     if (bFade) {
-        // 使用一个超大尺寸去探测控件"不受限"时的自然高度
+        // Use an oversized dimension to probe the control's natural height when "unconstrained"
         UiEstSize estSize = m_pControl->EstimateSize(UiSize(kAnimationEstimateMaxSize, kAnimationEstimateMaxSize));
         cy = estSize.cy.GetInt32();
         if (cy <= 0) {
@@ -285,11 +285,11 @@ void AnimationManager::UpdateInoutStartValue()
     if (m_pControl == nullptr) {
         return;
     }
-    //控件的实际布局尺寸（控件尺寸可能是 stretch/auto 的，配置动画时拿到的尺寸并不准确）
+    // The control's actual arranged size (the control size may be stretch/auto, so the size obtained when configuring the animation is not accurate)
     const int32_t cx = m_pControl->GetRect().Width();
     const int32_t cy = m_pControl->GetRect().Height();
 
-    //(动画类型, 滑动起始值)
+    // (Animation type, slide start value)
     const AnimationType inoutTypes[] =
     {
         AnimationType::kAnimationInoutXFromLeft,
@@ -300,7 +300,7 @@ void AnimationManager::UpdateInoutStartValue()
     for (AnimationType animationType : inoutTypes) {
         AnimationPlayer* pAnimationPlayer = GetAnimationPlayer(animationType);
         if ((pAnimationPlayer == nullptr) || pAnimationPlayer->IsPlaying()) {
-            //播放中的动画不做修改，避免打断当前播放
+            // Do not modify animations that are playing, to avoid interrupting current playback
             continue;
         }
         int32_t nStartValue = 0;
@@ -321,10 +321,10 @@ void AnimationManager::UpdateInoutStartValue()
             continue;
         }
         if (nStartValue == 0) {
-            //控件还没有布局出实际尺寸，保留配置动画时的估算值
+            // The control has not been arranged to its actual size yet; keep the estimated value from when the animation was configured
             continue;
         }
-        //先恢复到正向播放状态（反向播放时，起始值保存在结束值中，在此交换回来）
+        // First restore to the forward playback state (during reverse playback the start value is stored in the end value, so swap it back here)
         pAnimationPlayer->Stop();
         pAnimationPlayer->SetStartValue(nStartValue);
     }
@@ -332,7 +332,7 @@ void AnimationManager::UpdateInoutStartValue()
 
 void AnimationManager::Appear()
 {
-    //仅当可见属性发生变化时，才触发控件动画
+    // Trigger control animations only when the visible property changes
     ASSERT(m_pControl != nullptr);
     if (m_pControl == nullptr) {
         return;
@@ -343,10 +343,10 @@ void AnimationManager::Appear()
 
     m_pControl->SetVisible(true);
 
-    //按控件的实际布局尺寸修正进出场动画的滑动起始值
+    // Correct the slide start values of enter/exit animations based on the control's actual arranged size
     UpdateInoutStartValue();
 
-    //可见属性是否发生变化
+    // Whether the visible property changed
     const bool bVisibleChanged = !bOldVisibleInited || (bOldVisible != bNewVisible);
     for (AnimationType animationType : GetAppearAnimationList()) {
         AnimationPlayer* pAnimationPlayer = GetAnimationPlayer(animationType);
@@ -354,10 +354,10 @@ void AnimationManager::Appear()
             continue;
         }
         pAnimationPlayer->SetCompleteCallback(AnimationCompleteCallback());
-        //进场动画使用进场缓动曲线
+        // Enter animations use the enter easing curve
         pAnimationPlayer->SetEasingFunctionType(m_easingFunctionTypeIn);
         if (bVisibleChanged) {
-            //可见属性发生变化
+            // The visible property changed
             if (pAnimationPlayer->IsPlaying()) {
                 pAnimationPlayer->Continue();
             }
@@ -366,7 +366,7 @@ void AnimationManager::Appear()
             }
         }
         else {
-            //可见属性未发生变化
+            // The visible property did not change
             if (pAnimationPlayer->IsPlaying()) {
                 pAnimationPlayer->Continue();
             }
@@ -386,7 +386,7 @@ void AnimationManager::Disappear()
     if (m_pControl == nullptr) {
         return;
     }
-    //仅当可见属性发生变化时，才触发控件动画
+    // Trigger control animations only when the visible property changes
     const bool bOldVisible = m_bControlVisible;
     const bool bOldVisibleInited = m_bControlVisibleInited;
     const bool bNewVisible = false;
@@ -394,10 +394,10 @@ void AnimationManager::Disappear()
     bool handled = false;
     AnimationCompleteCallback completeCallback = UiBind(&Control::SetVisible, m_pControl, false);
 
-    //按控件的实际布局尺寸修正进出场动画的滑动起始值
+    // Correct the slide start values of enter/exit animations based on the control's actual arranged size
     UpdateInoutStartValue();
 
-    //可见属性是否发生变化
+    // Whether the visible property changed
     const bool bVisibleChanged = !bOldVisibleInited || (bOldVisible != bNewVisible);
     for (AnimationType animationType : GetAppearAnimationList()) {
         AnimationPlayer* pAnimationPlayer = GetAnimationPlayer(animationType);
@@ -405,10 +405,10 @@ void AnimationManager::Disappear()
             continue;
         }
         pAnimationPlayer->SetCompleteCallback(completeCallback);
-        //出场动画使用出场缓动曲线
+        // Exit animations use the exit easing curve
         pAnimationPlayer->SetEasingFunctionType(m_easingFunctionTypeOut);
         if (bVisibleChanged) {
-            //可见属性发生变化
+            // The visible property changed
             if (pAnimationPlayer->IsPlaying()) {
                 pAnimationPlayer->ReverseContinue();
             }
@@ -417,7 +417,7 @@ void AnimationManager::Disappear()
             }
         }
         else {
-            //可见属性未发生变化
+            // The visible property did not change
             if (pAnimationPlayer->IsPlaying()) {
                 pAnimationPlayer->ReverseContinue();
             }

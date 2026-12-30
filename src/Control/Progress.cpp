@@ -250,9 +250,9 @@ void Progress::SetValue(double fValue)
         UpdatePercentText();
     }
 
-    //事件为同步派发，回调中可能销毁本控件，之后不可再访问成员
+    //The event is dispatched synchronously; the callback may destroy this control, so members must not be accessed afterward
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
-    //发送值变化事件
+    //Send the value-changed event
     SendValueChangedEvent(fValue, fOldValue);
     if (weakFlag.expired()) {
         return;
@@ -638,7 +638,7 @@ void Progress::SetMarqueeElapsed(int32_t nMarqueeElapsed)
     if (nMarqueeElapsed == m_nMarqueeElapsed) {
         return;
     }
-    //先保存配置值：属性可能写在 marquee 之前，此时定时器尚未启动
+    //Save the configured value first: attributes may be set before marquee, when the timer has not started yet
     m_nMarqueeElapsed = nMarqueeElapsed;
     if (!IsMarquee()) {
         return;

@@ -19,58 +19,58 @@
 
 namespace client {
 
-// 获取当前时间（单位：微秒）
+// Get the current time (unit: microseconds)
 uint64_t GetTimeNow();
 
-/** 设置窗口的用户数据指针
-* @param [in] hWnd 窗口句柄
-* @param [in] ptr 要设置的用户数据指针
+/** Set the user data pointer of a window
+* @param [in] hWnd Window handle
+* @param [in] ptr User data pointer to set
 */
 void SetUserDataPtr(HWND hWnd, void* ptr);
 
-/** 获取窗口的用户数据指针
-* @param [in] hWnd 窗口句柄
-* @return 返回窗口的用户数据指针
+/** Get the user data pointer of a window
+* @param [in] hWnd Window handle
+* @return Returns the user data pointer of the window
 */
 template <typename T>
 T GetUserDataPtr(HWND hWnd) {
   return reinterpret_cast<T>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
 }
 
-/** 设置窗口的窗口过程函数指针
-* @param [in] hWnd 窗口句柄
-* @param [in] wndProc 新的窗口过程函数
-* @return 返回旧的窗口过程函数
+/** Set the window procedure function pointer of a window
+* @param [in] hWnd Window handle
+* @param [in] wndProc New window procedure function
+* @return Returns the previous window procedure function
 */
 WNDPROC SetWndProcPtr(HWND hWnd, WNDPROC wndProc);
 
-/** 获取资源字符串
-* @param [in] id 字符串资源的 ID
-* @return 返回资源字符串
+/** Get a resource string
+* @param [in] id ID of the string resource
+* @return Returns the resource string
 */
 std::string GetResourceString(UINT id);
 
-/** 根据鼠标消息的 wParam 生成 CEF 鼠标事件的修饰键标志
-* @param [in] wparam 鼠标消息的 wParam 参数（MK_XXX 标志的组合）
-* @return 返回 EVENTFLAG_XXX 组合的修饰键标志
+/** Build CEF mouse event modifier flags from the wParam of a mouse message
+* @param [in] wparam wParam parameter of the mouse message (combination of MK_XXX flags)
+* @return Returns the combination of EVENTFLAG_XXX modifier flags
 */
 int GetCefMouseModifiers(WPARAM wparam);
 
-/** 根据键盘消息的 wParam 与 lParam 生成 CEF 键盘事件的修饰键标志
-* @param [in] wparam 键盘消息的 wParam 参数（虚拟键码）
-* @param [in] lparam 键盘消息的 lParam 参数
-* @return 返回 EVENTFLAG_XXX 组合的修饰键标志
+/** Build CEF keyboard event modifier flags from the wParam and lParam of a keyboard message
+* @param [in] wparam wParam parameter of the keyboard message (virtual key code)
+* @param [in] lparam lParam parameter of the keyboard message
+* @return Returns the combination of EVENTFLAG_XXX modifier flags
 */
 int GetCefKeyboardModifiers(WPARAM wparam, LPARAM lparam);
 
-/** 判断指定按键当前是否处于按下状态
-* @param [in] wparam 虚拟键码
-* @return 返回 true 表示按键处于按下状态
+/** Determine whether the specified key is currently pressed
+* @param [in] wparam Virtual key code
+* @return Returns true if the key is pressed
 */
 bool IsKeyDown(WPARAM wparam);
 
-/** 获取设备的缩放比例（例如 200% 的显示缩放将返回 2.0）
-* @return 返回设备缩放比例
+/** Get the device scale factor (for example, 200% display scaling returns 2.0)
+* @return Returns the device scale factor
 */
 float GetDeviceScaleFactor();
 

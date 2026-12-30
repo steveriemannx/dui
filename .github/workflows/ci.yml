@@ -200,11 +200,10 @@ jobs:
         with:
           arch: x64
 
-      - name: Install bmake (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: brew install bmake
-
+      # Deliberately after the steps above so that the versions printed are the ones the
+      # build will actually use. The cmake floor is not cosmetic: CMakePresets.json is
+      # schema version 6, which cmake refuses to read before 3.23 — and a clear failure
+      # here beats cmake's own parse error three steps later.
       - name: Check the toolchain
         shell: bash
         run: |
@@ -268,12 +267,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      # Same reason as the build job: cmake/dui_build_program.cmake requires bmake on
-      # macOS, and the runner does not ship it (it is a Homebrew formula).
-      - name: Install bmake
-        shell: bash
-        run: brew install bmake
 
       - name: Install CMake 4.3.2
         shell: bash

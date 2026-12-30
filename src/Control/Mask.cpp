@@ -134,9 +134,9 @@ bool Mask::GetHighlightRect(UiRect& rcHighlight)
     if (rc.IsEmpty()) {
         return false;
     }
-    //GetRect() 返回的是布局坐标（滚动容器内部的子控件不包含滚动偏移），
-    //而 Mask 自身位于滚动容器之外；这里减去所有祖先滚动容器的偏移量，
-    //否则页面滚动后高亮矩形会与目标控件错位。
+    //GetRect() returns layout coordinates (child controls inside scroll containers do not include the scroll offset),
+    //while Mask itself lies outside the scroll container; subtract the offsets of all ancestor scroll containers here,
+    //otherwise the highlight rectangle would be misaligned with the target control after the page scrolls.
     Control* pParent = pControl->GetParent();
     while (pParent != nullptr) {
         ScrollBox* pScrollBox = dynamic_cast<ScrollBox*>(pParent);

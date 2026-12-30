@@ -71,15 +71,15 @@ VirtualLayout* VirtualListBox::GetVirtualLayout() const
 void VirtualListBox::SetDataProvider(VirtualListBoxElement* pProvider)
 {
     if ((m_pDataProvider != pProvider) && (m_pDataProvider != nullptr)) {
-        //注销原来的关联关系
+        // Unregister the previous association
         m_pDataProvider->UnRegNotifys(this);
     }
     m_pDataProvider = pProvider;
     if (pProvider != nullptr) {
-        //同步单选还是多选
+        // Synchronize single-selection or multi-selection mode
         pProvider->SetMultiSelect(IsMultiSelect());
 
-        //注册模型数据变动通知回调
+        // Register callbacks for model data change notifications
         pProvider->RegNotifys(this,
                               UiBind(&VirtualListBox::OnModelDataChanged, this, std::placeholders::_1, std::placeholders::_2),
                               UiBind(&VirtualListBox::OnModelCountChanged, this));
@@ -113,7 +113,7 @@ void VirtualListBox::SetMultiSelect(bool bMultiSelect)
         }
         m_pDataProvider->SetMultiSelect(bMultiSelect);
         if (!bMultiSelect) {
-            //切换为单选时，同步单选项
+            // When switching to single selection, synchronize the single selected item
             size_t nCurSel = GetCurSel();
             if (nCurSel < GetItemCount()) {
                 size_t nCurSelItemIndex = GetDisplayItemElementIndex(nCurSel);
@@ -162,14 +162,14 @@ void VirtualListBox::FillElementData(Control* pControl, size_t nElementIndex)
     m_bEnableUpdateProvider = false;
 
     bool bSelected = m_pDataProvider->IsElementSelected(nElementIndex);
-    //先更新选择状态，再填充数据，从而避免与Check状态冲突
+    // Update the selection state first, then fill in the data, to avoid conflicting with the Check state
     pListBoxItem->SetItemSelected(bSelected);
-    //设置元素索引号
+    // Set the element index
     pListBoxItem->SetElementIndex(nElementIndex);
     bool bFilled = m_pDataProvider->FillElement(pControl, nElementIndex);    
     ASSERT_UNUSED_VARIABLE(bFilled);
 
-    //更新元素索引号（避免被更改）
+    // Update the element index (to avoid it being changed)
     pListBoxItem->SetElementIndex(nElementIndex);
     ASSERT(GetItemIndex(pControl) == pListBoxItem->GetListBoxIndex());
     ASSERT(pListBoxItem->IsSelected() == bSelected);
@@ -188,7 +188,7 @@ void VirtualListBox::OnListBoxItemAdded(Control* pControl)
     const EventCallbackID callbackID = (EventCallbackID)(Control*)this;
     Control* pListBoxItem = pControl;
 
-    //挂载鼠标事件，转接给VirtualListBox本身，将事件分发到应用层
+    // Attach mouse events, forward them to the VirtualListBox itself, and dispatch them to the application layer
     pListBoxItem->AttachMouseEnter([this](const EventArgs& args) {
         VFireMouseEnterLeaveEvent(args);
         return true;
@@ -214,11 +214,11 @@ void VirtualListBox::OnListBoxItemAdded(Control* pControl)
         return true;
         }, callbackID);
     pListBoxItem->AttachEvent(kEventKeyDown, [this](const EventArgs& args) {
-        VSendEvent(args, true, true); //键盘消息只触发消息事件，但不处理该事件，避免重复处理
+        VSendEvent(args, true, true); // For keyboard messages, only raise the message event without handling it, to avoid duplicate handling
         return true;
         }, callbackID);
     pListBoxItem->AttachEvent(kEventKeyUp, [this](const EventArgs& args) {
-        VSendEvent(args, true, true); //键盘消息只触发消息事件，但不处理该事件，避免重复处理
+        VSendEvent(args, true, true); // For keyboard messages, only raise the message event without handling it, to avoid duplicate handling
         return true;
         }, callbackID);
 }
@@ -244,7 +244,7 @@ void VirtualListBox::OnItemSelectedChanged(size_t /*iIndex*/, IListBoxItem* pLis
     if ((pListBoxItem == nullptr) || (m_pDataProvider == nullptr)) {
         return;
     }
-    //更新该元素的选择状态
+    // Update the selection state of this element
     bool bSelected = pListBoxItem->IsSelected();
     size_t nElementIndex = pListBoxItem->GetElementIndex();
     if (nElementIndex != Box::InvalidIndex) {
@@ -307,7 +307,7 @@ void VirtualListBox::SetSelectedElements(const std::vector<size_t>& selectedInde
         if (!oldSelectedIndexs.empty()) {
             for (size_t nElementIndex : oldSelectedIndexs) {
                 if (selectSet.find(nElementIndex) != selectSet.end()) {
-                    //过滤掉即将选择的
+                    // Filter out those about to be selected
                     continue;
                 }
                 m_pDataProvider->SetElementSelected(nElementIndex, false);
@@ -403,7 +403,7 @@ void VirtualListBox::SetSelectNoneExclude(const std::vector<size_t>& excludeInde
         for (size_t nElementIndex : selectedIndexs) {
             if (!indexSet.empty()) {
                 if (indexSet.find(nElementIndex) != indexSet.end()) {
-                    //排除
+                    // Exclude
                     continue;
                 }
             }
@@ -427,19 +427,19 @@ bool VirtualListBox::IsEnableRefresh() const
 
 void VirtualListBox::RefreshElements(size_t nStartElementIndex, size_t nEndElementIndex)
 {
-    //是否允许刷新的判断，在OnModelDataChanged函数中统一处理
+    // The refresh-allowed check is handled centrally in OnModelDataChanged
     OnModelDataChanged(nStartElementIndex, nEndElementIndex);
 }
 
 void VirtualListBox::RefreshElements(const std::vector<size_t>& elementIndexs)
 {
     if (!IsEnableRefresh()) {
-        return;//禁止刷新界面
+        return;// Refreshing the UI is disabled
     }
     if (elementIndexs.empty()) {
         return;
     }
-    //排序 + 去重，然后用二分查找判断元素是否需要刷新（替代 std::set，避免逐节点堆分配）
+    // Sort and deduplicate, then use binary search to determine whether an element needs refreshing (replaces std::set to avoid per-node heap allocations)
     std::vector<size_t> sortedIndexs = elementIndexs;
     std::sort(sortedIndexs.begin(), sortedIndexs.end());
     sortedIndexs.erase(std::unique(sortedIndexs.begin(), sortedIndexs.end()), sortedIndexs.end());
@@ -451,13 +451,13 @@ void VirtualListBox::RefreshElements(const std::vector<size_t>& elementIndexs)
 void VirtualListBox::OnModelDataChanged(size_t nStartElementIndex, size_t nEndElementIndex)
 {
     if (!IsEnableRefresh()) {
-        return;//禁止刷新界面
+        return;// Refreshing the UI is disabled
     }
     if (nEndElementIndex < nStartElementIndex) {
         return;
     }
-    //需要刷新的元素个数：每个元素只会绑定到一个界面控件，命中足量元素后即可提前结束扫描
-    //（区间长度大于1时同样有效）
+    // Number of elements to refresh: each element is bound to only one UI control, so the scan can stop early once enough elements are matched
+    // (also valid when the range length is greater than 1)
     const size_t nTargetCount = nEndElementIndex - nStartElementIndex + 1;
     RefreshVisibleElements([nStartElementIndex, nEndElementIndex](size_t nElementIndex) {
         return (nElementIndex >= nStartElementIndex) && (nElementIndex <= nEndElementIndex);
@@ -486,7 +486,7 @@ void VirtualListBox::RefreshVisibleElements(const std::function<bool(size_t)>& i
         }
         const size_t nElementIndex = pListBoxItem->GetElementIndex();
         if (nElementIndex == Box::InvalidIndex) {
-            //该控件当前未绑定数据元素，无需刷新
+            // This control is currently not bound to a data element and does not need refreshing
             continue;
         }
         if (!isElementNeedRefresh(nElementIndex)) {
@@ -502,7 +502,7 @@ void VirtualListBox::RefreshVisibleElements(const std::function<bool(size_t)>& i
 
         ++nFilledCount;
         if ((nTargetCount != 0) && (nFilledCount >= nTargetCount)) {
-            //已覆盖全部需要刷新的元素，提前结束扫描
+            // All elements needing refresh have been covered; end the scan early
             break;
         }
     }
@@ -515,7 +515,7 @@ void VirtualListBox::RefreshVisibleElements(const std::function<bool(size_t)>& i
 void VirtualListBox::OnFilledElements(const RefreshDataList& refreshDataList)
 {
     if (!HasEventCallback(kEventElementFilled)) {
-        //本控件中未注册回调函数（不支持父祖控件中注册的Bubbled事件，避免影响效率）
+        // No callback is registered on this control (Bubbled events registered on parent/ancestor controls are not supported, to avoid performance impact)
         return;
     }
     auto weakFLag = GetWeakFlag();
@@ -535,8 +535,8 @@ void VirtualListBox::OnFilledElements(const RefreshDataList& refreshDataList)
 
 void VirtualListBox::OnModelCountChanged()
 {
-    //元素的个数发生变化（有添加或者删除）
-    //是否允许刷新的判断，在Refresh函数中统一处理
+    // The element count changed (items were added or removed)
+    // The refresh-allowed check is handled centrally in Refresh
     Refresh();
 }
 
@@ -548,31 +548,31 @@ bool VirtualListBox::IsEnableUpdateProvider() const
 void VirtualListBox::Refresh(bool bSync)
 {
     if (!IsEnableRefresh()) {
-        return;//禁止刷新界面
+        return;// Refreshing the UI is disabled
     }
     if (!HasDataProvider()) {
         return;
     }
-    //最大子项数
+    // Maximum item count
     size_t nMaxItemCount = m_pVirtualLayout->AjustMaxItem(GetPosWithoutPadding());
     if (nMaxItemCount == 0) {
         return;
     }
 
-    //当前数据总数
+    // Current total data count
     size_t nElementCount = GetElementCount();
 
-    //当前子项数
+    // Current item count
     size_t nItemCount = GetItemCount();
 
-    //刷新后的子项数
+    // Item count after refresh
     size_t nNewItemCount = nElementCount;
     if (nNewItemCount > nMaxItemCount) {
         nNewItemCount = nMaxItemCount;
     }
     
     if (nItemCount > nNewItemCount) {
-        //如果现有子项总数大于新计算的子项数，移除比数据总数多出的子项（从后面删除）
+        // If the current total item count exceeds the newly computed item count, remove the excess items beyond the data count (from the end)
         size_t n = nItemCount - nNewItemCount;
         for (size_t i = 0; i < n; ++i) {
             size_t itemCount = GetItemCount();
@@ -582,12 +582,12 @@ void VirtualListBox::Refresh(bool bSync)
         }
     }
     else if (nItemCount < nNewItemCount) {
-        //如果现有子项总数小于新计算的子项数，新增比数据总数少的子项
+        // If the current total item count is less than the newly computed item count, add the missing items up to the data count
         size_t n = nNewItemCount - nItemCount;
         for (size_t i = 0; i < n; ++i) {
             Control* pControl = CreateElement();
             if (pControl == nullptr) {
-                //创建失败时不再继续添加，避免容器中出现空指针
+                // Stop adding when creation fails, to avoid null pointers in the container
                 break;
             }
             AddItem(pControl);
@@ -599,7 +599,7 @@ void VirtualListBox::Refresh(bool bSync)
     }
 
     if (bSync) {
-        //立即重新布局
+        // Re-layout immediately
         SetPos(GetPos());
     }
 }
@@ -613,7 +613,7 @@ void VirtualListBox::GetDisplayElements(std::vector<size_t>& collection) const
     }
 
 #ifdef _DEBUG
-    //校验布局计算出的可见元素与界面控件绑定的元素索引是否一致
+    // Verify that the visible elements computed by layout match the element indices bound to UI controls
     std::vector<size_t> collection2;
     size_t nItemCount = GetItemCount();
     for (size_t nItemIndex = 0; nItemIndex < nItemCount; ++nItemIndex) {
@@ -622,14 +622,14 @@ void VirtualListBox::GetDisplayElements(std::vector<size_t>& collection) const
         if (pListBoxItem != nullptr) {
             size_t iElementIndex = pListBoxItem->GetElementIndex();
             if (iElementIndex == Box::InvalidIndex) {
-                //数据已经全部显示时，末尾的控件不绑定数据，无需校验
+                // When all data is already displayed, trailing controls are not bound to data and need no verification
                 continue;
             }
             collection2.push_back(iElementIndex);
         }
     }
     if (collection2.size() > collection.size()) {
-        //控件数量可能多于可见元素数量（多出的控件用于显示部分可见的行），多出的控件不参与校验
+        // There may be more controls than visible elements (extra controls display partially visible rows); extra controls are not verified
         collection2.resize(collection.size());
     }
     ASSERT(collection2 == collection);
@@ -726,7 +726,7 @@ void VirtualListBox::SetPos(ui::UiRect rc)
     }
     ListBox::SetPos(rc);
     if (bChange) {
-        //此处需要同步刷新，否则部分控件在初次显示时不绘制界面
+        // A synchronous refresh is needed here; otherwise some controls do not draw their UI on first display
         Refresh(true);
     }
 }
@@ -762,7 +762,7 @@ void VirtualListBox::VSendEvent(const EventArgs& msg, bool bFromItem, bool bFire
              (msg.eventType == kEventRClick) ||
              (msg.eventType == kEventKeyDown) ||
              (msg.eventType == kEventKeyUp)) {
-        //需要设置wParam和lParam，按接口对应的Attach函数，设置这两个参数值
+        // wParam and lParam need to be set; set these two parameter values according to the corresponding Attach function
         if (msg.GetSender() == this) {
             newMsg.wParam = Box::InvalidIndex;
             newMsg.lParam = Box::InvalidIndex;
@@ -857,7 +857,7 @@ bool VirtualListBox::OnFindSelectable(size_t nCurSel, SelectableMode mode,
     bool bForward = (mode == SelectableMode::kForward) ||
                     (mode == SelectableMode::kHome);
     if (mode == SelectableMode::kSelect) {
-        //定位到当前选择的数据
+        // Position to the currently selected data element
         bool bRet = false;
         std::vector<size_t> selectedIndexs;
         GetSelectedElements(selectedIndexs);
@@ -879,12 +879,12 @@ bool VirtualListBox::OnFindSelectable(size_t nCurSel, SelectableMode mode,
         return bRet;
     }
     else if (mode == SelectableMode::kHome) {
-        //定位到第一条数据
+        // Position to the first data element
         nElementIndex = 0;
         nIndex = 0;
     }
     else if (mode == SelectableMode::kEnd) {
-        //定位到最后一条数据
+        // Position to the last data element
         nElementIndex = nElementCount - 1;        
         if (itemCount > 0) {
             nIndex = itemCount - 1;
@@ -892,17 +892,17 @@ bool VirtualListBox::OnFindSelectable(size_t nCurSel, SelectableMode mode,
     }
     else if ((mode == SelectableMode::kForward) || 
              (mode == SelectableMode::kBackward)) {
-        //向前或者向后定位到第nCount条数据
+        // Position forward or backward by nCount data elements
         if ((nCount == 0) || (nCount == Box::InvalidIndex)) {
             nCount = 1;
         }
         nElementIndex = GetDisplayItemElementIndex(nCurSel);
         if (nElementIndex >= GetElementCount()) {
-            //无法确定当前选择的元素索引号
+            // Cannot determine the currently selected element index
             return false;
         }
         if (bForward) {
-            //向前
+            // Backward
             nElementIndex += nCount;
             if (nElementIndex >= nElementCount) {
                 nElementIndex = nElementCount - 1;
@@ -913,9 +913,9 @@ bool VirtualListBox::OnFindSelectable(size_t nCurSel, SelectableMode mode,
             }
         }
         else {
-            //向后
+            // Forward
             if (nCount > nElementIndex) {
-                //已经到达第1条
+                // Already at the first item
                 nElementIndex = 0;
             }
             else {
@@ -930,29 +930,29 @@ bool VirtualListBox::OnFindSelectable(size_t nCurSel, SelectableMode mode,
         }
     }
     else {
-        //不存在
+        // Does not exist
         ASSERT(0);
         return false;
     }
     if (nElementIndex >= GetElementCount()) {
-        //无法确定当前选择的元素索引号
+        // Cannot determine the currently selected element index
         return false;
     }
     if (!IsSelectableElement(nElementIndex)) {
         nElementIndex = FindSelectableElement(nElementIndex, bForward);
         if (nElementIndex >= GetElementCount()) {
-            //无法确定当前选择的元素索引号
+            // Cannot determine the currently selected element index
             return false;
         }
     }
 
     bool bLoaded = false;
     if (GetDisplayItemElementIndex(nIndex) != nElementIndex) {
-        //加载这个元素, 使其处于可显示状态
+        // Load this element so it is in a displayable state
         EnsureVisible(nElementIndex, false);
         bLoaded = true;
 
-        //检查并且获取最新的目标控件索引号
+        // Check and get the latest target control index
         bool bCheckOk = false;
         size_t n = GetItemCount();
         for (size_t i = 0; i < n; ++i) {
@@ -1003,7 +1003,7 @@ size_t VirtualListBox::FindSelectableElement(size_t nElementIndex, bool /*bForwa
 
 bool VirtualListBox::SortItems(PFNCompareFunc /*pfnCompare*/, void* /*pCompareContext*/)
 {
-    //不支持外部排序
+    // External sorting is not supported
     ASSERT(!"SortItems no impl!");
     return false;
 }
@@ -1011,7 +1011,7 @@ bool VirtualListBox::SortItems(PFNCompareFunc /*pfnCompare*/, void* /*pCompareCo
 void VirtualListBox::SetLastNoShiftItem(size_t nLastNoShiftItem)
 {
     BaseClass::SetLastNoShiftItem(nLastNoShiftItem);
-    //同步数据索引号
+    // Synchronize data indices
     SetLastNoShiftIndex(GetDisplayItemElementIndex(nLastNoShiftItem));
 }
 
@@ -1157,17 +1157,17 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
 
     bool bRet = false;
     if (bHLayout) {
-        //横向布局
+        // Horizontal layout
         int32_t childMarginY = pLayout->GetChildMarginY();
         if (childMarginY < 0) {
             childMarginY = 0;
         }
-        int32_t nRows = 1;//VirtualVLayout只有1行
+        int32_t nRows = 1;// VirtualVLayout has only 1 row
         if (pHTileLayout != nullptr) {
             nRows = CalcHTileRows(pHTileLayout);
         }
 
-        //不支持隐藏
+        // Hiding is not supported
         std::vector<size_t> itemIndexList;
         int32_t childMarginX = pLayout->GetChildMarginX();
         if (childMarginX < 0) {
@@ -1175,7 +1175,7 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
         }
         int64_t nStartIndex = ((int64_t)left / ((int64_t)szItem.cx + childMarginX)) * nRows;
         if (nStartIndex < 0) {
-            //坐标为负时，避免转换为size_t后变成一个极大值
+            // When the coordinate is negative, prevent it from becoming a huge value after conversion to size_t
             nStartIndex = 0;
         }
         const size_t nCount = GetElementCount();
@@ -1196,17 +1196,17 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
         bRet = SetSelectedElements(itemIndexList, true);
     }
     else if (bVLayout) {
-        //纵向布局
+        // Vertical layout
         int32_t childMarginX = pLayout->GetChildMarginX();
         if (childMarginX < 0) {
             childMarginX = 0;
         }
-        int32_t nColumns = 1;//VirtualHLayout只有1列
+        int32_t nColumns = 1;// VirtualHLayout has only 1 column
         if (pVTileLayout != nullptr) {
             nColumns = CalcVTileColumns(pVTileLayout);
         }
 
-        //不支持隐藏
+        // Hiding is not supported
         std::vector<size_t> itemIndexList;
         int32_t childMarginY = pLayout->GetChildMarginY();
         if (childMarginY < 0) {
@@ -1214,7 +1214,7 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
         }
         int64_t nStartIndex = ((int64_t)top / ((int64_t)szItem.cy + childMarginY)) * nColumns;
         if (nStartIndex < 0) {
-            //坐标为负时，避免转换为size_t后变成一个极大值
+            // When the coordinate is negative, prevent it from becoming a huge value after conversion to size_t
             nStartIndex = 0;
         }
         const size_t nCount = GetElementCount();
@@ -1240,7 +1240,7 @@ bool VirtualListBox::OnFrameSelection(int64_t left, int64_t right, int64_t top, 
 bool VirtualListBox::SelectItem(size_t iIndex, bool bTakeFocus, bool bTriggerEvent, uint64_t vkFlag)
 {
     if (!IsSelectLikeListCtrl()) {
-        //未开启该功能
+        // This feature is not enabled
         return BaseClass::SelectItem(iIndex, bTakeFocus, bTriggerEvent, vkFlag);
     }
     return ListCtrlSelectItem(iIndex, bTakeFocus, bTriggerEvent, vkFlag);
@@ -1249,19 +1249,19 @@ bool VirtualListBox::SelectItem(size_t iIndex, bool bTakeFocus, bool bTriggerEve
 bool VirtualListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                                         bool bTriggerEvent, uint64_t vkFlag)
 {
-    //事件触发，需要放在函数返回之前，不能放在代码中间
+    // Event triggering must happen before the function returns, not in the middle of the code
     bool bSelectStatusChanged = false;
     bool bRet = false;
     if (IsMultiSelect()) {
-        //多选模式
+        // Multi-selection mode
         const size_t nCurElementIndex = GetDisplayItemElementIndex(iIndex);
         if (nCurElementIndex >= GetElementCount()) {
-            //无有效选择，按多选处理（比如：ListCtrl的表头）
+            // No valid selection; handle as multi-selection (for example, a ListCtrl header)
             bRet = SelectItemMulti(iIndex, bTakeFocus, bTriggerEvent);
             return bRet;
         }
         else if (!IsSelectableElement(nCurElementIndex)) {
-            //选择在置顶的数据项，按单选处理
+            // Selecting the pinned data item is handled as single selection
             std::vector<size_t> refreshDataIndexs;
             std::vector<size_t> excludeIndexs;
             excludeIndexs.push_back(nCurElementIndex);
@@ -1279,14 +1279,14 @@ bool VirtualListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
             bool bShiftDown = vkFlag & kVkShift;
             bool bControlDown = vkFlag & kVkControl;
             if (bShiftDown && bControlDown) {
-                //同时按下Shift和Ctrl键，忽略
+                // Shift and Ctrl pressed together: ignore
                 bShiftDown = false;
                 bControlDown = false;
             }
             if (bRbuttonDown || (!bShiftDown && !bControlDown)) {
-                //按右键的时候：如果当前项没选择，按单选逻辑实现，只保留一个选项；
-                //            如果已经选择，则保持原选择，所有项选择状态不变（以提供右键菜单，对所选项操作的机会）
-                //在没有按下Control键也没有按Shift键：按单选逻辑实现，只保留一个选项            
+                // Right button: if the current item is not selected, use single-selection logic and keep only one selected item;
+                //             if it is already selected, keep the existing selection and leave all items' selection states unchanged (allowing a context menu to act on the selected items)
+                // With neither Control nor Shift pressed: use single-selection logic and keep only one selected item
                 size_t nElementIndex = GetDisplayItemElementIndex(iIndex);
                 if (bRbuttonDown && IsElementSelected(nElementIndex)) {
                     bRet = true;
@@ -1313,7 +1313,7 @@ bool VirtualListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
             }
             else {
                 if (bShiftDown) {
-                    //按左键: 同时按下了Shift键
+                    // Left button: Shift is also pressed
                     size_t nIndexStart = GetLastNoShiftIndex();
                     if (nIndexStart >= GetElementCount()) {
                         nIndexStart = 0;
@@ -1339,12 +1339,12 @@ bool VirtualListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
                         bRet = true;
                     }
                     else {
-                        //未知情况，正常无法走到这里
+                        // Unknown case; normally unreachable
                         bRet = SelectItemMulti(iIndex, bTakeFocus, false);
                     }
                 }
                 else {
-                    //按左键: 同时按下了Control键，保持多选
+                    // Left button: Control is also pressed; keep multi-selection
                     bRet = SelectItemMulti(iIndex, bTakeFocus, false);
                     if (bRet) {
                         SetLastNoShiftIndex(GetDisplayItemElementIndex(iIndex));
@@ -1354,7 +1354,7 @@ bool VirtualListBox::ListCtrlSelectItem(size_t iIndex, bool bTakeFocus,
         }
     }
     else {
-        //单选
+        // Single selection
         bRet = SelectItemSingle(iIndex, bTakeFocus, false);
     }
     if (bSelectStatusChanged) {
@@ -1370,7 +1370,7 @@ int32_t VirtualListBox::CalcRows() const
 {
     VirtualHLayout* pHLayout = dynamic_cast<VirtualHLayout*>(GetLayout());
     if (pHLayout != nullptr) {
-        //此布局固定1行
+        // This layout always has 1 row
         return 1;
     }
     VirtualHTileLayout* pHTileLayout = dynamic_cast<VirtualHTileLayout*>(GetLayout());
@@ -1381,7 +1381,7 @@ int32_t VirtualListBox::CalcColumns() const
 {
     VirtualVLayout* pVLayout = dynamic_cast<VirtualVLayout*>(GetLayout());
     if (pVLayout != nullptr) {
-        //此布局固定1列
+        // This layout always has 1 column
         return 1;
     }
     VirtualVTileLayout* pVTileLayout = dynamic_cast<VirtualVTileLayout*>(GetLayout());
@@ -1395,7 +1395,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
     bool bCtrlADown = Keyboard::IsKeyDown(kVK_CONTROL) && (msg.eventType == kEventKeyDown) &&
                       ((msg.vkCode == 'A') || (msg.vkCode == 'a'));
     if (bCtrlADown) {
-        //Ctrl + A 全选操作
+        // Ctrl + A select-all operation
         bHandled = true;
         bool bRet = SetSelectAll();
         if (bRet) {
@@ -1405,7 +1405,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         return bHandled;
     }
 
-    //方向键操作
+    // Arrow key handling
     bool bArrowKeyDown = (msg.eventType == kEventKeyDown) &&
                          ((msg.vkCode == kVK_UP) || (msg.vkCode == kVK_DOWN) ||
                           (msg.vkCode == kVK_LEFT) || (msg.vkCode == kVK_RIGHT) ||
@@ -1413,7 +1413,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
                           (msg.vkCode == kVK_HOME) || (msg.vkCode == kVK_END));
     const size_t nElementCount = GetElementCount();
     if (!bArrowKeyDown || !IsMultiSelect() || (nElementCount == 0)) {
-        //在方向键按下消息、无数据、不支持多选的情况下，走默认处理流程
+        // For arrow key down messages, when there is no data or multi-selection is unsupported, use the default handling path
         return bHandled;
     }
 
@@ -1422,22 +1422,22 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
     bool bAltDown = Keyboard::IsKeyDown(kVK_MENU);
 
     if (bAltDown || bControlDown) {
-        //如果按住Ctrl键 或者 Alt键走默认流程
+        // If Ctrl or Alt is held, use the default path
         return bHandled;
     }
 
-    // 以下流程处理方向键操作
-    // 处理多选情况下的方向键操作，基本与单选流程相似，多选的情况下GetCurSel()值不一定正确，需要校准
+    // The following handles arrow key operations
+    // Handles arrow keys in multi-selection mode; mostly similar to single-selection, but GetCurSel() may not be accurate in multi-selection mode and needs calibration
     size_t nCurSel = GetCurSel();
     if (nCurSel < GetItemCount()) {
-        //判断其是否可以选择：置顶项是不可选择的，应加以过滤
+        // Check whether it is selectable: pinned items are non-selectable and must be filtered out
         Control* pControl = GetItemAt(nCurSel);
         if ((pControl == nullptr) || !pControl->IsVisible() || !pControl->IsSelectableType()) {
             nCurSel = Box::InvalidIndex;
         }
     }
     if (nCurSel >= GetItemCount()) {
-        //查找当前视图内第一个可选择的项目，作为起始点
+        // Find the first selectable item in the current view as the starting point
         size_t nCount = GetItemCount();
         for (size_t index = 0; index < nCount; ++index) {
             Control* pControl = GetItemAt(index);
@@ -1452,7 +1452,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
     }
     if (nCurSel >= GetItemCount()) {
-        //尝试查找未在当前视图显示的已选择元素
+        // Try to find a selected element not shown in the current view
         size_t nDestItemIndex = Box::InvalidIndex;
         if (OnFindSelectable(GetCurSel(), SelectableMode::kSelect, 1, nDestItemIndex)) {
             nCurSel = GetCurSel();
@@ -1460,7 +1460,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
     }
     if (nCurSel >= GetItemCount()) {
-        //全部尝试未成功后，以当前视图内的第一个元素为起始点
+        // If all attempts fail, use the first element in the current view as the starting point
         size_t nCount = GetItemCount();
         for (size_t index = 0; index < nCount; ++index) {
             Control* pControl = GetItemAt(index);
@@ -1485,24 +1485,24 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
     const bool bForward = (msg.vkCode == kVK_DOWN) || (msg.vkCode == kVK_RIGHT) || 
                           (msg.vkCode == kVK_NEXT) || (msg.vkCode == kVK_END);
     if (nIndexCurSel < nElementCount) {
-        //匹配可选择项
+        // Match a selectable item
         nIndexCurSel = FindSelectableElement(nIndexCurSel, bForward);
     }
     if (nIndexCurSel >= nElementCount) {
-        //没有有效的数据选择项
+        // No valid data selection
         return bHandled;
     }
 
     const int32_t nRows = CalcRows();
     const int32_t nColumns = CalcColumns();
 
-    size_t nIndexEnsureVisible = Box::InvalidIndex; //需要保证可见的元素
+    size_t nIndexEnsureVisible = Box::InvalidIndex; // Element that must be made visible
     size_t nIndexEnd = Box::InvalidIndex;
-    //实现Shift键 + 方向键的选择逻辑
+    // Implements Shift + arrow key selection logic
     switch (msg.vkCode) {
     case kVK_UP:
         if (IsHorizontalLayout()) {
-            //横向布局
+            // Horizontal layout
             if (nIndexCurSel >= 1) {
                 nIndexEnd = nIndexCurSel - 1;
             }
@@ -1511,7 +1511,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //纵向布局
+            // Vertical layout
             if ((int32_t)nIndexCurSel >= nColumns) {
                 nIndexEnd = nIndexCurSel - nColumns;
             }
@@ -1522,7 +1522,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         break;
     case kVK_DOWN:
         if (IsHorizontalLayout()) {
-            //横向布局
+            // Horizontal layout
             if ((nIndexCurSel + 1) < nElementCount) {
                 nIndexEnd = nIndexCurSel + 1;
             }
@@ -1531,7 +1531,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //纵向布局
+            // Vertical layout
             if ((nIndexCurSel + nColumns) < nElementCount) {
                 nIndexEnd = nIndexCurSel + nColumns;
             }
@@ -1542,7 +1542,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         break;
     case kVK_LEFT:
         if (IsHorizontalLayout()) {
-            //横向布局
+            // Horizontal layout
             if ((int32_t)nIndexCurSel >= nRows) {
                 nIndexEnd = nIndexCurSel - nRows;
             }
@@ -1551,9 +1551,9 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
             }
         }
         else {
-            //纵向布局
+            // Vertical layout
             if (nColumns <= 1) {
-                //只有1列的时候，按滚动处理
+                // When there is only 1 column, treat it as scrolling
                 LineLeft();
                 bHandled = true;
             }
@@ -1569,7 +1569,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         break;
     case kVK_RIGHT:
         if (IsHorizontalLayout()) {
-            //横向布局
+            // Horizontal layout
             if ((nIndexCurSel + nRows) < nElementCount) {
                 nIndexEnd = nIndexCurSel + nRows;
             }
@@ -1579,12 +1579,12 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
         else {
             if (nColumns <= 1) {
-                //只有1列的时候，按滚动处理
+                // When there is only 1 column, treat it as scrolling
                 LineRight();
                 bHandled = true;
             }
             else {
-                //纵向布局
+                // Vertical layout
                 if ((nIndexCurSel + 1) < nElementCount) {
                     nIndexEnd = nIndexCurSel + 1;
                 }
@@ -1599,11 +1599,11 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         size_t nShowColumns = 0;
         size_t nShowRows = 0;
         if (IsHorizontalLayout()) {
-            //横向布局
+            // Horizontal layout
             GetDisplayItemCount(true, nShowColumns, nShowRows);
         }
         else {
-            //纵向布局            
+            // Vertical layout
             GetDisplayItemCount(false, nShowColumns, nShowRows);
         }
         size_t nScrollCount = nShowColumns * nShowRows;
@@ -1615,7 +1615,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nColumn = (int32_t)nShowColumns - 1; nColumn >= 0; --nColumn) {
                     nScrollCount = (size_t)nColumn * nShowRows;
                     if (nIndexCurSel >= nScrollCount) {
-                        //跳转到第一列，同行的位置
+                        // Jump to the first column in the same row
                         nIndexEnd = nIndexCurSel - nScrollCount;
                         break;
                     }
@@ -1625,7 +1625,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nRow = (int32_t)nShowRows - 1; nRow >= 0; --nRow) {
                     nScrollCount = nShowColumns * (size_t)nRow;
                     if (nIndexCurSel >= nScrollCount) {
-                        //跳转到第一行，同列的位置
+                        // Jump to the first row in the same column
                         nIndexEnd = nIndexCurSel - nScrollCount;
                         break;
                     }
@@ -1639,11 +1639,11 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         size_t nShowColumns = 0;
         size_t nShowRows = 0;
         if (IsHorizontalLayout()) {
-            //横向布局
+            // Horizontal layout
             GetDisplayItemCount(true, nShowColumns, nShowRows);            
         }
         else {
-            //纵向布局            
+            // Vertical layout
             GetDisplayItemCount(false, nShowColumns, nShowRows);            
         }
         size_t nScrollCount = nShowColumns * nShowRows;
@@ -1655,7 +1655,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nColumn = (int32_t)nShowColumns - 1; nColumn >= 0; --nColumn) {
                     nScrollCount = (size_t)nColumn * nShowRows;
                     if ((nIndexCurSel + nScrollCount) < nElementCount) {
-                        //跳转到最后一列，同行的位置
+                        // Jump to the last column in the same row
                         nIndexEnd = nIndexCurSel + nScrollCount;
                         nIndexEnsureVisible = nElementCount - 1;
                         break;
@@ -1666,7 +1666,7 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
                 for (int32_t nRow = (int32_t)nShowRows - 1; nRow >= 0; --nRow) {
                     nScrollCount = nShowColumns * (size_t)nRow;
                     if ((nIndexCurSel + nScrollCount) < nElementCount) {
-                        //跳转到最后一行，同列的位置
+                        // Jump to the last row in the same column
                         nIndexEnd = nIndexCurSel + nScrollCount;
                         nIndexEnsureVisible = nElementCount - 1;
                         break;
@@ -1693,17 +1693,17 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         return bHandled;
     }
 
-    //匹配可选择项
+    // Match a selectable item
     nIndexEnd = FindSelectableElement(nIndexEnd, bForward);
     if (nIndexEnd >= nElementCount) {
         return bHandled;
     }
 
     bHandled = true;
-    std::vector<size_t> selectedIndexs; //需要选择的列表
+    std::vector<size_t> selectedIndexs; // List of elements to select
     if (bShiftDown) {
-        //按住Shift键：选择范围内的所有数据
-        size_t nLastNoShiftIndex = GetLastNoShiftIndex();//起始的元素索引号
+        // Shift held: select all data in the range
+        size_t nLastNoShiftIndex = GetLastNoShiftIndex();// Starting element index
         if (nLastNoShiftIndex >= nElementCount) {
             nLastNoShiftIndex = 0;
         }
@@ -1716,11 +1716,11 @@ bool VirtualListBox::OnListCtrlKeyDown(const EventArgs& msg)
         }
     }
     else {
-        //没有按住Shift键：只选择最后一个数据
+        // Shift not held: select only the last data element
         selectedIndexs.push_back(nIndexEnd);
     }
 
-    //选择这个范围内的所有元素
+    // Select all elements in this range
     std::vector<size_t> refreshIndexs;
     SetSelectedElements(selectedIndexs, true, refreshIndexs);
     RefreshElements(refreshIndexs);

@@ -33,7 +33,7 @@ void ColorPickerStandardGray::Paint(IRender* pRender, const UiRect& rcPaint)
     }
         
     UiRect rect = GetRect();
-    UiPadding rcPadding = this->GetControlPadding(); //内边距
+    UiPadding rcPadding = this->GetControlPadding(); //Padding
     rect.Deflate(rcPadding);
     DrawColorMap(pRender, rect);
 }
@@ -46,10 +46,10 @@ UiEstSize ColorPickerStandardGray::EstimateSize(UiSize szAvailable)
         return returnEstSize;
     }
 
-    const UiPadding rcPadding = this->GetControlPadding(); //内边距
+    const UiPadding rcPadding = this->GetControlPadding(); //Padding
     szAvailable.cx -= (rcPadding.left + rcPadding.right);
         
-    const float cosRadius = std::cos(30 / 57.2957795f);//边长的30度余弦长度
+    const float cosRadius = std::cos(30 / 57.2957795f);//Cosine length of the side at 30 degrees
     int32_t bigRadius = static_cast<int32_t>(szAvailable.cy / 2);
     int32_t smallRadius = bigRadius / 2;
     const int32_t marginX = Dpi().GetScaleInt(10);
@@ -71,14 +71,14 @@ UiEstSize ColorPickerStandardGray::EstimateSize(UiSize szAvailable)
         colorSize.cy += (rcPadding.top + rcPadding.bottom);
     }
 
-    //选取图片和文本区域高度和宽度的最大值
+    //Take the maximum of the image and text area height and width
     if (fixedSize.cx.IsAuto()) {
         fixedSize.cx.SetInt32(colorSize.cx);
     }
     if (fixedSize.cy.IsAuto()) {
         fixedSize.cy.SetInt32(colorSize.cy);
     }
-    //保持结果到缓存，避免每次都重新估算
+    //Cache the result to avoid re-estimating each time
     UiEstSize estSize = MakeEstSize(fixedSize);
     SetEstimateSize(estSize, szAvailable);
     SetReEstimateSize(false);
@@ -90,7 +90,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
     if (m_colorMap.size() != 16) {
         return;
     }
-    const float cosRadius = std::cos(30 / 57.2957795f);//边长的30度余弦长度
+    const float cosRadius = std::cos(30 / 57.2957795f);//Cosine length of the side at 30 degrees
     int32_t bigRadius = static_cast<int32_t>(rect.Height() / 2);
     int32_t smallRadius = bigRadius / 2;
     const int32_t marginX = Dpi().GetScaleInt(10);
@@ -109,14 +109,14 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         firstCenterPt.y += ((rect.Height() - bigRadius * 2) / 2);
     }
 
-    //当前选择的图像绘制参数
+    //Drawing parameters for the currently selected image
     const UiColor penColor = UiColor(UiColors::Orange);
     const float penWidth = Dpi().GetScaleFloat(2);
     UiPointF selectCenterPt;
     UiColor selectBrushColor;
     int32_t selectedRadius = 0;
         
-    //画第一个大的
+    //Draw the first large hexagon
     if (!m_colorMap.empty()) {
         UiPointF centerPt = firstCenterPt;
         ColorInfo& colorInfo = m_colorMap[0];
@@ -124,7 +124,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         colorInfo.m_radius = bigRadius;
         colorInfo.centerPt = centerPt;
         if (m_selectedColor == brushColor) {
-            //当前选择的颜色，边框加粗显示
+            //Currently selected color; draw with a thicker border
             selectCenterPt = centerPt;
             selectBrushColor = brushColor;
             selectedRadius = bigRadius;
@@ -134,7 +134,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         }        
     }
 
-    //画中间小的: 第一排
+    //Draw the small middle ones: first row
     UiPointF centerPt = firstCenterPt;
     centerPt.y -= smallRadius;
     centerPt.x += (bigRadius * cosRadius + marginX + smallRadius * 2 * cosRadius);
@@ -145,7 +145,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         colorInfo.m_radius = smallRadius;
         colorInfo.centerPt = centerPt;
         if (m_selectedColor == brushColor) {
-            //当前选择的颜色，边框加粗显示
+            //Currently selected color; draw with a thicker border
             selectCenterPt = centerPt;
             selectBrushColor = brushColor;
             selectedRadius = smallRadius;
@@ -153,11 +153,11 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         else {
             DrawRegularHexagon(pRender, centerPt, smallRadius, UiColor(), 0, brushColor);
         }
-        //下一个正六边形的圆心坐标
+        //Center coordinates of the next regular hexagon
         centerPt.x += smallRadius * 2 * cosRadius;
     }
 
-    //第二排
+    //Second row
     centerPt = firstCenterPt;
     centerPt.y += (smallRadius * 0.5f);
     centerPt.x += (bigRadius * cosRadius + marginX + smallRadius * 1 * cosRadius);
@@ -169,7 +169,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         colorInfo.m_radius = smallRadius;
         colorInfo.centerPt = centerPt;
         if (m_selectedColor == brushColor) {
-            //当前选择的颜色，边框加粗显示
+            //Currently selected color; draw with a thicker border
             selectCenterPt = centerPt;
             selectBrushColor = brushColor;
             selectedRadius = smallRadius;
@@ -177,11 +177,11 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         else {
             DrawRegularHexagon(pRender, centerPt, smallRadius, UiColor(), 0, brushColor);
         }
-        //下一个正六边形的圆心坐标
+        //Center coordinates of the next regular hexagon
         centerPt.x += smallRadius * 2 * cosRadius;
     }
 
-    //画最后一个大的
+    //Draw the last large hexagon
     if (!m_colorMap.empty()) {
         centerPt = firstCenterPt;
         centerPt.x += (bigRadius * 2 * cosRadius + marginX * 2 + smallRadius * 15 * cosRadius);
@@ -190,7 +190,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         colorInfo.m_radius = bigRadius;
         colorInfo.centerPt = centerPt;
         if (m_selectedColor == brushColor) {
-            //当前选择的颜色，边框加粗显示
+            //Currently selected color; draw with a thicker border
             selectCenterPt = centerPt;
             selectBrushColor = brushColor;
             selectedRadius = bigRadius;
@@ -200,7 +200,7 @@ void ColorPickerStandardGray::DrawColorMap(IRender* pRender, const UiRect& rect)
         }        
     }
 
-    //画选择的六边形（为了避免选择边框被后面画的内容覆盖，影响美观度）
+    //Draw the selected hexagon (to prevent the selection border from being covered by subsequently drawn content and affecting appearance)
     if (!selectBrushColor.IsEmpty()) {
         DrawRegularHexagon(pRender, selectCenterPt, selectedRadius, penColor, penWidth, selectBrushColor);
     }
@@ -218,16 +218,16 @@ bool ColorPickerStandardGray::DrawRegularHexagon(IRender* pRender, const UiPoint
     if (pRenderFactory == nullptr) {
         return false;
     }
-    ASSERT(radius > 0); //多边形的半径
+    ASSERT(radius > 0); //Radius of the polygon
     if (radius <= 0) {
         return false;
     }
 
-    constexpr const int32_t count = 6; //多边形的边数
-    //正多边形上任意一个顶点的坐标为： x = r * cos(θ) y = r * sin(θ) 
+    constexpr const int32_t count = 6; //Number of polygon sides
+    //The coordinates of any vertex on a regular polygon are: x = r * cos(θ) y = r * sin(θ)
     std::vector<UiPointF> polygonPoints;
     for (int32_t i = 0; i < count; ++i) {
-        int32_t degree = i * 60 + 30;// +30是为了使顶点在中心点的最上方
+        int32_t degree = i * 60 + 30;// +30 places a vertex directly above the center
         float radian = degree / 57.2957795f;
         float x = radius * std::cos(radian) + 0.5f;
         float y = radius * std::sin(radian) + 0.5f;
@@ -254,7 +254,7 @@ bool ColorPickerStandardGray::DrawRegularHexagon(IRender* pRender, const UiPoint
 
 bool ColorPickerStandardGray::MouseMove(const EventArgs& msg)
 {
-    //更新ToolTip信息
+    //Update ToolTip information
     if (GetRect().ContainsPt(msg.ptMouse)) {
         UiColor color;
         std::string colorNameId;
@@ -282,7 +282,7 @@ bool ColorPickerStandardGray::ButtonDown(const EventArgs& msg)
         UiColor color;
         std::string colorNameId;
         if (GetColorInfo(msg.ptMouse, color, colorNameId)) {
-            //选择了当前的颜色
+            //The current color was selected
             m_selectedColor = color;
             Invalidate();
             SendEvent(kEventSelectColor, color.GetARGB());
@@ -298,13 +298,13 @@ bool ColorPickerStandardGray::GetColorInfo(const UiPoint& ptMouse, UiColor& ptCo
 {
     struct ColorPt
     {
-        //颜色值
+        //Color value
         UiColor color;
-        //颜色名称资源ID
+        //Color name resource ID
         std::string m_colorNameId;
-        //该颜色值对应的正六边形中心点与ptMouse之间的距离
+        //Distance between ptMouse and the center of the hexagon for this color
         float distance;
-        //比较函数，距离最近的排在前面
+        //Comparison function: nearest comes first
         bool operator < (const ColorPt& r) const
         {
             return distance < r.distance;
@@ -324,7 +324,7 @@ bool ColorPickerStandardGray::GetColorInfo(const UiPoint& ptMouse, UiColor& ptCo
         return false;
     }
     else {
-        std::sort(maybeColors.begin(), maybeColors.end()); //选取鼠标点距离正六边形中心点最近的那个颜色
+        std::sort(maybeColors.begin(), maybeColors.end()); //Pick the color whose hexagon center is nearest to the mouse point
         ptColor = maybeColors.front().color;
         colorNameId = maybeColors.front().m_colorNameId;
         return true;
@@ -342,22 +342,22 @@ float ColorPickerStandardGray::GetPointsDistance(const UiPointF& pt1, const UiPo
 void ColorPickerStandardGray::InitColorMap()
 {
     m_colorMap = {
-        {UiColor(0xFFFFFFFF), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_WHITE"},          // 白色
-        {UiColor(0xFFDDDDDD), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_LIGHT_GRAY_1"},    // 浅灰1
-        {UiColor(0xFFB2B2B2), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_1"},          // 中灰1
-        {UiColor(0xFF808080), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_MEDIUM_GRAY"},     // 中灰
-        {UiColor(0xFF5F5F5F), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_1"},     // 深灰1
-        {UiColor(0xFF333333), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_2"},     // 深灰2
-        {UiColor(0xFF1C1C1C), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_ALMOST_BLACK_1"},  // 近黑1
-        {UiColor(0xFF080808), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_ALMOST_BLACK_2"},  // 近黑2
-        {UiColor(0xFFEAEAEA), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_LIGHT_GRAY_2"},    // 浅灰2
-        {UiColor(0xFFC0C0C0), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_2"},          // 中灰2
-        {UiColor(0xFF969696), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_3"},          // 中灰3
-        {UiColor(0xFF777777), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_4"},          // 中灰4
-        {UiColor(0xFF4D4D4D), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_3"},     // 深灰3
-        {UiColor(0xFF292929), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_4"},     // 深灰4
-        {UiColor(0xFF111111), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_ALMOST_BLACK_3"},  // 近黑3
-        {UiColor(0xFF000000), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_BLACK"}            // 黑色
+        {UiColor(0xFFFFFFFF), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_WHITE"},          // White
+        {UiColor(0xFFDDDDDD), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_LIGHT_GRAY_1"},    // Light gray 1
+        {UiColor(0xFFB2B2B2), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_1"},          // Medium gray 1
+        {UiColor(0xFF808080), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_MEDIUM_GRAY"},     // Medium gray
+        {UiColor(0xFF5F5F5F), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_1"},     // Dark gray 1
+        {UiColor(0xFF333333), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_2"},     // Dark gray 2
+        {UiColor(0xFF1C1C1C), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_ALMOST_BLACK_1"},  // Almost black 1
+        {UiColor(0xFF080808), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_ALMOST_BLACK_2"},  // Almost black 2
+        {UiColor(0xFFEAEAEA), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_LIGHT_GRAY_2"},    // Light gray 2
+        {UiColor(0xFFC0C0C0), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_2"},          // Medium gray 2
+        {UiColor(0xFF969696), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_3"},          // Medium gray 3
+        {UiColor(0xFF777777), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_GRAY_4"},          // Medium gray 4
+        {UiColor(0xFF4D4D4D), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_3"},     // Dark gray 3
+        {UiColor(0xFF292929), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_DARK_GRAY_4"},     // Dark gray 4
+        {UiColor(0xFF111111), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_ALMOST_BLACK_3"},  // Almost black 3
+        {UiColor(0xFF000000), UiPointF(), 0, "STRID_PUBLIC_COLORPICKER_TIP4_BLACK"}            // Black
     };
     ASSERT(m_colorMap.size() == 16);
 }

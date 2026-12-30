@@ -10,24 +10,24 @@
 namespace ui
 {
 ///////////////////////////////////////////////////////
-// WM_TOUCH触摸消息
+// WM_TOUCH touch messages
 #define WM_TOUCH                        0x0240
 #define WM_GESTURE                      0x0119
 #define WM_GESTURENOTIFY                0x011A
 
 /*
-* RegisterTouchWindow 的标志值
+* Flags for RegisterTouchWindow
 */
 #define TWF_FINETOUCH       (0x00000001)
 #define TWF_WANTPALM        (0x00000002)
 
 /*
-* 将触摸输入的坐标转换为像素
+* Convert touch input coordinates to pixels
 */
 #define TOUCH_COORD_TO_PIXEL(l)         ((l) / 100)
 
 /*
-* 触摸输入的标志值 (TOUCHINPUT.dwFlags)
+* Touch input flags (TOUCHINPUT.dwFlags)
 */
 #define TOUCHEVENTF_MOVE            0x0001
 #define TOUCHEVENTF_DOWN            0x0002
@@ -39,14 +39,14 @@ namespace ui
 #define TOUCHEVENTF_PALM            0x0080
 
 /*
-* 触摸输入的掩码值 (TOUCHINPUT.dwMask)
+* Touch input mask values (TOUCHINPUT.dwMask)
 */
 #define TOUCHINPUTMASKF_TIMEFROMSYSTEM  0x0001  // the dwTime field contains a system generated value
 #define TOUCHINPUTMASKF_EXTRAINFO       0x0002  // the dwExtraInfo field is valid
 #define TOUCHINPUTMASKF_CONTACTAREA     0x0004  // the cxContact and cyContact fields are valid
 
 ///////////////////////////////////////////////////////
-// DPI适配
+// DPI adaptation
 DECLARE_HANDLE(PROCESS_DPI_AWARENESS_CONTEXT);
 #define PROCESS_DPI_AWARENESS_CONTEXT_UNAWARE               ((PROCESS_DPI_AWARENESS_CONTEXT)-1)
 #define PROCESS_DPI_AWARENESS_CONTEXT_SYSTEM_AWARE          ((PROCESS_DPI_AWARENESS_CONTEXT)-2)
@@ -83,7 +83,7 @@ typedef struct tagTOUCHINPUT {
 typedef TOUCHINPUT const * PCTOUCHINPUT;
 
 ///////////////////////////////////////////////////////
-// WM_POINTER消息
+// WM_POINTER messages
 #define WM_NCPOINTERUPDATE              0x0241
 #define WM_NCPOINTERDOWN                0x0242
 #define WM_NCPOINTERUP                  0x0243
@@ -188,7 +188,7 @@ typedef struct tagPOINTER_PEN_INFO {
 } POINTER_PEN_INFO;
 
 /*
-* 指针输入消息参数中出现的标志
+* Flags appearing in pointer input message parameters
 */
 #define POINTER_MESSAGE_FLAG_NEW                0x00000001 // New pointer
 #define POINTER_MESSAGE_FLAG_INRANGE            0x00000002 // Pointer has not departed
@@ -203,7 +203,7 @@ typedef struct tagPOINTER_PEN_INFO {
 #define POINTER_MESSAGE_FLAG_CANCELED           0x00008000 // Pointer is departing in an abnormal manner
 
 /*
-* 从指针输入消息参数中提取信息的宏
+* Macros to extract information from pointer input message parameters
 */
 #define GET_POINTERID_WPARAM(wParam)                (LOWORD(wParam))
 #define IS_POINTER_FLAG_SET_WPARAM(wParam, flag)    (((DWORD)HIWORD(wParam) & (flag)) == (flag))
@@ -220,7 +220,7 @@ typedef struct tagPOINTER_PEN_INFO {
 #define IS_POINTER_CANCELED_WPARAM(wParam)          IS_POINTER_FLAG_SET_WPARAM(wParam, POINTER_MESSAGE_FLAG_CANCELED)
 
 /*
-* WM_POINTERACTIVATE 的返回值
+* Return values of WM_POINTERACTIVATE
 */
 #define PA_ACTIVATE                     MA_ACTIVATE
 #define PA_NOACTIVATE                   MA_NOACTIVATE

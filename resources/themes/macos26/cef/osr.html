@@ -1,6 +1,39 @@
 <html>
 <head>
 <meta charset="UTF-8" />
+<script>
+/* UI language: prefer the lang=zh|en URL parameter; otherwise follow the browser language (Chinese browser locales use Chinese, all others use English). */
+window.__demoLang = (function () {
+  const m = /[?&]lang=(zh|en)/i.exec(location.search);
+  if (m) { return m[1].toLowerCase(); }
+  return /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+})();
+/* Dynamic text: use zh for Chinese and en for English. */
+window.__t = function (zh, en) { return window.__demoLang === 'zh' ? zh : en; };
+/* Static text: in English mode, replace text nodes from the dictionary. */
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.__demoLang === 'zh') { return; }
+  const dict = {
+    '点击弹出对话框': 'Show Dialog',
+    '系统提示': 'System Message',
+    '这是一个模态对话框示例！': 'This is a modal dialog sample!',
+    '确定': 'OK',
+    '选项1': 'Option 1',
+    '选项2': 'Option 2',
+    '选项3': 'Option 3',
+    '触发弹窗': 'Open Popup',
+    '右键点击此区域': 'Right-click this area'
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  let node;
+  while ((node = walker.nextNode())) {
+    const key = node.nodeValue.trim();
+    if (Object.prototype.hasOwnProperty.call(dict, key)) {
+      node.nodeValue = node.nodeValue.replace(key, dict[key]);
+    }
+  }
+});
+</script>
 </head>
 
 <button onclick="showDialog()">点击弹出对话框</button>
@@ -46,7 +79,7 @@
 <script>
 function showDialog() {
   const dialog = document.getElementById('myDialog');
-  dialog.showModal(); // 使用HTML5原生dialog API
+  dialog.showModal(); // Use the native HTML5 dialog API.
 }
 
 function closeDialog() {
@@ -55,7 +88,7 @@ function closeDialog() {
 }
 </script>
 
-<!-- 需禁用CEF原生控件 -->
+<!-- Native CEF controls must be disabled. -->
 <select size="5" style="margin-top:30px">
   <option>选项1</option>
   <option>选项2</option>
@@ -63,15 +96,15 @@ function closeDialog() {
 </select>
 
 <script>
-// 通过window.open触发弹出层
+// Trigger a popup via window.open.
 function showPopup() {
-  // 必须设置尺寸参数，CEF才会识别为弹窗
+  // Size parameters are required for CEF to recognize it as a popup.
   window.open('', '_blank', 'width=300,height=200');
 }
 </script>
 <button onclick="showPopup()">触发弹窗</button>
 
-<!-- type=date触发的原生控件 -->
+<!-- Native control triggered by type=date. -->
 <input type="date" 
        onclick="this.showPicker()"
        style="padding:8px">
@@ -79,7 +112,7 @@ function showPopup() {
 <script>
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  // 模拟浏览器右键菜单行为
+  // Simulate browser context menu behavior.
   window.open('about:blank', '_blank', 'popup=yes');
 });
 </script>

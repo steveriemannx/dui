@@ -15,7 +15,7 @@ public:
     ListCtrlView(Window* pWindow, Layout* pLayout);
     virtual ~ListCtrlView() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override base class methods for customized behavior; see the base class declaration
     virtual std::string GetType() const override { return "ListCtrlView"; }
     virtual void HandleEvent(const EventArgs& msg) override;
 

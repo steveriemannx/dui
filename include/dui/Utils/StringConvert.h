@@ -5,94 +5,94 @@
 
 namespace ui
 {
-/** 字符串编码转换辅助类，功能要点如下：
-*  1. 支持 UTF8、UTF16、UTF32 编码之间的相互转换；
-*  2. 支持 std::wstring（Windows 平台为 UTF16 编码，其他平台为 UTF32 编码）与 UTF8 的相互转换；
-*  3. 支持 std::string（内部字符串类型，由 DUI_UNICODE 决定）与 UTF8、宽字符的相互转换；
-*  4. Windows 平台支持本地 Ansi 编码（或指定代码页）与 Unicode 的相互转换；
-*  5. 提供 UTF8/UTF16/UTF32 的合法性校验接口。
-*  说明：转换采用严格模式：输入为空指针或长度为0时返回空字符串；
-*        遇到非法的源字节（含过长编码、代理区码点、超出U+10FFFF的码点、孤立代理项）时返回空字符串；
-*        源字符串末尾存在未完成的多字节序列时，保留已转换的有效部分。
+/** String encoding conversion helper class, with the following features:
+*  1. Supports conversion among UTF8, UTF16, and UTF32 encodings;
+*  2. Supports conversion between std::wstring (UTF16 on Windows, UTF32 on other platforms) and UTF8;
+*  3. Supports conversion between std::string (the internal string type, determined by DUI_UNICODE) and UTF8 or wide strings;
+*  4. On Windows, supports conversion between local ANSI encoding (or a specified code page) and Unicode;
+*  5. Provides validation interfaces for UTF8/UTF16/UTF32.
+*  Note: Conversion uses strict mode: returns an empty string when input is null or length is 0;
+*        returns an empty string on invalid source bytes (including overlong encodings, surrogate-range code points, code points above U+10FFFF, and lone surrogates);
+*        if the source string ends with an incomplete multibyte sequence, the valid converted prefix is preserved.
 */
 class DUI_API StringConvert
 {
 public:
-    /** UTF8字符串转换为UTF16字符串
-    * @param [in] utf8 源字符串（UTF8 编码），可以是 std::string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF8 字节数，不含结尾的 '\0'）
-    * @return 返回转换后的 UTF16 字符串，输入为空或包含非法字节时返回空字符串
+    /** Converts a UTF8 string to a UTF16 string
+    * @param [in] utf8 Source string (UTF8 encoded), either std::string or a character pointer plus length
+    * @param [in] length Source string length (UTF8 byte count, excluding the trailing '\0')
+    * @return Returns the converted UTF16 string, or an empty string if input is empty or contains invalid bytes
     */
     static std::basic_string<DUTF16Char> UTF8ToUTF16(const DUTF8Char* utf8, size_t length);
     static std::basic_string<DUTF16Char> UTF8ToUTF16(const std::string& utf8);
 
-    /** UTF8字符串转换为std::wstring
-    * @param [in] utf8 源字符串（UTF8 编码），可以是 std::string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF8 字节数，不含结尾的 '\0'）
-    * @return 返回转换后的宽字符串（Windows 平台为 UTF16 编码，其他平台为 UTF32 编码），
-    *         输入为空或包含非法字节时返回空字符串
+    /** Converts a UTF8 string to std::wstring
+    * @param [in] utf8 Source string (UTF8 encoded), either std::string or a character pointer plus length
+    * @param [in] length Source string length (UTF8 byte count, excluding the trailing '\0')
+    * @return Returns the converted wide string (UTF16 on Windows, UTF32 on other platforms),
+    *         or an empty string if input is empty or contains invalid bytes
     */
     static std::wstring UTF8ToWString(const std::string& utf8);
     static std::wstring UTF8ToWString(const DUTF8Char* utf8, size_t length);
 
-    /** UTF16字符串转换为UTF8字符串
-    * @param [in] utf16 源字符串（UTF16 编码），可以是 std::basic_string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF16 字符数，不含结尾的 '\0'）
-    * @return 返回转换后的 UTF8 字符串，输入为空或包含非法代理项时返回空字符串
+    /** Converts a UTF16 string to a UTF8 string
+    * @param [in] utf16 Source string (UTF16 encoded), either std::basic_string or a character pointer plus length
+    * @param [in] length Source string length (UTF16 character count, excluding the trailing '\0')
+    * @return Returns the converted UTF8 string, or an empty string if input is empty or contains invalid surrogates
     */
     static std::string UTF16ToUTF8(const DUTF16Char* utf16, size_t length);
     static std::string UTF16ToUTF8(const std::basic_string<DUTF16Char>& utf16);
 
-    /** UTF16字符串转换为std::wstring
-    * @param [in] utf16 源字符串（UTF16 编码），可以是 std::basic_string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF16 字符数，不含结尾的 '\0'）
-    * @return 返回转换后的宽字符串（Windows 平台为 UTF16 编码，其他平台为 UTF32 编码），
-    *         输入为空或包含非法代理项时返回空字符串
+    /** Converts a UTF16 string to std::wstring
+    * @param [in] utf16 Source string (UTF16 encoded), either std::basic_string or a character pointer plus length
+    * @param [in] length Source string length (UTF16 character count, excluding the trailing '\0')
+    * @return Returns the converted wide string (UTF16 on Windows, UTF32 on other platforms),
+    *         or an empty string if input is empty or contains invalid surrogates
     */
     static std::wstring UTF16ToWString(const DUTF16Char* utf16, size_t length);
     static std::wstring UTF16ToWString(const std::basic_string<DUTF16Char>& utf16);
 
-    /** std::wstring字符串转换为UTF8字符串
-    * @param [in] wstr 源字符串（Windows 平台为 UTF16 编码，其他平台为 UTF32 编码）
-    * @return 返回转换后的 UTF8 字符串，输入为空或包含非法码点时返回空字符串
+    /** Converts a std::wstring to a UTF8 string
+    * @param [in] wstr Source string (UTF16 on Windows, UTF32 on other platforms)
+    * @return Returns the converted UTF8 string, or an empty string if input is empty or contains invalid code points
     */
     static std::string WStringToUTF8(const std::wstring& wstr);
 
-    /** std::wstring字符串转换为UTF16字符串
-    * @param [in] wstr 源字符串（Windows 平台为 UTF16 编码，其他平台为 UTF32 编码）
-    * @return 返回转换后的 UTF16 字符串，输入为空或包含非法码点时返回空字符串
+    /** Converts a std::wstring to a UTF16 string
+    * @param [in] wstr Source string (UTF16 on Windows, UTF32 on other platforms)
+    * @return Returns the converted UTF16 string, or an empty string if input is empty or contains invalid code points
     */
     static std::basic_string<DUTF16Char> WStringToUTF16(const std::wstring& wstr);
 
-    /** std::string转换为UTF8字符串
-    * @param [in] str 源字符串
-    * @return 传入 std::wstring 时返回转换后的 UTF8 字符串；
-    *         传入 std::string 时不做转换，直接返回其引用（调用方需保证 str 在使用期间有效，不可传入临时对象）
+    /** Converts a std::string to a UTF8 string
+    * @param [in] str Source string
+    * @return When given std::wstring, returns the converted UTF8 string;
+    *         when given std::string, returns it by reference without conversion (the caller must keep str valid while in use; do not pass temporaries)
     */
     static std::string TToUTF8(const std::wstring& str);
     static const std::string& TToUTF8(const std::string& str);
 
-    /** UTF8字符串转换为std::string
-    * @param [in] utf8 源字符串（UTF8 编码），可以是 std::string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF8 字节数，不含结尾的 '\0'）
-    * @return 返回转换后的 std::string（Unicode 模式下转换为 UTF16 编码；非Unicode模式下返回 UTF8 编码的字符串，不做编码转换）；
-    *         输入为空指针或长度为0时返回空字符串
+    /** Converts a UTF8 string to std::string
+    * @param [in] utf8 Source string (UTF8 encoded), either std::string or a character pointer plus length
+    * @param [in] length Source string length (UTF8 byte count, excluding the trailing '\0')
+    * @return Returns the converted std::string (UTF16 in Unicode mode; in non-Unicode mode, returns the string as UTF8 without conversion);
+    *         returns an empty string when input is null or length is 0
     */
     static std::string UTF8ToT(const std::string& utf8);
     static std::string UTF8ToT(const DUTF8Char* utf8, size_t length);
 
-    /** std::string转换为std::wstring
-    * @param [in] str 源字符串
-    * @return 传入 std::wstring 时直接返回其引用（不做转换，调用方需保证 str 在使用期间有效，不可传入临时对象）；
-    *         传入 std::string 时返回转换后的宽字符串
+    /** Converts a std::string to std::wstring
+    * @param [in] str Source string
+    * @return When given std::wstring, returns it by reference without conversion (the caller must keep str valid while in use; do not pass temporaries);
+    *         when given std::string, returns the converted wide string
     */
     static const std::wstring& TToWString(const std::wstring& str);
     static std::wstring TToWString(const std::string& str);
 
-    /** std::wstring转换为std::string
-    * @param [in] wstr 源宽字符串
-    * @return Unicode 模式下直接返回其引用（不做转换，调用方需保证 wstr 在使用期间有效）；
-    *         非Unicode模式下返回转换为 UTF8 编码后的字符串
+    /** Converts a std::wstring to std::string
+    * @param [in] wstr Source wide string
+    * @return In Unicode mode, returns it by reference without conversion (the caller must keep wstr valid while in use);
+    *         in non-Unicode mode, returns the string converted to UTF8
     */
 #ifdef DUI_UNICODE
     static const std::string& WStringToT(const std::wstring& wstr);
@@ -100,121 +100,121 @@ public:
     static std::string WStringToT(const std::wstring& wstr);
 #endif
 
-    /** UTF8转换为UTF32字符串
-    * @param [in] utf8 源字符串（UTF8 编码），可以是 std::string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF8 字节数，不含结尾的 '\0'）
-    * @return 返回转换后的 UTF32 字符串，输入为空或包含非法字节时返回空字符串
+    /** Converts UTF8 to a UTF32 string
+    * @param [in] utf8 Source string (UTF8 encoded), either std::string or a character pointer plus length
+    * @param [in] length Source string length (UTF8 byte count, excluding the trailing '\0')
+    * @return Returns the converted UTF32 string, or an empty string if input is empty or contains invalid bytes
     */
     static std::basic_string<DUTF32Char> UTF8ToUTF32(const DUTF8Char* utf8, size_t length);
     static std::basic_string<DUTF32Char> UTF8ToUTF32(const std::string& utf8);
 
-    /** UTF32转换为UTF8字符串
-    * @param [in] utf32 源字符串（UTF32 编码），可以是字符指针加长度或 std::basic_string
-    * @param [in] length 源字符串的长度（UTF32 字符数，不含结尾的 '\0'）
-    * @return 返回转换后的 UTF8 字符串，输入为空或包含非法码点时返回空字符串
+    /** Converts UTF32 to a UTF8 string
+    * @param [in] utf32 Source string (UTF32 encoded), either a character pointer plus length or std::basic_string
+    * @param [in] length Source string length (UTF32 character count, excluding the trailing '\0')
+    * @return Returns the converted UTF8 string, or an empty string if input is empty or contains invalid code points
     */
     static std::string UTF32ToUTF8(const DUTF32Char* utf32, size_t length);
     static std::string UTF32ToUTF8(const std::basic_string<DUTF32Char>& utf32);
 
-    /** UTF16转换为UTF32字符串
-    * @param [in] utf16 源字符串（UTF16 编码），可以是 std::basic_string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF16 字符数，不含结尾的 '\0'）
-    * @return 返回转换后的 UTF32 字符串，输入为空或包含非法代理项时返回空字符串
+    /** Converts UTF16 to a UTF32 string
+    * @param [in] utf16 Source string (UTF16 encoded), either std::basic_string or a character pointer plus length
+    * @param [in] length Source string length (UTF16 character count, excluding the trailing '\0')
+    * @return Returns the converted UTF32 string, or an empty string if input is empty or contains invalid surrogates
     */
     static std::basic_string<DUTF32Char> UTF16ToUTF32(const DUTF16Char* utf16, size_t length);
     static std::basic_string<DUTF32Char> UTF16ToUTF32(const std::basic_string<DUTF16Char>& utf16);
 
-    /** UTF32转换为UTF16字符串
-    * @param [in] utf32 源字符串（UTF32 编码），可以是 std::basic_string 或字符指针加长度
-    * @param [in] length 源字符串的长度（UTF32 字符数，不含结尾的 '\0'）
-    * @return 返回转换后的 UTF16 字符串，输入为空或包含非法码点时返回空字符串
+    /** Converts UTF32 to a UTF16 string
+    * @param [in] utf32 Source string (UTF32 encoded), either std::basic_string or a character pointer plus length
+    * @param [in] length Source string length (UTF32 character count, excluding the trailing '\0')
+    * @return Returns the converted UTF16 string, or an empty string if input is empty or contains invalid code points
     */
     static std::basic_string<DUTF16Char> UTF32ToUTF16(const DUTF32Char* utf32, size_t length);
     static std::basic_string<DUTF16Char> UTF32ToUTF16(const std::basic_string<DUTF32Char>& utf32);
 
-    /** std::wstring字符串转换为UTF32字符串
-    * @param [in] wstr 源宽字符串
-    * @return 返回转换后的 UTF32 字符串，输入为空或包含非法码点时返回空字符串
+    /** Converts a std::wstring to a UTF32 string
+    * @param [in] wstr Source wide string
+    * @return Returns the converted UTF32 string, or an empty string if input is empty or contains invalid code points
     */
     static std::basic_string<DUTF32Char> WStringToUTF32(const std::wstring& wstr);
 
-    /** UTF32字符串转换为std::wstring
-    * @param [in] utf32 源字符串（UTF32 编码），可以是字符指针加长度或 std::basic_string
-    * @param [in] length 源字符串的长度（UTF32 字符数，不含结尾的 '\0'）
-    * @return 返回转换后的宽字符串，输入为空或包含非法码点时返回空字符串
+    /** Converts a UTF32 string to std::wstring
+    * @param [in] utf32 Source string (UTF32 encoded), either a character pointer plus length or std::basic_string
+    * @param [in] length Source string length (UTF32 character count, excluding the trailing '\0')
+    * @return Returns the converted wide string, or an empty string if input is empty or contains invalid code points
     */
     static std::wstring UTF32ToWString(const DUTF32Char* utf32, size_t length);
     static std::wstring UTF32ToWString(const std::basic_string<DUTF32Char>& utf32);
 
 public:
-    /** 校验字节流是否为合法的UTF8编码
-    * @param [in] data 数据起始地址，不可为nullptr
-    * @param [in] length 数据长度（单位：字节）
-    * @return 合法时返回true；data为nullptr、length为0、包含过长编码/代理区编码/超出U+10FFFF的码点/截断序列时返回false
+    /** Validates whether a byte stream is valid UTF8
+    * @param [in] data Data start address; must not be nullptr
+    * @param [in] length Data length (bytes)
+    * @return Returns true if valid; returns false if data is nullptr, length is 0, or the data contains overlong encodings / surrogate-range encodings / code points above U+10FFFF / truncated sequences
     */
     static bool IsValidUTF8(const DUTF8Char* data, size_t length);
 
-    /** 校验UTF16字符串是否合法
-    * @param [in] data 数据起始地址，不可为nullptr
-    * @param [in] length 数据长度（单位：UTF16 编码单元）
-    * @return 合法时返回true；data为nullptr、length为0、包含孤立代理项时返回false
+    /** Validates whether a UTF16 string is valid
+    * @param [in] data Data start address; must not be nullptr
+    * @param [in] length Data length (UTF16 code units)
+    * @return Returns true if valid; returns false if data is nullptr, length is 0, or the data contains lone surrogates
     */
     static bool IsValidUTF16(const DUTF16Char* data, size_t length);
 
-    /** 校验UTF32字符串是否合法
-    * @param [in] data 数据起始地址，不可为nullptr
-    * @param [in] length 数据长度（单位：UTF32 编码单元）
-    * @return 合法时返回true；data为nullptr、length为0、包含代理区码点或超出U+10FFFF的码点时返回false
+    /** Validates whether a UTF32 string is valid
+    * @param [in] data Data start address; must not be nullptr
+    * @param [in] length Data length (UTF32 code units)
+    * @return Returns true if valid; returns false if data is nullptr, length is 0, or the data contains surrogate-range code points or code points above U+10FFFF
     */
     static bool IsValidUTF32(const DUTF32Char* data, size_t length);
 
 public:
 #ifdef DUI_BUILD_FOR_WIN
-    /** 本地Ansi编码或者UTF8编码等转换成Unicode编码
-    * @param [in] input 源字符串（多字节编码）
-    * @param [in] code_page 源字符串的代码页，默认 CP_ACP（本地Ansi编码）
-    * @param [in] bStrict 是否严格校验非法字符：true 时遇到非法字节返回空字符串；false 时替换为替代字符
-    * @return 返回转换后的Unicode（宽字符）字符串，转换失败或输入为空时返回空字符串
+    /** Converts local ANSI encoding, UTF8, etc. to Unicode encoding
+    * @param [in] input Source string (multibyte encoding)
+    * @param [in] code_page Code page of the source string, default CP_ACP (local ANSI encoding)
+    * @param [in] bStrict Whether to strictly validate invalid characters: true returns an empty string on invalid bytes; false replaces them with replacement characters
+    * @return Returns the converted Unicode (wide-character) string, or an empty string if conversion fails or input is empty
     */
     static std::wstring MBCSToUnicode(const std::string& input, int32_t code_page = CP_ACP, bool bStrict = false);
 
-    /** 本地Ansi编码或者UTF8编码等转换成Unicode编码（字符指针加长度版本，函数名后缀2用于区分重载）
-    * @param [in] input 源字符串（多字节编码）
-    * @param [in] inputSize 源字符串的长度（字节数，不含结尾的 '\0'）
-    * @param [in] code_page 源字符串的代码页，默认 CP_ACP（本地Ansi编码）
-    * @param [in] bStrict 是否严格校验非法字符：true 时遇到非法字节返回空字符串；false 时替换为替代字符
-    * @return 返回转换后的Unicode（宽字符）字符串，转换失败或输入为空时返回空字符串
+    /** Converts local ANSI encoding, UTF8, etc. to Unicode encoding (character pointer plus length version; the trailing 2 distinguishes the overload)
+    * @param [in] input Source string (multibyte encoding)
+    * @param [in] inputSize Source string length (bytes, excluding the trailing '\0')
+    * @param [in] code_page Code page of the source string, default CP_ACP (local ANSI encoding)
+    * @param [in] bStrict Whether to strictly validate invalid characters: true returns an empty string on invalid bytes; false replaces them with replacement characters
+    * @return Returns the converted Unicode (wide-character) string, or an empty string if conversion fails or input is empty
     */
     static std::wstring MBCSToUnicode2(const char* input, size_t inputSize, int32_t code_page = CP_ACP, bool bStrict = false);
 
-    /** Unicode编码转换成本地Ansi编码或者UTF8编码等
-    * @param [in] input 源宽字符串
-    * @param [in] code_page 目标代码页，默认 CP_ACP（本地Ansi编码）
-    * @param [in] bStrict 是否严格校验非法字符：true 时遇到非法码点返回空字符串；false 时替换为替代字符
-    *                    说明：该参数仅对 CP_UTF8(65001) 与 GB18030(54936) 生效，其他代码页忽略该参数
-    * @return 返回转换后的多字节字符串，转换失败或输入为空时返回空字符串
+    /** Converts Unicode encoding to local ANSI encoding, UTF8, etc.
+    * @param [in] input Source wide string
+    * @param [in] code_page Target code page, default CP_ACP (local ANSI encoding)
+    * @param [in] bStrict Whether to strictly validate invalid characters: true returns an empty string on invalid code points; false replaces them with replacement characters
+    *                    Note: This parameter applies only to CP_UTF8(65001) and GB18030(54936); other code pages ignore it
+    * @return Returns the converted multibyte string, or an empty string if conversion fails or input is empty
     */
     static std::string UnicodeToMBCS(const std::wstring& input, int32_t code_page = CP_ACP, bool bStrict = false);
 
-    /** 本地编码（Ansi）字符串转换为std::string
-    * @param [in] input 源字符串（本地Ansi编码）
-    * @param [in] code_page 源字符串的代码页，默认 CP_ACP（本地Ansi编码）
-    * @return 返回转换后的 std::string（Unicode 模式下为 UTF16 编码，非Unicode模式下为 UTF8 编码）
+    /** Converts a local ANSI-encoded string to std::string
+    * @param [in] input Source string (local ANSI encoding)
+    * @param [in] code_page Code page of the source string, default CP_ACP (local ANSI encoding)
+    * @return Returns the converted std::string (UTF16 in Unicode mode, UTF8 in non-Unicode mode)
     */
     static std::string MBCSToT(const std::string& input, int32_t code_page = CP_ACP);
 
-    /** std::string转换成本地Ansi编码字符串
-    * @param [in] input 源字符串
-    * @param [in] code_page 目标代码页，默认 CP_ACP（本地Ansi编码）
-    * @return 返回指定代码页编码的字符串
+    /** Converts a std::string to a local ANSI-encoded string
+    * @param [in] input Source string
+    * @param [in] code_page Target code page, default CP_ACP (local ANSI encoding)
+    * @return Returns the string encoded in the specified code page
     */
     static std::string TToMBCS(const std::string& input, int32_t code_page = CP_ACP);
 
-    /** 窗口相关的Win32接口（SetWindowText/CreateWindowEx/MessageBox等）使用的字符串类型
-    * Unicode编译时：std::wstring（UTF16），与Win32的W版接口匹配；
-    * 非Unicode编译时：std::string（本地Ansi编码），与Win32的A版接口匹配。
-    * 配合不带A/W后缀的Win32接口名使用（如::SetWindowText），
-    * 可保证任何编译模式下传给Win32接口的编码与该接口期望的编码完全一致。
+    /** String type used by window-related Win32 APIs (SetWindowText/CreateWindowEx/MessageBox, etc.)
+    * In Unicode builds: std::wstring (UTF16), matching Win32 W-suffixed APIs;
+    * In non-Unicode builds: std::string (local ANSI encoding), matching Win32 A-suffixed APIs.
+    * Used with Win32 API names without A/W suffixes (e.g. ::SetWindowText)
+    * to guarantee that in any build mode the encoding passed to a Win32 API matches exactly what that API expects.
     */
 #if defined(UNICODE) || defined(_UNICODE)
     typedef std::wstring DWindowText;
@@ -222,15 +222,15 @@ public:
     typedef std::string DWindowText;
 #endif
 
-    /** std::string转换为窗口相关的Win32接口所需的字符串（编码与该接口的A/W版本匹配）
-    * @param [in] input 源字符串（std::string，非Unicode模式下为UTF8编码）
-    * @return 返回转换后的字符串
+    /** Converts std::string to the string type required by window-related Win32 APIs (encoding matches the API's A/W variant)
+    * @param [in] input Source string (std::string; UTF8 encoded in non-Unicode mode)
+    * @return Returns the converted string
     */
     static DWindowText ToWindowText(const std::string& input);
 
-    /** 窗口相关的Win32接口返回的字符串（如GetWindowText）转换为std::string
-    * @param [in] input 源字符串（编码与该接口的A/W版本匹配），可以为nullptr
-    * @return 返回转换后的 UTF-8 std::string
+    /** Converts a string returned by window-related Win32 APIs (e.g. GetWindowText) to std::string
+    * @param [in] input Source string (encoding matches the API's A/W variant); may be nullptr
+    * @return Returns the converted UTF-8 std::string
     */
     static std::string FromWindowText(const DWindowText::value_type* input);
 #endif //DUI_BUILD_FOR_WIN

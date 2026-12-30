@@ -16,7 +16,7 @@ namespace ui {
 
 namespace {
 
-/** 将AlphaType转换为Skia的Alpha类型
+/** Converts AlphaType to Skia's alpha type
 */
 SkAlphaType ToSkAlphaType(AlphaType alphaType)
 {
@@ -40,7 +40,7 @@ Render_Skia_Offscreen::Render_Skia_Offscreen(uint32_t nWidth, uint32_t nHeight,
     m_alphaType(alphaType)
 {
     if (m_backendType != RenderBackendType::kRaster_BackendType) {
-        //GPU后端：获取当前线程共享的图形上下文（增加引用计数，防止上下文提前释放）
+        // GPU backend: obtain the graphics context shared by the current thread (increments the reference count to prevent premature release)
         m_pGrContext = sk_ref_sp(OffscreenGLContext::GetDirectContext());
     }
     if ((nWidth > 0) || (nHeight > 0)) {
@@ -65,12 +65,12 @@ bool Render_Skia_Offscreen::CreateSurface(int32_t width, int32_t height)
         return false;
     }
     if (((width == 0) && (height != 0)) || ((width != 0) && (height == 0))) {
-        //宽度和高度必须同时为0（表示未创建画布）或同时大于0
+        // Width and height must both be 0 (meaning no canvas is created) or both greater than 0
         return false;
     }
     m_skSurface.reset();
     if ((width == 0) || (height == 0)) {
-        //宽高为0时，不创建画布（后续可通过Resize创建）
+        // When width and height are 0, do not create a canvas (it can be created later via Resize)
         return true;
     }
 
@@ -79,7 +79,7 @@ bool Render_Skia_Offscreen::CreateSurface(int32_t width, int32_t height)
         m_skSurface = SkSurfaces::Raster(imageInfo);
     }
     else {
-        //GPU后端：创建独立的RenderTarget画布（不使用共享上下文的后备缓冲）
+        // GPU backend: create an independent RenderTarget canvas (does not use the shared context's backing buffer)
         if (!m_pGrContext) {
             return false;
         }
@@ -97,11 +97,11 @@ bool Render_Skia_Offscreen::Resize(int32_t width, int32_t height)
         return false;
     }
     if (((width == 0) && (height != 0)) || ((width != 0) && (height == 0))) {
-        //宽度和高度必须同时为0（表示不创建画布）或同时大于0
+        // Width and height must both be 0 (meaning no canvas is created) or both greater than 0
         return false;
     }
     if ((width == GetWidth()) && (height == GetHeight())) {
-        //尺寸未发生变化，保留原有内容
+        // Size unchanged; keep the existing contents
         return true;
     }
     return CreateSurface(width, height);

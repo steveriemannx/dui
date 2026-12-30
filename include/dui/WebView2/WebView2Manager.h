@@ -7,7 +7,7 @@
 
 namespace ui {
 
-/** WebView2控件的公共配置管理
+/** Shared configuration management for the WebView2 control
  */
 class DUI_API WebView2Manager
 {
@@ -18,16 +18,16 @@ public:
     WebView2Manager& operator=(const WebView2Manager&) = delete;
 
 public:
-    /** 单例对象
+    /** Singleton object
     */
     static WebView2Manager& GetInstance();
 
-    /** 初始化
-    * @param [in] userDataFolder 网页缓存目录
-    * @param [in] language 语言：如"zh-CN"、"en-US"等
-    * @param [in] userAgent UserAgent字符串
-    * @param [in] additionalBrowserArguments 额外浏览器参数
-    * @param [in] browserExecutableFolder WebView2模块所在目录
+    /** Initialize
+    * @param [in] userDataFolder Web cache directory
+    * @param [in] language Language: such as "zh-CN", "en-US", etc.
+    * @param [in] userAgent UserAgent string
+    * @param [in] additionalBrowserArguments Additional browser arguments
+    * @param [in] browserExecutableFolder Directory containing the WebView2 module
     */
     bool Initialize(const std::string& userDataFolder = "",
                     const std::string& language = "",
@@ -35,27 +35,27 @@ public:
                     const std::string& additionalBrowserArguments = "",
                     const std::string& browserExecutableFolder = "");
 
-    /** 清理
+    /** Clean up
     */
     void UnInitialize();
 
-    /** 获取默认的网页缓存目录
-    * @param [in] appName 应用程序名称
+    /** Get the default web cache directory
+    * @param [in] appName Application name
     */
     std::string GetDefaultUserDataFolder(const std::string& appName) const;
 
 public:
-    /** WebView2模块所在目录
+    /** Directory containing the WebView2 module
     */
     void SetBrowserExecutableFolder(const std::string& browserExecutableFolder);
     const std::string& GetBrowserExecutableFolder() const;
 
-    /** 网页缓存目录
+    /** Web cache directory
     */
     void SetUserDataFolder(const std::string& userDataFolder);
     const std::string& GetUserDataFolder() const;
 
-    /** 语言
+    /** Language
     */
     void SetLanguage(const std::string& language);
     std::string GetLanguage() const;
@@ -65,68 +65,68 @@ public:
     void SetUserAgent(const std::string& userAgent);
     const std::string& GetUserAgent() const;
 
-    /** 额外的参数
+    /** Additional arguments
     */
     void SetAdditionalBrowserArguments(const std::string& additionalBrowserArguments);
     const std::string& GetAdditionalBrowserArguments() const;
 
-    /** 是否启用JavaScript
+    /** Whether JavaScript is enabled
     */
     void SetScriptEnabled(bool bScriptEnabled);
     bool IsScriptEnabled() const;
 
-    /** 是否启用Web消息
+    /** Whether Web messages are enabled
     */
     void SetWebMessageEnabled(bool bWebMessageEnabled);
     bool IsWebMessageEnabled() const;
 
-    /** 是否启用默认脚本对话框
+    /** Whether default script dialogs are enabled
     */
     void SetAreDefaultScriptDialogsEnabled(bool bAreDefaultScriptDialogsEnabled);
     bool AreDefaultScriptDialogsEnabled() const;
 
-    /** 是否允许默认的右键菜单
+    /** Whether the default context menu is allowed
     */
     void SetAreDefaultContextMenusEnabled(bool bAreDefaultContextMenusEnabled);
     bool AreDefaultContextMenusEnabled() const;
 
-    /** 是否启用缩放控制
+    /** Whether zoom control is enabled
     */
     void SetZoomControlEnabled(bool bZoomControlEnabled);
     bool IsZoomControlEnabled() const;
 
-    /** 是否启用开发者工具
+    /** Whether developer tools are enabled
     */
     void SetAreDevToolsEnabled(bool bAreDevToolsEnabled);
     bool AreDevToolsEnabled() const;
 
 public:
-    /** 设置是否允许F12快捷键(开发者工具)
+    /** Set whether the F12 shortcut (developer tools) is allowed
     */
     void SetEnableF12(bool bEnableF12);
 
-    /** 是否允许F12快捷键(开发者工具)
+    /** Whether the F12 shortcut (developer tools) is allowed
     */
     bool IsEnableF12() const;
 
-    /** 设置是否允许F11快捷键(全屏/退出全屏)
+    /** Set whether the F11 shortcut (fullscreen/exit fullscreen) is allowed
     */
     void SetEnableF11(bool bEnableF11);
 
-    /** 是否允许F11快捷键(页面全屏/退出页面全屏)
+    /** Whether the F11 shortcut (page fullscreen/exit page fullscreen) is allowed
     */
     bool IsEnableF11() const;
 
 private:
-    /** WebView2模块所在目录
+    /** Directory containing the WebView2 module
     */
     std::string m_browserExecutableFolder;
 
-    /** 网页缓存目录
+    /** Web cache directory
     */
     std::string m_userDataFolder;
 
-    /** 语言
+    /** Language
     */
     std::string m_language;
 
@@ -134,39 +134,39 @@ private:
     */
     std::string m_userAgent;
 
-    /** 额外的参数
+    /** Additional arguments
     */
     std::string m_additionalBrowserArguments;
 
-    /** 是否启用JavaScript
+    /** Whether JavaScript is enabled
     */
     bool m_bScriptEnabled;
 
-    /** 是否启用Web消息
+    /** Whether Web messages are enabled
     */
     bool m_bWebMessageEnabled;
     
-    /** 是否启用默认脚本对话框
+    /** Whether default script dialogs are enabled
     */
     bool m_bAreDefaultScriptDialogsEnabled;
 
-    /** 是否允许默认的右键菜单
+    /** Whether the default context menu is allowed
     */
     bool m_bAreDefaultContextMenusEnabled;
 
-    /** 是否禁用缩放控制
+    /** Whether zoom control is disabled
     */
     bool m_bZoomControlEnabled;
 
-    /** 是否启用开发者工具
+    /** Whether developer tools are enabled
     */
     bool m_bAreDevToolsEnabled;
 
-    /** 是否允许F12快捷键(开发者工具)
+    /** Whether the F12 shortcut (developer tools) is allowed
     */
     bool m_bEnableF12;
 
-    /** 是否允许F11快捷键(页面全屏 / 退出页面全屏)
+    /** Whether the F11 shortcut (page fullscreen / exit page fullscreen) is allowed
     */
     bool m_bEnableF11;
 };

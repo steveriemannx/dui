@@ -268,7 +268,7 @@ bool ListCtrlListView::FillDataItem(Control* pControl,
         }
     }
     pItemImage->SetBkImage(imageString);
-    //控件是复用的，无图标时需复位尺寸，避免沿用上一行的图标尺寸
+    //The control is reused; when there is no icon, reset its size to avoid keeping the icon size from the previous row
     if (imageSize.cx > 0) {
         pItemImage->SetFixedWidth(UiFixedInt(imageSize.cx), false, false);
     }

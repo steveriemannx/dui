@@ -67,7 +67,7 @@ void SkRasterWindowContext_Windows::resize(int nWidth, int nHeight)
     fWidth = nWidth;
     fHeight = nHeight;
 
-    //缓冲重建，内容失效
+    // Buffer recreated; content invalidated
     m_bBackBufferValid = false;
 
     m_fBackbufferSurface.reset();
@@ -135,16 +135,16 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
         return false;
     }
 
-    //获取需要绘制的区域
+    // Get the area to paint
     RECT rectUpdate = { 0, };
     if (!::GetUpdateRect(hWnd, &rectUpdate, FALSE)) {
-        //无需绘制
+        // Nothing to paint
         return false;
     }
 
-    //获取需要绘制的区域列表（可能是多个不连续的脏矩形）
+    // Get the list of areas to paint (may be multiple non-contiguous dirty rects)
     std::vector<UiRect> rcPaintList;
-    UiRect rcPaint; //所有脏矩形的并集边界
+    UiRect rcPaint; //Union boundary of all dirty rects
     UiRect rcClient;
     GetClientRect(rcClient);
     if (pRenderPaint->GetUpdateRects(rcPaintList)) {
@@ -167,11 +167,11 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
         rcPaintList.push_back(rcPaint);
     }
 
-    //窗口透明度
+    // Window transparency
     uint8_t nLayeredWindowAlpha = pRenderPaint->GetLayeredWindowAlpha();
 
-    //只重新提交后备缓冲（窗口暴露、遮挡恢复、最小化还原等场景）：
-    //此时后备缓冲的内容仍然有效，直接把缓冲内容提交到窗口，跳过整棵控件树的重新绘制
+    // Only resubmit the back buffer (window expose, occlusion recovery, restore from minimize, etc.):
+    // the back buffer content is still valid; submit it directly to the window and skip repainting the whole control tree
     if (pRenderPaint->IsPresentOnly() && m_bBackBufferValid &&
         (rcClient.Width() == width()) && (rcClient.Height() == height())) {
         PAINTSTRUCT ps = { 0, };
@@ -184,50 +184,50 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
         if (bPresented) {
             return true;
         }
-        //后备缓冲提交失败：退化为正常绘制流程
+        // Back buffer submission failed: fall back to the normal paint flow
     }
 
-    //是否为完全绘制
+    // Whether this is a full paint
     const bool bFullPaint = (rcPaint.Width() == rcClient.Width()) && (rcPaint.Height() == rcClient.Height());
 
-    //开始绘制
+    // Start painting
     bool bRet = false;
     bool bSwapped = false;
     PAINTSTRUCT ps = { 0, };
     HDC hPaintDC = ::BeginPaint(hWnd, &ps);
     if (!rcPaint.IsEmpty() && (hPaintDC != nullptr)) {
-        //完全绘制时，使用单个矩形，走快速路径
+        // On full paint, use a single rectangle for the fast path
         if (bFullPaint) {
             rcPaintList.clear();
             rcPaintList.push_back(rcClient);
         }
 
-        //设置本次绘制的脏区列表及画布的裁剪区域（多个脏矩形的并集，脏区之外不会被重新光栅化）
+        // Set the dirty-rect list and canvas clip region for this paint (union of multiple dirty rects; area outside dirty regions is not re-rasterized)
         int32_t nClipState = static_cast<IRender*>(pRender)->BeginPaintRects(rcPaintList);
 
-        //执行绘制（使用并集边界作为绘制范围，控件级使用脏区列表精确剔除）
+        // Execute paint (use the union boundary as the paint bounds; control-level culling uses the dirty-rect list for precision)
         bRet = pRenderPaint->DoPaint(rcPaint);
 
-        //恢复裁剪状态
+        // Restore clip state
         static_cast<IRender*>(pRender)->EndPaintRects(nClipState);
 
-        //绘制完成后，更新到窗口
+        // Update the window after painting completes
         bSwapped = SwapPaintBuffers(hPaintDC, rcPaintList, pRender, nLayeredWindowAlpha);
-        //完整绘制成功后，后备缓冲保存了客户区的完整图像；局部绘制不会破坏其它区域的内容
+        // After a successful full paint, the back buffer holds the complete client-area image; partial paints do not damage other regions
         if (bRet && bSwapped && bFullPaint) {
             m_bBackBufferValid = true;
         }
 
-        //结束本次绘制
+        // End this paint
         ::EndPaint(hWnd, &ps);
         hPaintDC = nullptr;
     }
     else {
-        //开始绘制返回值无效，结束绘制，使用另外一种绘制方法
+        // BeginPaint return value invalid; end paint and use another paint method
         ::EndPaint(hWnd, &ps);
         hPaintDC = nullptr;
 
-        //设置更新区域
+        // Set the update region
         UiRect rcUpdate;
         rcUpdate.left = rectUpdate.left;
         rcUpdate.top = rectUpdate.top;
@@ -236,37 +236,37 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, 
         rcPaintList.clear();
         rcPaintList.push_back(rcUpdate);
 
-        //设置本次绘制的脏区列表及画布的裁剪区域
+        // Set the dirty-rect list and canvas clip region for this paint
         int32_t nClipState = static_cast<IRender*>(pRender)->BeginPaintRects(rcPaintList);
 
-        //执行绘制
+        // Execute paint
         bRet = pRenderPaint->DoPaint(rcUpdate);
 
-        //恢复裁剪状态
+        // Restore clip state
         static_cast<IRender*>(pRender)->EndPaintRects(nClipState);
 
-        //绘制完成后，更新到窗口
+        // Update the window after painting completes
         hPaintDC = ::GetDC(hWnd);
         bSwapped = SwapPaintBuffers(hPaintDC, rcPaintList, pRender, nLayeredWindowAlpha);
-        //完整绘制成功后，后备缓冲保存了客户区的完整图像
+        // After a successful full paint, the back buffer holds the complete client-area image
         if (bRet && bSwapped && bFullPaint) {
             m_bBackBufferValid = true;
         }
         ::ReleaseDC(hWnd, hPaintDC);
 
-        //绘制并提交成功后，标记绘制区域为有效区域（提交失败时需要保留更新区域，下次重绘）
+        // After successful paint and submit, mark the painted region as valid (on submit failure the update region must be kept for the next repaint)
         if (bSwapped) {
             ::ValidateRect(hWnd, &rectUpdate);
         }
     }
-    //提交失败等同于绘制失败：不能报告成功，否则调用方会清空内容变化标志，界面停留在旧内容上
+    // Submit failure is equivalent to paint failure: cannot report success, otherwise the caller clears the content-changed flag and the UI stays on old content
     return bRet && bSwapped;
 }
 
 bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::vector<UiRect>& rcPaintList, IRenderWindow* pRender, uint8_t nLayeredWindowAlpha) const
 {
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    // Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "PaintWindow 9, SkRasterWindowContext_Windows::SwapPaintBuffers";
@@ -280,7 +280,7 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::ve
     if (hPaintDC == nullptr) {
         return false;
     }
-    //ASSERT(!rcPaintList.empty()); //当窗口部分在屏幕外时，会出现为空的情况
+    //ASSERT(!rcPaintList.empty()); //The list can be empty when part of the window is off-screen
     if (rcPaintList.empty()) {
         return false;
     }
@@ -288,25 +288,25 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::ve
     if (pRender == nullptr) {
         return false;
     }
-    //渲染器的DC
+    // Renderer's DC
     HDC hRenderDC = pRender->GetRenderDC(m_hWnd);
     ASSERT(hRenderDC != nullptr);
     if (hRenderDC == nullptr) {
         return false;
     }
 
-    // 渲染到窗口
+    // Render to the window
     bool bPainted = false;
     if (::GetWindowLong(m_hWnd, GWL_EXSTYLE) & WS_EX_LAYERED) {
-        //分层窗口
+        // Layered window
         COLORREF crKey = 0;
         BYTE bAlpha = 255;
         DWORD dwFlags = 0;
-        //当返回true的时候，不能按分层窗口绘制，必须按普通的窗口模式绘制
+        // When this returns true, cannot paint as a layered window; must paint in normal window mode
         bool bLayeredWindowAttributes = ::GetLayeredWindowAttributes(m_hWnd, &crKey, &bAlpha, &dwFlags) != FALSE;
         if (bLayeredWindowAttributes) {
             if ((bAlpha == 255) || (crKey == 0)) {
-                //这种情况下，需要按照分层窗口绘制（当切换分层窗口后，会出现这个现象）
+                // In this case, need to paint as a layered window (this occurs after switching to a layered window)
                 bLayeredWindowAttributes = false;
             }
         }
@@ -314,20 +314,20 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::ve
             UiRect rcWindow;
             GetWindowRect(rcWindow);
             POINT pt = { rcWindow.left, rcWindow.top };
-            //UpdateLayeredWindow的psize参数表示窗口的整体尺寸（而不是客户区尺寸），
-            //如果传入客户区尺寸，窗口会被系统重新设置为该尺寸（使用系统标题栏等有非客户区时，窗口会逐帧变小）
+            // The psize parameter of UpdateLayeredWindow is the overall window size (not the client-area size),
+            // if the client-area size is passed, the system resets the window to that size (the window shrinks frame by frame when using a system title bar or other non-client area)
             SIZE szWindow = { rcWindow.Width(), rcWindow.Height() };
             POINT ptSrc = { 0, 0 };
             BLENDFUNCTION bf = { AC_SRC_OVER, 0, nLayeredWindowAlpha, AC_SRC_ALPHA };
-            //按分层窗口模式绘制
+            // Paint in layered window mode
             bPainted = ::UpdateLayeredWindow(m_hWnd, nullptr, &pt, &szWindow, hRenderDC, &ptSrc, 0, &bf, ULW_ALPHA) != FALSE;
         }        
     }
     if (!bPainted) {
-        //按普通窗口模式绘制
+        // Paint in normal window mode
         bPainted = true;
-        //决定像素拷贝方式：脏矩形比较分散时按矩形逐个拷贝（减少拷贝的像素量），
-        //否则按并集边界一次拷贝（减少 BitBlt 的调用次数，每次调用都有固定的驱动开销）
+        // Decide pixel copy method: when dirty rects are scattered, copy rectangle by rectangle (reducing copied pixels),
+        // otherwise copy the union boundary at once (reducing BitBlt call count; each call has fixed driver overhead)
         UiRect rcUnion;
         int64_t nRectsArea = 0;
         for (const UiRect& rcPaint : rcPaintList) {
@@ -393,10 +393,10 @@ HBITMAP SkRasterWindowContext_Windows::CreateHBitmap(int32_t nWidth, int32_t nHe
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = nWidth;
     if (flipHeight) {
-        bmi.bmiHeader.biHeight = -nHeight;//负数表示位图方向：从上到下，左上角为圆点
+        bmi.bmiHeader.biHeight = -nHeight;//Negative number indicates bitmap orientation: top-down, upper-left origin
     }
     else {
-        bmi.bmiHeader.biHeight = nHeight; //正数表示位图方向：从下到上，左下角为圆点
+        bmi.bmiHeader.biHeight = nHeight; //Positive number indicates bitmap orientation: bottom-up, lower-left origin
     }
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;

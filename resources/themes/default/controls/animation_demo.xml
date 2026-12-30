@@ -2,7 +2,7 @@
 <Window size="1000,780" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="2,2,2,2" min_size="820,560" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
@@ -25,7 +25,7 @@
         <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false" padding="18,14,18,18">
             <VBox width="stretch" height="auto">
 
-                <!-- 页面说明 -->
+                <!-- Page description -->
                 <VBox bkcolor="color_accent" bkcolor2="color_blue_light" bkcolor2_direction="3"
                       border_round="12,12" padding="20,16,20,16" width="stretch" height="auto">
                     <Label text_id="STRID_ANIM_HEADER_TITLE" font="system_bold_18" text_color="#FFFFFFFF"/>
@@ -34,7 +34,7 @@
                            multi_line="true" replace_newline="true" auto_tooltip="true"/>
                 </VBox>
 
-                <!-- 1. 全局参数 -->
+                <!-- 1. Global parameters -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -61,7 +61,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 2. 属性动画：Alpha / Width / Height / Size -->
+                <!-- 2. Property animation: Alpha / Width / Height / Size -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -101,7 +101,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 3. 滑动进出场（4 个方向） -->
+                <!-- 3. Slide enter/exit (4 directions) -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -139,7 +139,7 @@
                     </Box>
                 </VBox>
 
-                <!-- 4. 缓动曲线对比 -->
+                <!-- 4. Easing curve comparison -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -209,7 +209,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 6. 物理动画：弹簧（Panel 展开/折叠） / 惯性（列表滚动） -->
+                <!-- 6. Physics animation: spring (Panel expand/collapse) / inertia (list scrolling) -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -254,7 +254,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 7. 弹出层淡入动画：Flyout / Popover / Menu / Combo 下拉 -->
+                <!-- 7. Popup fade-in animation: Flyout / Popover / Menu / Combo drop-down -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -285,7 +285,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 8. 轮播切换缓动曲线 -->
+                <!-- 8. Carousel transition easing curve -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">
@@ -310,7 +310,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 9. 功能说明 -->
+                <!-- 9. Feature notes -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <HBox height="24" valign="center">

@@ -7,26 +7,26 @@ namespace ui
 
 VLayout::VLayout()
 {
-    //默认靠上对齐
+    //Default: top-aligned
     SetChildVAlignType(VerAlignType::kAlignTop);
 }
 
-/** 垂直布局算法描述
-一、布局方案：
-    按控件高度依次排列，顺序为：[控件上边距] + [控件高度] + [控件下边距] + GetChildMarginY () + ...（最后一个控件后无间距）。
-二、有拉伸控件时，拉伸控件的高度按如下算法计算：
-    1. 总可分配空间 = 总高度 (rc.Height ()) - 固定控件的总高度（自身高度，不含边距） - 所有控件的（上边距 + 下边距） - (总控件数 - 1) * GetChildMarginY ()。
-    2. 控件的拉伸比例直接作用于总可分配空间（比例计算基数为 “总可分配空间”）。
-    3. 高度受 min/max 限制：最终高度必须在 [minHeight, maxHeight] 范围内。
-    4. 空间不足时（总可分配空间 < 所有拉伸控件的最小高度总和），按顺序优先满足上方控件的最小高度需求。
-    5. 拉伸后的总高度不会超出容器范围（仅当固定控件总高度 <总高度 rc.Height () 时生效）。
-    6. 如果所有拉伸控件的拉伸比例之和 ≥ 100%，且固定控件总高度 <总高度 rc.Height ()，
-       则需保证布局后的总高度与 rc.Height () 相同（通过分配剩余空间或缩减超出空间实现）。
-    7. 如果所有拉伸控件的拉伸比例之和 <100%，且固定控件总高度 < 总高度 rc.Height ()，
-       则不需要保证布局后的总高度与 rc.Height () 相同（允许总高度 < rc.Height ()，剩余空间不强制分配）。
-    8. 无论拉伸比例总和是否 ≥ 100%，若拉伸控件的目标高度总和超出总可分配空间（因 min/max 限制导致），
-       均需缩减超出部分，确保总高度不超过容器范围（补充规则，与代码中 “空间超出缩减” 逻辑对应）。
-    9. 如果控件的高度为0，则忽略布局，控件的外边距（上边距 + 下边距）不计入布局。
+/** Vertical layout algorithm description
+I. Layout plan:
+    Controls are arranged sequentially by height in the order: [control top margin] + [control height] + [control bottom margin] + GetChildMarginY() + ... (no spacing after the last control).
+II. When stretch controls exist, stretch control heights are calculated as follows:
+    1. Total allocatable space = total height (rc.Height()) - total height of fixed controls (their own height, excluding margins) - (top margin + bottom margin) of all controls - (total control count - 1) * GetChildMarginY().
+    2. A control's stretch ratio applies directly to the total allocatable space (the ratio base is "total allocatable space").
+    3. Height is subject to min/max limits: final height must be within [minHeight, maxHeight].
+    4. When space is insufficient (total allocatable space < sum of minimum heights of all stretch controls), satisfy the minimum height requirements of upper controls first, in order.
+    5. The total height after stretching will not exceed the container bounds (only effective when total fixed control height < total height rc.Height()).
+    6. If the sum of stretch ratios of all stretch controls is >= 100% and total fixed control height < total height rc.Height(),
+       the total height after layout must equal rc.Height() (achieved by distributing remaining space or shrinking excess space).
+    7. If the sum of stretch ratios of all stretch controls is < 100% and total fixed control height < total height rc.Height(),
+       the total height after layout need not equal rc.Height() (total height < rc.Height() is allowed; remaining space is not forcibly distributed).
+    8. Regardless of whether the sum of stretch ratios is >= 100%, if the sum of target heights of stretch controls exceeds the total allocatable space (due to min/max limits),
+       the excess must be shrunk to ensure the total height does not exceed the container bounds (supplementary rule, corresponding to the "shrink excess space" logic in the code).
+    9. If a control's height is 0, skip its layout; the control's outer margins (top margin + bottom margin) are not counted in layout.
 */
 UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc, bool bEstimateOnly)
 {
@@ -36,22 +36,22 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
     DeflatePadding(rc);
     const UiSize szAvailable(rc.Width(), rc.Height());
 
-    // 存储需要布局的控件尺寸（key：控件，value：宽高信息）
-    std::unordered_map<Control*, UiEstSize> itemsMap;       // 非拉伸子控件
-    std::vector<Control*> stretchControls;                  // 按顺序存储拉伸控件
-    std::unordered_map<Control*, UiEstSize> stretchItemsMap;// 拉伸控件尺寸临时存储
-    //预分配容量：布局过程会被频繁调用，避免反复扩容与哈希表重哈希
+    // Store sizes of controls to lay out (key: control, value: width/height info)
+    std::unordered_map<Control*, UiEstSize> itemsMap;       // Non-stretch child controls
+    std::vector<Control*> stretchControls;                  // Stretch controls stored in order
+    std::unordered_map<Control*, UiEstSize> stretchItemsMap;// Temporary storage for stretch control sizes
+    //Preallocate capacity: layout is called frequently; avoid repeated growth and hash-table rehashing
     itemsMap.reserve(items.size());
     stretchControls.reserve(items.size());
     stretchItemsMap.reserve(items.size());
 
-    int32_t cyStretchPercentageTotal = 0;  // 拉伸控件总百分比
-    int32_t cyFixedSelfTotal = 0;          // 固定控件自身总高度（不含边距、不含间距）
-    int32_t cyFixedTotal = 0;              // 固定控件总高度（含边距，不含间距）
-    int32_t totalAllControlsCount = 0;     // 参与布局的总控件数（固定+拉伸，非浮动、可见）
-    int64_t totalAllMargin = 0;            // 所有参与布局控件的边距总和（上+下）—— 使用 int64_t 避免累加溢出
+    int32_t cyStretchPercentageTotal = 0;  // Total stretch percentage of stretch controls
+    int32_t cyFixedSelfTotal = 0;          // Total own height of fixed controls (excluding margins and spacing)
+    int32_t cyFixedTotal = 0;              // Total height of fixed controls (including margins, excluding spacing)
+    int32_t totalAllControlsCount = 0;     // Total controls participating in layout (fixed + stretch, non-floating, visible)
+    int64_t totalAllMargin = 0;            // Sum of margins (top + bottom) of all layout-participating controls -- int64_t avoids sum overflow
 
-    // 计算每个控件的基础尺寸，分类存储 + 统计关键参数
+    // Compute each control's base size, store by category, and collect key statistics
     for (auto pControl : items) {
         if ((pControl == nullptr) || !pControl->IsVisible() || pControl->IsFloat()) {
             continue;
@@ -61,33 +61,33 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
         UiEstSize estSize = pControl->EstimateSize(szAvailable);
         UiSize sz = UiSize(estSize.cx.GetInt32(), estSize.cy.GetInt32());
 
-        // 处理宽度（拉伸类型）
+        // Handle width (stretch type)
         if (estSize.cx.IsStretch()) {
             sz.cx = (CalcStretchValue(estSize.cx, szAvailable.cx) - rcMargin.left - rcMargin.right);
         }
-        // 限制宽度在最小/最大值范围内
+        // Clamp width within min/max limits
         sz.cx = std::clamp(sz.cx, pControl->GetMinWidth(), pControl->GetMaxWidth());
         sz.cx = std::max(sz.cx, 0);
         estSize.cx.SetInt32(sz.cx);
 
-        // 处理高度（固定/拉伸分类）
+        // Handle height (fixed/stretch categorization)
         if (estSize.cy.IsStretch()) {
             cyStretchPercentageTotal += estSize.cy.GetStretchPercentValue();
-            totalAllControlsCount++;  // 统计参与布局的总控件数
-            totalAllMargin += rcMargin.top + rcMargin.bottom;  // 统计所有控件边距总和（上+下）
+            totalAllControlsCount++;  // Count total controls participating in layout
+            totalAllMargin += rcMargin.top + rcMargin.bottom;  // Accumulate sum of all control margins (top + bottom)
             stretchControls.push_back(pControl);
             stretchItemsMap[pControl] = estSize;
         }
         else {
-            // 限制高度在最小/最大值范围内（固定控件自身高度）
+            // Clamp height within min/max limits (fixed control's own height)
             sz.cy = std::clamp(sz.cy, pControl->GetMinHeight(), pControl->GetMaxHeight());
             sz.cy = std::max(sz.cy, 0);
             estSize.cy.SetInt32(sz.cy);
 
-            cyFixedSelfTotal += sz.cy;  // 累加固定控件自身总高度（不含边距）
-            // 累加固定控件总高度（含边距，不含间距）
+            cyFixedSelfTotal += sz.cy;  // Accumulate total own height of fixed controls (excluding margins)
+            // Accumulate total height of fixed controls (including margins, excluding spacing)
             if (sz.cy > 0) {
-                //高度为0的固定控件会被忽略布局，其边距与间距不应参与计算
+                //Fixed controls with height 0 are skipped during layout; their margins and spacing should not participate in calculation
                 totalAllControlsCount++;
                 totalAllMargin += rcMargin.top + rcMargin.bottom;
                 cyFixedTotal += (sz.cy + rcMargin.top + rcMargin.bottom);
@@ -96,31 +96,31 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
         }
     }
 
-    // 确保拉伸百分比基数不小于100（仅用于计算占比，不影响规则判断）
+    // Ensure the stretch percentage base is at least 100 (used only for ratio calculation, does not affect rule evaluation)
     int32_t cyStretchPercentBase = std::max(cyStretchPercentageTotal, 100);
 
-    // 处理拉伸控件的高度分配
+    // Handle height distribution for stretch controls
     if ((cyFixedTotal < rc.Height()) && !stretchControls.empty()) {
-        const int32_t totalSpacing = (totalAllControlsCount - 1) * GetChildMarginY();  // 总间距（所有参与布局控件，垂直方向用Y轴间距）
+        const int32_t totalSpacing = (totalAllControlsCount - 1) * GetChildMarginY();  // Total spacing (for all layout-participating controls; vertical direction uses Y-axis spacing)
 
-        // 一、计算总可分配空间（严格按公式，垂直方向用高度）
-        // 总可分配空间 = 总高度 - 固定控件自身总高度 - 所有控件边距总和（上+下） - 总间距
-        // 使用 int64_t 中间计算避免溢出，最后 clamp 到 int32_t
+        // I. Calculate total allocatable space (strictly by formula; vertical direction uses height)
+        // Total allocatable space = total height - total own height of fixed controls - sum of all control margins (top + bottom) - total spacing
+        // Use int64_t intermediate calculations to avoid overflow, then clamp to int32_t
         int64_t totalUsableSpace64 = (int64_t)rc.Height() - (int64_t)cyFixedSelfTotal - totalAllMargin - (int64_t)totalSpacing;
         int32_t totalUsableSpace = (int32_t)std::max<int64_t>(totalUsableSpace64, 0);
 
-        // 收集拉伸控件的最小/最大高度需求
+        // Collect min/max height requirements of stretch controls
         struct StretchInfo {
             Control* pCtrl;
             UiEstSize estSize;
             UiMargin margin;
-            int32_t minHeight;   // 控件自身最小高
-            int32_t maxHeight;   // 控件自身最大高
-            int32_t finalHeight; // 最终高度（自身）
+            int32_t minHeight;   // Control's own minimum height
+            int32_t maxHeight;   // Control's own maximum height
+            int32_t finalHeight; // Final height (own)
         };
         std::vector<StretchInfo> stretchInfos;
         stretchInfos.reserve(stretchControls.size());
-        int32_t totalStretchMin = 0;  // 拉伸控件最小高度总和（自身）
+        int32_t totalStretchMin = 0;  // Sum of minimum own heights of stretch controls
 
         for (auto pControl : stretchControls) {
             auto& estSize = stretchItemsMap[pControl];
@@ -135,23 +135,23 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             totalStretchMin += minH;
         }
 
-        // 二、分场景分配高度（遵循所有规则）
+        // II. Distribute height by scenario (following all rules)
         if (totalUsableSpace == 0) {
-            // 场景0：总可分配空间为0，所有拉伸控件高度设为0（避免布局溢出）
+            // Scenario 0: total allocatable space is 0; set all stretch control heights to 0 (avoid layout overflow)
             for (auto& info : stretchInfos) {
                 info.finalHeight = 0;
             }
         }
         else if (totalStretchMin <= totalUsableSpace) {
-            // 场景1：可用空间满足所有拉伸控件最小高度需求
-            // 1. 按总可分配空间×比例计算目标高度（规则2）
+            // Scenario 1: available space satisfies minimum height requirements of all stretch controls
+            // 1. Compute target height as total allocatable space * ratio (rule 2)
             for (auto& info : stretchInfos) {
                 int32_t targetHeight = static_cast<int32_t>((float)info.estSize.cy.GetStretchPercentValue() * totalUsableSpace / cyStretchPercentBase + 0.5f);
-                // 2. 受min/max限制（规则3）
+                // 2. Subject to min/max limits (rule 3)
                 info.finalHeight = std::clamp(targetHeight, info.minHeight, info.maxHeight);
             }
 
-            // 3. 计算当前拉伸控件总高度，处理剩余/超出空间（规则6、7、8）
+            // 3. Compute current total stretch height and handle remaining/excess space (rules 6, 7, 8)
             int32_t currentStretchTotal = 0;
             for (auto& info : stretchInfos) {
                 currentStretchTotal += info.finalHeight;
@@ -159,30 +159,30 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
 
             int32_t diff = totalUsableSpace - currentStretchTotal;
             if (diff > 0) {
-                // 空间有剩余：仅比例≥100时强制分配（规则6）
+                // Space remains: force distribution only when ratio >= 100 (rule 6)
                 if (cyStretchPercentageTotal >= 100) {
-                    // 计算总可分配的额外空间（所有控件的maxHeight - finalHeight之和）
+                    // Compute total distributable extra space (sum of maxHeight - finalHeight over all controls)
                     int64_t totalAdjustableSpace = 0;
                     for (auto& info : stretchInfos) {
                         totalAdjustableSpace += (info.maxHeight - info.finalHeight);
                     }
                     if (totalAdjustableSpace <= 0) {
-                        // 无可用调整空间，直接退出
+                        // No adjustable space available; exit directly
                     }
                     else {
                         int32_t remainingDiff = diff;
-                        // 批量分配：按比例分配大部分diff
+                        // Batch distribution: distribute most of diff proportionally
                         for (auto& info : stretchInfos) {
                             if (remainingDiff <= 0) break;
                             int64_t ctrlAdjustable = info.maxHeight - info.finalHeight;
                             if (ctrlAdjustable <= 0) continue;
 
-                            // 按比例分配当前控件可调整的空间（避免浮点精度问题，用整数运算优化）
+                            // Distribute the current control's adjustable space proportionally (optimized with integer arithmetic to avoid floating-point precision issues)
                             int64_t batchAdd = (ctrlAdjustable * remainingDiff) / totalAdjustableSpace;
-                            // 修正计算偏差（确保不超出剩余diff和控件可调整空间）
+                            // Correct calculation deviation (ensure it does not exceed remaining diff or the control's adjustable space)
                             batchAdd = std::min({ batchAdd, (int64_t)remainingDiff, ctrlAdjustable });
                             if (batchAdd > 0) {
-                                // 校验batchAdd是否在int32_t范围内
+                                // Verify batchAdd is within int32_t range
                                 ASSERT(batchAdd <= static_cast<int64_t>(INT32_MAX));
                                 int32_t batchAdd32 = ui::TruncateToInt32(batchAdd);
                                 info.finalHeight += batchAdd32;
@@ -191,7 +191,7 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
                             }
                         }
 
-                        // 剩余少量diff（通常0-总控件数），逐像素分配
+                        // Remaining small amount of diff (usually 0 to total control count); distribute pixel by pixel
                         while (remainingDiff > 0) {
                             bool allocated = false;
                             for (auto& info : stretchInfos) {
@@ -208,30 +208,30 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
                 }
             }
             else if (diff < 0) {
-                // 空间超出：无论比例是否≥100，均需缩减（规则8）
-                int32_t reduceDiff = -diff; // 避免负数值操作
-                // 计算总可缩减的空间（所有控件的finalHeight - minHeight之和）
+                // Space excess: must shrink regardless of whether ratio >= 100 (rule 8)
+                int32_t reduceDiff = -diff; // Avoid operating on negative values
+                // Compute total shrinkable space (sum of finalHeight - minHeight over all controls)
                 int64_t totalAdjustableSpace = 0;
                 for (auto& info : stretchInfos) {
                     totalAdjustableSpace += (info.finalHeight - info.minHeight);
                 }
                 if (totalAdjustableSpace <= 0) {
-                    // 无可用调整空间，直接退出
+                    // No adjustable space available; exit directly
                 }
                 else {
                     int32_t remainingDiff = reduceDiff;
-                    // 批量缩减：按比例缩减大部分diff
+                    // Batch shrink: shrink most of diff proportionally
                     for (auto& info : stretchInfos) {
                         if (remainingDiff <= 0) break;
                         int64_t ctrlAdjustable = info.finalHeight - info.minHeight;
                         if (ctrlAdjustable <= 0) continue;
 
-                        // 按比例缩减当前控件可调整的空间（整数运算避免精度问题）
+                        // Shrink the current control's adjustable space proportionally (integer arithmetic avoids precision issues)
                         int64_t batchSub = (ctrlAdjustable * remainingDiff) / totalAdjustableSpace;
-                        // 修正计算偏差（确保不超出剩余diff和控件可调整空间）
+                        // Correct calculation deviation (ensure it does not exceed remaining diff or the control's adjustable space)
                         batchSub = std::min({ batchSub, (int64_t)remainingDiff, ctrlAdjustable });
                         if (batchSub > 0) {
-                            // 校验batchSub是否在int32_t范围内
+                            // Verify batchSub is within int32_t range
                             ASSERT(batchSub <= static_cast<int64_t>(INT32_MAX));
                             int32_t batchSub32 = ui::TruncateToInt32(batchSub);
                             info.finalHeight -= batchSub32;
@@ -240,7 +240,7 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
                         }
                     }
 
-                    // 剩余少量diff（通常0-总控件数），逐像素缩减
+                    // Remaining small amount of diff (usually 0 to total control count); shrink pixel by pixel
                     while (remainingDiff > 0) {
                         bool reduced = false;
                         for (auto& info : stretchInfos) {
@@ -251,24 +251,24 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
                                 if (remainingDiff <= 0) break;
                             }
                         }
-                        if (!reduced) break; // 无可用调整空间
+                        if (!reduced) break; // No adjustable space available
                     }
                 }
             }
         }
         else {
-            // 场景2：可用空间不足，优先显示上面控件（垂直方向顺序）
+            // Scenario 2: insufficient available space; prioritize showing upper controls (vertical order)
             int32_t remainingSpace = totalUsableSpace;
             for (auto& info : stretchInfos) {
                 if (remainingSpace <= 0) break;
 
-                // 优先分配最小高度
+                // Allocate minimum height first
                 int32_t allocHeight = std::min(info.minHeight, remainingSpace);
                 info.finalHeight = allocHeight;
                 remainingSpace -= allocHeight;
             }
 
-            // 若仍有剩余空间，分配给上面的控件（按比例）
+            // If space still remains, distribute it to upper controls (proportionally)
             if (remainingSpace > 0) {
                 for (auto& info : stretchInfos) {
                     if (remainingSpace <= 0) break;
@@ -286,14 +286,14 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             }
         }
 
-        // 更新拉伸控件尺寸到itemsMap
+        // Update stretch control sizes in itemsMap
         for (auto& info : stretchInfos) {
             info.estSize.cy.SetInt32(info.finalHeight);
             itemsMap[info.pCtrl] = info.estSize;
         }
     }
 
-    // 处理未分配到空间的拉伸控件（设为0高度）
+    // Handle stretch controls that received no space (set height to 0)
     for (auto pControl : stretchControls) {
         if (itemsMap.find(pControl) == itemsMap.end()) {
             UiEstSize estSize;
@@ -301,15 +301,15 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             itemsMap[pControl] = estSize;
         }
     }
-    //计算子控件的最终位置（按：上边距 + 控件高度 + 下边距 + 间距 的顺序）
-    std::vector<Control*> childrenControlList;  // 控件列表
-    std::vector<UiRect> childrenControlRects;   // 控件的位置和大小
+    //Compute final positions of child controls (in the order: top margin + control height + bottom margin + spacing)
+    std::vector<Control*> childrenControlList;  // Control list
+    std::vector<UiRect> childrenControlRects;   // Position and size of controls
     childrenControlList.reserve(items.size());
     childrenControlRects.reserve(items.size());
-    UiRect childrenRect;                        // 子控件原始范围（未对齐前）
+    UiRect childrenRect;                        // Original child-control bounds (before alignment)
     int32_t nPosX = rc.left;
     int32_t nPosY = rc.top;
-    bool isFirstControl = true; // 标记是否为第一个控件，第一个控件前不需要添加间距
+    bool isFirstControl = true; // Marks the first control; no spacing is added before the first control
 
     for (auto pControl : items) {
         if ((pControl == nullptr) || !pControl->IsVisible() || pControl->IsFloat()) {
@@ -319,36 +319,36 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
         UiRect rcChild;
         auto estSizeIter = itemsMap.find(pControl);
         if ((estSizeIter == itemsMap.end()) || (estSizeIter->second.cy.GetInt32() <= 0)) {
-            // 高度为0，忽略布局
+            // Height is 0; skip layout
             rcChild = { nPosX, nPosY, nPosX, nPosY };
         }
         else {
-            // 对一个控件进行布局（严格按布局方案）
+            // Lay out a single control (strictly following the layout plan)
             const UiEstSize& estSize = estSizeIter->second;
             UiMargin rcMargin = pControl->GetMargin();
 
-            // 统一处理间距（非第一个控件前添加）
+            // Handle spacing uniformly (added before every control except the first)
             if (!isFirstControl) {
-                nPosY += GetChildMarginY();  // 垂直方向用Y轴间距
+                nPosY += GetChildMarginY();  // Vertical direction uses Y-axis spacing
             }
             isFirstControl = false;
 
-            // 垂直位置计算（含边距）
-            nPosY += rcMargin.top;           // 上边距
+            // Vertical position calculation (including margins)
+            nPosY += rcMargin.top;           // Top margin
             rcChild.top = nPosY;
-            rcChild.bottom = rcChild.top + estSize.cy.GetInt32(); // 控件自身高度
-            nPosY = rcChild.bottom + rcMargin.bottom; // 下边距
+            rcChild.bottom = rcChild.top + estSize.cy.GetInt32(); // Control's own height
+            nPosY = rcChild.bottom + rcMargin.bottom; // Bottom margin
 
-            // 水平位置计算（处理对齐）
+            // Horizontal position calculation (alignment handling)
             rcChild.left = nPosX + rcMargin.left;
             rcChild.right = rcChild.left + estSize.cx.GetInt32();
 
-            // 处理水平对齐（基于扣除内边距的容器范围）
+            // Handle horizontal alignment (based on the container area with padding removed)
             HorAlignType hAlign = pControl->GetHorAlignType();
             if (hAlign == HorAlignType::kAlignCenter || hAlign == HorAlignType::kAlignRight) {
-                UiRect rcValidArea = rc; // 容器有效范围（已扣内边距）
+                UiRect rcValidArea = rc; // Valid container area (padding already removed)
 
-                // 剪去控件的外边距
+                // Subtract the control's outer margins
                 rcValidArea.left += rcMargin.left;
                 rcValidArea.right -= rcMargin.right;
 
@@ -363,7 +363,7 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
                 }
             }
 
-            // 更新子控件原始范围（含边距）
+            // Update original child-control bounds (including margins)
             UiRect rcChildWithMargin = rcChild;
             rcChildWithMargin.top -= rcMargin.top;
             rcChildWithMargin.bottom += rcMargin.bottom;
@@ -376,10 +376,10 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
         childrenControlRects.push_back(rcChild);
     }
 
-    // 处理子控件总体垂直对齐（居中/靠下）
-    UiRect fullChildrenRect = childrenRect;     // 子控件总体范围（含对齐偏移）
-    UiRect alignedChildrenRect = childrenRect;  // 子控件对齐后实际范围
-    const VerAlignType vAlign = GetChildVAlignType();  // 垂直对齐类型
+    // Handle overall vertical alignment of child controls (center/bottom)
+    UiRect fullChildrenRect = childrenRect;     // Overall child-control bounds (including alignment offset)
+    UiRect alignedChildrenRect = childrenRect;  // Actual child-control bounds after alignment
+    const VerAlignType vAlign = GetChildVAlignType();  // Vertical alignment type
     int32_t containerHeight = rc.Height();
 
     if (((vAlign == VerAlignType::kAlignCenter) || (vAlign == VerAlignType::kAlignBottom)) &&
@@ -394,7 +394,7 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             nOffsetY = containerHeight - childrenRect.Height();
         }
 
-        // 应用垂直偏移
+        // Apply vertical offset
         if (nOffsetY != 0) {
             alignedChildrenRect.Offset(0, nOffsetY);
             for (UiRect& rcChild : childrenControlRects) {
@@ -404,9 +404,9 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
         }
     }
 
-    // 应用最终布局（非估算模式）
+    // Apply final layout (non-estimate mode)
     if (!bEstimateOnly) {
-        // 处理非浮动控件
+        // Handle non-floating controls
         ASSERT(childrenControlList.size() == childrenControlRects.size());
         if (childrenControlList.size() == childrenControlRects.size()) {
             const size_t nCount = childrenControlList.size();
@@ -416,15 +416,15 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             }
         }
 
-        // 处理浮动控件
+        // Handle floating controls
         for (auto pControl : items) {
             if ((pControl != nullptr) && pControl->IsVisible() && pControl->IsFloat()) {
-                SetFloatPos(pControl, rc);  // 浮动控件位置计算逻辑与水平布局一致（通常基于父容器）
+                SetFloatPos(pControl, rc);  // Floating control positioning logic matches horizontal layout (usually based on the parent container)
             }
         }
     }
 
-    // 计算最终返回的尺寸（含父容器内边距）
+    // Compute the final returned size (including parent container padding)
     UiPadding rcPadding = (GetOwner() != nullptr) ? GetOwner()->GetPadding() : UiPadding();
     UiSize64 resultSize(
         (int64_t)std::max(fullChildrenRect.Width() + rcPadding.left + rcPadding.right, 0),
@@ -435,14 +435,14 @@ UiSize64 VLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
 
 UiSize64 VLayout::EstimateLayoutSize(const std::vector<Control*>& items, UiSize szAvailable)
 {
-    // 宽度：所有有效子控件宽度的最大值（含边距）+ 容器内边距
-    // 高度：所有有效子控件高度之和（含边距）+ 子控件间隔 + 容器内边距
-    // 有效子控件：可见、非浮动，拉伸控件取最小尺寸参与计算
-    UiSize64 totalSize(0, 0);  // 64位计算避免溢出
-    int32_t validCount = 0;    // 统计参与间隔计算的有效控件（有高度或边距）
+    // Width: maximum width of all valid child controls (including margins) + container padding
+    // Height: sum of heights of all valid child controls (including margins) + spacing between child controls + container padding
+    // Valid child controls: visible, non-floating; stretch controls use their minimum size in calculation
+    UiSize64 totalSize(0, 0);  // 64-bit calculation avoids overflow
+    int32_t validCount = 0;    // Count valid controls participating in spacing calculation (with height or margin)
 
-    // 扣除容器内边距后，才是子控件的可用区域：必须与真实布局（ArrangeChildren 中的 DeflatePadding）
-    // 保持同一口径，否则自动换行的子控件会按偏大的宽度估算高度，导致容器高度偏小、内容被裁剪
+    // Only after subtracting container padding is it the usable area for child controls: this must match the real layout (DeflatePadding in ArrangeChildren)
+    // with the same basis, otherwise auto-wrapping child controls estimate height from an overly large width, making the container height too small and clipping content
     UiPadding rcPadding;
     if (GetOwner() != nullptr) {
         rcPadding = GetOwner()->GetPadding();
@@ -463,27 +463,27 @@ UiSize64 VLayout::EstimateLayoutSize(const std::vector<Control*>& items, UiSize 
         int32_t minHeight = pControl->GetMinHeight();
         int32_t maxHeight = pControl->GetMaxHeight();
 
-        // 处理宽度（含拉伸逻辑和边界限制）
+        // Handle width (including stretch logic and bounds limits)
         int32_t itemWidth = 0;
         if (estSize.cx.IsStretch()) {
-            itemWidth = std::max(minWidth, 0);  // 拉伸控件取最小宽度（至少0）
+            itemWidth = std::max(minWidth, 0);  // Stretch controls use minimum width (at least 0)
         }
         else {
-            // 非拉伸控件：用std::clamp限制在[minWidth, maxWidth]范围内
+            // Non-stretch controls: clamp to [minWidth, maxWidth] with std::clamp
             itemWidth = std::clamp(estSize.cx.GetInt32(), minWidth, maxWidth);
         }
 
-        // 处理高度（含拉伸逻辑和边界限制）
+        // Handle height (including stretch logic and bounds limits)
         int32_t itemHeight = 0;
         if (estSize.cy.IsStretch()) {
-            itemHeight = std::max(minHeight, 0);  // 拉伸控件取最小高度（至少0）
+            itemHeight = std::max(minHeight, 0);  // Stretch controls use minimum height (at least 0)
         }
         else {
-            // 非拉伸控件：用std::clamp限制在[minHeight, maxHeight]范围内
+            // Non-stretch controls: clamp to [minHeight, maxHeight] with std::clamp
             itemHeight = std::clamp(estSize.cy.GetInt32(), minHeight, maxHeight);
         }
 
-        // 计算最大宽度（含控件宽度和左右边距，无条件参与比较）
+        // Compute maximum width (including control width and left/right margins; unconditionally included in comparison)
         if (itemWidth > 0) {
             int64_t widthWithMargin = (int64_t)itemWidth + rcMargin.left + rcMargin.right;
             if (widthWithMargin > totalSize.cx) {
@@ -491,26 +491,26 @@ UiSize64 VLayout::EstimateLayoutSize(const std::vector<Control*>& items, UiSize 
             }
         }
 
-        // 累加高度（含控件高度和上下边距，无条件计入）
+        // Accumulate height (including control height and top/bottom margins; unconditionally counted)
         if (itemHeight > 0) {
             int64_t heightWithMargin = (int64_t)itemHeight + rcMargin.top + rcMargin.bottom;
             totalSize.cy += heightWithMargin;
 
-            // 统计有效控件（有高度或边距时，参与间隔计算）
+            // Count valid controls (when they have height or margin, they participate in spacing calculation)
             validCount++;
         }
     }
 
-    // 累加子控件间隔（有效控件数>1时，垂直方向用ChildMarginY）
+    // Accumulate spacing between child controls (when valid control count > 1; vertical direction uses ChildMarginY)
     if (validCount > 1) {
         totalSize.cy += (int64_t)(validCount - 1) * GetChildMarginY();
     }
 
-    // 累加容器内边距（无条件计入，rcPadding 已在函数开头算好）
+    // Accumulate container padding (unconditionally counted; rcPadding was computed at the start of the function)
     totalSize.cx += rcPadding.left + rcPadding.right;
     totalSize.cy += rcPadding.top + rcPadding.bottom;
 
-    // 仅当宽高均为0时检查配置（避免误判有效拉伸布局）
+    // Only check configuration when both width and height are 0 (avoid misjudging a valid stretch layout)
     if (totalSize.cx == 0 && totalSize.cy == 0) {
         CheckConfig(items);
     }

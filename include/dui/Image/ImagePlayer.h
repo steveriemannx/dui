@@ -11,7 +11,7 @@ namespace ui
 class Image;
 class Control;
 
-/** 控件图片动画播放的逻辑封装（支持GIF/WebP/APNG/Lottie-JSON/PAG动画）
+/** Encapsulates image animation playback logic for controls (supports GIF/WebP/APNG/Lottie-JSON/PAG animations)
 */
 class DUI_API ImagePlayer: public SupportWeakCallback
 {
@@ -22,109 +22,109 @@ public:
     ImagePlayer& operator = (const ImagePlayer&) = delete;
 
 public:
-    /** 设置关联的控件接口
+    /** Sets the associated control interface
     */
     void SetControl(Control* pControl);
 
-    /** 设置关联的图片接口
+    /** Sets the associated image interface
     */
     void SetImage(Image* pImage);
 
-    /** 设置动画的显示区域（在绘制前调用）
+    /** Sets the animation display area (call before drawing)
     */
     void SetImageAnimationRect(const UiRect& rcImageRect);
 
-    /** 播放动画（按需检测是否应该自动播放图片动画, 正常情况下，图片动画会自动播放）
+    /** Plays the animation (checks on demand whether the image animation should autoplay; normally image animations play automatically)
      */
     void CheckStartImageAnimation();
 
-    /** 播放动画
-     * @param [in] nStartFrame 从哪一帧开始播放，可设置第一帧、当前帧和最后一帧。请参考 AnimationImagePos 枚举
-     * @param [in] nPlayCount 指定播放次数
-                   -1: 表示一直播放
-                    0: 表示无有效的播放次数，使用图片的默认值(或者预设值)
-                   >0: 具体的播放次数，达到播放次数后，停止播放
+    /** Plays the animation
+     * @param [in] nStartFrame Frame at which to start playing; can be the first, current, or last frame. See the AnimationImagePos enum
+     * @param [in] nPlayCount Number of times to play
+                   -1: Play continuously
+                    0: No explicit play count; use the image's default (or preset) value
+                   >0: Specific play count; stops playing after reaching it
      */
     bool StartImageAnimation(AnimationImagePos nStartFrame, int32_t nPlayCount);
 
-    /** 停止播放动画     
-     * @param [in] nStopFrame 播放结束停止在哪一帧，可设置第一帧、当前帧和最后一帧。请参考 AnimationImagePos 枚举
-     * @param [in] bTriggerEvent 是否将停止事件通知给订阅者，参考 AttachImageAnimationStop 方法
+    /** Stops the animation
+     * @param [in] nStopFrame Frame at which playback stops; can be the first, current, or last frame. See the AnimationImagePos enum
+     * @param [in] bTriggerEvent Whether to notify subscribers of the stop event; see AttachImageAnimationStop
      */
     void StopImageAnimation(AnimationImagePos nStopFrame, bool bTriggerEvent);
 
-    /** 是否正在播放动画
+    /** Whether the animation is playing
     */
     bool IsAnimationPlaying() const;
 
-    /** 设置是否自动开始播放
+    /** Sets whether playback starts automatically
     */
     void SetAutoPlay(bool bAutoPlay);
 
-    /** 获取是否自动开始播放
+    /** Gets whether playback starts automatically
     */
     bool IsAutoPlay() const;
 
-    /** 通知：有新的图片帧数据解码完成
-    *   若播放曾因缺少帧数据而等待，则立即推进播放，避免再多等一个定时器周期
+    /** Notification: new image frame data has finished decoding
+    *   If playback was waiting for frame data, advances playback immediately to avoid waiting another timer period
     */
     void OnImageFrameDataReady();
 
 private:
-    /** 获取动画帧号
+    /** Gets the current animation frame index
     */
     uint32_t GetImageFrameIndex(AnimationImagePos frame) const;
 
-    /** 定时器播放动画回调函数
+    /** Timer callback for playing the animation
     */
     void PlayingImageAnimation();
 
-    /** 重绘图片
+    /** Redraws the image
     */
     void RedrawImage();
 
-    /** 是否位多帧图片
+    /** Whether this is a multi-frame image
     */
     bool IsMultiFrameImage() const;
 
-    /** 获取动画图片的播放状态
+    /** Gets the playback state of the animated image
     */
     void GetImageAnimationStatus(ImageAnimationStatus& animStatus);
 
 private:
-    /** 图片动画播放的取消机制
+    /** Cancellation mechanism for image animation playback
     */
     WeakCallbackFlag m_animWeakFlag;
 
-    /** 关联的Control对象
+    /** Associated Control object
     */
     ControlPtr m_pControl;
 
-    /** 图片接口
+    /** Image interface
     */
     Image* m_pImage;
 
-    /** 动画的显示区域
+    /** Animation display area
     */
     UiRect m_rcImageAnimationRect;
 
-    /** 已播放次数
+    /** Number of times played
     */
     int32_t m_nCycledCount;
 
-    /** 最大播放次数
+    /** Maximum play count
     */
     int32_t m_nMaxPlayCount;
 
-    /** 是否正在播放动画图片
+    /** Whether the animated image is playing
     */
     bool m_bAnimationPlaying;
 
-    /** 是否自动开始播放
+    /** Whether playback starts automatically
     */
     bool m_bAutoPlay;
 
-    /** 是否正在等待下一帧的图片数据解码完成
+    /** Whether waiting for the next frame's image data to finish decoding
     */
     bool m_bWaitingFrameData;
 };

@@ -12,7 +12,7 @@ class Control;
 class ImagePlayer;
 class DpiManager;
 
-/** 图片相关封装，支持的文件格式：SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO/Lottie-JSON/PAG
+/** Image-related wrapper; supported file formats: SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO/Lottie-JSON/PAG
 */
 class DUI_API Image : public SupportWeakCallback
 {
@@ -23,135 +23,135 @@ public:
     Image& operator=(const Image&) = delete;
 
 public:
-    /** @name 图片属性
+    /** @name Image attributes
     * @{
     */
-    /** 初始化图片属性
+    /** Initializes image attributes
     */
     void InitImageAttribute();
 
-    /** 设置并初始化图片属性
-    * @param [in] strImageString 图片属性字符串
-    * @param [in] dpi DPI缩放接口
+    /** Sets and initializes image attributes
+    * @param [in] strImageString Image attribute string
+    * @param [in] dpi DPI scaling interface
     */
     void SetImageString(const std::string& strImageString, const DpiManager& dpi);
 
-    /** 更新图片属性
-    * @param [in] strImageString 图片属性字符串
-    * @param [in] dpi DPI缩放接口
+    /** Updates image attributes
+    * @param [in] strImageString Image attribute string
+    * @param [in] dpi DPI scaling interface
     */
     void UpdateImageAttribute(const std::string& strImageString, const DpiManager& dpi);
 
-    /** 获取图片属性（含文件名，和图片设置属性等）
+    /** Gets the image attributes (including file name, image settings, etc.)
     */
     std::string GetImageString() const;
 
-    /** 判断图片属性是否相等
+    /** Determines whether image attributes are equal
     */
     bool EqualToImageString(const std::string& imageString) const;
 
-    /** 获取图片文件名（含相对路径，不含图片属性）
+    /** Gets the image file name (including relative path, excluding image attributes)
     */
     std::string GetImagePath() const;
 
-    /** 获取图片属性的外边距
-    * @param [in] dpi DPI缩放管理器
-    * @return 返回按照传入DPI缩放管理器适应的内边距数据
+    /** Gets the margin of the image attributes
+    * @param [in] dpi DPI scaling manager
+    * @return Returns padding data adapted to the passed DPI scaling manager
     */
     UiMargin GetImageMargin(const DpiManager& dpi) const;
 
-    /** 设置图片属性的外边距(内部不做DPI自适应)
-    * @param [in] newMargin 需要设置的内边距
-    * @param [in] bNeedDpiScale 是否需要对newMargin进行DPI缩放
-    * @param [in] dpi 与newMargin数据关联的DPI管理器
+    /** Sets the margin of the image attributes (no internal DPI adaptation)
+    * @param [in] newMargin Padding to set
+    * @param [in] bNeedDpiScale Whether to DPI-scale newMargin
+    * @param [in] dpi DPI manager associated with newMargin data
     */
     void SetImageMargin(const UiMargin& newMargin, bool bNeedDpiScale, const DpiManager& dpi);
 
-    /** 判断是否禁用图片绘制
+    /** Determines whether image drawing is disabled
     */
     bool IsImagePaintEnabled() const;
 
-    /** 设置是否禁止背景图片绘制
+    /** Sets whether background image drawing is disabled
     */
     void SetImagePaintEnabled(bool bEnable);
 
-    /** 设置图片属性：播放次数（仅当多帧图片时）
+    /** Sets image attribute: play count (only for multi-frame images)
     */
     void SetImagePlayCount(int32_t nPlayCount);
 
-    /** 设置图片属性：透明度（仅当多帧图片时）
+    /** Sets image attribute: opacity (only for multi-frame images)
     */
     void SetImageFade(uint8_t nFade);
 
-    /** 获取图片属性（只读）
+    /** Gets image attributes (read-only)
     */
     const ImageAttribute& GetImageAttribute() const;
 
-    /** 获取图片加载属性
+    /** Gets image load attributes
     */
     ImageLoadParam GetImageLoadParam() const;
 
     /** @} */
 
 public:
-    /** @name 图片数据（由外部加载图片数据）
+    /** @name Image data (image data loaded externally)
     * @{
     */
-    /** 获取图片信息接口
+    /** Gets the image info interface
     */
     const std::shared_ptr<ImageInfo>& GetImageInfo() const;
 
-    /** 设置图片信息接口
-    *   说明：如果图片发生变化，会重新初始化动画的播放参数；
-    *         如果新图片不是多帧图片，会停止并释放内部已创建的动画播放器
+    /** Sets the image info interface
+    *   Note: If the image changes, animation playback parameters are reinitialized;
+    *         if the new image is not multi-frame, the internally created animation player is stopped and released
     */
     void SetImageInfo(const std::shared_ptr<ImageInfo>& imageInfo);
 
-    /** 清除图片信息缓存数据, 释放资源
+    /** Clears image info cache data and releases resources
     */
     void ClearImageCache();
 
 public:
-    /** 是否位多帧图片(比如GIF等)
+    /** Whether it is a multi-frame image (such as GIF)
     */
     bool IsMultiFrameImage() const;
 
-    /** 设置当前图片帧（仅当多帧图片时）
+    /** Sets the current image frame (only for multi-frame images)
     */
     void SetCurrentFrameIndex(uint32_t nCurrentFrame);
 
-    /** 获取当前图片帧索引（仅当多帧图片时）
+    /** Gets the current image frame index (only for multi-frame images)
     */
     uint32_t GetCurrentFrameIndex() const;
 
-    /** 获取图片的帧数
+    /** Gets the frame count of the image
     */
     uint32_t GetFrameCount() const;
 
-    /** 获取循环播放次数（TODO：未使用，需要修改播放的实现源码）
-    *@return 返回值：-1 表示动画是一致循环播放的
-    *              >= 0 表示动画循环播放的具体次数
+    /** Gets the loop playback count (TODO: unused; playback implementation source needs modification)
+    *@return Return value: -1 means the animation loops continuously
+    *              >= 0 means the specific loop count of the animation
     */
     int32_t GetLoopCount() const;
 
-    /** 获取当前图片帧的图片数据（多帧图片）
-    * @param [in] rcDest 绘制目标区域, 用于矢量图的缩放
-    * @param [in,out] rcSource 图片源区域，如果缩放时，会同步修改此区域的相应大小
-    * @param [in,out] rcSourceCorners 图片的九宫格圆角属性
+    /** Gets the image data of the current image frame (multi-frame images)
+    * @param [in] rcDest Drawing destination area, used for scaling vector images
+    * @param [in,out] rcSource Image source area; when scaling, the corresponding size of this area is modified synchronously
+    * @param [in,out] rcSourceCorners Nine-slice corner attributes of the image
     */
     AnimationFramePtr GetCurrentFrame(const UiRect& rcDest,
                                       UiRect& rcSource,
                                       UiRect& rcSourceCorners) const;
 
 public:
-    /** 获取图片数据(单帧图片，对于Svg等格式，支持矢量缩放图片)
-    * @param [in] bImageStretch 绘制图片时是否会被拉伸
-    * @param [in] rcDest 绘制目标区域, 用于矢量图的缩放
-    * @param [in,out] rcSource 图片源区域，如果缩放时，会同步修改此区域的相应大小
-    * @param [in,out] rcSourceCorners 图片的九宫格圆角属性
-    * @param [out] bDecodeError 返回true代表遇到图片解码错误
-    * @return 返回nullptr并且bDecodeError为false时，表示图片尚未完成解码，
-    *         或者单帧大图正在图片解码线程中执行缩放（完成后会触发界面重绘）
+    /** Gets image data (single-frame images; for formats such as SVG, vector scaling is supported)
+    * @param [in] bImageStretch Whether the image is stretched when drawn
+    * @param [in] rcDest Drawing destination area, used for scaling vector images
+    * @param [in,out] rcSource Image source area; when scaling, the corresponding size of this area is modified synchronously
+    * @param [in,out] rcSourceCorners Nine-slice corner attributes of the image
+    * @param [out] bDecodeError Returning true means an image decoding error was encountered
+    * @return Returning nullptr with bDecodeError false means the image has not finished decoding,
+    *         or a large single-frame image is being scaled in the image decoding thread (the UI will redraw when finished)
     */
     std::shared_ptr<IBitmap> GetCurrentBitmap(bool bImageStretch,
                                               const UiRect& rcDest,
@@ -162,126 +162,126 @@ public:
     /** @} */
 
 public:
-    /** @name 图片的显示
+    /** @name Image display
     * @{
     */
-    /** 设置关联的控件接口
+    /** Sets the associated control interface
     */
     void SetControl(Control* pControl);
 
-    /** 设置图片的显示区域（在绘制前调用）
+    /** Sets the image display area (called before drawing)
     */
     void SetDrawDestRect(const UiRect& rcImageRect);
 
-    /** 获取图片的显示区域
+    /** Gets the image display area
     */
     const UiRect& GetDrawDestRect() const;
 
-    /** 重绘图片（按其显示区域）
+    /** Redraws the image (according to its display area)
     */
     void RedrawImage();
 
-    /** 播放动画
+    /** Plays the animation
     */
     void CheckStartImageAnimation();
 
-    /** 暂停播放动画
+    /** Pauses the animation
      */
     void PauseImageAnimation();
 
-    /** 通知：有新的图片帧数据解码完成
-    *   用于图片帧异步解码完成后，立即推进正在等待数据的动画播放
+    /** Notification: new image frame data has finished decoding
+    *   Used to immediately advance animation playback waiting for data after an image frame is decoded asynchronously
     */
     void OnImageFrameDataReady();
 
-    /** 播放动画
-     * @param [in] nStartFrame 从哪一帧开始播放，可设置第一帧、当前帧和最后一帧。请参考 AnimationImagePos 枚举
-     * @param [in] nPlayCount 指定播放次数
-                   -1: 表示一直播放
-                    0: 表示无有效的播放次数，使用图片的默认值(或者预设值)
-                   >0: 具体的播放次数，达到播放次数后，停止播放
+    /** Plays the animation
+     * @param [in] nStartFrame Frame from which to start playing; can be the first, current or last frame. See the AnimationImagePos enum
+     * @param [in] nPlayCount Specifies the play count
+                   -1: play continuously
+                    0: no valid play count; use the image's default value (or preset value)
+                   >0: specific play count; stops playing once the count is reached
      */
     bool StartImageAnimation(AnimationImagePos nStartFrame = AnimationImagePos::kFrameFirst,
                              int32_t nPlayCount = 0);
 
-    /** 停止播放动画     
-     * @param [in] nStopFrame 播放结束停止在哪一帧，可设置第一帧、当前帧和最后一帧。请参考 AnimationImagePos 枚举
-     * @param [in] bTriggerEvent 是否将停止事件通知给订阅者，参考 AttachImageAnimationStop 方法
+    /** Stops the animation
+     * @param [in] nStopFrame Frame on which playback stops at the end; can be the first, current or last frame. See the AnimationImagePos enum
+     * @param [in] bTriggerEvent Whether to notify subscribers of the stop event; see the AttachImageAnimationStop method
      */
     void StopImageAnimation(AnimationImagePos nStopFrame = AnimationImagePos::kFrameCurrent,
                             bool bTriggerEvent = false);
     /** @} */
 
 public:
-    /** 获取图片的名称（可作为图片的唯一ID）
+    /** Gets the image name (can be used as a unique ID for the image)
     */
     std::string GetImageName() const;
 
-    /** 设置加载图片时是否出现错误（出错后就不再继续加载该图片）
+    /** Sets whether an error occurred while loading the image (after an error, the image is not loaded further)
     */
     void SetImageError(bool bImageError);
 
-    /** 获取加载图片时是否出现错误（出错后就不再继续加载该图片）
+    /** Gets whether an error occurred while loading the image (after an error, the image is not loaded further)
     */
     bool HasImageError() const;
 
-    /** 设置图片解码完成的事件是否已经通知
+    /** Sets whether the image decoding completion event has been notified
     */
     void SetDecodeEventFired(bool bFired);
 
-    /** 获取图片解码完成的事件是否已经通知
+    /** Gets whether the image decoding completion event has been notified
     */
     bool IsDecodeEventFired() const;
 
 private:
-    /** 初始化动画播放器
+    /** Initializes the animation player
     */
     ImagePlayer* InitImagePlayer();
 
-    /** 获取当前图片帧的图片数据（单帧图片）
-    * @param [in,out] rcSource 图片源区域，如果缩放时，会同步修改此区域的相应大小
-    * @param [in,out] rcSourceCorners 图片的九宫格圆角属性
-    * @param [out] bDecodeError 返回true代表遇到图片解码错误
+    /** Gets the image data of the current image frame (single-frame images)
+    * @param [in,out] rcSource Image source area; when scaling, the corresponding size of this area is modified synchronously
+    * @param [in,out] rcSourceCorners Nine-slice corner attributes of the image
+    * @param [out] bDecodeError Returning true means an image decoding error was encountered
     */
     std::shared_ptr<IBitmap> GetBitmapData(UiRect& rcSource, UiRect& rcSourceCorners, bool* bDecodeError) const;
 
-    /** 根据位图大小，调整绘制源区域
-    * @param [in] pBitmap 位图接口
-    * @param [in,out] rcSource 图片源区域，如果缩放时，会同步修改此区域的相应大小
-    * @param [in,out] rcSourceCorners 图片的九宫格圆角属性
+    /** Adjusts the drawing source area based on the bitmap size
+    * @param [in] pBitmap Bitmap interface
+    * @param [in,out] rcSource Image source area; when scaling, the corresponding size of this area is modified synchronously
+    * @param [in,out] rcSourceCorners Nine-slice corner attributes of the image
     */
     void AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRect& rcSource, UiRect& rcSourceCorners) const;
 
 private:
-    /** 关联的控件接口
+    /** Associated control interface
     */
     Control* m_pControl;
 
-    /** 多帧图片播放实现接口
+    /** Multi-frame image playback implementation interface
     */
     std::unique_ptr<ImagePlayer> m_pImagePlayer;
 
-    /** 图片信息
+    /** Image information
     */
     std::shared_ptr<ImageInfo> m_imageInfo;
 
-    /** 该图片绘制的目标区域
+    /** Drawing destination area of this image
     */
     UiRect m_rcDrawDestRect;
 
-    /** 图片属性
+    /** Image attributes
     */
     ImageAttribute m_imageAttribute;
 
-    /** 当前正在播放的图片帧（仅当多帧图片时）
+    /** Currently playing image frame (only for multi-frame images)
     */
     uint32_t m_nCurrentFrame;
 
-    /** 加载图片时是否出现错误（出错后就不再继续加载该图片）
+    /** Whether an error occurred while loading the image (after an error, the image is not loaded further)
     */
     bool m_bImageError;
 
-    /** 图片解码完成的事件是否已经通知(避免重用原图时，此事件不触发)
+    /** Whether the image decoding completion event has been notified (avoid the event not firing when reusing the original image)
     */
     bool m_bDecodeEventFired;
 };

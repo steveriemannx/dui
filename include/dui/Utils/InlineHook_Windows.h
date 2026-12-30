@@ -3,10 +3,11 @@
 
 #include "dui/dui_defs.h"
 
-//功能开关（如果不定义该宏，则关闭功能）
-//当前实现基于 x86/x64 指令编码（E9 rel32 跳转 + libudis86 反汇编），
-//ARM64 的跳转指令与寻址方式完全不同，直接复用会被截断为 32 位地址并写入
-//非法机器码，因此 ARM64 上自动关闭该功能（接口保留，调用返回失败）。
+// Feature switch (the feature is disabled if this macro is not defined)
+// The current implementation is based on x86/x64 instruction encoding (E9 rel32 jump + libudis86 disassembly).
+// ARM64 jump instructions and addressing modes are completely different; reusing it directly would truncate
+// addresses to 32 bits and write invalid machine code, so the feature is automatically disabled on ARM64
+// (the interface is retained, but calls return failure).
 #if defined(_M_IX86) || defined(_M_X64)
     #define DUI_ENABLE_INLINE_HOOK 1
 #endif
@@ -18,11 +19,11 @@
 
 namespace ui 
 {
-/** inline hook 的功能封装（仅支持 Windows 的 x86/x64 平台）
-*  1. Install() 在目标函数入口写入跳转指令，转到 hook 函数执行；
-*  2. 通过 GetTrampoline() 取得跳板函数地址，可在 hook 函数内调用原始函数；
-*  3. Uninstall() 恢复目标函数的原始指令。
-*  说明：ARM64 平台不支持该功能（DUI_ENABLE_INLINE_HOOK 未定义），相关接口调用会返回失败。
+/** inline hook feature wrapper (supports only Windows x86/x64 platforms)
+*  1. Install() writes a jump instruction at the entry of the target function to execute the hook function;
+*  2. GetTrampoline() returns the trampoline function address, allowing the original function to be called from within the hook function;
+*  3. Uninstall() restores the original instructions of the target function.
+*  Note: ARM64 platforms do not support this feature (DUI_ENABLE_INLINE_HOOK is undefined); related interface calls return failure.
 */
 class InlineHook
 {
@@ -33,22 +34,22 @@ public:
     InlineHook& operator = (const InlineHook&) = delete;
 
 public:
-    /** 安装 hook
-    * @param [in] targetFunc 被 hook 的目标函数地址，不能为 nullptr
-    * @param [in] hookFunc 替换后执行的钩子函数地址，不能为 nullptr
-    * @return 返回 true 表示安装成功，否则返回 false（参数为空、平台不支持或写入指令失败）
-    * @note 对同一个目标函数重复安装时只增加引用计数，需调用相同次数的 Uninstall() 才会真正移除
+    /** Install the hook
+    * @param [in] targetFunc Address of the target function to hook; must not be nullptr
+    * @param [in] hookFunc Address of the hook function to execute instead; must not be nullptr
+    * @return Returns true on success, otherwise false (null arguments, unsupported platform, or failed instruction write)
+    * @note Repeated installation on the same target function only increments the reference count; Uninstall() must be called the same number of times to actually remove the hook
     */
     bool Install(void* targetFunc, void* hookFunc);
 
-    /** 移除 hook，恢复目标函数的原始指令
-    * @return 返回 true 表示移除成功，否则返回 false
-    * @note 引用计数减为 0 时才会真正恢复原始指令；未安装时调用会直接返回失败
+    /** Remove the hook and restore the original instructions of the target function
+    * @return Returns true on success, otherwise false
+    * @note Original instructions are actually restored only when the reference count reaches 0; calling this when not installed returns failure
     */
     bool Uninstall();
 
-    /** 获取跳板函数地址（用于调用原始函数）
-    * @return 返回转换为模板类型 T 的跳板函数地址
+    /** Get the trampoline function address (used to call the original function)
+    * @return Returns the trampoline function address cast to template type T
     */
     template<typename T>
     T GetTrampoline() const {
@@ -56,38 +57,38 @@ public:
     }
 
 private:
-    /** 安装 hook（内部实现）
-    * @return 返回 true 表示安装成功，否则返回 false
+    /** Install the hook (internal implementation)
+    * @return Returns true on success, otherwise false
     */
     bool DoInstall(void);
 
-    /** 移除 hook（内部实现）
-    * @return 返回 true 表示移除成功，否则返回 false
+    /** Remove the hook (internal implementation)
+    * @return Returns true on success, otherwise false
     */
     bool DoUninstall();
 
 private:
-    /** 生成跳转代码
+    /** Generate jump code
     */
     void GenerateJump();
 
-    /** 生成跳板函数
-    * @return 返回 true 表示生成成功，否则返回 false
+    /** Generate the trampoline function
+    * @return Returns true on success, otherwise false
     */
     bool CreateTrampoline();
 
-    /** 清除内部状态
+    /** Clear internal state
     */
     void Clear();
 
 private:
-    void* m_target;         // 目标函数地址
-    void* m_hook;           // 钩子函数地址
-    void* m_trampoline;     // 跳板函数地址
-    std::vector<uint8_t> m_original;    // 原始指令备份
-    std::vector<uint8_t> m_jumpCode;    // 跳转指令
-    std::atomic<int32_t> m_installRef;  // 安装状态
-    size_t m_replaceLen;    // 需要替换的指令长度
+    void* m_target;         // Target function address
+    void* m_hook;           // Hook function address
+    void* m_trampoline;     // Trampoline function address
+    std::vector<uint8_t> m_original;    // Backup of original instructions
+    std::vector<uint8_t> m_jumpCode;    // Jump instruction
+    std::atomic<int32_t> m_installRef;  // Installation state
+    size_t m_replaceLen;    // Length of instructions to replace
 };
     
 } //namespace ui 

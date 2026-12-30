@@ -5,11 +5,11 @@
 
 namespace ui
 {
-/** 文件时间类
- *  用于保存文件和目录的时间戳，并支持与各平台的系统时间结构相互转换：
- *  Windows平台使用FILETIME（1601年1月1日UTC起算，单位100纳秒），
- *  其他平台使用1970年1月1日UTC起算的秒数（Epoch）。
- *  默认构造的时间值为0；ToString()以本机时区格式化为"年-月-日 时:分:秒"。
+/** File time class
+ *  Used to store timestamps of files and directories and to convert to/from platform system time structures:
+ *  Windows uses FILETIME (since January 1, 1601 UTC, unit 100 nanoseconds),
+ *  other platforms use seconds since January 1, 1970 UTC (Epoch).
+ *  The default-constructed time value is 0; ToString() formats it in local time as "year-month-day hour:minute:second".
  */
 class DUI_API FileTime
 {
@@ -19,44 +19,44 @@ public:
 
 public:
 #ifdef DUI_BUILD_FOR_WIN
-    /** 从Windows FILETIME转换
-    * @param [in] ft Windows平台的文件时间，从‌1601年1月1日UTC‌开始计算，单位为100纳秒
+    /** Convert from Windows FILETIME
+    * @param [in] ft Windows file time, counted from January 1, 1601 UTC, unit 100 nanoseconds
     */
     void FromFileTime(const FILETIME& ft);
 
-    /** 转换为Windows FILETIME
-    * @return 返回该文件时间对应的FILETIME结构（时间值为0时各字段均为0）
+    /** Convert to Windows FILETIME
+    * @return Returns the FILETIME structure corresponding to this file time (all fields are 0 when the time value is 0)
     */
     FILETIME ToFileTime() const;
 #else
-    /** 从Linux系统时间转换
-    * @param [in] secondsSinceEpoch Linux系统的文件时间，以 ‌1970年1月1日 UTC‌ 为起点（Epoch），时间单位为秒
+    /** Convert from Linux system time
+    * @param [in] secondsSinceEpoch Linux file time, counted from January 1, 1970 UTC (Epoch), unit seconds
     */
     void FromSecondsSinceEpoch(uint64_t secondsSinceEpoch);
 
-    /** 转换成Linux系统时间
-    * @return Linux系统的文件时间，以 ‌1970年1月1日 UTC‌ 为起点（Epoch），时间单位为秒
+    /** Convert to Linux system time
+    * @return Linux file time, counted from January 1, 1970 UTC (Epoch), unit seconds
     */
     uint64_t ToSecondsSinceEpoch() const;
 
 #endif
 
-    /** 获取时间值为整型, 文件时间的具体时间值，不同系统有不同含义:
-    *  Windows系统中：从‌1601年1月1日UTC‌开始计算，单位为100纳秒
-    *  Linux系统中：以 ‌1970年1月1日 UTC‌ 为起点（Epoch），时间单位为秒
-    * @return 返回文件时间的整型值，单位含义见上述说明
+    /** Get the time value as an integer; the concrete meaning of the file time differs by system:
+    *  Windows: counted from January 1, 1601 UTC, unit 100 nanoseconds
+    *  Linux: counted from January 1, 1970 UTC (Epoch), unit seconds
+    * @return Returns the integer value of the file time; see the description above for the unit meaning
     */
     uint64_t GetValue() const;
 
-    /** 将文件时间转换为字符串（本机时间: 年-月-日 时:分:秒）
-    * @return 返回格式化后的时间字符串；时间值无效（超出可表示范围）时返回空字符串
+    /** Convert the file time to a string (local time: year-month-day hour:minute:second)
+    * @return Returns the formatted time string; returns an empty string when the time value is invalid (beyond the representable range)
     */
     std::string ToString() const;
 
 private:
-    /** 文件时间的具体时间值，不同系统有不同含义:
-     *    Windows系统中：从‌1601年1月1日UTC‌开始计算，单位为100纳秒
-     *    Linux系统中：以 ‌1970年1月1日 UTC‌ 为起点（Epoch），时间单位为秒
+    /** Concrete time value of the file time; its meaning differs by system:
+     *    Windows: counted from January 1, 1601 UTC, unit 100 nanoseconds
+     *    Linux: counted from January 1, 1970 UTC (Epoch), unit seconds
      */
     uint64_t m_uFileTime;
 };

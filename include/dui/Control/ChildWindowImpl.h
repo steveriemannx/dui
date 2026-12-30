@@ -143,11 +143,11 @@ protected:
     virtual void OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor) override;
 
 public:
-    /** 判断绘制引擎对象是否已经创建
+    /** Determine whether the render engine object has been created
     */
     virtual bool IsRenderCreated() const override;
 
-    /** 获取绘制引擎对象
+    /** Get the render engine object
     */
     virtual IRender* GetRender() const override;
 

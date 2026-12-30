@@ -8,7 +8,7 @@
 
 namespace ui
 {
-/** 标签控件（模板），用于显示文本
+/** Label control (template) for displaying text
 */
 template<typename T = Control>
 class LabelTemplate : public T, public LabelOwner
@@ -18,7 +18,7 @@ public:
     explicit LabelTemplate(Window* pWindow);
     virtual ~LabelTemplate() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Overrides base class methods to provide custom behavior; see the base class declarations
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void SetPos(UiRect rc) override;
@@ -30,235 +30,235 @@ public:
     virtual void OnThemeChanged(bool bRedraw) override;
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** 计算文本区域大小（宽和高）
-     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
-     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
+    /** Calculates the text area size (width and height)
+     *  @param [in] szAvailable Available size, excluding padding and margin
+     *  @return Estimated text size of the control, including padding (Box) but excluding margin
      */
     virtual UiSize EstimateText(UiSize szAvailable) override;
 
-    /** 使用指定的文本内容进行文本尺寸估算（供子类在文本为空时提供示例文本使用，避免 auto 尺寸塌陷）
-     *  @param [in] textValue 用于估算的文本内容
-     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
-     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
+    /** Estimates text size using the specified text content (for subclasses to supply sample text when their text is empty, avoiding auto-size collapse)
+     *  @param [in] textValue Text content used for estimation
+     *  @param [in] szAvailable Available size, excluding padding and margin
+     *  @return Estimated text size of the control, including padding (Box) but excluding margin
      */
     UiSize EstimateTextWith(const std::string& textValue, UiSize szAvailable);
 
 public:
-    /** 获取文本内容
+    /** Gets the text content
     */
     virtual std::string GetText() const override;
 
-    /** 设置文本内容
-    * @param [in] strText 文本内容
+    /** Sets the text content
+    * @param [in] strText Text content
     */
     virtual void SetText(const std::string& strText) override;
 
-    /** 获取文本内容ID（支持多语言）
+    /** Gets the text content ID (supports localization)
     */
     virtual std::string GetTextId() const override;
 
-    /** 设置文本内容ID（支持多语言）
-    * @param [in] strTextId 文本内容的ID
+    /** Sets the text content ID (supports localization)
+    * @param [in] strTextId Text content ID
     */
     virtual void SetTextId(const std::string& strTextId) override;
 
-    /** 获取文本内容（UTF8格式）
+    /** Gets the text content (UTF8 format)
     */
     std::string GetUTF8Text() const;
 
-    /** 设置文本内容（UTF8格式）
-    * @param [in] strText UTF8格式的文本内容
+    /** Sets the text content (UTF8 format)
+    * @param [in] strText Text content in UTF8 format
     */
     void SetUTF8Text(const std::string& strText);
 
-    /** 获取文本内容ID（UTF8格式）
+    /** Gets the text content ID (UTF8 format)
     */
     std::string GetUTF8TextId() const;
 
-    /** 设置文本内容ID（UTF8格式）
+    /** Sets the text content ID (UTF8 format)
     */
     void SetUTF8TextId(const std::string& strTextId);
 
-    /** 设置文本内容是否为RichText
-     * @param [in] bRichText 表示支持RichText模式，设置的文本内容可以是RichText格式
-     *             示例："一个简单<b>窗口</b><br/>带有<u>标题栏</u>和<u>常规按钮</u>，<b>粗体，<font color='#FF0000'>红色字体</font></b>"
-     *             备注：RichText模式下，不支持如下功能：
-     *                  （1）不支持path_ellipsis属性
-     *                  （2）不支持vertical_text属性（也不支持纵向文本相关属性）
+    /** Sets whether the text content is RichText
+     * @param [in] bRichText True enables RichText mode; the text content may be in RichText format
+     *             Example: "A simple <b>window</b><br/>with a <u>title bar</u> and <u>regular buttons</u>, <b>bold, <font color='#FF0000'>red text</font></b>"
+     *             Note: In RichText mode, the following features are not supported:
+     *                  (1) The path_ellipsis property is not supported
+     *                  (2) The vertical_text property is not supported (nor vertical-text-related properties)
      */
     void SetRichText(bool bRichText);
 
-    /** 获取文本内容是否为RichText
+    /** Gets whether the text content is RichText
     */
     bool IsRichText() const;
 
-    /** 判断文本是否相等
+    /** Checks whether text is equal
     */
     bool IsTextEquals(const std::string& text) const;
 
 public:
-    /** 恢复默认的文本样式
-    * @param [in] bRedraw true表示重绘，false表示不重绘
+    /** Restores the default text style
+    * @param [in] bRedraw True to redraw, false to skip redraw
     */
     void SetDefaultTextStyle(bool bRedraw);
 
-    /** 设置文本样式
-     * @param [in] uStyle 要设置的样式
-     * @param [in] bRedraw true表示重绘，false表示不重绘
+    /** Sets the text style
+     * @param [in] uStyle Style to set
+     * @param [in] bRedraw True to redraw, false to skip redraw
      */
     void SetTextStyle(uint32_t uStyle, bool bRedraw);
 
-    /** 获取文本样式
-     * @return 返回文本样式
+    /** Gets the text style
+     * @return Returns the text style
      */
     uint32_t GetTextStyle() const;
 
-    /** 获取指定状态下的文本颜色
-     * @param [in] stateType 要获取的状态标志
-     * @return 返回指定状态下的文本颜色
+    /** Gets the text color for the specified state
+     * @param [in] stateType State flag to query
+     * @return Returns the text color for the specified state
      */
     std::string GetStateTextColor(ControlStateType stateType) const;
 
-    /** 设置指定状态下的文本颜色
-     * @param [in] stateType 要设置的状态标志
-     * @param [in] dwTextColor 要设置的状态颜色字符串，该值必须在 global.xml 中存在
-     * @return 无
+    /** Sets the text color for the specified state
+     * @param [in] stateType State flag to set
+     * @param [in] dwTextColor State color string to set; the value must exist in global.xml
+     * @return None
      */
     void SetStateTextColor(ControlStateType stateType, const std::string& dwTextColor);
 
-    /** 获取指定状态下的实际被渲染文本颜色
-     * @param [in] buttonStateType 要获取何种状态下的颜色
-     * @param [out] stateType 实际被渲染的状态
-     * @return 返回颜色字符串，该值在 global.xml 中定义
+    /** Gets the actual rendered text color for the specified state
+     * @param [in] buttonStateType State for which to query the color
+     * @param [out] stateType State actually rendered
+     * @return Returns the color string, which is defined in global.xml
      */
     std::string GetPaintStateTextColor(ControlStateType buttonStateType, ControlStateType& stateType);
 
-    /** 获取当前字体ID
-     * @return 返回字体ID，该字体ID在 global.xml 中标识
+    /** Gets the current font ID
+     * @return Returns the font ID, which is identified in global.xml
      */
     std::string GetFontId() const;
 
-    /** 设置当前字体ID
-     * @param[in] strFontId 要设置的字体ID，该字体ID必须在 global.xml 中存在
+    /** Sets the current font ID
+     * @param[in] strFontId Font ID to set; it must exist in global.xml
      */
     void SetFontId(const std::string& strFontId);
 
-    /** 获取文字内边距
-     * @return 返回文字的内边距信息
+    /** Gets text padding
+     * @return Returns text padding information
      */
     UiPadding GetTextPadding() const;
 
-    /** 设置文字内边距信息
-     * @param [in] padding 内边距信息
-     * @param [in] bNeedDpiScale 是否支持DPI缩放
+    /** Sets text padding information
+     * @param [in] padding Padding information
+     * @param [in] bNeedDpiScale Whether to apply DPI scaling
      */
     void SetTextPadding(UiPadding padding, bool bNeedDpiScale);
 
-    /** 判断是否是单行模式
-     * @return 返回 true 表示单行模式，否则为 false
+    /** Checks whether single-line mode is enabled
+     * @return Returns true for single-line mode, otherwise false
      */
     bool IsSingleLine() const;
 
-    /** 设置为单行文本模式
-     * @param [in] bSingleLine 为 true 时为单行模式，否则为 false
+    /** Sets single-line text mode
+     * @param [in] bSingleLine True enables single-line mode, otherwise false
      */
     void SetSingleLine(bool bSingleLine);
 
-    /** 设置鼠标悬浮到控件显示的提示文本是否省略号出现时才显示
-    * @param [in] bAutoShow true 省略号出现才显示 false 不做任何控制
+    /** Sets whether the tooltip shown on hover appears only when an ellipsis is present
+    * @param [in] bAutoShow True shows tooltip only when an ellipsis appears; false applies no control
     */
     void SetAutoToolTip(bool bAutoShow);
 
-    /** 获取鼠标悬浮到控件显示的提示文本是否省略号出现时才显示
+    /** Gets whether the hover tooltip appears only when an ellipsis is present
     */
     bool IsAutoToolTip() const;
 
-    /** 设置是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
-    * @param [in] bReplaceNewline true表示替换，false表示不替换
+    /** Sets whether to replace newline escapes (replaces the string "\\n" with a newline character "\n", so XML can use these two characters (\n) as a newline to support multi-line text)
+    * @param [in] bReplaceNewline True to replace, false to not replace
     */
     void SetReplaceNewline(bool bReplaceNewline);
 
-    /** 获取是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
-    * @return true表示替换，false表示不替换
+    /** Gets whether newline escapes are replaced (replaces the string "\\n" with a newline character "\n", so XML can use these two characters (\n) as a newline to support multi-line text)
+    * @return True to replace, false to not replace
     */
     bool IsReplaceNewline() const;
 
-    /** 设置行间距(横向文本和纵向文本均有效)
-     *  设置后，实际的行间距为：字体大小 * mul + add
-     * @param [in] mul 行间距的倍数, 是字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距。
-     * @param [in] add 行间距附加量, 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移(像素)
-     * @param [in] bNeedDpiScale 是否支持DPI缩放
+    /** Sets line spacing (applies to both horizontal and vertical text)
+     *  Once set, the actual line spacing is: font size * mul + add
+     * @param [in] mul Line spacing multiplier, proportional to the font size (typically 1.0, i.e. 100% of font size), used to scale line spacing.
+     * @param [in] add Additional line spacing, a fixed pixel offset (typically 0), added on top of the proportional adjustment (in pixels)
+     * @param [in] bNeedDpiScale Whether to apply DPI scaling
      */
     void SetLineSpacing(float mul, float add, bool bNeedDpiScale);
 
-    /** 获取行间距(横向文本和纵向文本均有效)
-     * @param [out] mul 返回行间距的倍数
-     * @param [out] add 返回行间距附加量(像素, 已经完成DPI缩放)
+    /** Gets line spacing (applies to both horizontal and vertical text)
+     * @param [out] mul Returns the line spacing multiplier
+     * @param [out] add Returns the additional line spacing (pixels, already DPI-scaled)
      */
     void GetLineSpacing(float* mul, float* add) const;
 
-    /** 设置两个相邻的字符之间的间隔（像素）
+    /** Sets the spacing between two adjacent characters (pixels)
     */
     void SetWordSpacing(float fWordSpacing, bool bNeedDpiScale);
 
-    /** 设置两个相邻的字符之间的间隔（像素, 已经完成DPI缩放）
+    /** Sets the spacing between two adjacent characters (pixels, already DPI-scaled)
     */
     float GetWordSpacing() const;
 
 public:
-    /** 设置文本方向：true为纵向文本，false为横向文本
-     *    横向文本：从左到右，从上到下
-     *    纵向文本：从上到下，从右到左
+    /** Sets text direction: true for vertical text, false for horizontal text
+     *    Horizontal text: left to right, top to bottom
+     *    Vertical text: top to bottom, right to left
      */
     void SetVerticalText(bool bVerticalText);
 
-    /** 获取文本方向
-    @return true为纵向文本，false为横向文本
+    /** Gets the text direction
+    @return true for vertical text, false for horizontal text
     */
     bool IsVerticalText() const;
 
-    /** 当纵向绘制文本时，设置字间距使用该字体的默认高度，而不是每个字的实际高度（显示时所有字体等高）
+    /** For vertical text drawing, sets character spacing to use the font's default height instead of each character's actual height (all characters render at equal height)
     */
     void SetUseFontHeight(bool bUseFontHeight);
 
-    /** 获取当纵向绘制文本时，字间距使用该字体的默认高度，而不是每个字的实际高度（显示时所有字体等高）
+    /** Gets whether vertical text drawing uses the font's default height for character spacing instead of each character's actual height (all characters render at equal height)
     */
     bool IsUseFontHeight() const;
 
-    /** 设置当纵向绘制文本时，对于字母、数字等字符，顺时针旋转90度显示
+    /** For vertical text drawing, sets whether letters, digits, and similar characters are rotated 90 degrees clockwise
     */
     void SetRotate90ForAscii(bool bRotate90ForAscii);
 
-    /** 获取当纵向绘制文本时，对于字母、数字等字符，顺时针旋转90度显示
+    /** Gets whether, for vertical text drawing, letters, digits, and similar characters are rotated 90 degrees clockwise
     */
     bool IsRotate90ForAscii() const;
 
 public:
-    /** 获取当前评估绘制文字的参数
-    * @return 返回当前设置的参数，不含limitWidth/limitHeight字段的值
+    /** Gets the current parameters for measuring text to draw
+    * @return Returns the currently configured parameters, excluding limitWidth/limitHeight values
     */
     MeasureStringParam GetMeasureParam() const;
 
-    /** 获取当前绘制文字的参数
-    * @return 返回当前设置的参数，不含textRect/dwTextColor/uFade字段的值
+    /** Gets the current parameters for drawing text
+    * @return Returns the currently configured parameters, excluding textRect/dwTextColor/uFade values
     */
     DrawStringParam GetDrawParam() const;
 
-    /** 辅助函数，获取正确的文本风格，保留支持的风格，包括对齐方式等（详情参见DrawStringFormat定义）
-    * @param [in] nTextFormat 文本风格
-    * @return 返回支持的文本风格标志位
+    /** Helper function that obtains the correct text format, preserving supported formats including alignment (see DrawStringFormat for details)
+    * @param [in] nTextFormat Text format
+    * @return Returns the supported text format flags
     */
     static uint32_t GetValidTextStyle(uint32_t nTextFormat);
 
 protected:
-    /** 绘制文字的实现函数
-    * @param [in] rc 实际绘制区域，不包含内边距（需由调用方剪去内边距）
-    * @param [in] pRender 渲染接口
+    /** Implementation function for drawing text
+    * @param [in] rc Actual drawing rectangle, excluding padding (the caller must subtract padding)
+    * @param [in] pRender Render interface
     */
     void DoPaintText(const UiRect& rc, IRender* pRender);
 
 private:
-    //功能内部实现（内嵌成员：与控件在同一块内存中，避免额外的堆分配并提高访问性能）
+    //Internal implementation of the feature (embedded member: stored in the same block as the control to avoid extra heap allocation and improve access performance)
     LabelImpl m_impl;
 };
 
@@ -319,8 +319,8 @@ template<typename T>
 void LabelTemplate<T>::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //先更新文本缓存与ToolTip数据，再重新布局：
-    //重新布局时会重新测量文本，若缓存未失效，自动宽高会按旧语言的文本计算
+    //Update the text cache and ToolTip data first, then re-layout:
+    //Re-layout re-measures the text; if the cache is not invalidated, auto width/height would be computed from the previous language's text
     m_impl.OnLanguageChanged();
     this->RelayoutOrRedraw();
 }
@@ -329,7 +329,7 @@ template<typename T>
 void LabelTemplate<T>::OnThemeChanged(bool bRedraw)
 {
     BaseClass::OnThemeChanged(bRedraw);
-    //RichText模式下的文本颜色在解析时生成，主题变化后需要使解析缓存失效
+    //In RichText mode, text colors are generated during parsing, so the parse cache must be invalidated after a theme change
     m_impl.OnThemeChanged();
 }
 

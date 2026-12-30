@@ -31,7 +31,7 @@
 
 namespace ui
 {
-/** 判断是否为一个内部线程的标识号
+/** Determine whether the value is an internal thread identifier
 */
 static bool IsInnerThreadIdentifier(int32_t nThreadIdentifier)
 {
@@ -43,7 +43,7 @@ static bool IsInnerThreadIdentifier(int32_t nThreadIdentifier)
            (nThreadIdentifier == ui::kThreadImage4);
 }
 
-/** 计算默认的图片解码线程数量（按CPU核数计算：核数/2-1，限制在2~4之间）
+/** Calculate the default number of image decoding threads (based on CPU cores: cores/2-1, clamped to 2-4)
 */
 static int32_t GetDefaultImageDecodeThreadCount()
 {
@@ -106,7 +106,7 @@ GlobalManager::GlobalManager():
     m_bGlobalDisableVsync(kDefaultDisableVsync),
     m_bAnimationEnabled(true)
 {
-    //默认的图片解码线程数量（按CPU核数计算）
+    // Default number of image decoding threads (based on CPU cores)
     m_nImageDecodeThreadCount = GetDefaultImageDecodeThreadCount();
 }
 
@@ -157,7 +157,7 @@ FilePath GlobalManager::GetResourceZipPath(bool bMacOsAppBundle)
 
 #ifdef DUI_BUILD_FOR_MACOS
     if (bMacOsAppBundle) {
-        //Bundle 布局：<App>.app/Contents/Resources/dui/resources.zip
+        // Bundle layout: <App>.app/Contents/Resources/dui/resources.zip
         FilePath bundleResourcePath = FilePathUtil::GetBundleResourcesPath();
         if (!bundleResourcePath.IsEmpty()) {
             bundleResourcePath.NormalizeDirectoryPath();
@@ -254,7 +254,7 @@ bool GlobalManager::Startup(const ResourceParam& resParam,
         Shutdown();
         return false;
     }
-    //启动图片解码线程（数量可配置，默认按CPU核数计算）
+    // Start image decoding threads (count is configurable; defaults to a value based on CPU cores)
     for (int32_t nIndex = 0; nIndex < m_nImageDecodeThreadCount; ++nIndex) {
         if (!StartInnerThread((int32_t)ThreadIdentifier::kThreadImage1 + nIndex)) {
             DUI_LOG_ERROR("the image decode threads could not be started; startup failed");
@@ -389,10 +389,10 @@ void GlobalManager::SetImageDecodeThreadCount(int32_t nThreadCount)
     }
     m_nImageDecodeThreadCount = nThreadCount;
     if (m_dwUiThreadId == std::thread::id()) {
-        //启动前只保存配置，启动阶段会按该数量创建线程
+        // Before startup, only save the configuration; threads are created during startup according to this count
         return;
     }
-    //立即调整线程数量，使实际线程数量与配置一致
+    // Adjust the thread count immediately so the actual number matches the configuration
     AssertUIThread();
     for (int32_t nIndex = 0; nIndex < kMaxImageDecodeThreadCount; ++nIndex) {
         const int32_t nThreadIdentifier = (int32_t)ThreadIdentifier::kThreadImage1 + nIndex;
@@ -1225,7 +1225,7 @@ bool GlobalManager::IsInUIThread() const
 
 void GlobalManager::AssertUIThread() const
 {
-    //Startup 前（单元测试只使用解析类接口时）不校验UI线程；初始化后必须为UI线程
+    // Before Startup (when unit tests use only parsing interfaces), do not check the UI thread; after initialization it must be the UI thread
     ASSERT((m_dwUiThreadId == std::thread::id()) || (m_dwUiThreadId == std::this_thread::get_id()));
 }
 
@@ -1249,9 +1249,9 @@ bool GlobalManager::IsAnimationEnabled() const
 
 void GlobalManager::ClearThemeCache()
 {
-    //图片资源缓存
+    // Image resource cache
     RemoveAllImages();
-    //字体缓存
+    // Font cache
     m_fontManager.ClearFontCache();
 }
 
@@ -1267,7 +1267,7 @@ int32_t GlobalManager::GetNextImageDecodeThread()
     if (nThreadCount <= 0) {
         return ThreadIdentifier::kThreadNone;
     }
-    //轮询选择：从上次选中的下一个线程开始，跳过没有启动的线程
+    // Round-robin selection: start from the thread after the last selected one, skipping threads that are not started
     const uint32_t nStartIndex = m_nImageDecodeThreadIndex % (uint32_t)nThreadCount;
     m_nImageDecodeThreadIndex = (nStartIndex + 1) % (uint32_t)nThreadCount;
     ThreadManager& threadManager = Thread();
@@ -1295,7 +1295,7 @@ void GlobalManager::SetGlobalRenderBackendType(RenderBackendType backendType,
     if (nMsaaSampleCount < 0) {
         nMsaaSampleCount = 0;
     }
-    //该配置只作为之后新建窗口的默认值，不修改已存在窗口的渲染后端
+    // This configuration only serves as the default for subsequently created windows; it does not change the render backend of existing windows
     m_bGlobalRenderBackendEnabled = bEnable;
     m_globalRenderBackendType = backendType;
     m_globalMsaaSampleCount = nMsaaSampleCount;
@@ -1406,8 +1406,8 @@ std::string& GlobalManager::ExpandVarStrings(std::string& varValue) const
 
     bool hasPlaceholder = true;
     size_t currentPos = 0;
-    //限制展开次数：变量值自引用（如 A=${A}）或循环引用时，替换后占位符仍然存在，
-    //若不限制会形成死循环；超过上限后保留剩余占位符并退出
+    // Limit expansion count: when a variable value references itself (e.g., A=${A}) or has a circular reference, placeholders remain after replacement;
+    // without a limit this would loop forever; stop and keep remaining placeholders after exceeding the limit
     const size_t maxExpandCount = 100;
     size_t expandCount = 0;
     while (hasPlaceholder) {
@@ -1417,7 +1417,7 @@ std::string& GlobalManager::ExpandVarStrings(std::string& varValue) const
             break;
         }
 
-        //有占位符但无闭合}，退出，避免死循环
+        // There is a placeholder but no closing }, so exit to avoid an infinite loop
         size_t end = varValue.find('}', start + 2);
         if (end == std::string::npos) {
             break;
@@ -1427,18 +1427,18 @@ std::string& GlobalManager::ExpandVarStrings(std::string& varValue) const
         auto it = m_defineMap.find(varName);
         if (it != m_defineMap.end()) {
             if (++expandCount > maxExpandCount) {
-                //达到展开次数上限，停止展开，避免变量自引用/循环引用导致死循环
+                // Expansion limit reached; stop expanding to avoid infinite loops from variable self-references/circular references
                 break;
             }
             const std::string& replaceValue = it->second;
             varValue.replace(start, end - start + 1, replaceValue);
 
-            //替换后从当前start位置继续查找，处理新插入的占位符
+            // After replacement, continue searching from the current start position to handle newly inserted placeholders
             currentPos = start;
             hasPlaceholder = true;
         }
         else {
-            //未找到变量：跳过当前占位符，从end+1开始查找下一个
+            // Variable not found: skip the current placeholder and continue searching from end+1
             currentPos = end + 1;
             hasPlaceholder = true;
         }

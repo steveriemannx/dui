@@ -4,7 +4,7 @@
 namespace ui
 {
 
-/** 单帧位图图片接口的实现
+/** Implementation of the single-frame bitmap image interface
 */
 class Image_Bitmap::BitmapImageImpl : public IBitmapImage
 {
@@ -16,7 +16,7 @@ public:
 
     virtual ~BitmapImageImpl() = default;
 
-    /** 获取图片宽度
+    /** Get the image width
     */
     virtual uint32_t GetWidth() const override
     {
@@ -29,7 +29,7 @@ public:
         return 0;
     }
 
-    /** 获取图片高度
+    /** Get the image height
     */
     virtual uint32_t GetHeight() const override
     {
@@ -42,26 +42,26 @@ public:
         return 0;
     }
 
-    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
+    /** Width and height scale used when loading the original image (1.0f means no scaling)
     */
     virtual float GetImageSizeScale() const override
     {
         return m_fImageSizeScale;
     }
 
-    /** 获取位图
-    * @param [out] bDecodeError 返回值代表是否遇到图片解码错误
-    * @return 返回位图的接口指针，如果返回nullptr并且bDecodeError为false表示图片尚未完成解码（多线程解码的情况下）
-    *                          如果返回nullptr并且bDecodeError为true代表图片解码出现错误
+    /** Get the bitmap
+    * @param [out] bDecodeError On return, indicates whether an image decoding error occurred
+    * @return Bitmap interface pointer; nullptr with bDecodeError false means decoding has not completed yet (in multithreaded decoding)
+    *                          nullptr with bDecodeError true means an image decoding error occurred
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(bool* bDecodeError) override
     {
         if (m_pBitmap != nullptr) {
             return m_pBitmap;
         }
-        //延迟解码
+        //Delayed decoding
         if (m_pAnimationImage != nullptr) {
-            //单帧，加载位图图片
+            //Single frame: load the bitmap image
             IAnimationImage::AnimationFrame frame;
             if (m_pAnimationImage->ReadFrameData(0, UiSize(), &frame)) {
                 if (bDecodeError != nullptr) {
@@ -69,7 +69,7 @@ public:
                 }
                 m_pBitmap = frame.m_pBitmap;
                 if (m_pBitmap != nullptr) {
-                    //读取完成后，释放资源
+                    //Release resources after reading completes
                     m_pAnimationImage.reset();
                 }
             }
@@ -84,8 +84,8 @@ public:
     }
 
 public:
-    /** 是否支持延迟解码数据
-    * @return 返回true表示需要解码，返回false表示不需要解码
+    /** Whether delayed decoding of data is supported
+    * @return true means decoding is needed; false means decoding is not needed
     */
     virtual bool IsDelayDecodeEnabled() const override
     {
@@ -95,8 +95,8 @@ public:
         return false;
     }
 
-    /** 延迟解码图片数据是否完成
-    * @return 延迟解码图片数据操作已经完成
+    /** Whether delayed decoding of image data is complete
+    * @return The delayed image decoding operation has completed
     */
     virtual bool IsDelayDecodeFinished() const override
     {
@@ -106,7 +106,7 @@ public:
         return true;
     }
 
-    /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
+    /** Get the index of the last frame decoded so far (0-based)
     */
     virtual uint32_t GetDecodedFrameIndex() const override
     {
@@ -116,11 +116,11 @@ public:
         return 0;
     }
 
-    /** 延迟解码图片数据（可以在多线程中调用）
-    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
-    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
-    * @param [out] bDecodeError 返回true表示遇到图片解码错误
-    * @return 返回true表示成功，返回false表示解码失败或者外部终止
+    /** Decode image data lazily (may be called from multiple threads)
+    * @param [in] nMinFrameIndex Minimum frame to decode to (0-based frame index)
+    * @param [in] IsAborted Decode cancellation test function; returns true to cancel, otherwise normal operation continues
+    * @param [out] bDecodeError Returns true if an image decoding error occurred
+    * @return true on success; false if decoding failed or was cancelled externally
     */
     virtual bool DelayDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
@@ -132,7 +132,7 @@ public:
         return false;
     }
 
-    /** 合并延迟解码图片数据的结果
+    /** Merge the results of delayed image decoding
     */
     virtual bool MergeDelayDecodeData() override
     {
@@ -143,15 +143,15 @@ public:
     }
 
 public:
-    /** 位图数据
+    /** Bitmap data
     */
     std::shared_ptr<IBitmap> m_pBitmap;
 
-    /** 动画数据(只取第一帧)
+    /** Animation data (only the first frame is used)
     */
     std::shared_ptr<IAnimationImage> m_pAnimationImage;
 
-    /** 原图加载时的缩放比例
+    /** Scale factor applied when loading the original image
     */
     float m_fImageSizeScale;
 };

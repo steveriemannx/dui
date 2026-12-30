@@ -13,7 +13,7 @@
 
 namespace ui
 {
-/** 颜色预览的控件
+/** Color preview control
 */
 class ColorPreviewLabel: public Label
 {
@@ -24,14 +24,14 @@ public:
     }
     virtual ~ColorPreviewLabel() override = default;
 
-    /** 绘制背景色，增加黑灰格子背景，用于透明颜色的预览
+    /** Paint the background color and add a black/gray checkerboard background for transparent color preview
     */
     virtual void PaintBkColor(IRender* pRender) override
     {
         if (pRender == nullptr) {
             return;
         }
-        //绘制透明棋盘的格子
+        //Draw the transparent checkerboard cells
         UiRect rc = GetRect();
         const int32_t nGridSize = Dpi().GetScaleInt(8);
         int32_t nRows = rc.Width() / nGridSize + 1;
@@ -52,7 +52,7 @@ public:
             }
         }
 
-        //绘制实际显示的颜色
+        //Draw the actual displayed color
         BaseClass::PaintBkColor(pRender);
     }
 };
@@ -87,7 +87,7 @@ LRESULT ColorPicker::OnWindowCloseMsg(uint32_t wParam, const NativeMsg& nativeMs
 {
     UiColor selectedColor;
     if (wParam == kWindowCloseOK) {
-        //只有点击"确认"按钮的时候，才保存所选择的颜色
+        //Save the selected color only when the "OK" button is clicked
         if (m_pNewColor != nullptr) {
             std::string bkColor = m_pNewColor->GetBkColor();
             if (!bkColor.empty()) {
@@ -101,7 +101,7 @@ LRESULT ColorPicker::OnWindowCloseMsg(uint32_t wParam, const NativeMsg& nativeMs
 
 LRESULT ColorPicker::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-    //对话框的通用键盘操作：Esc 取消、Enter 确认
+    //Common dialog keyboard shortcuts: Esc to cancel, Enter to confirm
     if (vkCode == kVK_ESCAPE) {
         CloseWnd(kWindowCloseCancel);
         bHandled = true;
@@ -146,7 +146,7 @@ void ColorPicker::OnInitWindow()
     m_pStandardGrayPicker = dynamic_cast<ColorPickerStandardGray*>(FindControl("color_picker_standard_gray"));
     m_pCustomPicker = dynamic_cast<ColorPickerCustom*>(FindControl("color_picker_custom"));
 
-    // 使用 ControlPtrT 包装 this 指针，避免窗口析构后回调悬空
+    // Wrap the this pointer with ControlPtrT to avoid dangling callbacks after the window is destroyed
     ControlPtrT<ColorPicker> pThis(this);
     if (m_pRegularPicker != nullptr) {
         m_pRegularPicker->AttachSelectColor([pThis](const ui::EventArgs& args) {
@@ -205,13 +205,13 @@ void ColorPicker::OnInitWindow()
                 }                
             }
             if (args.wParam == 0) {
-                //常用颜色
+                //Regular colors
                 if (pThis->m_pRegularPicker != nullptr) {
                     pThis->m_pRegularPicker->SelectColor(selectedColor);
                 }                
             }
             else if (args.wParam == 1) {
-                //标准颜色
+                //Standard colors
                 if (pThis->m_pStandardPicker != nullptr) {
                     pThis->m_pStandardPicker->SelectColor(selectedColor);
                 }
@@ -220,7 +220,7 @@ void ColorPicker::OnInitWindow()
                 }
             }
             else if (args.wParam == 2) {
-                //自定义颜色
+                //Custom colors
                 if (pThis->m_pCustomPicker != nullptr) {
                     pThis->m_pCustomPicker->SelectColor(selectedColor);
                 }
@@ -229,7 +229,7 @@ void ColorPicker::OnInitWindow()
             });
     }
 
-    //确定按钮
+    //OK button
     Button* pButton = dynamic_cast<Button*>(FindControl("color_picker_ok"));
     if (pButton != nullptr) {
         pButton->AttachClick([pThis](const ui::EventArgs& /*args*/) {
@@ -239,7 +239,7 @@ void ColorPicker::OnInitWindow()
             return true;
             });
     }
-    //取消按钮
+    //Cancel button
     pButton = dynamic_cast<Button*>(FindControl("color_picker_cancel"));
     if (pButton != nullptr) {
         pButton->AttachClick([pThis](const ui::EventArgs& /*args*/) {
@@ -250,7 +250,7 @@ void ColorPicker::OnInitWindow()
             });
     }
 
-    //选择：屏幕取色
+    //Pick: screen color picker
     pButton = dynamic_cast<Button*>(FindControl("color_picker_choose"));
     if (pButton != nullptr) {
         pButton->AttachClick([pThis](const ui::EventArgs& /*args*/) {
@@ -261,7 +261,7 @@ void ColorPicker::OnInitWindow()
             });
     }
 
-    //复制颜色值按钮：新颜色预览区（color_picker_copy2），复制"新颜色"预览文本
+    //Copy color value button: new color preview area (color_picker_copy2), copies the "new color" preview text
     ui::Button* pCopyBtn = dynamic_cast<Button*>(FindControl("color_picker_copy2"));
     if (pCopyBtn != nullptr) {
         ControlPtrT<Label> pNewColorLabel = m_pNewColor;
@@ -273,8 +273,8 @@ void ColorPicker::OnInitWindow()
             });
     }
 
-    //复制颜色值按钮：ARGB 输入框行（color_picker_copy），复制当前编辑框中的颜色文本。
-    //此前该按钮未绑定任何逻辑（死按钮），这里补齐复制功能并给出反馈。
+    //Copy color value button: ARGB input row (color_picker_copy), copies the color text in the current edit box.
+    //Previously this button had no logic bound (dead button); copy functionality and feedback are added here.
     pCopyBtn = dynamic_cast<Button*>(FindControl("color_picker_copy"));
     if (pCopyBtn != nullptr) {
         ControlPtrT<RichEdit> pNewColorEdit(dynamic_cast<RichEdit*>(FindControl("color_picker_new_color_edit")));
@@ -290,15 +290,15 @@ void ColorPicker::OnInitWindow()
             });
     }
 
-    //应用窗口创建前通过 SetSelectedColor 设置的颜色(此时控件才创建完成，之前设置的值只是暂存)
+    //Apply the color set via SetSelectedColor before window creation (controls are only now created; previously set values were only staged)
     if (m_bInitColorValid) {
         ApplyColor(m_initColor);
     }
 
-    //仅在显式开启"不遮挡父窗口"开关时，才调整窗口位置并贴在父窗口旁边显示；
-    //否则沿用原有逻辑（按创建参数决定是否居中），不对窗口定位做任何改动。
-    //注意：窗口创建流程中，框架还会在 OnInitWindow 返回后按居中参数再设置一次位置，
-    //      所以这里立即调整一次(调用方未启用居中时就是最终位置)，再投递一次作为兜底。
+    //Adjust the window position to display beside the parent window only when the "do not cover parent window" switch is explicitly enabled;
+    //otherwise keep the original logic (centering per creation parameters) without changing window positioning.
+    //Note: during window creation, after OnInitWindow returns the framework sets the position again according to centering parameters,
+    //      so adjust immediately here (the final position when the caller did not enable centering), and post once more as a fallback.
     if (m_bAdjustWindowPos) {
         AdjustWindowPos();
         GlobalManager::Instance().Thread().PostTask(kThreadUI, [pThis]() {
@@ -321,12 +321,12 @@ void ColorPicker::CopyColorToClipboard(const std::string& colorValue)
     }
     Clipboard::SetClipboardText(colorValue);
 
-    //复制成功反馈：非模态 Toast，不抢父窗口焦点，约 1.5 秒后自动消失；
-    //文本由"已复制"多语言文案与颜色值拼接而成，切换语言后下次点击即生效。
-    //位置用 kPosTop：ColorPicker 是自绘标题栏窗口，
-    //标题栏属于客户区内部（<Window caption="0,0,0,35"> 且标题栏 HBox 高 36px），
-    //默认的 kPosTop（客户区.top + 24）会落进标题栏区域，压住“选择颜色”文字与关闭等按钮；
-    //kPosCenter 居中显示，既不压标题栏、也不压底部确定/取消按钮，反馈最醒目。
+    //Copy-success feedback: non-modal Toast that does not steal parent focus and disappears automatically after about 1.5 seconds;
+    //the text is composed of the "copied" localized string and the color value; language switches take effect on the next click.
+    //Use kPosTop for position: ColorPicker is a self-drawn title bar window,
+    //the title bar is inside the client area (<Window caption="0,0,0,35"> and the title bar HBox is 36px high),
+    //the default kPosTop (client.top + 24) falls into the title bar area, covering the "Choose Color" text and close buttons;
+    //kPosCenter displays centered, covering neither the title bar nor the bottom OK/Cancel buttons, making feedback most prominent.
     std::string tip = ui::StringUtil::Printf("%s  %s",
         ui::GlobalManager::Instance().Lang().GetStringByID("STRID_PUBLIC_COLORPICKER_COPIED").c_str(),
         colorValue.c_str());
@@ -335,26 +335,26 @@ void ColorPicker::CopyColorToClipboard(const std::string& colorValue)
 
 void ColorPicker::AdjustWindowPos()
 {
-    //目标：不遮挡父窗口，让用户能同时看到父窗口与调色板。
-    //窗口区(含阴影)与可见区域(不含阴影)之间有一圈透明边距，做坐标换算时要把这部分扣除，
-    //否则"贴边显示"会看起来离得很远，贴上工作区边缘时也会被误判为超出。
+    //Goal: do not cover the parent window, so the user can see both the parent window and the palette.
+    //There is a transparent margin between the window region (including shadow) and the visible region (excluding shadow); subtract it during coordinate conversion,
+    //otherwise "docked display" appears far away and docking to the work area edge is misjudged as out of bounds.
     WindowBase* pOwner = GetParentWindow();
     if ((pOwner == nullptr) || !pOwner->IsWindow() || !IsWindow()) {
         return;
     }
 
-    UiRect rcSelf;                          //本窗口的窗口区(含阴影)，逻辑像素
+    UiRect rcSelf;                          //This window's window region (including shadow), logical pixels
     GetWindowRect(rcSelf);
     const UiRect rcSelfVisible = GetWindowPos(false);
     if (rcSelf.IsEmpty() || rcSelfVisible.IsEmpty()) {
         return;
     }
 
-    UiRect rcOwner;                         //父窗口的窗口区(含阴影)，逻辑像素
+    UiRect rcOwner;                         //Parent window's window region (including shadow), logical pixels
     pOwner->GetWindowRect(rcOwner);
     const UiRect rcOwnerVisible = pOwner->GetWindowPos(false);
 
-    UiRect rcWork;                          //父窗口所在显示器的工作区
+    UiRect rcWork;                          //Work area of the monitor containing the parent window
     if (!pOwner->GetMonitorWorkRect(rcWork)) {
         return;
     }
@@ -365,20 +365,20 @@ void ColorPicker::AdjustWindowPos()
     const int32_t nHeight       = rcSelf.Height();
     const int32_t nVisibleWidth = rcSelfVisible.Width();
     const int32_t nVisibleHeight = rcSelfVisible.Height();
-    const int32_t nGap          = Dpi().GetScaleWindowSize(8);   //逻辑像素 -> 窗口坐标
+    const int32_t nGap          = Dpi().GetScaleWindowSize(8);   //Logical pixels -> window coordinates
 
-    //优先放在父窗口右侧；右侧放不下则放左侧；两侧都不够宽时，
-    //若父窗口+本窗口的总宽度不超过工作区，就把父窗口向左挪一点，给本窗口腾出完整的右侧空间，
-    //从而做到完全不遮挡父窗口(仅在父窗口居中、两侧都偏窄时才会触发，属于最小幅度位移)。
+    //Prefer placing on the right of the parent window; if it does not fit on the right, place on the left; if neither side is wide enough,
+    //if the combined width of the parent and this window does not exceed the work area, shift the parent left a bit to free complete right-side space for this window,
+    //achieving no overlap with the parent window (only triggered when the parent is centered and both sides are narrow; this is a minimal shift).
     int32_t nX = rcOwnerVisible.right + nGap;
     if (nX + nVisibleWidth > rcWork.right) {
         const int32_t nLeftX = rcOwnerVisible.left - nGap - nVisibleWidth;
         if (nLeftX >= rcWork.left) {
-            //左侧放得下
+            //Fits on the left
             nX = nLeftX;
         }
         else {
-            //两侧都放不下，尝试把父窗口向左挪，让本窗口能完整放在右侧
+            //Neither side fits; try shifting the parent left so this window can be placed fully on the right
             const int32_t nOverflow = (rcOwnerVisible.right + nGap + nVisibleWidth) - rcWork.right;
             const int32_t nNewOwnerLeft = rcOwnerVisible.left - nOverflow;
             if (nNewOwnerLeft >= rcWork.left) {
@@ -389,7 +389,7 @@ void ColorPicker::AdjustWindowPos()
                 nX = nNewOwnerLeft + rcOwnerVisible.Width() + nGap;
             }
             else {
-                //连父窗口左移都不够(屏幕太小)：贴到空间较大的一侧，尽量少遮挡父窗口
+                //Even shifting the parent left is insufficient (screen too small): dock to the side with more space to minimize overlap with the parent
                 if ((rcWork.right - rcOwnerVisible.right) >= (rcOwnerVisible.left - rcWork.left)) {
                     nX = rcWork.right - nVisibleWidth;
                 }
@@ -400,7 +400,7 @@ void ColorPicker::AdjustWindowPos()
         }
     }
 
-    int32_t nY = rcOwnerVisible.top;            //与父窗口顶部对齐
+    int32_t nY = rcOwnerVisible.top;            //Align with the top of the parent window
     if (nY + nVisibleHeight > rcWork.bottom) {
         nY = rcWork.bottom - nVisibleHeight;
     }
@@ -419,14 +419,14 @@ void ColorPicker::SetColorLabel(Label* pLabel, const UiColor& color)
     pLabel->SetBkColor(color);
     pLabel->SetText(pLabel->GetBkColor());
 
-    // 使用 YIQ 公式选择黑/白文本，得到更好的可读性对比度
+    // Use the YIQ formula to choose black/white text for better readability contrast
     UiColor textColor = GetContrastTextColor(color);
     pLabel->SetStateTextColor(kControlStateNormal, pLabel->GetColorString(textColor));
 }
 
 void ColorPicker::ApplyColor(const UiColor& color)
 {
-    //新颜色与原来的颜色都设置为该颜色(此时两者是相同的)
+    //Set both the new color and original color to this color (they are identical at this point)
     SetColorLabel(m_pNewColor.get(), color);
     SetColorLabel(m_pOldColor.get(), color);
 
@@ -454,7 +454,7 @@ void ColorPicker::OnSelectColor(const UiColor& newColor)
         }
     }
     if (oldColor == newColor) {
-        //颜色没有变化(例如初始化时把暂存的颜色同步到各个选色控件过程产生的事件)，不需要重复处理
+        //Color unchanged (e.g., events generated while syncing the staged color to each color picker during initialization); no duplicate processing needed
         return;
     }
 
@@ -469,12 +469,12 @@ void ColorPicker::OnSelectColor(const UiColor& newColor)
 
 void ColorPicker::SetSelectedColor(const UiColor& color)
 {
-    //先暂存：该接口允许在窗口创建之前调用，此时控件还不存在
+    //Stage first: this API may be called before the window is created, when controls do not exist yet
     m_initColor = color;
     m_bInitColorValid = true;
 
     if ((m_pNewColor == nullptr) && (m_pOldColor == nullptr)) {
-        //窗口还未创建完成，等OnInitWindow中再应用
+        //Window creation not complete; apply later in OnInitWindow
         return;
     }
     ApplyColor(color);
@@ -487,19 +487,19 @@ UiColor ColorPicker::GetSelectedColor() const
 
 UiColor ColorPicker::GetContrastTextColor(const UiColor& bkColor)
 {
-    // YIQ 公式：人眼对绿色最敏感，红色次之，蓝色最不敏感
-    // Y = 0.299R + 0.587G + 0.114B，范围 0-255
-    // Y >= 128 时背景偏亮，选择黑色文本；否则选择白色文本
+    // YIQ formula: the human eye is most sensitive to green, then red, and least sensitive to blue
+    // Y = 0.299R + 0.587G + 0.114B, range 0-255
+    // When Y >= 128 the background is bright, choose black text; otherwise choose white text
     const double y = 0.299 * bkColor.GetR() + 0.587 * bkColor.GetG() + 0.114 * bkColor.GetB();
     if (y >= 128.0) {
-        return UiColor(0, 0, 0);     // 黑色
+        return UiColor(0, 0, 0);     // Black
     }
     else {
-        return UiColor(255, 255, 255); // 白色
+        return UiColor(255, 255, 255); // White
     }
 }
 
-/** 屏幕取色预览控件
+/** Screen color picker preview control
 */
 class ScreenColorPreview : public Label
 {
@@ -509,8 +509,8 @@ public:
         Label(pWindow)
     {
     }
-    /** 绘制背景图片的入口函数
-    * @param[in] pRender 指定绘制区域
+    /** Entry function for drawing the background image
+    * @param[in] pRender Specified drawing area
     */
     virtual void PaintBkImage(IRender* pRender) override
     {
@@ -531,7 +531,7 @@ public:
             return;
         }
         UiRect rcDest = rc;
-        rcDest.bottom = rcDest.top + rcDest.Width() * pBitmap->GetHeight() / pBitmap->GetWidth(); //保持与原图的宽高比
+        rcDest.bottom = rcDest.top + rcDest.Width() * pBitmap->GetHeight() / pBitmap->GetWidth(); //Keep the original image's aspect ratio
 
         UiRect rcSource;
         rcSource.left = 0;
@@ -552,7 +552,7 @@ public:
             }
         }
 
-        //画预览中心点的圆圈
+        //Draw the circle at the preview center point
         UiPoint centerPt = rcDest.Center();
         float fRadius = Dpi().GetScaleFloat(6);
         UiColor penColor = UiColor(UiColors::Brown);
@@ -560,7 +560,7 @@ public:
         pRender->DrawCircle(UiPointF::MakeFromPoint(centerPt), fRadius, penColor, fWidth);
     }
 
-    /** 获取预览位图抓取的大小（宽度和高度）
+    /** Get the capture size (width and height) of the preview bitmap
     */
     void GetPreviewBitmapSize(int32_t& nPreviewWidth, int32_t& nPreviewHeight) const
     {
@@ -568,13 +568,13 @@ public:
         if ((nPreviewWidth % 2) != 0) {
             nPreviewWidth += 1;
         }
-        nPreviewHeight = nPreviewWidth / 2;//宽高比为2：1
+        nPreviewHeight = nPreviewWidth / 2;//Aspect ratio is 2:1
         if ((nPreviewHeight % 2) != 0) {
             nPreviewHeight += 1;
         }
     }
 
-    /** 设置预览位图
+    /** Set the preview bitmap
     */
     void SetPreviewBitmap(const std::shared_ptr<IBitmap>& spBitmap)
     {
@@ -583,12 +583,12 @@ public:
     }
 
 private:
-    /** 屏幕取色预览位图
+    /** Screen color picker preview bitmap
     */
     std::shared_ptr<IBitmap> m_spBitmap;
 };
 
-/** 屏幕取色控件
+/** Screen color picker control
 */
 class ScreenColorPicker : public Control
 {
@@ -607,7 +607,7 @@ public:
         m_selColor = UiColor();
     }
 
-    /** 设置控件指定属性
+    /** Set specified control attributes
      */
     virtual void SetAttribute(const std::string& strName, const std::string& strValue2) override
     {
@@ -620,21 +620,21 @@ public:
         }
     }
 
-    /** 设置屏幕位图
+    /** Set the screen bitmap
     */
     void SetBitmap(const std::shared_ptr<IBitmap>& spBitmap)
     {
         m_spBitmap = spBitmap;
     }
 
-    /** 设置预览控件的接口
+    /** Set the preview control interface
     */
     void SetColorPreview(ScreenColorPreview* pColorPreview)
     {
         m_pColorPreview = pColorPreview;
     }
 
-    /** 获取选择的颜色值
+    /** Get the selected color value
     */
     UiColor GetSelColor() const 
     {
@@ -642,8 +642,8 @@ public:
     }
 
 private:
-    /** 绘制背景图片的入口函数
-    * @param[in] pRender 指定绘制区域
+    /** Entry function for drawing the background image
+    * @param[in] pRender Specified drawing area
     */
     virtual void PaintBkImage(IRender* pRender) override
     {
@@ -675,7 +675,7 @@ private:
         }
     }
 
-    /** 设置光标形状
+    /** Set the cursor shape
     */
     virtual bool OnSetCursor(const EventArgs& /*msg*/) override
     {
@@ -691,7 +691,7 @@ private:
         return true;
     }
 
-    /** 鼠标左键按下，选择颜色
+    /** Left mouse button down: select color
     */
     virtual bool ButtonDown(const EventArgs& msg) override
     {
@@ -700,7 +700,7 @@ private:
             return false;
         }
 
-        //更新选择颜色
+        //Update selected color
         m_selColor = GetMousePosColor(msg.ptMouse);
 
         Window* pWindow = GetWindow();
@@ -710,7 +710,7 @@ private:
         return bRet;
     }
 
-    /** 鼠标移动, 更新光标所在位置的颜色到预览控件
+    /** Mouse move: update the color at the cursor position to the preview control
     */
     virtual bool MouseMove(const EventArgs& msg) override
     {
@@ -722,49 +722,49 @@ private:
         const UiRect rcPreview = m_pColorPreview->GetRect();
         UiRect rcPreviewNew;
         if ((msg.ptMouse.x + offset + rcPreview.Width()) > rcPickker.right) {
-            //在左边显示
+            //Display on the left
             rcPreviewNew.left = msg.ptMouse.x - offset - rcPreview.Width();
         }
         else {
-            //在右边显示
+            //Display on the right
             rcPreviewNew.left = msg.ptMouse.x + offset;                
         }
         rcPreviewNew.right = rcPreviewNew.left + rcPreview.Width();
 
         if ((msg.ptMouse.y + offset + rcPreview.Height()) > rcPickker.bottom) {
-            //在上边显示
+            //Display above
             rcPreviewNew.top = msg.ptMouse.y - offset - rcPreview.Height();
         }
         else {
-            //在下边显示
+            //Display below
             rcPreviewNew.top = msg.ptMouse.y + offset;
         }
         rcPreviewNew.bottom = rcPreviewNew.top + rcPreview.Height();
         m_pColorPreview->SetPos(rcPreviewNew);
 
-        //更新预览位图
+        //Update preview bitmap
         std::shared_ptr<IBitmap> spBitmap = GetMousePosBitmap(msg.ptMouse);
         m_pColorPreview->SetPreviewBitmap(spBitmap);
 
-        //更新预览颜色
+        //Update preview color
         UiColor selColor = GetMousePosColor(msg.ptMouse);
         if (!selColor.IsEmpty()) {
-            //设置背景颜色
+            //Set background color
             m_pColorPreview->SetBkColor(selColor);
 
-            //设置文本
+            //Set text
             std::string text = m_pColorPreview->GetColorString(selColor);
             m_pColorPreview->SetText(text);
             m_pColorPreview->SetAttribute("text_align", "hcenter,vcenter");
             m_pColorPreview->SetTextPadding(UiPadding(0, m_pColorPreview->GetHeight() / 2, 0, 0), false);
-            //设置文本颜色
+            //Set text color
             UiColor textColor = UiColor(255 - selColor.GetR(), 255 - selColor.GetG(), 255 - selColor.GetB());
             m_pColorPreview->SetStateTextColor(kControlStateNormal, m_pColorPreview->GetColorString(textColor));
         }
         return true;
     }
 
-    /** 获取鼠标所在位置的颜色值
+    /** Get the color value at the mouse position
     */
     UiColor GetMousePosColor(const UiPoint& pt) const
     {
@@ -805,7 +805,7 @@ private:
         return selColor;
     }
 
-    /** 获取鼠标所在位置周围的位图
+    /** Get a bitmap around the mouse position
     */
     std::shared_ptr<IBitmap> GetMousePosBitmap(const UiPoint& pt) const
     {
@@ -873,28 +873,28 @@ private:
     }
 
 private:
-    /** 光标ID
+    /** Cursor ID
     */
     CursorID m_cursorId;
 
-    /** 光标的文件名
+    /** Cursor file name
     */
     UiString m_cursorFile;
 
-    /** 屏幕位图
+    /** Screen bitmap
     */
     std::shared_ptr<IBitmap> m_spBitmap;
 
-    /** 预览控件的接口
+    /** Preview control interface
     */
     ScreenColorPreview* m_pColorPreview;
 
-    /** 选择的颜色
+    /** Selected color
     */
     UiColor m_selColor;
 };
 
-/** 从屏幕取色的窗口（全屏）
+/** Screen color picking window (fullscreen)
 */
 class ScreenColorPickerWnd : public WindowImplBase
 {
@@ -904,16 +904,16 @@ public:
     {
     }
 
-    /** 以下三个接口是必须要覆写的接口，父类会调用这三个接口来构建窗口
-     * GetSkinFolder        接口设置你要绘制的窗口皮肤资源路径
-     * GetSkinFile            接口设置你要绘制的窗口的 xml 描述文件
+    /** The following three interfaces must be overridden; the parent class calls them to build the window
+     * GetSkinFolder        sets the skin resource path of the window to draw
+     * GetSkinFile             sets the XML description file of the window to draw
      */
     virtual std::string GetSkinFolder() override { return DUI_PUBLIC_RES_DIR;}
     virtual std::string GetSkinFile() override { return "color/screen_color_picker.xml"; }
 
-    /** 当要创建的控件不是标准的控件名称时会调用该函数
-    * @param [in] strClass 控件名称
-    * @return 返回一个自定义控件指针，一般情况下根据 strClass 参数创建自定义的控件
+    /** Called when the control to create is not a standard control name
+    * @param [in] strClass Control name
+    * @return Returns a custom control pointer; generally creates a custom control based on the strClass parameter
     */
     virtual Control* CreateControl(const std::string& strClass) override
     {
@@ -937,7 +937,7 @@ public:
         return nullptr;
     }
 
-    /** 退出全屏状态
+    /** Exit fullscreen state
     */
     virtual void OnWindowExitFullscreen() override
     {
@@ -945,7 +945,7 @@ public:
         CloseWnd();
     }
 
-    /** 抓取屏幕位图
+    /** Capture the screen bitmap
     */
     bool ScreenCapture(const Window* pWindow)
     {
@@ -953,7 +953,7 @@ public:
         return m_spBitmap != nullptr;
     }
 
-    /** 获取选择的颜色值
+    /** Get the selected color value
     */
     UiColor GetSelColor() const
     {
@@ -964,11 +964,11 @@ public:
         return selColor;
     }
 private:
-    /** 位图显示控件
+    /** Bitmap display control
     */
     ScreenColorPicker* m_pScreenColorPicker;
 
-    /** 屏幕位图
+    /** Screen bitmap
     */
     std::shared_ptr<IBitmap> m_spBitmap;
 };
@@ -983,12 +983,12 @@ void ColorPicker::OnPickColorFromScreen()
 #ifdef DUI_BUILD_FOR_SDL
     bHideWindow = false;
 #else
-    //SDL的实现，如果窗口隐藏，则所有子窗口都会被隐藏，所以不能隐藏本窗口
+    //In SDL, hiding a window hides all child windows, so this window cannot be hidden
     if (bHideWindow) {
-        //隐藏本窗口
+        //Hide this window
         ShowWindow(kSW_HIDE);
 
-        //父窗口不隐藏
+        //Do not hide the parent window
         Window* pParentWnd = GetParentWindow();
         if (pParentWnd != nullptr) {
             pParentWnd->ShowWindow(kSW_SHOW_NORMAL);
@@ -999,7 +999,7 @@ void ColorPicker::OnPickColorFromScreen()
     }
 #endif
 
-    //抓取屏幕位图
+    //Capture screen bitmap
     ScreenColorPickerWnd* pScreenColorPicker = new ScreenColorPickerWnd;    
     if (!pScreenColorPicker->ScreenCapture(this)) {
         delete pScreenColorPicker;
@@ -1012,23 +1012,23 @@ void ColorPicker::OnPickColorFromScreen()
     pScreenColorPicker->CreateWnd(nullptr, createWndParam);
     pScreenColorPicker->ShowWindow(ui::kSW_SHOW_NORMAL);
     if (!pScreenColorPicker->EnterFullscreen()) {
-        //窗口无法进入全屏(如 X11 下不可调整大小的弹出窗口)：关闭取色窗口，
-        //避免残留一个不覆盖屏幕的空浮层，导致取色功能不可用
+        //The window cannot enter fullscreen (e.g., a non-resizable popup under X11): close the color picker window,
+        //to avoid leaving an empty overlay that does not cover the screen and makes color picking unavailable
         if (pScreenColorPicker->IsWindow()) {
-            //窗口已创建：异步关闭，窗口关闭后由框架自动销毁
+            //Window created: close asynchronously; the framework destroys it automatically after closing
             pScreenColorPicker->CloseWnd();
         }
         else {
-            //窗口创建失败
+            //Window creation failed
             delete pScreenColorPicker;
         }
         if (bHideWindow) {
-            //恢复主窗口的显示
+            //Restore the main window's visibility
             this->ShowWindow(ui::kSW_SHOW_NORMAL);
             InvalidateAll();
             UpdateWindow();
 
-            //父窗口重绘
+            //Redraw the parent window
             Window* pParentWnd = GetParentWindow();
             if (pParentWnd != nullptr) {
                 pParentWnd->InvalidateAll();
@@ -1038,34 +1038,34 @@ void ColorPicker::OnPickColorFromScreen()
         return;
     }
     pScreenColorPicker->AttachWindowCloseMsg([this, pScreenColorPicker, bHideWindow](const ui::EventArgs& /*args*/) {
-        //更新选择的颜色值
+        //Update the selected color value
         UiColor selectedColor = pScreenColorPicker->GetSelColor();
         if (!selectedColor.IsEmpty()) {
-            //更新选择的颜色
+            //Update the selected color
             this->OnSelectColor(selectedColor);
-            //更新常用颜色
+            //Update regular colors
             if (m_pRegularPicker != nullptr) {
                 m_pRegularPicker->SelectColor(selectedColor);
             }
-            //更新标准颜色
+            //Update standard colors
             if (m_pStandardPicker != nullptr) {
                 m_pStandardPicker->SelectColor(selectedColor);
             }
             if (m_pStandardGrayPicker != nullptr) {
                 m_pStandardGrayPicker->SelectColor(selectedColor);
             }
-            //更新自定义颜色
+            //Update custom colors
             if (m_pCustomPicker != nullptr) {
                 m_pCustomPicker->SelectColor(selectedColor);
             }
         }
         if (bHideWindow) {
-            //显示主窗口
+            //Show the main window
             this->ShowWindow(ui::kSW_SHOW_NORMAL);
             InvalidateAll();
             UpdateWindow();
             
-            //父窗口重绘
+            //Redraw the parent window
             Window* pParentWnd = GetParentWindow();
             if (pParentWnd != nullptr) {
                 pParentWnd->InvalidateAll();

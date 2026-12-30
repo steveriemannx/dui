@@ -15,7 +15,7 @@
 
 namespace ui {
 
-//菜单Observer对象：函数局部静态对象，进程内唯一，随进程生命周期管理
+// Menu Observer object: function-local static object, unique per process, lifetime managed with the process
 ContextMenuObserver& Menu::GetMenuObserver()
 {
     static ContextMenuObserver s_context_menu_observer;
@@ -24,8 +24,8 @@ ContextMenuObserver& Menu::GetMenuObserver()
 
 namespace
 {
-    /** 获取窗口所属菜单树的根菜单（窗口不是菜单时返回nullptr）
-    *   子菜单窗口的父窗口就是上级菜单窗口，因此沿父窗口链向上即可找到根菜单
+    /** Gets the root menu of the menu tree that owns the window (returns nullptr if the window is not a menu)
+    *   A submenu window's parent window is its parent menu window, so walking up the parent window chain finds the root menu
     */
     Menu* GetRootMenu(WindowBase* pWindow)
     {
@@ -45,10 +45,10 @@ namespace
         return pMenu;
     }
 
-    /** 同步隐藏整棵菜单树（不销毁窗口）
-    *   说明：菜单项的点击回调中可能弹出原生模态对话框（如MessageBox），
-    *   SDL实现下对话框阻塞期间不会派发窗口失焦事件，菜单会一直显示在对话框下方；
-    *   因此点击叶子菜单项时先同步隐藏菜单树，保证与Windows原生实现的行为一致。
+    /** Synchronously hides the entire menu tree (without destroying windows)
+    *   Note: menu item click callbacks may pop up native modal dialogs (such as MessageBox);
+    *   with the SDL implementation, no window-focus-lost event is dispatched while a dialog blocks, so the menu remains visible below the dialog;
+    *   therefore, when a leaf menu item is clicked, synchronously hide the menu tree first to match the native Windows behavior.
     */
     void HideMenuWindowTree(Menu* pMenu)
     {
@@ -61,16 +61,16 @@ namespace
         }
     }
 
-    /** 全局"点击菜单外部关闭菜单"检测的轮询周期(毫秒)
+    /** Polling interval (ms) for the global "close menu when clicking outside it" detection
     */
     const int32_t kMenuOutsideCheckIntervalMs = 50;
 
-    /** 全局"点击菜单外部关闭菜单"检测的状态（仅UI线程访问）
+    /** State of the global "close menu when clicking outside it" detection (accessed only on the UI thread)
     */
     struct TMenuOutsideCheckState
     {
-        size_t nTaskId = 0;             //轮询任务ID，0表示检测未启动
-        bool bPointerDownLast = false;  //上次轮询时鼠标是否处于按下状态，用于识别按下边沿
+        size_t nTaskId = 0;             // Polling task ID; 0 means detection is not started
+        bool bPointerDownLast = false;  // Whether the mouse was pressed at the last poll, used to detect the press edge
     };
 
     TMenuOutsideCheckState& GetMenuOutsideCheckState()
@@ -79,9 +79,9 @@ namespace
         return s_state;
     }
 
-    /** 判断鼠标的任意键是否处于按下状态（轮询使用，跨平台）
-    *   SDL 模式下需要使用全局鼠标状态：菜单窗口可能没有焦点，点击可能落在菜单之外的窗口上，
-    *   此时 SDL_GetMouseState 无法反映按键状态
+    /** Determines whether any mouse button is pressed (for polling, cross-platform)
+    *   SDL mode requires global mouse state: the menu window may not have focus, and a click may land on a window outside the menu,
+    *   in which case SDL_GetMouseState cannot reflect button state
     */
     bool IsMouseButtonDownAny()
     {
@@ -96,14 +96,14 @@ namespace
     }
 }
 
-//二级或者多级子菜单的托管类
+// Management class for second-level or deeper submenus
 class SubMenu: public ui::ListBoxItem
 {
 public:
     explicit SubMenu(Window* pWindow):
         ListBoxItem(pWindow)
     {
-        //默认宽度和高度均设置为auto类型
+        // Default width and height are both set to auto
         SetFixedHeight(UiFixedInt::MakeAuto(), false, false);
         SetFixedWidth(UiFixedInt::MakeAuto(), false, false);
     }
@@ -171,14 +171,14 @@ Menu::~Menu()
         m_pFadeInPlayer->Stop();
         m_pFadeInPlayer.reset();
     }
-    //若菜单项仍然关联本窗口，清除该关联关系，避免菜单项持有已经销毁的子菜单窗口指针
+    // If the menu item still references this window, clear that association to avoid the item holding a destroyed submenu window pointer
     if ((m_pOwner != nullptr) && !m_pOwnerFlag.expired() && (m_pOwner->m_pSubWindow == this)) {
         m_pOwner->m_pSubWindow = nullptr;
     }
     m_pOwner = nullptr;
     m_pOwnerFlag.reset();
-    //从菜单Observer中注销：窗口创建失败等场景下不会触发 OnCloseWindow，
-    //若不在这里注销，全局Observer中会残留指向已释放对象的指针
+    // Unregister from the Menu Observer; in scenarios such as window creation failure, OnCloseWindow is not triggered,
+    // and if not unregistered here, the global Observer would retain pointers to freed objects
     RemoveObserver();
 }
 
@@ -242,20 +242,20 @@ void Menu::CloseSubmenusOutsidePointer()
 
     for (Menu* menu : openMenus) {
         if ((menu == nullptr) || (menu->m_pOwner == nullptr)) {
-            //只有子菜单会因鼠标移出而关闭，顶层菜单保持打开
+            // Only submenus close when the mouse leaves; top-level menus stay open
             continue;
         }
 
         bool bKeepOpen = false;
 
-        //鼠标在子菜单窗口本身时保持打开
+        // Keep open while the mouse is over the submenu window itself
         UiRect rcSub;
         menu->GetWindowRect(rcSub);
         if (rcSub.ContainsPt(pt)) {
             bKeepOpen = true;
         }
 
-        //鼠标仍在所属菜单项上时保持打开，允许从父菜单项跨过间隙移入子菜单
+        // Keep open while the mouse is still over the owning menu item, allowing movement from the parent item across the gap into the submenu
         if (!bKeepOpen) {
             UiRect rcParentItem = menu->m_pOwner->GetPos();
             Window* pOwnerWnd = menu->m_pOwner->GetWindow();
@@ -267,7 +267,7 @@ void Menu::CloseSubmenusOutsidePointer()
             }
         }
 
-        //鼠标在后代子菜单中时保持其所有上级菜单打开，允许继续移入下一级
+        // Keep all ancestor menus of descendant submenus open, allowing continued movement into the next level
         if (!bKeepOpen) {
             for (Menu* other : openMenus) {
                 if ((other == nullptr) || (other == menu) || (other->m_pOwner == nullptr)) {
@@ -299,7 +299,7 @@ bool Menu::IsOpenMenuWindow(void* pNativeWindow)
         Menu* pMenu = dynamic_cast<Menu*>(pReceiver);
         if (pMenu != nullptr) {
 #if defined(DUI_BUILD_FOR_MACOS)
-            // NSEvent.window 是 NSWindow，而 GetWindowHandle() 是渲染用的 NSView
+            // NSEvent.window is an NSWindow, while GetWindowHandle() is the NSView used for rendering
             if ((pMenu->NativeWnd() != nullptr) && (pMenu->NativeWnd()->GetNSWindow() == pNativeWindow)) {
 #else
             if (pMenu->GetWindowHandle() == pNativeWindow) {
@@ -355,24 +355,24 @@ void Menu::ShowMenu(const std::string& xml, const UiPoint& point, MenuPopupPosTy
     createWndParam.m_dwStyle = kWS_POPUP;
     createWndParam.m_dwExStyle = kWS_EX_TOPMOST;
     if (m_pParentWindow == nullptr) {
-        //父窗口为空时，设置ToolWindow属性，避免在状态栏出现
+        // When the parent window is empty, set the ToolWindow attribute to avoid appearing in the status bar
         createWndParam.m_dwExStyle |= kWS_EX_TOOLWINDOW;
     }
-    //计算创建窗口时的初始位置：先按弹出的对齐方式预估目标位置，直接以目标位置创建窗口。
-    //macOS(Cocoa)在窗口显示时可能先把窗口摆到"创建位置"，再应用之后的定位；
-    //若创建位置不是目标位置，就会出现"先在错误位置显示一帧，再跳转到正常位置"的抖动现象。
-    //注：
-    //  1. 子菜单的创建位置已经由父菜单按子菜单的锚点预计算好(point)，此处只对顶级菜单预计算；
-    //  2. 菜单XML一般不需要设置size属性，窗口大小预估不到时(为0)，按锚点与阴影边距计算位置，
-    //     尺寸相关的偏移与智能吸附会被跳过，窗口显示前会再按实际大小校正位置。
+    // Compute the initial position when creating the window: first estimate the target position from the popup alignment, then create the window directly at the target position.
+    // On macOS (Cocoa), showing a window may first place it at the "creation position" and then apply later positioning;
+    // if the creation position is not the target position, one frame is displayed at the wrong position before jumping to the correct position, causing visible jitter.
+    // Notes:
+    //  1. The creation position of a submenu is already precomputed by the parent menu from the submenu anchor (point); only top-level menus are precomputed here;
+    //  2. Menu XML generally does not need a size attribute; when the window size cannot be estimated (0), position is computed from the anchor and shadow margins,
+    //     size-dependent offsets and smart snapping are skipped, and the position is corrected from the actual size before the window is shown.
     UiPoint ptInitPos = point;
     if (m_pOwner == nullptr) {
         UiSize szInitWindow;
         UiPadding rcInitShadow;
         GetPrefetchWindowSize(szInitWindow, rcInitShadow);
 
-        //坐标换算统一使用父窗口的DPI：菜单与父窗口必然在同一显示器上，
-        //以父窗口为基准可避免两个窗口的DPI状态不一致导致的坐标偏差
+        // Coordinate conversion uniformly uses the parent window's DPI: the menu and parent window are necessarily on the same monitor,
+        // and using the parent window as the reference avoids coordinate drift caused by mismatched DPI state between the two windows
         const DpiManager& dpi = (m_pParentWindow != nullptr) ? m_pParentWindow->Dpi() : Dpi();
         UiRect rcWork;
         if (GetMonitorWorkRect(point, rcWork) && !rcWork.IsEmpty()) {
@@ -388,11 +388,11 @@ void Menu::ShowMenu(const std::string& xml, const UiPoint& point, MenuPopupPosTy
     createWndParam.m_nY = ptInitPos.y;
     CreateWnd(m_pParentWindow, createWndParam);
 
-    //菜单淡入动画：在显示前把 Alpha 置 0，显示时由动画渐变到完全不透明
+    // Menu fade-in animation: set Alpha to 0 before showing, then animate to fully opaque when shown
     PopupAnimation::PlayFadeIn(this, m_pFadeInPlayer);
 
     if (m_pMenuBar != nullptr) {
-        //如果显示在MenuBar中，避免上方阴影影响鼠标滑动切换菜单功能，需要设置padding.top为0
+        // If shown in a MenuBar, set padding.top to 0 so the top shadow does not interfere with hover menu switching
         UiPadding rcShadowCorner = GetShadowCorner();
         rcShadowCorner.top = 0;
         SetShadowCorner(rcShadowCorner);
@@ -414,7 +414,7 @@ void Menu::ShowMenu(const std::string& xml, const UiPoint& point, MenuPopupPosTy
         }
     }
     KeepParentActive();
-    //修正菜单项的宽度，保持一致
+    // Correct menu item widths to keep them consistent
     UpdateWindow();
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     if (pLayoutListBox != nullptr) {
@@ -450,14 +450,14 @@ void Menu::ShowMenu(const std::string& xml, const UiPoint& point, MenuPopupPosTy
         }        
     }
 
-    //启动"点击菜单外部关闭菜单"的全局检测：作为失焦关闭的兜底措施
-    //（进程内只需启动一次，菜单全部关闭后自动停止）
+    // Start global detection for "close menu when clicking outside it" as a fallback for focus-loss closing
+    // (only needs to be started once per process; stops automatically when all menus are closed)
     StartOutsideClickCheck();
 }
 
 void Menu::CloseMenu()
 {
-    //立即关闭，避免连续操作时相互干扰
+    // Close immediately to avoid interfering with consecutive operations
     CloseWnd();
 }
 
@@ -468,15 +468,15 @@ void Menu::DetachOwner()
         return;
     }
     if (m_pOwnerFlag.expired()) {
-        //菜单项已经销毁：窗口的异步销毁顺序可能与菜单项所在窗口不同，
-        //此时不能再访问菜单项及其子控件，否则会写入已经释放的内存
+        // The menu item may already be destroyed: asynchronous window destruction order may differ from the window hosting the menu item,
+        // so do not access the menu item or its child controls, or freed memory would be written
         m_pOwner = nullptr;
         m_pOwnerFlag.reset();
         return;
     }
     if (m_pOwner->m_pSubWindow != this) {
-        //菜单项已经关联了新的子菜单窗口(本窗口属于迟到关闭的旧窗口)：
-        //不能操作共享控件，避免破坏新子菜单窗口的布局
+        // The menu item is already associated with a new submenu window (this window is a late-closing old window):
+        // do not touch shared controls, to avoid corrupting the new submenu window's layout
         m_pOwner = nullptr;
         m_pOwnerFlag.reset();
         return;
@@ -486,7 +486,7 @@ void Menu::DetachOwner()
         pLayoutListBox->SelectItem(Box::InvalidIndex, false, false);
     }
 
-    //将在OnInitWindow中，添加到Layout上的节点，解除关联关系
+    // Detach nodes that will be added to the Layout in OnInitWindow
     std::vector<Control*> submenuControls;
     MenuItem::GetAllSubMenuControls(m_pOwner, submenuControls);
     for (auto pItem : submenuControls) {
@@ -511,7 +511,7 @@ void Menu::DetachSubMenuWnds()
     if (pLayoutListBox == nullptr) {
         return;
     }
-    //收集本菜单的所有菜单项(包括嵌套在SubMenu节点中的菜单项)
+    // Collect all menu items of this menu (including items nested in SubMenu nodes)
     std::vector<MenuItem*> menuItems;
     const size_t nItemCount = pLayoutListBox->GetItemCount();
     for (size_t i = 0; i < nItemCount; ++i) {
@@ -528,7 +528,7 @@ void Menu::DetachSubMenuWnds()
             }
             continue;
         }
-        //菜单项也可能放在SubMenu容器中
+        // Menu items may also be located in a SubMenu container
         SubMenu* pSubMenu = dynamic_cast<SubMenu*>(pControl);
         if (pSubMenu != nullptr) {
             const size_t nSubItemCount = pSubMenu->GetItemCount();
@@ -540,8 +540,8 @@ void Menu::DetachSubMenuWnds()
             }
         }
     }
-    //先断开下级菜单窗口与菜单项的关联关系，再关闭下级菜单窗口：
-    //下级菜单窗口的销毁是异步的，可能晚于本菜单控件树的释放，提前断链可避免其访问已释放的菜单项
+    // Disconnect submenu windows from menu items first, then close the submenu windows:
+    // submenu window destruction is asynchronous and may occur after this menu's control tree is freed; disconnecting early prevents them from accessing freed menu items
     for (auto pMenuItem : menuItems) {
         if (pMenuItem == nullptr) {
             continue;
@@ -550,10 +550,10 @@ void Menu::DetachSubMenuWnds()
         if (pSubWindow == nullptr) {
             continue;
         }
-        //解除子菜单对菜单项及共享控件的引用（此时本菜单的控件树仍然有效）
+        // Detach the submenu's references to menu items and shared controls (this menu's control tree is still valid at this point)
         pSubWindow->DetachOwner();
         if (pMenuItem->m_pSubWindow == pSubWindow) {
-            //DetachOwner未清除关联关系时（异常场景），由这里兜底清除
+            // Fallback cleanup here if DetachOwner did not clear the association (abnormal scenario)
             pMenuItem->m_pSubWindow = nullptr;
         }
         pSubWindow->CloseMenu();
@@ -572,24 +572,24 @@ std::string Menu::GetSkinFile()
 
 bool Menu::OnShadowAreaMouseDown(const UiPoint& /*pt*/)
 {
-    //点击菜单的自绘阴影区域时，视为点击菜单外部：关闭整棵菜单树。
-    //返回true，由窗口消费该鼠标消息，避免点击传递到后面的窗口，导致前台窗口被切换
+    // Clicking the menu's self-drawn shadow area is treated as clicking outside the menu: close the entire menu tree.
+    // Return true so the window consumes the mouse message, preventing the click from passing through to the window behind and changing the foreground window
     CloseMenuTree();
     return true;
 }
 
 void Menu::CloseMenuTree()
 {
-    //1. 关闭所有下级菜单
+    // 1. Close all submenus
     ContextMenuParam param;
     param.pWindow = this;
     param.wParam = MenuCloseType::eMenuCloseThis;
     GetMenuObserver().RBroadcast(param);
 
-    //2. 关闭自身
+    // 2. Close itself
     CloseMenu();
 
-    //3. 关闭所有上级菜单（上级菜单不会收到本次失焦消息，需要显式关闭）
+    // 3. Close all parent menus (parent menus do not receive this focus-loss message and must be closed explicitly)
     WindowBase* pParentWindow = GetParentWindow();
     while (pParentWindow != nullptr) {
         Menu* pParentMenu = dynamic_cast<Menu*>(pParentWindow);
@@ -605,11 +605,11 @@ void Menu::StartOutsideClickCheck()
 {
     TMenuOutsideCheckState& state = GetMenuOutsideCheckState();
     if (state.nTaskId != 0) {
-        //已经在检测中
+        // Already detecting
         return;
     }
-    //以当前鼠标按键状态为初始值，避免把触发菜单弹出的那次点击误判为"点击菜单外部"
-    //（例如菜单栏的菜单是在鼠标按下时弹出的）
+    // Use the current mouse button state as the initial value to avoid misclassifying the click that opened the menu as a "click outside the menu"
+    // (for example, menu bar menus open on mouse press)
     state.bPointerDownLast = IsMouseButtonDownAny();
     state.nTaskId = GlobalManager::Instance().Thread().PostDelayedTask(
         kThreadUI,
@@ -621,12 +621,12 @@ void Menu::OnOutsideClickCheckTick()
 {
     TMenuOutsideCheckState& state = GetMenuOutsideCheckState();
     if (state.nTaskId == 0) {
-        //检测已停止
+        // Detection has stopped
         return;
     }
     state.nTaskId = 0;
 
-    //收集当前打开中的菜单窗口
+    // Collect currently open menu windows
     std::vector<Menu*> menuList;
     ContextMenuObserver::Iterator<bool, ContextMenuParam> iterator(GetMenuObserver());
     ReceiverImplBase<bool, ContextMenuParam>* pReceiver = iterator.next();
@@ -638,21 +638,21 @@ void Menu::OnOutsideClickCheckTick()
         pReceiver = iterator.next();
     }
     if (menuList.empty()) {
-        //菜单已全部关闭，停止检测
+        // All menus are closed; stop detection
         state.bPointerDownLast = false;
         return;
     }
 
-    //鼠标按键的按下边沿检测
+    // Detect the mouse press edge
     const bool bPointerDown = IsMouseButtonDownAny();
     const bool bPointerPressed = bPointerDown && !state.bPointerDownLast;
     state.bPointerDownLast = bPointerDown;
     if (bPointerPressed) {
-        //获取光标位置（屏幕坐标，与GetWindowRect的坐标系一致）
+        // Get the cursor position (screen coordinates, same coordinate system as GetWindowRect)
         UiPoint ptCursor;
         menuList[0]->GetCursorPos(ptCursor);
 
-        //判断点击位置是否落在某个菜单窗口内（含窗口的阴影区域）
+        // Determine whether the click position falls inside any menu window (including its shadow area)
         bool bInMenuWindow = false;
         for (Menu* pMenu : menuList) {
             UiRect rcWindow;
@@ -663,10 +663,10 @@ void Menu::OnOutsideClickCheckTick()
             }
         }
         if (!bInMenuWindow) {
-            //点击落在所有菜单窗口之外：关闭所有菜单。
-            //这是"点击菜单外部关闭菜单"的兜底措施：菜单窗口没有获得焦点(noFocus)、
-            //焦点变化未被菜单感知（激活失败），或者点击被其它窗口/原生子窗口消费时，
-            //仍然能够通过检测鼠标按下的位置来关闭菜单
+            // The click falls outside all menu windows: close all menus.
+            // This is the fallback for "close menu when clicking outside it": when the menu window did not receive focus (noFocus),
+            // the focus change was not perceived by the menu (activation failed), or the click was consumed by another window/native child window,
+            // the menu can still be closed by detecting where the mouse was pressed
             ContextMenuParam param;
             param.pWindow = nullptr;
             param.wParam = MenuCloseType::eMenuCloseAll;
@@ -674,7 +674,7 @@ void Menu::OnOutsideClickCheckTick()
         }
     }
 
-    //继续下一轮检测
+    // Continue to the next detection round
     state.nTaskId = GlobalManager::Instance().Thread().PostDelayedTask(
         kThreadUI,
         []() { Menu::OnOutsideClickCheckTick(); },
@@ -683,9 +683,9 @@ void Menu::OnOutsideClickCheckTick()
 
 bool Menu::IsPtInBlankArea(const UiPoint& pt) const
 {
-    //点击菜单窗口内未命中任何控件的位置，统一视为“点击菜单外部”：
-    //自绘阴影边距的判定可能因DPI、贴边、根节点边距与布局不一致而出现死区，
-    //这里不再依赖阴影边距，避免出现点击菜单空白处却无法关闭菜单的问题
+    // A click inside a menu window that hits no control is uniformly treated as "clicking outside the menu":
+    // self-drawn shadow margin detection may have dead zones due to DPI, edge snapping, or mismatches between root margins and layout;
+    // here we no longer rely on shadow margins, avoiding the problem that clicking blank menu space fails to close the menu
     UiRect rcClient;
     GetClientRect(rcClient);
     if (rcClient.IsEmpty() || !rcClient.ContainsPt(pt)) {
@@ -699,22 +699,22 @@ LRESULT Menu::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativ
     LRESULT lResult = BaseClass::OnKillFocusMsg(pSetFocusWindow, nativeMsg, bHandled);
     bHandled = true;
 
-    //当前菜单窗口正在关闭时（例如鼠标移动到同级菜单项，子菜单被关闭后正在销毁），
-    //窗口销毁引起的失焦不能传播到上级菜单：
-    //子菜单销毁时，系统会把焦点转移给其它窗口（可能是上级菜单，也可能是主窗口或空窗口），
-    //若按"焦点转移到菜单树之外"处理，会把上级菜单甚至根菜单一起关闭
+    // When the current menu window is closing (e.g. the mouse moved to a sibling menu item, the submenu is closing and being destroyed),
+    // focus loss caused by window destruction must not propagate to parent menus:
+    // when a submenu is destroyed, the system transfers focus to another window (possibly the parent menu, main window, or an empty window);
+    // if treated as "focus moved outside the menu tree", the parent menu or even the root menu would close together
     if (IsClosingWnd()) {
         return lResult;
     }
 
-    //焦点在同一棵菜单树内转移时（上级菜单与下级菜单之间切换），不关闭菜单；
-    //注意：必须按“菜单树”判断，不能只判断新焦点窗口是否为某个菜单窗口，
-    //否则另一个窗口或另一套菜单弹出时，本菜单会误认为焦点只是转给了自己的子菜单而一直不关闭
+    // When focus moves within the same menu tree (switching between parent and child menus), do not close the menu;
+    // Note: the decision must be based on the "menu tree", not merely whether the new focus window is a menu window,
+    // otherwise when another window or another menu pops up, this menu would mistakenly think focus was only passed to its own submenu and stay open
     if ((pSetFocusWindow != nullptr) && (GetRootMenu(pSetFocusWindow) == GetRootMenu(this))) {
         return lResult;
     }
 
-    //焦点转移到菜单树之外：关闭整棵菜单树
+    // Focus moved outside the menu tree: close the entire menu tree
     CloseMenuTree();
     return lResult;
 }
@@ -724,19 +724,19 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
     if (vkCode == kVK_ESCAPE) {
         bHandled = true;
         if ((m_pOwner == nullptr) && (m_pMenuBar != nullptr)) {
-            //通知菜单栏，把键盘焦点还给对应的顶级菜单按钮
+            // Notify the menu bar to return keyboard focus to the corresponding top-level menu button
             m_pMenuBar->OnMenuKeyDownMsg(this, vkCode, modifierKey);
         }
         CloseMenu();
     }
     else if (vkCode == kVK_LEFT) {
         if (m_pOwner != nullptr) {
-            //关闭子菜单
+            // Close the submenu
             bHandled = true;
             CloseMenu();
         }
         else {
-            //拦截该事件，并通知MenuBar
+            // Intercept the event and notify the MenuBar
             bHandled = true;
             if (m_pMenuBar != nullptr) {
                 m_pMenuBar->OnMenuKeyDownMsg(this, vkCode, modifierKey);
@@ -750,13 +750,13 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
             MenuItem* pItem = dynamic_cast<MenuItem*>(pLayoutListBox->GetItemAt(index));
             if (pItem != nullptr) {
                 if (pItem->CheckSubMenuItem()) {
-                    //展开了子菜单
+                    // Expanded the submenu
                     bHandled = true;
                 }
             }
         }
         if (!bHandled) {
-            //拦截该事件，并通知MenuBar
+            // Intercept the event and notify the MenuBar
             bHandled = true;
             if (m_pMenuBar != nullptr) {
                 m_pMenuBar->OnMenuKeyDownMsg(this, vkCode, modifierKey);
@@ -771,11 +771,11 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
             MenuItem* pItem = dynamic_cast<MenuItem*>(pLayoutListBox->GetItemAt(index));
             if (pItem != nullptr) {
                 if (!pItem->CheckSubMenuItem()) {
-                    //回车时，激活当前选择的菜单项
+                    // On Enter, activate the currently selected menu item
                     pItem->Activate(nullptr);
-                    //eMenuCloseAll 不使用 pWindow；
-                    //且Activate()可能触发应用的回调（甚至销毁当前菜单窗口），
-                    //因此这里不保存this，避免出现悬空指针
+                    // eMenuCloseAll does not use pWindow;
+                    // and Activate() may trigger application callbacks (even destroying the current menu window),
+                    // so do not capture this here to avoid a dangling pointer
                     ContextMenuParam param;
                     param.pWindow = nullptr;
                     param.wParam = MenuCloseType::eMenuCloseAll;
@@ -786,10 +786,10 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
     }
     else if (vkCode == kVK_DOWN || vkCode == kVK_UP) {
         bHandled = true;
-        //支持键盘上下键切换当前菜单项
+        // Support Up/Down keys to switch the current menu item
         ListBox* pLayoutListBox = Menu::GetLayoutListBox();
         if ((pLayoutListBox != nullptr) && (pLayoutListBox->GetItemCount() > 0)) {
-            //默认选中当前处于hot状态的菜单项，以支持键盘操作
+            // Select the currently hot menu item by default to support keyboard operation
             size_t nCurSel = pLayoutListBox->GetCurSel();
             if (!Box::IsValidItemIndex(nCurSel)) {
                 bool bFoundItem = false;
@@ -804,9 +804,9 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
                     }
                 }
                 if (!bFoundItem) {
-                    //如果未找到Hovered状态的菜单项
+                    // If no item in Hovered state is found
                     if (vkCode == kVK_DOWN) {
-                        //选中第一个
+                        // Select the first
                         for (size_t nIndex = 0; nIndex < pLayoutListBox->GetItemCount(); ++nIndex) {
                             MenuItem* pItem = dynamic_cast<MenuItem*>(pLayoutListBox->GetItemAt(nIndex));
                             if ((pItem != nullptr) && pItem->IsVisible() && pItem->IsEnabled()) {
@@ -816,7 +816,7 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
                         }
                     }
                     else {
-                        //选中最后一个
+                        // Select the last
                         int32_t nIndex = (int32_t)pLayoutListBox->GetItemCount() - 1;
                         for (; nIndex >= 0; --nIndex) {
                             MenuItem* pItem = dynamic_cast<MenuItem*>(pLayoutListBox->GetItemAt(nIndex));
@@ -829,7 +829,7 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
                 }
             }
             else {
-                //控制选中下一个菜单项
+                // Control selecting the next menu item
                 size_t nStartItemIndex = 0;
                 std::vector<size_t> validMenuItemIndexList;
                 for (size_t nIndex = 0; nIndex < pLayoutListBox->GetItemCount(); ++nIndex) {
@@ -867,7 +867,7 @@ LRESULT Menu::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
         }
     }
     if (bHandled) {
-        //已经处理
+        // Already handled
         return 0;
     }
     else {
@@ -904,21 +904,21 @@ void Menu::GetPrefetchWindowSize(UiSize& szWindow, UiPadding& rcShadow)
     szWindow.Clear();
     rcShadow.Clear();
 
-    //解析窗口XML属性（解析结果在窗口内部缓存，CreateWnd时会复用，不会重复解析）
+    // Parse window XML attributes (results are cached inside the window and reused in CreateWnd, not parsed repeatedly)
     WindowCreateAttributes createAttributes;
     GetCreateWindowAttributes(createAttributes);
 
-    //此时窗口尚未创建，坐标换算使用父窗口的DPI
+    // The window is not created yet; coordinate conversion uses the parent window's DPI
     const DpiManager& dpi = (m_pParentWindow != nullptr) ? m_pParentWindow->Dpi() : Dpi();
 
-    //阴影边距为DIP值，需要换算为布局坐标
+    // Shadow margin is in DIP and must be converted to layout coordinates
     rcShadow = createAttributes.m_rcShadowCorner;
     dpi.ScalePadding(rcShadow);
 
-    //菜单XML一般不需要设置size属性，因此窗口大小是可选的：
-    //取不到时返回(0,0)表示大小未知，由调用方跳过与尺寸相关的计算
+    // Menu XML generally does not set a size attribute, so the window size is optional:
+    // when unavailable, return (0,0) to indicate unknown size so the caller skips size-related calculations
     if ((createAttributes.m_szInitSize.cx > 0) && (createAttributes.m_szInitSize.cy > 0)) {
-        //窗口大小（含阴影区域）为窗口坐标，需要换算为布局坐标
+        // Window size (including shadow area) is in window coordinates and must be converted to layout coordinates
         szWindow = createAttributes.m_szInitSize;
         dpi.WindowSizeToClientSize(szWindow);
     }
@@ -927,16 +927,16 @@ void Menu::GetPrefetchWindowSize(UiSize& szWindow, UiPadding& rcShadow)
 UiRect Menu::CalcMenuWindowRect(const UiSize& szMenuWindow, const UiPadding& rcShadowCorner,
                                 const UiRect& rcWork, const UiPoint& ptAnchor) const
 {
-    //窗口大小可能未知(菜单XML未定义size时为0)：此时只能按锚点与阴影边距估算位置，
-    //需要跳过与尺寸相关的偏移(右侧/底部对齐)和智能吸附，避免计算出无效位置
+    // Window size may be unknown (0 when menu XML defines no size): position can only be estimated from the anchor and shadow margins;
+    // size-dependent offsets (right/bottom alignment) and smart snapping must be skipped to avoid invalid positions
     const bool bWidthKnown = szMenuWindow.cx > 0;
     const bool bHeightKnown = szMenuWindow.cy > 0;
 
     UiSize szMenuClient = szMenuWindow;
     szMenuClient.cx -= rcShadowCorner.left + rcShadowCorner.right;
-    szMenuClient.cy -= rcShadowCorner.top + rcShadowCorner.bottom; //这里去掉阴影窗口，即用户的视觉有效面积
+    szMenuClient.cy -= rcShadowCorner.top + rcShadowCorner.bottom; // Remove the shadow area here, i.e. the user's visually effective area
 
-    UiPoint point(ptAnchor);  //这里有个bug，由于坐标点与包含在窗口内，会直接触发mouseenter导致出来子菜单，偏移1个像素
+    UiPoint point(ptAnchor);  // Note: there is a bug here: because the point is within the window, it directly triggers mouseenter and brings up the submenu, so offset by 1 pixel
     if (static_cast<int>(m_popupPosType) & static_cast<int>(eMenuAlignment_Right)) {
         if (bWidthKnown) {
             point.x += -szMenuWindow.cx + rcShadowCorner.right + rcShadowCorner.left;
@@ -1008,7 +1008,7 @@ UiRect Menu::CalcSubMenuWindowRect(const UiSize& szSubMenuWindow, const UiPaddin
         cyFixed = 0;
     }
     if (szSubMenuWindow.cx < (rcCorner.left + rcCorner.right)) {
-        //窗口大小还没有生效，需要估算
+        // Window size has not taken effect yet; need to estimate
         Box* pRoot = GetRoot();
         if (pRoot != nullptr) {
             UiSize maxSize(999999, 999999);
@@ -1033,7 +1033,7 @@ UiRect Menu::CalcSubMenuWindowRect(const UiSize& szSubMenuWindow, const UiPaddin
         }
     }
 
-    //去阴影
+    // Remove shadow
     rcWindow.Deflate(rcCorner);
 
     pOwnerWindow->ClientToScreen(rc);
@@ -1052,7 +1052,7 @@ UiRect Menu::CalcSubMenuWindowRect(const UiSize& szSubMenuWindow, const UiPaddin
     while (pReceiver != nullptr) {
         Menu* pContextMenu = dynamic_cast<Menu*>(pReceiver);
         if (pContextMenu != nullptr) {
-            pContextMenu->GetWindowRect(rcPreWindow);  //需要减掉阴影
+            pContextMenu->GetWindowRect(rcPreWindow);  // The shadow must be subtracted
             dpi.WindowSizeToClientSize(rcPreWindow);
 
             bReachRight = (rcPreWindow.left + rcCorner.left) >= rcWindow.right;
@@ -1079,11 +1079,11 @@ UiRect Menu::CalcSubMenuWindowRect(const UiSize& szSubMenuWindow, const UiPaddin
         rc.top = rc.bottom - cyFixed;
     }
 
-    //向右显示的空间不足，翻转到左侧显示。
-    //注意：Linux(Wayland)下，子菜单窗口是父菜单窗口的子popup(xdg_popup)，
-    //popup窗口的坐标是相对父窗口的偏移，合成器(Mutter)要求popup窗口位于父窗口内，
-    //负的横向偏移会被强制夹回到0附近。因此在这种情况下，子菜单无法显示在父菜单左侧，
-    //而会与父菜单重叠(这是Wayland平台的限制，无法通过调整坐标规避)。
+    // Insufficient space to show on the right; flip to show on the left.
+    // Note: on Linux (Wayland), a submenu window is a child popup (xdg_popup) of the parent menu window;
+    // popup window coordinates are offsets relative to the parent window, and the compositor (Mutter) requires the popup to be within the parent window;
+    // negative horizontal offsets are clamped back near 0. Therefore, in this case the submenu cannot be shown to the left of the parent menu
+    // and will overlap the parent menu (a Wayland platform limitation that cannot be avoided by adjusting coordinates).
     if (rc.right > rcWork.right) {
         rc.right = rcWindow.left;
         rc.left = rc.right - cxFixed;
@@ -1113,14 +1113,14 @@ bool Menu::ResizeMenu()
     if (pRoot == nullptr) {
         return false;
     }
-    //点击在哪里，以哪里的屏幕为主
+    // The screen where the click occurs is the primary screen
     ui::UiRect rcWork;
     GetMonitorWorkRect(m_menuPoint, rcWork);
     Dpi().WindowSizeToClientSize(rcWork);
     Dpi().WindowSizeToClientSize(m_menuPoint);
 
     ui::UiSize szMenuWindow = { rcWork.Width(), rcWork.Height()};
-    UiEstSize estSize = pRoot->EstimateSize(szMenuWindow);   //这里返回的大小包含了阴影的大小
+    UiEstSize estSize = pRoot->EstimateSize(szMenuWindow);   // The size returned here includes the shadow size
     if (estSize.cx.IsInt32()) {
         szMenuWindow.cx = estSize.cx.GetInt32();
     }
@@ -1128,7 +1128,7 @@ bool Menu::ResizeMenu()
         szMenuWindow.cy = estSize.cy.GetInt32();
     }
 
-    UiPadding rcShadowCorner = pRoot->GetPadding(); //窗口阴影所占区域
+    UiPadding rcShadowCorner = pRoot->GetPadding(); // Area occupied by the window shadow
     UiRect rcWindow = CalcMenuWindowRect(szMenuWindow, rcShadowCorner, rcWork, m_menuPoint);
     Dpi().ClientSizeToWindowSize(rcWindow);
     Dpi().ClientSizeToWindowSize(m_menuPoint);
@@ -1157,7 +1157,7 @@ bool Menu::ResizeSubMenu()
         return false;
     }
 
-    //获取子菜单窗口的当前大小（含阴影区域）
+    // Get the current size of the submenu window (including shadow area)
     UiRect rcClient;
     GetClientRect(rcClient);
     const UiSize szSubMenuWindow(rcClient.Width(), rcClient.Height());
@@ -1167,11 +1167,11 @@ bool Menu::ResizeSubMenu()
     GetMonitorWorkRect(m_menuPoint, rcWork);
     Dpi().WindowSizeToClientSize(rcWork);
 
-    //计算子菜单窗口的显示位置
+    // Calculate the display position of the submenu window
     UiRect rcWindow = CalcSubMenuWindowRect(szSubMenuWindow, rcCorner, rcWork, Dpi());
     Dpi().ClientSizeToWindowSize(rcWindow);
 
-    //调整窗口位置，显示窗口，但不调整窗口的大小
+    // Adjust window position and show the window, but do not resize it
     SetWindowPos(InsertAfterWnd(InsertAfterFlag::kHWND_TOPMOST),
                  rcWindow.left, rcWindow.top,
                  rcWindow.Width(), rcWindow.Height(),
@@ -1186,7 +1186,7 @@ bool Menu::ResizeSubMenu()
 
 void Menu::PreInitWindow()
 {
-    //需要先调用基类的实现函数
+    // Must call the base class implementation first
     BaseClass::PreInitWindow();
 
     ASSERT(m_pListBox == nullptr);
@@ -1196,10 +1196,10 @@ void Menu::PreInitWindow()
         if (m_pListBox == nullptr) {
             return;
         }
-        //设置不自动销毁Child对象（因为是从owner复制过来的，资源公用，由Owner管理生命对象的周期）
+        // Do not let the Child object auto-destroy (it is copied from the owner; resources are shared and the Owner manages its lifetime)
         m_pListBox->SetAutoDestroyChild(false);
 
-        //获取子菜单项需要绘制的控件，并添加到Layout
+        // Get the control to be drawn for the submenu item and add it to the Layout
         std::vector<Control*> submenuControls;
         MenuItem::GetAllSubMenuControls(m_pOwner, submenuControls);
         for (auto pControl : submenuControls) {
@@ -1212,7 +1212,7 @@ void Menu::PreInitWindow()
     else {
         m_pListBox = dynamic_cast<ui::ListBox*>(GetRoot());
         if (m_pListBox == nullptr) {
-            //允许外面套层阴影
+            // Allow an outer shadow layer
             if ((GetRoot() != nullptr) && (GetRoot()->GetItemCount() > 0)) {
                 m_pListBox = dynamic_cast<ui::ListBox*>(GetRoot()->GetItemAt(0));
             }
@@ -1220,7 +1220,7 @@ void Menu::PreInitWindow()
         ASSERT(m_pListBox != nullptr);
     }
 
-    //菜单显示后，让关联控件处于Push状态(异步)
+    // After the menu is shown, put the associated control into the Push state (asynchronously)
     if (m_pRelatedControl != nullptr) {
         m_pRelatedControl->SetState(kControlStatePressed);
     }
@@ -1257,7 +1257,7 @@ void Menu::OnMenuItemActivated(const std::string& menuName, int32_t nMenuLevel,
         pParentMenu->OnMenuItemActivated(menuName, nMenuLevel + 1, itemName, nItemIndex);
     }
     else {
-        //已经是顶级菜单
+        // Already a top-level menu
         m_pActiveMenuItem = std::make_unique<ActiveMenuItem>();
         m_pActiveMenuItem->m_itemIndex = nItemIndex;
         m_pActiveMenuItem->m_itemName = itemName;
@@ -1280,7 +1280,7 @@ void Menu::ClearMenuItemActivated()
 
 void Menu::OnFinalMessage()
 {
-    //发送回调，通知已经选择的事件
+    // Send callback to notify that an item has been selected
     if ((m_pActiveMenuItem != nullptr) && !m_callbackList.empty()) {
         ActiveMenuItem activeData = *m_pActiveMenuItem;
         std::vector<MenuItemActivatedEvent> callbackList(m_callbackList);
@@ -1296,8 +1296,8 @@ void Menu::OnFinalMessage()
 
 void Menu::OnPreCloseWindow()
 {
-    //窗口即将关闭：在原生句柄销毁前，先解除所有下级菜单窗口与菜单项的关联关系并关闭它们，
-    //确保下级菜单窗口不会晚于本菜单的控件树销毁（SDL下窗口关闭是异步的，销毁顺序不受控）
+    // The window is about to close: before destroying the native handle, detach all submenu windows from menu items and close them,
+    // ensuring submenu windows do not outlive this menu's control tree (under SDL window closing is asynchronous and destruction order is uncontrolled)
     DetachSubMenuWnds();
     BaseClass::OnPreCloseWindow();
 }
@@ -1308,7 +1308,7 @@ void Menu::OnCloseWindow()
     DetachOwner();
 
     if (m_pRelatedControl != nullptr) {
-        //恢复关联控件的状态
+        // Restore the associated control's state
         UiPoint pt;
         GetCursorPos(pt);
         m_pRelatedControl->ScreenToClient(pt);
@@ -1329,7 +1329,7 @@ void Menu::OnCloseWindow()
 
 bool Menu::AddMenuItem(MenuItem* pMenuItem)
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     ASSERT(pLayoutListBox != nullptr);
@@ -1341,7 +1341,7 @@ bool Menu::AddMenuItem(MenuItem* pMenuItem)
 
 bool Menu::AddMenuItemAt(MenuItem* pMenuItem, size_t iIndex)
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     ASSERT(pLayoutListBox != nullptr);
@@ -1368,7 +1368,7 @@ bool Menu::AddMenuItemAt(MenuItem* pMenuItem, size_t iIndex)
 
 bool Menu::RemoveMenuItem(MenuItem* pMenuItem)
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     ASSERT(pLayoutListBox != nullptr);
@@ -1389,7 +1389,7 @@ bool Menu::RemoveMenuItem(MenuItem* pMenuItem)
 
 bool Menu::RemoveMenuItemAt(size_t iIndex)
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     MenuItem* pMenuElementUI = GetMenuItemAt(iIndex);
     if (pMenuElementUI != nullptr) {
@@ -1400,7 +1400,7 @@ bool Menu::RemoveMenuItemAt(size_t iIndex)
 
 size_t Menu::GetMenuItemCount() const
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     if (pLayoutListBox == nullptr) {
@@ -1418,7 +1418,7 @@ size_t Menu::GetMenuItemCount() const
 
 MenuItem* Menu::GetMenuItemAt(size_t iIndex) const
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     ASSERT(pLayoutListBox != nullptr);
@@ -1444,7 +1444,7 @@ MenuItem* Menu::GetMenuItemAt(size_t iIndex) const
 
 MenuItem* Menu::GetMenuItemByName(const std::string& name) const
 {
-    //目前只有一级菜单可以访问这个接口
+    // Currently only the top-level menu can access this interface
     ASSERT(m_pOwner == nullptr);
     ListBox* pLayoutListBox = Menu::GetLayoutListBox();
     ASSERT(pLayoutListBox != nullptr);
@@ -1466,7 +1466,7 @@ MenuItem::MenuItem(Window* pWindow):
     ListBoxItem(pWindow),
     m_pSubWindow(nullptr)
 {
-    //在菜单元素上，不让子控件响应鼠标消息
+    // Do not let child controls respond to mouse messages on the menu element
     SetMouseChildEnabled(false);
 }
 
@@ -1552,7 +1552,7 @@ bool MenuItem::AddSubMenuItemAt(MenuItem* pMenuItem, size_t iIndex)
         MenuItem* menuElementUI = dynamic_cast<MenuItem*>(pControl);
         if (menuElementUI != nullptr) {
             if (itemIndex == iIndex) {
-                //在当前节点下匹配到
+                // Matched under the current node
                 return AddItemAt(pMenuItem, i);
             }
             ++itemIndex;
@@ -1567,7 +1567,7 @@ bool MenuItem::AddSubMenuItemAt(MenuItem* pMenuItem, size_t iIndex)
                 menuElementUI = dynamic_cast<MenuItem*>(subMenu->GetItemAt(j));
                 if (menuElementUI != nullptr) {
                     if (itemIndex == iIndex) {
-                        //在当前节点下的SubMenu中匹配到
+                        // Matched in a SubMenu under the current node
                         return subMenu->AddItemAt(pMenuItem, j);
                     }
                     ++itemIndex;
@@ -1576,7 +1576,7 @@ bool MenuItem::AddSubMenuItemAt(MenuItem* pMenuItem, size_t iIndex)
             }
         }
     }
-    //如果匹配不到，则增加到最后面
+    // If not matched, append to the end
     return AddItem(pMenuItem);
 }
 
@@ -1588,7 +1588,7 @@ bool MenuItem::RemoveSubMenuItem(MenuItem* pMenuItem)
         MenuItem* menuElementUI = dynamic_cast<MenuItem*>(pControl);
         if (menuElementUI != nullptr) {
             if (pMenuItem == menuElementUI) {
-                //在当前节点下匹配到
+                // Matched under the current node
                 return RemoveItemAt(i);
             }
             continue;
@@ -1602,7 +1602,7 @@ bool MenuItem::RemoveSubMenuItem(MenuItem* pMenuItem)
                 menuElementUI = dynamic_cast<MenuItem*>(subMenu->GetItemAt(j));
                 if (menuElementUI != nullptr) {
                     if (menuElementUI == pMenuItem) {
-                        //在当前节点下的SubMenu中匹配到
+                        // Matched in a SubMenu under the current node
                         return subMenu->RemoveItemAt(j);
                     }
                     continue;
@@ -1621,7 +1621,7 @@ bool MenuItem::RemoveSubMenuItemAt(size_t iIndex)
         MenuItem* menuElementUI = dynamic_cast<MenuItem*>(pControl);
         if (menuElementUI != nullptr) {
             if (itemIndex == iIndex) {
-                //在当前节点下匹配到
+                // Matched under the current node
                 return RemoveItemAt(i);
             }
             ++itemIndex;
@@ -1636,7 +1636,7 @@ bool MenuItem::RemoveSubMenuItemAt(size_t iIndex)
                 menuElementUI = dynamic_cast<MenuItem*>(subMenu->GetItemAt(j));
                 if (menuElementUI != nullptr) {
                     if (itemIndex == iIndex) {
-                        //在当前节点下的SubMenu中匹配到
+                        // Matched in a SubMenu under the current node
                         return subMenu->RemoveItemAt(j);
                     }
                     ++itemIndex;
@@ -1695,7 +1695,7 @@ bool MenuItem::ButtonUp(const ui::EventArgs& msg)
     std::weak_ptr<WeakFlag> weakFlag = pWindow->GetWeakFlag();
     bool ret = BaseClass::ButtonUp(msg);
     if (ret && !weakFlag.expired() && !msg.IsSenderExpired()) {
-        //这里处理下如果有子菜单则显示子菜单
+        // Show the submenu here if there is one
         if (!CheckSubMenuItem()){
             ContextMenuParam param;
             param.pWindow = pWindow;
@@ -1716,13 +1716,13 @@ bool MenuItem::MouseEnter(const ui::EventArgs& msg)
     std::weak_ptr<WeakFlag> weakFlag = pWindow->GetWeakFlag();
     bool ret = BaseClass::MouseEnter(msg);
     if (!weakFlag.expired() && IsHoveredState() && !msg.IsSenderExpired()) {
-        //这里处理下如果有子菜单则显示子菜单
+        // Show the submenu here if there is one
         if (!CheckSubMenuItem()) {
             ContextMenuParam param;
             param.pWindow = pWindow;
             param.wParam = MenuCloseType::eMenuCloseThis;
             Menu::GetMenuObserver().RBroadcast(param);
-            //这里得把之前选中的置为未选中
+            // Must set the previously selected item to unselected here
             if (!weakFlag.expired() && (GetOwner() != nullptr)) {
                 GetOwner()->SelectItem(Box::InvalidIndex, false, false);
             }
@@ -1744,7 +1744,7 @@ void MenuItem::PaintChild(ui::IRender* pRender, const ui::UiRect& rcPaint)
             continue;
         }
 
-        //对于多级菜单项的内容，不绘制
+        // For multi-level menu item content, do not draw
         MenuItem* menuElementUI = dynamic_cast<MenuItem*>(pControl);
         if (menuElementUI != nullptr){
             continue;
@@ -1789,14 +1789,14 @@ bool MenuItem::CheckSubMenuItem()
         if (m_pSubWindow == nullptr) {
             Window* pWindow = GetWindow();
             if ((pWindow != nullptr) && pWindow->IsClosingWnd()) {
-                //菜单窗口正在关闭时，不再创建新的子菜单窗口：
-                //否则子菜单窗口可能在父菜单的控件树销毁之后才销毁
+                // Do not create a new submenu window while a menu window is closing:
+                // otherwise the submenu window may be destroyed after the parent menu's control tree is destroyed
                 return false;
             }
             CreateMenuWnd();
         }
         else {
-            //上次展示的子菜单窗口，尚未消失，不再展示
+            // The last shown submenu window has not disappeared yet; do not show again
             hasSubMenu = false;
         }
     }
@@ -1817,7 +1817,7 @@ void MenuItem::CreateMenuWnd()
     param.wParam = MenuCloseType::eMenuCloseThis;
     Menu::GetMenuObserver().RBroadcast(param);
 
-    //上级级菜单窗口接口，用于同步配置信息
+    // Parent-level menu window interface, used for synchronizing configuration information
     Menu* pParentWindow = dynamic_cast<Menu*>(pWindow);
     ASSERT(pParentWindow != nullptr);
     if (pParentWindow != nullptr) {
@@ -1825,7 +1825,7 @@ void MenuItem::CreateMenuWnd()
         m_pSubWindow->SetSkinFolder(skinFolder);
         FilePath xmlPath = pParentWindow->GetXmlPath();
         FilePath subXmlFile = FilePath(pParentWindow->m_submenuXml.c_str());
-        //约定：子菜单的XML与父菜单的XML文件，在相同的目录中
+        // Convention: the submenu XML and parent menu XML files are in the same directory
         bool bSubMenuXmlChecked = false;
         if (!xmlPath.IsEmpty()) {
             if (GlobalManager::Instance().Theme().IsResFileExists(FilePathUtil::JoinFilePath(xmlPath, subXmlFile), FilePath(skinFolder))) {
@@ -1835,7 +1835,7 @@ void MenuItem::CreateMenuWnd()
         }
         if (!bSubMenuXmlChecked) {
             if (!GlobalManager::Instance().Theme().IsResFileExists(subXmlFile, FilePath(skinFolder))) {
-                //在公共资源目录的public/menu目录中查找submenu.xml文件
+                // Look for submenu.xml in the public/menu directory of the public resources
                 const FilePath publicMenuPath(std::string(DUI_PUBLIC_RES_DIR) + "/menu"); //"public/menu"
                 if (GlobalManager::Instance().Theme().IsResFileExists(FilePathUtil::JoinFilePath(publicMenuPath, subXmlFile), FilePath())) {
                     subXmlFile = FilePathUtil::JoinFilePath(publicMenuPath, subXmlFile);
@@ -1845,19 +1845,19 @@ void MenuItem::CreateMenuWnd()
         }
         m_pSubWindow->SetSubMenuXml(pParentWindow->m_submenuXml.c_str(), pParentWindow->m_submenuNodeName.c_str());
 
-        //设置子菜单窗口的左上角坐标(避免子菜单弹出时出现闪黑屏现象)
+        // Set the top-left coordinates of the submenu window (avoid a black flash when the submenu pops up)
         UiPoint subMenuPt;
         if (pWindow != nullptr) {
             UiRect rcOwner = GetPos();
             UiRect rc = rcOwner;
-            //GetWindowRect返回的是屏幕坐标(窗口坐标)，阴影边距是布局坐标(物理像素)，
-            //需要先把阴影边距换算到窗口坐标，否则像素密度>1时子菜单初始位置会偏移
+            // GetWindowRect returns screen coordinates (window coordinates), while the shadow margin is in layout coordinates (physical pixels),
+            // so convert the shadow margin to window coordinates first; otherwise the submenu initial position is offset when pixel density > 1
             UiPadding rcCorner = pWindow->GetCurrentShadowCorner();
             UiPadding rcCornerWindow = rcCorner;
             pWindow->Dpi().ClientSizeToWindowSize(rcCornerWindow);
             UiRect rcWindow;
             GetWindow()->GetWindowRect(rcWindow);
-            //去阴影
+            // Remove shadow
             rcWindow.Deflate(rcCornerWindow);
             GetWindow()->ClientToScreen(rc);
             rc.left = rcWindow.right;
@@ -1866,8 +1866,8 @@ void MenuItem::CreateMenuWnd()
         }
         m_pSubWindow->ShowMenu(subXmlFile.ToString(), subMenuPt, MenuPopupPosType::RIGHT_BOTTOM, false, this);
         if (!m_pSubWindow->IsWindow()) {
-            //子菜单XML不存在或创建失败：此时不会触发 OnFinalMessage，
-            //需要注销Observer并主动释放对象，否则全局Observer中残留悬空指针，且该菜单项之后无法再展开子菜单
+            // Submenu XML does not exist or creation failed: OnFinalMessage will not be triggered,
+            // so the Observer must be unregistered and the object released actively; otherwise the global Observer keeps a dangling pointer and the menu item can never expand a submenu again
             m_pSubWindow->RemoveObserver();
             delete m_pSubWindow;
             m_pSubWindow = nullptr;
@@ -1880,15 +1880,15 @@ void MenuItem::Activate(const EventArgs* pMsg)
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
     ControlPtrT<Menu> pMenu(dynamic_cast<Menu*>(GetWindow()));
     if (!HasSubMenuItem()) {
-        //先隐藏菜单树：回调中若弹出原生模态对话框，SDL实现下不会派发失焦事件，
-        //菜单会一直显示在对话框下方
+        // Hide the menu tree first: if the callback pops up a native modal dialog, the SDL implementation does not dispatch focus-loss events,
+        // and the menu would remain visible below the dialog
         if (pMenu != nullptr) {
             HideMenuWindowTree(pMenu.get());
         }
     }
     BaseClass::Activate(pMsg);
     if (weakFlag.expired() || (pMenu == nullptr)) {
-        //在响应事件过程中，控件已经失效
+        // The control has become invalid while handling the event
         return;
     }
     std::string itemName = GetName();
@@ -1904,7 +1904,7 @@ void MenuItem::Activate(const EventArgs* pMsg)
 
 UiEstSize MenuItem::EstimateSize(UiSize szAvailable)
 {
-    //代码与Box::EstimateSize函数一致，但将m_items里面的SubMenu过滤掉
+    // Same code as Box::EstimateSize, but filters out SubMenu from m_items
     bool bRemoved = false;
     std::vector<Control*> items = m_items;
     auto iter = m_items.begin();

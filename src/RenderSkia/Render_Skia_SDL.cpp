@@ -18,9 +18,9 @@
 
 namespace ui {
 
-/** 创建Raster实现的WindowContext
-* @param [in] hWnd 关联的窗口句柄，可以为nullptr
-* @param [in] params 显示相关的参数
+/** Create a Raster-based WindowContext
+* @param [in] hWnd The associated window handle; may be nullptr
+* @param [in] params Display-related parameters
 */
 std::unique_ptr<skwindow::WindowContext> MakeRasterForSDL(SDL_Window* sdlWindow, std::unique_ptr<const skwindow::DisplayParams> params)
 {
@@ -28,25 +28,25 @@ std::unique_ptr<skwindow::WindowContext> MakeRasterForSDL(SDL_Window* sdlWindow,
     return ctx;
 }
 
-//注意：SDL构建模式暂未实现GPU（OpenGL）的WindowContext，因此没有对应的MakeGLForSDL函数，
-//调用方请求kNativeGL_BackendType时，会回退为CPU绘制（见Render_Skia_SDL的构造函数）
+//Note: The SDL build mode does not yet implement a GPU (OpenGL) WindowContext, so there is no corresponding MakeGLForSDL function.
+//When the caller requests kNativeGL_BackendType, it falls back to CPU rendering (see the Render_Skia_SDL constructor).
 
 Render_Skia_SDL::Render_Skia_SDL(SDL_Window* sdlWindow, RenderBackendType backendType):
     m_sdlWindow(sdlWindow),
     m_backendType(backendType)
 {
-    //SDL构建模式暂不支持kNativeGL_BackendType后端（没有基于SDL窗口的GL WindowContext实现），
-    //无论请求哪种后端，最终都回退为CPU绘制；实际后端以GetRenderBackendType()的返回值为准
+    //The SDL build mode does not yet support the kNativeGL_BackendType backend (there is no GL WindowContext implementation based on an SDL window).
+    //Regardless of which backend is requested, it ultimately falls back to CPU rendering; the actual backend is determined by the return value of GetRenderBackendType().
     if (backendType == RenderBackendType::kNativeGL_BackendType) {
-        //GPU的绘制，必须绑定窗口
+        //GPU rendering must be bound to a window
         ASSERT(m_sdlWindow != nullptr);
         if (m_sdlWindow == nullptr) {
             backendType = RenderBackendType::kRaster_BackendType;
         }
     }
-    //SDL后端不支持GL绘制，直接创建CPU绘制的上下文
+    //The SDL backend does not support GL rendering; directly create a CPU-rendered context
     if (m_pWindowContext == nullptr) {
-        //CPU绘制
+        //CPU rendering
         m_pWindowContext = MakeRasterForSDL(m_sdlWindow, std::make_unique<skwindow::DisplayParams>());
         ASSERT(m_pWindowContext != nullptr);
         if (m_pWindowContext != nullptr) {
@@ -116,7 +116,7 @@ bool Render_Skia_SDL::PaintAndSwapBuffers(IRenderPaint* pRenderPaint)
     ASSERT(m_pWindowContext != nullptr);
     if ((m_pWindowContext != nullptr) && (pRenderPaint != nullptr)) {
         if (m_backendType == RenderBackendType::kNativeGL_BackendType) {
-            //SDL构建模式不支持GL后端：构造时已回退为CPU绘制，不会进入该分支
+            //The SDL build mode does not support the GL backend: it has already fallen back to CPU rendering at construction, so this branch will not be entered
             ASSERT(false);
         }
         else if (m_backendType == RenderBackendType::kRaster_BackendType) {
@@ -153,7 +153,7 @@ SkSurface* Render_Skia_SDL::GetSkSurface() const
     if (m_pWindowContext == nullptr) {
         return nullptr;
     }
-    //由于m_pWindowContext内部保存了成员变量，返回SkSurface的裸指针是安全的
+    //Because m_pWindowContext stores internal member variables, returning the raw SkSurface pointer is safe
     sk_sp<SkSurface> backbuffer = m_pWindowContext->getBackbufferSurface();
     ASSERT(backbuffer != nullptr);
     return backbuffer.get();

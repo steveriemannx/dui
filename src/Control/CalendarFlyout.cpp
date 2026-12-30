@@ -43,8 +43,8 @@ void EnsureCalendarControlClassesRegistered()
 void CalendarNavButton::SetAttribute(const std::string& strName, const std::string& strValue)
 {
     if (strName == "direction") {
-        // left=上一月（‹），right=下一月（›），left_year=上一年（«），right_year=下一年（»）
-        // 缺省视为 left，兼容遗漏配置
+        // left=previous month (‹), right=next month (›), left_year=previous year («), right_year=next year (»)
+        // Defaults to left for compatibility with missing configuration
         if (strValue == "right") {
             m_direction = Direction::kRight;
         }
@@ -80,11 +80,11 @@ void CalendarNavButton::Paint(IRender* pRender, const UiRect& rcPaint)
     const UiRect rc = GetRect();
     const float cx = (rc.left + rc.right) / 2.0f;
     const float cy = (rc.top + rc.bottom) / 2.0f;
-    // 箭头几何参数（DPI 自适应）：轻量的线条 chevron，替代原先粗重的实心三角
-    const float arrowWidth = (float)Dpi().GetScaleInt(4);   // chevron 的水平跨度
-    const float halfHeight = (float)Dpi().GetScaleInt(5);   // chevron 的半高
-    const float strokeWidth = Dpi().GetScaleFloat(1.5f);    // 线条宽度
-    const float step = (float)Dpi().GetScaleInt(6);         // 双 chevron 的间距
+    // Arrow geometry parameters (DPI-aware): lightweight line chevrons replacing the previous heavy filled triangles
+    const float arrowWidth = (float)Dpi().GetScaleInt(4);   // Horizontal span of the chevron
+    const float halfHeight = (float)Dpi().GetScaleInt(5);   // Half height of the chevron
+    const float strokeWidth = Dpi().GetScaleFloat(1.5f);    // Stroke width
+    const float step = (float)Dpi().GetScaleInt(6);         // Spacing between double chevrons
 
     const bool bLeft = (m_direction == Direction::kLeft) || (m_direction == Direction::kLeftYear);
     const bool bDouble = (m_direction == Direction::kLeftYear) || (m_direction == Direction::kRightYear);
@@ -97,7 +97,7 @@ void CalendarNavButton::Paint(IRender* pRender, const UiRect& rcPaint)
         return;
     }
     for (int32_t i = 0; i < count; ++i) {
-        // 左侧箭头：尖角在左、两个端点朝右；右侧箭头：尖角在右、两个端点朝左
+        // Left arrow: vertex on the left, endpoints facing right; right arrow: vertex on the right, endpoints facing left
         const float vertexX = bLeft ? (leftmost + i * step) : (leftmost + arrowWidth + i * step);
         const float endX = bLeft ? (vertexX + arrowWidth) : (vertexX - arrowWidth);
         path->AddLine(endX, cy - halfHeight, vertexX, cy);
@@ -106,7 +106,7 @@ void CalendarNavButton::Paint(IRender* pRender, const UiRect& rcPaint)
 
     std::unique_ptr<IPen> pen(pRenderFactory->CreatePen(arrowColor, strokeWidth));
     if (pen != nullptr) {
-        // 圆笔帽/圆角联接，使 chevron 端点与转折更柔和
+        // Round caps/joins make chevron endpoints and corners softer
         pen->SetStartCap(IPen::kRound_Cap);
         pen->SetEndCap(IPen::kRound_Cap);
         pen->SetLineJoin(IPen::kRound_Join);
@@ -227,7 +227,7 @@ void CalendarFlyout::SetDisabledDates(const std::string& disabledDates)
     m_disabledDates = disabledDates;
     Calendar* pCalendar = GetCalendar();
     if (pCalendar != nullptr) {
-        //Set 语义为替换，避免重复调用导致禁用日期累加
+        //Set semantics are replacement, avoiding accumulation of disabled dates across repeated calls
         pCalendar->ClearDisabledDates();
         pCalendar->AddDisabledDates(disabledDates);
     }
@@ -247,7 +247,7 @@ void CalendarFlyout::SetDisabledWeekdays(const std::string& disabledWeekdays)
     m_disabledWeekdays = disabledWeekdays;
     Calendar* pCalendar = GetCalendar();
     if (pCalendar != nullptr) {
-        //Set 语义为替换，避免重复调用导致禁用星期累加
+        //Set semantics are replacement, avoiding accumulation of disabled weekdays across repeated calls
         pCalendar->SetDisabledWeekdays(disabledWeekdays);
     }
 }
@@ -292,7 +292,7 @@ std::string CalendarFlyout::BuildXml() const
                              width, height, padding, padding, padding, padding);
 
     if (m_bShowCalendar) {
-        //标题栏：上一年/上一月/标题/下一月/下一年（图标按钮无边框，悬停时显示浅色背景）
+        // Header row: previous year/previous month/title/next month/next year (icon buttons have no border and show a light background on hover)
         xml += ("    <HBox height=\"32\" child_valign=\"center\">\n"
                   "      <CalendarNavButton name=\"cal_prev_year\" direction=\"left_year\" width=\"24\" height=\"24\" normal_text_color=\"text_disabled\" hot_text_color=\"text_default\" pushed_text_color=\"text_default\" border_round=\"4,4\" hovered_color=\"bg_btn_hovered\" pressed_color=\"bg_btn_pressed\" tooltip_text_id=\"STRID_PUBLIC_CALENDAR_PREV_YEAR\"/>\n"
                   "      <CalendarNavButton name=\"cal_prev\" direction=\"left\" width=\"24\" height=\"24\" normal_text_color=\"text_disabled\" hot_text_color=\"text_default\" pushed_text_color=\"text_default\" border_round=\"4,4\" hovered_color=\"bg_btn_hovered\" pressed_color=\"bg_btn_pressed\" tooltip_text_id=\"STRID_PUBLIC_CALENDAR_PREV_MONTH\"/>\n"
@@ -305,7 +305,7 @@ std::string CalendarFlyout::BuildXml() const
                   "    <Calendar name=\"cal_grid\" height=\"240\" width=\"stretch\" calendar_mode=\"single\"/>\n");
     }
     else {
-        //仅时间模式：用标题行展示"时间"文案
+        // Time-only mode: show the "Time" text in the title row
         xml += ("    <HBox height=\"32\" child_valign=\"center\" child_margin=\"4\">\n"
                   "      <Control/>\n"
                   "      <Label text_id=\"STRID_PUBLIC_CALENDAR_TIME\" height=\"28\" font=\"system_bold_14\" normal_text_color=\"text_default\" text_align=\"hcenter,vcenter\"/>\n"
@@ -314,7 +314,7 @@ std::string CalendarFlyout::BuildXml() const
     }
 
     if (m_bTimeMode) {
-        //时间行：时 : 分 [: 秒]；SpinBox 属性顺序遵循 D-3 经验（min/max 在 value 之前）
+        // Time row: hour : minute [: second]; SpinBox attribute order follows the D-3 lesson (min/max before value)
         xml += ("    <HBox height=\"36\" child_valign=\"center\" child_margin=\"4\">\n"
                   "      <Control/>\n");
         int32_t hour = m_initDate.tm_hour;
@@ -340,7 +340,7 @@ std::string CalendarFlyout::BuildXml() const
                   "    </HBox>\n");
     }
 
-    //底部按钮行
+    // Bottom button row
     xml += "    <HBox height=\"32\" child_valign=\"center\" child_margin=\"4\">\n";
     if (m_bShowCalendar) {
         xml += "      <Button name=\"cal_today\" text_id=\"STRID_PUBLIC_CALENDAR_TODAY\" width=\"60\" height=\"28\" font=\"system_regular_12\" text_color=\"color_accent\" border_size=\"1\" border_round=\"4,4\" normal_border_color=\"border_control_normal\" hovered_border_color=\"border_btn_hovered\" hovered_color=\"bg_btn_hovered\" pressed_color=\"bg_btn_pressed\"/>\n";
@@ -430,11 +430,11 @@ void CalendarFlyout::InitControls()
         // Bind the date-changed event
         pCalendar->AttachDateChanged([this](const EventArgs& msg) {
             if (m_bTimeMode) {
-                //时间模式：日期点击只更新日历的内部选中态，等待"确定"按钮统一提交
+                // Time mode: clicking a date only updates the calendar's internal selection state, waiting for the "OK" button to submit everything
                 return true;
             }
-            //范围模式下 pEventData 指向 Calendar::DateRange（完整 64 位起止值），单选模式为 nullptr。
-            //该指针仅在本次事件同步派发期间有效，传递给外部回调时须在本次回调内用完。
+            // In range mode pEventData points to Calendar::DateRange (full 64-bit start/end values); in single-select mode it is nullptr.
+            // This pointer is valid only during synchronous dispatch of this event and must be consumed within the current callback when passed to external callbacks.
             const Calendar::DateRange* pRange = nullptr;
             if ((msg.wParam == 1) && (msg.pEventData != nullptr)) {
                 pRange = static_cast<const Calendar::DateRange*>(msg.pEventData);
@@ -502,7 +502,7 @@ void CalendarFlyout::InitControls()
         });
     }
 
-    //上一年/下一年按钮（月视图下按年切换）
+    // Previous year/next year buttons (switch by year in month view)
     m_pPrevYearBtn = pThisWindow->FindControl("cal_prev_year");
     if (m_pPrevYearBtn != nullptr) {
         m_pPrevYearBtn->AttachClick([this](const EventArgs&) {
@@ -518,7 +518,7 @@ void CalendarFlyout::InitControls()
         });
     }
 
-    //标题按钮点击（切换视图）
+    // Title button click (switch view)
     if (m_pTitleBtn != nullptr) {
         m_pTitleBtn->AttachClick([this](const EventArgs&) {
             OnTitleClicked();
@@ -545,7 +545,7 @@ void CalendarFlyout::InitControls()
     }
 
     if (m_bTimeMode) {
-        //时间选择控件
+        // Time selection controls
         m_pHourSpin = dynamic_cast<SpinBox*>(pThisWindow->FindControl("cal_hour"));
         m_pMinSpin = dynamic_cast<SpinBox*>(pThisWindow->FindControl("cal_min"));
         m_pSecSpin = dynamic_cast<SpinBox*>(pThisWindow->FindControl("cal_sec"));
@@ -559,7 +559,7 @@ void CalendarFlyout::InitControls()
             m_pSecSpin->SetValue(static_cast<int64_t>(m_initDate.tm_sec));
         }
 
-        //确定/取消按钮
+        // OK/Cancel buttons
         Control* pOkBtn = pThisWindow->FindControl("cal_ok");
         if (pOkBtn != nullptr) {
             pOkBtn->AttachClick([this](const EventArgs&) {
@@ -575,7 +575,7 @@ void CalendarFlyout::InitControls()
             });
         }
 
-        //仅时间模式没有 Calendar，键盘焦点交给小时输入框
+        // Time-only mode has no Calendar; give keyboard focus to the hour input
         if (GetCalendar() == nullptr) {
             GlobalManager::Instance().Thread().PostDelayedTask(
                 kThreadUI,
@@ -664,17 +664,17 @@ void CalendarFlyout::UpdateTitle()
         text = StringUtil::Printf("%04d", year);
     }
     else {
-        //十年视图：网格为 4x3 共 12 格，可点击范围是 startYear..startYear+11，
-        //标题需与网格实际范围保持一致
+        // Decade view: the grid is 4x3 with 12 cells; the clickable range is startYear..startYear+11,
+        // The title must stay consistent with the actual range of the grid
         int32_t startYear = (year / 10) * 10;
         text = StringUtil::Printf("%04d - %04d", startYear, startYear + 11);
     }
 
-    //标题按钮的"可交互/禁用"状态需与当前视图层级一致：
-    // - 月视图 / 年视图：标题可点击上钻（月→年→十年）。
-    // - 十年视图（viewMode==2）：已是最粗粒度层级，标题再无可上钻的视图，
-    //   故将按钮置为禁用状态，配合 disabled_text_color 呈现禁用外观，
-    //   避免用户误以为还能继续上钻。
+    // The title button's "interactive/disabled" state must match the current view level:
+    // - Month view / year view: the title is clickable to drill up (month -> year -> decade).
+    // - Decade view (viewMode==2): already the coarsest level, so there is no higher view for the title to drill up to,
+    //   so the button is set to disabled, using disabled_text_color for a disabled appearance,
+    //   to avoid users assuming they can drill up further.
     if (viewMode == 2) {
         m_pTitleBtn->SetEnabled(false);
     }
@@ -682,8 +682,8 @@ void CalendarFlyout::UpdateTitle()
         m_pTitleBtn->SetEnabled(true);
     }
 
-    //"上一年/下一年"按钮仅在月视图显示：年/十年视图已可通过左右箭头按页切换，
-    //隐藏后避免出现两组功能重复的箭头
+    // The "previous year/next year" buttons are shown only in month view: year/decade views can already page through with the left/right arrows,
+    // hiding them avoids two sets of arrows with duplicated functions
     const bool bShowYearNav = (viewMode == 0);
     if (m_pPrevYearBtn != nullptr) {
         m_pPrevYearBtn->SetVisible(bShowYearNav);
@@ -719,7 +719,7 @@ void CalendarFlyout::OnPrevYearClicked()
     if (pCalendar == nullptr) {
         return;
     }
-    //月视图：保持月份不变，仅切换年份；年/十年视图：按页切换
+    // Month view: keep the month unchanged and switch only the year; year/decade view: page through
     if (pCalendar->GetViewMode() == 0) {
         pCalendar->SetDisplayMonth(pCalendar->GetDisplayYear() - 1, pCalendar->GetDisplayMonth());
     }
@@ -798,9 +798,9 @@ Calendar* CalendarFlyout::GetCalendar() const
 
 LRESULT CalendarFlyout::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-    //时间输入框（SpinBox）获得焦点时，按键交由输入框自身处理：
-    //Up/Down 调整时/分/秒、Left/Right 移动光标，不能被下面的日历导航逻辑劫持
-    //（日期+时间模式下浮层同时存在日历时尤其明显）。
+    // When a time input (SpinBox) has focus, keys are handled by the input itself:
+    // Up/Down adjust hour/minute/second and Left/Right move the cursor; these must not be hijacked by the calendar navigation logic below
+    // (especially noticeable in date+time mode when the flyout also contains a calendar).
     if (m_bTimeMode) {
         Control* pFocus = GetFocusControl();
         if ((pFocus != nullptr) && ((pFocus == m_pHourSpin) || (pFocus == m_pMinSpin) || (pFocus == m_pSecSpin))) {

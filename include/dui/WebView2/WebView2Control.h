@@ -17,295 +17,295 @@ namespace ui {
 class Window;
 class IBitmap;
 
-/** WebView2控件的C++封装类
+/** C++ wrapper class for the WebView2 control
  */
 class DUI_API WebView2Control: public Control
 {
     typedef Control BaseClass;
 public:
-    /** 导航状态枚举, 表示WebView2的导航状态
+    /** Navigation state enum, representing the navigation state of WebView2
      */
     enum class NavigationState
     {
-        Started,    /**< 导航开始 */
-        Completed,  /**< 导航完成 */
-        Failed      /**< 导航失败 */
+        Started,    /**< Navigation started */
+        Completed,  /**< Navigation completed */
+        Failed      /**< Navigation failed */
     };
 
-    /** 初始化完成回调函数类型
-     * @param result 初始化结果（S_OK表示成功）
+    /** Callback type for initialization completion
+     * @param result Initialization result (S_OK means success)
      */
     using InitializeCompletedCallback = std::function<void(HRESULT result)>;
 
-    /** Web消息接收回调函数类型
-     * @param message 接收到的消息内容
+    /** Callback type for receiving web messages
+     * @param message The received message content
      */
     using WebMessageReceivedCallback = std::function<void(const std::string& url,
                                                           const std::string& webMessageAsJson, 
                                                           const std::string& webMessageAsString)>;
 
-    /** 导航状态变化回调函数类型
-     * @param state 新的导航状态
-     * @param errorCode 错误码（如果导航失败）
+    /** Callback type for navigation state changes
+     * @param state The new navigation state
+     * @param errorCode Error code (if navigation failed)
      */
     using NavigationStateChangedCallback = std::function<void(NavigationState state, HRESULT errorCode)>;
 
-    /** 文档标题变化回调函数类型
-     * @param title 新的文档标题
+    /** Callback type for document title changes
+     * @param title The new document title
      */
     using DocumentTitleChangedCallback = std::function<void(const std::string& title)>;
 
-    /** 源URL变化回调函数类型
-     * @param uri 新的源URL
+    /** Callback type for source URL changes
+     * @param uri The new source URL
      */
     using SourceChangedCallback = std::function<void(const std::string& uri)>;
 
-    /** 新窗口请求回调函数类型
-     * @param sourceUrl 源的URL
-     * @param sourceFrame 源框架名称
-     * @param targetUrl 请求的URL
-     * @param targetFrame 目标框架名称
-     * @param bUserInitiated 是否由用户触发的弹窗
-     * @return 返回true表示允许创建弹窗页面，但新的页面在当前页面中导航，不会弹出新窗口；返回false表示拦截页面弹窗页面，由回调函数内托管新页面的显示逻辑
+    /** Callback type for new window requests
+     * @param sourceUrl Source URL
+     * @param sourceFrame Source frame name
+     * @param targetUrl Requested URL
+     * @param targetFrame Target frame name
+     * @param bUserInitiated Whether the popup was triggered by the user
+     * @return Returning true allows creating a popup page, but the new page navigates within the current page without opening a new window; returning false blocks the popup page and the callback manages the new page's display logic
      */
     using NewWindowRequestedCallback = std::function<bool(const std::string& sourceUrl, const std::string& sourceFrame,
                                                           const std::string& targetUrl, const std::string& targetFrame,
                                                           bool bUserInitiated)>;
 
-    /** 导航历史变化事件回调函数类型
+    /** Callback type for navigation history change events
      */
     using HistoryChangedCallback = std::function<void()>;
 
-    /** 页面缩放比变化事件回调函数类型
-    * @param [in] zoomFactor 当前的缩放比例
+    /** Callback type for page zoom factor change events
+    * @param [in] zoomFactor The current zoom factor
     */
     using ZoomFactorChangedCallback = std::function<void(double zoomFactor)>;
 
-    /** 网站图标变化事件回调函数类型
-    * @param [in] nWidth 图片宽度
-    * @param [in] nHeight 图片高度
-    * @param [in] imageData 网站图标的图片数据
+    /** Callback type for favicon change events
+    * @param [in] nWidth Image width
+    * @param [in] nHeight Image height
+    * @param [in] imageData Image data of the favicon
     */
     using FavIconChangedCallback = std::function<void(int32_t nWidth, int32_t nHeight, const std::vector<uint8_t>& imageData)>;
 
-    /** 页面内快捷键回调函数类型（当网页有输入焦点时，宿主窗口收不到按键消息，通过该回调转发）
-    * @param [in] vkCode 按下的虚拟键码
-    * @return 返回true表示该按键已被处理，WebView2不再将按键传递给网页；返回false表示继续传递给网页处理
+    /** Callback type for in-page accelerators (when the web page has input focus, the host window does not receive key messages, so they are forwarded through this callback)
+    * @param [in] vkCode The virtual key code that was pressed
+    * @return Returning true means the key has been handled and WebView2 no longer passes it to the page; returning false means it continues to be passed to the page
     */
     using AcceleratorKeyPressedCallback = std::function<bool(uint32_t vkCode)>;
 
 public:
-    /** 构造函数
+    /** Constructor
      */
     explicit WebView2Control(Window* pWindow);
 
-    /** 析构函数
+    /** Destructor
      */
     virtual ~WebView2Control() override;
 
-    /** 异步初始化WebView
-     * @param userDataFolder 用户数据文件夹路径（可选）
-     * @param callback 初始化完成回调函数（可选）
+    /** Asynchronously initialize the WebView
+     * @param userDataFolder User data folder path (optional)
+     * @param callback Initialization completion callback (optional)
      */
     bool InitializeAsync(const std::string& userDataFolder = "",
                          InitializeCompletedCallback callback = nullptr);
 
-    /** 检查WebView是否正在初始化
-     * @return 是否正在初始化
+    /** Check whether the WebView is initializing
+     * @return Whether it is initializing
      */
     bool IsInitializing() const;
 
-    /** 检查WebView是否已完成初始化
-     * @return 是否已初始化
+    /** Check whether the WebView has finished initializing
+     * @return Whether it is initialized
      */
     bool IsInitialized() const;
     
-    /** 导航到指定URL（可能是异步完成）
-     * @param url 要导航的URL
+    /** Navigate to the specified URL (may complete asynchronously)
+     * @param url The URL to navigate to
      */
     bool Navigate(const std::string& url);
     
-    /** 导航到上一页
+    /** Navigate to the previous page
      */
     bool NavigateBack();
     
-    /** 导航到下一页
+    /** Navigate to the next page
      */
     bool NavigateForward();
     
-    /** 刷新当前页面
+    /** Refresh the current page
      */
     bool Refresh();
     
-    /** 停止加载
-     * @return HRESULT错误码
+    /** Stop loading
+     * @return HRESULT error code
      */
     bool Stop();
     
-    /** 执行JavaScript脚本
-     * @param script 要执行的JavaScript脚本
-     * @param callback 执行完成后的回调函数（可选）
+    /** Execute a JavaScript script
+     * @param script The JavaScript script to execute
+     * @param callback Callback invoked after execution completes (optional)
      */
     bool ExecuteScript(const std::string& script, std::function<void(const std::string& result, HRESULT hr)> callback = nullptr);
     
-    /** 以JSON格式发送Web消息
-     * @param json 要发送的JSON字符串
+    /** Send a web message in JSON format
+     * @param json The JSON string to send
      */
     bool PostWebMessageAsJson(const std::string& json);
     
-    /** 以字符串格式发送Web消息
-     * @param message 要发送的消息字符串
+    /** Send a web message in string format
+     * @param message The message string to send
      */
     bool PostWebMessageAsString(const std::string& message);
     
-    /** 设置User-Agent
-     * @param userAgent 要设置的User-Agent字符串
+    /** Set the User-Agent
+     * @param userAgent The User-Agent string to set
      */
     bool SetUserAgent(const std::string& userAgent);
 
-    /** 获取User-Agent
+    /** Get the User-Agent
     */
     std::string GetUserAgent() const;
     
-    /** 设置缩放因子
-     * @param zoomFactor 缩放因子
+    /** Set the zoom factor
+     * @param zoomFactor The zoom factor
      */
     bool SetZoomFactor(double zoomFactor);
 
-    /** 获取缩放因子
+    /** Get the zoom factor
     */
     double GetZoomFactor() const;
     
-    /** 设置JavaScript是否启用
+    /** Set whether JavaScript is enabled
     */
     bool SetScriptEnabled(bool enabled);
     bool IsScriptEnabled() const;
     
-    /** 设置Web消息是否启用
+    /** Set whether web messages are enabled
     */
     bool SetWebMessageEnabled(bool enabled);
     bool IsWebMessageEnabled() const;
 
-    /** 是否启用默认脚本对话框
+    /** Whether the default script dialog is enabled
     */
     bool SetAreDefaultScriptDialogsEnabled(bool enabled);
     bool AreDefaultScriptDialogsEnabled() const;
 
-    /** 是否允许默认的右键菜单
+    /** Whether the default context menu is allowed
     */
     bool SetAreDefaultContextMenusEnabled(bool enabled);
     bool AreDefaultContextMenusEnabled() const;
 
-    /** 是否禁用缩放控制
+    /** Whether zoom control is disabled
     */
     bool SetZoomControlEnabled(bool enabled);
     bool IsZoomControlEnabled() const;
     
-    /** 设置Web消息接收回调函数
-     * @param callback 回调函数
+    /** Set the web message received callback
+     * @param callback Callback function
      */
     bool SetWebMessageReceivedCallback(WebMessageReceivedCallback callback);
     
-    /** 设置导航状态变化回调函数
-     * @param callback 回调函数
+    /** Set the navigation state changed callback
+     * @param callback Callback function
      */
     bool SetNavigationStateChangedCallback(NavigationStateChangedCallback callback);
     
-    /** 设置文档标题变化回调函数
-     * @param callback 回调函数
+    /** Set the document title changed callback
+     * @param callback Callback function
      */
     bool SetDocumentTitleChangedCallback(DocumentTitleChangedCallback callback);
     
-    /** 设置源URL变化回调函数
-     * @param callback 回调函数
+    /** Set the source URL changed callback
+     * @param callback Callback function
      */
     bool SetSourceChangedCallback(SourceChangedCallback callback);   
   
-    /** 设置新窗口请求回调函数
-     * @param callback 回调函数
+    /** Set the new window requested callback
+     * @param callback Callback function
      */
     bool SetNewWindowRequestedCallback(NewWindowRequestedCallback callback);
 
-    /** 设置导航历史变化回调函数
-     * @param callback 回调函数
+    /** Set the navigation history changed callback
+     * @param callback Callback function
      */
     bool SetHistoryChangedCallback(HistoryChangedCallback callback);
 
-    /** 设置页面缩放比变化事件回调函数
+    /** Set the page zoom factor changed callback
      */
     bool SetZoomFactorChangedCallback(ZoomFactorChangedCallback callback);
 
-    /** 设置网站图标变化事件回调函数类型
+    /** Set the favicon changed callback type
     */
     void SetFavIconChangedCallback(FavIconChangedCallback callback);
 
-    /** 设置页面内快捷键回调函数（网页有输入焦点时，用于接收快捷键）
+    /** Set the in-page accelerator callback (used to receive shortcut keys when the web page has input focus)
     */
     void SetAcceleratorKeyPressedCallback(AcceleratorKeyPressedCallback callback);
        
-    /** 捕获当前页面的预览图(异步完成)，保存为PNG或者JPG格式
-     * @param filePath 保存预览图的文件路径，根据保存的图片文件名后缀自动判断保存的格式
-     * @param callback 操作完成回调函数（可选）
+    /** Capture a preview image of the current page asynchronously, saved as PNG or JPG
+     * @param filePath File path to save the preview image; the format is determined by the image file extension
+     * @param callback Completion callback (optional)
      */
     bool CapturePreview(const std::string& filePath,
                         std::function<void(const std::string& filePath, HRESULT hr)> callback = nullptr);
     
-    /** 获取当前URL
-     * @return 当前URL
+    /** Get the current URL
+     * @return Current URL
      */
     std::string GetUrl() const;
     
-    /** 获取当前文档标题
-     * @return 当前文档标题
+    /** Get the current document title
+     * @return Current document title
      */
     std::string GetTitle() const;
 
-    /** 是否正在导航中
+    /** Whether navigation is in progress
     */
     bool IsNavigating() const;
     
-    /** 检查是否可以导航到上一页
-     * @return 是否可以导航到上一页
+    /** Check whether navigating to the previous page is possible
+     * @return Whether navigating to the previous page is possible
      */
     bool CanGoBack() const;
     
-    /** 检查是否可以导航到下一页
-     * @return 是否可以导航到下一页
+    /** Check whether navigating to the next page is possible
+     * @return Whether navigating to the next page is possible
      */
     bool CanGoForward() const;
 
-    /** 获取最后一次操作的错误码
+    /** Get the error code of the last operation
     */
     HRESULT GetLastErrorCode() const;
 
 public:
-    /** 设置是否启用开发者工具
+    /** Set whether developer tools are enabled
     */
     void SetAreDevToolsEnabled(bool bAreDevToolsEnabled);
 
-    /** 获取是否启用开发者工具
+    /** Get whether developer tools are enabled
     */
     bool AreDevToolsEnabled() const;
 
-    /** 打开开发者工具
+    /** Open developer tools
     */
     bool OpenDevToolsWindow();
 
 public:
-    /** 获取ICoreWebView2Environment接口
+    /** Get the ICoreWebView2Environment interface
     */
     ui::ComPtr<ICoreWebView2Environment> GetWebView2Environment() const;
 
-    /** 获取ICoreWebView2Controller接口
+    /** Get the ICoreWebView2Controller interface
     */
     ui::ComPtr<ICoreWebView2Controller> GetWebView2Controller() const;
 
-    /** 获取ICoreWebView2接口
+    /** Get the ICoreWebView2 interface
     */
     ui::ComPtr<ICoreWebView2> GetWebView2() const;
 
 public:
-    // 控件类型相关的属性
+    // Properties related to the control type
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void OnInit() override;
@@ -314,66 +314,66 @@ public:
     virtual bool OnKillFocus(const EventArgs& msg) override;
     virtual void SetWindow(Window* pWindow) override;
 
-    /** 是否为使用原生子窗口显示内容的控件
+    /** Whether this is a control that displays content using a native child window
     */
     virtual bool IsNativeChildWindow() const override { return true; }
 
-    /** 设置是否允许F12快捷键(开发者工具)
+    /** Set whether the F12 shortcut (developer tools) is allowed
     */
     void SetEnableF12(bool bEnableF12);
 
-    /** 是否允许F12快捷键(开发者工具)
+    /** Whether the F12 shortcut (developer tools) is allowed
     */
     bool IsEnableF12() const;
 
-    /** 设置是否允许F11快捷键(页面全屏/页面退出全屏)
+    /** Set whether the F11 shortcut (page fullscreen / exit page fullscreen) is allowed
     */
     void SetEnableF11(bool bEnableF11);
 
-    /** 是否允许F11快捷键(页面全屏/页面退出全屏)
+    /** Whether the F11 shortcut (page fullscreen / exit page fullscreen) is allowed
     */
     bool IsEnableF11() const;
 
-    /** 设置初始加载的URL(仅在控件初始化前调用有效)
+    /** Set the initial URL to load (only effective when called before control initialization)
     */
     void SetInitURL(const std::string& url);
 
-    /** 获取初始加载的URL
+    /** Get the initial URL to load
     */
     std::string GetInitURL() const;
 
-    /** 设置初始加载的URL是否为本地文件
+    /** Set whether the initial URL is a local file
     */
     void SetInitUrlIsLocalFile(bool bUrlIsLocalFile);
 
-    /** 获取初始加载的URL是否为本地文件
+    /** Get whether the initial URL is a local file
     */
     bool IsInitUrlIsLocalFile() const;
 
-    /** 下载网站图标(前提条件：已经调用过SetFavIconChangedCallback设置了回调)
+    /** Download the favicon (requires SetFavIconChangedCallback to have been called first)
     */
     bool DownloadFavIconImage();
 
-    /** 将网页保存为一张图片, 图片大小与控件大小相同
+    /** Save the web page as an image; the image size matches the control size
     */
     std::shared_ptr<IBitmap> MakeImageSnapshot();
 
 protected:
-    /** 设置可见状态事件
-    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
+    /** Set visible state event
+    * @param [in] bChanged true means the state changed, false means the state did not change
     */
     virtual void OnSetVisible(bool bChanged) override;
 
 private:
-    // PIMPL实现
+    // PIMPL implementation
     class Impl;
     std::unique_ptr<Impl> m_pImpl;
 
-    /** 初始化加载的网址
+    /** Initial URL to load
     */
     UiString m_initUrl;
 
-    /** 设置初始加载的URL是否为本地文件
+    /** Set whether the initial URL is a local file
     */
     bool m_bUrlIsLocalFile;
 };

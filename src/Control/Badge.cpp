@@ -70,8 +70,9 @@ void Badge::SetDotMode(bool bDotMode)
     m_bDotMode = bDotMode;
     UpdateBadge();
     if (m_bDotMode) {
-        //切换到红点模式时默认显示，避免此前因数字为0而隐藏、导致红点不出现
-        //（如需隐藏，可在之后调用 SetVisible(false) 或配置 visible="false"）
+        // When switching to dot mode, show by default to avoid the dot not appearing
+        // because it was previously hidden when the number was 0
+        // (to hide it, call SetVisible(false) afterwards or set visible="false")
         SetVisible(true);
     }
 }
@@ -94,7 +95,7 @@ void Badge::UpdateBadge()
     else {
         SetText(StringUtil::Printf("%lld", static_cast<long long>(m_nCount)));
     }
-    // 数字模式：数量小于等于0时自动隐藏（无未读不显示角标）；红点模式的显隐由 visible 属性控制
+    // Number mode: automatically hide when the count is less than or equal to 0 (no badge when there are no unread items); dot mode visibility is controlled by the visible property
     if (!m_bDotMode) {
         SetVisible(m_nCount > 0);
     }

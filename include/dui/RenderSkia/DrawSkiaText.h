@@ -8,24 +8,24 @@
 
 namespace ui
 {
-/** 回退字体管理器
-* @param [in] unicodeChar UTF32字符
-* @param [out] glyphId 如果unicodeChar不为0，返回对应的SkGlyphID值
-* @return 返回对应的Skia字体接口
+/** Fallback font manager
+* @param [in] unicodeChar UTF32 character
+* @param [out] glyphId If unicodeChar is not 0, returns the corresponding SkGlyphID value
+* @return Returns the corresponding Skia font interface
 */
 typedef std::function<const SkFont* (SkUnichar unicodeChar, SkGlyphID* glyphId)> FallbackFontCreator;
 
-/** 换行模式
+/** Line breaking mode
 */
 enum TextBoxLineMode {
-    kOneLine_Mode,   //单行模式
-    kWordBreak_Mode, //Word Break模式，多行模式，按单词分行（默认）
-    kCharBreak_Mode, //Char Break模式，多行模式，按字符分行（英文单词和数字都会被换行切分）
-    kModeCount       //有效值总个数
+    kOneLine_Mode,   //Single-line mode
+    kWordBreak_Mode, //Word Break mode, multi-line mode, breaks lines at word boundaries (default)
+    kCharBreak_Mode, //Char Break mode, multi-line mode, breaks lines at character boundaries (English words and numbers can be split across lines)
+    kModeCount       //Total number of valid values
 };
 
-/** 评估字符宽度的临时变量（外部管理，以减少内存分配，提高性能）
-*   外部定义变量时，应放置在循环的最外层
+/** Temporary variables for character width measurement (managed externally to reduce memory allocations and improve performance)
+*   When defining these variables externally, place them outside the loop
 */
 struct MeasureTextTempData
 {
@@ -34,60 +34,60 @@ struct MeasureTextTempData
     FastVector<SkGlyphID> normalGlyphIDList;
     FastVector<SkUnichar> fallbackUnicharList;
 
-    FastVector<uint8_t> glyphChars;   //每个Glyph字符，占几个字节
-    FastVector<SkScalar> glyphWidths; //每个SkGlyphID字符的所占的宽度，该宽度与字体名称和字体大小、是否斜体等属性均相关，容器大小与glyphIDs容器相同
-    FastVector<const SkFont*> glyphFonts; //每个Glyph字符实际命中的Skia字体（主字体或回退字体），用于回退字形的分组批量宽度测量
+    FastVector<uint8_t> glyphChars;   //Number of bytes occupied by each glyph character
+    FastVector<SkScalar> glyphWidths; //Width occupied by each SkGlyphID character; depends on font name, font size, italic, etc.; container size matches glyphIDs
+    FastVector<const SkFont*> glyphFonts; //Skia font actually matched by each Glyph character (primary or fallback font), used for grouped batch width measurement of fallback glyphs
 };
 
-/** 评估可绘制字符数量的临时变量（外部管理，以减少内存分配，提高性能）
-*   外部定义变量时，应放置在循环的最外层
+/** Temporary variables for the drawable character count (managed externally to reduce memory allocations and improve performance)
+*   When defining these variables externally, place them outside the loop
 */
 struct BreakTextTempData
 {
-    FastVector<SkGlyphID> glyphIDs;          //文本对应的SkGlyphID列表（命中回退字体的字形ID已写回，配合glyphFonts可直接用于绘制）
-    FastVector<uint8_t> glyphChars;          //每个SkGlyphID对应的输入字节数，容器大小与glyphIDs容器相同
-    FastVector<SkScalar> glyphWidths;        //每个SkGlyphID字符的所占的宽度，该宽度与字体名称和字体大小、是否斜体等属性均相关，容器大小与glyphIDs容器相同
-    FastVector<const SkFont*> glyphFonts;    //每个SkGlyphID实际命中的Skia字体（与glyphIDs容器大小相同），字形ID为0时为主字体
+    FastVector<SkGlyphID> glyphIDs;          //SkGlyphID list for the text (glyph IDs matched to fallback fonts are written back and can be used directly for drawing with glyphFonts)
+    FastVector<uint8_t> glyphChars;          //Number of input bytes for each SkGlyphID; container size matches glyphIDs
+    FastVector<SkScalar> glyphWidths;        //Width occupied by each SkGlyphID character; depends on font name, font size, italic, etc.; container size matches glyphIDs
+    FastVector<const SkFont*> glyphFonts;    //Skia font actually matched by each SkGlyphID (same container size as glyphIDs); glyph ID 0 means the primary font
 
-    /** 是否需要产出每个字形命中的字体（只有构建绘制用run时才需要，避免纯测量时的无用开销）
+    /** Whether to output the font matched by each glyph (needed only when building runs for drawing, avoiding unnecessary overhead during pure measurement)
     */
     bool m_bNeedGlyphFonts = false;
 };
 
-/** 调用Canvas绘制Skia的文本，二次封装Skia文本相关函数以支持回退字体的功能
- *  该功能的目标是支持emoji文字和扩展汉字（Unicode扩展B/C区等其他区域的字符）的显示
+/** Draws Skia text on a Canvas, wrapping Skia text functions to support font fallback
+ *  The goal is to support emoji and extended CJK characters (characters in other Unicode ranges such as Extensions B/C)
  */
 class DrawSkiaText
 {
 public:
-    /** 获取回退字体管理器
+    /** Get the fallback font manager
     */
     static IFallbackFontMgr* GetFallbackFontMgr(const IFont* pFont);
 
-    /** 创建指定字体的回退字体接口
-    * @param [in] pFont 当前字体接口
-    * @param [in] unicodeChar UTF32字符，如果为0表示不支持字符检测
-    * @param [out] glyphId 如果unicodeChar不为0，返回对应的SkGlyphID值
-    * @return 返回对应的回退字体接口
+    /** Create a fallback font interface for the specified font
+    * @param [in] pFont Current font interface
+    * @param [in] unicodeChar UTF32 character; 0 means character support detection is skipped
+    * @param [out] glyphId If unicodeChar is not 0, returns the corresponding SkGlyphID value
+    * @return Returns the corresponding fallback font interface
     */
     static const SkFont* CreateFallbackFont(const IFont* pFont, SkUnichar unicodeChar, SkGlyphID* glyphId);
 
 public:
-    /** 估算的默认字符（UTF32字符）
-    * @return 返回估算默认使用的字符，仅当字符估算失败时使用
+    /** Default character used for estimation (UTF32 character)
+    * @return Returns the default character used for estimation, used only when character estimation fails
     */
     static DUTF32Char GetMeasureDefaultChar();
 
-    /** 评估文字的宽度和绘制区域，支持字体回退
-    * @param [in] font 字体
-    * @param [in] ch 待估算的字符（UTF32字符）
-    * @param [out] bounds 如果不为nullptr则输出该字符的绘制范围
-    * @param [in] paint 绘制属性
-    * @param [in] pFont font字体关联的IFont接口，用于支持字体回退，如果为nullptr则不支持字体回退
-    * @param [in] bUseDefaultCharWhenFailed 当估算失败时，是否使用默认字符估算
-    * @param [out] ppHitSkFont 如果不为nullptr，输出绘制该字符实际命中的Skia字体（绘制阶段直接使用）
-    * @param [out] pGlyphId 如果不为nullptr，输出绘制该字符使用的字形ID（无法绘制时为0，绘制方框占位）
-    * @return 返回字符宽度，如果不支持绘制该字符(当bUseDefaultCharWhenFailed为false时)，返回0
+    /** Measure text width and drawing bounds, with font fallback support
+    * @param [in] font Font
+    * @param [in] ch Character to measure (UTF32 character)
+    * @param [out] bounds If not nullptr, outputs the drawing bounds of the character
+    * @param [in] paint Drawing properties
+    * @param [in] pFont fontIFont interface associated with the font, used to support font fallback; if nullptr, font fallback is not supported
+    * @param [in] bUseDefaultCharWhenFailed Whether to use the default character for estimation when measurement fails
+    * @param [out] ppHitSkFont If not nullptr, outputs the Skia font actually matched to draw this character (used directly in the drawing stage)
+    * @param [out] pGlyphId If not nullptr, outputs the glyph ID used to draw this character (0 when it cannot be drawn, drawing a placeholder box)
+    * @return Returns the character width; returns 0 if the character cannot be drawn (when bUseDefaultCharWhenFailed is false)
     */
     static SkScalar MeasureTextChar(const SkFont& font, DUTF32Char ch,
                                     SkRect* bounds, const SkPaint* paint,
@@ -95,16 +95,16 @@ public:
                                     bool bUseDefaultCharWhenFailed,
                                     const SkFont** ppHitSkFont = nullptr, SkGlyphID* pGlyphId = nullptr);
 
-    /** 评估文字的宽度和绘制区域，支持字体回退
-    * @param [in] font 字体
-    * @param [in] ch 待估算的字符（UTF32字符）
-    * @param [out] bounds 如果不为nullptr则输出该字符的绘制范围
-    * @param [in] paint 绘制属性
-    * @param [in] fallbackFontCreator 字体回退函数，如果为nullptr则不支持字体回退
-    * @param [in] bUseDefaultCharWhenFailed 当估算失败时，是否使用默认字符估算
-    * @param [out] ppHitSkFont 如果不为nullptr，输出绘制该字符实际命中的Skia字体（绘制阶段直接使用）
-    * @param [out] pGlyphId 如果不为nullptr，输出绘制该字符使用的字形ID（无法绘制时为0，绘制方框占位）
-    * @return 返回字符宽度，如果不支持绘制该字符(当bUseDefaultCharWhenFailed为false时)，返回0
+    /** Measure text width and drawing bounds, with font fallback support
+    * @param [in] font Font
+    * @param [in] ch Character to measure (UTF32 character)
+    * @param [out] bounds If not nullptr, outputs the drawing bounds of the character
+    * @param [in] paint Drawing properties
+    * @param [in] fallbackFontCreator Font fallback function; if nullptr, font fallback is not supported
+    * @param [in] bUseDefaultCharWhenFailed Whether to use the default character for estimation when measurement fails
+    * @param [out] ppHitSkFont If not nullptr, outputs the Skia font actually matched to draw this character (used directly in the drawing stage)
+    * @param [out] pGlyphId If not nullptr, outputs the glyph ID used to draw this character (0 when it cannot be drawn, drawing a placeholder box)
+    * @return Returns the character width; returns 0 if the character cannot be drawn (when bUseDefaultCharWhenFailed is false)
     */
     static SkScalar MeasureTextChar(const SkFont& font, DUTF32Char ch,
                                     SkRect* bounds, const SkPaint* paint,
@@ -112,34 +112,34 @@ public:
                                     bool bUseDefaultCharWhenFailed,
                                     const SkFont** ppHitSkFont = nullptr, SkGlyphID* pGlyphId = nullptr);
 
-    /** 评估文字的宽度和绘制区域，支持字体回退
-    * @return 返回字符宽度
+    /** Measure text width and drawing bounds, with font fallback support
+    * @return Returns character width
     */
     static SkScalar MeasureText(const SkFont& font, const void* text, size_t byteLength, SkTextEncoding textEncoding,
                                 SkRect* bounds, const SkPaint* paint,
                                 const IFont* pFont,
                                 MeasureTextTempData& tempData);
 
-    /** 评估文字的宽度和绘制区域，支持字体回退
-    * @return 返回字符宽度
+    /** Measure text width and drawing bounds, with font fallback support
+    * @return Returns character width
     */
     static SkScalar MeasureText(const SkFont& font, const void* text, size_t byteLength, SkTextEncoding textEncoding,
                                 SkRect* bounds, const SkPaint* paint,
                                 const FallbackFontCreator& fallbackFontCreator,
                                 MeasureTextTempData& tempData);
 
-    /** 评估文字的宽度和绘制区域，支持字体回退
-    * @param [in] textData 文本数据
-    * @return 返回字符宽度
+    /** Measure text width and drawing bounds, with font fallback support
+    * @param [in] textData Text data
+    * @return Returns character width
     */
     static SkScalar MeasureText(const SkFont& font, const SkiaTextData& textData,
                                 SkRect* bounds, const SkPaint* paint,
                                 const IFont* pFont,
                                 MeasureTextTempData& tempData);
 
-    /** 评估文字的宽度和绘制区域，支持字体回退
-    * @param [in] textData 文本数据
-    * @return 返回字符宽度
+    /** Measure text width and drawing bounds, with font fallback support
+    * @param [in] textData Text data
+    * @return Returns character width
     */
     static SkScalar MeasureText(const SkFont& font, const SkiaTextData& textData,
                                 SkRect* bounds, const SkPaint* paint,
@@ -147,42 +147,42 @@ public:
                                 MeasureTextTempData& tempData);
 
 public:
-    /** 绘制文本，支持字体回退
+    /** Draw text with font fallback support
     */
     static SkScalar DrawSimpleText(SkCanvas* skCanvas, DUTF32Char ch, SkScalar x, SkScalar y,
                                    const SkFont& font, const SkPaint& paint,
                                    const IFont* pFont);
 
-    /** 绘制文本，支持字体回退
+    /** Draw text with font fallback support
     */
     static SkScalar DrawSimpleText(SkCanvas* skCanvas, DUTF32Char ch, SkScalar x, SkScalar y,
                                    const SkFont& font, const SkPaint& paint,
                                    const FallbackFontCreator& fallbackFontCreator);
 
-    /** 绘制文本，支持字体回退
+    /** Draw text with font fallback support
     */
     static void DrawSimpleText(SkCanvas* skCanvas, const void* text, size_t byteLength, SkTextEncoding textEncoding,
                                SkScalar x, SkScalar y,
                                const SkFont& font, const SkPaint& paint,
                                const IFont* pFont);
 
-    /** 绘制文本，支持字体回退
+    /** Draw text with font fallback support
     */
     static void DrawSimpleText(SkCanvas* skCanvas, const void* text, size_t byteLength, SkTextEncoding textEncoding,
                                SkScalar x, SkScalar y,
                                const SkFont& font, const SkPaint& paint,
                                const FallbackFontCreator& fallbackFontCreator);
 
-    /** 绘制文本，支持字体回退
-    * @param [in] textData 文本数据
+    /** Draw text with font fallback support
+    * @param [in] textData Text data
     */
     static void DrawSimpleText(SkCanvas* skCanvas, const SkiaTextData& textData,
                                SkScalar x, SkScalar y,
                                const SkFont& font, const SkPaint& paint,
                                const IFont* pFont);
 
-    /** 绘制文本，支持字体回退
-    * @param [in] textData 文本数据
+    /** Draw text with font fallback support
+    * @param [in] textData Text data
     */
     static void DrawSimpleText(SkCanvas* skCanvas, const SkiaTextData& textData,
                                SkScalar x, SkScalar y,
@@ -190,90 +190,90 @@ public:
                                const FallbackFontCreator& fallbackFontCreator);
 
 public:
-    /** 构建文本运行结果（run）：每个字符只解析一次（字符 -> 字形 -> 命中字体）
-     * @param [in] font 主字体
-     * @param [in] fallbackFontCreator 回退字体管理器，为 nullptr 时不支持字体回退
-     * @param [in] pText 文本（UTF32字符数组）
-     * @param [in] nCount 字符个数
-     * @param [in] x 第一个字符的绘制X坐标
-     * @param [in] y 基线Y坐标
-     * @param [in] paint 绘制属性
-     * @param [out] glyphRuns 输出的文本运行结果（内部会先清空）
+    /** Build text run results (run): each character is resolved only once (character -> glyph -> matched font)
+     * @param [in] font Primary font
+     * @param [in] fallbackFontCreator Fallback font manager; font fallback is not supported when nullptr
+     * @param [in] pText Text (UTF32 character array)
+     * @param [in] nCount Number of characters
+     * @param [in] x Drawing X coordinate of the first character
+     * @param [in] y Baseline Y coordinate
+     * @param [in] paint Drawing properties
+     * @param [out] glyphRuns Output text run results (cleared internally first)
      */
     static void BuildGlyphRuns(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                                const DUTF32Char* pText, size_t nCount,
                                SkScalar x, SkScalar y, const SkPaint& paint,
                                TextGlyphRunList& glyphRuns);
 
-    /** 构建一段编码文本的运行结果（run）：run的起点为(0,0)，x为相对起点的偏移
-     * @param [in] font 主字体
-     * @param [in] fallbackFontCreator 回退字体管理器，为 nullptr 时不支持字体回退
-     * @param [in] text 文本起始地址
-     * @param [in] byteLength 文本字节数
-     * @param [in] textEncoding 文本编码
-     * @param [in] paint 绘制属性
-     * @param [out] glyphRuns 输出的文本运行结果（内部会先清空）
-     * @param [out] fWidth 返回所有字形步进宽度之和
+    /** Build run results for an encoded text segment: the run origin is (0,0), and x is the offset from the origin
+     * @param [in] font Primary font
+     * @param [in] fallbackFontCreator Fallback font manager; font fallback is not supported when nullptr
+     * @param [in] text Start address of the text
+     * @param [in] byteLength Text length in bytes
+     * @param [in] textEncoding Text encoding
+     * @param [in] paint Drawing properties
+     * @param [out] glyphRuns Output text run results (cleared internally first)
+     * @param [out] fWidth Returns the sum of all glyph advance widths
      */
     static void BuildTextRuns(const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                               const void* text, size_t byteLength, SkTextEncoding textEncoding,
                               const SkPaint& paint,
                               TextGlyphRunList& glyphRuns, SkScalar& fWidth);
 
-    /** 使用布局阶段已经算好的字形数据构建运行结果（不再解析字符，也不再测量）
-     * @param [in] pGlyphIds 字形ID数组
-     * @param [in] pAdvances 每个字形的步进宽度（与 pGlyphIds 一一对应）
-     * @param [in] pGlyphFonts 每个字形实际命中的字体（与 pGlyphIds 一一对应）
-     * @param [in] nCount 字形个数
-     * @param [out] glyphRuns 输出的文本运行结果（内部会先清空）
-     * @param [out] fWidth 返回所有字形步进宽度之和
+    /** Build run results using glyph data already computed during layout (no more character parsing or measuring)
+     * @param [in] pGlyphIds Glyph ID array
+     * @param [in] pAdvances Advance width of each glyph (corresponds one-to-one with pGlyphIds)
+     * @param [in] pGlyphFonts Font actually matched by each glyph (corresponds one-to-one with pGlyphIds)
+     * @param [in] nCount Number of glyphs
+     * @param [out] glyphRuns Output text run results (cleared internally first)
+     * @param [out] fWidth Returns the sum of all glyph advance widths
      */
     static void BuildTextRuns(const SkGlyphID* pGlyphIds, const SkScalar* pAdvances,
                               const SkFont* const* pGlyphFonts, size_t nCount,
                               TextGlyphRunList& glyphRuns, SkScalar& fWidth);
 
-    /** 按 run 批量绘制文本运行结果
-     * @param [in] skCanvas 绘制画布
-     * @param [in] glyphRuns 文本运行结果
-     * @param [in] paint 绘制属性
+    /** Draw text run results in batches by run
+     * @param [in] skCanvas Drawing canvas
+     * @param [in] glyphRuns Text run results
+     * @param [in] paint Drawing properties
      */
     static void DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& glyphRuns, const SkPaint& paint);
 
-    /** 按 run 批量绘制文本运行结果（只绘制指定范围的 run，并指定统一偏移）
-     * @param [in] skCanvas 绘制画布
-     * @param [in] glyphRuns 文本运行结果
-     * @param [in] nFirstRun 起始 run 下标
-     * @param [in] nRunCount 需要绘制的 run 个数
-     * @param [in] x 偏移X坐标（叠加到 run 自身的X坐标上）
-     * @param [in] y 偏移Y坐标（叠加到 run 自身的Y坐标上）
-     * @param [in] paint 绘制属性
+    /** Draw text run results in batches by run (draws only the specified range of runs with a uniform offset)
+     * @param [in] skCanvas Drawing canvas
+     * @param [in] glyphRuns Text run results
+     * @param [in] nFirstRun Starting run index
+     * @param [in] nRunCount Number of runs to draw
+     * @param [in] x Offset X coordinate (added to the run's own X coordinate)
+     * @param [in] y Offset Y coordinate (added to the run's own Y coordinate)
+     * @param [in] paint Drawing properties
      */
     static void DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& glyphRuns,
                               size_t nFirstRun, size_t nRunCount,
                               SkScalar x, SkScalar y, const SkPaint& paint);
 
-    /** 按 run 批量绘制文本运行结果，并在每个字形之间插入额外的字间距
-     * @param [in] fSpacing 额外的字间距（像素），为0时按字形自身步进宽度绘制
+    /** Draw text run results in batches by run, inserting extra letter spacing between each glyph
+     * @param [in] fSpacing Extra letter spacing (pixels); when 0, draws using each glyph's own advance width
      */
     static void DrawGlyphRuns(SkCanvas* skCanvas, const TextGlyphRunList& glyphRuns,
                               size_t nFirstRun, size_t nRunCount,
                               SkScalar x, SkScalar y, const SkPaint& paint,
                               SkScalar fSpacing);
 
-    /** 文本断行布局：一次断行同时产出每行的绘制用 run 与行宽
-     * @param [in] text 文本字符串的起始地址
-     * @param [in] len 文本字符串的长度（字节）
-     * @param [in] textEncoding 文本的编码, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
-     * @param [in] font 主字体
-     * @param [in] fallbackFontCreator 回退字体管理器
-     * @param [in] paint 绘制属性
-     * @param [in] width 绘制区域的宽度
-     * @param [in] lineMode 换行模式
-     * @param [out] glyphRuns 每行的run（内部会先清空；run的x为相对本行起点的偏移，y为0）
-     * @param [out] lineLayouts 每行的布局信息（内部会先清空）
-     * @param [in] nMaxLines 最多布局多少行（0表示不限制）
-     * @param [in] bBuildRuns 是否构建绘制用的run（false表示只计算行宽，供省略号等需要重新解析的路径使用）
-     * @return 返回布局得到的行数
+    /** Text line-breaking layout: performs line breaking once and outputs both the drawing runs and line widths for each line
+     * @param [in] text Start address of the text string
+     * @param [in] len Length of the text string (bytes)
+     * @param [in] textEncoding Text encoding, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
+     * @param [in] font Primary font
+     * @param [in] fallbackFontCreator Fallback font manager
+     * @param [in] paint Drawing properties
+     * @param [in] width Width of the drawing area
+     * @param [in] lineMode Line breaking mode
+     * @param [out] glyphRuns Runs for each line (cleared internally first; each run's x is an offset relative to the line start, y is 0)
+     * @param [out] lineLayouts Layout information for each line (cleared internally first)
+     * @param [in] nMaxLines Maximum number of lines to lay out (0 means unlimited)
+     * @param [in] bBuildRuns Whether to build runs for drawing (false means only line widths are calculated, for paths such as ellipsis that need re-parsing)
+     * @return Returns the number of lines produced by layout
      */
     static int32_t LayoutText(const char* text, size_t len, SkTextEncoding textEncoding,
                               const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
@@ -284,27 +284,27 @@ public:
                               bool bBuildRuns = true);
 
 public:
-    //原始函数：SkPaint::breakText 这个函数在最新的Skia代码里面已经删除了，这个是自己实现的版本。
-    /** 返回适合最大宽度的文本字节
-     * @param [in] text 文本字符串的起始地址
-     * @param [in] len 文本字符串的长度（字节）
-     * @param [in] textEncoding 文本的编码, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
-     * @param [in] font 字体
-     * @param [in] fallbackFontCreator 回退字体管理器
-     * @param [in] paint 绘制属性
-     * @param [in] maxWidth 绘制的最大宽度
-     * @param [out] measuredWidth  返回估算的绘制宽度，小于或等于 maxWidth, 可以为nullptr
-     * @param [in] tempData 临时变量，用以提高性能
-     * @return 返回本行可绘制的字节数，总是小于或者等于byteLength     
+    //Original function: SkPaint::breakText, which has been removed in recent Skia code; this is a custom implementation.
+    /** Return text bytes that fit within the maximum width
+     * @param [in] text Start address of the text string
+     * @param [in] len Length of the text string (bytes)
+     * @param [in] textEncoding Text encoding, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
+     * @param [in] font Font
+     * @param [in] fallbackFontCreator Fallback font manager
+     * @param [in] paint Drawing properties
+     * @param [in] maxWidth Maximum drawing width
+     * @param [out] measuredWidth  Returns the estimated drawing width, less than or equal to maxWidth; may be nullptr
+     * @param [in] tempData Temporary variables used to improve performance
+     * @return Returns the number of bytes that can be drawn on this line, always less than or equal to byteLength
      */
     static size_t BreakText(const void* text, size_t byteLength, SkTextEncoding textEncoding,
                             const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
                             const SkPaint& paint, SkScalar maxWidth, SkScalar* measuredWidth,
                             MeasureTextTempData& tempData);
 
-    /** 特殊版本，临时变量（glyphs，glyphChars，glyphWidths）由外部提供，以改进执行性能
-    * @param [in] tempData 临时变量，用以提高性能
-    * @param [int/out] breakTextData Break计算相关临时变量，用以提高性能，也可以返回有效数据
+    /** Special version where temporary variables (glyphs, glyphChars, glyphWidths) are provided externally to improve performance
+    * @param [in] tempData Temporary variables used to improve performance
+    * @param [int/out] breakTextData Temporary variables related to break calculation, used to improve performance and may also return valid data
     */
     static size_t BreakText(const void* text, size_t byteLength, SkTextEncoding textEncoding,
                             const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
@@ -312,15 +312,15 @@ public:
                             MeasureTextTempData& tempData,
                             BreakTextTempData* breakTextData);
 
-    /** 返回适合最大宽度的文本字节
-    * @param [in] textData 文本数据
-    * @param [in] font 字体
-    * @param [in] fallbackFontCreator 回退字体管理器
-    * @param [in] paint 绘制属性
-    * @param [in] maxWidth 绘制的最大宽度
-    * @param [out] measuredWidth  返回估算的绘制宽度，小于或等于 maxWidth, 可以为nullptr
-    * @param [in] tempData 临时变量，用以提高性能
-    * @return 返回本行可绘制的字节数，总是小于或者等于byteLength
+    /** Return text bytes that fit within the maximum width
+    * @param [in] textData Text data
+    * @param [in] font Font
+    * @param [in] fallbackFontCreator Fallback font manager
+    * @param [in] paint Drawing properties
+    * @param [in] maxWidth Maximum drawing width
+    * @param [out] measuredWidth  Returns the estimated drawing width, less than or equal to maxWidth; may be nullptr
+    * @param [in] tempData Temporary variables used to improve performance
+    * @return Returns the number of bytes that can be drawn on this line, always less than or equal to byteLength
     */
     static size_t BreakText(const SkiaTextData& textData,
                             const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
@@ -328,17 +328,17 @@ public:
                             MeasureTextTempData& tempData);
 
 public:
-    /** 统计绘制需要多少行
-     * @param [in] text 文本字符串的起始地址
-     * @param [in] len 文本字符串的长度（字节）
-     * @param [in] textEncoding 文本的编码, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
-     * @param [in] font 字体
-     * @param [in] fallbackFontCreator 回退字体管理器
-     * @param [in] paint 绘制属性
-     * @param [in] width 绘制区域的宽度
-     * @param [in] lineMode 换行模式
-     * @param [out] lineLenList 返回每行文本数据的长度（字节）
-     * @param [out] lineWidthList 返回每行文本的宽度（复用断行时的字形宽度，不再重复解析字符）
+    /** Count how many lines are needed for drawing
+     * @param [in] text Start address of the text string
+     * @param [in] len Length of the text string (bytes)
+     * @param [in] textEncoding Text encoding, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
+     * @param [in] font Font
+     * @param [in] fallbackFontCreator Fallback font manager
+     * @param [in] paint Drawing properties
+     * @param [in] width Width of the drawing area
+     * @param [in] lineMode Line breaking mode
+     * @param [out] lineLenList Returns the length of each line of text data (bytes)
+     * @param [out] lineWidthList Returns the width of each line of text (reuses glyph widths from line breaking without re-parsing characters)
      */
     static int32_t CountLines(const char* text, size_t len, SkTextEncoding textEncoding,
                               const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
@@ -346,15 +346,15 @@ public:
                               std::vector<size_t>* lineLenList = nullptr,
                               std::vector<SkScalar>* lineWidthList = nullptr);
 
-    /** 统计绘制需要多少行
-    * @param [in] textData 文本数据
-    * @param [in] font 字体
-    * @param [in] fallbackFontCreator 回退字体管理器
-    * @param [in] paint 绘制属性
-    * @param [in] width 绘制区域的宽度
-    * @param [in] lineMode 换行模式
-    * @param [out] lineLenList 返回每行文本数据的长度（字节）
-    * @param [out] lineWidthList 返回每行文本的宽度（复用断行时的字形宽度，不再重复解析字符）
+    /** Count how many lines are needed for drawing
+    * @param [in] textData Text data
+    * @param [in] font Font
+    * @param [in] fallbackFontCreator Fallback font manager
+    * @param [in] paint Drawing properties
+    * @param [in] width Width of the drawing area
+    * @param [in] lineMode Line breaking mode
+    * @param [out] lineLenList Returns the length of each line of text data (bytes)
+    * @param [out] lineWidthList Returns the width of each line of text (reuses glyph widths from line breaking without re-parsing characters)
     */
     static int32_t CountLines(const SkiaTextData& textData,
                               const SkFont& font, const FallbackFontCreator& fallbackFontCreator,
@@ -363,51 +363,51 @@ public:
                               std::vector<SkScalar>* lineWidthList = nullptr);
 
 
-    /** 返回适合最大宽度的文本字节
-     * @param [in] text 文本字符串的起始地址
-     * @param [in] len 文本字符串的长度（字节）
-     * @param [in] textEncoding 文本的编码, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
-     * @param [in] font 字体
-     * @param [in] fallbackFontCreator 回退字体管理器
-     * @param [in] paint 绘制属性
-     * @param [in] margin 绘制区域的宽度
-     * @param [in] lineMode 换行模式
-     * @param [in] tempData 临时变量，用以提高性能
-     * @param [out] trailing 返回尾部的字符占几个字节（字节）
-     * @param [out] pBreakTextData 如果不为 nullptr，返回断行时的逐字符字形宽度（供测量复用）
+    /** Return text bytes that fit within the maximum width
+     * @param [in] text Start address of the text string
+     * @param [in] len Length of the text string (bytes)
+     * @param [in] textEncoding Text encoding, SkTextEncoding::kUTF8 or kUTF16 or kUTF32
+     * @param [in] font Font
+     * @param [in] fallbackFontCreator Fallback font manager
+     * @param [in] paint Drawing properties
+     * @param [in] margin Width of the drawing area
+     * @param [in] lineMode Line breaking mode
+     * @param [in] tempData Temporary variables used to improve performance
+     * @param [out] trailing Returns how many bytes the trailing characters occupy (bytes)
+     * @param [out] pBreakTextData If not nullptr, returns per-character glyph widths from line breaking (reused for measurement)
      */
     static size_t Linebreak(const char* text, const char* stop, SkTextEncoding textEncoding,
                             const SkFont& font, const FallbackFontCreator& fallbackFontCreator, const SkPaint& paint,
                             SkScalar margin, TextBoxLineMode lineMode, MeasureTextTempData& tempData,
                             size_t* trailing = nullptr, BreakTextTempData* pBreakTextData = nullptr);
 
-    /** 返回适合最大宽度的文本字节
-    * @param [in] textData 文本数据
-    * @param [in] stop 结束位置
-    * @param [in] font 字体
-    * @param [in] fallbackFontCreator 回退字体管理器
-    * @param [in] paint 绘制属性
-    * @param [in] margin 绘制区域的宽度
-    * @param [in] lineMode 换行模式
-    * @param [in] tempData 临时变量，用以提高性能
-    * @param [out] trailing 返回尾部的字符占几个字节（字节）
+    /** Return text bytes that fit within the maximum width
+    * @param [in] textData Text data
+    * @param [in] stop End position
+    * @param [in] font Font
+    * @param [in] fallbackFontCreator Fallback font manager
+    * @param [in] paint Drawing properties
+    * @param [in] margin Width of the drawing area
+    * @param [in] lineMode Line breaking mode
+    * @param [in] tempData Temporary variables used to improve performance
+    * @param [out] trailing Returns how many bytes the trailing characters occupy (bytes)
     */
     static size_t Linebreak(const SkiaTextData& textData, const char* stop,
                             const SkFont& font, const FallbackFontCreator& fallbackFontCreator, const SkPaint& paint,
                             SkScalar margin, TextBoxLineMode lineMode, MeasureTextTempData& tempData,
                             size_t* trailing = nullptr, BreakTextTempData* pBreakTextData = nullptr);
 
-    /** 将文本转换为UTF32字符串，并做预处理（各绘制路径共用的实现）
-    * @param [in] strText 需要转换的文本内容
-    * @param [in] bSingleLineMode 是否为单行文本模式（true时，换行符会被替换为空格）
-    * @param [out] textUTF32 返回转换后的UTF32字符串
+    /** Convert text to a UTF32 string with preprocessing (shared implementation for all drawing paths)
+    * @param [in] strText Text content to convert
+    * @param [in] bSingleLineMode Whether single-line text mode (when true, newline characters are replaced with spaces)
+    * @param [out] textUTF32 Returns the converted UTF32 string
     */
     static void GetDrawStringUTF32(const std::string& strText, bool bSingleLineMode, UTF32String& textUTF32);
 
-    /** 获取UTF32字符串，内部操作时按UTF32编码处理
-    * @param [in] text 文本起始地址
-    * @param [in] byteLength 文本字节数
-    * @param [in] textEncoding 文本编码
+    /** Get the UTF32 string; internal operations handle it as UTF32 encoding
+    * @param [in] text Start address of the text
+    * @param [in] byteLength Text length in bytes
+    * @param [in] textEncoding Text encoding
     */
     static UTF32String GetDrawStringUTF32(const void* text, size_t byteLength, SkTextEncoding textEncoding);
 };

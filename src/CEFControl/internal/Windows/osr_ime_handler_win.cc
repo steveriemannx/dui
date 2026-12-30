@@ -124,7 +124,7 @@ void OsrImeHandlerWin::SetInputLanguage() {
   WCHAR keyboard_layout[KL_NAMELENGTH] = {0, };
   if (::GetKeyboardLayoutNameW(keyboard_layout)) {
     input_language_id_ =
-        static_cast<LANGID>(::wcstoull(&keyboard_layout[KL_NAMELENGTH >> 1], nullptr, 16)); //字符串是16进制的
+        static_cast<LANGID>(::wcstoull(&keyboard_layout[KL_NAMELENGTH >> 1], nullptr, 16)); //The string is hexadecimal
   } else {
     input_language_id_ = 0x0409;  // Fallback to en-US.
   }

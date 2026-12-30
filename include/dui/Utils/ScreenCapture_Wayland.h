@@ -7,21 +7,21 @@
 
 namespace ui
 {
-/** 屏幕截图（Linux Wayland的实现）
- *  Wayland环境下的屏幕抓取尚未实现，CaptureBitmap仅做环境检测并返回nullptr；
- *  同时提供Wayland桌面环境的检测接口（仅Linux/FreeBSD平台编译）。
+/** Screen capture (Linux Wayland implementation)
+ *  Screen capture under Wayland is not implemented yet; CaptureBitmap only performs environment detection and returns nullptr;
+ *  It also provides a Wayland desktop environment detection interface (compiled only on Linux/FreeBSD platforms).
  */
 class DUI_API ScreenCapture_Wayland
 {
 public:
-    /** 抓一张窗口所在屏幕的截图
-    * @param [in] pWindow 窗口，不可为nullptr
-    * @return 当前实现始终返回nullptr（Wayland抓屏未实现；pWindow为nullptr或非Wayland环境时也返回nullptr）
+    /** Capture a screenshot of the screen containing the window
+    * @param [in] pWindow Window, must not be nullptr
+    * @return The current implementation always returns nullptr (Wayland screen capture is not implemented; also returns nullptr when pWindow is nullptr or not in a Wayland environment)
     */
     static std::shared_ptr<IBitmap> CaptureBitmap(const Window* pWindow);
         
-    /** 检查当前是否为Wayland桌面环境（实现转调VideoDriverUtil::IsWaylandSession）
-    * @return 当前为Wayland桌面环境时返回true，否则返回false
+    /** Check whether the current environment is a Wayland desktop (implementation delegates to VideoDriverUtil::IsWaylandSession)
+    * @return Returns true when the current environment is a Wayland desktop, otherwise false
     */
     static bool IsWaylandEnvironment();
 };

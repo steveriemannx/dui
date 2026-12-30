@@ -8,21 +8,21 @@
 
 namespace ui
 {
-/** JPEG格式的图片数据(加载阶段只解析文件头，不读取完整文件、不做像素解码)
-*   完整的文件数据读取与像素解码在解码线程中执行；同步模式下推迟到首次获取位图时执行
+/** JPEG format image data (the load stage only parses the file header; it does not read the full file or decode pixels)
+*   Reading the full file data and pixel decoding are performed in the decode thread; in synchronous mode they are deferred until the bitmap is first requested
 */
 class Image_JPEG: public IBitmapImage
 {
 public:
-    /** 加载图片数据
-     * @param [in] fileData 图片文件数据(如果不为空，则优先使用文件数据)
-     * @param [in] imageFilePath 图片文件路径
-     * @param [in] fImageSizeScale 图片的缩放比例，1.0f表示原值
-     * @param [in] bAsyncDecode 是否支持异步线程解码图片数据
-     * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
-     * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
-     * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
-     * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
+    /** Load image data
+     * @param [in] fileData Image file data (if non-empty, the file data is used first)
+     * @param [in] imageFilePath Image file path
+     * @param [in] fImageSizeScale Image scale factor; 1.0f means original size
+     * @param [in] bAsyncDecode Whether asynchronous thread decoding of image data is supported
+     * @param [in] rcMaxDestRectSize Target area size, used to optimize loading performance
+     * @param [in] bAssertEnabled Whether assertions are allowed when image data errors occur
+     * @param [in] loadLimits Image load limits (to prevent image decompression bombs)
+     * @param [out] bLimitExceeded Returns true if rejected for exceeding a load limit
      */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
@@ -37,87 +37,87 @@ public:
     Image_JPEG();
     virtual ~Image_JPEG() override;
 
-    /** 获取图片宽度
+    /** Get image width
     */
     virtual uint32_t GetWidth() const override;
 
-    /** 获取图片高度
+    /** Get image height
     */
     virtual uint32_t GetHeight() const override;
 
-    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
+    /** Width and height scale factor of the original image loading (1.0f means no scaling)
     */
     virtual float GetImageSizeScale() const override;
 
-    /** 获取位图
-    * @param [out] bDecodeError 返回值代表是否遇到图片解码错误
-    * @return 返回位图的接口指针，如果返回nullptr并且bDecodeError为false表示图片尚未完成解码（多线程解码的情况下）
-    *                          如果返回nullptr并且bDecodeError为true代表图片解码出现错误
+    /** Get the bitmap
+    * @param [out] bDecodeError Returns whether an image decoding error occurred
+    * @return Returns the bitmap interface pointer. Returning nullptr with bDecodeError false means the image has not finished decoding yet (in multi-threaded decoding cases).
+    *                          Returning nullptr with bDecodeError true means an image decoding error occurred.
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(bool* bDecodeError) override;
 
 public:
-    /** 是否支持延迟解码数据
-    * @return 返回true表示需要解码，返回false表示不需要解码
+    /** Whether delayed decoding of data is supported
+    * @return Returns true if decoding is needed, false if not
     */
     virtual bool IsDelayDecodeEnabled() const override;
 
-    /** 延迟解码图片数据是否完成
-    * @return 延迟解码图片数据操作已经完成
+    /** Whether delayed image data decoding is complete
+    * @return The delayed image data decoding operation has completed
     */
     virtual bool IsDelayDecodeFinished() const override;
 
-    /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
+    /** Get the index of the image frame decoded so far by delayed decoding (numbered from 0)
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
-    /** 设置异步解码的状态（UI线程提交解码任务前置位，解码任务结束时清除）
+    /** Set the asynchronous decoding state (set by the UI thread before submitting the decode task and cleared when the decode task finishes)
     */
     virtual void SetAsyncDecoding(bool bDecoding) override;
 
-    /** 延迟解码图片数据（可以在多线程中调用）
-    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
-    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
-    * @param [out] bDecodeError 返回true表示遇到图片解码错误
-    * @return 返回true表示成功，返回false表示解码失败或者外部终止
+    /** Delay-decode image data (can be called from multiple threads)
+    * @param [in] nMinFrameIndex The minimum frame that must be decoded (frame index, numbered from 0)
+    * @param [in] IsAborted Decoding abort test function; returns true to abort, otherwise normal operation
+    * @param [out] bDecodeError Returns true if an image decoding error occurred
+    * @return Returns true on success, false on decoding failure or external abort
     */
     virtual bool DelayDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) override;
 
-    /** 合并延迟解码图片数据的结果
+    /** Merge the results of delayed image data decoding
     */
     virtual bool MergeDelayDecodeData() override;
 
 private:
-    /** 解码图片数据（可以在多线程中调用）
+    /** Decode image data (can be called from multiple threads)
     */
     std::shared_ptr<IBitmap> DecodeBitmap();
 
-    /** 准备解码所需的数据：文件数据与解码句柄（可以在多线程中调用）
-    *   加载阶段对于大文件只记录了文件路径，文件数据与解码句柄在此处补齐
-    * @return 返回true表示数据准备成功
+    /** Prepare the data needed for decoding: file data and decode handle (can be called from multiple threads)
+    *   For large files the load stage only records the file path; the file data and decode handle are filled in here
+    * @return Returns true if the data was prepared successfully
     */
     bool PrepareDecodeData();
 
-    /** 解析JPEG文件头，获取图片的宽度和高度（只使用文件头部的数据，不执行像素解码）
-    * @param [in] headerData 文件头部的数据（通常是文件的起始部分）
-    * @param [out] nWidth 返回图片的宽度
-    * @param [out] nHeight 返回图片的高度
-    * @return 返回true表示解析成功
+    /** Parse the JPEG file header to obtain the image width and height (uses only header data, no pixel decoding)
+    * @param [in] headerData Header data of the file (usually the beginning of the file)
+    * @param [out] nWidth Returns the image width
+    * @param [out] nHeight Returns the image height
+    * @return Returns true if parsing succeeded
     */
     static bool GetImageSizeFromHeader(const std::vector<uint8_t>& headerData, uint32_t& nWidth, uint32_t& nHeight);
 
-    /** 计算解码后的图片宽度、高度与缩放比例
-    * @param [in] nWidth 图片的原始宽度
-    * @param [in] nHeight 图片的原始高度
-    * @param [in] fImageSizeScale 期望的图片缩放比例
-    * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
+    /** Calculate the decoded image width, height, and scale factor
+    * @param [in] nWidth Original image width
+    * @param [in] nHeight Original image height
+    * @param [in] fImageSizeScale Desired image scale factor
+    * @param [in] rcMaxDestRectSize Target area size, used to optimize loading performance
     */
     void CalcImageSize(int32_t nWidth, int32_t nHeight, float fImageSizeScale, const UiSize& rcMaxDestRectSize);
 
 private:
-    /** 私有实现数据
+    /** Private implementation data
     */
     struct TImpl;
     std::unique_ptr<TImpl> m_impl;

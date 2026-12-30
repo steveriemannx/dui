@@ -12,32 +12,32 @@ namespace skwindow {
 namespace ui
 {
 
-/** GPU离屏渲染的GL上下文管理（每个线程共享一份）
+/** GL context management for GPU off-screen rendering (one shared per thread)
 *
-* 关键约束：
-*  1. GL上下文是线程私有的，GPU离屏渲染对象必须在创建它的线程上使用和析构；
-*  2. 同一线程内已存在窗口的GL上下文时，复用其中一个窗口的GrDirectContext（支持多窗口，后注册的窗口优先）；
-*  3. 否则惰性创建一个隐藏窗口承载的后台GL上下文（1x1，不显示）；
-*  4. 仅在Windows平台且非ARM64、非SDL构建模式下支持（Windows ARM64没有WGL实现；
-*     SDL构建模式没有对应的GL WindowContext实现，恒不支持GPU离屏渲染）。
+* Key constraints:
+*  1. A GL context is thread-private; GPU off-screen rendering objects must be used and destroyed on the thread that created them;
+*  2. When a window GL context already exists on the same thread, reuse one window's GrDirectContext (multiple windows supported; later-registered windows take priority);
+*  3. Otherwise lazily create a hidden-window-backed background GL context (1x1, not shown);
+*  4. Supported only on Windows platforms with non-ARM64 and non-SDL builds (Windows ARM64 has no WGL implementation;
+*     SDL builds have no corresponding GL WindowContext implementation, so GPU off-screen rendering is never supported).
 */
 class OffscreenGLContext
 {
 public:
-    /** 当前线程是否支持GPU离屏渲染
+    /** Whether the current thread supports GPU off-screen rendering
     */
     static bool IsSupported();
 
-    /** 获取当前线程共享的GrDirectContext
-    * @return 返回GrDirectContext指针（生命周期由本类管理，调用方不应释放）；不可用时返回nullptr
+    /** Get the GrDirectContext shared by the current thread
+    * @return Returns the GrDirectContext pointer (its lifetime is managed by this class; callers must not release it); returns nullptr when unavailable
     */
     static GrDirectContext* GetDirectContext();
 
-    /** 注册当前线程的窗口GL上下文（窗口渲染对象创建成功后调用）
+    /** Register the current thread's window GL context (called after the window render object is created successfully)
     */
     static void RegisterWindowContext(skwindow::WindowContext* pContext);
 
-    /** 注销当前线程的窗口GL上下文（窗口渲染对象析构前调用）
+    /** Unregister the current thread's window GL context (called before the window render object is destroyed)
     */
     static void UnregisterWindowContext(skwindow::WindowContext* pContext);
 };

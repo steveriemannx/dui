@@ -11,7 +11,7 @@ namespace ui
 
 namespace
 {
-/** 将文本中的 XML 特殊字符转义，用于动态生成浮层的 XML 文本
+/** Escape XML special characters in text, used for dynamically generating flyout XML text
 */
 std::string EscapeXmlText(const std::string& strText)
 {
@@ -30,7 +30,7 @@ std::string EscapeXmlText(const std::string& strText)
     return strResult;
 }
 
-//浮层列表项的固定尺寸（DPI 逻辑值，XML 中会自动按 DPI 缩放）
+//Fixed size of flyout list items (DPI logical values; automatically DPI-scaled in XML)
 constexpr int32_t kOverflowFlyoutWidthDip = 180;
 constexpr int32_t kOverflowFlyoutItemHeightDip = 30;
 constexpr int32_t kOverflowFlyoutPaddingDip = 4;
@@ -253,7 +253,7 @@ bool ToolBar::InsertTool(size_t nIndex, Control* pControl, const std::string& st
         return false;
     }
     if (IsChildControl(pControl)) {
-        //已经是本容器的子控件，不重复添加
+        //Already a child control of this container; do not add it again
         return false;
     }
 
@@ -268,12 +268,12 @@ bool ToolBar::InsertTool(size_t nIndex, Control* pControl, const std::string& st
         return false;
     }
     if (!pControl->GetName().empty() && (pControl->GetName() != strFinalName)) {
-        //控件已有其它名称时，不覆盖调用方设置
+        //When the control already has another name, do not overwrite the caller's setting
         return false;
     }
     pControl->SetName(strFinalName);
 
-    //把工具项索引换算为实际的子项索引（跳过内部的"更多"按钮）
+    //Convert the tool item index to the actual child index (skipping the internal "More" button)
     size_t nItemIndex = GetItemCount();
     if (nIndex < GetToolCount()) {
         size_t nToolIndex = 0;
@@ -387,7 +387,7 @@ bool ToolBar::RemoveToolAt(size_t nIndex)
     if (pControl == nullptr) {
         return false;
     }
-    //RemoveItem 在 AutoDestroyChild 为 true 时会销毁控件，不能重复 delete
+    //RemoveItem destroys the control when AutoDestroyChild is true, so it must not be deleted again
     const bool bAutoDestroyChild = IsAutoDestroyChild();
     ForgetHiddenItem(pControl);
     auto iter = std::find(m_boundToolItems.begin(), m_boundToolItems.end(), pControl);
@@ -420,7 +420,7 @@ bool ToolBar::SetToolChecked(const std::string& strName, bool bChecked, bool bTr
     if (pCheckBox->IsSelected() == bChecked) {
         return true;
     }
-    //不触发 Select/UnSelect 事件，避免被误判为点击；需要时单独派发勾选变化回调
+    //Do not trigger Select/UnSelect events to avoid misinterpreting it as a click; dispatch the check-state change callback separately when needed
     pCheckBox->Selected(bChecked, false);
     if (bTriggerEvent) {
         FireToolItemCheckedChanged(strName, bChecked);
@@ -463,7 +463,7 @@ bool ToolBar::SetToolVisible(const std::string& strName, bool bVisible)
         return false;
     }
     if (!bVisible) {
-        //应用层主动隐藏时，从自动收纳列表移除，避免宽度恢复后被错误地重新显示
+        //When hidden by application code, remove it from the auto-overflow list to avoid incorrectly showing it again after the width is restored
         ForgetHiddenItem(pControl);
     }
     pControl->SetVisible(bVisible);
@@ -509,7 +509,7 @@ void ToolBar::ActivateTool(Control* pControl)
     }
     CheckBox* pCheckBox = dynamic_cast<CheckBox*>(pControl);
     if (pCheckBox != nullptr) {
-        //切换选中态：会触发 kEventSelect/kEventUnSelect，由绑定的事件派发点击与勾选回调
+        //Toggle the selected state: triggers kEventSelect/kEventUnSelect, and bound events dispatch the click and check callbacks
         pCheckBox->Selected(!pCheckBox->IsSelected(), true);
     }
     else {
@@ -591,7 +591,7 @@ void ToolBar::SetOverflowEnabled(bool bEnabled)
     if (m_bOverflowEnabled != bEnabled) {
         m_bOverflowEnabled = bEnabled;
         if (!bEnabled) {
-            //关闭溢出收纳时，恢复所有被自动隐藏的项
+            //When overflow containment is disabled, restore all automatically hidden items
             for (Control* pItem : m_hiddenItems) {
                 if (IsChildControl(pItem)) {
                     pItem->SetVisible(true);
@@ -748,12 +748,12 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
 {
     Control* pButton = m_pOverflowButton.get();
     if (pButton == nullptr) {
-        //未创建"更多"按钮时，按普通容器布局
+        //When the "More" button has not been created, lay out as a normal container
         BaseClass::SetPos(rc);
         return;
     }
 
-    //确保"更多"按钮始终位于末尾（后续动态添加工具项时可能把它挤到中间）
+    //Ensure the "More" button always stays at the end (dynamically added tool items later could push it into the middle)
     const size_t nOverflowIndex = GetItemIndex(pButton);
     if ((nOverflowIndex != Box::InvalidIndex) && ((nOverflowIndex + 1) != GetItemCount())) {
         SetItemIndex(pButton, GetItemCount() - 1);
@@ -764,7 +764,7 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
     const int32_t nContentRight = rc.right - padding.right;
     const int32_t nAvailable = nContentRight - nContentLeft;
 
-    //收集参与布局的子控件（排除"更多"按钮、浮动控件以及由应用层隐藏的控件）
+    //Collect child controls participating in layout (excluding the "More" button, floating controls, and controls hidden by application code)
     std::vector<Control*> items;
     bool bHasStretch = false;
     if (nAvailable > 0) {
@@ -776,11 +776,11 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
             }
             const bool bAutoHidden = ContainsItem(m_hiddenItems, pItem);
             if (!pItem->IsVisible() && !bAutoHidden) {
-                //应用层隐藏的控件，不参与溢出收纳
+                //Controls hidden by application code do not participate in overflow containment
                 continue;
             }
             if (pItem->EstimateSize(UiSize(nAvailable, rc.Height())).cx.IsStretch()) {
-                //存在拉伸子控件时不做溢出收纳
+                //Do not perform overflow containment when a stretch child control exists
                 bHasStretch = true;
                 break;
             }
@@ -788,10 +788,10 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
         }
     }
 
-    //计算期望被收纳的项（从前往后累计宽度，超出可用宽度后开始收纳）
+    //Compute items to contain (accumulate width from front to back; start containing once available width is exceeded)
     std::vector<Control*> desiredHidden;
     if ((nAvailable > 0) && !bHasStretch && !items.empty()) {
-        //"更多"按钮占用的宽度
+        //Width occupied by the "More" button
         int32_t nButtonWidth = 0;
         if (m_nOverflowButtonWidth > 0) {
             nButtonWidth = Dpi().GetScaleInt(m_nOverflowButtonWidth);
@@ -825,7 +825,7 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
     }
     const bool bNeedOverflow = !desiredHidden.empty();
 
-    //仅在收纳状态发生变化时修改子控件可见性，避免反复触发布局
+    //Modify child visibility only when the containment state changes, to avoid repeatedly triggering layout
     bool bChanged = (desiredHidden.size() != m_hiddenItems.size());
     if (!bChanged) {
         for (size_t nIndex = 0; nIndex < desiredHidden.size(); ++nIndex) {
@@ -853,11 +853,11 @@ void ToolBar::UpdateOverflow(const UiRect& rc)
         pButton->SetVisible(bNeedOverflow);
     }
 
-    //应用布局
+    //Apply layout
     BaseClass::SetPos(rc);
 
     if (bNeedOverflow) {
-        //将"更多"按钮对齐到内容区右端
+        //Align the "More" button to the right edge of the content area
         UiRect rcButton = pButton->GetRect();
         int32_t nWidth = rcButton.Width();
         if (nWidth <= 0) {
@@ -880,14 +880,14 @@ void ToolBar::ShowOverflowFlyout()
         return;
     }
 
-    //同一锚点再次点击：关闭已经打开的浮层
+    //Clicking the same anchor again: close the flyout that is already open
     Flyout* pActive = Flyout::GetActiveFlyout();
     if ((pActive != nullptr) && (pActive->GetAnchor() == pButton)) {
         pActive->Dismiss();
         return;
     }
 
-    //收集被收纳项的名称与显示文本
+    //Collect names and display texts of contained items
     std::vector<std::string> itemNames;
     std::vector<std::string> itemTexts;
     for (Control* pItem : m_hiddenItems) {
@@ -912,7 +912,7 @@ void ToolBar::ShowOverflowFlyout()
         return;
     }
 
-    //动态生成浮层内容（XML 文本）
+    //Dynamically generate flyout content (XML text)
     const int32_t nWidthDip = kOverflowFlyoutWidthDip;
     const int32_t nItemHeightDip = kOverflowFlyoutItemHeightDip;
     const int32_t nPaddingDip = kOverflowFlyoutPaddingDip;
@@ -954,11 +954,11 @@ void ToolBar::ShowOverflowFlyout()
     Flyout* pFlyout = new Flyout(pWindow);
     pFlyout->SetSkinFolder(pWindow->GetResourcePath().ToString());
     if (!pFlyout->ShowAt(pButton, xml, Flyout::Placement::BottomEnd)) {
-        //创建失败时，ShowAt 内部已销毁对象
+        //On creation failure, ShowAt has already destroyed the object internally
         return;
     }
 
-    //绑定各个列表项的点击事件
+    //Bind click events for each list item
     std::weak_ptr<WeakFlag> toolbarFlag = GetWeakFlag();
     for (size_t nIndex = 0; nIndex < itemNames.size(); ++nIndex) {
         std::string strItemControlName = "ovf_" + StringUtil::Int32ToString((int32_t)nIndex);
@@ -969,7 +969,7 @@ void ToolBar::ShowOverflowFlyout()
         std::string strItemName = itemNames[nIndex];
         pItemButton->AttachClick([this, toolbarFlag, strItemName, pFlyout](const EventArgs& /*args*/) {
             if (!toolbarFlag.expired()) {
-                //与直接点击工具项走同一套回调：勾选类会切换选中态并派发勾选变化
+                //Use the same callbacks as clicking a tool item directly: checkable items toggle their selected state and dispatch the check change
                 ActivateTool(FindTool(strItemName));
                 FireOverflowItemActivated(strItemName);
             }

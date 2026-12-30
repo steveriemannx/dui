@@ -9,11 +9,11 @@
 namespace ui 
 {
 
-/** 多语言的支持
+/** Multi-language support
  *
- * 语言文件取值的转义规则（单次扫描解析，其他转义序列保持原样）：
- *  "\\" 表示一个反斜杠：显示Windows路径时，路径中的反斜杠需要双写，例如"C:\\Program Files\\dui"；
- *  "\r" 表示回车符、"\n" 表示换行符、"\s" 表示空格（字符串两端的空格会被裁剪，需要空格时使用"\s"）。
+ * Escape rules for language file values (single-pass parsing; other escape sequences are preserved as-is):
+ *  "\\" represents a single backslash: when displaying Windows paths, backslashes in the path must be doubled, for example "C:\\Program Files\\dui";
+ *  "\r" represents a carriage return, "\n" represents a newline, and "\s" represents a space (leading and trailing spaces in strings are trimmed; use "\s" when spaces are needed).
  */
 class DUI_API LangManager
 {

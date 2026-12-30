@@ -15,20 +15,20 @@
 namespace ui 
 {
 
-/** 调用Canvas绘制Skia的图片
+/** Draw a Skia image through Canvas
 */
 class DrawSkiaImage
 {
 public:
 
-    /** 调用Canvas绘制Skia的图片，如果图片有缩放，会进行优化（因Skia自身的图片缩放速度较慢）
-    * @param [in] pSkCanvas canvas接口
-    * @param [in] rcDest 图片绘制的目标矩形区域
-    * @param [in] skPointOrg 目标区域在canvas中的视图偏移坐标（左上角）
-    * @param [in] skSrcImage 需要绘制的图片接口
-    * @param [in] rcSrc 需要绘制的图片内容在源图片中的矩形区域
-    * @param [in] skPaint paint属性
-    * @param [in] skSampling 图片缩放时的采样参数
+    /** Draw a Skia image through Canvas; optimized when the image is scaled (since Skia's own image scaling is slow)
+    * @param [in] pSkCanvas Canvas interface
+    * @param [in] rcDest Target rectangle for drawing the image
+    * @param [in] skPointOrg View offset coordinate of the target area in the canvas (top-left corner)
+    * @param [in] skSrcImage Image interface to draw
+    * @param [in] rcSrc Rectangle of the image content to draw within the source image
+    * @param [in] skPaint Paint properties
+    * @param [in] skSampling Sampling parameters when scaling the image
     */
     static void DrawImage(SkCanvas* pSkCanvas,
                           const UiRect& rcDest,
@@ -39,19 +39,19 @@ public:
                           const SkSamplingOptions& skSampling);
 
 public:
-    /** 清空图片缩放结果缓存（同时清零命中计数，用于测试与内存回收）
+    /** Clear the image scaling result cache (also zeroes hit counts, for testing and memory reclamation)
     */
     static void ClearImageScaleCache();
 
-    /** 获取图片缩放结果缓存的条目数
+    /** Get the number of entries in the image scaling result cache
     */
     static size_t GetImageScaleCacheCount();
 
-    /** 获取图片缩放结果缓存的命中次数（累计值）
+    /** Get the hit count of the image scaling result cache (cumulative)
     */
     static size_t GetImageScaleCacheHitCount();
 
-    /** 启用/禁用图片缩放结果缓存（禁用时会清空已有缓存，用于A/B性能对比与问题定位）
+    /** Enable/disable the image scaling result cache (disabling clears existing cache, for A/B performance comparison and issue diagnosis)
     */
     static void EnableImageScaleCache(bool bEnable);
 

@@ -9,23 +9,23 @@ namespace ui
 
 namespace
 {
-/** 是否为ASCII字母
+/** Whether it is an ASCII letter
 */
 bool IsAsciiAlpha(std::string::value_type ch)
 {
     return ((ch >= 'a') && (ch <= 'z')) || ((ch >= 'A') && (ch <= 'Z'));
 }
 
-/** 是否为ASCII数字
+/** Whether it is an ASCII digit
 */
 bool IsAsciiDigit(std::string::value_type ch)
 {
     return (ch >= '0') && (ch <= '9');
 }
 
-/** 判断文本是否以明确的URL协议开头（用于地址栏输入归一化）
-*   带"://"的协议，或者已知的无"//"协议（mailto、about、data等）才视为明确协议；
-*   避免把"localhost:8080"这类"主机:端口"误判为协议。
+/** Determines whether text starts with an explicit URL scheme (used for address bar input normalization)
+*   Only schemes with "://", or known schemes without "//" (mailto, about, data, etc.), are treated as explicit schemes;
+*   this avoids misidentifying "host:port" forms such as "localhost:8080" as schemes.
 */
 bool HasExplicitProtocol(const std::string& text)
 {
@@ -33,18 +33,18 @@ bool HasExplicitProtocol(const std::string& text)
     if (scheme.empty()) {
         return false;
     }
-    //带"://"的协议：如 https://、file:///
+    // Scheme with "://": e.g. https://, file:///
     if (text.find("://") == scheme.size()) {
         return true;
     }
-    //已知的无"//"协议
+    // Known schemes without "//"
     return (scheme == "about") || (scheme == "mailto") || (scheme == "data") ||
            (scheme == "tel") || (scheme == "javascript") || (scheme == "blob") ||
            (scheme == "view-source") || (scheme == "file") || (scheme == "ftp") ||
            (scheme == "ws") || (scheme == "wss");
 }
 
-/** 是否为IPv4地址（仅由数字和点组成，且包含3个点）
+/** Whether it is an IPv4 address (composed only of digits and dots, and containing 3 dots)
 */
 bool IsIpv4Host(const std::string& host)
 {
@@ -66,7 +66,7 @@ std::string UrlGetScheme(const std::string& text)
     const std::string t = StringUtil::Trim(text.c_str());
     const size_t nColon = t.find(':');
     if ((nColon == std::string::npos) || (nColon < 2)) {
-        //协议名至少2个字符，避免将Windows盘符（"C:"）识别为协议
+        // Scheme names are at least 2 characters, avoiding identifying Windows drive letters ("C:") as schemes
         return std::string();
     }
     for (size_t i = 0; i < nColon; ++i) {
@@ -105,7 +105,7 @@ std::string UrlGetHost(const std::string& text)
     size_t nEnd = t.find_first_of("/?#", nStart);
     std::string authority = (nEnd == std::string::npos) ? t.substr(nStart) : t.substr(nStart, nEnd - nStart);
 
-    //去掉用户信息（user:password@host）
+    // Strip user info (user:password@host)
     const size_t nAt = authority.rfind('@');
     if (nAt != std::string::npos) {
         authority = authority.substr(nAt + 1);
@@ -113,7 +113,7 @@ std::string UrlGetHost(const std::string& text)
     if (authority.empty()) {
         return std::string();
     }
-    //IPv6地址：[::1]:8080
+    // IPv6 address: [::1]:8080
     if (authority[0] == '[') {
         const size_t nBracketEnd = authority.find(']');
         if (nBracketEnd != std::string::npos) {
@@ -121,7 +121,7 @@ std::string UrlGetHost(const std::string& text)
         }
         return StringUtil::MakeLowerString(authority);
     }
-    //去掉端口
+    // Strip the port
     const size_t nColon = authority.find(':');
     if (nColon != std::string::npos) {
         authority = authority.substr(0, nColon);
@@ -138,16 +138,16 @@ bool UrlIsLikelyUrl(const std::string& text)
     if (t.find_first_of(" \t\r\n") != std::string::npos) {
         return false;
     }
-    //包含反斜杠的文本是本地路径，不是网址
+    // Text containing a backslash is a local path, not a URL
     if (t.find('\\') != std::string::npos) {
         return false;
     }
-    //以单个"/"开头的是本地路径，不是网址
+    // Text starting with a single "/" is a local path, not a URL
     if ((t.size() >= 1) && (t[0] == '/') &&
         ((t.size() == 1) || (t[1] != '/'))) {
         return false;
     }
-    //协议相对地址："//example.com/path"
+    // Protocol-relative address: "//example.com/path"
     if ((t.size() >= 2) && (t[0] == '/') && (t[1] == '/')) {
         t = t.substr(2);
     }
@@ -161,7 +161,7 @@ bool UrlIsLikelyUrl(const std::string& text)
     if (host.empty()) {
         return false;
     }
-    //IPv6地址
+    // IPv6 address
     if (host[0] == '[') {
         return true;
     }
@@ -181,12 +181,12 @@ bool UrlIsLikelyUrl(const std::string& text)
     if (IsIpv4Host(lowerHost)) {
         return true;
     }
-    //域名：包含"."且不在首尾位置
+    // Domain name: contains "." and not at the start or end
     if ((lowerHost.find('.') != std::string::npos) &&
         (lowerHost.front() != '.') && (lowerHost.back() != '.')) {
         return true;
     }
-    //单标签主机名带端口（如 "server:8080"）
+    // Single-label hostname with port (e.g. "server:8080")
     return bHasPort;
 }
 
@@ -194,7 +194,7 @@ std::string UrlMakeFileUrl(const std::string& filePath)
 {
     const std::string normalizedPath = FilePathUtil::NormalizeFilePath(filePath);
     std::string path = normalizedPath.empty() ? filePath : normalizedPath;
-    //URL中使用正斜杠
+    // Use forward slashes in URLs
     for (std::string::value_type& ch : path) {
         if (ch == '\\') {
             ch = '/';
@@ -204,14 +204,14 @@ std::string UrlMakeFileUrl(const std::string& filePath)
         return std::string();
     }
     if ((path.size() >= 2) && (path[0] == '/') && (path[1] == '/')) {
-        //UNC路径："\\server\share" → "file://server/share"
+        // UNC path: "\\server\share" -> "file://server/share"
         return std::string("file:") + path;
     }
     if (path[0] == '/') {
-        //Unix绝对路径："/home/user" → "file:///home/user"
+        // Unix absolute path: "/home/user" -> "file:///home/user"
         return std::string("file://") + path;
     }
-    //Windows盘符路径："C:/dir/file" → "file:///C:/dir/file"
+    // Windows drive path: "C:/dir/file" -> "file:///C:/dir/file"
     return std::string("file:///") + path;
 }
 
@@ -245,24 +245,24 @@ std::string UrlNormalizeInput(const std::string& input, const std::string& searc
     if (text.empty()) {
         return std::string();
     }
-    //已包含明确的协议：原样返回
+    // Already contains an explicit scheme: return as-is
     if (HasExplicitProtocol(text)) {
         return text;
     }
-    //协议相对地址
+    // Protocol-relative address
     if ((text.size() >= 2) && (text[0] == '/') && (text[1] == '/')) {
         return std::string("https:") + text;
     }
-    //本地绝对路径：转换为file:// URL
+    // Local absolute path: convert to a file:// URL
     FilePath localPath(text.c_str());
     if (localPath.IsAbsolutePath()) {
         return UrlMakeFileUrl(text);
     }
-    //形如网址：补全https协议
+    // Looks like a URL: prepend the https scheme
     if (UrlIsLikelyUrl(text)) {
         return std::string("https://") + text;
     }
-    //使用搜索模板
+    // Use the search template
     const std::string urlTemplate = StringUtil::Trim(searchUrlTemplate.c_str());
     const size_t nPlaceholder = urlTemplate.find("%s");
     if (!urlTemplate.empty() && (nPlaceholder != std::string::npos)) {
@@ -270,7 +270,7 @@ std::string UrlNormalizeInput(const std::string& input, const std::string& searc
         result.replace(nPlaceholder, 2, UrlPercentEncode(text));
         return result;
     }
-    //无法识别且含空白：原样返回；否则按域名补全https
+    // Unrecognized and contains whitespace: return as-is; otherwise prepend https treating it as a domain
     if (text.find_first_of(" \t\r\n") != std::string::npos) {
         return text;
     }

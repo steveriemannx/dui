@@ -6,34 +6,34 @@
 
 namespace ui
 {
-/** 位图格式的图片数据
+/** Image data in bitmap format
 */
 class Image_Bitmap: public IImage
 {
 public:
-    /** 创建一个位图的图片数据（ARGB格式）
-    @param [in] nWidth 宽度
-    @param [in] nHeight 高度
-    @param [in] pPixelBits 位图数据, 如果为nullptr表示窗口空位图，如果不为nullptr，其数据长度为：nWidth*4*nHeight
-    @param [in] fImageSizeScale 图片的缩放比例，1.0f表示原值
-    @param [in] alphaType 位图的Alpha类型    
+    /** Creates bitmap image data (ARGB format)
+    @param [in] nWidth Width
+    @param [in] nHeight Height
+    @param [in] pPixelBits Bitmap data; nullptr means an empty bitmap; if non-null, its data length is nWidth*4*nHeight
+    @param [in] fImageSizeScale Image scale factor; 1.0f means original size
+    @param [in] alphaType Alpha type of the bitmap
     */
     static std::unique_ptr<IImage> MakeImage(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits,
                                              float fImageSizeScale = 1.0f,
                                              AlphaType alphaType = AlphaType::kPremul);
 
 
-    /** 创建一个位图的图片数据（ARGB格式）
-    @param [in] pBitmap 已经生成的位图
-    @param [in] fImageSizeScale 图片的缩放比例，1.0f表示原值
+    /** Creates bitmap image data (ARGB format)
+    @param [in] pBitmap Existing bitmap
+    @param [in] fImageSizeScale Image scale factor; 1.0f means original size
     */
     static std::unique_ptr<IImage> MakeImage(const std::shared_ptr<IBitmap>& pBitmap, float fImageSizeScale);
 
-    /** 从一个支持延迟解码的位图对象创建
+    /** Creates from a bitmap object that supports deferred decoding
     */
     static std::unique_ptr<IImage> MakeImage(const std::shared_ptr<IBitmapImage>& pBitmap);
 
-    /** 从一个支持延迟解码的动画图片对象创建(取第一帧)
+    /** Creates from an animated image object that supports deferred decoding (takes the first frame)
     */
     static std::unique_ptr<IImage> MakeImage(const std::shared_ptr<IAnimationImage>& pAnimationImage);
 
@@ -41,78 +41,78 @@ public:
     Image_Bitmap();
     virtual ~Image_Bitmap() override;
 
-    /** 获取图片宽度
+    /** Gets the image width
     */
     virtual int32_t GetWidth() const override;
 
-    /** 获取图片高度
+    /** Gets the image height
     */
     virtual int32_t GetHeight() const override;
 
-    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
+    /** Width and height scale factor for loading the original image (1.0f means no scaling)
     */
     virtual float GetImageSizeScale() const override;
 
-    /** 获取图片的类型
+    /** Gets the image type
     */
     virtual ImageType GetImageType() const override;
 
-    /** 获取图片数据
-    * @return 仅当ImageType==ImageType::kImageBitmap时返回图片数据
+    /** Gets the image data
+    * @return Returns image data only when ImageType==ImageType::kImageBitmap
     */
     virtual std::shared_ptr<IBitmapImage> GetImageBitmap() const override;
 
 private:
-    /** 是否需要异步解码图片数据
-    * @return 返回true表示需要解码，返回false表示不需要解码
+    /** Whether asynchronous decoding of image data is required
+    * @return Returns true if decoding is required, false otherwise
     */
     virtual bool IsAsyncDecodeEnabled() const override;
 
-    /** 异步解码图片数据是否完成
-    * @return 异步解码图片数据操作已经完成
+    /** Whether asynchronous image decoding is complete
+    * @return The asynchronous image decoding operation has completed
     */
     virtual bool IsAsyncDecodeFinished() const override;
 
-    /** 获取当前异步解码完成的图片帧索引号（从0开始编号）
+    /** Gets the index of the image frame currently decoded (0-based)
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
-    /** 设置异步解码的任务ID
-    * @param [in] nTaskId 在子线程中的任务ID
+    /** Sets the async decode task ID
+    * @param [in] nTaskId Task ID in the worker thread
     */
     virtual void SetAsyncDecodeTaskId(size_t nTaskId) override;
 
-    /** 获取异步解码的任务ID
+    /** Gets the async decode task ID
     */
     virtual size_t GetAsyncDecodeTaskId() const override;
 
-    /** 异步解码图片数据（可以在多线程中调用）
-    * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
-    * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
-    * @param [out] bDecodeError 返回true表示遇到图片解码错误
-    * @return 返回true表示成功，返回false表示解码失败或者外部终止
+    /** Asynchronously decodes image data (can be called from multiple threads)
+    * @param [in] nMinFrameIndex Minimum frame to decode (frame index, 0-based)
+    * @param [in] IsAborted Decode abort test function; returns true to abort, otherwise normal operation
+    * @param [out] bDecodeError Returns true if an image decoding error occurred
+    * @return Returns true on success, false if decoding failed or was aborted externally
     */
     virtual bool AsyncDecode(uint32_t nMinFrameIndex,
                              std::function<bool(void)> IsAborted,
                              bool* bDecodeError) override;
 
-    /** 合并异步解码图片数据的结果
+    /** Merges the results of asynchronous image decoding
     */
     virtual bool MergeAsyncDecodeData() override;
 
-    /** 设置异步解码的状态（由UI线程在提交解码任务之前调用）
+    /** Sets the async decode state (called by the UI thread before submitting the decode task)
     */
     virtual void SetAsyncDecoding(bool bDecoding) override;
 
 private:
-    //IBitmapImage接口的内部实现
+    //Internal implementation of the IBitmapImage interface
     class BitmapImageImpl;
 
-    /** 关联的IBitmapImage指针
+    /** Associated IBitmapImage pointer
     */
     std::shared_ptr<IBitmapImage> m_pBitmapImage;
 
-    /** 异步解码任务ID
+    /** Async decode task ID
     */
     size_t m_nAsyncDecodeTaskId;
 };

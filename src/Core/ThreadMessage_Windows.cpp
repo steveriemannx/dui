@@ -57,7 +57,7 @@ ThreadMessage::~ThreadMessage()
     }
 }
 
-//窗口类的名称
+//Name of the window class
 #define DUI_MESSAGING_WINDOW_CLASS "dui_messaging_window"
 
 void ThreadMessage::Initialize(void* platformData)
@@ -80,7 +80,7 @@ void ThreadMessage::Initialize(void* platformData)
         m_impl->m_bTerm = false;
     }
 
-    //在模块退出时，注销该ATOM
+    //Unregister this ATOM when the module exits
     static bool bAddAtExitFunction = false;
     if (!bAddAtExitFunction) {
         bAddAtExitFunction = true;

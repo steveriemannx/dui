@@ -13,18 +13,18 @@
 namespace ui
 {
 
-//展开 / 收起开关的宽度（原始像素，做 DPI 缩放）
+// Width of the expand/collapse toggle (raw pixels, DPI-scaled)
 static constexpr int32_t kTreeGridExpandWidth = 16;
-//行首复选框的宽度（原始像素，做 DPI 缩放）
+// Width of the row-leading checkbox (raw pixels, DPI-scaled)
 static constexpr int32_t kTreeGridCheckWidth = 16;
-//找不到滚动条时，表头右侧预留宽度的默认值（原始像素，做 DPI 缩放）
+// Default width reserved on the right side of the header when no scroll bar is found (raw pixels, DPI-scaled)
 static constexpr int32_t kTreeGridReserveWidth = 16;
-//展开/收起开关与行首复选框之间的间隙（原始像素，做 DPI 缩放）
+// Gap between the expand/collapse toggle and the row-leading checkbox (raw pixels, DPI-scaled)
 static constexpr int32_t kTreeGridExpandCheckGap = 4;
-//行首复选框与文本之间的间隙（原始像素，做 DPI 缩放）
+// Gap between the row-leading checkbox and the text (raw pixels, DPI-scaled)
 static constexpr int32_t kTreeGridCheckTextGap = 4;
 
-/** 列表体的实现类：用于在键盘事件到达行控件时，先截获 Left / Right 键（收起 / 展开节点）
+/** List body implementation class: intercepts Left / Right keys (collapse / expand node) before keyboard events reach row controls
 */
 class TreeGridBodyBox : public VListBox
 {
@@ -34,10 +34,10 @@ public:
     {
     }
 
-    /** 键盘事件处理回调（返回 true 表示已消费该事件） */
+    /** Keyboard event callback (returning true means the event was consumed) */
     std::function<bool(const EventArgs&)> m_onKeyDown;
 
-    /** 判断某一项是否处于选择态（开放 ListBox 的 protected 接口） */
+    /** Determines whether an item is selected (exposes a protected ListBox interface) */
     bool IsRowSelected(size_t iIndex) const { return IsItemSelected(iIndex); }
 
 protected:
@@ -76,7 +76,7 @@ TreeGridNode::TreeGridNode(TreeGrid* pTreeGrid) :
 
 TreeGridNode::~TreeGridNode()
 {
-    //递归释放所有子节点
+    // Recursively delete all child nodes
     for (TreeGridNode* pChild : m_childNodes) {
         delete pChild;
     }
@@ -218,7 +218,7 @@ TreeGrid::TreeGrid(Window* pWindow) :
 TreeGrid::~TreeGrid()
 {
     if (!IsInited()) {
-        //未初始化时，内部子控件尚未创建，此处无需处理
+        // When not initialized, internal child controls have not been created yet, so nothing to do here
         m_pHeader = nullptr;
         m_pListBox = nullptr;
     }
@@ -240,13 +240,13 @@ void TreeGrid::OnInit()
     }
     BaseClass::OnInit();
 
-    //表头（固定不滚动）
+    // Header (fixed, does not scroll)
     m_pHeader = new HBox(GetWindow());
     m_pHeader->SetFixedHeight(UiFixedInt(m_nHeaderHeight), true, true);
     m_pHeader->SetVisible(m_bShowHeader);
     AddItem(m_pHeader);
 
-    //列表体（自带纵向滚动条）
+    // List body (has its own vertical scroll bar)
     TreeGridBodyBox* pBody = new TreeGridBodyBox(GetWindow());
     pBody->m_onKeyDown = [this](const EventArgs& msg) { return OnBodyKeyDown(msg); };
     m_pListBox = pBody;
@@ -254,7 +254,7 @@ void TreeGrid::OnInit()
     m_pListBox->EnableScrollBar(true, false);
     AddItem(m_pListBox);
 
-    //列表体的选择 / 键盘事件，转发到 TreeGrid 自身
+    // Forward the list body's selection / keyboard events to TreeGrid itself
     const EventCallbackID callbackID = (EventCallbackID)(Control*)this;
     m_pListBox->AttachSelect([this](const EventArgs& msg) { OnBodyItemSelected(msg); return true; }, callbackID);
     m_pListBox->AttachUnSelect([this](const EventArgs& msg) { OnBodyItemUnSelected(msg); return true; }, callbackID);
@@ -268,7 +268,7 @@ void TreeGrid::SetAttribute(const std::string& strName, const std::string& strVa
 {
     std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "column_title") {
-        //列标题列表（`|` 分隔）
+        // Column title list (`|`-separated)
         std::vector<std::string> items;
         for (const std::string& item : StringUtil::Split(strValue, "|")) {
             items.push_back(item);
@@ -280,7 +280,7 @@ void TreeGrid::SetAttribute(const std::string& strName, const std::string& strVa
         RefreshHeaderAndRows();
     }
     else if (strName == "column_width") {
-        //列宽列表（`|` 分隔，单位像素）
+        // Column width list (`|`-separated, in pixels)
         std::vector<std::string> items;
         for (const std::string& item : StringUtil::Split(strValue, "|")) {
             items.push_back(item);
@@ -295,7 +295,7 @@ void TreeGrid::SetAttribute(const std::string& strName, const std::string& strVa
         RefreshHeaderAndRows();
     }
     else if (strName == "column_id") {
-        //列ID列表（`|` 分隔，缺省按列索引）
+        // Column ID list (`|`-separated; defaults to the column index)
         std::vector<std::string> items;
         for (const std::string& item : StringUtil::Split(strValue, "|")) {
             items.push_back(item);
@@ -309,7 +309,7 @@ void TreeGrid::SetAttribute(const std::string& strName, const std::string& strVa
         RefreshHeaderAndRows();
     }
     else if (strName == "column_align") {
-        //列对齐列表（`|` 分隔：left / center / right）
+        // Column alignment list (`|`-separated: left / center / right)
         std::vector<std::string> items;
         for (const std::string& item : StringUtil::Split(strValue, "|")) {
             items.push_back(item);
@@ -397,7 +397,7 @@ void TreeGrid::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
         return;
     }
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
-    //重新计算表头右侧的滚动条预留宽度
+    // Recompute the scroll bar reserved width on the right side of the header
     UpdateHeaderPadding();
 }
 
@@ -418,7 +418,7 @@ void TreeGrid::RefreshHeaderAndRows()
         return;
     }
     RebuildHeader();
-    //列数可能变化，重建所有行以保证单元格数量一致
+    // The column count may have changed; rebuild all rows to keep cell counts consistent
     RebuildRows();
 }
 
@@ -433,7 +433,7 @@ void TreeGrid::RefreshAllRows()
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 列管理
+// Column management
 
 void TreeGrid::AddColumn(const TreeGridColumn& column)
 {
@@ -501,7 +501,7 @@ size_t TreeGrid::GetColumnIndexById(size_t nColumnId) const
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 表头
+// Header
 
 void TreeGrid::RebuildHeader()
 {
@@ -515,7 +515,7 @@ void TreeGrid::RebuildHeader()
         pLabel->SetClass(m_headerCellClass);
         pLabel->SetFixedWidth(UiFixedInt(column.nWidth), true, true);
         pLabel->SetSingleLine(true);
-        //列标题：优先按语言 ID 解析，找不到时按字面文本使用
+        // Column title: resolve as a language ID first; if not found, use it as literal text
         std::string strTitle = column.strTitle;
         if (!strTitle.empty()) {
             LangManager& lang = GlobalManager::Instance().Lang();
@@ -535,7 +535,7 @@ void TreeGrid::UpdateHeaderPadding()
     if (m_pHeader == nullptr) {
         return;
     }
-    //表头右侧预留滚动条宽度，避免末列与滚动条重叠
+    // Reserve scroll bar width on the right side of the header to avoid the last column overlapping the scroll bar
     m_pHeader->SetPadding(UiPadding(0, 0, GetScrollBarReserveWidth(), 0), false);
 }
 
@@ -556,14 +556,14 @@ int32_t TreeGrid::GetScrollBarReserveWidth() const
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 节点管理
+// Node management
 
 bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
 {
     if ((pParent == nullptr) || (pNode == nullptr)) {
         return false;
     }
-    //如果该节点已挂在其它父节点下，先从原父节点上摘除
+    // If the node is already attached to another parent, detach it from the original parent first
     if (pNode->m_pParentNode != nullptr) {
         std::vector<TreeGridNode*>& siblings = pNode->m_pParentNode->m_childNodes;
         for (auto iter = siblings.begin(); iter != siblings.end(); ++iter) {
@@ -575,7 +575,7 @@ bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
     }
     pNode->m_pParentNode = pParent;
     pParent->m_childNodes.push_back(pNode);
-    //递归更新深度
+    // Recursively update depth
     std::function<void(TreeGridNode*, size_t)> updateDepth = [&updateDepth](TreeGridNode* node, size_t depth) {
         node->m_nDepth = depth;
         for (TreeGridNode* pChild : node->m_childNodes) {
@@ -611,7 +611,7 @@ bool TreeGrid::RemoveNode(TreeGridNode* pNode)
         }
     }
     pNode->m_pParentNode = nullptr;
-    //删除前先从行索引缓存中移除该节点及其子孙，避免RebuildRows访问已释放内存
+    // Remove the node and its descendants from the row index cache before deletion to prevent RebuildRows from accessing freed memory
     for (auto iter = m_rowNodes.begin(); iter != m_rowNodes.end(); ) {
         TreeGridNode* pRowNode = *iter;
         TreeGridNode* pParent = pRowNode;
@@ -645,7 +645,7 @@ void TreeGrid::RemoveAllNodesOf(TreeGridNode* pParent)
     if (pParent == nullptr) {
         return;
     }
-    //删除前先从行索引缓存中移除这些节点及其子孙，避免RebuildRows访问已释放内存
+    // Remove these nodes and their descendants from the row index cache before deletion to prevent RebuildRows from accessing freed memory
     for (auto iter = m_rowNodes.begin(); iter != m_rowNodes.end(); ) {
         TreeGridNode* pRowNode = *iter;
         TreeGridNode* pNode = pRowNode;
@@ -681,7 +681,7 @@ void TreeGrid::OnNodeStructureChanged()
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 数据设置
+// Data setting
 
 bool TreeGrid::SetCellText(TreeGridNode* pNode, size_t nColumnId, const std::string& text)
 {
@@ -689,7 +689,7 @@ bool TreeGrid::SetCellText(TreeGridNode* pNode, size_t nColumnId, const std::str
         return false;
     }
     pNode->m_cellTexts[nColumnId] = text;
-    //仅刷新目标单元格
+    // Refresh only the target cell
     UpdateCellText(pNode, nColumnId, text);
     return true;
 }
@@ -729,7 +729,7 @@ bool TreeGrid::SetNodeRowHeight(TreeGridNode* pNode, int32_t nHeight)
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 行构建与刷新
+// Row construction and refresh
 
 void TreeGrid::RebuildRows()
 {
@@ -765,7 +765,7 @@ void TreeGrid::RebuildRows()
         walk(m_pRootNode);
     }
 
-    //恢复选中状态
+    // Restore selection state
     for (size_t i = 0; i < m_rowNodes.size(); ++i) {
         TreeGridNode* pNode = m_rowNodes[i];
         if ((pNode != nullptr) && pNode->m_bSelected) {
@@ -786,24 +786,24 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
     for (size_t i = 0; i < m_columns.size(); ++i) {
         const TreeGridColumn& column = m_columns[i];
         if (i == m_nTreeColumn) {
-            //树列：单元格内依次为 [缩进占位][展开开关][复选框][文本]
+            // Tree column: the cell contains [indent placeholder][expand toggle][checkbox][text] in order
             HBox* pCell = new HBox(GetWindow());
             pCell->SetFixedWidth(UiFixedInt(column.nWidth), true, true);
-            //整行内容在行高内纵向居中
+            // Vertically center the row content within the row height
             pCell->SetVerAlignType(VerAlignType::kAlignCenter);
-            //单元格容器不拦截鼠标，点击穿透到行控件，以便触发行选择；
-            //展开开关/行首复选框仍保持可响应鼠标，因此它们仍可正常点击
+            // The cell container does not intercept mouse input; clicks pass through to the row control to trigger row selection;
+            // The expand toggle / row-leading checkbox remain mouse-responsive, so they can still be clicked normally
             pCell->SetMouseEnabled(false);
 
             Control* pIndent = new Control(GetWindow());
             pIndent->SetFixedWidth(UiFixedInt(GetTreeIndentWidth(pNode)), true, true);
-            //缩进占位控件不拦截鼠标，点击穿透到行控件，以便触发行选择
+            // The indent placeholder control does not intercept mouse input; clicks pass through to the row control to trigger row selection
             pIndent->SetMouseEnabled(false);
             pCell->AddItem(pIndent);
 
             CheckBox* pExpand = new CheckBox(GetWindow());
             pExpand->SetClass(m_expandClass);
-            //行内的展开开关是列表的附属控件，不参与TAB键切换焦点，也不获取焦点
+            // The in-row expand toggle is an auxiliary control of the list; it does not participate in TAB focus navigation and does not take focus
             pExpand->SetNoFocus();
             pExpand->SetSupportCheckMode(true);
             pExpand->SetVerAlignType(VerAlignType::kAlignCenter);
@@ -815,11 +815,11 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
 
             CheckBox* pCheck = new CheckBox(GetWindow());
             pCheck->SetClass(m_checkClass);
-            //行内的复选框是列表的附属控件，不参与TAB键切换焦点，也不获取焦点
+            // The in-row checkbox is an auxiliary control of the list; it does not participate in TAB focus navigation and does not take focus
             pCheck->SetNoFocus();
             pCheck->SetSupportCheckMode(true);
             pCheck->SetVerAlignType(VerAlignType::kAlignCenter);
-            //左侧留出与展开开关的间隙，右侧留出与文本的间隙
+            // Leave a gap for the expand toggle on the left and for the text on the right
             pCheck->SetMargin(UiMargin(kTreeGridExpandCheckGap, 0, kTreeGridCheckTextGap, 0), true);
             pCheck->SetFixedWidth(UiFixedInt(kTreeGridCheckWidth), true, true);
             pCheck->SetVisible(false);
@@ -832,7 +832,7 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             pLabel->SetSingleLine(true);
             pLabel->SetAutoToolTip(true);
             pLabel->SetVerAlignType(VerAlignType::kAlignCenter);
-            //文本不拦截鼠标，点击穿透到行控件，以便触发行选择
+            // The text does not intercept mouse input; clicks pass through to the row control to trigger row selection
             pLabel->SetMouseEnabled(false);
             pCell->AddItem(pLabel);
 
@@ -845,7 +845,7 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             pRow->AddItem(pCell);
         }
         else {
-            //普通列：一个固定宽度 + 指定对齐的文本标签
+            // Normal column: a text label with a fixed width and the specified alignment
             Label* pLabel = new Label(GetWindow());
             pLabel->SetClass(m_cellClass);
             pLabel->SetFixedWidth(UiFixedInt(column.nWidth), true, true);
@@ -853,7 +853,7 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             pLabel->SetAutoToolTip(true);
             pLabel->SetVerAlignType(VerAlignType::kAlignCenter);
             pLabel->SetAttribute("text_align", "vcenter," + AlignText(column.strAlign));
-            //文本不拦截鼠标，点击穿透到行控件，以便触发行选择
+            // The text does not intercept mouse input; clicks pass through to the row control to trigger row selection
             pLabel->SetMouseEnabled(false);
             pRow->m_cellControls[i] = pLabel;
             pRow->m_cellLabels[i] = pLabel;
@@ -861,7 +861,7 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
         }
     }
 
-    //点击行（非子控件区域）→ 派发 TreeGrid 自身的 kEventClick
+    // Clicking the row (outside child controls) -> dispatch TreeGrid's own kEventClick
     pRow->AttachClick([this, pNode](const EventArgs&) { OnRowClicked(pNode); return false; });
     return pRow;
 }
@@ -872,10 +872,10 @@ void TreeGrid::UpdateRow(TreeGridNode* pNode)
     if (pRow == nullptr) {
         return;
     }
-    //行高
+    // Row height
     pRow->SetFixedHeight(UiFixedInt(GetNodeRowHeight(pNode)), true, true);
 
-    //各列文本
+    // Column texts
     for (size_t i = 0; i < m_columns.size(); ++i) {
         if (i < pRow->m_cellLabels.size()) {
             Label* pLabel = pRow->m_cellLabels[i];
@@ -885,7 +885,7 @@ void TreeGrid::UpdateRow(TreeGridNode* pNode)
         }
     }
 
-    //展开开关（仅有子节点时显示）
+    // Expand toggle (shown only when there are child nodes)
     if (pRow->m_pExpand != nullptr) {
         const bool bHasChildren = pNode->GetChildNodeCount() > 0;
         pRow->m_pExpand->SetVisible(bHasChildren);
@@ -893,7 +893,7 @@ void TreeGrid::UpdateRow(TreeGridNode* pNode)
             pRow->m_pExpand->SetChecked(pNode->m_bExpand, false);
         }
     }
-    //行首复选框（仅勾选模式显示）
+    // Row-leading checkbox (shown only in check mode)
     if (pRow->m_pCheck != nullptr) {
         pRow->m_pCheck->SetVisible(m_bCheckMode);
         if (m_bCheckMode) {
@@ -902,7 +902,7 @@ void TreeGrid::UpdateRow(TreeGridNode* pNode)
     }
 
     UpdateRowIndent(pNode);
-    //可见性（VLayout 会自动跳过不可见子项）
+    // Visibility (VLayout automatically skips invisible children)
     pRow->SetVisible(IsNodeRowVisible(pNode));
 }
 
@@ -911,13 +911,13 @@ int32_t TreeGrid::GetTreeIndentWidth(TreeGridNode* pNode) const
     if (pNode == nullptr) {
         return 0;
     }
-    //基础缩进：按节点层级递增
+    // Base indent: increases with the node depth
     int32_t nWidth = m_nIndent * (int32_t)pNode->m_nDepth;
     if (pNode->GetChildNodeCount() == 0) {
-        //叶节点没有展开开关（隐藏后不占宽度），补足展开开关的占位宽度，
-        //保证同一层级的有子节点行与叶行的复选框/文本左对齐。
-        //注意：此处必须使用"原始像素"值（由 SetFixedWidth 内部统一做一次 DPI 缩放）；
-        //不能使用 GetFixedWidth()，因为它返回的是已缩放过的值，会造成二次缩放。
+        // Leaf nodes have no expand toggle (hidden toggles take no width), so add the toggle's width as a placeholder,
+        // ensuring that checkbox/text in parent rows and leaf rows at the same level are left-aligned.
+        // Note: raw pixel values must be used here (SetFixedWidth performs DPI scaling once internally);
+        // do not use GetFixedWidth(), because it returns an already-scaled value and would cause double scaling.
         nWidth += kTreeGridExpandWidth;
     }
     return nWidth;
@@ -951,7 +951,7 @@ void TreeGrid::UpdateAllRowHeight()
 
 void TreeGrid::UpdateCellWidths()
 {
-    //表头
+    // Header
     if (m_pHeader != nullptr) {
         for (size_t i = 0; i < m_columns.size(); ++i) {
             Control* pControl = m_pHeader->GetItemAt(i);
@@ -960,7 +960,7 @@ void TreeGrid::UpdateCellWidths()
             }
         }
     }
-    //行
+    // Rows
     for (TreeGridNode* pNode : m_rowNodes) {
         TreeGridRow* pRow = GetRow(pNode);
         if (pRow == nullptr) {
@@ -1054,7 +1054,7 @@ std::string TreeGrid::AlignText(const std::string& strAlign) const
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 展开 / 收起
+// Expand / collapse
 
 bool TreeGrid::SetNodeExpand(TreeGridNode* pNode, bool bExpand, bool bTriggerEvent)
 {
@@ -1062,19 +1062,19 @@ bool TreeGrid::SetNodeExpand(TreeGridNode* pNode, bool bExpand, bool bTriggerEve
         return false;
     }
     if (pNode->GetChildNodeCount() == 0) {
-        //无子节点，不做展开 / 收起
+        // No child nodes; do not expand / collapse
         return false;
     }
     if (pNode->m_bExpand == bExpand) {
         return false;
     }
     pNode->m_bExpand = bExpand;
-    //刷新开关图片
+    // Refresh the toggle image
     TreeGridRow* pRow = GetRow(pNode);
     if ((pRow != nullptr) && (pRow->m_pExpand != nullptr)) {
         pRow->m_pExpand->SetChecked(pNode->m_bExpand, false);
     }
-    //按需刷新子孙行可见性
+    // Refresh descendant row visibility as needed
     UpdateDescendantVisible(pNode);
 
     if (bTriggerEvent) {
@@ -1098,7 +1098,7 @@ bool TreeGrid::ExpandNode(TreeGridNode* pNode)
     if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode)) {
         return false;
     }
-    //级联展开祖先
+    // Expand ancestors cascading upward
     TreeGridNode* pParent = pNode->m_pParentNode;
     while ((pParent != nullptr) && (pParent != m_pRootNode)) {
         SetNodeExpand(pParent, true, true);
@@ -1117,7 +1117,7 @@ bool TreeGrid::EnsureNodeVisible(TreeGridNode* pNode)
     if (nIndex == TreeGridNode::npos) {
         return false;
     }
-    //先展开祖先，保证该行处于可见状态
+    // Expand ancestors first to ensure this row is visible
     TreeGridNode* pParent = pNode->m_pParentNode;
     while ((pParent != nullptr) && (pParent != m_pRootNode)) {
         if (!pParent->m_bExpand) {
@@ -1135,7 +1135,7 @@ void TreeGrid::OnExpandToggle(TreeGridNode* pNode, bool bExpand)
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 选择
+// Selection
 
 void TreeGrid::SetMultiSelect(bool bMultiSelect)
 {
@@ -1273,7 +1273,7 @@ bool TreeGrid::OnBodyKeyDown(const EventArgs& msg)
     if ((msg.vkCode != kVK_LEFT) && (msg.vkCode != kVK_RIGHT)) {
         return false;
     }
-    //取当前选中节点（优先），否则取当前焦点行
+    // Use the currently selected node (preferred), otherwise the current focused row
     TreeGridNode* pNode = GetSelectNodeAt(0);
     if (pNode == nullptr) {
         size_t nCurSel = m_pListBox->GetCurSel();
@@ -1285,10 +1285,10 @@ bool TreeGrid::OnBodyKeyDown(const EventArgs& msg)
         return false;
     }
     if (msg.vkCode == kVK_RIGHT) {
-        //Right：展开当前节点（有子节点时）
+        // Right: expand the current node (when it has child nodes)
         return SetNodeExpand(pNode, true, true);
     }
-    //Left：收起当前节点；若已收起，则收起其父节点
+    // Left: collapse the current node; if already collapsed, collapse its parent node
     if (pNode->m_bExpand) {
         return SetNodeExpand(pNode, false, true);
     }
@@ -1307,7 +1307,7 @@ void TreeGrid::OnRowClicked(TreeGridNode* pNode)
 }
 
 //////////////////////////////////////////////////////////////////////////
-// 复选框（级联）
+// Checkbox (cascade)
 
 void TreeGrid::SetCheckMode(bool bCheckMode)
 {
@@ -1315,7 +1315,7 @@ void TreeGrid::SetCheckMode(bool bCheckMode)
         return;
     }
     m_bCheckMode = bCheckMode;
-    //刷新所有行的复选框显隐
+    // Refresh checkbox visibility for all rows
     for (TreeGridNode* pNode : m_rowNodes) {
         TreeGridRow* pRow = GetRow(pNode);
         if ((pRow != nullptr) && (pRow->m_pCheck != nullptr)) {

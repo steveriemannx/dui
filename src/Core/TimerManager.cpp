@@ -298,7 +298,7 @@ void TimerManager::WorkerThreadProc()
 #endif
             taskGuard.lock();
             if (!bRet) {
-                //消息投递失败：清除挂起标志，避免工作线程永久等待
+                // Message post failed: clear the pending flag so the worker thread does not wait forever
                 m_bHasPenddingPoll = false;
             }
             if (m_bRunning.load(std::memory_order_acquire)) {

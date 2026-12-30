@@ -12,25 +12,25 @@
 
 namespace ui
 {
-//判断窗口是否有效
+//Determine whether the window is valid
 static bool IsX11WindowValid(Display* display, ::Window window)
 {
     if (!display || window == None) {
         return false;
     }
-    // 保存旧的错误处理器
+    // Save the old error handler
     XErrorHandler old_handler = XSetErrorHandler([](Display*, XErrorEvent*) { return 0; });
     
-    // 尝试获取窗口属性
+    // Attempt to get window attributes
     XWindowAttributes attrs;        
     Status status = XGetWindowAttributes(display, window, &attrs);
     
-    // 恢复旧的错误处理器
+    // Restore the old error handler
     XSetErrorHandler(old_handler);
-    return (status != 0);  // 返回1有效，0无效
+    return (status != 0);  //Returns 1 for valid, 0 for invalid
 }
 
-//设置X窗口的父窗口
+//Sets the parent window of an X window
 class SetX11WindowParentWindowTask : public CefTask
 {
     IMPLEMENT_REFCOUNTING(SetX11WindowParentWindowTask);
@@ -71,7 +71,7 @@ private:
     std::weak_ptr<WeakFlag> m_pCefControlFlag;
 };
 
-//设置X11窗口的显示或者隐藏
+//Sets showing or hiding of an X11 window
 class SetX11WindowVisibleTask : public CefTask
 {
     IMPLEMENT_REFCOUNTING(SetX11WindowVisibleTask);
@@ -108,7 +108,7 @@ private:
     std::weak_ptr<WeakFlag> m_pCefControlFlag;
 };
 
-//设置X11窗口的位置和大小
+//Sets the position and size of an X11 window
 class SetX11WindowPosTask : public CefTask
 {
     IMPLEMENT_REFCOUNTING(SetX11WindowPosTask);
@@ -122,7 +122,7 @@ public:
     virtual void Execute() override
     {
         if (m_pCefControlFlag.expired() || (m_pCefControl == nullptr) || !m_pCefControl->IsVisible()) {
-            //窗口隐藏的时候，不需要设置；如果设置的话，会导致程序崩溃
+            //When the window is hidden, there is no need to set it; doing so would crash the program
             return;
         }
         CefWindowHandle cefWindow = m_pCefControl->GetCefWindowHandle();
@@ -164,7 +164,7 @@ void SetCefWindowVisible(CefWindowHandle cefWindow, CefControl* pCefControl)
     if (pWindow == nullptr) {
         return;
     }
-    //需要在CEF的UI线程调整
+    //Must be adjusted on the CEF UI thread
     CefPostTask(TID_UI, new SetX11WindowVisibleTask(pCefControl));
 }
 
@@ -177,13 +177,13 @@ void SetCefWindowParent(CefWindowHandle cefWindow, CefControl* pCefControl)
     if (pWindow == nullptr) {
         return;
     }
-    //需要在CEF的UI线程调整
+    //Must be adjusted on the CEF UI thread
     CefPostTask(TID_UI, new SetX11WindowParentWindowTask(pCefControl));
 }
 
 bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
-    // 检查X11环境更加健壮：会话类型不是X11时，用DISPLAY环境变量兜底判断
+    // Check the X11 environment more robustly: if the session type is not X11, fall back to checking the DISPLAY environment variable
     if (!VideoDriverUtil::IsX11Session(true)) {
         return false;
     }
@@ -194,7 +194,7 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
     }
     ::Window x11Window = cefWindow;
 
-    // 获取窗口尺寸
+    // Get window size
     ::XWindowAttributes gwa;
     if (!::XGetWindowAttributes(display, x11Window, &gwa)) {
         return false;
@@ -205,26 +205,26 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
         return false;
     }
 
-    // 获取窗口内容
+    // Get window content
     XImage* image = XGetImage(display, x11Window, 0, 0, width, height, AllPlanes, ZPixmap);
     if (!image) {
         return false;
     }
 
-    // RAII管理XImage资源
+    // RAII manages the XImage resource
     struct ImageDestroyer {
         XImage* img;
         ~ImageDestroyer() { if (img) XDestroyImage(img); }
     } imgDestroyer{ image };
 
-    //分配内存并复制像素数据（先转换为 size_t，避免 width * height * 4 在 int 范围内溢出）
+    //Allocate memory and copy pixel data (cast to size_t first to avoid width * height * 4 overflowing int)
     bitmap.resize((size_t)width * height * 4);
 
-    // 使用更安全的像素格式转换
+    // Use a safer pixel format conversion
     bool isRgbOrder = (image->red_mask == 0xFF0000);
     bool isBgrOrder = (image->blue_mask == 0xFF0000);
 
-    // 使用XGetPixel作为安全的像素获取方式
+    // Use XGetPixel as a safe way to get pixels
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             unsigned long pixel = XGetPixel(image, x, y);
@@ -241,7 +241,7 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
                 b = (pixel >> 16) & 0xFF;
             }
             else {
-                // 无法确定顺序，使用灰度
+                // Cannot determine byte order; use grayscale
                 r = g = b = (pixel * 255) / ((1 << image->bits_per_pixel) - 1);
             }
 
@@ -258,17 +258,17 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
 
 bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
-    // 保存旧的错误处理器
+    // Save the old error handler
     XErrorHandler old_handler = XSetErrorHandler([](Display*, XErrorEvent*) { return 0; });
     bool bRet = DoCaptureCefWindowBitmap(cefWindow, bitmap, width, height);
-    // 恢复旧的错误处理器
+    // Restore the old error handler
     XSetErrorHandler(old_handler);
     return bRet;
 }
 
 void SetCefWindowCursor(CefWindowHandle cefWindow, CefCursorHandle cursor)
 {
-     //// 该函数暂时用不到，注释掉了
+     //// This function is currently unused; commented out
      //if ((cefWindow == 0) || (cursor == 0)) {
      //    return;
      //}
@@ -286,7 +286,7 @@ void RemoveCefWindowFromParent(CefWindowHandle cefWindow)
     if (cefWindow == 0) {
         return;
     }
-    //不需要实现，对业务无影响
+    //No implementation needed; has no effect on business logic
 }
 
 } //namespace ui

@@ -3,17 +3,17 @@
 
 #include "dui/Render/IRender.h"
 
-//Skia 头文件（需要完整类型定义，sk_sp<SkImage> 不能只用前置声明）
+// Skia header (requires full type definitions; sk_sp<SkImage> cannot be only forward-declared)
 #include "dui/RenderSkia/SkiaHeaderBegin.h"
 #include "include/core/SkImage.h"
 #include "dui/RenderSkia/SkiaHeaderEnd.h"
 
-//Skia相关类的前置声明
+// Forward declarations of Skia-related classes
 class SkBitmap;
 
 namespace ui
 {
-/** 位图的实现：Skia绘制引擎
+/** Bitmap implementation: Skia rendering engine
 */
 class Bitmap_Skia: public IBitmap
 {
@@ -22,100 +22,100 @@ public:
     virtual ~Bitmap_Skia() override;
 
 public:
-    /** 从数据初始化（ARGB格式）
-    @param [in] nWidth 宽度
-    @param [in] nHeight 高度
-    @param [in] pPixelBits 位图数据, 如果为nullptr表示窗口空位图，如果不为nullptr，其数据长度为：nHeight * nWidth * 4
-    @param [in] fImageSizeScale 图片的缩放比例，1.0f表示原值
-    @param [in] alphaType 位图的Alpha类型
+    /** Initialize from data (ARGB format)
+    @param [in] nWidth Width
+    @param [in] nHeight Height
+    @param [in] pPixelBits Bitmap data; if nullptr, means an empty bitmap; otherwise its data length is: nHeight * nWidth * 4
+    @param [in] fImageSizeScale Image scale factor, 1.0f means original size
+    @param [in] alphaType Bitmap alpha type
     */
     virtual bool Init(uint32_t nWidth, uint32_t nHeight,
                       const void* pPixelBits, float fImageSizeScale = 1.0f,
                       AlphaType alphaType = AlphaType::kPremul) override;
 
-    /** 获取图片宽度
+    /** Get the image width
     */
     virtual uint32_t GetWidth() const override;
 
-    /** 获取图片高度
+    /** Get the image height
     */
     virtual uint32_t GetHeight() const override;
 
-    /** 获取图片大小
-    @return 图片大小
+    /** Get the image size
+    @return Image size
     */
     virtual UiSize GetSize() const override;
 
-    /** 判断位图是否有效（已成功初始化）
+    /** Determine whether the bitmap is valid (successfully initialized)
     */
     virtual bool IsValid() const override;
 
-    /** 获取每行像素数据的字节数
+    /** Get the number of bytes per row of pixel data
     */
     virtual uint32_t GetRowBytes() const override;
 
-    /** 获取位图的Alpha类型
+    /** Get the bitmap alpha type
     */
     virtual AlphaType GetAlphaType() const override;
 
-    /** 获取初始化位图时使用的图片缩放比例
+    /** Get the image scale factor used when initializing the bitmap
     */
     virtual float GetImageSizeScale() const override;
 
-    /** 锁定位图数据（可读写），数据长度 = GetWidth() * GetHeight() * 4
+    /** Lock bitmap data (read-write); data length = GetWidth() * GetHeight() * 4
     */
     virtual void* LockPixelBits() override;
 
-    /** 释放位图数据
+    /** Release bitmap data
     */
     virtual void UnLockPixelBits() override;
 
-    /** 获取位图数据的只读指针，数据长度 = GetWidth() * GetHeight() * 4
-    * @return 返回只读的位图数据；位图无效时返回nullptr
-    * @note 该函数不加锁，调用后不需要调用 UnLockPixelBits()
+    /** Get a read-only pointer to bitmap data; data length = GetWidth() * GetHeight() * 4
+    * @return Read-only bitmap data; returns nullptr if the bitmap is invalid
+    * @note This function does not lock; no need to call UnLockPixelBits() after calling it
     */
     virtual const void* GetPixelBits() const override;
 
-    /** 克隆生成新的的位图
-    *@return 返回新生成的位图接口，由调用方释放资源
+    /** Clone into a new bitmap
+    *@return Returns the newly created bitmap interface; the caller is responsible for releasing the resource
     */
     virtual std::unique_ptr<IBitmap> Clone() const override;
 
 public:
-    /** 获取Skia 位图
+    /** Get the Skia bitmap
     */
     const SkBitmap& GetSkBitmap() const;
 
-    /** 获取 Skia Image（懒创建并缓存，内容不变时后续调用直接复用）
-    * 用 asImage() 从 SkBitmap 创建，内部克隆像素副本，保证 SkImage 不依赖 SkBitmap 的后续修改；
-    * 因此在 SkBitmap 内容变更后需要调用 InvalidateSkImageCache() 让下次 DrawImage 时重建
+    /** Get Skia Image (lazily created and cached; subsequent calls reuse it while the content is unchanged)
+    *  Created from SkBitmap via asImage(), which internally clones a pixel copy so that SkImage does not depend on later SkBitmap modifications;
+    *  therefore InvalidateSkImageCache() must be called after the SkBitmap content changes, so that it is rebuilt on the next DrawImage.
     */
     sk_sp<SkImage> GetSkImage() const;
 
-    /** 强制让 SkImage 缓存失效（SkBitmap 像素内容被修改后调用）
+    /** Force the SkImage cache to become invalid (call after SkBitmap pixel content has been modified)
     */
     void InvalidateSkImageCache();
 
 private:
-    /** 更新图片的透明通道标志
+    /** Update the image's alpha channel flag
     */
     void UpdateAlphaFlag(uint8_t* pPixelBits);
 
-    /** 执行数据初始化
+    /** Perform data initialization
     */
     bool InitImage(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits, AlphaType alphaType);
 
-    /** 从 SkBitmap 懒创建 SkImage 缓存
-    * 用 mutable 成员实现 const GetSkImage() 中的懒加载
+    /** Lazily create the SkImage cache from SkBitmap
+    * Uses a mutable member to implement lazy loading in const GetSkImage()
     */
     mutable sk_sp<SkImage> m_pSkImageCache;
 
 private:
-    /** Skia 位图
+    /** Skia bitmap
     */
     std::unique_ptr<SkBitmap> m_pSkBitmap;
 
-    /** 初始化位图时使用的图片缩放比例
+    /** Image scale factor used when initializing the bitmap
     */
     float m_fImageSizeScale = 1.0f;
 };

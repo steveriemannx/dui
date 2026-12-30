@@ -45,7 +45,7 @@ void ColorPickerCustom::InitPicker()
     m_pRegularPicker = dynamic_cast<ColorPickerRegular*>(pWindow->FindControl("color_picker_custom_regular"));
     if (m_pRegularPicker != nullptr) {
         m_pRegularPicker->AttachSelectColor([this](const ui::EventArgs& args) {
-            //转发该事件给上层
+            //Forward this event to the parent layer
             OnColorChanged(args.wParam, args.lParam, ChangeReason::ColorRegular);
             return true;
             });
@@ -54,7 +54,7 @@ void ColorPickerCustom::InitPicker()
     m_pSpectrumControl = dynamic_cast<ColorControl*>(pWindow->FindControl("color_picker_custom_spectrum"));
     if (m_pSpectrumControl != nullptr) {
         m_pSpectrumControl->AttachSelectColor([this](const ui::EventArgs& args) {
-            //转发该事件给上层
+            //Forward this event to the parent layer
             OnColorChanged(args.wParam, args.lParam, ChangeReason::ColorSpectrum);
             return true;
             });
@@ -63,7 +63,7 @@ void ColorPickerCustom::InitPicker()
     m_pNewColorEdit = dynamic_cast<RichEdit*>(pWindow->FindControl("color_picker_new_color_edit"));
     if (m_pNewColorEdit != nullptr) {
         m_pNewColorEdit->AttachTextChanged([this](const ui::EventArgs& /*args*/) {
-            //转发该事件给上层
+            //Forward this event to the parent layer
             std::string colorText = m_pNewColorEdit->GetText();
             if (IsValidColorString(colorText)) {
                 UiColor newColor = m_pNewColorEdit->GetUiColor(colorText);
@@ -75,7 +75,7 @@ void ColorPickerCustom::InitPicker()
             });
     }
 
-    //复制颜色值
+    //Copy color value
     ui::Button* pCopyBtn = dynamic_cast<Button*>(pWindow->FindControl("color_picker_copy"));
     if (pCopyBtn != nullptr) {
         ControlPtrT<RichEdit> pNewColorEdit = m_pNewColorEdit;
@@ -160,7 +160,7 @@ void ColorPickerCustom::OnColorChanged(WPARAM wParam, LPARAM lParam, ChangeReaso
     }
 
     if (reason != ChangeReason::ColorSpectrum) {
-        //选择当前选中的颜色
+        //Select the currently selected color
         if (m_pSpectrumControl != nullptr) {
             m_pSpectrumControl->SelectColor(newColor);
         }
@@ -170,13 +170,13 @@ void ColorPickerCustom::OnColorChanged(WPARAM wParam, LPARAM lParam, ChangeReaso
         if (m_pRegularPicker != nullptr) {
             UiColor color = m_pRegularPicker->GetSelectedColor();
             if ((color != newColor) && (color.GetARGB() != 0)) {
-                //清除选择
+                //Clear selection
                 m_pRegularPicker->SelectColor(UiColor());
             }
         }
     }
 
-    //更新RGB
+    //Update RGB
     if (reason != ChangeReason::ColorARGB_A) {
         UpdateRGB(m_rgbA, newColor, 0);            
     }
@@ -190,10 +190,10 @@ void ColorPickerCustom::OnColorChanged(WPARAM wParam, LPARAM lParam, ChangeReaso
         UpdateRGB(m_rgbB, newColor, 3);
     }
 
-    //更新HSV
+    //Update HSV
     UpdateHSV(m_hsvH, m_hsvS, m_hsvV, newColor, reason);
 
-    //更新HSL
+    //Update HSL
     UpdateHSL(m_hslH, m_hslS, m_hslL, newColor, reason);
 
     SendEvent(kEventSelectColor, wParam, lParam);
@@ -224,7 +224,7 @@ void ColorPickerCustom::InitRGB(const ColorUI& colorUI, ChangeReason reason)
                         pColorSlider->SetValue(nValue);
                     }
                 }
-                //输入框文本变化，触发RGB颜色变化事件
+                //Input box text changed; fire RGB color change event
                 OnRGBChanged(reason);
                 return true;
             });
@@ -241,7 +241,7 @@ void ColorPickerCustom::InitRGB(const ColorUI& colorUI, ChangeReason reason)
                         pRichEdit->SetTextNoEvent(text);
                     }
                 }
-                //Slider变化，触发RGB颜色变化事件
+                //Slider changed; fire RGB color change event
                 OnRGBChanged(reason);
                 return true;
             });
@@ -282,7 +282,7 @@ void ColorPickerCustom::InitHSV(const ColorUI& colorUI, int32_t maxValue, Change
                         pColorSlider->SetValue(nValue);
                     }
                 }
-                //输入框文本变化，触发HSV颜色变化事件
+                //Input box text changed; fire HSV color change event
                 OnHSVChanged(reason);
                 return true;
             });
@@ -299,7 +299,7 @@ void ColorPickerCustom::InitHSV(const ColorUI& colorUI, int32_t maxValue, Change
                     pRichEdit->SetTextNoEvent(text);
                 }
             }
-            //触发HSV颜色变化事件
+            //Fire HSV color change event
             OnHSVChanged(reason);
             return true;
             });
@@ -340,7 +340,7 @@ void ColorPickerCustom::InitHSL(const ColorUI& colorUI, int32_t maxValue, Change
                         pColorSlider->SetValue(nValue);
                     }
                 }
-                //输入框文本变化，触发HSL颜色变化事件
+                //Input box text changed; fire HSL color change event
                 OnHSLChanged(reason);
                 return true;
             });
@@ -357,7 +357,7 @@ void ColorPickerCustom::InitHSL(const ColorUI& colorUI, int32_t maxValue, Change
                     pRichEdit->SetTextNoEvent(text);
                 }
             }
-            //触发HSL颜色变化事件
+            //Fire HSL color change event
             OnHSLChanged(reason);
             return true;
             });
@@ -422,7 +422,7 @@ void ColorPickerCustom::UpdateHSV(const ColorUI& colorUIH, const ColorUI& colorU
     if ((reason == ChangeReason::ColorHSV_H) ||
         (reason == ChangeReason::ColorHSV_S) ||
         (reason == ChangeReason::ColorHSV_V)) {
-        //从控件获取颜色值
+        //Get color value from control
         if (colorUIH.m_pColorSlider != nullptr) {
             hue = colorUIH.m_pColorSlider->GetValue();
             if (hue >= 360.0) {
@@ -467,7 +467,7 @@ void ColorPickerCustom::UpdateHSV(const ColorUI& colorUIH, const ColorUI& colorU
         }
     }
 
-    //更新背景颜色
+    //Update background color
     ColorHSV colorHSV;
     colorHSV.H = static_cast<uint16_t>(hue);
     colorHSV.S = static_cast<uint8_t>(sat * 100);
@@ -499,7 +499,7 @@ void ColorPickerCustom::UpdateHSL(const ColorUI& colorUIH, const ColorUI& colorU
     if ((reason == ChangeReason::ColorHSL_H) ||
         (reason == ChangeReason::ColorHSL_S) ||
         (reason == ChangeReason::ColorHSL_L)) {
-        //从控件获取颜色值
+        //Get color value from control
         if (colorUIH.m_pColorSlider != nullptr) {
             hue = colorUIH.m_pColorSlider->GetValue();
             if (hue >= 360.0) {
@@ -545,7 +545,7 @@ void ColorPickerCustom::UpdateHSL(const ColorUI& colorUIH, const ColorUI& colorU
         }
     }
 
-    //更新背景颜色
+    //Update background color
     ColorHSL colorHSL;
     colorHSL.H = static_cast<uint16_t>(hue);
     colorHSL.S = static_cast<uint8_t>(sat * 100);

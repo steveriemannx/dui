@@ -96,9 +96,9 @@ bool LangManager::AnalyzeStringTable(const std::vector<std::string>& list)
         if ((pos + 1) < strSrc.size()) {
             strResource = strSrc.substr(pos + 1);
             strResource = StringUtil::Trim(strResource);
-            //替换取值字符串中的转义字符（单次扫描，避免转义字符被重复解析）：
-            //"\\" 替换为反斜杠，"\r" 替换为回车符，"\n" 替换为换行符，"\s" 替换为空格；
-            //其他转义序列保持原样（如 "\P"、"\t"），避免影响正常文本。
+            // Replaces escape characters in the value string (single pass, to avoid parsing escapes more than once):
+            // "\\" becomes a backslash, "\r" becomes a carriage return, "\n" becomes a newline, "\s" becomes a space;
+            // other escape sequences are left as-is (e.g. "\P", "\t") so normal text is not affected.
             std::string stringValue;
             stringValue.reserve(strResource.size());
             for (size_t i = 0; i < strResource.size(); ++i) {

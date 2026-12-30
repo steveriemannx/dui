@@ -9,7 +9,7 @@
 
 namespace ui
 {
-//解码WebP图片数据, 一次解码一帧
+// Decode WebP image data, one frame at a time
 static AnimationFramePtr DecodeImage_WEBP(WebPAnimDecoder* pWebPAnimDecoder,
                                           float fImageSizeScale,
                                           size_t nFrameIndex,
@@ -41,12 +41,12 @@ static AnimationFramePtr DecodeImage_WEBP(WebPAnimDecoder* pWebPAnimDecoder,
         uint8_t* pImageData = nullptr;
         int timestamp = 0;
         if (WebPAnimDecoderGetNext(pWebPAnimDecoder, &pImageData, &timestamp)) {
-            // 根据时间戳控制帧显示时长(毫秒)
+            // Control frame display duration based on timestamp (milliseconds)
             int32_t duration = timestamp - nPrevTimestamp;
             pFrameData = std::make_shared<IAnimationImage::AnimationFrame>();
             pFrameData->m_nFrameIndex = (int32_t)nFrameIndex;
             pFrameData->SetDelayMs(duration);
-            pFrameData->m_nOffsetX = 0;//OffsetX和OffsetY均不需要处理
+            pFrameData->m_nOffsetX = 0;// Neither OffsetX nor OffsetY needs to be handled
             pFrameData->m_nOffsetY = 0;
             pFrameData->m_bDataPending = false;
             pFrameData->m_pBitmap.reset(pRenderFactory->CreateBitmap());
@@ -62,7 +62,7 @@ static AnimationFramePtr DecodeImage_WEBP(WebPAnimDecoder* pWebPAnimDecoder,
             }
         }
         else {
-            //图片数据解码失败
+            // Image data decoding failed
             //ASSERT(0);
         }
     }
@@ -72,66 +72,66 @@ static AnimationFramePtr DecodeImage_WEBP(WebPAnimDecoder* pWebPAnimDecoder,
 struct Image_WEBP::TImpl
 {
 public:
-    //文件数据
+    // File data
     std::vector<uint8_t> m_fileData;
 
-    //图片文件路径
+    // Image file path
     FilePath m_imageFilePath;
 
-    //图片宽度
+    // Image width
     uint32_t m_nWidth = 0;
 
-    //图片高度
+    // Image height
     uint32_t m_nHeight = 0;
 
-    //原图宽度（解码前的宽度，用于解码阶段直接降采样）
+    // Original image width (width before decoding, used for direct downsampling during decoding)
     uint32_t m_nSrcWidth = 0;
 
-    //原图高度（解码前的高度）
+    // Original image height (height before decoding)
     uint32_t m_nSrcHeight = 0;
 
-    //图片总帧数
+    // Total frame count
     int32_t m_nFrameCount = 0;
 
-    //播放循环次数
+    // Playback loop count
     int32_t m_nLoops = -1;
 
-    //是否加载所有帧
+    // Whether to load all frames
     bool m_bLoadAllFrames = true;
 
-    //图片数据出错时，是否允许断言
+    // Whether assertions are allowed on image data errors
     bool m_bAssertEnabled = true;
 
-    //是否存在图片数据解码错误
+    // Whether an image data decoding error exists
     bool m_bDecodeError = false;
 
-    //缩放比例
+    // Scale factor
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
-    //各个图片帧的数据
+    // Data of each image frame
     std::vector<AnimationFramePtr> m_frames;
 
 public:
-    //是否支持异步线程解码图片数据
+    // Whether asynchronous thread decoding of image data is supported
     bool m_bAsyncDecode = false;
 
-    //是否正在解码图片数据
+    // Whether image data is currently being decoded
     std::atomic<bool> m_bAsyncDecoding = false;
 
-    //前一帧的时间戳，用于计算播放持续时间
+    // Timestamp of the previous frame, used to calculate playback duration
     int32_t m_nPrevTimestamp = 0;
 
-    //加载后的句柄
+    // Handle after loading
     WebPAnimDecoder* m_pWebPAnimDecoder = nullptr;
 
-    //WebP依赖的数据
+    // Data used by WebP
     WebPData m_webpData;
 
-    //各个图片帧的数据(延迟解码的数据)
+    // Data of each image frame (lazily decoded data)
     std::vector<AnimationFramePtr> m_delayFrames;
 
 public:
-    //清理资源
+    // Release resources
     void ClearImageData()
     {
         if (m_pWebPAnimDecoder != nullptr) {
@@ -144,7 +144,7 @@ public:
         }
     }
 
-    //解码是否完成
+    // Whether decoding is complete
     bool IsDecodeFinished() const
     {
         if (((int32_t)m_frames.size() == m_nFrameCount) || m_bDecodeError) {
@@ -181,19 +181,19 @@ AnimationFramePtr Image_WEBP::DecodeStaticImage()
         return nullptr;
     }
 #ifdef DUI_BUILD_FOR_WIN
-    //数据格式：Window平台BGRA(预乘)，其他平台RGBA(预乘)
+    // Data format: BGRA (premultiplied) on Windows, RGBA (premultiplied) on other platforms
     config.output.colorspace = MODE_bgrA;
 #else
     config.output.colorspace = MODE_rgbA;
 #endif
-    //开启多线程解码
+    // Enable multi-threaded decoding
     config.options.use_threads = 1;
 
-    //解码结果的目标尺寸缩放比例：解码阶段已经降采样时，此处不再缩放
+    // Target size scale factor of the decoded result: when downsampling already occurred during decoding, do not scale again here
     float fBitmapSizeScale = m_impl->m_fImageSizeScale;
     if ((fBitmapSizeScale > 0) && (fBitmapSizeScale < 1.0f) &&
         ((m_impl->m_nWidth < m_impl->m_nSrcWidth) || (m_impl->m_nHeight < m_impl->m_nSrcHeight))) {
-        //静态图片：在解码阶段直接降采样，避免先解码出原始尺寸的完整数据后再缩放
+        // Static image: downsample directly during decoding to avoid decoding full data at original size and scaling afterward
         config.options.use_scaling = 1;
         config.options.scaled_width = static_cast<int>(m_impl->m_nWidth);
         config.options.scaled_height = static_cast<int>(m_impl->m_nHeight);
@@ -240,7 +240,7 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     const bool bNeedRestoreData = !fileData.empty();
     if (fileData.empty()) {
         if (bAsyncDecode) {
-            //异步解码：加载阶段只读取文件头部的数据，完整的文件数据延迟到解码线程读取
+            // Async decoding: the load phase reads only the file header; full file data is read later on the decode thread
             bool bHeaderLimitExceeded = false;
             if (LoadImageInfoFromFileHeader(imageFilePath, fImageSizeScale, rcMaxDestRectSize,
                                             bAssertEnabled, loadLimits, bHeaderLimitExceeded)) {
@@ -253,7 +253,7 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
                 return false;
             }
         }
-        //没有支持文件路径的接口, 需要读取到内存
+        // No file-path interface is available; read into memory
         FileUtil::ReadFileData(imageFilePath, fileData);
         if (bAssertEnabled) {
             ASSERT(!fileData.empty());
@@ -276,7 +276,7 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     m_impl->m_webpData.bytes = m_impl->m_fileData.data();
     m_impl->m_webpData.size = m_impl->m_fileData.size();
 
-    //检查画布尺寸和帧数是否超过限制（必须在WebPAnimDecoderNew分配画布内存之前）
+    // Check whether canvas size and frame count exceed limits (must happen before WebPAnimDecoderNew allocates canvas memory)
     {
         WebPDemuxer* pDemux = WebPDemux(&m_impl->m_webpData);
         if (pDemux != nullptr) {
@@ -305,18 +305,18 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     WebPAnimDecoderOptions dec_options;
     WebPAnimDecoderOptionsInit(&dec_options);
 #ifdef DUI_BUILD_FOR_WIN
-    //数据格式：Window平台BGRA(预乘)，其他平台RGBA(预乘)
+    // Data format: BGRA (premultiplied) on Windows, RGBA (premultiplied) on other platforms
     dec_options.color_mode = MODE_bgrA;
 #else
     dec_options.color_mode = MODE_rgbA;
 #endif
 
-    //开启多线程解码
+    // Enable multi-threaded decoding
     dec_options.use_threads = 1;
 
     WebPAnimDecoder* dec = WebPAnimDecoderNew(&m_impl->m_webpData, &dec_options);
     if (dec == nullptr) {
-        //加载失败时，需要恢复原文件数据
+        // On load failure, restore the original file data
         if (bNeedRestoreData) {
             m_impl->m_fileData.swap(fileData);
         }
@@ -326,7 +326,7 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     WebPAnimInfo anim_info;
     int nRet = WebPAnimDecoderGetInfo(dec, &anim_info);
     if (nRet == 0) {
-        //加载失败时，需要恢复原文件数据
+        // On load failure, restore the original file data
         WebPAnimDecoderDelete(dec);
         if (bNeedRestoreData) {
             m_impl->m_fileData.swap(fileData);
@@ -358,7 +358,7 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     }
 
     if ((m_impl->m_nFrameCount <= 0) || ((int32_t)m_impl->m_nWidth <= 0) || ((int32_t)m_impl->m_nHeight <= 0)) {        
-        //加载失败时，需要恢复原文件数据
+        // On load failure, restore the original file data
         WebPAnimDecoderDelete(dec);
         if (bNeedRestoreData) {
             m_impl->m_fileData.swap(fileData);
@@ -384,7 +384,7 @@ bool Image_WEBP::LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
                                              bool& bLimitExceeded)
 {
     bLimitExceeded = false;
-    //只读取文件头部的数据，用于解析图片的宽高
+    // Read only the file header data to parse image width and height
     std::vector<uint8_t> headerData;
     FileUtil::ReadFileHeaderData(imageFilePath, 4 * 1024, headerData);
     if (headerData.empty()) {
@@ -403,9 +403,9 @@ bool Image_WEBP::LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
         const uint32_t nFormatFlags = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_FORMAT_FLAGS);
         const uint32_t nCanvasWidth = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_WIDTH);
         const uint32_t nCanvasHeight = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_HEIGHT);
-        //动画图片的帧数需要解析完整的文件数据才能得到，因此只对静态图片做延迟加载
+        // Animated image frame count requires parsing the full file data, so lazy loading is done only for static images
         if (((nFormatFlags & ANIMATION_FLAG) == 0) && (nCanvasWidth > 0) && (nCanvasHeight > 0)) {
-            //检查画布尺寸是否超过限制（必须在分配像素内存之前）
+            // Check whether canvas size exceeds limits (must happen before allocating pixel memory)
             if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, 1,
                                      imageFilePath, "WEBP")) {
                 bLimitExceeded = true;
@@ -454,7 +454,7 @@ bool Image_WEBP::PrepareDecodeData()
         if (m_impl->m_imageFilePath.IsEmpty()) {
             return false;
         }
-        //加载阶段只记录了文件路径（大文件），此处读取完整的文件数据
+        // The load phase only recorded the file path (large files); read the full file data here
         std::vector<uint8_t> fileData;
         FileUtil::ReadFileData(m_impl->m_imageFilePath, fileData);
         if (m_impl->m_bAssertEnabled) {
@@ -466,7 +466,7 @@ bool Image_WEBP::PrepareDecodeData()
         m_impl->m_fileData.swap(fileData);
     }
     if (m_impl->m_nFrameCount == 1) {
-        //静态图片：使用完整的文件数据直接解码（解码阶段可降采样），不需要创建动画解码器
+        // Static image: decode directly with full file data (downsampling possible during decoding); no need to create an animation decoder
         return true;
     }
     if (m_impl->m_pWebPAnimDecoder == nullptr) {
@@ -476,12 +476,12 @@ bool Image_WEBP::PrepareDecodeData()
         WebPAnimDecoderOptions dec_options;
         WebPAnimDecoderOptionsInit(&dec_options);
 #ifdef DUI_BUILD_FOR_WIN
-        //数据格式：Window平台BGRA(预乘)，其他平台RGBA(预乘)
+        // Data format: BGRA (premultiplied) on Windows, RGBA (premultiplied) on other platforms
         dec_options.color_mode = MODE_bgrA;
 #else
         dec_options.color_mode = MODE_rgbA;
 #endif
-        //开启多线程解码
+        // Enable multi-threaded decoding
         dec_options.use_threads = 1;
 
         WebPAnimDecoder* dec = WebPAnimDecoderNew(&m_impl->m_webpData, &dec_options);
@@ -532,7 +532,7 @@ bool Image_WEBP::IsDelayDecodeFinished() const
 uint32_t Image_WEBP::GetDecodedFrameIndex() const
 {
     if (m_impl->m_frames.empty()) {
-        //没有已解码的帧
+        // No decoded frame
         return (uint32_t)-1;
     }
     else {
@@ -560,7 +560,7 @@ bool Image_WEBP::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> 
         }
         return false;
     }
-    //正常调度时，该状态已由UI线程在提交任务前置位；此处置位用于兼容直接调用DelayDecode的场景
+    // Under normal scheduling this flag is set by the UI thread before submitting the task; setting it here supports direct DelayDecode calls
     m_impl->m_bAsyncDecoding = true;
     if (!PrepareDecodeData()) {
         m_impl->m_bDecodeError = true;
@@ -577,11 +577,11 @@ bool Image_WEBP::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> 
     while (((IsAborted == nullptr) || !IsAborted()) &&
            (nMinFrameIndex >= (m_impl->m_frames.size() + m_impl->m_delayFrames.size())) &&
            ((m_impl->m_frames.size() + m_impl->m_delayFrames.size()) < nFrameCount)) {
-        //每次解码一帧图片
+        // Decode one image frame at a time
         const size_t nFrameIndex = m_impl->m_delayFrames.size() + m_impl->m_frames.size();
         AnimationFramePtr pNewAnimationFrame;
         if (m_impl->m_nFrameCount == 1) {
-            //静态图片：解码阶段直接降采样
+                // Static image: downsample directly during decoding
             pNewAnimationFrame = DecodeStaticImage();
         }
         else {
@@ -612,7 +612,7 @@ bool Image_WEBP::MergeDelayDecodeData()
     GlobalManager::Instance().AssertUIThread();
     bool bRet = false;
     if (!m_impl->m_bAsyncDecoding && !m_impl->m_delayFrames.empty()) {
-        //合并数据
+        // Merge data
         for (auto p : m_impl->m_delayFrames) {
             m_impl->m_frames.push_back(p);
         }
@@ -620,7 +620,7 @@ bool Image_WEBP::MergeDelayDecodeData()
         bRet = true;
     }
     if (!m_impl->m_bAsyncDecoding) {
-        //如果解码完成，则释放图片资源
+        // If decoding is complete, release image resources
         if (m_impl->IsDecodeFinished()) {
             m_impl->ClearImageData();
         }
@@ -712,7 +712,7 @@ bool Image_WEBP::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSi
     }
 
     if (!m_impl->m_bAsyncDecode) {
-        //同步解码的情况, 解码所需要的帧
+        // Synchronous decoding: decode the required frame
         while ((nFrameIndex >= (int32_t)m_impl->m_frames.size()) &&
                ((int32_t)m_impl->m_frames.size() < m_impl->m_nFrameCount)) {
             ASSERT(m_impl->m_delayFrames.empty());
@@ -720,7 +720,7 @@ bool Image_WEBP::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSi
             float fImageSizeScale = m_impl->m_fImageSizeScale;
             AnimationFramePtr pNewAnimationFrame;
             if (m_impl->m_nFrameCount == 1) {
-                //静态图片：解码阶段直接降采样
+                // Static image: downsample directly during decoding
                 pNewAnimationFrame = DecodeStaticImage();
             }
             else {
@@ -740,7 +740,7 @@ bool Image_WEBP::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSi
         }
 
         if (m_impl->IsDecodeFinished()) {
-            //如果解码完成，则释放图片资源
+            // If decoding is complete, release image resources
             m_impl->ClearImageData();
         }
         else if (!m_impl->m_bDecodeError) {
@@ -752,7 +752,7 @@ bool Image_WEBP::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSi
         }
     }
     else {
-        //合并数据
+        // Merge data
         MergeDelayDecodeData();
     }
     bool bRet = false;
@@ -773,7 +773,7 @@ bool Image_WEBP::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSi
     }
     else if (m_impl->m_bAsyncDecode) {
         if ((int32_t)m_impl->m_frames.size() < m_impl->m_nFrameCount) {
-            //尚未完成多帧解码
+            // Multi-frame decoding not yet complete
             pAnimationFrame->m_bDataPending = true;
             pAnimationFrame->m_bDataError = false;
             pAnimationFrame->m_pBitmap.reset();

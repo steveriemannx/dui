@@ -26,7 +26,7 @@ public:
     }
     UiStringT(UiStringT&& str) noexcept : m_pData(str.m_pData)
     {
-        //移动构造：直接接管对方的字符串内存，避免深拷贝
+        // Move constructor: takes over the other string's memory directly to avoid a deep copy
         str.m_pData = nullptr;
     }
     UiStringT(const string_type& str) : m_pData(nullptr)
@@ -98,7 +98,7 @@ public:
         if (&str == this) {
             return *this;
         }
-        //移动赋值：释放自身内存后直接接管对方的字符串内存，避免深拷贝
+        // Move assignment: frees its own memory, then takes over the other string's memory directly to avoid a deep copy
         if (m_pData != nullptr) {
             delete[] m_pData;
         }

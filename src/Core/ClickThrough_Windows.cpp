@@ -20,7 +20,7 @@ ClickThrough::~ClickThrough()
 {
 }
 
-/** 判断窗口是否被DWM隐藏(例如位于其它虚拟桌面，或者UWP应用被挂起)
+/** Checks whether a window is cloaked by DWM (for example, on another virtual desktop, or a suspended UWP application)
 */
 static bool IsWindowCloaked(HWND hWnd)
 {
@@ -47,17 +47,17 @@ static bool IsWindowCloaked(HWND hWnd)
     return bCloaked != FALSE;
 }
 
-/** 命中测试结果 */
+/** Hit-test result */
 enum class HitTestResult
 {
-    kNotHit,        //未命中该窗口，继续向下查找
-    kHit,           //命中该窗口，查找结束
-    kOwnerWindow    //命中当前窗口的父窗口/属主窗口，查找结束，且不需要切换前台窗口
+    kNotHit,        //Did not hit this window; continue searching downward
+    kHit,           //Hit this window; search ends
+    kOwnerWindow    //Hit the current window's parent/owner window; search ends and there is no need to switch the foreground window
 };
 
-/** 获取指定窗口的父窗口/属主窗口链(按由近及远排列)
-* @param [in] hWnd 起始窗口
-* @param [out] ownerChain 父窗口/属主窗口链，不包含起始窗口本身
+/** Gets the parent/owner window chain of the specified window (ordered from nearest to farthest)
+* @param [in] hWnd Starting window
+* @param [out] ownerChain Parent/owner window chain, excluding the starting window itself
 */
 static void GetOwnerWindowChain(HWND hWnd, std::vector<HWND>& ownerChain)
 {
@@ -65,9 +65,9 @@ static void GetOwnerWindowChain(HWND hWnd, std::vector<HWND>& ownerChain)
     if ((hWnd == nullptr) || !::IsWindow(hWnd)) {
         return;
     }
-    //窗口的父窗口/属主窗口：子窗口返回父窗口，顶层窗口返回属主窗口
+    //Window parent/owner: returns the parent for a child window, or the owner for a top-level window
     HWND hWndOwner = ::GetParent(hWnd);
-    //限制最大层数并检测重复，避免异常情况下出现死循环
+    //Limit the maximum depth and detect cycles to avoid infinite loops in abnormal cases
     const int32_t kMaxOwnerCount = 32;
     while ((hWndOwner != nullptr) && ::IsWindow(hWndOwner) &&
            (ownerChain.size() < (size_t)kMaxOwnerCount)) {
@@ -80,11 +80,11 @@ static void GetOwnerWindowChain(HWND hWnd, std::vector<HWND>& ownerChain)
     }
 }
 
-/** 把dui记录的父窗口链补充到父窗口/属主窗口链中
-* 说明：SDL后端的弹出窗口(带SDL_WINDOW_UTILITY属性时)在系统层面使用的是SDL内部的辅助窗口作为属主，
-*      并未与SDL的父窗口建立系统级的父窗口/属主关系，因此需要按dui记录的父窗口关系补充
-* @param [in] pWindow 当前窗口
-* @param [in,out] ownerChain 父窗口/属主窗口链
+/** Adds the parent window chain recorded by dui to the parent/owner window chain
+* Note: SDL backend popup windows (with the SDL_WINDOW_UTILITY property) use an internal SDL helper window as their owner at the system level,
+*       and do not establish a system-level parent/owner relationship with the SDL parent window, so the parent relationship recorded by dui must be added
+* @param [in] pWindow Current window
+* @param [in,out] ownerChain Parent/owner window chain
 */
 static void AddParentWindowChain(const Window* pWindow, std::vector<HWND>& ownerChain)
 {
@@ -93,7 +93,7 @@ static void AddParentWindowChain(const Window* pWindow, std::vector<HWND>& owner
     }
     HWND hWndParent = nullptr;
     const Window* pParentWindow = pWindow->GetParentWindow();
-    //限制最大层数并检测重复，避免异常情况下出现死循环
+    //Limit the maximum depth and detect cycles to avoid infinite loops in abnormal cases
     const int32_t kMaxParentCount = 32;
     while ((pParentWindow != nullptr) && (ownerChain.size() < (size_t)kMaxParentCount)) {
         hWndParent = (pParentWindow->NativeWnd() != nullptr) ? pParentWindow->NativeWnd()->GetHWND() : nullptr;
@@ -105,7 +105,7 @@ static void AddParentWindowChain(const Window* pWindow, std::vector<HWND>& owner
     }
 }
 
-/** 判断窗口是否属于当前窗口的父窗口/属主窗口链
+/** Checks whether a window belongs to the current window's parent/owner window chain
 */
 static bool IsOwnerWindow(const std::vector<HWND>& ownerChain, HWND hWnd)
 {
@@ -113,10 +113,10 @@ static bool IsOwnerWindow(const std::vector<HWND>& ownerChain, HWND hWnd)
            (std::find(ownerChain.begin(), ownerChain.end(), hWnd) != ownerChain.end());
 }
 
-/** 判断指定顶层窗口在该屏幕坐标点上的命中测试结果
-* @param [in] hWnd 被检测的顶层窗口
-* @param [in] ownerChain 当前窗口的父窗口/属主窗口链
-* @param [in] ptScreen 屏幕坐标
+/** Determines the hit-test result for the specified top-level window at the given screen coordinate
+* @param [in] hWnd Top-level window being tested
+* @param [in] ownerChain Current window's parent/owner window chain
+* @param [in] ptScreen Screen coordinates
 */
 static HitTestResult HitTestWindowAtPoint(HWND hWnd, const std::vector<HWND>& ownerChain, const POINT& ptScreen)
 {
@@ -127,7 +127,7 @@ static HitTestResult HitTestWindowAtPoint(HWND hWnd, const std::vector<HWND>& ow
         return HitTestResult::kNotHit;
     }
     if (IsWindowCloaked(hWnd)) {
-        //被DWM隐藏的窗口(不在当前桌面)，不参与命中测试
+        //Windows cloaked by DWM (not on the current desktop) do not participate in hit testing
         return HitTestResult::kNotHit;
     }
 
@@ -139,12 +139,12 @@ static HitTestResult HitTestWindowAtPoint(HWND hWnd, const std::vector<HWND>& ow
         return HitTestResult::kNotHit;
     }
 
-    //窗口设置了形状区域时，需要按区域判断是否命中
+    //When a window region is set, hit testing must use the region
     HRGN hRgn = ::CreateRectRgn(0, 0, 0, 0);
     if (hRgn != nullptr) {
         bool bInWindow = true;
         if (::GetWindowRgn(hWnd, hRgn) != ERROR) {
-            //窗口区域的坐标以窗口左上角为原点
+            //Window region coordinates are relative to the window's top-left corner
             POINT ptWindow;
             ptWindow.x = ptScreen.x - rcWindow.left;
             ptWindow.y = ptScreen.y - rcWindow.top;
@@ -156,25 +156,26 @@ static HitTestResult HitTestWindowAtPoint(HWND hWnd, const std::vector<HWND>& ow
         }
     }
 
-    //当前窗口的父窗口/属主窗口：典型情况是子界面后方的主界面，
-    //此时应保持现状，不切换前台窗口；也不再继续向下查找，避免激活后方其它进程的窗口。
-    //注意：不能按进程判断，因为同一进程可能有多个独立的顶层窗口(例如多标签浏览器)
+    //Parent/owner window of the current window: typically the main window behind a child window.
+    //In this case, keep things as they are without switching the foreground window; also stop searching downward
+    //to avoid activating windows of other processes behind it.
+    //Note: do not compare by process, because the same process may have multiple independent top-level windows (for example, a tabbed browser)
     if (IsOwnerWindow(ownerChain, hWnd)) {
-        //模态窗口会禁用其父窗口，因此该判断需要放在IsWindowEnabled之前
+        //A modal window disables its parent, so this check must come before IsWindowEnabled
         return HitTestResult::kOwnerWindow;
     }
 
     if (!::IsWindowEnabled(hWnd)) {
-        //WindowFromPoint不会命中被禁用的窗口
+        //WindowFromPoint does not hit disabled windows
         return HitTestResult::kNotHit;
     }
     LONG_PTR dwExStyle = ::GetWindowLongPtr(hWnd, GWL_EXSTYLE);
     if ((dwExStyle & WS_EX_TRANSPARENT) != 0) {
-        //设置了鼠标穿透的窗口，不参与命中测试
+        //Windows with mouse click-through enabled do not participate in hit testing
         return HitTestResult::kNotHit;
     }
     if ((dwExStyle & WS_EX_LAYERED) != 0) {
-        //完全透明的分层窗口，不参与命中测试
+        //Fully transparent layered windows do not participate in hit testing
         BYTE nAlpha = 255;
         DWORD dwFlags = 0;
         COLORREF colorKey = 0;
@@ -186,12 +187,12 @@ static HitTestResult HitTestWindowAtPoint(HWND hWnd, const std::vector<HWND>& ow
     return HitTestResult::kHit;
 }
 
-/** 在屏幕指定坐标点上，查找指定顶层窗口正下方第一个命中的顶层窗口
-* @param [in] hWndTop 起始的顶层窗口（从该窗口的下一个Z序窗口开始查找）
-* @param [in] ownerChain 当前窗口的父窗口/属主窗口链
-* @param [in] ptScreen 屏幕坐标
-* @param [out] bOwnerWindowBelow 是否命中了当前窗口的父窗口/属主窗口(命中时不需要切换前台窗口)
-* @return 找到的其它窗口，未找到返回nullptr
+/** At the specified screen coordinate, finds the first top-level window that hits directly below the specified top-level window
+* @param [in] hWndTop Starting top-level window (search starts from the next Z-order window below it)
+* @param [in] ownerChain Current window's parent/owner window chain
+* @param [in] ptScreen Screen coordinates
+* @param [out] bOwnerWindowBelow Whether the current window's parent/owner window was hit (no need to switch the foreground window when hit)
+* @return The other window found, or nullptr if none was found
 */
 static HWND FindWindowBelow(HWND hWndTop, const std::vector<HWND>& ownerChain, const POINT& ptScreen,
                             bool& bOwnerWindowBelow)
@@ -225,16 +226,16 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
         return false;
     }
 
-    //ptMouse为屏幕坐标
+    //ptMouse is in screen coordinates
     POINT ptScreen;
     ptScreen.x = ptMouse.x;
     ptScreen.y = ptMouse.y;
 
-    //从被点击的窗口开始查找：不能使用GetAncestor(hWnd, GA_ROOT)，
-    //因为窗口可能是子窗口，此时GA_ROOT返回的是宿主窗口，会从宿主窗口的位置开始向下查找，结果错误
+    //Start searching from the clicked window: do not use GetAncestor(hWnd, GA_ROOT),
+    //because the window may be a child window; in that case GA_ROOT returns the host window, which would start the downward search from the host window and give an incorrect result
     HWND hWndSelf = hWnd;
 
-    //当前窗口的父窗口/属主窗口链(含dui记录的父窗口，SDL弹出窗口的系统级属主不是其父窗口)
+    //Current window's parent/owner window chain (includes parent windows recorded by dui; an SDL popup's system-level owner is not its parent window)
     std::vector<HWND> ownerChain;
     GetOwnerWindowChain(hWndSelf, ownerChain);
     AddParentWindowChain(pWindow, ownerChain);
@@ -244,14 +245,14 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
     if ((hWndUnder != nullptr) &&
         ((hWndUnder == hWndSelf) || ::IsChild(hWndSelf, hWndUnder) ||
          (::GetAncestor(hWndUnder, GA_ROOT) == hWndSelf))) {
-        //Windows 10/11下，仅设置WS_EX_TRANSPARENT(未设置WS_EX_LAYERED)不会使窗口被
-        //WindowFromPoint跳过，此时WindowFromPoint的结果仍是当前窗口；
-        //这种情况下按Z序查找当前窗口正下方第一个在该点命中的窗口
+        //On Windows 10/11, setting only WS_EX_TRANSPARENT (without WS_EX_LAYERED) does not make WindowFromPoint
+        //skip the window; in that case WindowFromPoint still returns the current window.
+        //In this situation, search in Z-order for the first window directly below the current window that hits at that point
         hWndUnder = FindWindowBelow(hWndSelf, ownerChain, ptScreen, bOwnerWindowBelow);
     }
     else if (hWndUnder != nullptr) {
-        //如果WindowFromPoint命中的是当前窗口的父窗口/属主窗口(例如子界面后方的主界面)，
-        //也不需要切换前台窗口
+        //If WindowFromPoint hits the current window's parent/owner window (for example, the main window behind a child window),
+        //there is also no need to switch the foreground window
         HWND hWndUnderRoot = ::GetAncestor(hWndUnder, GA_ROOT);
         if ((hWndUnderRoot != nullptr) && IsOwnerWindow(ownerChain, hWndUnderRoot)) {
             bOwnerWindowBelow = true;
@@ -259,15 +260,15 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
     }
 
     if (bOwnerWindowBelow) {
-        //鼠标下方是当前窗口的父窗口/属主窗口：保持现状，不切换前台窗口
+        //Below the mouse is the current window's parent/owner window: keep things as they are without switching the foreground window
         return false;
     }
     if ((hWndUnder == nullptr) || !::IsWindow(hWndUnder)) {
         return false;
     }
 
-    //获取鼠标下方窗口所属的顶层窗口：
-    //不能使用GetParent逐级向上，因为带Owner的顶层窗口(例如弹窗、对话框)会取到Owner，导致激活错误的窗口
+    //Get the top-level window that owns the window under the mouse:
+    //do not walk upward with GetParent, because for top-level windows with an Owner (for example, popups and dialogs) it returns the Owner, activating the wrong window
     HWND hWndTarget = ::GetAncestor(hWndUnder, GA_ROOT);
     if ((hWndTarget == nullptr) || !::IsWindow(hWndTarget)) {
         hWndTarget = hWndUnder;
@@ -276,11 +277,11 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
         return false;
     }
     if (::IsHungAppWindow(hWndTarget)) {
-        //目标窗口无响应时，附加线程输入可能导致当前线程一起阻塞
+        //When the target window is not responding, attaching thread input may block the current thread too
         return false;
     }
 
-    //跨线程激活窗口时，需要先附加线程输入，否则激活无效
+    //When activating a window across threads, thread input must be attached first, otherwise activation fails
     DWORD dwThreadId = ::GetWindowThreadProcessId(hWnd, nullptr);
     DWORD dwUnderThreadId = ::GetWindowThreadProcessId(hWndTarget, nullptr);
     bool bAttached = (dwThreadId != 0) && (dwUnderThreadId != 0) && (dwThreadId != dwUnderThreadId);
@@ -292,7 +293,7 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
         ::AttachThreadInput(dwThreadId, dwUnderThreadId, FALSE);
     }
     if (bRet == FALSE) {
-        LogUtil::OutputLine("ClickThroughWindow: 激活窗口失败(SetForegroundWindow)");
+        LogUtil::OutputLine("ClickThroughWindow: failed to activate window (SetForegroundWindow)");
     }
     return bRet != FALSE;
 }

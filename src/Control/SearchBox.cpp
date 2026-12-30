@@ -600,7 +600,7 @@ void SearchBox::OpenPopup()
     }
     Window* pOwnerWindow = GetWindow();
     if (pOwnerWindow != nullptr) {
-        //物理像素 -> DIP：同时处理像素密度与界面缩放比
+        //Physical pixels -> DIP: handles both pixel density and UI scale ratio
         nWidth = pOwnerWindow->Dpi().GetDipSizeFromClientSize(nWidth);
     }
 

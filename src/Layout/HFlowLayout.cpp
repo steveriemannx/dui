@@ -7,12 +7,12 @@ namespace ui
 
 namespace
 {
-/** 解析 justify 属性值
+/** Parses the justify attribute value
 */
 bool ParseJustify(const std::string& strValue, HFlowLayout::JustifyContent& justifyContent)
 {
     if ((strValue == "none") || (strValue == "not-set") || (strValue == "not_set")) {
-        //复位为未设置，恢复 child_halign 的原有行为
+        // Reset to not-set, restoring the original child_halign behavior
         justifyContent = HFlowLayout::JustifyContent::kNotSet;
     }
     else if (strValue == "start") {
@@ -39,7 +39,7 @@ bool ParseJustify(const std::string& strValue, HFlowLayout::JustifyContent& just
     return true;
 }
 
-/** 计算主轴剩余空间的分布偏移（返回值长度 = nCount，单位：像素）
+/** Calculates the distribution offsets for the remaining main-axis space (return value length = nCount, unit: pixels)
 */
 std::vector<int32_t> CalcJustifyOffsets(size_t nCount, int32_t nExtra, HFlowLayout::JustifyContent justifyContent)
 {
@@ -67,13 +67,13 @@ std::vector<int32_t> CalcJustifyOffsets(size_t nCount, int32_t nExtra, HFlowLayo
         }
         break;
     case HFlowLayout::JustifyContent::kSpaceAround:
-        //每个子项两侧各占半个间距：第 i 项之前共有 (2i + 1) 个半间距
+        // Each item occupies half a gap on both sides: before item i there are (2i + 1) half-gaps
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             offsets[nIndex] = (int32_t)((int64_t)nExtra * (int64_t)(2 * nIndex + 1) / (int64_t)(2 * nCount));
         }
         break;
     case HFlowLayout::JustifyContent::kSpaceEvenly:
-        //首尾与相邻子项之间的间隙相等：第 i 项之前共有 (i + 1) 个间距
+        // Gaps at both ends and between adjacent items are equal: before item i there are (i + 1) gaps
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             offsets[nIndex] = (int32_t)((int64_t)nExtra * (int64_t)(nIndex + 1) / (int64_t)(nCount + 1));
         }
@@ -88,7 +88,7 @@ std::vector<int32_t> CalcJustifyOffsets(size_t nCount, int32_t nExtra, HFlowLayo
 HFlowLayout::HFlowLayout() :
     m_justifyContent(JustifyContent::kNotSet)
 {
-    //默认靠左对齐
+    // Default to left alignment
     SetChildHAlignType(HorAlignType::kAlignLeft);
 }
 
@@ -121,7 +121,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
     if (items.empty()) {
         return UiSize64();
     }
-    // 预处理：筛选所有可见、非浮动的控件
+    // Preprocessing: collect all visible, non-floating controls
     std::vector<Control*> visibleControls;
     visibleControls.reserve(items.size());
     for (auto pControl : items) {
@@ -130,13 +130,13 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         }
     }
     if (visibleControls.empty()) {
-        //可见控件为空, 调整子控件的布局（浮动控件），然后直接返回
+        // No visible controls: arrange the layout of child controls (floating controls), then return immediately
         if (!bEstimateOnly) {
             UiRect rcFloat = rc;
-            DeflatePadding(rcFloat); //浮动控件的位置相对于内容区域（不含内边距）
+            DeflatePadding(rcFloat); // Floating control positions are relative to the content area (excluding padding)
             for (auto pControl : items) {
                 if ((pControl != nullptr) && pControl->IsVisible() && pControl->IsFloat()) {
-                    //浮动控件（容器本身的对齐方式不生效）
+                    // Floating control (container alignment does not apply)
                     SetFloatPos(pControl, rcFloat);
                 }
             }
@@ -148,23 +148,23 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         bEstimateLayoutSize = false;
     }
     DeflatePadding(rc);
-    const UiRect rcBox = rc; //容器的矩形范围
+    const UiRect rcBox = rc; // Container rectangle
     const UiSize szAvailable(rc.Width(), rc.Height());
 
-    //需要进行布局处理的所有控件(KEY是控件，VALUE是宽度和高度)
+    // All controls that need layout (KEY is the control, VALUE is width and height)
     std::unordered_map<Control*, UiEstSize> itemsMap;
     itemsMap.reserve(visibleControls.size());
 
-    //计算每个控件的宽度和高度，并记录到Map中
+    // Calculate the width and height of each control and record them in the map
     for (auto pControl : visibleControls) {
         UiEstSize estSize = pControl->EstimateSize(szAvailable);
         UiSize sz = UiSize(estSize.cx.GetInt32(), estSize.cy.GetInt32());
         UiMargin rcMargin = pControl->GetMargin();
 
-        //计算宽度
+        // Calculate width
         if (estSize.cx.IsStretch()) {
             if (bEstimateLayoutSize) {
-                //拉伸类型的子控件，不计入， 如果指定最小值，则按最小值计算
+                // Stretch-type child controls are not counted; if a minimum value is specified, use the minimum value
                 sz.cx = 0;
                 if (sz.cx < pControl->GetMinWidth()) {
                     sz.cx = pControl->GetMinWidth();
@@ -177,12 +177,12 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         }
         sz.cx = std::clamp(sz.cx, pControl->GetMinWidth(), pControl->GetMaxWidth());
         sz.cx = std::max(sz.cx, 0);
-        estSize.cx.SetInt32(sz.cx);//cx是已经计算好的确定数值，不再有拉伸和自动类型值
+        estSize.cx.SetInt32(sz.cx);// cx is now a definite computed value, no longer stretch or auto type values
 
-        //计算高度
+        // Calculate height
         if (estSize.cy.IsStretch()) {
             if (bEstimateLayoutSize) {
-                //拉伸类型的子控件，不计入， 如果指定最小值，则按最小值计算
+                // Stretch-type child controls are not counted; if a minimum value is specified, use the minimum value
                 sz.cy = 0;
                 if (sz.cy < pControl->GetMinHeight()) {
                     sz.cy = pControl->GetMinHeight();
@@ -190,7 +190,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
             }
             else {
                 if (estSize.cy.GetStretchPercentValue() >= 100) {
-                    //高度完全拉伸：无法显示
+                    // Fully stretched height: cannot be displayed
                     ASSERT(0);
                     sz.cy = 0;
                 }
@@ -202,39 +202,39 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         }
         sz.cy = std::clamp(sz.cy, pControl->GetMinHeight(), pControl->GetMaxHeight());
         sz.cy = std::max(sz.cy, 0);
-        estSize.cy.SetInt32(sz.cy);//cy是已经计算好的确定数值，不再有拉伸和自动类型值
+        estSize.cy.SetInt32(sz.cy);// cy is now a definite computed value, no longer stretch or auto type values
 
         itemsMap[pControl] = estSize;
     }
     struct TRowControls
     {
-        //本行的数据所占的矩形范围
+        // Rectangle occupied by the data in this row
         UiRect m_rowRect;
 
-        //本行的控件列表
+        // List of controls in this row
         std::vector<Control*> m_pControlList;
 
-        //本行控件的位置和大小
+        // Positions and sizes of controls in this row
         std::vector<UiRect> m_pControlRects;
     };
 
-    //分行
+    // Break into rows
     int32_t nPosY = rc.top;
     int32_t nPosX = rc.left;
-    std::vector<TRowControls> rowControlList; //每一行中的控件和行高
+    std::vector<TRowControls> rowControlList; // Controls and row height for each row
 
-    //总的行数
+    // Total number of rows
     size_t nRowCount = 1;
 
     const size_t nItemCount = visibleControls.size();
     for (size_t nItem = 0; nItem < nItemCount; ++nItem) {
         Control* pControl = visibleControls[nItem];
 
-        //标记是否为最后一个控件
+        // Mark whether this is the last control
         bool bLastControl = (nItem == (nItemCount - 1)) ? true : false;
 
-        //对一个控件进行布局
-        UiMargin rcMargin = pControl->GetMargin();//子控件的外边距
+        // Lay out a control
+        UiMargin rcMargin = pControl->GetMargin();// Child control's margin
         nPosX += rcMargin.left;
 
         UiEstSize estSize = itemsMap[pControl];
@@ -247,7 +247,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         nPosX += rcChild.Width();
         nPosX += rcMargin.right;
 
-        //统计数据
+        // Collect statistics
         if (nRowCount != rowControlList.size()) {
             rowControlList.resize(nRowCount);
         }
@@ -255,7 +255,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         controls.m_pControlList.push_back(pControl);
         controls.m_pControlRects.push_back(rcChild);
 
-        //实际占用空间(含外边距)
+        // Actual occupied space (including margins)
         rcChild.top -= rcMargin.top;
         rcChild.bottom += rcMargin.bottom;
         rcChild.left -= rcMargin.left;
@@ -263,17 +263,17 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         controls.m_rowRect.Union(rcChild);
 
         if (!bLastControl) {
-            //还未到达最后一个控件
-            nPosX += GetChildMarginX();//增加控件间距
+            // Not yet at the last control
+            nPosX += GetChildMarginX();// Add control spacing
 
             bool bNeedNewRow = false;
             if (nPosX > rc.right) {
                 bNeedNewRow = true;
             }
             else if (nItem < (nItemCount - 1)) {
-                //判断下个控件是否能够容纳，如果超过边界，则需要换行
-                Control* pNextControl = visibleControls[nItem + 1];//下一个控件            
-                UiMargin rcNextMargin = pNextControl->GetMargin();//子控件的外边距
+                // Check whether the next control fits; if it exceeds the boundary, wrap to a new row
+                Control* pNextControl = visibleControls[nItem + 1];// Next control
+                UiMargin rcNextMargin = pNextControl->GetMargin();// Child control's margin
                 UiEstSize estNextSize = itemsMap[pNextControl];
                 int32_t nNextWidth = rcNextMargin.left + estNextSize.cx.GetInt32() + rcNextMargin.right;
                 if ((nPosX + nNextWidth) > rc.right) {
@@ -282,7 +282,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
             }
 
             if (bNeedNewRow) {
-                //换行
+                // Wrap to a new row
                 nRowCount += 1;
                 nPosX = rc.left;
                 nPosY += controls.m_rowRect.Height();
@@ -295,8 +295,8 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
     for (const TRowControls& control : rowControlList) {
         childrenRect.Union(control.m_rowRect);
     }
-    const int32_t cxNeeded = childrenRect.Width(); //需要的总宽度
-    const int32_t cyNeeded = childrenRect.Height();//需要的总高度
+    const int32_t cxNeeded = childrenRect.Width(); // Required total width
+    const int32_t cyNeeded = childrenRect.Height();// Required total height
     UiSize64 szChildren((int64_t)cxNeeded, (int64_t)cyNeeded);
     UiPadding rcPadding;
     if (GetOwner() != nullptr) {
@@ -310,26 +310,26 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
     }
 
     if (bEstimateLayoutSize) {
-        //评估模式, 直接返回结果（容器的宽度和高度设置为"auto"的情况）
+        // Estimate mode: return the result directly (when the container width and height are set to "auto")
         return szChildren;
     }
 
-    //处理主轴（水平方向）的对齐与分布
+    // Handle main-axis (horizontal) alignment and distribution
     if (m_justifyContent == JustifyContent::kNotSet) {
-        //未设置 justify：严格保持原有逻辑，仅当 child_halign 为居中/靠右时按行整体偏移
+        // justify not set: strictly keep the original logic, shifting whole rows only when child_halign is center/right
         const HorAlignType hAlignType = GetChildHAlignType();
         if ((hAlignType == HorAlignType::kAlignCenter) || (hAlignType == HorAlignType::kAlignRight)) {
-            //水平方向的对齐方式: 按行设置对齐
+            // Horizontal alignment: align per row
             for (TRowControls& control : rowControlList) {
                 UiRect& rowRect = control.m_rowRect;
                 if (rowRect.Width() < rcBox.Width()) {
                     int32_t nOffsetX = 0;
                     if (hAlignType == HorAlignType::kAlignCenter) {
-                        //水平居中对齐
+                        // Horizontal center alignment
                         nOffsetX = (rcBox.Width() - rowRect.Width()) / 2;
                     }
                     else if (hAlignType == HorAlignType::kAlignRight) {
-                        //靠右对齐
+                        // Right alignment
                         nOffsetX = rcBox.Width() - rowRect.Width();
                     }
                     if (nOffsetX != 0) {
@@ -338,7 +338,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
                             rcChild.Offset(nOffsetX, 0);
                         }
 
-                        //返回的区域大小，需要包含向右调整的偏移量
+                        // The returned area size must include the offset adjusted to the right
                         childrenRect.Union(control.m_rowRect);
                     }
                 }
@@ -346,7 +346,7 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
         }
     }
     else if (m_justifyContent != JustifyContent::kStart) {
-        //显式设置 justify：按行分布剩余空间
+        // justify explicitly set: distribute remaining space per row
         for (TRowControls& control : rowControlList) {
             const size_t nCount = control.m_pControlRects.size();
             if ((nCount == 0) || (nCount != control.m_pControlList.size())) {
@@ -362,20 +362,20 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
                 UiRect& rcChild = control.m_pControlRects[nIndex];
                 rcChild.Offset(offsets[nIndex], 0);
 
-                //重新计算本行的矩形范围（包含子控件的外边距）
+                // Recompute this row's rectangle (including child control margins)
                 UiRect rcItem = rcChild;
                 rcItem.Inflate(control.m_pControlList[nIndex]->GetMargin());
                 rowRect.Union(rcItem);
             }
             control.m_rowRect = rowRect;
 
-            //返回的区域大小，需要包含分布调整后的偏移量
+            // The returned area size must include the offset after distribution
             childrenRect.Union(control.m_rowRect);
         }
     }
 
     if (cyNeeded < rcBox.Height()) {
-        //在ScrollBox中，仅当不出现纵向滚动条时，垂直对齐方式才生效
+        // In a ScrollBox, vertical alignment takes effect only when no vertical scroll bar appears
         UiRect rcRealBox;
         bool bEnableVScrollBar = false;
         ScrollBox* pScrollBox = dynamic_cast<ScrollBox*>(GetOwner());
@@ -384,15 +384,15 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
             rcRealBox = pScrollBox->GetPos();
         }
         if (!bEnableVScrollBar || (cyNeeded < rcRealBox.Height())) {
-            //垂直方向的对齐方式: 把所有项目当作一个整体排列
+            // Vertical alignment: arrange all items as a single unit
             int32_t nOffsetY = 0;
             const VerAlignType vAlignType = GetChildVAlignType();
             if (vAlignType == VerAlignType::kAlignCenter) {
-                //垂直居中对齐
+                // Vertical center alignment
                 nOffsetY = (rcBox.Height() - cyNeeded) / 2;
             }
             else if (vAlignType == VerAlignType::kAlignBottom) {
-                //靠下对齐
+                // Bottom alignment
                 nOffsetY = rcBox.Height() - cyNeeded;
             }
             if (nOffsetY != 0) {
@@ -402,20 +402,20 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
                         rcChild.Offset(0, nOffsetY);
                     }
 
-                    //返回的区域大小，需要包含向下调整的偏移量
+                    // The returned area size must include the offset adjusted downward
                     childrenRect.Union(control.m_rowRect);
                 }
             }
         }
     }
 
-    //调整子控件的布局
+    // Apply child control layout
     if (!bEstimateOnly) {
-        //调整子控件的布局（非浮动控件）
+        // Apply child control layout (non-floating controls)
         for (TRowControls& control : rowControlList) {
             ASSERT(control.m_pControlRects.size() == control.m_pControlList.size());
             if (control.m_pControlRects.size() != control.m_pControlList.size()) {
-                //错误
+                // Error
                 return szChildren;
             }
             const UiRect& rowRect = control.m_rowRect;
@@ -424,12 +424,12 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
                 Control* pControl = control.m_pControlList[nIndex];
                 UiRect& rcChild = control.m_pControlRects[nIndex];
 
-                //处理控件的对齐方式（控件本身设置的对齐方式）
-                //只需要处理控件的垂直方向对齐方式
+                // Handle the control's alignment (the alignment set on the control itself)
+                // Only vertical alignment of the control needs to be handled
                 const VerAlignType vAlignType = pControl->GetVerAlignType();
                 if ((vAlignType == VerAlignType::kAlignCenter) || (vAlignType == VerAlignType::kAlignBottom)) {
                     UiRect rcFullRect = rowRect;
-                    UiMargin rcMargin = pControl->GetMargin();//子控件的外边距
+                    UiMargin rcMargin = pControl->GetMargin();// Child control's margin
                     rcFullRect.top += rcMargin.top;
                     rcFullRect.bottom -= rcMargin.bottom;
                     if (rcChild.Height() < rcFullRect.Height()) {
@@ -443,21 +443,21 @@ UiSize64 HFlowLayout::ArrangeChildInternal(const std::vector<Control*>& items, U
                     }
                 }
 
-                //调整子控件的布局
+                // Apply child control layout
                 pControl->SetPos(rcChild);
             }
         }
 
-        //调整子控件的布局（浮动控件）
+        // Apply child control layout (floating controls)
         for (auto pControl : items) {
             if ((pControl != nullptr) && pControl->IsVisible() && pControl->IsFloat()) {
-                //浮动控件（容器本身的对齐方式不生效）
+                // Floating control (container alignment does not apply)
                 SetFloatPos(pControl, rc);
             }
         }
     }
 
-    //需要重新计算，因为对齐方式引起区域的变化
+    // Recompute because alignment may change the area
     szChildren.cx = (int64_t)childrenRect.Width();
     szChildren.cy = (int64_t)childrenRect.Height();
     if (szChildren.cx > 0) {

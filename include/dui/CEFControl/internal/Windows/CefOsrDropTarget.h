@@ -11,13 +11,13 @@ namespace client {
 
 namespace ui {
 
-/** CEF离屏渲染模式下的拖动目标（把控件的拖放事件转发给 CEF 浏览器）
+/** Drop target for CEF off-screen rendering mode (forwards control drag-and-drop events to the CEF browser)
  */
 class DUI_API CefOsrDropTarget : public ControlDropTarget_Windows
 {
 public:
-    /** 构造函数
-    * @param [in] pDropTargetWin Windows平台的拖放目标实现
+    /** Constructor
+    * @param [in] pDropTargetWin Windows-platform drop target implementation
     */
     explicit CefOsrDropTarget(const std::shared_ptr<client::DropTargetWin>& pDropTargetWin);
     virtual ~CefOsrDropTarget() override;
@@ -36,7 +36,7 @@ public:
     virtual int32_t Drop(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect) override;
 
 private:
-    /** Windows平台下的拖放目标接口实现
+    /** Windows-platform drop target interface implementation
     */
     std::shared_ptr<client::DropTargetWin> m_pDropTargetWin;
 };

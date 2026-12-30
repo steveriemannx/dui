@@ -43,7 +43,7 @@ RangeSlider::RangeSlider(Window* pWindow) :
 {
     SetTextStyle(TEXT_SINGLELINE | TEXT_HCENTER, false);
 
-    //滑块拖动需要即时响应，默认关闭值变化动画（Progress 默认开启）
+    //Thumb dragging needs immediate response; disable the value change animation by default (enabled by default in Progress)
     SetAnimationEnabled(false);
 }
 
@@ -349,7 +349,7 @@ void RangeSlider::SetMarks(const std::string& strMarks)
         std::string strValue;
         std::string strLabel;
         if (nValuePos == std::string::npos) {
-            //只有数值，没有标签
+            //Only a value, no label
             strValue = strItem;
         }
         else {
@@ -363,7 +363,7 @@ void RangeSlider::SetMarks(const std::string& strMarks)
         }
         mark.value = StringUtil::StringToDouble(strValue);
 
-        //标签的颜色："label@color"
+        //Label color: "label@color"
         const size_t nColorPos = strLabel.find('@');
         if (nColorPos != std::string::npos) {
             mark.labelColor = strLabel.substr(nColorPos + 1);
@@ -432,7 +432,7 @@ void RangeSlider::SetSnapToMarks(bool bSnap)
         return;
     }
 
-    //开启吸附后，当前值也吸附到最近的刻度
+    //After enabling snapping, snap the current values to the nearest marks as well
     const double fOldLow = GetLowValue();
     const double fOldHigh = GetHighValue();
     const bool bOldMute = m_bMuteRangeEvent;
@@ -459,7 +459,7 @@ void RangeSlider::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
     if (!m_strTooltipFormatId.empty()) {
-        //值气泡的文本来自多语言资源，需要刷新
+        //The value tooltip text comes from multilingual resources and must be refreshed
         InvalidateExtras();
     }
 }
@@ -578,10 +578,10 @@ int32_t RangeSlider::MarkPosFromValue(double fValue) const
     fValue = std::clamp(fValue, (double)nMin, (double)nMax);
     const double fRatio = (fValue - nMin) / (double)(nMax - nMin);
     if (IsHorizontal()) {
-        //相对控件左上角的横向位置（刻度点圆心）
+        //Horizontal position relative to the control's top-left corner (tick dot center)
         return (int32_t)((double)(rc.Width() - szThumb.cx) * fRatio + 0.5) + szThumb.cx / 2;
     }
-    //相对控件左上角的纵向位置（刻度点圆心）
+    //Vertical position relative to the control's top-left corner (tick dot center)
     return (int32_t)((double)(rc.Height() - szThumb.cy) * (1.0 - fRatio) + 0.5) + szThumb.cy / 2;
 }
 
@@ -637,12 +637,12 @@ void RangeSlider::PaintMarks(IRender* pRender)
 
     for (const SliderMark& mark : m_marks) {
         if ((mark.value < (double)nMin) || (mark.value > (double)nMax)) {
-            //超出取值范围的刻度不绘制
+            //Do not draw marks outside the value range
             continue;
         }
         const int32_t nPos = MarkPosFromValue(mark.value);
 
-        //刻度点
+        //Tick dot
         if (dotColor.GetARGB() != 0) {
             UiPointF centerPt;
             if (IsHorizontal()) {
@@ -658,7 +658,7 @@ void RangeSlider::PaintMarks(IRender* pRender)
             continue;
         }
 
-        //刻度标签
+        //Tick label
         MeasureStringParam measureParam;
         measureParam.pFont = pFont;
         measureParam.uFormat = TEXT_SINGLELINE;
@@ -672,15 +672,15 @@ void RangeSlider::PaintMarks(IRender* pRender)
         UiRect rcLabel;
         uint32_t uFormat = TEXT_SINGLELINE | TEXT_VCENTER | TEXT_HCENTER;
         if (IsHorizontal()) {
-            //标签位于轨道下方
+            //Labels are below the track
             int32_t nLeft = 0;
             const int32_t nCenter = rc.left + nPos;
             if (mark.value <= (double)nMin) {
-                //最小值：左对齐，避免超出控件左侧
+                //Minimum value: left-aligned to avoid exceeding the left side of the control
                 nLeft = rc.left;
             }
             else if (mark.value >= (double)nMax) {
-                //最大值：右对齐，避免超出控件右侧
+                //Maximum value: right-aligned to avoid exceeding the right side of the control
                 nLeft = rc.right - nTextWidth;
             }
             else {
@@ -690,7 +690,7 @@ void RangeSlider::PaintMarks(IRender* pRender)
             rcLabel = UiRect(nLeft, rc.bottom + nGap, nLeft + nTextWidth, rc.bottom + nGap + nFontHeight);
         }
         else {
-            //标签位于轨道右侧
+            //Labels are to the right of the track
             int32_t nTop = 0;
             const int32_t nCenter = rc.top + nPos;
             if (mark.value >= (double)nMax) {
@@ -727,7 +727,7 @@ void RangeSlider::PaintTooltips(IRender* pRender)
         PaintTooltip(pRender, kThumbHigh);
         return;
     }
-    //未常显时：拖动中显示被拖动滑块的气泡；拖动结束后在延迟期内继续显示；否则显示鼠标悬停的滑块
+    //When not always shown: show the dragged thumb's tooltip while dragging; keep showing it during the delay after dragging ends; otherwise show the hovered thumb's tooltip
     if (m_dragThumb != kThumbNone) {
         PaintTooltip(pRender, m_dragThumb);
     }
@@ -767,14 +767,14 @@ void RangeSlider::PaintTooltip(IRender* pRender, ThumbPart part)
     const UiRect rcThumb = (part == kThumbLow) ? GetLowThumbRect() : GetHighThumbRect();
     UiRect rcBubble;
     if (IsHorizontal()) {
-        //水平：气泡居中显示在滑块上方，小三角朝下
+        //Horizontal: the tooltip is centered above the thumb with the small arrow pointing down
         rcBubble.left = (rcThumb.left + rcThumb.right - nBubbleWidth) / 2;
         rcBubble.top = rcThumb.top - nArrow - nGap - nBubbleHeight;
         rcBubble.right = rcBubble.left + nBubbleWidth;
         rcBubble.bottom = rcBubble.top + nBubbleHeight;
     }
     else {
-        //垂直：气泡居中显示在滑块左侧，小三角朝右（右侧留给刻度标签）
+        //Vertical: the tooltip is centered to the left of the thumb with the small arrow pointing right (the right side is reserved for tick labels)
         rcBubble.right = rcThumb.left - nArrow - nGap;
         rcBubble.top = (rcThumb.top + rcThumb.bottom - nBubbleHeight) / 2;
         rcBubble.left = rcBubble.right - nBubbleWidth;
@@ -783,10 +783,10 @@ void RangeSlider::PaintTooltip(IRender* pRender, ThumbPart part)
 
     const UiColor bkColor = GetUiColor(m_strTooltipBkColor);
     if (bkColor.GetARGB() != 0) {
-        //气泡背景
+        //Tooltip background
         pRender->FillRoundRect(UiRectF::MakeFromRect(rcBubble), (float)nRadius, (float)nRadius, bkColor, GetAlpha());
 
-        //小三角
+        //Small arrow
         IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
         if (pRenderFactory != nullptr) {
             std::unique_ptr<IPath> path(pRenderFactory->CreatePath());
@@ -818,7 +818,7 @@ void RangeSlider::PaintTooltip(IRender* pRender, ThumbPart part)
         }
     }
 
-    //气泡文本
+    //Tooltip text
     UiColor textColor = GetUiColor(m_strTooltipTextColor);
     if (textColor.GetARGB() == 0) {
         textColor = UiColor(0xFFFFFFFF);
@@ -841,23 +841,23 @@ void RangeSlider::InvalidateExtras()
     if (rc.IsEmpty()) {
         return;
     }
-    //值气泡与刻度标签可能绘制到控件矩形之外，失效区域需要相应外扩
+    //Value tooltips and tick labels may be drawn outside the control rectangle, so the invalidated area needs to be expanded accordingly
     IFont* pFont = GetIFontById(GetFontId());
     const int32_t nFontHeight = (pFont != nullptr) ? pFont->FontSize() : Dpi().GetScaleInt(12);
-    //与 PaintTooltip 的几何参数保持一致：气泡高度 = 文本行高 + 上下内边距，另加小三角与滑块间距
+    //Keep consistent with PaintTooltip geometry: tooltip height = text line height + top/bottom padding, plus the small arrow and thumb gap
     const int32_t nArrow = Dpi().GetScaleInt(5);
     const int32_t nGapToThumb = Dpi().GetScaleInt(4);
     const int32_t nBubbleHeight = std::max(Dpi().GetScaleInt(20), nFontHeight + Dpi().GetScaleInt(8));
     if (IsHorizontal()) {
-        //上方：气泡 + 小三角 + 间距（额外留余量），下方：刻度标签
+        //Top: tooltip + small arrow + gap (with extra margin); bottom: tick labels
         rc.top -= nBubbleHeight + nArrow + nGapToThumb + Dpi().GetScaleInt(8);
         rc.bottom += nFontHeight + m_nMarkLabelGap + Dpi().GetScaleInt(4);
-        //气泡以滑块为中心，可能超出控件左右边界
+        //The tooltip is centered on the thumb and may exceed the control's left/right boundaries
         rc.left -= Dpi().GetScaleInt(120);
         rc.right += Dpi().GetScaleInt(120);
     }
     else {
-        //左侧：值气泡；右侧：刻度标签（宽度按经验值外扩）
+        //Left: value tooltip; right: tick labels (width expanded by an empirical amount)
         rc.left -= Dpi().GetScaleInt(120);
         rc.right += Dpi().GetScaleInt(160);
     }
@@ -893,14 +893,14 @@ void RangeSlider::ScheduleTooltipHide()
     if (m_keepTooltipThumb == kThumbNone) {
         return;
     }
-    //拖动结束后继续显示一段时间，再自动消失
+    //Keep showing for a while after dragging ends, then hide automatically
     constexpr int32_t kTooltipHideDelayMs = 1000;
     m_nTooltipHideTaskId = GlobalManager::Instance().Thread().PostDelayedTask(
         kThreadUI,
         [this]() {
             m_nTooltipHideTaskId = 0;
             m_keepTooltipThumb = kThumbNone;
-            //抑制悬停显示，避免鼠标仍停在滑块上时气泡被立即重新绘制
+            //Suppress hover display so the tooltip is not immediately redrawn while the mouse is still over the thumb
             m_bTooltipSuppressed = true;
             InvalidateExtras();
         },
@@ -943,8 +943,8 @@ void RangeSlider::HandleEvent(const EventArgs& msg)
             const double fValue = ValueFromMousePt(newPtMouse);
             const double fDistLow = std::fabs(fValue - GetLowValue());
             const double fDistHigh = std::fabs(fValue - GetHighValue());
-            //两个滑块重合时，优先选择能够向点击值移动的那个滑块，
-            //避免一直选中被另一个滑块挡住、无法移动的滑块。
+            //When the two thumbs overlap, prefer the thumb that can move toward the clicked value,
+            //to avoid selecting a thumb blocked by the other one that cannot move.
             const bool bCanMoveLow = (fValue <= GetHighValue() - m_fMinRange + 0.0001);
             const bool bCanMoveHigh = (fValue >= GetLowValue() + m_fMinRange - 0.0001);
             bool bDragLow = (fDistLow <= fDistHigh);
@@ -994,7 +994,7 @@ void RangeSlider::HandleEvent(const EventArgs& msg)
             }
             m_dragThumb = kThumbNone;
             SetMouseFocused(false);
-            //松开鼠标后气泡再保留一段时间，然后自动消失
+            //After releasing the mouse, keep the tooltip for a while, then let it disappear automatically
             ScheduleTooltipHide();
             InvalidateExtras();
         }
@@ -1024,7 +1024,7 @@ void RangeSlider::HandleEvent(const EventArgs& msg)
             const double fValue = ValueFromMousePt(ptMouse);
             if (m_dragThumb == kThumbLow) {
                 if ((fValue > GetLowValue()) && (GetLowValue() + 0.0001 >= GetHighValue() - m_fMinRange)) {
-                    //下限被上限挡住：改为拖动上限，使两个滑块重合时也能继续向上（向右）滑动
+                    //Low thumb blocked by high thumb: drag the high thumb instead, so it can keep moving up (right) even when both thumbs overlap
                     m_dragThumb = kThumbHigh;
                     SetHighValue(fValue);
                 }
@@ -1034,7 +1034,7 @@ void RangeSlider::HandleEvent(const EventArgs& msg)
             }
             else if (m_dragThumb == kThumbHigh) {
                 if ((fValue < GetHighValue()) && (GetHighValue() - 0.0001 <= GetLowValue() + m_fMinRange)) {
-                    //上限被下限挡住：改为拖动下限，使两个滑块重合时也能继续向下（向左）滑动
+                    //High thumb blocked by low thumb: drag the low thumb instead, so it can keep moving down (left) even when both thumbs overlap
                     m_dragThumb = kThumbLow;
                     SetLowValue(fValue);
                 }
@@ -1049,7 +1049,7 @@ void RangeSlider::HandleEvent(const EventArgs& msg)
     }
 
     if (msg.eventType == kEventMouseEnter) {
-        //鼠标重新进入控件后，恢复"悬停显示气泡"的行为
+        //After the mouse re-enters the control, restore the "show tooltip on hover" behavior
         if (m_bTooltipSuppressed) {
             m_bTooltipSuppressed = false;
             InvalidateExtras();
@@ -1063,7 +1063,7 @@ void RangeSlider::HandleEvent(const EventArgs& msg)
             InvalidateExtras();
         }
         if (!IsMouseFocused()) {
-            //鼠标离开且未在拖动：立即隐藏气泡
+            //Mouse left and not dragging: hide the tooltip immediately
             CancelTooltipHideTask();
             m_keepTooltipThumb = kThumbNone;
             m_bTooltipSuppressed = false;
@@ -1200,7 +1200,7 @@ void RangeSlider::PaintStateImages(IRender* pRender)
         return;
     }
 
-    //高亮区间（颜色未配置时回退使用 progress_color）
+    //Highlighted range (falls back to progress_color when the color is not configured)
     const std::string strRangeColor = m_strRangeColor.empty() ? GetProgressColor() : m_strRangeColor;
     const UiColor rangeColor = GetUiColor(strRangeColor);
     const UiRect& rc = GetRect();
@@ -1227,11 +1227,11 @@ void RangeSlider::PaintStateImages(IRender* pRender)
         nRadius = Dpi().GetScaleInt(m_nRangeRadius);
         if (IsHorizontal()) {
             if (m_bIncluded) {
-                //高亮两个滑块之间
+                //Highlight between the two thumbs
                 PaintBand(rc.left + rcLow.right, rc.top, rc.left + rcHigh.right, rc.bottom);
             }
             else {
-                //高亮滑块外侧的两段
+                //Highlight the two segments outside the thumbs
                 PaintBand(rc.left, rc.top, rc.left + rcLow.right, rc.bottom);
                 PaintBand(rc.left + rcHigh.right, rc.top, rc.right, rc.bottom);
             }
@@ -1247,14 +1247,14 @@ void RangeSlider::PaintStateImages(IRender* pRender)
         }
     }
 
-    //刻度点与刻度标签
+    //Tick dots and tick labels
     PaintMarks(pRender);
 
-    //两个滑块
+    //Two thumbs
     PaintThumb(pRender, kThumbLow);
     PaintThumb(pRender, kThumbHigh);
 
-    //值气泡（绘制在最上层）
+    //Value tooltips (drawn on top)
     PaintTooltips(pRender);
 }
 

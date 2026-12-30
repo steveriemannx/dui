@@ -48,7 +48,7 @@ ImageLoadParam::ImageLoadParam(std::string srcWidth,
 void ImageLoadParam::SetImageLoadPath(const ImageLoadPath& imageLoadPath)
 {
     m_srcImageLoadPath = imageLoadPath;
-    m_srcImageLoadPath.m_imageFullPath.NormalizeFilePath();//路径规范化      
+    m_srcImageLoadPath.m_imageFullPath.NormalizeFilePath();// Normalize path
 }
 
 const ImageLoadPath& ImageLoadParam::GetImageLoadPath() const
@@ -72,10 +72,10 @@ bool ImageLoadParam::IsSvgImageFile() const
 
 namespace
 {
-    /** 将变长字段追加到Key中
-    * @param [in,out] key 需要拼接的Key
-    * @param [in] field 字段内容
-    * 采用"长度:内容"的格式，避免字段内容本身包含分隔符时，不同的参数生成相同的Key
+    /** Append a variable-length field to the key
+    * @param [in,out] key The key to append to
+    * @param [in] field The field content
+    * Uses a "length:content" format so that different parameter values cannot produce the same key when a field itself contains a delimiter
     */
     template<typename StringType>
     void AppendKeyField(std::string& key, const StringType& field)
@@ -89,13 +89,13 @@ namespace
 
 std::string ImageLoadParam::GetLoadKey(uint32_t nLoadDpiScale) const
 {
-    //格式为(中括号内容为可选)：<图片路径>[@nLoadDpiScale]#IsImageDpiScaleEnabled()[$srcWidth:srcHeight][&svgReplaceColors]
-    //其中变长字段(图片路径、srcWidth、srcHeight、svgReplaceColors)使用"长度:内容"的格式拼接
+    // Format (bracketed parts are optional): <image path>[@nLoadDpiScale]#IsImageDpiScaleEnabled()[$srcWidth:srcHeight][&svgReplaceColors]
+    // Variable-length fields (image path, srcWidth, srcHeight, svgReplaceColors) are concatenated in "length:content" format
     ASSERT(!m_srcImageLoadPath.m_imageFullPath.IsEmpty());
     std::string fullPath;
     AppendKeyField(fullPath, m_srcImageLoadPath.m_imageFullPath.ToString());
     if ((nLoadDpiScale != 0) && (nLoadDpiScale != 100)) {
-        //追加缩放百分比
+        // Append the scale percentage
         fullPath += "@";
         fullPath += StringUtil::UInt32ToString(nLoadDpiScale);
     }
@@ -193,18 +193,18 @@ bool ImageLoadParam::GetScaledFixedSize(const std::string& srcSize, uint32_t& nS
     nScaledSize = 0;
     if (!srcSize.empty()) {
         if (srcSize.back() == '%') {
-            //按照百分比缩放
+            // Scale by percentage
             nScaledSize = 0;
         }
         else {
-            //设置固定值
+            // Set a fixed value
             const int32_t nValue = StringUtil::StringToInt32(srcSize.c_str());
             if (nValue > 0) {
                 nScaledSize = (uint32_t)nValue;
                 uint32_t nLoadDpiScale = GetLoadDpiScale();
                 if ((nLoadDpiScale > 0) && (nLoadDpiScale != 100)) {
                     if (IsImageDpiScaleEnabled()) {
-                        //该图片支持DPI自适应
+                        // This image supports DPI adaptation
                         nScaledSize = static_cast<uint32_t>(nScaledSize * nLoadDpiScale * 1.0 / 100.0 + 0.5);
                     }
                 }
@@ -240,9 +240,9 @@ bool ImageLoadParam::GetScaledFixedPercent(const std::string& srcSize, float& fS
     fScaledPercent = 1.0f;
     if (!srcSize.empty()) {
         if (srcSize.back() == '%') {
-            //按照百分比缩放(实际值需要除以100)
+            // Scale by percentage (the actual value must be divided by 100)
             double fRatio = StringUtil::StringToDouble(srcSize);            
-            if (fRatio > 1) {//最小值为1%
+            if (fRatio > 1) {// Minimum value is 1%
                 bRet = true;                
                 fRatio /= 100;
                 fScaledPercent = static_cast<float>(fRatio);

@@ -8,10 +8,10 @@ class SkFontMgr;
 namespace ui 
 {
 
-/** RenderFactory_Skia 是 IRenderFactory 的 Skia 实现，用于创建 Skia 后端的渲染资源，功能要点如下：
- *  1. 创建字体、画笔、画刷、路径、矩阵、位图等基础渲染对象
- *  2. 创建位图渲染对象、离屏渲染对象与窗口渲染对象
- *  3. 管理并共享字体管理器，封装 Skia 相关的实现细节
+/** RenderFactory_Skia is the Skia implementation of IRenderFactory, used to create rendering resources for the Skia backend. Key features:
+ *  1. Create basic rendering objects such as fonts, pens, brushes, paths, matrices and bitmaps
+ *  2. Create bitmap render objects, offscreen render objects and window render objects
+ *  3. Manage and share the font manager and encapsulate Skia-related implementation details
  */
 class RenderFactory_Skia : public IRenderFactory
 {
@@ -21,7 +21,7 @@ public:
     RenderFactory_Skia& operator = (const RenderFactory_Skia& r) = delete;
     virtual ~RenderFactory_Skia() override;
 
-    /// 重写父类方法，请参考父类声明：创建基础渲染对象
+    /// Override base class methods; see the base class declaration for details: create basic rendering objects
     virtual IFont* CreateIFont() override;
     virtual IPen* CreatePen(UiColor color, float fWidth = 1.0f) override;
     virtual IBrush* CreateBrush(UiColor color) override;
@@ -30,36 +30,36 @@ public:
     virtual IBitmap* CreateBitmap() override;
     virtual IBitmap* CreateBitmap(uint32_t nWidth, uint32_t nHeight, AlphaType alphaType) override;
 
-    /** 创建一个直接绘制到指定位图上的Render对象（零拷贝）
-    * @param [in] pBitmap 绘制目标的位图
-    * @param [in] spRenderDpi 关联的DPI转换接口
+    /** Create a Render object that draws directly to the specified bitmap (zero-copy)
+    * @param [in] pBitmap Bitmap of the drawing target
+    * @param [in] spRenderDpi Associated DPI conversion interface
     */
     virtual std::unique_ptr<IRender> CreateBitmapRender(IBitmap* pBitmap,
                                                         const IRenderDpiPtr& spRenderDpi = nullptr) override;
 
-    /** 查询指定后端是否支持离屏渲染
-    * @param [in] backendType 待查询的后端类型
+    /** Query whether the specified backend supports offscreen rendering
+    * @param [in] backendType Backend type to query
     */
     virtual bool IsOffscreenBackendSupported(RenderBackendType backendType) const override;
 
-    /** 创建一个离屏渲染对象（不关联任何窗口）
-    * @param [in] nWidth 画布宽度（物理像素），可以为0
-    * @param [in] nHeight 画布高度（物理像素），可以为0
-    * @param [in] spRenderDpi 关联的DPI转换接口
-    * @param [in] backendType 离屏渲染后端
-    * @param [in] alphaType 画布的Alpha类型
+    /** Create an offscreen render object (not associated with any window)
+    * @param [in] nWidth Canvas width (physical pixels), may be 0
+    * @param [in] nHeight Canvas height (physical pixels), may be 0
+    * @param [in] spRenderDpi Associated DPI conversion interface
+    * @param [in] backendType Offscreen rendering backend
+    * @param [in] alphaType Canvas alpha type
     */
     virtual std::unique_ptr<IRender> CreateOffscreenRender(uint32_t nWidth, uint32_t nHeight,
                                                            const IRenderDpiPtr& spRenderDpi = nullptr,
                                                            RenderBackendType backendType = RenderBackendType::kRaster_BackendType,
                                                            AlphaType alphaType = AlphaType::kPremul) override;
 
-    /** 创建一个窗口Render对象
-    * @param [in] spRenderDpi 关联的DPI转换接口
-    * @param [in] platformData 平台相关的数据，Windows平台该值是窗口句柄
-    * @param [in] backendType 后台绘制方式
-    * @param [in] nMsaaSampleCount MSAA的采样数（0表示使用默认值；最小值1，非法值按1处理）
-    * @param [in] bDisableVsync 是否禁用垂直同步（true表示禁用，false表示启用）
+    /** Create a window Render object
+    * @param [in] spRenderDpi Associated DPI conversion interface
+    * @param [in] platformData Platform-related data; on Windows this value is the window handle
+    * @param [in] backendType Backend rendering method
+    * @param [in] nMsaaSampleCount MSAA sample count (0 means use the default value; minimum value is 1, invalid values are treated as 1)
+    * @param [in] bDisableVsync Whether to disable vertical sync (true means disabled, false means enabled)
     */
     virtual IRenderWindow* CreateWindowRender(const IRenderDpiPtr& spRenderDpi,
                                               void* platformData,
@@ -67,12 +67,12 @@ public:
                                               int32_t nMsaaSampleCount = 0,
                                               bool bDisableVsync = kDefaultDisableVsync) override;
 
-    /** 获取字体管理器接口（每个factory共享一个对象）
+    /** Get the font manager interface (each factory shares one object)
     */
     virtual IFontMgr* GetFontMgr() const override;
 
 private:
-    /** 内部实现类
+    /** Internal implementation class
     */
     class TImpl;
     TImpl* m_impl;

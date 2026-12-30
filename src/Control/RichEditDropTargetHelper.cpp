@@ -16,17 +16,17 @@ bool RichEditDropTargetHelper::CheckDropText(const UiPoint& clientPt) const
         return false;
     }
 
-    //拖入文本操作：进行有效性判断
+    //Drop text operation: validate the text
     if (!m_pRichEdit->IsMultiLine()) {
         if (m_dropTextList.size() > 1) {
-            //拖入为多行文本，无效
+            //Dropped text has multiple lines; invalid
             return false;
         }
     }
     if (m_pRichEdit->IsNumberOnly()) {
-        //数字模式
+        //Numeric mode
         if (m_dropTextList.size() > 1) {
-            //拖入为多行文本，无效
+            //Dropped text has multiple lines; invalid
             return false;
         }
 
@@ -38,7 +38,7 @@ bool RichEditDropTargetHelper::CheckDropText(const UiPoint& clientPt) const
                     break;
                 }
                 if ((dropText[index] > L'9') || (dropText[index] < L'0')) {
-                    //有不是数字的字符，禁止拖入
+                    //Contains a non-digit character; dropping is not allowed
                     return false;
                 }
             }
@@ -46,7 +46,7 @@ bool RichEditDropTargetHelper::CheckDropText(const UiPoint& clientPt) const
     }
     std::string limitChars = m_pRichEdit->GetLimitChars();
     if (!limitChars.empty()) {
-        //有设置限制字符
+        //Restricted characters are configured
         for (const std::string& dropText : m_dropTextList) {
             size_t count = dropText.size();
             for (size_t index = 0; index < count; ++index) {
@@ -61,7 +61,7 @@ bool RichEditDropTargetHelper::CheckDropText(const UiPoint& clientPt) const
                     }
                 }
                 if (!bMatch) {
-                    //有不是有效的字符，禁止拖入
+                    //Contains an invalid character; dropping is not allowed
                     return false;
                 }
             }
@@ -84,7 +84,7 @@ void RichEditDropTargetHelper::CheckTextScroll(const UiPoint& clientPt)
     pt.Offset(m_pRichEdit->GetScrollOffsetInScrollBox());
     UiRect rcRichEdit = m_pRichEdit->GetPos();
 
-    const int32_t nScrollSize = m_pRichEdit->Dpi().GetScaleInt(18); //距离边缘多少像素时开始滚动
+    const int32_t nScrollSize = m_pRichEdit->Dpi().GetScaleInt(18); //Distance in pixels from the edge at which scrolling starts
     ScrollBar* pVScrollBar = m_pRichEdit->GetVScrollBar();
     ScrollBar* pHScrollBar = m_pRichEdit->GetHScrollBar();
     if ((pHScrollBar != nullptr) && pHScrollBar->IsValid()) {

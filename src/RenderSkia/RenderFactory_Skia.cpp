@@ -31,7 +31,7 @@ namespace ui {
 class RenderFactory_Skia::TImpl
 {
 public:
-    /** Skia的字体管理器
+    /** Skia font manager
     */
     std::shared_ptr<IFontMgr> m_pFontMgr;
 };
@@ -40,7 +40,7 @@ RenderFactory_Skia::RenderFactory_Skia()
 {
     m_impl = new TImpl;
 
-    //创建Skia的字体管理器对象，进程内唯一
+    // Create the Skia font manager object, unique within the process
     m_impl->m_pFontMgr = std::make_shared<FontMgr_Skia>();
     ASSERT(m_impl->m_pFontMgr != nullptr);
 }
@@ -103,7 +103,7 @@ std::unique_ptr<IRender> RenderFactory_Skia::CreateBitmapRender(IBitmap* pBitmap
         return nullptr;
     }
     pRender->SetRenderDpi(spRenderDpi);
-    //注入渲染工厂：富文本等接口内部需要用它创建字体
+    // Inject the render factory: rich text and other interfaces need it internally to create fonts
     pRender->SetRenderFactory(this);
     return pRender;
 }
@@ -111,14 +111,14 @@ std::unique_ptr<IRender> RenderFactory_Skia::CreateBitmapRender(IBitmap* pBitmap
 bool RenderFactory_Skia::IsOffscreenBackendSupported(RenderBackendType backendType) const
 {
     if (backendType == RenderBackendType::kRaster_BackendType) {
-        //Raster离屏渲染在所有平台均支持
+        // Raster offscreen rendering is supported on all platforms
         return true;
     }
     if (backendType == RenderBackendType::kNativeGL_BackendType) {
-        //GPU离屏渲染依赖线程内的GL上下文：可复用窗口上下文，或创建后台隐藏窗口上下文
+        // GPU offscreen rendering depends on a thread-local GL context: either reuse a window context or create a background hidden window context
         return OffscreenGLContext::IsSupported();
     }
-    //其他后端暂不支持
+    // Other backends are not supported yet
     return false;
 }
 
@@ -128,7 +128,7 @@ std::unique_ptr<IRender> RenderFactory_Skia::CreateOffscreenRender(uint32_t nWid
                                                                   AlphaType alphaType)
 {
     if (!IsOffscreenBackendSupported(backendType)) {
-        //请求的后端不支持时，不静默回退
+        // When the requested backend is unsupported, do not fall back silently
         return nullptr;
     }
     if ((nWidth > (uint32_t)Render_Skia_Offscreen::kMaxOffscreenSize) ||
@@ -136,20 +136,20 @@ std::unique_ptr<IRender> RenderFactory_Skia::CreateOffscreenRender(uint32_t nWid
         return nullptr;
     }
     if (((nWidth == 0) && (nHeight != 0)) || ((nWidth != 0) && (nHeight == 0))) {
-        //宽度和高度必须同时为0（表示创建后再Resize）或同时大于0
+        // Width and height must both be 0 (meaning create then Resize) or both be greater than 0
         return nullptr;
     }
     if (((uint64_t)nWidth * (uint64_t)nHeight * 4) > ((uint64_t)0xFFFFFFFF)) {
-        //像素数据长度超出uint32_t的范围，拒绝创建
+        // Pixel data length exceeds the uint32_t range; refuse to create
         return nullptr;
     }
     auto pRender = std::make_unique<Render_Skia_Offscreen>(nWidth, nHeight, backendType, alphaType);
     if (((nWidth > 0) && (nHeight > 0)) && !pRender->IsValid()) {
-        //画布创建失败（如内存不足）
+        // Canvas creation failed (e.g. out of memory)
         return nullptr;
     }
     pRender->SetRenderDpi(spRenderDpi);
-    //注入渲染工厂：富文本等接口内部需要用它创建字体
+    // Inject the render factory: rich text and other interfaces need it internally to create fonts
     pRender->SetRenderFactory(this);
     return pRender;
 }
@@ -159,7 +159,7 @@ IRenderWindow* RenderFactory_Skia::CreateWindowRender(const IRenderDpiPtr& spRen
 {
 #if defined (DUI_BUILD_FOR_SDL)
     SDL_Window* sdlWindow = (SDL_Window*)platformData;
-    //SDL平台暂不支持MSAA和垂直同步的配置
+    // The SDL platform does not yet support MSAA and vertical sync configuration
     UNUSED_VARIABLE(nMsaaSampleCount);
     UNUSED_VARIABLE(bDisableVsync);
     IRenderWindow* pRender = new Render_Skia_SDL(sdlWindow, backendType);
@@ -198,7 +198,7 @@ IRenderWindow* RenderFactory_Skia::CreateWindowRender(const IRenderDpiPtr& spRen
     ASSERT(pRender != nullptr);
     if (pRender != nullptr) {
         pRender->SetRenderDpi(spRenderDpi);
-        //注入渲染工厂：富文本等接口内部需要用它创建字体
+        // Inject the render factory: rich text and other interfaces need it internally to create fonts
         pRender->SetRenderFactory(this);
     }
     return pRender;

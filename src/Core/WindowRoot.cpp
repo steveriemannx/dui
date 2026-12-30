@@ -74,8 +74,8 @@ void WindowRoot::CreateShadow(bool bLayeredWindow)
 
 Shadow* WindowRoot::GetShadow() const
 {
-    //窗口创建前（CreateWnd 中调用 CreateShadow 之前）允许为空，
-    //此时按"无阴影"处理；WindowBuilder 支持在窗口创建前解析属性。
+    // May be null before the window is created (before CreateShadow is called in CreateWnd);
+    // treat it as "no shadow" in that case; WindowBuilder supports parsing attributes before window creation.
     if (m_bControlFullscreen) {
         FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
         if (pFullscreenBox != nullptr) {
@@ -110,7 +110,7 @@ bool WindowRoot::AttachBox(Box* pRoot)
 Box* WindowRoot::AttachShadow(Box* pRoot)
 {
     if (pRoot != nullptr) {
-        //保存其Margin值
+        // Save its Margin value
         m_rcXmlRootMargin = pRoot->GetMargin();
     }
     else {
@@ -135,9 +135,9 @@ void WindowRoot::ProcessWindowShadowTypeChanged()
         return;
     }
     if (m_pRoot == nullptr) {
-        return;//尚未绑定
+        return;// Not bound yet
     }
-    //控件全屏时，禁止访问阴影相关操作
+    // While a control is fullscreen, disallow shadow-related operations
     if (m_bControlFullscreen) {
         return;
     }
@@ -147,32 +147,32 @@ void WindowRoot::ProcessWindowShadowTypeChanged()
     }
 
     if (pShadow->IsShadowAttached() && !pShadow->IsSystemShadowEnabled()) {
-        //需要绑定
+        // Binding is needed
         if (!pShadow->HasShadowBox()) {
             Box* pNewRoot = pShadow->AttachShadow(m_pRoot.get());
             if (pNewRoot != nullptr) {
-                m_pRoot.reset(); //先清空，避免被释放
+                m_pRoot.reset(); // Clear first to avoid it being released
                 AttachBox(pNewRoot);
             }
         }
     }
     else {
-        //不需要绑定
+        // Binding is not needed
         if ( pShadow->HasShadowBox() &&
              (pShadow->GetShadowBox() == m_pRoot.get()) &&
              (pShadow->GetAttachedXmlRoot() != nullptr)) {
             Box* pNewRoot = pShadow->DettachShadow();
             if (pNewRoot != nullptr) {
-                m_pRoot.reset(); //先清空，避免被释放
+                m_pRoot.reset(); // Clear first to avoid it being released
                 AttachBox(pNewRoot);
             }
         }
     }
 
-    //检查系统阴影的边框设置
+    // Check the system shadow border settings
     UpdateXmlRootMargin();
 
-    //重绘窗口，否则会有绘制异常
+    // Redraw the window; otherwise drawing anomalies occur
     m_pWindow->InvalidateAll();
 }
 
@@ -383,7 +383,7 @@ void WindowRoot::ChangeDpiScale(const DpiManager& dpi, uint32_t nOldScaleFactor,
 UiMargin WindowRoot::GetWindowMaximizedMargin() const
 {
     if (m_pWindow->IsUseSystemCaption() || !m_pWindow->IsWindowMaximized() || m_pWindow->IsWindowFullscreen()) {
-        //使用系统标题栏，全屏或者不是最大化时，均不需要设置
+        // With the system title bar, no adjustment is needed in fullscreen or non-maximized mode
         return UiMargin();
     }
     UiRect rcWindow;
@@ -400,8 +400,8 @@ UiMargin WindowRoot::GetWindowMaximizedMargin() const
         dpi.ScaleWindowSize(cyClient);
     }
     UiMargin rcFullscreenMargin;
-    if ((cxClient == rcWindow.Width()) && (cyClient == rcWindow.Height())) { //只有客户区大小和窗口大小一致时需要处理
-        //最大化时，设置外边距，避免客户区的内容溢出屏幕
+    if ((cxClient == rcWindow.Width()) && (cyClient == rcWindow.Height())) { // Only needs handling when the client area size matches the window size
+        // When maximized, set the outer margin so client content does not overflow the screen
         UiRect rcWork;
         m_pWindow->GetMonitorWorkRect(rcWork);
         if (rcWindow.left < rcWork.left) {
@@ -434,7 +434,7 @@ void WindowRoot::UpdateXmlRootMargin()
         return;
     }
     if (m_pWindow->IsWindowMinimized()) {
-        //窗口最小化，不需要更新
+        // Window is minimized; no update needed
         return;
     }
     Box* pXmlRoot = GetXmlRoot();
@@ -445,23 +445,23 @@ void WindowRoot::UpdateXmlRootMargin()
     if (pShadow == nullptr) {
         return;
     }
-    UiMargin rcWindowBorderMargin; //根容器的外边距
+    UiMargin rcWindowBorderMargin; // Outer margin of the root container
     if (pShadow->IsShadowAttached()      &&
         m_pWindow->IsUseSystemShadow()   &&
         !m_pWindow->IsChildWindow()      &&
         !m_pWindow->IsUseSystemCaption() &&
         !m_pWindow->IsWindowMaximized()  &&
         !m_pWindow->IsWindowFullscreen()) {
-        //非最大化时，窗口边缘存在视觉边线，占用客户区，会覆盖客户区的内容（比如根容器设置边线时，会被覆盖掉）
+        // When not maximized, a visual border on the window edge occupies the client area and covers client content (for example, a border set on the root container is covered)
         const int32_t nShadowFrameBorderSize = m_pWindow->NativeWnd()->GetSystemShadowFrameBorderSize();
         rcWindowBorderMargin.left = nShadowFrameBorderSize;
         rcWindowBorderMargin.top = nShadowFrameBorderSize;
         rcWindowBorderMargin.right = nShadowFrameBorderSize;
         rcWindowBorderMargin.bottom = nShadowFrameBorderSize;
     }
-    rcWindowBorderMargin.Validate(); //窗口边线的占用所需的Margin
-    UiMargin originXmlRootMargin = m_rcXmlRootMargin;       //XML Root Box原来的Margin
-    UiMargin maximizedMargin = GetWindowMaximizedMargin();  //窗口最大化或者全屏时所需要设置的Margin（此时窗口边缘溢出可视区域）
+    rcWindowBorderMargin.Validate(); // Margin needed for the window border occupation
+    UiMargin originXmlRootMargin = m_rcXmlRootMargin;       // Original Margin of the XML Root Box
+    UiMargin maximizedMargin = GetWindowMaximizedMargin();  // Margin needed when the window is maximized or fullscreen (the window edge overflows the visible area)
     UiMargin rcRootBoxMargin;
     rcRootBoxMargin.left = originXmlRootMargin.left + maximizedMargin.left + rcWindowBorderMargin.left;
     rcRootBoxMargin.right = originXmlRootMargin.right + maximizedMargin.right + rcWindowBorderMargin.right;
@@ -506,7 +506,7 @@ void WindowRoot::ProcessWindowExitFullscreen()
 {
     FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
     if (pFullscreenBox != nullptr) {
-        //退出控件全屏状态
+        // Exit control fullscreen state
         m_pRoot = pFullscreenBox->GetOldRoot();
         ASSERT(m_pRoot != nullptr);
         if (m_pControlFinder != nullptr) {
@@ -535,7 +535,7 @@ bool WindowRoot::EnterControlFullscreen(Control* pFullscreenControl, const std::
 {
     FullscreenBox* pFullscreenBox = new FullscreenBox(m_pWindow);
     if (pFullscreenBox->EnterControlFullscreen(m_pRoot.get(), pFullscreenControl, exitButtonClass)) {
-        //成功进入控件全屏状态
+        // Successfully entered control fullscreen state
         if (m_pControlFinder != nullptr) {
             m_pControlFinder->SetRoot(pFullscreenBox);
         }
@@ -569,7 +569,7 @@ bool WindowRoot::SetFullscreenControl(Control* pFullscreenControl, const std::st
     bool bRet = false;
     FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
     if (pFullscreenBox != nullptr) {
-        //当前已经是控件全屏状态
+        // Already in control fullscreen state
         if (pFullscreenBox->GetFullscreenControl() == pFullscreenControl) {
             return true;
         }
@@ -580,32 +580,32 @@ bool WindowRoot::SetFullscreenControl(Control* pFullscreenControl, const std::st
         if (m_bControlFullscreen && m_pWindow->IsWindowFullscreen() &&
             (m_pRoot == pFullscreenBox) &&
             (m_pControlFinder != nullptr) && (m_pControlFinder->GetRoot() == pFullscreenBox)) {
-            //仅切换全屏控件，不改变全屏状态
+            // Only switch the fullscreen control without changing the fullscreen state
             if (pFullscreenBox->UpdateControlFullscreen(pFullscreenControl, exitButtonClass)) {
-                //复位控件的状态
+                // Reset control state
                 m_pWindow->ClearInputStatus();
-                //设置焦点
+                // Set focus
                 pFullscreenControl->SetFocus();
                 bRet = true;
             }
         }
     }
     else {
-        //原来不是控件全屏状态
+        // Previously not in control fullscreen state
         if (EnterControlFullscreen(pFullscreenControl, exitButtonClass)) {
-            //窗口进入全屏状态
+            // Window enters fullscreen state
             if (m_pWindow->EnterFullscreen()) {
-                //复位控件的状态
+                // Reset control state
                 m_pWindow->ClearInputStatus();
-                //设置焦点
+                // Set focus
                 pFullscreenControl->SetFocus();
                 bRet = true;
             }
             else {
-                //窗口无法进入全屏(弹出窗口、固定尺寸的工具窗口等)：回退控件全屏状态，
-                //避免出现“控件已全屏、窗口未全屏”的异常界面
+                // The window cannot enter fullscreen (popup window, fixed-size tool window, etc.): roll back the control fullscreen state,
+                // to avoid an inconsistent state where the control is fullscreen but the window is not
                 ProcessWindowExitFullscreen();
-                //复位控件的状态(与成功进入全屏时的处理保持一致)
+                // Reset control state (consistent with the handling on successful entry into fullscreen)
                 m_pWindow->ClearInputStatus();
                 bRet = false;
             }
@@ -630,16 +630,16 @@ void WindowRoot::ExitControlFullscreen()
     if (m_bControlFullscreen) {
         FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
         if (pFullscreenBox != nullptr) {
-            //退出控件全屏
+            // Exit control fullscreen
             bool bWindowOldFullscreen = pFullscreenBox->IsWindowOldFullscreen();
             ProcessWindowExitFullscreen();
             if (bWindowOldFullscreen) {
-                //窗口原来就是全屏，不需要退出窗口全屏状态
+                // The window was already fullscreen; no need to exit window fullscreen state
                 return;
             }
         }
     }
-    //退出窗口全屏
+    // Exit window fullscreen
     m_pWindow->ExitFullscreen();
 }
 

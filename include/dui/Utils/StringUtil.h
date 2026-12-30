@@ -8,208 +8,208 @@
 
 namespace ui
 {
-/** 字符串操作的辅助类，主要提供以下功能：
- *  1. 字符串格式化与替换；
- *  2. 大小写转换、Trim、拆分与拼接；
- *  3. 字符串比较，以及前缀、后缀、子串判断；
- *  4. 数值、布尔值与字符串之间的相互转换。
- *  说明：空白字符包括 ASCII 空格与 ASCII 控制字符；宽字符版本还包括全角空格(U+3000)与不换行空格(U+00A0)。
+/** Helper class for string operations, mainly providing the following functionality:
+ *  1. String formatting and replacement;
+ *  2. Case conversion, trimming, splitting and joining;
+ *  3. String comparison, and prefix, suffix and substring checks;
+ *  4. Conversion between numeric values, booleans and strings.
+ *  Note: Whitespace characters include ASCII space and ASCII control characters; wide-character versions also include the ideographic space (U+3000) and no-break space (U+00A0).
  */
 class DUI_API StringUtil
 {
 public:
-    /** 格式化字符串（类似C语言的 printf）
-    * @param [in] format 格式化字符串，其中可包含 %d、%s 等格式说明符
-    * @param [in] ... 可变参数，与 format 中的格式说明符一一对应
-    * @return 返回格式化后的字符串（std::wstring 版本处理宽字符，std::string 版本处理窄字符）
+    /** Format a string (similar to C printf)
+    * @param [in] format Format string, which may contain format specifiers such as %d and %s
+    * @param [in] ... Variadic arguments corresponding one-to-one with the format specifiers in format
+    * @return Returns the formatted string (the std::wstring version handles wide characters, the std::string version handles narrow characters)
     */
     static std::wstring Printf(const wchar_t *format, ...);
     static std::string Printf(const char* format, ...);
 
-    /** 将字符串 output 中出现的 find 全部替换为 replace
-    * @param [in] find 要被替换的字符串，为空时不做任何替换
-    * @param [in] replace 替换后的新字符串
-    * @param [in,out] output 输入为原始字符串，输出为替换后的字符串
-    * @return 返回实际替换的次数（std::wstring 版本处理宽字符，std::string 版本处理窄字符）
+    /** Replace all occurrences of find in the string output with replace
+    * @param [in] find String to be replaced; no replacement is performed when empty
+    * @param [in] replace New string to replace it with
+    * @param [in,out] output On input the original string, on output the string after replacement
+    * @return Returns the actual number of replacements performed (the std::wstring version handles wide characters, the std::string version handles narrow characters)
     */
     static size_t ReplaceAll(const std::wstring& find, const std::wstring& replace, std::wstring& output);
     static size_t ReplaceAll(const std::string& find, const std::string& replace, std::string& output);
 
-    /** 返回替换后的新字符串（不修改原字符串）
-    * @param [in] input 原始字符串
-    * @param [in] find 要被替换的字符串，为空时原样返回 input
-    * @param [in] replace 替换后的新字符串
-    * @return 返回替换后的新字符串
+    /** Return a new string after replacement (does not modify the original string)
+    * @param [in] input Original string
+    * @param [in] find String to be replaced; returns input unchanged when empty
+    * @param [in] replace New string to replace it with
+    * @return Returns the new string after replacement
     */
     static std::wstring MakeReplaceAll(const std::wstring& input, const std::wstring& find, const std::wstring& replace);
     static std::string MakeReplaceAll(const std::string& input, const std::string& find, const std::string& replace);
 
-    /** 返回替换后的新字符串，替换时忽略大小写（不修改原字符串）
-    * @param [in] input 原始字符串
-    * @param [in] find 要被替换的字符串，为空时原样返回 input
-    * @param [in] replace 替换后的新字符串
-    * @return 返回替换后的新字符串
+    /** Return a new string after case-insensitive replacement (does not modify the original string)
+    * @param [in] input Original string
+    * @param [in] find String to be replaced; returns input unchanged when empty
+    * @param [in] replace New string to replace it with
+    * @return Returns the new string after replacement
     */
     static std::wstring MakeReplaceAllNoCase(const std::wstring& input, const std::wstring& find, const std::wstring& replace);
     static std::string MakeReplaceAllNoCase(const std::string& input, const std::string& find, const std::string& replace);
 
-    /** 将字符串中的英文字母转换为小写（原地修改）
-    * @param [in,out] str 要转换的字符串（std::string 版本处理窄字符，std::wstring 版本处理宽字符）
+    /** Convert English letters in the string to lowercase (in-place modification)
+    * @param [in,out] str String to convert (the std::string version handles narrow characters, the std::wstring version handles wide characters)
     */
     static void LowerString(std::string& str);
     static void LowerString(std::wstring& str);
 
-    /** 将字符串中的英文字母转换为大写（原地修改）
-    * @param [in,out] str 要转换的字符串（std::string 版本处理窄字符，std::wstring 版本处理宽字符）
+    /** Convert English letters in the string to uppercase (in-place modification)
+    * @param [in,out] str String to convert (the std::string version handles narrow characters, the std::wstring version handles wide characters)
     */
     static void UpperString(std::string& str);
     static void UpperString(std::wstring& str);
 
-    /** 返回英文字母转换为小写后的字符串（不修改原字符串）
-    * @param [in] str 要转换的字符串
-    * @return 返回转换后的新字符串（std::wstring 版本处理宽字符，std::string 版本处理窄字符）
+    /** Return a string with English letters converted to lowercase (does not modify the original string)
+    * @param [in] str String to convert
+    * @return Returns the converted new string (the std::wstring version handles wide characters, the std::string version handles narrow characters)
     */
     static std::wstring MakeLowerString(const std::wstring& str);
     static std::string MakeLowerString(const std::string& str);
 
-    /** 返回英文字母转换为大写后的字符串（不修改原字符串）
-    * @param [in] str 要转换的字符串
-    * @return 返回转换后的新字符串（std::wstring 版本处理宽字符，std::string 版本处理窄字符）
+    /** Return a string with English letters converted to uppercase (does not modify the original string)
+    * @param [in] str String to convert
+    * @return Returns the converted new string (the std::wstring version handles wide characters, the std::string version handles narrow characters)
     */
     static std::wstring MakeUpperString(const std::wstring& str);
     static std::string MakeUpperString(const std::string& str);
 
-    /** 去掉字符串左侧的空白字符
-    * @param [in] input 要处理的字符串，可为 nullptr（此时返回空字符串）
-    * @return 返回去掉左侧空白字符后的新字符串
+    /** Remove whitespace characters from the left side of the string
+    * @param [in] input String to process; may be nullptr (returns an empty string in that case)
+    * @return Returns a new string with leading whitespace removed
     */
     static std::string TrimLeft(const char *input);
 
-    /** 去掉字符串右侧的空白字符
-    * @param [in] input 要处理的字符串，可为 nullptr（此时返回空字符串）
-    * @return 返回去掉右侧空白字符后的新字符串
+    /** Remove whitespace characters from the right side of the string
+    * @param [in] input String to process; may be nullptr (returns an empty string in that case)
+    * @return Returns a new string with trailing whitespace removed
     */
     static std::string TrimRight(const char* input);
 
-    /** 去掉字符串左右两侧的空白字符
-    * @param [in] input 要处理的字符串，可为 nullptr（此时返回空字符串）
-    * @return 返回去掉两侧空白字符后的新字符串
+    /** Remove whitespace characters from both sides of the string
+    * @param [in] input String to process; may be nullptr (returns an empty string in that case)
+    * @return Returns a new string with whitespace on both sides removed
     */
     static std::string Trim(const char* input);
 
-    /** 去掉字符串左侧的空白字符（原地修改）
-    * @param [in,out] input 要处理的字符串
-    * @return 返回处理后的字符串引用（即 input 本身）
+    /** Remove whitespace characters from the left side of the string (in-place modification)
+    * @param [in,out] input String to process
+    * @return Returns a reference to the processed string (i.e. input itself)
     */
     static std::string& TrimLeft(std::string& input);
 
-    /** 去掉字符串右侧的空白字符（原地修改）
-    * @param [in,out] input 要处理的字符串
-    * @return 返回处理后的字符串引用（即 input 本身）
+    /** Remove whitespace characters from the right side of the string (in-place modification)
+    * @param [in,out] input String to process
+    * @return Returns a reference to the processed string (i.e. input itself)
     */
     static std::string& TrimRight(std::string& input);
 
-    /** 去掉字符串左右两侧的空白字符（原地修改）
-    * @param [in,out] input 要处理的字符串
-    * @return 返回处理后的字符串引用（即 input 本身）
+    /** Remove whitespace characters from both sides of the string (in-place modification)
+    * @param [in,out] input String to process
+    * @return Returns a reference to the processed string (i.e. input itself)
     */
     static std::string& Trim(std::string& input);
 
-    /** 去掉字符串左侧的空白字符（宽字符版本）
-    * @param [in] input 要处理的字符串，可为 nullptr（此时返回空字符串）
-    * @return 返回去掉左侧空白字符后的新字符串
+    /** Remove whitespace characters from the left side of the string (wide-character version)
+    * @param [in] input String to process; may be nullptr (returns an empty string in that case)
+    * @return Returns a new string with leading whitespace removed
     */
     static std::wstring TrimLeft(const wchar_t* input);
 
-    /** 去掉字符串右侧的空白字符（宽字符版本）
-    * @param [in] input 要处理的字符串，可为 nullptr（此时返回空字符串）
-    * @return 返回去掉右侧空白字符后的新字符串
+    /** Remove whitespace characters from the right side of the string (wide-character version)
+    * @param [in] input String to process; may be nullptr (returns an empty string in that case)
+    * @return Returns a new string with trailing whitespace removed
     */
     static std::wstring TrimRight(const wchar_t* input);
 
-    /** 去掉字符串左右两侧的空白字符（宽字符版本）
-    * @param [in] input 要处理的字符串，可为 nullptr（此时返回空字符串）
-    * @return 返回去掉两侧空白字符后的新字符串
+    /** Remove whitespace characters from both sides of the string (wide-character version)
+    * @param [in] input String to process; may be nullptr (returns an empty string in that case)
+    * @return Returns a new string with whitespace on both sides removed
     */
     static std::wstring Trim(const wchar_t* input);
 
-    /** 去掉字符串左侧的空白字符（宽字符版本，原地修改）
-    * @param [in,out] input 要处理的字符串
-    * @return 返回处理后的字符串引用（即 input 本身）
+    /** Remove whitespace characters from the left side of the string (wide-character version, in-place modification)
+    * @param [in,out] input String to process
+    * @return Returns a reference to the processed string (i.e. input itself)
     */
     static std::wstring& TrimLeft(std::wstring& input);
 
-    /** 去掉字符串右侧的空白字符（宽字符版本，原地修改）
-    * @param [in,out] input 要处理的字符串
-    * @return 返回处理后的字符串引用（即 input 本身）
+    /** Remove whitespace characters from the right side of the string (wide-character version, in-place modification)
+    * @param [in,out] input String to process
+    * @return Returns a reference to the processed string (i.e. input itself)
     */
     static std::wstring& TrimRight(std::wstring& input);
 
-    /** 去掉字符串左右两侧的空白字符（宽字符版本，原地修改）
-    * @param [in,out] input 要处理的字符串
-    * @return 返回处理后的字符串引用（即 input 本身）
+    /** Remove whitespace characters from both sides of the string (wide-character version, in-place modification)
+    * @param [in,out] input String to process
+    * @return Returns a reference to the processed string (i.e. input itself)
     */
     static std::wstring& Trim(std::wstring& input);
 
-    /** 判断字符串是否为空（指针为 nullptr 或指向空字符串时视为空）
-    * @param [in] str 要判断的字符串
-    * @return 返回 true 表示为空，否则返回 false
+    /** Determine whether the string is empty (a nullptr pointer or a pointer to an empty string is considered empty)
+    * @param [in] str String to check
+    * @return Returns true if empty, otherwise false
     */
     static bool IsNullOrEmpty(const wchar_t* str);
     static bool IsNullOrEmpty(const char* str);
     static bool IsNullOrEmpty(const std::wstring& str);
     static bool IsNullOrEmpty(const std::string& str);
 
-    /** 判断字符串是否为空或全部由空白字符组成
-    *      空白字符的判断规则与 Trim 一致：ASCII 空格与 ASCII 控制字符，宽字符还包括全角空格与不换行空格
-    * @param [in] str 要判断的字符串
-    * @return 返回 true 表示为空或全为空白字符，否则返回 false
+    /** Determine whether the string is empty or consists entirely of whitespace characters
+    *      Whitespace character rules match Trim: ASCII space and ASCII control characters; for wide characters also the ideographic space and no-break space
+    * @param [in] str String to check
+    * @return Returns true if empty or all whitespace, otherwise false
     */
     static bool IsNullOrWhiteSpace(const wchar_t* str);
     static bool IsNullOrWhiteSpace(const char* str);
     static bool IsNullOrWhiteSpace(const std::wstring& str);
     static bool IsNullOrWhiteSpace(const std::string& str);
 
-    /** 按分隔符集合拆分字符串，delimitor 中的任意一个字符都作为分隔符
-    * @param [in] input 要拆分的字符串
-    * @param [in] delimitor 分隔符集合，其中每个字符都视为一个分隔符；为空时不拆分，返回只包含 input 的列表
-    * @param [in] keepEmpty 是否保留空子串：为 true 时保留连续分隔符及首尾分隔符产生的空项；
-    *                       为 false 时丢弃空项，与原有实现的行为完全一致
-    * @return 返回拆分后的子串列表（std::string 版本处理窄字符，std::wstring 版本处理宽字符）
-    * 说明：keepEmpty 为 false 时，input 为空返回空列表；为 true 时，input 为空返回仅含一个空字符串的列表
+    /** Split the string by a set of delimiters; any character in delimitor is treated as a delimiter
+    * @param [in] input String to split
+    * @param [in] delimitor Delimiter set; each character is treated as a delimiter; when empty no split is performed and a list containing only input is returned
+    * @param [in] keepEmpty Whether to keep empty substrings: when true, empty entries produced by consecutive delimiters and leading/trailing delimiters are kept;
+    *                       when false, empty entries are discarded, fully consistent with the original implementation's behavior
+    * @return Returns the list of substrings after splitting (the std::string version handles narrow characters, the std::wstring version handles wide characters)
+    * Note: When keepEmpty is false, an empty input returns an empty list; when true, an empty input returns a list containing one empty string
     */
     static std::vector<std::string> Split(const std::string& input, const std::string& delimitor, bool keepEmpty = false);
     static std::vector<std::wstring> Split(const std::wstring& input, const std::wstring& delimitor, bool keepEmpty = false);
 
-    /** 按分隔字符串拆分字符串（与按分隔符字符集拆分的 Split 不同，此处 delimiter 作为整体参与匹配，支持多字符分隔）
-    * @param [in] input 要拆分的字符串
-    * @param [in] delimiter 分隔字符串，为空时返回只包含 input 的列表
-    * @param [in] keepEmpty 是否保留空子串：为 true 时保留连续分隔符产生的空项；为 false 时丢弃空项
-    * @return 返回拆分后的子串列表
+    /** Split the string by a delimiter string (unlike Split by a delimiter character set, here delimiter is matched as a whole, supporting multi-character delimiters)
+    * @param [in] input String to split
+    * @param [in] delimiter Delimiter string; when empty returns a list containing only input
+    * @param [in] keepEmpty Whether to keep empty substrings: when true, empty entries produced by consecutive delimiters are kept; when false, empty entries are discarded
+    * @return Returns the list of substrings after splitting
     */
     static std::vector<std::string> SplitByString(const std::string& input, const std::string& delimiter, bool keepEmpty);
     static std::vector<std::wstring> SplitByString(const std::wstring& input, const std::wstring& delimiter, bool keepEmpty);
 
-    /** 按行拆分字符串（支持 "\r\n"、"\n"、"\r" 三种换行符）
-    * @param [in] input 要拆分的字符串
-    * @return 返回拆分后的行列表：不保留末尾换行产生的空行，中间的空行会保留
+    /** Split the string into lines (supports "\r\n", "\n" and "\r" line breaks)
+    * @param [in] input String to split
+    * @return Returns the list of lines: an empty line produced by a trailing newline is not kept, while empty lines in the middle are kept
     */
     static std::vector<std::string> SplitLines(const std::string& input);
     static std::vector<std::wstring> SplitLines(const std::wstring& input);
 
-    /** 将多个字符串拼接为一个字符串
-    * @param [in] parts 要拼接的字符串列表
-    * @param [in] separator 各字符串之间的分隔字符串，可为空
-    * @return 返回拼接后的字符串；parts 为空时返回空字符串
+    /** Join multiple strings into one string
+    * @param [in] parts List of strings to join
+    * @param [in] separator Separator string placed between strings; may be empty
+    * @return Returns the joined string; returns an empty string when parts is empty
     */
     static std::string Join(const std::vector<std::string>& parts, const std::string& separator);
     static std::wstring Join(const std::vector<std::wstring>& parts, const std::wstring& separator);
 
-    /** 比较两个字符串是否相等，比较时忽略大小写
-    * @param [in] lhs 左值字符串
-    * @param [in] rhs 右值字符串
-    * @return 返回 true 表示忽略大小写后相等，否则返回 false
-    *         （重载支持 std::wstring、std::string 以及对应的字符指针）
+    /** Compare two strings for equality, ignoring case
+    * @param [in] lhs Left-hand string
+    * @param [in] rhs Right-hand string
+    * @return Returns true if equal ignoring case, otherwise false
+    *         (Overloads support std::wstring, std::string and their corresponding character pointers)
     */
     static bool IsEqualNoCase(const std::wstring& lhs, const std::wstring& rhs);
     static bool IsEqualNoCase(const wchar_t* lhs, const std::wstring& rhs);
@@ -220,87 +220,87 @@ public:
     static bool IsEqualNoCase(const wchar_t* lhs, const wchar_t* rhs);
     static bool IsEqualNoCase(const char* lhs, const char* rhs);
 
-    /** 判断字符串是否以指定的前缀开头（区分大小写）
-    * @param [in] str 要判断的字符串
-    * @param [in] prefix 前缀字符串，为空时返回 true
-    * @return 返回 true 表示以该前缀开头，否则返回 false
+    /** Determine whether the string starts with the specified prefix (case-sensitive)
+    * @param [in] str String to check
+    * @param [in] prefix Prefix string; returns true when empty
+    * @return Returns true if it starts with the prefix, otherwise false
     */
     static bool StartsWith(const std::wstring& str, const std::wstring& prefix);
     static bool StartsWith(const std::string& str, const std::string& prefix);
 
-    /** 判断字符串是否以指定的前缀开头（忽略大小写）
-    * @param [in] str 要判断的字符串
-    * @param [in] prefix 前缀字符串，为空时返回 true
-    * @return 返回 true 表示以该前缀开头，否则返回 false
+    /** Determine whether the string starts with the specified prefix (case-insensitive)
+    * @param [in] str String to check
+    * @param [in] prefix Prefix string; returns true when empty
+    * @return Returns true if it starts with the prefix, otherwise false
     */
     static bool StartsWithNoCase(const std::wstring& str, const std::wstring& prefix);
     static bool StartsWithNoCase(const std::string& str, const std::string& prefix);
 
-    /** 判断字符串是否以指定的后缀结尾（区分大小写）
-    * @param [in] str 要判断的字符串
-    * @param [in] suffix 后缀字符串，为空时返回 true
-    * @return 返回 true 表示以该后缀结尾，否则返回 false
+    /** Determine whether the string ends with the specified suffix (case-sensitive)
+    * @param [in] str String to check
+    * @param [in] suffix Suffix string; returns true when empty
+    * @return Returns true if it ends with the suffix, otherwise false
     */
     static bool EndsWith(const std::wstring& str, const std::wstring& suffix);
     static bool EndsWith(const std::string& str, const std::string& suffix);
 
-    /** 判断字符串是否以指定的后缀结尾（忽略大小写）
-    * @param [in] str 要判断的字符串
-    * @param [in] suffix 后缀字符串，为空时返回 true
-    * @return 返回 true 表示以该后缀结尾，否则返回 false
+    /** Determine whether the string ends with the specified suffix (case-insensitive)
+    * @param [in] str String to check
+    * @param [in] suffix Suffix string; returns true when empty
+    * @return Returns true if it ends with the suffix, otherwise false
     */
     static bool EndsWithNoCase(const std::wstring& str, const std::wstring& suffix);
     static bool EndsWithNoCase(const std::string& str, const std::string& suffix);
 
-    /** 判断字符串是否包含指定的子串（忽略大小写）
-    * @param [in] str 要判断的字符串
-    * @param [in] sub 要查找的子串，为空时返回 true
-    * @return 返回 true 表示包含该子串，否则返回 false
+    /** Determine whether the string contains the specified substring (case-insensitive)
+    * @param [in] str String to check
+    * @param [in] sub Substring to search for; returns true when empty
+    * @return Returns true if it contains the substring, otherwise false
     */
     static bool ContainsNoCase(const std::wstring& str, const std::wstring& sub);
     static bool ContainsNoCase(const std::string& str, const std::string& sub);
 
-    /** 比较字符串，区分大小写
-    * @param [in] lhs 左值字符串，可为 nullptr（此时视为小于非空字符串）
-    * @param [in] rhs 右值字符串，可为 nullptr（此时视为小于非空字符串）
-    * @return 返回比较结果：0 表示相等；大于0 表示 lhs > rhs；小于0 表示 lhs < rhs
+    /** Compare strings, case-sensitive
+    * @param [in] lhs Left-hand string; may be nullptr (treated as less than a non-empty string)
+    * @param [in] rhs Right-hand string; may be nullptr (treated as less than a non-empty string)
+    * @return Returns the comparison result: 0 means equal; greater than 0 means lhs > rhs; less than 0 means lhs < rhs
     */
     static int32_t StringCompare(const std::wstring& lhs, const std::wstring& rhs);
     static int32_t StringCompare(const wchar_t* lhs, const wchar_t* rhs);
     static int32_t StringCompare(const std::string& lhs, const std::string& rhs);
     static int32_t StringCompare(const char* lhs, const char* rhs);
 
-    /** 比较字符串，不区分大小写
-    * @param [in] lhs 左值字符串，可为 nullptr（此时视为小于非空字符串）
-    * @param [in] rhs 右值字符串，可为 nullptr（此时视为小于非空字符串）
-    * @return 返回比较结果：0 表示相等；大于0 表示 lhs > rhs；小于0 表示 lhs < rhs
+    /** Compare strings, case-insensitive
+    * @param [in] lhs Left-hand string; may be nullptr (treated as less than a non-empty string)
+    * @param [in] rhs Right-hand string; may be nullptr (treated as less than a non-empty string)
+    * @return Returns the comparison result: 0 means equal; greater than 0 means lhs > rhs; less than 0 means lhs < rhs
     */
     static int32_t StringICompare(const std::wstring& lhs, const std::wstring& rhs);
     static int32_t StringICompare(const wchar_t* lhs, const wchar_t* rhs);
     static int32_t StringICompare(const std::string& lhs, const std::string& rhs);
     static int32_t StringICompare(const char* lhs, const char* rhs);
 
-    /** 将无符号整型数值转换为字符串（十进制）
-    * @param [in] value 要转换的整型数值
-    * @return 返回转换后的字符串：W 后缀返回 std::wstring（宽字符），A 后缀返回 std::string（窄字符）
+    /** Convert an unsigned integer value to a string (decimal)
+    * @param [in] value Integer value to convert
+    * @return Returns the converted string: the W suffix returns std::wstring (wide characters), the A suffix returns std::string (narrow characters)
     */
     static std::wstring UInt64ToStringW(uint64_t value);
     static std::wstring UInt32ToStringW(uint32_t value);
     static std::string UInt64ToStringA(uint64_t value);
     static std::string UInt32ToStringA(uint32_t value);
 
-    /** 将有符号整型数值转换为字符串
-    * @param [in] value 要转换的整型数值
-    * @return 返回转换后的字符串：W 后缀返回 std::wstring（宽字符），A 后缀返回 std::string（窄字符）
+    /** Convert a signed integer value to a string
+    * @param [in] value Integer value to convert
+    * @return Returns the converted string: the W suffix returns std::wstring (wide characters), the A suffix returns std::string (narrow characters)
     */
     static std::wstring Int64ToStringW(int64_t value);
     static std::wstring Int32ToStringW(int32_t value);
     static std::string Int64ToStringA(int64_t value);
     static std::string Int32ToStringA(int32_t value);
 
-    /** 将整型数值转换为字符串（返回值类型随编码模式变化）
-    * @param [in] value 要转换的整型数值
-    * @return 返回转换后的字符串：定义 DUI_UNICODE 时返回 std::wstring，否则返回 std::string
+    /** Convert an integer value to a string (return type varies with encoding mode)
+    * @param [in] value Integer value to convert
+    * @return Returns the converted string: std::wstring when DUI_UNICODE is defined, otherwise std::string
     */
 #ifdef DUI_UNICODE
     static std::wstring UInt64ToString(uint64_t value);
@@ -314,118 +314,118 @@ public:
     static std::string Int32ToString(int32_t value);
 #endif
 
-    /** 将布尔值转换为字符串
-    * @param [in] value 要转换的布尔值
-    * @return true 返回 "true"，false 返回 "false"（返回值类型随编码模式变化）
+    /** Convert a boolean value to a string
+    * @param [in] value Boolean value to convert
+    * @return Returns "true" for true and "false" for false (return type varies with encoding mode)
     */
     static std::string BoolToString(bool value);
 
-    /** 将浮点数转换为字符串（按指定的小数位数格式化）
-    * @param [in] value 要转换的浮点数
-    * @param [in] nPrecision 保留的小数位数，取值范围 0~17，超出范围时按边界值处理
-    * @return 返回格式化后的字符串（返回值类型随编码模式变化）
+    /** Convert a floating-point number to a string (formatted with the specified number of decimal places)
+    * @param [in] value Floating-point number to convert
+    * @param [in] nPrecision Number of decimal places to keep, range 0~17; values outside the range are clamped to the boundary
+    * @return Returns the formatted string (return type varies with encoding mode)
     */
     static std::string DoubleToString(double value, int32_t nPrecision);
 
-    /** 将字符串转换成32位整型（十进制）
-    * @param [in] str 要转换的字符串（std::wstring/std::string 以及对应的字符指针）
-    * @return 返回转换后的32位整数，无法转换时返回0
-    * 说明：解析失败与合法的0无法区分；需要区分时请使用带 pbOk 参数的重载
+    /** Convert a string to a 32-bit integer (decimal)
+    * @param [in] str String to convert (std::wstring/std::string and their corresponding character pointers)
+    * @return Returns the converted 32-bit integer; returns 0 when conversion fails
+    * Note: Parse failure cannot be distinguished from a valid 0; use the overload with the pbOk parameter when a distinction is needed
     */
     static int32_t StringToInt32(const std::wstring& str);
     static int32_t StringToInt32(const std::wstring::value_type* str);
     static int32_t StringToInt32(const std::string& str);
     static int32_t StringToInt32(const std::string::value_type* str);
 
-    /** 将字符串转换成32位有符号整型（可指定进制）
-    * @param [in] str 要转换的字符串
-    * @param [out] pEndPtr 返回解析结束位置的字符指针，可为 nullptr（不需要时）
-    * @param [in] nRadix 进制，取值范围通常为 2~36，10 表示十进制，16 表示十六进制
-    * @return 返回转换后的32位有符号整数，无法转换时返回0
+    /** Convert a string to a 32-bit signed integer (radix can be specified)
+    * @param [in] str String to convert
+    * @param [out] pEndPtr Returns a character pointer to the end of the parse; may be nullptr (when not needed)
+    * @param [in] nRadix Radix, typically 2~36; 10 means decimal and 16 means hexadecimal
+    * @return Returns the converted 32-bit signed integer; returns 0 when conversion fails
     */
     static int32_t StringToInt32(const wchar_t* str, wchar_t** pEndPtr, int32_t nRadix);
     static int32_t StringToInt32(const char* str, char** pEndPtr, int32_t nRadix);
 
-    /** 将字符串转换成32位无符号整型（可指定进制）
-    * @param [in] str 要转换的字符串
-    * @param [out] pEndPtr 返回解析结束位置的字符指针，可为 nullptr（不需要时）
-    * @param [in] nRadix 进制，取值范围通常为 2~36，10 表示十进制，16 表示十六进制
-    * @return 返回转换后的32位无符号整数，无法转换时返回0
+    /** Convert a string to a 32-bit unsigned integer (radix can be specified)
+    * @param [in] str String to convert
+    * @param [out] pEndPtr Returns a character pointer to the end of the parse; may be nullptr (when not needed)
+    * @param [in] nRadix Radix, typically 2~36; 10 means decimal and 16 means hexadecimal
+    * @return Returns the converted 32-bit unsigned integer; returns 0 when conversion fails
     */
     static uint32_t StringToUInt32(const wchar_t* str, wchar_t** pEndPtr, int32_t nRadix);
     static uint32_t StringToUInt32(const char* str, char** pEndPtr, int32_t nRadix);
 
-    /** 将字符串转换成64位整型（十进制）
-    * @param [in] str 要转换的字符串（std::wstring/std::string 以及对应的字符指针）
-    * @return 返回转换后的64位整数，无法转换时返回0
-    * 说明：解析失败与合法的0无法区分；需要区分时请使用带 pbOk 参数的重载
+    /** Convert a string to a 64-bit integer (decimal)
+    * @param [in] str String to convert (std::wstring/std::string and their corresponding character pointers)
+    * @return Returns the converted 64-bit integer; returns 0 when conversion fails
+    * Note: Parse failure cannot be distinguished from a valid 0; use the overload with the pbOk parameter when a distinction is needed
     */
     static int64_t StringToInt64(const std::wstring& str);
     static int64_t StringToInt64(const std::wstring::value_type* str);
     static int64_t StringToInt64(const std::string& str);
     static int64_t StringToInt64(const std::string::value_type* str);
 
-    /** 将字符串转换成32位整型（十进制），并返回解析是否成功
-    * @param [in] str 要转换的字符串（允许首尾空白）
-    * @param [out] pbOk 解析结果：成功为 true，失败为 false；可为 nullptr（不需要时）
-    * @return 返回转换后的32位整数；解析失败或数值越界时返回0
-    * 说明：仅当整个字符串（去掉首尾空白后）都是合法的十进制整数时，才算解析成功
+    /** Convert a string to a 32-bit integer (decimal) and report whether parsing succeeded
+    * @param [in] str String to convert (leading/trailing whitespace allowed)
+    * @param [out] pbOk Parse result: true on success, false on failure; may be nullptr (when not needed)
+    * @return Returns the converted 32-bit integer; returns 0 on parse failure or numeric overflow
+    * Note: Parsing succeeds only when the entire string (after trimming whitespace) is a valid decimal integer
     */
     static int32_t StringToInt32(const std::wstring& str, bool* pbOk);
     static int32_t StringToInt32(const std::string& str, bool* pbOk);
 
-    /** 将字符串转换成64位整型（十进制），并返回解析是否成功
-    * @param [in] str 要转换的字符串（允许首尾空白）
-    * @param [out] pbOk 解析结果：成功为 true，失败为 false；可为 nullptr（不需要时）
-    * @return 返回转换后的64位整数；解析失败或数值越界时返回0
-    * 说明：仅当整个字符串（去掉首尾空白后）都是合法的十进制整数时，才算解析成功
+    /** Convert a string to a 64-bit integer (decimal) and report whether parsing succeeded
+    * @param [in] str String to convert (leading/trailing whitespace allowed)
+    * @param [out] pbOk Parse result: true on success, false on failure; may be nullptr (when not needed)
+    * @return Returns the converted 64-bit integer; returns 0 on parse failure or numeric overflow
+    * Note: Parsing succeeds only when the entire string (after trimming whitespace) is a valid decimal integer
     */
     static int64_t StringToInt64(const std::wstring& str, bool* pbOk);
     static int64_t StringToInt64(const std::string& str, bool* pbOk);
 
-    /** 将字符串转换成浮点型（十进制，double）
-    * @param [in] str 要转换的字符串（std::wstring/std::string 以及对应的字符指针）
-    * @return 返回转换后的双精度浮点数，无法转换时返回0
-    * 说明：解析失败与合法的0无法区分；需要区分时请使用带 pbOk 参数的重载
+    /** Convert a string to a floating-point value (decimal, double)
+    * @param [in] str String to convert (std::wstring/std::string and their corresponding character pointers)
+    * @return Returns the converted double-precision floating-point number; returns 0 when conversion fails
+    * Note: Parse failure cannot be distinguished from a valid 0; use the overload with the pbOk parameter when a distinction is needed
     */
     static double StringToDouble(const std::wstring& str);
     static double StringToDouble(const std::wstring::value_type* str);
     static double StringToDouble(const std::string& str);
     static double StringToDouble(const std::string::value_type* str);
 
-    /** 将字符串转换成浮点型（十进制，double，带解析结束位置）
-    * @param [in] str 要转换的字符串
-    * @param [out] pEndPtr 返回解析结束位置的字符指针，可为 nullptr（不需要时）
-    * @return 返回转换后的双精度浮点数，无法转换时返回0
+    /** Convert a string to a floating-point value (decimal, double, with end-of-parse position)
+    * @param [in] str String to convert
+    * @param [out] pEndPtr Returns a character pointer to the end of the parse; may be nullptr (when not needed)
+    * @return Returns the converted double-precision floating-point number; returns 0 when conversion fails
     */
     static double StringToDouble(const wchar_t* str, wchar_t** pEndPtr);
     static double StringToDouble(const char* str, char** pEndPtr);
 
-    /** 将字符串转换成浮点型（十进制，double），并返回解析是否成功
-    * @param [in] str 要转换的字符串（允许首尾空白）
-    * @param [out] pbOk 解析结果：成功为 true，失败为 false；可为 nullptr（不需要时）
-    * @return 返回转换后的双精度浮点数；解析失败或数值越界时返回0
-    * 说明：仅当整个字符串（去掉首尾空白后）都是合法的浮点数时，才算解析成功
+    /** Convert a string to a floating-point value (decimal, double) and report whether parsing succeeded
+    * @param [in] str String to convert (leading/trailing whitespace allowed)
+    * @param [out] pbOk Parse result: true on success, false on failure; may be nullptr (when not needed)
+    * @return Returns the converted double-precision floating-point number; returns 0 on parse failure or numeric overflow
+    * Note: Parsing succeeds only when the entire string (after trimming whitespace) is a valid floating-point number
     */
     static double StringToDouble(const std::wstring& str, bool* pbOk);
     static double StringToDouble(const std::string& str, bool* pbOk);
 
-    /** 将字符串转换成浮点型（十进制，float）
-    * @param [in] str 要转换的字符串
-    * @param [out] pEndPtr 返回解析结束位置的字符指针，可为 nullptr（不需要时）；
-    *                      不带 pEndPtr 参数的重载等价于传入 nullptr
-    * @return 返回转换后的单精度浮点数，无法转换时返回0
+    /** Convert a string to a floating-point value (decimal, float)
+    * @param [in] str String to convert
+    * @param [out] pEndPtr Returns a character pointer to the end of the parse; may be nullptr (when not needed);
+    *                      the overload without pEndPtr is equivalent to passing nullptr
+    * @return Returns the converted single-precision floating-point number; returns 0 when conversion fails
     */
     static float StringToFloat(const wchar_t* str, wchar_t** pEndPtr);
     static float StringToFloat(const char* str, char** pEndPtr);
     static float StringToFloat(const wchar_t* str);
     static float StringToFloat(const char* str);
 
-    /** 复制字符串（源字符串超长时按截断处理，并保证目标缓冲区以 '\0' 结尾）
-    * @param [in,out] dest 目标缓冲区（数组版本会自动按数组长度传入 destSize）
-    * @param [in] destSize 目标缓冲区的大小（字符数，含结尾的 '\0'）
-    * @param [in] src 源字符串
-    * @return 返回值仅作占位，始终为0
+    /** Copy a string (the source string is truncated if too long, and the destination buffer is guaranteed to be '\0'-terminated)
+    * @param [in,out] dest Destination buffer (the array version automatically passes destSize according to the array length)
+    * @param [in] destSize Size of the destination buffer (number of characters, including the trailing '\0')
+    * @param [in] src Source string
+    * @return The return value is a placeholder only and is always 0
     */
     template <size_t _Size>
     static inline int32_t StringCopy(wchar_t(&dest)[_Size], const wchar_t* src)
@@ -433,20 +433,20 @@ public:
         return StringCopy(dest, _Size, src);
     }
 
-    /** 复制字符串（宽字符版本，最多复制 destSize - 1 个字符）
-    * @param [in,out] dest 目标缓冲区
-    * @param [in] destSize 目标缓冲区的大小（字符数，含结尾的 '\0'）
-    * @param [in] src 源字符串
-    * @return 返回值仅作占位，始终为0
+    /** Copy a string (wide-character version, copies at most destSize - 1 characters)
+    * @param [in,out] dest Destination buffer
+    * @param [in] destSize Size of the destination buffer (number of characters, including the trailing '\0')
+    * @param [in] src Source string
+    * @return The return value is a placeholder only and is always 0
     */
     static int32_t StringCopy(wchar_t* dest, size_t destSize, const wchar_t* src);
 
-    /** 复制字符串的指定长度（宽字符版本，最多复制 destSize - 1 个字符）
-    * @param [in,out] dest 目标缓冲区
-    * @param [in] destSize 目标缓冲区的大小（字符数，含结尾的 '\0'）
-    * @param [in] src 源字符串
-    * @param [in] srcSize 源字符串最多读取的字符数
-    * @return 返回值仅作占位，始终为0
+    /** Copy a specified length of a string (wide-character version, copies at most destSize - 1 characters)
+    * @param [in,out] dest Destination buffer
+    * @param [in] destSize Size of the destination buffer (number of characters, including the trailing '\0')
+    * @param [in] src Source string
+    * @param [in] srcSize Maximum number of characters to read from the source string
+    * @return The return value is a placeholder only and is always 0
     */
     static int32_t StringNCopy(wchar_t* dest, size_t destSize, const wchar_t* src, size_t srcSize);
 
@@ -456,42 +456,42 @@ public:
         return StringCopy(dest, _Size, src);
     }
 
-    /** 复制字符串（窄字符版本，最多复制 destSize - 1 个字符）
-    * @param [in,out] dest 目标缓冲区
-    * @param [in] destSize 目标缓冲区的大小（字节数，含结尾的 '\0'）
-    * @param [in] src 源字符串
-    * @return 返回值仅作占位，始终为0
+    /** Copy a string (narrow-character version, copies at most destSize - 1 characters)
+    * @param [in,out] dest Destination buffer
+    * @param [in] destSize Size of the destination buffer (number of bytes, including the trailing '\0')
+    * @param [in] src Source string
+    * @return The return value is a placeholder only and is always 0
     */
     static int32_t StringCopy(char* dest, size_t destSize, const char* src);
 
-    /** 复制字符串的指定长度（窄字符版本，最多复制 destSize - 1 个字符）
-    * @param [in,out] dest 目标缓冲区
-    * @param [in] destSize 目标缓冲区的大小（字节数，含结尾的 '\0'）
-    * @param [in] src 源字符串
-    * @param [in] srcSize 源字符串最多读取的字节数
-    * @return 返回值仅作占位，始终为0
+    /** Copy a specified length of a string (narrow-character version, copies at most destSize - 1 characters)
+    * @param [in,out] dest Destination buffer
+    * @param [in] destSize Size of the destination buffer (number of bytes, including the trailing '\0')
+    * @param [in] src Source string
+    * @param [in] srcSize Maximum number of bytes to read from the source string
+    * @return The return value is a placeholder only and is always 0
     */
     static int32_t StringNCopy(char* dest, size_t destSize, const char* src, size_t srcSize);
 
-    /** 计算字符串的长度（不含结尾的 '\0'）
-    * @param [in] str 要计算的字符串，为 nullptr 时返回0
-    * @return 返回字符串的长度：宽字符版本为宽字符数，窄字符版本为字节数
+    /** Calculate the length of the string (excluding the trailing '\0')
+    * @param [in] str String to measure; returns 0 when nullptr
+    * @return Returns the string length: wide-character version gives the number of wide characters, narrow-character version gives the number of bytes
     */
     static size_t StringLen(const wchar_t* str);
     static size_t StringLen(const char* str);
 
-    /** 判断字符串表示的布尔值是否为真
-    * @param [in] value 要判断的字符串（忽略首尾空白与大小写）
-    * @return 取值为 "true"、"1"、"yes"、"on" 时返回 true，否则返回 false
+    /** Determine whether the boolean value represented by the string is true
+    * @param [in] value String to check (ignores leading/trailing whitespace and case)
+    * @return Returns true for "true", "1", "yes" and "on"; otherwise false
     */
     static bool IsValueTrue(const std::string& value);
 
-    /** 将字符串转换为布尔值（忽略首尾空白与大小写）
-    * @param [in] value 要转换的字符串
-    * @param [in] defaultValue 无法识别时返回的默认值
-    * @return 取值为 "true"、"1"、"yes"、"on" 时返回 true；
-    *         取值为 "false"、"0"、"no"、"off" 时返回 false；
-    *         其他取值（含空字符串）返回 defaultValue
+    /** Convert a string to a boolean value (ignores leading/trailing whitespace and case)
+    * @param [in] value String to convert
+    * @param [in] defaultValue Default value returned when unrecognized
+    * @return Returns true for "true", "1", "yes" and "on";
+    *         returns false for "false", "0", "no" and "off";
+    *         other values (including the empty string) return defaultValue
     */
     static bool StringToBool(const std::wstring& value, bool defaultValue = false);
     static bool StringToBool(const std::string& value, bool defaultValue = false);

@@ -174,12 +174,12 @@ bool DateTimeWnd::Init(DateTime* pOwner)
             continue;
         }
         pRichEdit->AttachReturn([this](const EventArgs& /*args*/) {
-            //回车后，结束编辑（应用编辑结果，并通知外部退出编辑状态）
+            //After Enter, end editing (apply the edit result and notify the owner to exit editing state)
             EndEditDateTime(true, true);
             return true;
             });
         pRichEdit->AttachEsc([this](const EventArgs& /*args*/) {
-            //ESC键：通知外部（如属性页）取消编辑
+            //ESC key: notify the owner (such as a property page) to cancel editing
             if (m_pOwner != nullptr) {
                 m_pOwner->SendEvent(kEventEsc);
             }
@@ -231,7 +231,7 @@ void DateTimeWnd::OnKillFocusEvent(Control* /*pControl*/, Control* pNewFocus)
     if (m_pOwner->GetItemIndex(pNewFocus) != Box::InvalidIndex) {
         return;
     }
-    //焦点切换到其他控件了，结束编辑
+    //Focus moved to another control; end editing
     EndEditDateTime(!m_bCanceled);
 }
 
@@ -246,7 +246,7 @@ void DateTimeWnd::EndEditDateTime(bool bApply, bool bFromEnter)
         return;
     }
     if (!bApply || m_bCanceled) {
-        //取消编辑：丢弃编辑结果
+        //Editing canceled: discard the edit result
         Clear();
         m_pOwner->EndEditDateTime();
         return;
@@ -346,7 +346,7 @@ void DateTimeWnd::EndEditDateTime(bool bApply, bool bFromEnter)
     Clear();
     m_pOwner->SetDateTime(timeValue);
     if (bFromEnter) {
-        //通知外部（如属性页）：编辑结束（回车确认）
+        //Notify the owner (such as a property page): editing ended (confirmed with Enter)
         m_pOwner->SendEvent(kEventReturn);
     }
     m_pOwner->EndEditDateTime();
@@ -528,7 +528,7 @@ bool DateTimeWnd::SetSpinClass(const std::string& spinClass)
             m_pOwner->AddItem(m_pSpinBox);
 
             pUpButton = new Button(m_pOwner->GetWindow());
-            //Spin按钮不参与TAB键切换焦点，也不获取焦点（点击时不打断编辑框输入）
+            //Spin buttons do not participate in TAB focus navigation and do not take focus (so clicking them does not interrupt input in the edit box)
             pUpButton->SetTabStop(false);
             pUpButton->SetNoFocus();
             m_pSpinBox->AddItem(pUpButton);

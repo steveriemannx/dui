@@ -7,19 +7,19 @@ namespace ui
 
 namespace
 {
-    /** 物理动画的全局配置（只在 UI 线程访问，无需加锁）
+    /** Global configuration for physics animations (accessed only on the UI thread; no locking needed)
     */
     struct PhysicsConfig
     {
-        //物理动画总开关
+        //Master switch for physics animations
         bool m_bEnabled = true;
 
-        //默认弹簧参数：刚度、阻尼、质量（阻尼比约 0.88，接近临界阻尼，仅有轻微回弹）
+        //Default spring parameters: stiffness, damping, mass (damping ratio about 0.88, near critical damping with only slight bounce)
         double m_springStiffness = 220.0;
         double m_springDamping = 26.0;
         double m_springMass = 1.0;
 
-        //默认惯性参数：摩擦系数（1/秒）、最小速度阈值（像素/秒）
+        //Default inertia parameters: friction coefficient (1/s), minimum velocity threshold (pixels/s)
         double m_inertiaFriction = 5.0;
         double m_inertiaMinVelocity = 30.0;
     };
@@ -30,15 +30,15 @@ namespace
         return s_physicsConfig;
     }
 
-    /** 弹簧积分的最大步长（秒）：固定小步长积分，保证不同帧率下的结果一致
+    /** Maximum step size for spring integration (seconds): fixed small-step integration ensures consistent results at different frame rates
     */
     const double kSpringMaxStepSeconds = 1.0 / 240.0;
 
-    /** 弹簧静止判定：位移阈值（像素）
+    /** Spring rest detection: displacement threshold (pixels)
     */
     const double kSpringRestDisplacement = 0.5;
 
-    /** 弹簧静止判定：速度阈值（像素/秒）
+    /** Spring rest detection: velocity threshold (pixels/s)
     */
     const double kSpringRestVelocity = 8.0;
 }
@@ -116,7 +116,7 @@ void SpringSimulation::SetParametersByDampingRatio(double stiffness, double damp
     }
     m_stiffness = stiffness;
     m_mass = mass;
-    //临界阻尼系数为 2 * sqrt(k * m)，乘以阻尼比即为实际阻尼
+    //Critical damping coefficient is 2 * sqrt(k * m); multiplying by the damping ratio gives actual damping
     m_damping = 2.0 * dampingRatio * std::sqrt(stiffness * mass);
 }
 
@@ -131,7 +131,7 @@ void SpringSimulation::Reset(double startValue, double targetValue, double start
 void SpringSimulation::SetTarget(double targetValue)
 {
     m_targetValue = targetValue;
-    //目标值变化后重新开始积分（即使当前被判为静止，也需要继续运动）
+    //Restart integration after the target value changes (motion must continue even if currently considered at rest)
     m_bFinished = false;
 }
 
@@ -146,19 +146,19 @@ bool SpringSimulation::Advance(double deltaSeconds, double& outValue)
         return true;
     }
 
-    //按固定小步长积分，避免帧率波动导致结果不一致或数值发散
+    //Integrate with a fixed small step to avoid inconsistent results or numerical divergence from frame-rate fluctuations
     double remainingSeconds = deltaSeconds;
     while (remainingSeconds > 0.0) {
         const double stepSeconds = std::min(remainingSeconds, kSpringMaxStepSeconds);
         const double displacement = m_value - m_targetValue;
-        //弹簧力 + 阻尼力
+        //Spring force + damping force
         const double acceleration = (-m_stiffness * displacement - m_damping * m_velocity) / m_mass;
         m_velocity += acceleration * stepSeconds;
         m_value += m_velocity * stepSeconds;
         remainingSeconds -= stepSeconds;
     }
 
-    //位移和速度都很小时判定为静止，并精确落到目标值
+    //Treat as at rest when displacement and velocity are both small, and snap exactly to the target value
     if ((std::abs(m_value - m_targetValue) < kSpringRestDisplacement) &&
         (std::abs(m_velocity) < kSpringRestVelocity)) {
         m_value = m_targetValue;
@@ -225,31 +225,31 @@ bool InertiaSimulation::Advance(double deltaSeconds, double& outValue)
         return true;
     }
 
-    //指数摩擦衰减的解析解：位移 = v0 * (1 - exp(-f * t)) / f
+    //Analytical solution for exponential friction decay: displacement = v0 * (1 - exp(-f * t)) / f
     const double decay = std::exp(-m_friction * deltaSeconds);
     m_value += m_velocity * (1.0 - decay) / m_friction;
     m_velocity *= decay;
     m_elapsedMillSeconds += static_cast<int32_t>(std::llround(deltaSeconds * 1000.0));
 
     if (m_value <= m_minValue) {
-        //到达取值下限，停止
+        //Reached the lower value limit; stop
         m_value = m_minValue;
         m_velocity = 0.0;
         m_bFinished = true;
     }
     else if (m_value >= m_maxValue) {
-        //到达取值上限，停止
+        //Reached the upper value limit; stop
         m_value = m_maxValue;
         m_velocity = 0.0;
         m_bFinished = true;
     }
     else if (std::abs(m_velocity) <= m_minVelocity) {
-        //速度已经足够小，停止
+        //Velocity is small enough; stop
         m_velocity = 0.0;
         m_bFinished = true;
     }
     else if ((m_maxMillSeconds > 0) && (m_elapsedMillSeconds >= m_maxMillSeconds)) {
-        //超过最大持续时间，停止（兜底，避免异常情况下长时间占用定时器）
+        //Exceeded maximum duration; stop (fallback to avoid occupying the timer for a long time in abnormal cases)
         m_bFinished = true;
     }
     outValue = m_value;

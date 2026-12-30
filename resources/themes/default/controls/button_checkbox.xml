@@ -2,7 +2,7 @@
 <Window size="1020,820" text="Button CheckBox Option Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" min_size="820,640">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text_id="STRID_BCB_WINDOW_TITLE"/>
@@ -12,16 +12,16 @@
             <Button class="btn_window_close" margin="0"/>
         </HBox>
 
-        <!-- 提示区 -->
+        <!-- Hint area -->
         <HBox height="38" padding="12,8,12,0">
             <Label text_id="STRID_BCB_HINT" text_color="text_muted" valign="center"
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 内容区 -->
+        <!-- Content area -->
         <VScrollBox padding="12,8,12,12" width="stretch" height="stretch" vscrollbar="true">
             <VBox width="stretch" height="auto">
-                <!-- 第一行：按钮类型与状态 / 按钮尺寸与图标 -->
+                <!-- Row 1: button types and states / button sizes and icons -->
                 <HBox width="stretch" height="auto">
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                           padding="16,14,16,14" width="50%" height="auto" margin="0,0,6,0">
@@ -69,7 +69,7 @@
                         <Label text_id="STRID_BCB_GROUP_BTN_SIZE" font="system_bold_15" text_color="text_default"/>
                         <Label text_id="STRID_BCB_BTN_SIZE_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
-                        <!-- 三种尺寸 -->
+                        <!-- Three sizes -->
                         <HBox height="44" margin="0,8,0,0">
                             <Button class="btn_global" text_id="STRID_BCB_BTN_LARGE" text_align="hcenter,vcenter"
                                     width="120" height="38" border_round="4,4" font="system_regular_14" margin="0,0,8,0"/>
@@ -80,7 +80,7 @@
                             <Control/>
                         </HBox>
 
-                        <!-- 图标 + 文字 -->
+                        <!-- Icon + text -->
                         <HBox height="38" margin="0,8,0,0">
                             <Button class="btn_global" text_id="STRID_BCB_BTN_ICON_TEXT"
                                     width="140" height="32" border_round="4,4" margin="0,0,8,0"
@@ -93,7 +93,7 @@
                             <Control/>
                         </HBox>
 
-                        <!-- 纯图标按钮 -->
+                        <!-- Icon-only button -->
                         <HBox height="38" margin="0,8,0,0">
                             <Button class="btn_global" tooltip_text_id="STRID_BCB_BTN_ICON_SETTINGS"
                                     width="34" height="34" border_round="4,4" margin="0,0,8,0"
@@ -114,7 +114,7 @@
                     </VBox>
                 </HBox>
 
-                <!-- 第二行：CheckBox 基础 / CheckBox 三态与开关 -->
+                <!-- Row 2: basic CheckBox / tri-state CheckBox and switch -->
                 <HBox width="stretch" height="auto" margin="0,10,0,0">
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                           padding="16,14,16,14" width="50%" height="auto" margin="0,0,6,0">
@@ -135,7 +135,7 @@
                             <Control/>
                         </HBox>
 
-                        <!-- 自定义图标的 CheckBox -->
+                        <!-- CheckBox with custom icon -->
                         <HBox height="24" margin="0,8,0,0" child_margin="14">
                             <CheckBox name="check_heart" width="auto" height="20" text_padding="24,0,0,0"
                                       text_align="vcenter" valign="center" text_id="STRID_BCB_CHECK_HEART"
@@ -161,7 +161,7 @@
                         <Label text_id="STRID_BCB_GROUP_CHECK_STATE" font="system_bold_15" text_color="text_default"/>
                         <Label text_id="STRID_BCB_CHECK_STATE_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
-                        <!-- 三态复选框 -->
+                        <!-- Tri-state checkbox -->
                         <HBox height="24" margin="0,10,0,0">
                             <CheckBox name="check_tristate_demo" support_check_mode="true"
                                       width="auto" height="20" text_id="STRID_BCB_CHECK_TRISTATE"
@@ -184,7 +184,7 @@
                         <Label name="bcb_tristate_label" text_id="STRID_BCB_TRISTATE_NONE_TEXT"
                                text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
-                        <!-- 开关样式 -->
+                        <!-- Switch style -->
                         <HBox height="26" margin="0,8,0,0" child_margin="10">
                             <CheckBox class="checkbox_toggle_default" name="check_toggle_1"/>
                             <Label text_id="STRID_BCB_CHECK_TOGGLE_1" text_color="text_muted" valign="center" margin="0,0,10,0"/>
@@ -197,7 +197,7 @@
                     </VBox>
                 </HBox>
 
-                <!-- 第三行：Option 单选 / 综合表单 -->
+                <!-- Row 3: Option radio / composite form -->
                 <HBox width="stretch" height="auto" margin="0,10,0,0">
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                           padding="16,14,16,14" width="50%" height="auto" margin="0,0,6,0">
@@ -268,7 +268,7 @@
                     </VBox>
                 </HBox>
 
-                <!-- 第四行：Badge 角标 -->
+                <!-- Row 4: Badge -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <Label text_id="STRID_BCB_GROUP_BADGE" font="system_bold_15" text_color="text_default"/>
@@ -289,7 +289,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 第五行：事件回显 -->
+                <!-- Row 5: event display -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <Label text_id="STRID_BCB_GROUP_EVENT" font="system_bold_15" text_color="text_default"/>

@@ -150,7 +150,7 @@ bool XmlBox::LoadXmlData(const FilePath& xmlPath)
     FilePath xmlOutputPath;
     FilePath xmlResPath;
     if (!ReadXmlFileData(xmlPath, pWindow->GetResourcePath(), xmlFileData, xmlOutputPath, xmlResPath)) {
-        //读取XML文件数据失败
+        //Failed to read XML file data
         m_lastError = StringUtil::Printf("XML file not found or can't be read: %s", xmlPath.ToString().c_str());
         return bRet;
     }

@@ -244,7 +244,7 @@ private:
     //Tick mark related settings
     bool m_bShowTicks;
     int32_t m_nTickCount;
-    int32_t m_nTickLength;      //未做DPI缩放的原始值，绘制时按当前DPI缩放
+    int32_t m_nTickLength;      //Raw value without DPI scaling; scaled by the current DPI when painted
     std::string m_strTickColor;
     SliderTickPos m_tickPos;
     bool m_bShowTickLabels;

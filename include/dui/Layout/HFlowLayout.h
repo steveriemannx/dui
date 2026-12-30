@@ -6,79 +6,79 @@
 namespace ui 
 {
 
-/** 水平流式布局: 各个子控件在水平方向依次排列，超过目标区域宽度时，自动换行
- *  水平方向对齐方式：默认靠左对齐，子控件本身指定的对齐方式不生效
- *  垂直方向对齐方式：默认无，布局时按照子控件本身指定的对齐方式排列子控件（在同一行内）
+/** Horizontal flow layout: child controls are arranged left to right in the horizontal direction and wrap automatically when exceeding the target area width
+ *  Horizontal alignment: defaults to left alignment; alignment specified by child controls themselves does not take effect
+ *  Vertical alignment: defaults to none; the layout arranges child controls according to their own alignment (within the same row)
  */
 class DUI_API HFlowLayout : public Layout
 {
     typedef Layout BaseClass;
 public:
-    /** 主轴（水平方向）的分布方式
+    /** Distribution mode of the main axis (horizontal direction)
     */
     enum class JustifyContent
     {
-        kNotSet,        //未设置：沿用 child_halign 的原有行为
-        kStart,         //起始端对齐
-        kCenter,        //居中
-        kEnd,           //末端对齐
-        kSpaceBetween,  //两端对齐，相邻子项之间均分剩余空间
-        kSpaceAround,   //每个子项两侧均分剩余空间（首尾各半个间距）
-        kSpaceEvenly    //所有间隙（含首尾）相等
+        kNotSet,        //Not set: keeps the existing behavior of child_halign
+        kStart,         //Align to the start
+        kCenter,        //Center
+        kEnd,           //Align to the end
+        kSpaceBetween,  //Justify: distribute remaining space evenly between adjacent items
+        kSpaceAround,   //Space evenly around each item (half spacing at each end)
+        kSpaceEvenly    //All gaps (including both ends) are equal
     };
 
 public:
     HFlowLayout();
 
-    /** 布局类型
+    /** Layout type
     */
     virtual LayoutType GetLayoutType() const override { return LayoutType::HFlowLayout; }
 
-    /** 获取主轴分布方式
+    /** Get the main axis distribution mode
     */
     JustifyContent GetJustifyContent() const { return m_justifyContent; }
 
-    /** 设置主轴分布方式（值变化且存在Owner时触发重新布局）
+    /** Set the main axis distribution mode (triggers re-layout when the value changes and an Owner exists)
     */
     void SetJustifyContent(JustifyContent justifyContent);
 
-    /** 按布局策略调整内部所有子控件的位置和大小
-     * @param [in] items 子控件列表
-     * @param [in] rc 当前容器位置与大小信息, 包含内边距，但不包含外边距
-     * @param [in] bEstimateOnly true表示仅评估不调整控件的位置，false表示调整控件的位置
-     * @return 返回排列后最终布局的宽度和高度信息，包含Box容器的内边距，但不包含Box容器本身的外边距(当容器支持滚动条时使用该返回值)
+    /** Adjust the position and size of all child controls according to the layout strategy
+     * @param [in] items List of child controls
+     * @param [in] rc Current container position and size, including padding but excluding margin
+     * @param [in] bEstimateOnly true means only estimate without adjusting control positions; false means adjust control positions
+     * @return Returns the width and height of the final layout after arrangement, including the Box container's padding but excluding the Box container's own margin (used when the container supports scrollbars)
      */
     virtual UiSize64 ArrangeChildren(const std::vector<Control*>& items, UiRect rc, bool bEstimateOnly = false) override;
 
-    /** 根据内部子控件大小估算容器布局大小（用于评估宽度或者高度为"auto"类型的控件大小，拉伸类型的子控件不计入大小估算）
-     * @param [in] items 子控件列表
-     * @param [in] szAvailable 容器的可用宽度和高度，包含分配给该容器的内边距，但不包含分配给容器的外边距
-     * @return 返回排列后最终布局的大小信息（宽度和高度），包含Box容器本身的内边距，但不包含Box容器本身的外边距；
+    /** Estimate the container layout size from child control sizes (used to evaluate the size of controls whose width or height is "auto"; stretch-type child controls are not included in the size estimate)
+     * @param [in] items List of child controls
+     * @param [in] szAvailable Available width and height of the container, including padding allocated to the container but excluding margin allocated to the container
+     * @return Returns the size (width and height) of the final layout after arrangement, including the Box container's own padding but excluding the Box container's own margin;
      */
     virtual UiSize64 EstimateLayoutSize(const std::vector<Control*>& items, UiSize szAvailable) override;
 
-    /** 设置布局属性
-     * @param [in] strName 要设置的属性名
-     * @param [in] strValue 要设置的属性值
-     * @param [in] dpiManager DPI管理接口
-     * @return true 设置成功，false 属性不存在
+    /** Set layout attributes
+     * @param [in] strName Name of the attribute to set
+     * @param [in] strValue Value of the attribute to set
+     * @param [in] dpiManager DPI management interface
+     * @return true if set successfully, false if the attribute does not exist
      */
     virtual bool SetAttribute(const std::string& strName,
                               const std::string& strValue,
                               const DpiManager& dpiManager) override;
 
 private:
-    /** 调整内部所有控件的位置信息
-     * @param [in] items 控件列表
-     * @param [in] rc 当前容器位置信息, 包含内边距，但不包含外边距
-     * @param [in] bEstimateOnly true表示仅评估不调整控件的位置，false表示调整控件的位置
-     * @param [in] bEstimateLayoutSize 当前是否用于估算控件的大小("auto"属性)，这种情况下，对拉伸控件的处理逻辑不同
-     * @return 返回排列后最终盒子的宽度和高度信息，包含Owner Box的内边距，不包含外边距
+    /** Adjust the position of all internal controls
+     * @param [in] items List of controls
+     * @param [in] rc Current container position, including padding but excluding margin
+     * @param [in] bEstimateOnly true means only estimate without adjusting control positions; false means adjust control positions
+     * @param [in] bEstimateLayoutSize Whether this is for estimating control size ("auto" attribute); in this case stretch controls are handled differently
+     * @return Returns the width and height of the final box after arrangement, including the Owner Box's padding but excluding margin
      */
     UiSize64 ArrangeChildInternal(const std::vector<Control*>& items, UiRect rc, bool bEstimateOnly, bool bEstimateLayoutSize) const;
 
 private:
-    /** 主轴（水平方向）的分布方式
+    /** Distribution mode of the main axis (horizontal direction)
     */
     JustifyContent m_justifyContent;
 };

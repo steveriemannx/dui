@@ -67,12 +67,12 @@ size_t SkiaTextData::GetCharByteLength(const void* text, SkTextEncoding textEnco
     if (textEncoding == SkTextEncoding::kUTF8) {
         int32_t type = SkUTF::SkUTF8_ByteType(*(const uint8_t*)text);
         ASSERT((type >= 1) && (type <= 4));
-        // type == -1   → 非法
-        // type == 0    → 续流字节（不能在开头）
-        // type == 1    → 1字节（ASCII）
-        // type == 2    → 2字节序列
-        // type == 3    → 3字节序列
-        // type == 4    → 4字节序列
+        // type == -1   -> invalid
+        // type == 0    -> continuation byte (cannot appear at the start)
+        // type == 1    -> 1 byte (ASCII)
+        // type == 2    -> 2-byte sequence
+        // type == 3    -> 3-byte sequence
+        // type == 4    -> 4-byte sequence
         if (type == 1) return 1;
         if (type == 2) return 2;
         if (type == 3) return 3;
@@ -105,35 +105,35 @@ bool SkiaTextData::EnumChars(EnumTextCallback callback) const
         const uint8_t* utf8 = static_cast<const uint8_t*>(text);
         const uint8_t* stop = utf8 + byteLength;
         while (utf8 < stop) {
-            // type == -1   → 非法
-            // type == 0    → 续流字节（不能在开头）
-            // type == 1    → 1字节（ASCII）
-            // type == 2    → 2字节序列
-            // type == 3    → 3字节序列
-            // type == 4    → 4字节序列
+            // type == -1   -> invalid
+            // type == 0    -> continuation byte (cannot appear at the start)
+            // type == 1    -> 1 byte (ASCII)
+            // type == 2    -> 2-byte sequence
+            // type == 3    -> 3-byte sequence
+            // type == 4    -> 4-byte sequence
             type = SkUTF::SkUTF8_ByteType(*utf8);
 
-            // -1 = 非法UTF8
+            // -1 = invalid UTF8
             if (type == -1) {
                 return false;
             }
 
-            // 0 = 续流字节，不能出现在开头
+            // 0 = continuation byte, cannot appear at the start
             if (type == 0) {
                 return false;
             }
 
-            // type = 1/2/3/4 表示字节长度
+            // type = 1/2/3/4 indicates the byte length
             charByteLen = type;
             unichar = 0;
 
-            // 检查剩余长度是否足够
+            // Check whether the remaining length is sufficient
             if (utf8 + charByteLen > stop) {
                 return false;
             }
 
             // --------------------------
-            // 【正确】按长度解码
+            // [Correct] Decode by length
             // --------------------------
             switch (charByteLen) {
             case 1: // ASCII
@@ -157,13 +157,13 @@ bool SkiaTextData::EnumChars(EnumTextCallback callback) const
             }
 
             // --------------------------
-            // 检查是否为合法 Unicode
+            // Check whether this is valid Unicode
             // --------------------------
             /*if (!SkUTF::IsValidUnichar(unichar)) {
                 return false;
             }*/
 
-            // 回调
+            // Callback
             if (!callback(unichar, charByteLen)) {
                 return true;
             }

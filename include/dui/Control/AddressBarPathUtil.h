@@ -6,31 +6,31 @@
 
 namespace ui
 {
-/** 地址栏路径分段信息
+/** Address bar path segment information
 */
 struct DUI_API AddressBarPathSegment
 {
-    std::string m_displayName;  //显示名称
-    std::string m_fullPath;     //完整的本地路径
-    bool m_bRoot;           //是否为根节点（盘符、UNC根、Unix根）
-    bool m_bDrive;          //是否为Windows盘符根
-    bool m_bComputer;       //是否为“此电脑”（路径为空时的占位显示）
+    std::string m_displayName;  // Display name
+    std::string m_fullPath;     // Full local path
+    bool m_bRoot;           // Whether it is a root node (drive root, UNC root, Unix root)
+    bool m_bDrive;          // Whether it is a Windows drive root
+    bool m_bComputer;       // Whether it is "This PC" (placeholder display when the path is empty)
 };
 
-/** 展开以"~"开头的用户主目录路径
+/** Expands a user home directory path starting with "~"
 */
 DUI_API std::string ExpandAddressBarUserPath(const std::string& path);
 
-/** 归一化路径历史记录：去首尾空白、展开"~"、去掉末尾多余的路径分隔符
-*   （保留Windows盘符根"C:\"与Unix根"/"）
+/** Normalizes a path history entry: trims leading/trailing whitespace, expands "~", and removes redundant trailing path separators
+*   (preserves the Windows drive root "C:\" and the Unix root "/")
 */
 DUI_API std::string NormalizeAddressBarHistoryPath(const std::string& path);
 
-/** 根据路径构建地址栏的路径段列表
-*   支持UNC路径(\\\\server\\share)、扩展长度路径(\\\\?\\)、以"~"开头的用户主目录路径与相对路径
-* @param [in] addressPath 需要解析的路径
-* @param [in] emptyDisplayText 路径为空时的占位显示文本（如“此电脑”），为空则不生成占位段
-* @param [out] segments 解析得到的路径段列表
+/** Builds the address bar path segment list from a path
+*   Supports UNC paths (\\\\server\\share), extended-length paths (\\\\?\\), user home directory paths starting with "~", and relative paths
+* @param [in] addressPath The path to parse
+* @param [in] emptyDisplayText Placeholder display text when the path is empty (such as "This PC"); if empty, no placeholder segment is generated
+* @param [out] segments The parsed path segment list
 */
 DUI_API void BuildAddressBarPathSegments(const std::string& addressPath,
                                             const std::string& emptyDisplayText,

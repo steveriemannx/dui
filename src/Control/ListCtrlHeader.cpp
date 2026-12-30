@@ -92,7 +92,7 @@ ListCtrlHeaderItem* ListCtrlHeader::InsertColumn(int32_t columnIndex, const List
         AddItem(pHeaderSplit);
     }
     else {
-        //插入在中间位置（表头项与分隔控件交错排列，索引需乘以2）
+        // Insert in the middle (header items alternate with separator controls, so the index must be multiplied by 2)
         AddItemAt(pHeaderSplit, static_cast<size_t>(columnIndex) * 2);
         AddItemAt(pHeaderItem, static_cast<size_t>(columnIndex) * 2);
     }

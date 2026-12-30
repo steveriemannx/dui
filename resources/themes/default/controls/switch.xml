@@ -2,7 +2,7 @@
 <Window size="980,760" text="Switch Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" min_size="760,600">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text_id="STRID_SWITCH_WINDOW_TITLE"/>
@@ -10,16 +10,16 @@
             <Button class="btn_window_close" margin="0"/>
         </HBox>
 
-        <!-- 提示区 -->
+        <!-- Hint area -->
         <HBox height="38" padding="12,8,12,0">
             <Label text_id="STRID_SWITCH_HINT" text_color="text_muted" valign="center"
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 内容区 -->
+        <!-- Content area -->
         <VScrollBox padding="12,8,12,12" width="stretch" height="stretch" vscrollbar="true">
             <VBox width="stretch" height="auto">
-                <!-- 第一行：基本 / 不可用 -->
+                <!-- Row 1: basic / disabled -->
                 <HBox width="stretch" height="auto">
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                           padding="16,14,16,14" width="50%" height="auto" margin="0,0,6,0">
@@ -48,7 +48,7 @@
                     </VBox>
                 </HBox>
 
-                <!-- 第二行：文字和图标 / 两种大小 -->
+                <!-- Row 2: text and icon / two sizes -->
                 <HBox width="stretch" height="auto" margin="0,10,0,0">
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                           padding="16,14,16,14" width="50%" height="auto" margin="0,0,6,0">
@@ -97,7 +97,7 @@
                     </VBox>
                 </HBox>
 
-                <!-- 第三行：加载中 / 自定义样式 -->
+                <!-- Row 3: loading / custom style -->
                 <HBox width="stretch" height="auto" margin="0,10,0,0">
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                           padding="16,14,16,14" width="50%" height="auto" margin="0,0,6,0">
@@ -132,7 +132,7 @@
                     </VBox>
                 </HBox>
 
-                <!-- 事件回显 -->
+                <!-- Event display -->
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="6,6"
                       padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
                     <Label text_id="STRID_SWITCH_GROUP_EVENT" font="system_bold_15" text_color="text_default"/>

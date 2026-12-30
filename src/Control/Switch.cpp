@@ -37,7 +37,7 @@ std::string Switch::GetType() const
 
 void Switch::SetAttribute(const std::string& strName, const std::string& strValue2)
 {
-    //图片路径等属性中可能包含 ${VAR} 变量，先展开再解析
+    // Attributes such as image paths may contain ${VAR} variables; expand them before parsing
     std::string strValue = GetExpandVarStrings(strValue2);
     if ((strName == "switch_animation_ms") || (strName == "animation_ms")) {
         SetAnimationDuration(StringUtil::StringToInt32(strValue));
@@ -324,7 +324,7 @@ UiColor Switch::LerpColor(UiColor colorFrom, UiColor colorTo, double t)
 int32_t Switch::GetEffectiveAnimValue() const
 {
     if (!IsEnabled()) {
-        //禁用时不做动画过渡，直接使用目标值
+        // No animation transition when disabled; use the target value directly
         return IsSelected() ? 100 : 0;
     }
     return m_nAnimValue;
@@ -340,7 +340,7 @@ UiRect Switch::GetThumbRect() const
     const int32_t nSize = rc.Height();
     const int32_t nCenterY = rc.CenterY();
 
-    // 滑块方形框中心 x 随动画进度滑动
+    // The center x of the thumb square frame slides with animation progress
     const int32_t nAnimValue = GetEffectiveAnimValue();
     const int32_t nMinX = rc.left + m_nThumbPadding + nSize / 2;
     const int32_t nMaxX = rc.right - m_nThumbPadding - nSize / 2;
@@ -381,7 +381,7 @@ void Switch::PaintStateColors(IRender* pRender)
                             static_cast<uint8_t>(t * 255.0));
         }
         else {
-            //禁用状态固定使用未选中轨道图片
+            // Disabled state always uses the unselected track image
             DrawSwitchImage(pRender, m_pTrackOffImage.get(), rc, 255);
         }
         return;
@@ -419,7 +419,7 @@ void Switch::PaintStateImages(IRender* pRender)
                                 static_cast<uint8_t>(t * 255.0));
             }
             else {
-                //禁用状态固定使用当前选中状态对应的滑块图片
+                // Disabled state always uses the thumb image corresponding to the current selected state
                 DrawSwitchImage(pRender, IsSelected() ? m_pThumbOnImage.get() : m_pThumbOffImage.get(), thumbRect, 255);
             }
             if (m_bLoading) {
@@ -489,7 +489,7 @@ void Switch::PaintText(IRender* pRender)
     const int32_t nTextPadding = std::max<int32_t>(2, rc.Height() / 8);
     const int32_t nGap = std::max<int32_t>(2, rc.Height() / 10);
 
-    //选中文字在滑块左侧，未选中文字在滑块右侧
+    // Selected text is on the left of the thumb; unselected text is on the right of the thumb
     const UiRect rcOn(rc.left + nTextPadding, rc.top, thumbRect.left - nGap, rc.bottom);
     const UiRect rcOff(thumbRect.right + nGap, rc.top, rc.right - nTextPadding, rc.bottom);
     if ((rcOn.Width() <= 0) && (rcOff.Width() <= 0)) {
@@ -544,7 +544,7 @@ void Switch::PaintSwitchContent(IRender* pRender, const UiRect& rcContent, const
         nStartX += nIconSize + nGap;
     }
     if (!strText.empty()) {
-        //预留2像素余量，避免测量误差导致文字被裁剪
+        // Reserve 2 pixels of margin to avoid text clipping caused by measurement error
         drawParam.textRect = UiRect(nStartX, rcContent.top, nStartX + nTextWidth + 2, rcContent.bottom);
         pRender->DrawString(strText, drawParam);
     }
@@ -562,7 +562,7 @@ void Switch::PaintLoadingIndicator(IRender* pRender, const UiRect& rcThumb) cons
     const float fRadius = std::max(2.0f, static_cast<float>(rcThumb.Width()) / 4.0f);
     const float fDotRadius = std::max(1.0f, static_cast<float>(rcThumb.Width()) / 10.0f);
 
-    //8个圆点按角度分布，透明度从头部向后递减，形成旋转指示器
+    // 8 dots distributed by angle, with opacity decreasing from head to tail, forming a spinning indicator
     constexpr double fPi = 3.14159265358979323846;
     for (int32_t nIndex = 0; nIndex < 8; ++nIndex) {
         const double fAngle = (m_nLoadingAngle + nIndex * 45) * fPi / 180.0;
@@ -577,7 +577,7 @@ void Switch::PaintLoadingIndicator(IRender* pRender, const UiRect& rcThumb) cons
 void Switch::Activate(const EventArgs* pMsg)
 {
     if (m_bLoading) {
-        //加载中禁止用户切换
+        // Disallow user toggling while loading
         return;
     }
     BaseClass::Activate(pMsg);

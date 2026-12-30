@@ -5,7 +5,7 @@
     <Class name="my_menu_shortcut" width="100%" text_align="vcenter,right" disabled_text_color="text_disabled"/>
     <Class name="my_menu_text_hbox" margin="16,0,16,0"/>
     <MenuListBox class="menu" name="chat_message_menu" padding="0,4,0,4">
-        <!-- 消息列表只读，仅提供"复制"与"全选"两项；无选区/无消息时对应项置灰 -->
+        <!-- Message list is read-only and provides only "Copy" and "Select all"; each item is disabled when there is no selection/no messages -->
         <MenuItem class="menu_element my_menu_element" name="edit_menu_copy">
             <HBox class="my_menu_text_hbox">
                 <Label class="menu_text my_menu_text" name="edit_menu_copy_text" text_id="STRID_PUBLIC_MENU_TEXT_COPY"/>

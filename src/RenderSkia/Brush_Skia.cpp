@@ -76,7 +76,7 @@ void Brush_Skia::ApplyShader(SkPaint& skPaint, float offsetX, float offsetY) con
     SkGradient::Colors skColors(SkSpan<const SkColor4f>(colors), SkTileMode::kClamp);
     SkGradient skGradient(skColors, SkGradient::Interpolation());
 
-    //渐变坐标使用设备坐标，需要加上画布原点偏移
+    //Gradient coordinates are in device coordinates, so add the canvas origin offset
     const SkPoint startPt = SkPoint::Make((SkScalar)(m_startPt.x + offsetX), (SkScalar)(m_startPt.y + offsetY));
     if (m_brushType == BrushType::kLinearGradient) {
         SkPoint pts[2] = { startPt, SkPoint::Make((SkScalar)(m_endPt.x + offsetX), (SkScalar)(m_endPt.y + offsetY)) };

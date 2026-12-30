@@ -9,71 +9,71 @@ namespace ui {
 
 class Flyout;
 
-/** CascadingSelect 选择变化数据（用于 kEventValueChanged 事件，pEventData 指向本结构）
+/** CascadingSelect selection change data (used for the kEventValueChanged event; pEventData points to this structure)
  */
 struct CascadingSelectValue
 {
-    /** 每级选中索引（长度等于数据深度），-1 表示该级未选
+    /** Selected index at each level (length equals the data depth); -1 means that level is unselected
      */
     std::vector<int32_t> indexes;
 
-    /** 以 value_separator 连接的显示文本，未选择时为空
+    /** Display text joined by value_separator; empty when nothing is selected
      */
     std::string text;
 
-    /** 以 path_separator 连接的完整路径文本，未选择时为空
+    /** Full path text joined by path_separator; empty when nothing is selected
      */
     std::string path;
 };
 
-/** CascadingSelect 级联选择器（继承 Control，纯自绘，内嵌多列形态）
+/** CascadingSelect cascading selector (inherits Control, fully custom-drawn, inline multi-column form)
  *
- *  解决"父项变更后子项需要自动过滤、深层旧选择需要自动重置"的语义：
- *  控件在自身矩形内按数据深度绘制多列，第 i 列的内容由前 i 级选择决定；
- *  点击某一列后，深层选择立即被截断（自动重置），子列内容立即切换（自动过滤）。
- *  与 Combo（只能模拟两级、无重置语义）和 TreeView（树形展开，非列式）语义不同，故独立实现。
+ *  Implements the semantics where "changing a parent item automatically filters child items, and deep old selections are automatically reset":
+ *  The control draws multiple columns within its own rectangle according to the data depth; column i's contents are determined by the selections of the first i levels;
+ *  Clicking a column immediately truncates deep selections (automatic reset) and child column contents switch immediately (automatic filtering).
+ *  Its semantics differ from Combo (can only simulate two levels, no reset semantics) and TreeView (tree expansion, not columnar), so it is implemented independently.
  *
- *  两种形态：
- *  - 内嵌形态（默认）：在自身矩形内直接绘制多列；
- *  - 下拉列表框形态（dropdown="true"）：自身绘制一个选择框，点击后弹出 Flyout 浮层，
- *    浮层内是同一套多列级联逻辑；支持清空按钮、自定义显示文本、移入展开与禁用路径。
+ *  Two forms:
+ *  - Inline form (default): draws multiple columns directly within its own rectangle;
+ *  - Dropdown list form (dropdown="true"): draws a selection box itself; clicking it pops up a Flyout overlay,
+ *    which contains the same multi-column cascading logic; supports a clear button, custom display text, expand-on-hover and disabled paths.
  *
- *  数据模型（XML 为路径列表，相同前缀自动合并为同一节点）：
- *  - items：字面路径，`|` 分隔多条路径，路径内用 path_separator 分隔层级
- *           示例："华东/上海/浦东|华东/上海/徐汇|华南/深圳/南山"
- *  - items_id：同上，但每段是语言 ID（语言切换自动刷新文本并保持选择）
+ *  Data model (XML is a list of paths; identical prefixes are automatically merged into the same node):
+ *  - items: literal paths, multiple paths separated by `|`, levels within a path separated by path_separator
+ *           Example: "East China/Shanghai/Pudong|East China/Shanghai/Xuhui|South China/Shenzhen/Nanshan"
+ *  - items_id: same as above, but each segment is a language ID (text refreshes automatically on language change while keeping the selection)
  *
- *  XML 属性：
- *  - items / items_id：路径数据（见上）
- *  - path_separator：路径层级分隔符，默认 "/"
- *  - value_separator：GetSelectionText 使用的连接符，默认 " / "
- *  - column_width：固定列宽（像素，DPI 缩放）；0 = 按控件宽度等分，默认 0
- *  - row_height：行高（像素，DPI 缩放），默认 28
- *  - text_padding：行内文本左右内边距（像素，DPI 缩放），默认 10
- *  - disabled_paths：禁用路径列表，`|` 分隔；路径等于节点文本路径或 ID 路径、
- *                    或作为其前缀时，该节点及整棵子树禁用
- *  - item_color / selected_color / disabled_color：文本颜色
- *  - hover_bg_color / selected_bg_color：悬停（未选中）/ 选中行背景色
- *  - divider_color：列分隔线颜色；chevron_color：父项右侧箭头颜色
- *  - scrollbar_color：列溢出时右缘滚动条颜色
- *  - font：字体 ID，默认 system_regular_14
+ *  XML attributes:
+ *  - items / items_id: path data (see above)
+ *  - path_separator: path level separator, default "/"
+ *  - value_separator: separator used by GetSelectionText, default " / "
+ *  - column_width: fixed column width (pixels, DPI-scaled); 0 = divide control width evenly, default 0
+ *  - row_height: row height (pixels, DPI-scaled), default 28
+ *  - text_padding: left and right padding of text within a row (pixels, DPI-scaled), default 10
+ *  - disabled_paths: list of disabled paths, separated by `|`; when a path equals a node's text path or ID path,
+ *                    or is a prefix of it, that node and its entire subtree are disabled
+ *  - item_color / selected_color / disabled_color: text colors
+ *  - hover_bg_color / selected_bg_color: background color of hovered (unselected) / selected rows
+ *  - divider_color: column divider color; chevron_color: color of the arrow on the right side of parent items
+ *  - scrollbar_color: color of the scrollbar at the right edge when a column overflows
+ *  - font: font ID, default system_regular_14
  *
- *  下拉列表框形态额外属性：
- *  - dropdown：true = 下拉列表框形态，默认 false
- *  - placeholder / placeholder_id：未选择时的提示文本
- *  - allow_clear：是否显示清空按钮（悬停且已有选择时显示），默认 true
- *  - expand_on_hover：鼠标悬停在父项上时自动展开子列，默认 false
- *  - popup_width：浮层宽度（像素）；0 = 按列数 × 列宽自动计算，显式值不足时自动放宽到可容纳全部列，默认 0
- *  - popup_max_rows：浮层最多可见行数，默认 8
- *  - popup_class：浮层内级联列表的样式 Class，默认 "cascader_popup"
- *  - text_color / placeholder_color / disabled_text_color：选择框文本颜色
- *  - bg_color / border_color / hover_border_color：选择框背景与边框颜色
- *  - clear_color / clear_hover_color：清空按钮颜色
- *  - border_round / border_size：选择框圆角与边框宽度（像素）
+ *  Additional attributes for the dropdown list form:
+ *  - dropdown: true = dropdown list form, default false
+ *  - placeholder / placeholder_id: hint text shown when nothing is selected
+ *  - allow_clear: whether to show the clear button (shown when hovered and a selection exists), default true
+ *  - expand_on_hover: automatically expand child columns when the mouse hovers over a parent item, default false
+ *  - popup_width: popup width (pixels); 0 = automatically calculated as column count x column width; if an explicit value is too small it automatically widens to fit all columns, default 0
+ *  - popup_max_rows: maximum number of visible rows in the popup, default 8
+ *  - popup_class: style Class of the cascading list inside the popup, default "cascader_popup"
+ *  - text_color / placeholder_color / disabled_text_color: selection box text colors
+ *  - bg_color / border_color / hover_border_color: selection box background and border colors
+ *  - clear_color / clear_hover_color: clear button colors
+ *  - border_round / border_size: selection box corner radius and border width (pixels)
  *
- *  说明：列内容超出可见行数时，在对应列上滚轮可滚动（每格 3 行）；
- *        禁用优先于选中/悬停；未选满前缀的列留空（不绘制内容）。
- *        本控件暂不支持键盘导航。
+ *  Notes: When column content exceeds the visible row count, the mouse wheel scrolls over the corresponding column (3 rows per step);
+ *         Disabled takes precedence over selected/hovered; columns whose prefix is not fully selected are left blank (no content drawn).
+ *         Keyboard navigation is not supported by this control for now.
  */
 class DUI_API CascadingSelect : public Control
 {
@@ -85,582 +85,582 @@ public:
     CascadingSelect& operator=(const CascadingSelect& r) = delete;
     ~CascadingSelect() override;
 
-    /** 获取控件类型（DUI_CTR_CASCADING_SELECT）
+    /** Get the control type (DUI_CTR_CASCADING_SELECT)
      */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Set XML attributes
      */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 绘制列、行、分隔线与滚动条
+    /** Draw columns, rows, dividers and scrollbars
      */
     void PaintStateImages(IRender* pRender) override;
 
-    /** 语言切换：重建 items_id 对应的显示文本（保持选择与滚动状态）
+    /** Language change: rebuild the display text for items_id (preserving selection and scroll state)
      */
     void OnLanguageChanged(bool bRedraw) override;
 
-    /** 鼠标左键按下：选择某列中的一项，并截断深层选择
+    /** Left mouse button down: select an item in a column and truncate deep selections
      */
     bool ButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标移动：更新悬停行与光标
+    /** Mouse move: update hovered row and cursor
      */
     bool MouseMove(const EventArgs& msg) override;
 
-    /** 鼠标离开：清除悬停行
+    /** Mouse leave: clear the hovered row
      */
     bool MouseLeave(const EventArgs& msg) override;
 
-    /** 鼠标滚轮：滚动鼠标所在列
+    /** Mouse wheel: scroll the column under the mouse
      */
     bool MouseWheel(const EventArgs& msg) override;
 
 public:
-    /** 设置路径数据（字面路径，替换全部；会清空当前选择）
+    /** Set path data (literal paths, replaces all; clears the current selection)
      */
     void SetItems(const std::vector<std::string>& paths);
 
-    /** 设置路径数据（每段为语言 ID，替换全部；会清空当前选择）
+    /** Set path data (each segment is a language ID, replaces all; clears the current selection)
      */
     void SetItemIds(const std::vector<std::string>& pathIds);
 
-    /** 追加一条路径（相同前缀自动合并；尽量保留仍有效的选择）
-     * @param [in] path 完整路径串；items_id 模式下每段为语言 ID，items 模式下为字面文本
+    /** Append a path (identical prefixes merge automatically; preserves still-valid selections where possible)
+     * @param [in] path Full path string; in items_id mode each segment is a language ID, in items mode it is literal text
      */
     void AddPath(const std::string& path);
 
-    /** 清空全部路径数据（同时清空选择与滚动状态）
+    /** Clear all path data (also clears selection and scroll state)
      */
     void ClearItems();
 
-    /** 获取数据深度（列数）
+    /** Get the data depth (number of columns)
      */
     size_t GetDepth() const;
 
-    /** 获取第 level 列当前可见的条目数量（该列未激活时返回 0）
+    /** Get the number of currently visible items in column level (returns 0 if the column is inactive)
      */
     size_t GetItemCount(size_t level) const;
 
-    /** 获取第 level 列、第 index 项的显示文本
-     * @return 索引有效返回 true
+    /** Get the display text of item index in column level
+     * @return Returns true if the index is valid
      */
     bool GetItemText(size_t level, size_t index, std::string& text) const;
 
-    /** 获取当前选择（长度等于深度，每级 -1 表示未选）
+    /** Get the current selection (length equals the depth; -1 at each level means unselected)
      */
     const std::vector<int32_t>& GetSelection() const { return m_selection; }
 
-    /** 设置选择（深层自动截断；禁用/越界的部分被忽略）
-     * @param [in] indexes 每级索引，可只给前几级
-     * @param [in] bTriggerEvent 选择实际变化时是否派发事件
-     * @return 选择是否发生变化
+    /** Set the selection (deep levels are truncated automatically; disabled/out-of-range parts are ignored)
+     * @param [in] indexes Index for each level; only the first few levels may be given
+     * @param [in] bTriggerEvent Whether to dispatch an event when the selection actually changes
+     * @return Whether the selection changed
      */
     bool SetSelection(const std::vector<size_t>& indexes, bool bTriggerEvent = true);
 
-    /** 按 GetSelectionText 格式的文本设置选择（逐级精确匹配显示文本）
-     * @param [in] strText 如 "华东 / 上海 / 浦东"
-     * @param [in] bTriggerEvent 选择实际变化时是否派发事件
-     * @return 是否成功匹配并改变选择
+    /** Set the selection from text in GetSelectionText format (exact match of display text at each level)
+     * @param [in] strText e.g. "East China / Shanghai / Pudong"
+     * @param [in] bTriggerEvent Whether to dispatch an event when the selection actually changes
+     * @return Whether the text matched successfully and changed the selection
      */
     bool SetSelectionByText(const std::string& strText, bool bTriggerEvent = true);
 
-    /** 清空选择
-     * @param [in] bTriggerEvent 选择实际变化时是否派发事件
+    /** Clear the selection
+     * @param [in] bTriggerEvent Whether to dispatch an event when the selection actually changes
      */
     void ClearSelection(bool bTriggerEvent = true);
 
-    /** 获取以 value_separator 连接的选中文本，未选择时为空
+    /** Get the selected text joined by value_separator; empty when nothing is selected
      */
     std::string GetSelectionText() const;
 
-    /** 获取以 path_separator 连接的选中路径文本，未选择时为空
+    /** Get the selected path text joined by path_separator; empty when nothing is selected
      */
     std::string GetSelectionPath() const;
 
-    /** 设置禁用路径列表（替换全部；路径匹配规则见类说明）
+    /** Set the disabled path list (replaces all; see the class description for path matching rules)
      */
     void SetDisabledPaths(const std::vector<std::string>& paths);
 
-    /** 获取禁用路径列表
+    /** Get the disabled path list
      */
     const std::vector<std::string>& GetDisabledPaths() const { return m_disabledPaths; }
 
-    /** 判断第 level 列第 index 项是否被禁用（含祖先禁用导致的禁用）
+    /** Determine whether item index in column level is disabled (including disabled due to an ancestor being disabled)
      */
     bool IsItemDisabled(size_t level, size_t index) const;
 
-    /** 设置路径层级分隔符（默认 "/"）
+    /** Set the path level separator (default "/")
      */
     void SetPathSeparator(const std::string& strSeparator);
 
-    /** 获取路径层级分隔符
+    /** Get the path level separator
      */
     const std::string& GetPathSeparator() const { return m_strPathSeparator; }
 
-    /** 设置选择文本连接符（默认 " / "）
+    /** Set the selection text separator (default " / ")
      */
     void SetValueSeparator(const std::string& strSeparator);
 
-    /** 获取选择文本连接符
+    /** Get the selection text separator
      */
     const std::string& GetValueSeparator() const { return m_strValueSeparator; }
 
-    /** 设置固定列宽（像素，DPI 缩放；0 = 等分控件宽度）
+    /** Set the fixed column width (pixels, DPI-scaled; 0 = divide control width evenly)
      */
     void SetColumnWidth(int32_t nWidth);
 
-    /** 获取固定列宽（未缩放原始值；0 = 等分）
+    /** Get the fixed column width (unscaled original value; 0 = even split)
      */
     int32_t GetColumnWidth() const { return m_nColumnWidth; }
 
-    /** 设置行高（像素，DPI 缩放）
+    /** Set the row height (pixels, DPI-scaled)
      */
     void SetRowHeight(int32_t nHeight);
 
-    /** 获取行高（未缩放原始值）
+    /** Get the row height (unscaled original value)
      */
     int32_t GetRowHeight() const { return m_nRowHeight; }
 
-    /** 设置行内文本左右内边距（像素，DPI 缩放）
+    /** Set the left and right padding of text within a row (pixels, DPI-scaled)
      */
     void SetTextPadding(int32_t nPadding);
 
-    /** 获取行内文本左右内边距（未缩放原始值）
+    /** Get the left and right padding of text within a row (unscaled original value)
      */
     int32_t GetTextPadding() const { return m_nTextPadding; }
 
-    /** 设置普通文本颜色
+    /** Set the normal text color
      */
     void SetItemColor(const std::string& strColor);
-    /** 获取普通文本颜色 */
+    /** Get the normal text color */
     const std::string& GetItemColor() const { return m_strItemColor; }
 
-    /** 设置选中文本颜色
+    /** Set the selected text color
      */
     void SetSelectedColor(const std::string& strColor);
-    /** 获取选中文本颜色 */
+    /** Get the selected text color */
     const std::string& GetSelectedColor() const { return m_strSelectedColor; }
 
-    /** 设置禁用文本颜色
+    /** Set the disabled text color
      */
     void SetDisabledColor(const std::string& strColor);
-    /** 获取禁用文本颜色 */
+    /** Get the disabled text color */
     const std::string& GetDisabledColor() const { return m_strDisabledColor; }
 
-    /** 设置悬停行背景色（留空则不绘制）
+    /** Set the hovered row background color (left empty to not draw)
      */
     void SetHoverBgColor(const std::string& strColor);
-    /** 获取悬停行背景色 */
+    /** Get the hovered row background color */
     const std::string& GetHoverBgColor() const { return m_strHoverBgColor; }
 
-    /** 设置选中行背景色（留空则不绘制）
+    /** Set the selected row background color (left empty to not draw)
      */
     void SetSelectedBgColor(const std::string& strColor);
-    /** 获取选中行背景色 */
+    /** Get the selected row background color */
     const std::string& GetSelectedBgColor() const { return m_strSelectedBgColor; }
 
-    /** 设置列分隔线颜色
+    /** Set the column divider color
      */
     void SetDividerColor(const std::string& strColor);
-    /** 获取列分隔线颜色 */
+    /** Get the column divider color */
     const std::string& GetDividerColor() const { return m_strDividerColor; }
 
-    /** 设置父项箭头颜色
+    /** Set the parent item arrow color
      */
     void SetChevronColor(const std::string& strColor);
-    /** 获取父项箭头颜色 */
+    /** Get the parent item arrow color */
     const std::string& GetChevronColor() const { return m_strChevronColor; }
 
-    /** 设置滚动条颜色
+    /** Set the scrollbar color
      */
     void SetScrollbarColor(const std::string& strColor);
-    /** 获取滚动条颜色 */
+    /** Get the scrollbar color */
     const std::string& GetScrollbarColor() const { return m_strScrollbarColor; }
 
-    /** 设置字体 ID
+    /** Set the font ID
      */
     void SetFont(const std::string& strFontId);
-    /** 获取字体 ID */
+    /** Get the font ID */
     const std::string& GetFont() const { return m_strFont; }
 
-    /** 监听选择变化事件
-     * @param [in] callback 选择变化后的回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     * 参数说明：
-     *   wParam: 4（级联选择模式标记）
+    /** Listen for selection change events
+     * @param [in] callback Callback invoked after the selection changes
+     * @param [in] callbackID ID corresponding to this callback (used to remove the callback)
+     * Parameter description:
+     *   wParam: 4 (cascading selection mode flag)
      *   lParam: 0
-     *   pEventData: 指向 CascadingSelectValue（含 indexes / text / path），
-     *               仅在本次回调派发期间有效，请勿保存该指针
+     *   pEventData: points to CascadingSelectValue (contains indexes / text / path);
+     *               valid only while this callback is being dispatched; do not store this pointer
      */
     void AttachSelectionChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
 public:
-    /** 自定义显示文本回调：返回空串时回退为默认的 value_separator 文本
+    /** Custom display text callback: returning an empty string falls back to the default value_separator text
      */
     typedef std::function<std::string(const CascadingSelectValue& value)> DisplayTextEvent;
 
-    /** 是否下拉列表框形态
+    /** Whether in dropdown list form
      */
     bool IsDropdown() const { return m_bDropdown; }
 
-    /** 设置下拉列表框形态（true = 选择框 + 浮层；false = 内嵌多列）
+    /** Set the dropdown list form (true = selection box + popup; false = inline multi-column)
      */
     void SetDropdown(bool bDropdown);
 
-    /** 是否移入展开（悬停父项时自动展开子列）
+    /** Whether expand-on-hover is enabled (automatically expand child columns when hovering a parent item)
      */
     bool IsExpandOnHover() const { return m_bExpandOnHover; }
 
-    /** 设置移入展开
+    /** Set expand-on-hover
      */
     void SetExpandOnHover(bool bExpand);
 
-    /** 是否允许清空按钮（悬停且已有选择时显示）
+    /** Whether the clear button is allowed (shown when hovered and a selection exists)
      */
     bool IsAllowClear() const { return m_bAllowClear; }
 
-    /** 设置是否允许清空按钮
+    /** Set whether the clear button is allowed
      */
     void SetAllowClear(bool bAllow);
 
-    /** 设置未选择时的提示文本（字面文本）
+    /** Set the hint text when nothing is selected (literal text)
      */
     void SetPlaceholder(const std::string& strText);
 
-    /** 获取未选择时的提示文本（多语言 ID 优先） */
+    /** Get the hint text when nothing is selected (language ID takes precedence) */
     std::string GetPlaceholder() const;
 
-    /** 设置未选择时的提示文本（多语言 ID） */
+    /** Set the hint text when nothing is selected (language ID) */
     void SetPlaceholderId(const std::string& strTextId);
 
-    /** 设置浮层宽度（像素；0 = 按列数 × 列宽自动计算）
+    /** Set the popup width (pixels; 0 = automatically calculated as column count x column width)
      */
     void SetPopupWidth(int32_t nWidth);
-    /** 获取浮层宽度（0 = 自动） */
+    /** Get the popup width (0 = automatic) */
     int32_t GetPopupWidth() const { return m_nPopupWidth; }
 
-    /** 设置浮层最多可见行数
+    /** Set the maximum number of visible rows in the popup
      */
     void SetPopupMaxRows(int32_t nRows);
-    /** 获取浮层最多可见行数 */
+    /** Get the maximum number of visible rows in the popup */
     int32_t GetPopupMaxRows() const { return m_nPopupMaxRows; }
 
-    /** 设置浮层内级联列表的样式 Class
+    /** Set the style Class of the cascading list inside the popup
      */
     void SetPopupClass(const std::string& strClass);
-    /** 获取浮层内级联列表的样式 Class */
+    /** Get the style Class of the cascading list inside the popup */
     const std::string& GetPopupClass() const { return m_strPopupClass; }
 
-    /** 获取选择框当前显示文本（自定义显示回调优先，否则为默认选择文本）
+    /** Get the currently displayed text of the selection box (custom display callback takes precedence, otherwise the default selection text)
      */
     std::string GetDisplayText() const;
 
-    /** 监听自定义显示文本（返回空串时回退默认文本）
+    /** Listen for custom display text (returning an empty string falls back to the default text)
      */
     void AttachDisplayText(const DisplayTextEvent& callback);
 
-    /** 设置选择框文本颜色 */
+    /** Set the selection box text color */
     void SetTextColor(const std::string& strColor);
-    /** 获取选择框文本颜色 */
+    /** Get the selection box text color */
     const std::string& GetTextColor() const { return m_strTextColor; }
 
-    /** 设置选择框提示文本颜色 */
+    /** Set the selection box hint text color */
     void SetPlaceholderColor(const std::string& strColor);
-    /** 获取选择框提示文本颜色 */
+    /** Get the selection box hint text color */
     const std::string& GetPlaceholderColor() const { return m_strPlaceholderColor; }
 
-    /** 设置选择框禁用文本颜色 */
+    /** Set the selection box disabled text color */
     void SetDisabledTextColor(const std::string& strColor);
-    /** 获取选择框禁用文本颜色 */
+    /** Get the selection box disabled text color */
     const std::string& GetDisabledTextColor() const { return m_strDisabledTextColor; }
 
-    /** 设置选择框背景色（留空则不绘制） */
+    /** Set the selection box background color (left empty to not draw) */
     void SetBgColor(const std::string& strColor);
-    /** 获取选择框背景色 */
+    /** Get the selection box background color */
     const std::string& GetBgColor() const { return m_strBgColor; }
 
-    /** 设置选择框边框颜色 */
+    /** Set the selection box border color */
     void SetBorderColor(const std::string& strColor);
-    /** 获取选择框边框颜色 */
+    /** Get the selection box border color */
     const std::string& GetBorderColor() const { return m_strBorderColor; }
-    /** 引入基类的 GetBorderColor(ControlStateType) 重载，避免被本类的无参版本隐藏
-        （消除 GCC -Woverloaded-virtual 警告） */
+    /** Introduce the base class GetBorderColor(ControlStateType) overload so it is not hidden by this class's no-argument version
+        (eliminates the GCC -Woverloaded-virtual warning) */
     using BaseClass::GetBorderColor;
 
-    /** 设置选择框悬停/展开状态的边框颜色 */
+    /** Set the selection box border color for the hovered/expanded state */
     void SetHoverBorderColor(const std::string& strColor);
-    /** 获取选择框悬停/展开状态的边框颜色 */
+    /** Get the selection box border color for the hovered/expanded state */
     const std::string& GetHoverBorderColor() const { return m_strHoverBorderColor; }
 
-    /** 设置清空按钮颜色 */
+    /** Set the clear button color */
     void SetClearColor(const std::string& strColor);
-    /** 获取清空按钮颜色 */
+    /** Get the clear button color */
     const std::string& GetClearColor() const { return m_strClearColor; }
 
-    /** 设置清空按钮悬停颜色 */
+    /** Set the clear button hover color */
     void SetClearHoverColor(const std::string& strColor);
-    /** 获取清空按钮悬停颜色 */
+    /** Get the clear button hover color */
     const std::string& GetClearHoverColor() const { return m_strClearHoverColor; }
 
-    /** 设置选择框圆角（像素） */
+    /** Set the selection box corner radius (pixels) */
     void SetBorderRound(int32_t nRound);
-    /** 获取选择框圆角 */
+    /** Get the selection box corner radius */
     int32_t GetBorderRound() const { return m_nBorderRound; }
 
-    /** 设置选择框边框宽度（像素） */
+    /** Set the selection box border width (pixels) */
     void SetBorderSize(int32_t nSize);
-    /** 获取选择框边框宽度 */
+    /** Get the selection box border width */
     int32_t GetBorderSize() const { return m_nBorderSize; }
 
 private:
-    /** 树节点
+    /** Tree node
      */
     struct Node
     {
-        std::string text;                  //显示文本
-        std::string textId;                //语言 ID（items_id 模式；字面路径为空）
-        std::vector<Node> children;    //子节点
+        std::string text;                  //Display text
+        std::string textId;                //Language ID (items_id mode; empty for literal paths)
+        std::vector<Node> children;    //Child nodes
     };
 
-    /** 列布局（绘制与命中检测共用）
+    /** Column layout (shared by drawing and hit testing)
      */
     struct ColumnLayout
     {
-        UiRect rcColumn;                    //列矩形（已去掉控件内边距）
-        bool bActive = false;               //该列是否已激活（前缀选满且节点非空）
-        std::vector<int32_t> nodeIndexes;   //每行对应的节点索引（与 itemRects 一一对应）
-        std::vector<UiRect> itemRects;      //每行的命中/绘制矩形
+        UiRect rcColumn;                    //Column rectangle (control padding already removed)
+        bool bActive = false;               //Whether the column is active (prefix fully selected and node non-empty)
+        std::vector<int32_t> nodeIndexes;   //Node index corresponding to each row (one-to-one with itemRects)
+        std::vector<UiRect> itemRects;      //Hit/draw rectangle for each row
     };
 
 private:
-    /** 按路径列表重建树（相同前缀合并；保持节点首次出现顺序）
-     * @param [in] paths 路径列表（每项已按 path_separator 分段前的完整串）
-     * @param [in] bUseIds true = 每段作为语言 ID 解析显示文本
+    /** Rebuild the tree from a path list (identical prefixes merge; preserves first-appearance order of nodes)
+     * @param [in] paths Path list (each item is the full string before splitting by path_separator)
+     * @param [in] bUseIds true = treat each segment as a language ID and resolve its display text
      */
     void BuildTree(const std::vector<std::string>& paths, bool bUseIds);
 
-    /** 向现有树插入一条路径（相同前缀合并）
-     * @param [in] path 完整路径串
-     * @param [in] bUseIds true = 每段作为语言 ID 解析显示文本
+    /** Insert a path into the existing tree (identical prefixes merge)
+     * @param [in] path Full path string
+     * @param [in] bUseIds true = treat each segment as a language ID and resolve its display text
      */
     void InsertPath(const std::string& path, bool bUseIds);
 
-    /** 按已保存的语言 ID 串重建树（语言切换时调用，保留选择）
+    /** Rebuild the tree from the saved language ID string (called on language change; preserves the selection)
      */
     void RebuildFromIds();
 
-    /** 获取指定选择前缀下第 level 列的兄弟节点列表；前缀未选满返回 nullptr
+    /** Get the sibling node list for column level under the specified selection prefix; returns nullptr if the prefix is not fully selected
      */
     const std::vector<Node>* GetSiblings(const std::vector<int32_t>& selection, size_t level) const;
 
-    /** 获取第 level 列当前可见的兄弟节点列表（基于当前选择）
+    /** Get the currently visible sibling node list for column level (based on the current selection)
      */
     const std::vector<Node>* GetSiblings(size_t level) const;
 
-    /** 获取指定节点（基于当前选择）
+    /** Get the specified node (based on the current selection)
      */
     const Node* GetNode(size_t level, size_t index) const;
 
-    /** 构造节点路径文本（使用给定选择前缀，ancestors 取 selection[0..level-1]）
-     * @param [in] selection 选择前缀
-     * @param [out] textPath 显示文本路径
-     * @param [out] idPath ID 路径（任一祖先无 ID 时为空）
+    /** Build the node path text (using the given selection prefix; ancestors takes selection[0..level-1])
+     * @param [in] selection Selection prefix
+     * @param [out] textPath Display text path
+     * @param [out] idPath ID path (empty if any ancestor has no ID)
      */
     void MakeNodePath(const std::vector<int32_t>& selection, size_t level, size_t index,
                       std::string& textPath, std::string& idPath) const;
 
-    /** 判断禁用路径是否命中节点或其祖先（前缀匹配，使用给定选择前缀）
+    /** Determine whether a disabled path matches the node or one of its ancestors (prefix match, using the given selection prefix)
      */
     bool IsNodeDisabled(const std::vector<int32_t>& selection, size_t level, size_t index) const;
 
-    /** 把选择钳位到有效范围（无效/禁用项及其深层选择被清空）
+    /** Clamp the selection to the valid range (invalid/disabled items and their deep selections are cleared)
      */
     void ClampSelection();
 
-    /** 应用新选择并派发事件（选择变化后统一入口）
-     * @param [in] newSelection 新选择（内部会补齐到数据深度）
-     * @param [in] bTriggerEvent 是否派发事件
-     * @return 选择是否变化
+    /** Apply a new selection and dispatch events (unified entry point after selection changes)
+     * @param [in] newSelection New selection (internally padded to the data depth)
+     * @param [in] bTriggerEvent Whether to dispatch an event
+     * @return Whether the selection changed
      */
     bool CommitSelection(std::vector<int32_t> newSelection, bool bTriggerEvent);
 
-    /** 派发选择变化事件（栈上临时数据）
-     * @param [in] oldSelection 变化前的选择
+    /** Dispatch the selection change event (temporary data on the stack)
+     * @param [in] oldSelection Selection before the change
      */
     void EmitSelectionChanged(const std::vector<int32_t>& oldSelection);
 
-    /** 把选择转换为文本（text 用 value_separator，path 用 path_separator）
+    /** Convert the selection to text (text uses value_separator, path uses path_separator)
      */
     void MakeSelectionText(const std::vector<int32_t>& selection, std::string& text, std::string& path) const;
 
-    /** 构建列布局（用于绘制与命中检测）
+    /** Build the column layout (used for drawing and hit testing)
      */
     void BuildLayout(const UiRect& rc);
 
-    /** 命中检测：返回鼠标所在的列与节点索引
-     * @return 命中返回 true
+    /** Hit test: return the column and node index under the mouse
+     * @return Returns true if hit
      */
     bool HitTest(const UiPoint& ptMouse, size_t& level, size_t& nodeIndex) const;
 
-    /** 获取内容区（控件矩形去掉内边距）
+    /** Get the content area (control rectangle with padding removed)
      */
     UiRect GetContentRect() const;
 
-    /** 计算第 level 列的可见行数
+    /** Calculate the number of visible rows in column level
      */
     int32_t GetVisibleRowCount(const UiRect& rcContent) const;
 
-    /** 把指定列的滚动偏移钳位到有效范围
+    /** Clamp the scroll offset of the specified column to the valid range
      */
     void ClampColumnScroll(size_t level);
 
-    /** 重置所有列的滚动偏移
+    /** Reset the scroll offsets of all columns
      */
     void ResetAllScroll();
 
-    /** 绘制单行文本（自动省略号）
+    /** Draw a single line of text (automatic ellipsis)
      */
     void DrawItemText(IRender* pRender, const std::string& strText, const UiRect& rc, UiColor textColor);
 
-    /** 绘制父项右侧箭头
+    /** Draw the arrow on the right side of a parent item
      */
     void DrawChevron(IRender* pRender, const UiRect& rc, UiColor color);
 
-    /** 绘制列滚动条
+    /** Draw the column scrollbar
      */
     void DrawScrollbar(IRender* pRender, const UiRect& rcColumn, int32_t nItemCount, int32_t nVisibleRows, int32_t nOffset);
 
-    /** 根据悬停行更新鼠标光标
+    /** Update the mouse cursor according to the hovered row
      */
     void UpdateCursor();
 
-    /** 下拉形态：绘制选择框（背景、边框、文本、箭头、清空按钮）
+    /** Dropdown form: draw the selection box (background, border, text, arrow, clear button)
      */
     void PaintDropdown(IRender* pRender);
 
-    /** 打开浮层（无数据或控件禁用时不打开）
+    /** Open the popup (does not open when there is no data or the control is disabled)
      */
     void OpenPopup();
 
-    /** 当前是否已打开本控件的浮层
+    /** Whether this control's popup is currently open
      */
     bool IsPopupOpen() const;
 
-    /** 关闭本控件的浮层
+    /** Close this control's popup
      */
     void ClosePopup();
 
-    /** 构造浮层窗口 XML
-     * @param [in] nWidth 浮层宽度（未缩放像素）
-     * @param [in] nHeight 浮层高度（未缩放像素）
+    /** Build the popup window XML
+     * @param [in] nWidth Popup width (unscaled pixels)
+     * @param [in] nHeight Popup height (unscaled pixels)
      */
     std::string BuildPopupXml(int32_t nWidth, int32_t nHeight) const;
 
-    /** 浮层内列表的选择变化：只有选满整条路径才提交并关闭浮层
+    /** Selection change in the list inside the popup: commit and close the popup only when a full path is selected
      */
     void OnPopupSelection(const CascadingSelectValue& value);
 
-    /** 估算浮层最大行数（各列兄弟节点数量的最大值）
+    /** Estimate the maximum number of popup rows (maximum sibling node count among all columns)
      */
     int32_t EstimateMaxRows() const;
 
-    /** 获取浮层使用的列宽（固定列宽或默认 140）
+    /** Get the column width used by the popup (fixed column width or default 140)
      */
     int32_t GetPopupColumnWidth() const;
 
-    /** 构建当前选择值（不发事件）
+    /** Build the current selection value (without emitting events)
      */
     void BuildValue(CascadingSelectValue& value) const;
 
-    /** 按 `|` 拆分路径列表
+    /** Split the path list by `|`
      */
     static std::vector<std::string> SplitPathList(const std::string& strList);
 
-    /** 选择框右侧箭头矩形
+    /** Rectangle of the arrow on the right side of the selection box
      */
     UiRect GetChevronRect() const;
 
-    /** 选择框清空按钮矩形（不允许清空或未选择时返回空矩形）
+    /** Rectangle of the selection box clear button (empty rectangle when clearing is not allowed or nothing is selected)
      */
     UiRect GetClearRect() const;
 
-    /** 绘制选择框向下箭头
+    /** Draw the selection box down arrow
      */
     void DrawDownChevron(IRender* pRender, const UiRect& rc, UiColor color);
 
-    /** 绘制选择框清空按钮
+    /** Draw the selection box clear button
      */
     void DrawClearIcon(IRender* pRender, const UiRect& rc, UiColor color);
 
 private:
-    /** 根节点列表
+    /** Root node list
      */
     std::vector<Node> m_roots;
 
-    /** items_id 模式的原始 ID 串（语言切换时重建显示文本）
+    /** Original ID string for items_id mode (display text is rebuilt on language change)
      */
     std::string m_strIdPaths;
 
-    /** items 模式的原始字面路径串（`|` 分隔；下拉形态复制给浮层）
+    /** Original literal path string for items mode (separated by `|`; copied to the popup in dropdown form)
      */
     std::string m_strItemPaths;
 
-    /** 数据是否为 items_id 模式
+    /** Whether the data is in items_id mode
      */
     bool m_bItemIdMode = false;
 
-    /** 每级选中索引（长度等于深度，-1 = 未选）
+    /** Selected index at each level (length equals depth; -1 = unselected)
      */
     std::vector<int32_t> m_selection;
 
-    /** 每列的首行偏移（滚轮滚动）
+    /** First-row offset for each column (wheel scrolling)
      */
     std::vector<int32_t> m_columnScroll;
 
-    /** 禁用路径列表（原始串，匹配显示文本路径或 ID 路径）
+    /** Disabled path list (original strings; matches display text paths or ID paths)
      */
     std::vector<std::string> m_disabledPaths;
 
-    /** 列布局缓存
+    /** Column layout cache
      */
     std::vector<ColumnLayout> m_columns;
 
-    /** 悬停列 / 行（-1 = 无）
+    /** Hovered column / row (-1 = none)
      */
     int32_t m_nHoverLevel = -1;
     int32_t m_nHoverIndex = -1;
 
-    /** 事件静默标记（内部批量更新时使用）
+    /** Event mute flag (used during internal batch updates)
      */
     bool m_bMuteEvent = false;
 
-    /** 路径层级分隔符
+    /** Path level separator
      */
     std::string m_strPathSeparator;
 
-    /** 选择文本连接符
+    /** Selection text separator
      */
     std::string m_strValueSeparator;
 
-    /** 固定列宽（0 = 等分）
+    /** Fixed column width (0 = even split)
      */
     int32_t m_nColumnWidth = 0;
 
-    /** 行高
+    /** Row height
      */
     int32_t m_nRowHeight = 28;
 
-    /** 行内文本左右内边距
+    /** Left and right padding of text within a row
      */
     int32_t m_nTextPadding = 10;
 
-    /** 字体 ID
+    /** Font ID
      */
     std::string m_strFont;
 
-    /** 各状态/部件颜色（语义色名）
+    /** Colors for each state/part (semantic color names)
      */
     std::string m_strItemColor;
     std::string m_strSelectedColor;
@@ -671,33 +671,33 @@ private:
     std::string m_strChevronColor;
     std::string m_strScrollbarColor;
 
-    /** 下拉列表框形态 */
+    /** Dropdown list form */
     bool m_bDropdown = false;
 
-    /** 移入展开 */
+    /** Expand on hover */
     bool m_bExpandOnHover = false;
 
-    /** 是否允许清空按钮 */
+    /** Whether the clear button is allowed */
     bool m_bAllowClear = true;
 
-    /** 选择框是否处于悬停状态 */
+    /** Whether the selection box is hovered */
     bool m_bHovered = false;
 
-    /** 鼠标是否悬停在清空按钮上 */
+    /** Whether the mouse is hovering over the clear button */
     bool m_bClearHovered = false;
 
-    /** 提示文本（字面 / 多语言 ID） */
+    /** Hint text (literal / language ID) */
     std::string m_strPlaceholder;
     std::string m_strPlaceholderId;
 
-    /** 浮层宽度（0 = 自动）与最多可见行数 */
+    /** Popup width (0 = auto) and maximum visible row count */
     int32_t m_nPopupWidth = 0;
     int32_t m_nPopupMaxRows = 8;
 
-    /** 浮层内级联列表的样式 Class */
+    /** Style Class of the cascading list inside the popup */
     std::string m_strPopupClass;
 
-    /** 选择框颜色与边框 */
+    /** Selection box colors and border */
     std::string m_strTextColor;
     std::string m_strPlaceholderColor;
     std::string m_strDisabledTextColor;
@@ -709,7 +709,7 @@ private:
     int32_t m_nBorderRound = 4;
     int32_t m_nBorderSize = 1;
 
-    /** 自定义显示文本回调 */
+    /** Custom display text callback */
     DisplayTextEvent m_displayTextCallback;
 };
 

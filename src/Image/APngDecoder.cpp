@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <climits>
 
-// 跨平台调试输出
+// Cross-platform debug output
 #ifdef _DEBUG
     #if defined(_WIN32) || defined(_WIN64)
         #define DEBUG_OUTPUT(msg) OutputDebugStringA(msg)
@@ -23,7 +23,7 @@
 namespace ui
 {
 
-// 内存读取器实现
+// Memory reader implementation
 size_t APngDecoder::MemReader::read(png_bytep data, png_size_t length)
 {
     if (nLen < length) {
@@ -35,10 +35,10 @@ size_t APngDecoder::MemReader::read(png_bytep data, png_size_t length)
     return length;
 }
 
-// 文件读取器的实现
+// File reader implementation
 APngDecoder::FileReader::FileReader(const std::string& filePath)
 {
-    // 以二进制模式打开文件
+    // Open the file in binary mode
     fs.open(filePath, std::ios::binary);
 }
 
@@ -51,7 +51,7 @@ size_t APngDecoder::FileReader::read(png_bytep data, png_size_t length)
     return static_cast<size_t>(fs.gcount());
 }
 
-// PNG警告回调
+// PNG warning callback
 void APngDecoder::PngWarningCallback(png_structp /*png_ptr*/, png_const_charp message)
 {
    // (void)png_ptr;
@@ -64,7 +64,7 @@ void APngDecoder::PngWarningCallback(png_structp /*png_ptr*/, png_const_charp me
 #endif
 }
 
-// PNG错误回调
+// PNG error callback
 void APngDecoder::PngErrorCallback(png_structp /*png_ptr*/, png_const_charp message)
 {
     std::string errMsg;
@@ -74,7 +74,7 @@ void APngDecoder::PngErrorCallback(png_structp /*png_ptr*/, png_const_charp mess
     DEBUG_OUTPUT(errMsg.c_str());
 }
 
-// libpng读取回调
+// libpng read callback
 void APngDecoder::PngReadData(png_structp png_ptr, png_bytep data, png_size_t length)
 {
     if (!png_ptr) {
@@ -88,22 +88,22 @@ void APngDecoder::PngReadData(png_structp png_ptr, png_bytep data, png_size_t le
     }
 }
 
-// 构造函数
+// Constructor
 APngDecoder::APngDecoder() = default;
 
-// 析构函数
+// Destructor
 APngDecoder::~APngDecoder()
 {
     Destroy();
 }
 
-// 从内存加载APNG
+// Load APNG from memory
 bool APngDecoder::LoadFromMemory(const uint8_t* pBuf, size_t nLen, bool bLoadAllFrames)
 {
     if ((pBuf == nullptr) || (nLen == 0)) {
         return false;
     }
-    //先释放原有资源
+    //First release existing resources
     Destroy();
     try {
         m_reader = std::make_unique<MemReader>((const char*)pBuf, nLen);
@@ -121,7 +121,7 @@ bool APngDecoder::LoadFromFile(const std::string& filePath, bool bLoadAllFrames)
         return false;
     }
 
-    // 先释放原有资源
+    // First release existing resources
     Destroy();
     try {
         m_reader = std::make_unique<FileReader>(filePath);
@@ -133,19 +133,19 @@ bool APngDecoder::LoadFromFile(const std::string& filePath, bool bLoadAllFrames)
     }
 }
 
-// 加载PNG的内部实现
+// Internal implementation of PNG loading
 bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
 {
     m_loadAllFrames = bLoadAllFrames;
 
-    // 验证文件签名
+    // Verify the file signature
     png_byte sig[8];
     if (reader->read(sig, 8) != 8 || !png_check_sig(sig, 8)) {
         m_state = State::FAILED;
         return false;
     }
 
-    // 初始化libpng结构体
+    // Initialize libpng structures
     m_pngPtr = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr,
                                       PngErrorCallback, PngWarningCallback);
     if (!m_pngPtr) {
@@ -163,7 +163,7 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
 
 #pragma warning (push)
 #pragma warning (disable: 4611)
-    // 设置错误处理跳转
+    // Set up error handling jump
     if (setjmp(png_jmpbuf(m_pngPtr))) {
         m_state = State::FAILED;
         Destroy();
@@ -171,22 +171,22 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
     }
 #pragma warning (pop)
 
-    // 配置读取函数
+    // Configure read functions
     png_set_read_fn(m_pngPtr, reader, PngReadData);
     png_set_sig_bytes(m_pngPtr, 8);
 
-    // 图像格式转换配置
+    // Image format conversion configuration
     png_set_expand(m_pngPtr);
     png_set_add_alpha(m_pngPtr, 0xff, PNG_FILLER_AFTER);
     png_set_interlace_handling(m_pngPtr);
     png_set_gray_to_rgb(m_pngPtr);
     png_set_strip_16(m_pngPtr);
 
-    // 读取图像信息
+    // Read image information
     png_read_info(m_pngPtr, m_infoPtr);
     png_read_update_info(m_pngPtr, m_infoPtr);
 
-    // 初始化图像参数（使用png_uint_32避免int32_t截断）
+    // Initialize image parameters (use png_uint_32 to avoid int32_t truncation)
     png_uint_32 pngWidth = png_get_image_width(m_pngPtr, m_infoPtr);
     png_uint_32 pngHeight = png_get_image_height(m_pngPtr, m_infoPtr);
     if ((pngWidth == 0) || (pngHeight == 0) || (pngWidth > (png_uint_32)INT32_MAX) || (pngHeight > (png_uint_32)INT32_MAX)) {
@@ -197,23 +197,23 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
     m_width = (int32_t)pngWidth;
     m_height = (int32_t)pngHeight;
 
-    // 安全计算每行字节数和帧大小（避免溢出）
+    // Safely compute bytes per row and frame size (avoid overflow)
     m_bytesPerRow = (size_t)pngWidth * 4;
     m_frameSize = m_bytesPerRow * (size_t)pngHeight;
     if ((m_bytesPerRow / 4) != (size_t)pngWidth) {
-        // 行字节数溢出
+        // Bytes-per-row overflow
         m_state = State::FAILED;
         Destroy();
         return false;
     }
     if ((pngHeight != 0) && (m_frameSize / m_bytesPerRow) != (size_t)pngHeight) {
-        // 帧大小溢出
+        // Frame size overflow
         m_state = State::FAILED;
         Destroy();
         return false;
     }
 
-    // 初始化帧缓存
+    // Initialize frame buffer
     m_frameBuffer = std::make_unique<uint8_t[]>(m_frameSize);
     m_currentFrameBuffer = std::make_unique<uint8_t[]>(m_frameSize);
     if (!m_frameBuffer || !m_currentFrameBuffer) {
@@ -221,7 +221,7 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
     }
     memset(m_currentFrameBuffer.get(), 0, m_frameSize);
 
-    // 初始化行指针
+    // Initialize row pointers
     m_rowPointers = std::make_unique<png_bytep[]>(m_height);
     if (!m_rowPointers) {
         throw std::bad_alloc();
@@ -230,21 +230,21 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
         m_rowPointers[i] = m_frameBuffer.get() + m_bytesPerRow * i;
     }
 
-    // 检查是否为APNG
+    // Check whether this is an APNG
     if (!png_get_valid(m_pngPtr, m_infoPtr, PNG_INFO_acTL)) {
-        // 非动画PNG
+        // Non-animated PNG
         m_frameCount = 1;
         m_loopCount = 0;
         m_frameDelays = std::make_unique<uint16_t[]>(1);
-        m_frameDelays[0] = 100; // 默认延迟100ms
+        m_frameDelays[0] = 100; // Default delay 100 ms
         m_frameData = std::make_unique<uint8_t[]>(m_frameSize);
     }
     else {
-        // 动画PNG
+        // Animated PNG
         png_uint_32 numFrames = png_get_num_frames(m_pngPtr, m_infoPtr);
         if (numFrames < 1) numFrames = 1;
         if (numFrames > (png_uint_32)INT32_MAX) {
-            // 帧数超过 int32_t 范围
+            // Frame count exceeds int32_t range
             m_state = State::FAILED;
             Destroy();
             return false;
@@ -258,14 +258,14 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
 
         m_frameDelays = std::make_unique<uint16_t[]>(m_frameCount);
         if (!m_loadAllFrames && (m_frameCount > 0)) {
-            //只加载第一帧时，不会读取fcTL中的延迟，这里使用默认值，避免返回未初始化的数据
+            //When loading only the first frame, the delay in fcTL is not read; use a default value here to avoid returning uninitialized data
             m_frameDelays[0] = 100;
         }
 
-        // 安全计算所有帧数据总大小（避免 m_frameSize * m_frameCount 溢出）
+        // Safely compute total size of all frame data (avoid m_frameSize * m_frameCount overflow)
         size_t totalFrameDataSize = m_frameSize * (size_t)numFrames;
         if ((numFrames != 0) && (totalFrameDataSize / (size_t)numFrames) != m_frameSize) {
-            // 帧数据总大小溢出
+            // Total frame data size overflow
             m_state = State::FAILED;
             Destroy();
             return false;
@@ -282,7 +282,7 @@ bool APngDecoder::LoadPng(IPngReader* reader, bool bLoadAllFrames)
     return true;
 }
 
-// 解码下一帧
+// Decode next frame
 bool APngDecoder::DecodeNextFrame() {
     if (m_state == State::FINISHED || m_state == State::FAILED) {
         return false;
@@ -296,7 +296,7 @@ bool APngDecoder::DecodeNextFrame() {
             return false;
         }
 #pragma warning (pop)
-        // 处理单帧PNG
+        // Handle single-frame PNG
         if (m_frameCount == 1) {
             png_read_image(m_pngPtr, m_rowPointers.get());
             memcpy(m_frameData.get(), m_frameBuffer.get(), m_frameSize);
@@ -305,39 +305,39 @@ bool APngDecoder::DecodeNextFrame() {
             return true;
         }
 
-        // 处理多帧APNG
+        // Handle multi-frame APNG
         if (m_currentFrame < m_frameCount) {
-            // 读取帧头信息
+            // Read frame header information
             png_read_frame_head(m_pngPtr, m_infoPtr);
 
-            // 计算延迟时间
+            // Calculate delay time
             if (png_get_valid(m_pngPtr, m_infoPtr, PNG_INFO_fcTL)) {
                 png_uint_16 delayNum = m_infoPtr->next_frame_delay_num;
                 png_uint_16 delayDen = m_infoPtr->next_frame_delay_den;
                 if (delayDen == 0) delayDen = 100;
                 const double delayMs = (delayNum * 1000.0) / delayDen;
-                //限制在uint16_t范围内，避免数值溢出后变成很小的值
+                //Clamp to uint16_t range to avoid numeric overflow wrapping to a very small value
                 m_frameDelays[m_currentFrame] = (delayMs >= 65535.0) ? 65535 : static_cast<uint16_t>(delayMs);
             }
             else {
                 m_frameDelays[m_currentFrame] = 100;
             }
 
-            // 读取当前帧数据
+            // Read current frame data
             png_read_image(m_pngPtr, m_rowPointers.get());
 
-            // 计算绘制位置
+            // Calculate drawing position
             png_uint_32 xOffset = m_infoPtr->next_frame_x_offset;
             png_uint_32 yOffset = m_infoPtr->next_frame_y_offset;
             png_uint_32 frameWidth = m_infoPtr->next_frame_width;
             png_uint_32 frameHeight = m_infoPtr->next_frame_height;
 
-            // 边界检查：防止 xOffset/frameWidth 超出图像宽度，避免越界写入
+            // Bounds check: prevent xOffset/frameWidth from exceeding image width to avoid out-of-bounds writes
             if ((xOffset > (png_uint_32)m_width) || (frameWidth > (png_uint_32)m_width - xOffset)) {
                 m_state = State::FAILED;
                 return false;
             }
-            // 边界检查：防止 yOffset/frameHeight 超出图像高度
+            // Bounds check: prevent yOffset/frameHeight from exceeding image height
             if ((yOffset > (png_uint_32)m_height) || (frameHeight > (png_uint_32)m_height - yOffset)) {
                 m_state = State::FAILED;
                 return false;
@@ -347,14 +347,14 @@ bool APngDecoder::DecodeNextFrame() {
                 (size_t)yOffset * m_bytesPerRow + (size_t)xOffset * 4;
             uint8_t* srcLine = m_frameBuffer.get();
 
-            // 帧混合操作
+            // Frame blend operation
             switch (m_infoPtr->next_frame_blend_op) {
             case PNG_BLEND_OP_OVER: {
                 for (png_uint_32 y = 0; y < frameHeight; ++y) {
                     uint8_t* dst = dstLine;
                     uint8_t* src = srcLine;
                     for (png_uint_32 x = 0; x < frameWidth; ++x) {
-                        // Alpha混合计算
+                        // Alpha blending calculation
                         uint8_t alpha = src[3];
                         dst[0] = static_cast<uint8_t>(
                             (dst[0] * (255 - alpha) + src[0] * alpha) / 255);
@@ -373,7 +373,7 @@ bool APngDecoder::DecodeNextFrame() {
                 break;
             }
             case PNG_BLEND_OP_SOURCE: {
-                // 直接覆盖
+                // Direct overwrite
                 for (png_uint_32 y = 0; y < frameHeight; ++y) {
                     memcpy(dstLine, srcLine, (size_t)frameWidth * 4);
                     dstLine += m_bytesPerRow;
@@ -386,23 +386,23 @@ bool APngDecoder::DecodeNextFrame() {
                 break;
             }
 
-            // 保存当前帧
+            // Save current frame
             uint8_t* targetFrame = m_frameData.get() + (size_t)m_currentFrame * m_frameSize;
             memcpy(targetFrame, m_currentFrameBuffer.get(), m_frameSize);
 
-            // 处理帧清理操作
+            // Handle frame dispose operation
             dstLine = m_currentFrameBuffer.get() + (size_t)yOffset * m_bytesPerRow + (size_t)xOffset * 4;
 
             switch (m_infoPtr->next_frame_dispose_op) {
             case PNG_DISPOSE_OP_BACKGROUND:
-                // 清除背景
+                // Clear to background
                 for (png_uint_32 y = 0; y < frameHeight; ++y) {
                     memset(dstLine, 0, (size_t)frameWidth * 4);
                     dstLine += m_bytesPerRow;
                 }
                 break;
             case PNG_DISPOSE_OP_PREVIOUS:
-                // 恢复前一帧
+                // Restore previous frame
                 if (m_currentFrame > 0) {
                     memcpy(m_currentFrameBuffer.get(),
                         targetFrame - m_frameSize,
@@ -410,7 +410,7 @@ bool APngDecoder::DecodeNextFrame() {
                 }
                 break;
             case PNG_DISPOSE_OP_NONE:
-                // 不处理
+                // Do nothing
                 break;
             default:
                 SASSERT(false);
@@ -432,7 +432,7 @@ bool APngDecoder::DecodeNextFrame() {
     return false;
 }
 
-// 获取解码进度
+// Get decoding progress
 void APngDecoder::GetProgress(int32_t* pCurFrame, int32_t* pTotalFrames) const
 {
     if (pCurFrame != nullptr) {
@@ -443,31 +443,31 @@ void APngDecoder::GetProgress(int32_t* pCurFrame, int32_t* pTotalFrames) const
     }
 }
 
-// 获取宽度
+// Get width
 int32_t APngDecoder::GetWidth() const
 {
     return m_width;
 }
 
-// 获取高度
+// Get height
 int32_t APngDecoder::GetHeight() const
 {
     return m_height;
 }
 
-// 获取帧数量
+// Get frame count
 int32_t APngDecoder::GetFrameCount() const
 {
     return m_frameCount;
 }
 
-// 获取循环次数
+// Get loop count
 int32_t APngDecoder::GetLoopCount() const
 {
     return m_loopCount;
 }
 
-// 获取指定帧延迟
+// Get delay of specified frame
 int32_t APngDecoder::GetFrameDelay(int32_t frameIndex) const
 {
     if (frameIndex < 0 || frameIndex >= m_frameCount || !m_frameDelays) {
@@ -476,7 +476,7 @@ int32_t APngDecoder::GetFrameDelay(int32_t frameIndex) const
     return (int32_t)m_frameDelays[frameIndex];
 }
 
-// 获取指定帧数据（非预乘）
+// Get specified frame data (non-premultiplied)
 const uint8_t* APngDecoder::GetFrameData(int32_t frameIndex) const
 {
     if (frameIndex < 0 || frameIndex >= m_frameCount || !m_frameData) {
@@ -485,10 +485,10 @@ const uint8_t* APngDecoder::GetFrameData(int32_t frameIndex) const
     return (const uint8_t*)(m_frameData.get() + (size_t)frameIndex * m_frameSize);
 }
 
-// 获取指定帧数据（预乘Alpha）
+// Get specified frame data (premultiplied Alpha)
 bool APngDecoder::GetFrameDataPremultiplied(int32_t frameIndex, uint8_t* outData) const
 {
-    // 检查参数有效性
+    // Validate parameters
     if (frameIndex < 0 || frameIndex >= m_frameCount || !m_frameData || !outData) {
         return false;
     }
@@ -496,53 +496,53 @@ bool APngDecoder::GetFrameDataPremultiplied(int32_t frameIndex, uint8_t* outData
         return false;
     }
 
-    // 获取原始帧数据
+    // Get raw frame data
     const uint8_t* srcData = (const uint8_t*)(m_frameData.get() + (size_t)frameIndex * m_frameSize);
     if (!srcData) {
         return false;
     }
 
-    // 计算总像素数（避免溢出）
+    // Compute total pixel count (avoid overflow)
     size_t pixelCount = (size_t)(uint32_t)m_width * (size_t)(uint32_t)m_height;
 
-    // 对每个像素执行预乘操作
+    // Perform premultiplication for each pixel
     for (size_t i = 0; i < pixelCount; ++i) {
         size_t pixelIndex = i * 4;
-        // 读取原始RGBA值
+        // Read raw RGBA values
         uint8_t r = srcData[pixelIndex];
         uint8_t g = srcData[pixelIndex + 1];
         uint8_t b = srcData[pixelIndex + 2];
         uint8_t a = srcData[pixelIndex + 3];
 
-        // 执行预乘计算：R' = (R * A) / 255
-        // 使用整数运算避免浮点精度问题
+        // Perform premultiplication: R' = (R * A) / 255
+        // Use integer arithmetic to avoid floating-point precision issues
 #if defined (_WIN32) || defined (_WIN64)
-        //数据格式：Window平台BGRA，其他平台RGBA
+        //Data format: BGRA on Windows, RGBA on other platforms
         outData[pixelIndex] = static_cast<uint8_t>(((uint32_t)b * (uint32_t)a) / 255);
         outData[pixelIndex + 1] = static_cast<uint8_t>(((uint32_t)g * (uint32_t)a) / 255);
         outData[pixelIndex + 2] = static_cast<uint8_t>(((uint32_t)r * (uint32_t)a) / 255);
-        outData[pixelIndex + 3] = a;  // Alpha值保持不变
+        outData[pixelIndex + 3] = a;  // Alpha value remains unchanged
 #else
         outData[pixelIndex] = static_cast<uint8_t>(((uint32_t)r * (uint32_t)a) / 255);
         outData[pixelIndex + 1] = static_cast<uint8_t>(((uint32_t)g * (uint32_t)a) / 255);
         outData[pixelIndex + 2] = static_cast<uint8_t>(((uint32_t)b * (uint32_t)a) / 255);
-        outData[pixelIndex + 3] = a;  // Alpha值保持不变
+        outData[pixelIndex + 3] = a;  // Alpha value remains unchanged
 #endif
     }
     return true;
 }
 
-// 释放所有资源
+// Release all resources
 void APngDecoder::Destroy()
 {
-    // 释放libpng资源
+    // Release libpng resources
     if (m_pngPtr != nullptr) {
         png_destroy_read_struct(&m_pngPtr, (m_infoPtr != nullptr) ? &m_infoPtr : nullptr, nullptr);
         m_pngPtr = nullptr;
         m_infoPtr = nullptr;
     }
 
-    // 重置成员变量
+    // Reset member variables
     m_width = 0;
     m_height = 0;
     m_frameCount = 0;

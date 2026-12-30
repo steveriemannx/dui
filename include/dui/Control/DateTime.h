@@ -114,14 +114,14 @@ public:
     */
     enum class EditFormat
     {
-        kDateCalendar,      //编辑时显示：年-月-日，通过下拉框展示月日历的方式来修改日期，不支持选择时间(SDL实现时，同kDateUpDown)
-        kDateUpDown,        //编辑时显示：年-月-日，通过控件的右侧放置一个向上-向下的控件以修改日期，不支持选择时间
-        kDateTimeUpDown,    //编辑时显示：年-月-日 时:分:秒，通过控件的右侧放置一个向上-向下的控件以修改日期和时间
-        kDateMinuteUpDown,  //编辑时显示：年-月-日 时:分，通过控件的右侧放置一个向上-向下的控件以修改日期和时间
-        kTimeUpDown,        //编辑时显示：时:分:秒，通过控件的右侧放置一个向上-向下的控件以修改时间，不支持修改日期
-        kMinuteUpDown,      //编辑时显示：时:分，通过控件的右侧放置一个向上-向下的控件以修改时间，不支持修改日期
-        kDateTimeCalendar,  //编辑时显示：年-月-日 时:分:秒，日历 + 时间选择弹层，点“确定”提交
-        kTimeCalendar,      //编辑时显示：时:分:秒，仅时间选择弹层（无日历），点“确定”提交
+        kDateCalendar,      //Shown in edit mode: year-month-day; date is changed via a drop-down month calendar; time selection is not supported (same as kDateUpDown in the SDL implementation)
+        kDateUpDown,        //Shown in edit mode: year-month-day; date is changed via an up-down control on the right side of the control; time selection is not supported
+        kDateTimeUpDown,    //Shown in edit mode: year-month-day hour:minute:second; date and time are changed via an up-down control on the right side of the control
+        kDateMinuteUpDown,  //Shown in edit mode: year-month-day hour:minute; date and time are changed via an up-down control on the right side of the control
+        kTimeUpDown,        //Shown in edit mode: hour:minute:second; time is changed via an up-down control on the right side of the control; date modification is not supported
+        kMinuteUpDown,      //Shown in edit mode: hour:minute; time is changed via an up-down control on the right side of the control; date modification is not supported
+        kDateTimeCalendar,  //Shown in edit mode: year-month-day hour:minute:second; calendar + time picker popup; click "OK" to commit
+        kTimeCalendar,      //Shown in edit mode: hour:minute:second; time picker popup only (no calendar); click "OK" to commit
     };
 
     /** Set the edit format
@@ -148,61 +148,61 @@ public:
     */
     std::string GetSpinClass() const;
 
-    /** 设置可选日期范围限制（仅日历类编辑格式生效）
-    * @param [in] minDate 最小日期（yyyy-mm-dd，空表示不限制）
-    * @param [in] maxDate 最大日期（yyyy-mm-dd，空表示不限制）
+    /** Sets the selectable date range (effective only for calendar edit formats)
+    * @param [in] minDate Minimum date (yyyy-mm-dd; empty means no limit)
+    * @param [in] maxDate Maximum date (yyyy-mm-dd; empty means no limit)
     */
     void SetDateLimit(const std::string& minDate, const std::string& maxDate);
 
-    /** 获取最小可选日期
+    /** Gets the minimum selectable date
     */
     std::string GetMinDate() const;
 
-    /** 获取最大可选日期
+    /** Gets the maximum selectable date
     */
     std::string GetMaxDate() const;
 
-    /** 设置业务禁用日期（仅日历类编辑格式生效）
-    * @param [in] disabledDates 列表文本，多个项用 ',' 或 ';' 分隔；
-    *            每项为 yyyy-mm-dd 或 yyyy-mm-dd~yyyy-mm-dd
+    /** Sets business-disabled dates (effective only for calendar edit formats)
+    * @param [in] disabledDates List text; multiple items are separated by ',' or ';';
+    *            each item is yyyy-mm-dd or yyyy-mm-dd~yyyy-mm-dd
     */
     void SetDisabledDates(const std::string& disabledDates);
 
-    /** 获取业务禁用日期列表文本
+    /** Gets the business-disabled dates list text
     */
     std::string GetDisabledDates() const;
 
-    /** 设置每周禁用的星期（仅日历类编辑格式生效）
-    * @param [in] disabledWeekdays 列表文本，多个项用 ',' 或 ';' 分隔；
-    *            每项为 sunday/sun/0 ... saturday/sat/6（0=周日）
+    /** Sets weekly disabled weekdays (effective only for calendar edit formats)
+    * @param [in] disabledWeekdays List text; multiple items are separated by ',' or ';';
+    *            each item is sunday/sun/0 ... saturday/sat/6 (0=Sunday)
     */
     void SetDisabledWeekdays(const std::string& disabledWeekdays);
 
-    /** 获取每周禁用的星期列表文本
+    /** Gets the weekly disabled weekdays list text
     */
     std::string GetDisabledWeekdays() const;
 
-    /** 设置每周第一天（仅日历类编辑格式生效）
-    * @param [in] dayOfWeek 0=周日, 1=周一（默认 1）
+    /** Sets the first day of the week (effective only for calendar edit formats)
+    * @param [in] dayOfWeek 0=Sunday, 1=Monday (default 1)
     */
     void SetFirstDayOfWeek(int32_t dayOfWeek);
 
-    /** 获取每周第一天
+    /** Gets the first day of the week
     */
     int32_t GetFirstDayOfWeek() const;
 
-    /** 设置时间弹层是否显示秒（kDateTimeCalendar / kTimeCalendar 生效）
-    * @note 弹层 XML 在打开时生成，浮层已打开时调用仅在下次打开生效
+    /** Sets whether the time popup shows seconds (effective for kDateTimeCalendar / kTimeCalendar)
+    * @note The popup XML is generated when it opens; calling this while the flyout is open takes effect only on the next open
     */
     void SetShowSeconds(bool bShow);
 
-    /** 时间弹层是否显示秒
+    /** Whether the time popup shows seconds
     */
     bool IsShowSeconds() const;
 
-    /** 添加日期时间值变化监听事件
-    * @param [in] callback 要绑定的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Adds a listener for date/time value changes
+    * @param [in] callback The callback function to bind
+    * @param [in] callbackID The ID corresponding to this callback function (used to remove the callback function)
     */
     void AttachTimeChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
@@ -227,7 +227,7 @@ public:
     virtual void SendEventMsg(const EventArgs& msg) override;
 
 public:
-    /** 取消编辑（丢弃编辑过程中输入的内容，不修改日期时间值）
+    /** Cancels editing (discards input entered during editing without modifying the date/time value)
     */
     void CancelEditDateTime();
 
@@ -252,15 +252,15 @@ private:
     */
     void EndEditDateTime();
 
-    /** 是否为日历类编辑格式（kDateCalendar / kDateTimeCalendar / kTimeCalendar）
+    /** Whether this is a calendar edit format (kDateCalendar / kDateTimeCalendar / kTimeCalendar)
     */
     bool IsCalendarEditFormat() const;
 
-    /** 是否为带时间选择的日历格式（kDateTimeCalendar / kTimeCalendar）
+    /** Whether this is a calendar format with time selection (kDateTimeCalendar / kTimeCalendar)
     */
     bool IsCalendarTimeFormat() const;
 
-    /** 创建并显示日历浮层
+    /** Creates and shows the calendar flyout
     */
     void OpenCalendarFlyout();
 
@@ -297,24 +297,24 @@ private:
     */
     UiString m_spinClass;
 
-    /** 可选日期范围限制
+    /** Selectable date range limit
     */
     UiString m_minDate;
     UiString m_maxDate;
 
-    /** 业务禁用日期列表文本
+    /** Business-disabled dates list text
     */
     UiString m_disabledDates;
 
-    /** 每周禁用的星期列表文本
+    /** Weekly disabled weekdays list text
     */
     UiString m_disabledWeekdays;
 
-    /** 每周第一天（0=周日, 1=周一）
+    /** First day of the week (0=Sunday, 1=Monday)
     */
     int32_t m_firstDayOfWeek;
 
-    /** 时间弹层是否显示秒
+    /** Whether the time popup shows seconds
     */
     bool m_bShowSeconds;
 };

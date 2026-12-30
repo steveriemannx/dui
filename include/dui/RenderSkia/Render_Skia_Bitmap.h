@@ -11,16 +11,16 @@ namespace ui
 {
 class IBitmap;
 
-/** 位图渲染实现：直接绘制到指定的位图上（零拷贝）
+/** Bitmap render implementation: draws directly into the specified bitmap (zero-copy)
 *
-* 绘制内容直接写入位图的像素内存，不进行拷贝；
-* 本对象不拥有位图的所有权，位图的生命周期必须长于本对象。
+* Drawing output is written directly into the bitmap's pixel memory without copying;
+* this object does not own the bitmap, and the bitmap must outlive this object.
 */
 class Render_Skia_Bitmap : public Render_Skia
 {
 public:
-    /** 构造函数
-    * @param [in] pBitmap 绘制目标的位图
+    /** Constructor
+    * @param [in] pBitmap Bitmap that is the drawing target
     */
     explicit Render_Skia_Bitmap(IBitmap* pBitmap);
     Render_Skia_Bitmap(const Render_Skia_Bitmap& r) = delete;
@@ -28,48 +28,48 @@ public:
     virtual ~Render_Skia_Bitmap() override;
 
 public:
-    /** 获取后台渲染的类型
+    /** Gets the rendering backend type
     */
     virtual RenderBackendType GetRenderBackendType() const override;
 
-    /** 调整画布大小（目标位图的尺寸不可变，仅尺寸相同时返回true）
+    /** Resizes the canvas (the target bitmap size is immutable; returns true only when the size matches)
     */
     virtual bool Resize(int32_t width, int32_t height) override;
 
-    /** 获取宽度
+    /** Gets the width
     */
     virtual int32_t GetWidth() const override;
 
-    /** 获取高度
+    /** Gets the height
     */
     virtual int32_t GetHeight() const override;
 
-    /** 复制一个新的渲染对象（新对象为独立的离屏画布，不写回位图）
+    /** Clones a new render object (the new object is an independent offscreen canvas and does not write back to the bitmap)
     */
     virtual std::unique_ptr<IRender> Clone() const override;
 
-    /** 获取SkSurface接口
+    /** Gets the SkSurface interface
     */
     virtual SkSurface* GetSkSurface() const override;
 
-    /** 获取SkCanvas接口
+    /** Gets the SkCanvas interface
     */
     virtual SkCanvas* GetSkCanvas() const override;
 
-    /** 判断是否已成功关联到有效的位图
+    /** Returns whether it is successfully associated with a valid bitmap
     */
     bool IsValid() const;
 
 private:
-    /** 绘制目标的位图（不持有所有权）
+    /** Bitmap that is the drawing target (not owned)
     */
     IBitmap* m_pBitmap;
 
-    /** 直接包装位图像素数据的画布（零拷贝）
+    /** Canvas directly wrapping the bitmap pixel data (zero-copy)
     */
     sk_sp<SkSurface> m_skSurface;
 
-    /** 位图的Alpha类型
+    /** Alpha type of the bitmap
     */
     AlphaType m_alphaType;
 };

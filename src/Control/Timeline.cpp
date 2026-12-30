@@ -154,7 +154,7 @@ void Timeline::OnLanguageChanged()
 
 void Timeline::ParseItemsField(const std::string& strValue, int32_t nField, bool bTranslate)
 {
-    //按 `|` 分隔条目，逐条填充指定字段；不足的条目自动补空条目
+    // Split entries by `|` and fill the specified field item by item; missing entries are padded with empty entries
     std::vector<std::string> parts = StringUtil::Split(strValue, "|");
     size_t nIndex = 0;
     for (const std::string& part : parts) {

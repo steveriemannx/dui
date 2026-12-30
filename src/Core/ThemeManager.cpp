@@ -83,17 +83,17 @@ bool ThemeManager::InitTheme(const FilePath& themeRootFullPath,
     m_defaultThemePath = defaultThemePath;
     m_globalXmlFileName = globalXmlFileName;
 
-    FilePath globalXmlFileNameFullPath = themeRootFullPath;    //主题根目录：resources/themes
-    globalXmlFileNameFullPath /= defaultThemePath;             //默认主题目录：default
-    globalXmlFileNameFullPath /= FilePath(globalXmlFileName);  //配置文件：global.xml
-    globalXmlFileNameFullPath.NormalizeFilePath();             //默认取值示例：resources/themes/default/global.xml
+    FilePath globalXmlFileNameFullPath = themeRootFullPath;    //Theme root directory: resources/themes
+    globalXmlFileNameFullPath /= defaultThemePath;             //Default theme directory: default
+    globalXmlFileNameFullPath /= FilePath(globalXmlFileName);  //Configuration file: global.xml
+    globalXmlFileNameFullPath.NormalizeFilePath();             //Default example: resources/themes/default/global.xml
 
-    //解析全局资源信息(默认是"global.xml"文件)
+    //Parse global resource information (default is the "global.xml" file)
     PerformanceUtil statPerformance(("ParseXml, ThemeManager::InitTheme load global.xml"));
     WindowBuilder globalbuilder;
     Window tempWnd;
     if (globalbuilder.ParseXmlFile(globalXmlFileNameFullPath)) {
-        //初始化默认主题数据
+        //Initialize default theme data
         std::string themeName;
         std::string themeType;
         std::string themeStyle;
@@ -129,11 +129,11 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
         return false;
     }
     if ((m_defaultThemePath == themePath)) {
-        //默认主题
+        //Default theme
         destThemeType = ThemeType::kCombined;
     }
     else {
-        //颜色主题或者图标主题
+        //Color theme or icon theme
         ASSERT((destThemeType == ThemeType::kColor) || (destThemeType == ThemeType::kIcon));
         if ((destThemeType != ThemeType::kColor) && (destThemeType != ThemeType::kIcon)) {
             return false;
@@ -155,7 +155,7 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
         return false;
     }
 
-    //初始化主题数据
+    //Initialize theme data
     std::string themeName;
     std::string themeType;
     std::string themeStyle;
@@ -167,7 +167,7 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
 
     ThemeInfo themeInfo;
     if (destThemeType == ThemeType::kColor) {
-        //颜色主题
+        //Color theme
         ThemeType readThemeType = GetThemeTypeValue(themeType);
         ASSERT((readThemeType == ThemeType::kColor) || (readThemeType == ThemeType::kCombined));
         if ((readThemeType != ThemeType::kColor) &&
@@ -182,17 +182,17 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
         m_colorThemeInfo.m_themeType = readThemeType;
 
         if (readThemeType == ThemeType::kCombined) {
-            //覆盖图标主题
+            //Override icon theme
             m_iconThemeInfo.m_bSelectedTheme = false;
         }
         m_defaultThemeInfo.m_bSelectedTheme = false;
         themeInfo = m_colorThemeInfo;
 
-        //设置是否为深色主题
+        //Set whether this is a dark theme
         GlobalManager::Instance().Color().SetColorThemeDarkMode(m_colorThemeInfo.m_themeStyle == ThemeStyle::kDark);
     }
     else if (destThemeType == ThemeType::kIcon) {
-        //图标主题
+        //Icon theme
         ThemeType readThemeType = GetThemeTypeValue(themeType);
         m_iconThemeInfo.m_bDefaultTheme = false;
         m_iconThemeInfo.m_bSelectedTheme = true;
@@ -202,14 +202,14 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
         m_iconThemeInfo.m_themeType = readThemeType;
 
         if (readThemeType == ThemeType::kCombined) {
-            //覆盖颜色主题
+            //Override color theme
             m_colorThemeInfo.m_bSelectedTheme = false;
         }
         m_defaultThemeInfo.m_bSelectedTheme = false;
         themeInfo = m_iconThemeInfo;
     }
     else if (m_defaultThemePath == themePath) {
-        //默认主题
+        //Default theme
         ASSERT(m_defaultThemePath == themePath);
         m_defaultThemeInfo.m_bSelectedTheme = true;
         m_colorThemeInfo.m_bSelectedTheme = false;
@@ -223,7 +223,7 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
     globalbuilder.CreateControls(&tempWnd);
     m_bSwitchingTheme = false;
 
-    //主题变化后，更新界面显示
+    //Update the UI display after the theme changes
     GlobalManager::Instance().ClearThemeCache();
 
     std::vector<ThemeChangedEventData> themeChangedCallbacks(m_themeChangedCallbacks);
@@ -255,11 +255,11 @@ bool ThemeManager::GetAllThemes(const std::vector<FilePath>& themePathList,
     themeInfoList.clear();
     std::vector<FilePath> destThemePathList;
     if (GlobalManager::Instance().Zip().IsUseZip()) {
-        //使用Zip压缩包作为资源文件
+        //Use a Zip archive as the resource file
         GetZipThemePathList(themeRootPath, themePathList, destThemePathList);
     }
     else if (themeRootPath.IsAbsolutePath()) {
-        //使用本地磁盘文件
+        //Use local disk files
         GetLocalThemePathList(themeRootPath, themePathList, destThemePathList);
     }
     for (const FilePath& themePath : destThemePathList) {
@@ -283,7 +283,7 @@ bool ThemeManager::GetAllThemes(const std::vector<FilePath>& themePathList,
         }
     }
     if (!themeInfoList.empty()) {
-        //排序
+        //Sort
         std::sort(themeInfoList.begin(), themeInfoList.end(), [](const ThemeInfo& left, const ThemeInfo& right) {
             if (left.m_themeStyle == right.m_themeStyle) {
                 if (left.m_themeType == right.m_themeType) {
@@ -299,7 +299,7 @@ bool ThemeManager::GetAllThemes(const std::vector<FilePath>& themePathList,
             });
     }
 
-    //移除默认的主题(默认主题，当前不可选择切换)
+    //Remove the default theme (default theme, currently not selectable for switching)
     auto iter = themeInfoList.begin();
     while (iter != themeInfoList.end()) {
         if (iter->m_themePath != m_defaultThemePath) {
@@ -333,7 +333,7 @@ bool ThemeManager::ParseXmlThemeInfo(const FilePath& configXmlFile,
         }
     }
 
-    //初始化主题数据
+    //Initialize theme data
     std::string themeName;
     std::string themeType;
     std::string themeStyle;
@@ -392,13 +392,13 @@ bool ThemeManager::GetLocalThemePathList(const FilePath& themeRootPath,
             std::error_code errorCode;
             bool bDirectory = entry.is_directory(errorCode);
             if (bDirectory) {
-                //目录
+                //Directory
                 FilePath localPath(entry.path().filename().native());
                 if (!themePathSet.empty()) {
                     std::string temp = localPath.ToString();
                     temp = StringUtil::MakeLowerString(temp);
                     if (themePathSet.find(temp) == themePathSet.end()) {
-                        //过滤不在列表中的主题
+                        //Filter out themes not in the list
                         localPath.Clear();
                     }
                 }
@@ -432,7 +432,7 @@ bool ThemeManager::GetZipThemePathList(const FilePath& themeRootPath,
     std::vector<std::string> dirList;
     GlobalManager::Instance().Zip().GetZipFileList(innerThemeRootPath, nullptr, &dirList);
     for (std::string& dirName : dirList) {
-        // 删除目录中的分隔符
+        // Remove the separator from the directory
         size_t nPos = dirName.find(("/"));
         if (nPos != std::string::npos) {
             dirName = dirName.substr(0, nPos);
@@ -444,7 +444,7 @@ bool ThemeManager::GetZipThemePathList(const FilePath& themeRootPath,
             std::string temp = localPath.ToString();
             temp = StringUtil::MakeLowerString(temp);
             if (themePathSet.find(temp) == themePathSet.end()) {
-                //过滤不在列表中的主题
+                //Filter out themes not in the list
                 localPath.Clear();
             }
         }
@@ -544,19 +544,19 @@ bool ThemeManager::GetResFileData(const FilePath& resFilePath,
         }
         return true;
     }
-    // 缓存 ZipManager 引用，避免频繁获取单例
+    // Cache the ZipManager reference to avoid fetching the singleton frequently
     ZipManager& zipMgr = GlobalManager::Instance().Zip();
     const bool bUseZip = zipMgr.IsUseZip();
-    // 如果启用 ZIP 模式，且传入的本身就是 ZIP 内完整有效路径
+    // If ZIP mode is enabled and the passed path is already a complete valid path inside the ZIP
     if (bUseZip && zipMgr.IsZipResExist(resFilePath)) {
-        // 如果需要读取数据且读取失败，则视为文件获取失败
+        // If data needs to be read and reading fails, treat it as a file fetch failure
         if (pResFileData != nullptr && !zipMgr.GetZipData(resFilePath, *pResFileData)) {
             return false;
         }
         if (pResFileFullPath != nullptr) {
             *pResFileFullPath = resFilePath;
         }
-        return true; // 直接返回成功
+        return true; // Return success directly
     }
     bool bFileExists = false;
     FilePath sFile;
@@ -577,11 +577,11 @@ bool ThemeManager::GetResFileData(const FilePath& resFilePath,
         else {
             sFile.Clear();
             if (resFilePath.IsRelativePath()) {
-                //相对路径
+                //Relative path
                 sFile = FilePathUtil::JoinFilePath(resFileSearchPath, resFilePath);
             }
             else {
-                //绝对路径
+                //Absolute path
                 sFile = resFilePath;
             }
             bFileExists = sFile.IsExistsFile();
@@ -598,11 +598,11 @@ bool ThemeManager::GetResFileData(const FilePath& resFilePath,
 
 void ThemeManager::GetResFileSearchPath(const FilePath& windowResPath, std::vector<FilePath>& resFileSearchPathList) const
 {
-    // 资源查找顺序：
-    // 1. 首先在窗口对应的资源目录下查找（windowResPath目录）
-    // 2. 在颜色主题目录查找
-    // 3. 在图标主题目录查找
-    // 4. 在默认主题目录查找
+    // Resource search order:
+    // 1. First search in the resource directory corresponding to the window (windowResPath directory)
+    // 2. Search in the color theme directory
+    // 3. Search in the icon theme directory
+    // 4. Search in the default theme directory
     std::vector<FilePath> themeDirList;
     if (GetCurrentColorThemeInfo().m_bSelectedTheme &&
         !GetCurrentColorThemeInfo().m_themePath.IsEmpty()) {
@@ -632,7 +632,7 @@ void ThemeManager::GetResFileSearchPath(const FilePath& windowResPath, std::vect
         resFileSearchPathList.push_back(tempPath);
     }
 
-    // 需要检查目录是否存在
+    // Need to check whether the directory exists
     CheckResSearchPathList(resFileSearchPathList);
 }
 
@@ -657,12 +657,12 @@ void ThemeManager::GetResFileSearchPathEx(const FilePath& windowResPath,
     const FilePath themeRootPath = GetThemeRootPath();
 
     if (bPublicFirst) {
-        // 资源查找顺序：
-        // 1. 在颜色主题目录查找
-        // 2. 在图标主题目录查找
-        // 3. 在默认主题目录查找
-        // 4. 在窗口XML对应的资源目录下查找（windowXmlPath目录）
-        // 5. 在窗口对应的资源目录下查找（windowResPath目录）
+        // Resource search order:
+        // 1. Search in the color theme directory
+        // 2. Search in the icon theme directory
+        // 3. Search in the default theme directory
+        // 4. Search in the resource directory corresponding to the window XML (windowXmlPath directory)
+        // 5. Search in the resource directory corresponding to the window (windowResPath directory)
         for (const FilePath& themeDir : themeDirList) {
             tempPath = themeRootPath;
             tempPath /= themeDir;
@@ -703,12 +703,12 @@ void ThemeManager::GetResFileSearchPathEx(const FilePath& windowResPath,
         }
     }
     else {
-        // 资源查找顺序：
-        // 1. 在窗口XML对应的资源目录下查找（windowXmlPath目录）
-        // 2. 在窗口对应的资源目录下查找（windowResPath目录）
-        // 3. 在颜色主题目录查找
-        // 4. 在图标主题目录查找
-        // 5. 在默认主题目录查找
+        // Resource search order:
+        // 1. Search in the resource directory corresponding to the window XML (windowXmlPath directory)
+        // 2. Search in the resource directory corresponding to the window (windowResPath directory)
+        // 3. Search in the color theme directory
+        // 4. Search in the icon theme directory
+        // 5. Search in the default theme directory
         if (!windowXmlPath.IsEmpty()) {
             if (windowXmlPath.ToString().find(windowResPath.ToString()) == 0) {
                 for (const FilePath& themeDir : themeDirList) {
@@ -749,18 +749,18 @@ void ThemeManager::GetResFileSearchPathEx(const FilePath& windowResPath,
         }
     }
 
-    // 需要检查目录是否存在
+    // Need to check whether the directory exists
     CheckResSearchPathList(resFileSearchPathList);
 }
 
 void ThemeManager::CheckResSearchPathList(std::vector<FilePath>& resFileSearchPathList) const
 {
-    // 需要检查目录是否存在
+    // Need to check whether the directory exists
     auto iter = resFileSearchPathList.begin();
     while (iter != resFileSearchPathList.end()) {
         bool bExistsDirectory = true;
         if (GlobalManager::Instance().Zip().IsUseZip()) {
-            // 使用Zip压缩包时, 目录需要确保以分隔符为结尾，否则找不到
+            // When using a Zip archive, directories must end with a separator or they will not be found
             FilePath innerDirName = *iter;
             innerDirName.NormalizeDirectoryPath();
             bExistsDirectory = GlobalManager::Instance().Zip().IsZipResExist(innerDirName);
@@ -771,7 +771,7 @@ void ThemeManager::CheckResSearchPathList(std::vector<FilePath>& resFileSearchPa
                                !fileList.empty();
         }
         else {
-            // 使用本地文件系统时
+            // When using the local file system
             bExistsDirectory = iter->IsExistsDirectory();
         }
         if (bExistsDirectory) {
@@ -802,9 +802,9 @@ FilePath ThemeManager::FindExistsResFullPath(const FilePath& windowResPath,
     const bool bOSWindows = false;
 #endif
 
-    bool bWindows = bOSWindows;//避免编译警告
+    bool bWindows = bOSWindows;//Avoid compiler warnings
     if (bWindows && resPath.IsAbsolutePath()) {
-        //Windows平台的绝对路径: 外部文件
+        //Absolute path on the Windows platform: external file
         imageFullPath = resPath;
         imageFullPath.NormalizeFilePath();
         if (imageFullPath.IsExistsFile()) {
@@ -812,7 +812,7 @@ FilePath ThemeManager::FindExistsResFullPath(const FilePath& windowResPath,
             bResPath = false;
         }
         else {
-            //如果文件不存在，返回空
+            //If the file does not exist, return empty
             imageFullPath.Clear();
         }
     }
@@ -829,7 +829,7 @@ FilePath ThemeManager::FindExistsResFullPath(const FilePath& windowResPath,
         }
     }
     if (!bWindows && imageFullPath.IsEmpty() && resPath.IsAbsolutePath()) {
-        //注意：非Windows的绝对路径与相对路径形式相同，都是以'/'开头，所以放在最后判断
+        //Note: absolute and relative paths on non-Windows platforms have the same form (both start with '/'), so check this last
         imageFullPath = resPath;
         imageFullPath.NormalizeFilePath();
         if (imageFullPath.IsExistsFile()) {
@@ -837,7 +837,7 @@ FilePath ThemeManager::FindExistsResFullPath(const FilePath& windowResPath,
             bResPath = false;
         }
         else {
-            //如果文件不存在，返回空
+            //If the file does not exist, return empty
             imageFullPath.Clear();
         }
     }
@@ -854,7 +854,7 @@ void ThemeManager::CheckImagePath(FilePath& imageFullPath, bool& bLocalPath) con
         bLocalPath = true;
     }
     else {
-        //如果文件不存在，返回空
+        //If the file does not exist, return empty
         imageFullPath.Clear();
     }
 }
@@ -895,7 +895,7 @@ void ThemeManager::AddThemeChangeCallback(ThemeChangedCallback callback, size_t 
         if (!m_themeChangedCallbacks.empty() && (callbackId != 0)) {
             auto iter = std::find(m_themeChangedCallbacks.begin(), m_themeChangedCallbacks.end(), callbackData);
             if (iter != m_themeChangedCallbacks.end()) {
-                //避免重复添加
+                //Avoid duplicate additions
                 return;
             }
         }

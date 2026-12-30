@@ -9,9 +9,9 @@ class SkBitmap;
 namespace ui 
 {
 
-/** Brush_Skia 是 IBrush 的 Skia 实现，用于描述纯色或渐变填充，功能要点如下：
- *  1. 保存画刷的颜色、类型以及渐变起止点等参数
- *  2. 根据画刷类型向 SkPaint 设置对应的着色器
+/** Brush_Skia is the Skia implementation of IBrush, used to describe solid or gradient fills; key points:
+ *  1. Stores the brush color, type, and gradient start/end points
+ *  2. Sets the corresponding shader on SkPaint according to the brush type
  */
 class Brush_Skia : public IBrush
 {
@@ -20,59 +20,59 @@ public:
     Brush_Skia(const Brush_Skia& r);
     Brush_Skia& operator=(const Brush_Skia& r) = delete;
 
-    /// 重写父类方法，请参考父类声明
+    /// Override parent class methods; refer to the parent class declaration
     virtual std::unique_ptr<IBrush> Clone() const override;
 
-    /** 获取画刷类型
+    /** Get the brush type
     */
     virtual BrushType GetBrushType() const override;
 
-    /** 获取画刷颜色（渐变画刷时为起始颜色）
+    /** Get the brush color (start color for gradient brushes)
     */
     virtual UiColor GetColor() const override;
 
-    /** 设置画刷为纯色画刷
+    /** Set the brush to a solid color brush
     */
     virtual void SetSolid(UiColor color) override;
 
-    /** 设置线性渐变
+    /** Set a linear gradient
     */
     virtual void SetLinearGradient(UiColor endColor, const UiPointF& startPt, const UiPointF& endPt) override;
 
-    /** 设置径向渐变
+    /** Set a radial gradient
     */
     virtual void SetRadialGradient(UiColor endColor, const UiPointF& center, float radius) override;
 
 public:
-    /** 根据画刷类型，把对应的着色器设置到Paint对象（非纯色画刷时生效）
-    * @param [in,out] skPaint 目标Paint对象
-    * @param [in] offsetX 画布原点在X轴的偏移量
-    * @param [in] offsetY 画布原点在Y轴的偏移量
+    /** Set the corresponding shader on the Paint object according to the brush type (effective for non-solid brushes)
+    * @param [in,out] skPaint Target Paint object
+    * @param [in] offsetX Canvas origin offset on the X axis
+    * @param [in] offsetY Canvas origin offset on the Y axis
     */
     void ApplyShader(SkPaint& skPaint, float offsetX, float offsetY) const;
 
 private:
-    /** 画刷颜色（渐变画刷时为起始颜色）
+    /** Brush color (start color for gradient brushes)
     */
     UiColor m_color;
 
-    /** 画刷类型
+    /** Brush type
     */
     BrushType m_brushType;
 
-    /** 渐变结束颜色
+    /** Gradient end color
     */
     UiColor m_endColor;
 
-    /** 渐变起点/渐变中心点
+    /** Gradient start point / gradient center point
     */
     UiPointF m_startPt;
 
-    /** 渐变终点
+    /** Gradient end point
     */
     UiPointF m_endPt;
 
-    /** 径向渐变的半径
+    /** Radius of the radial gradient
     */
     float m_fRadius;
 };

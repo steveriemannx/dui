@@ -2,7 +2,7 @@
 <Window size="900,820" text="Popover Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" min_size="820,620">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
+        <!-- Title bar -->
         <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text_id="STRID_POPOVER_WINDOW_TITLE"/>
@@ -10,16 +10,16 @@
             <Button class="btn_window_close" margin="0"/>
         </HBox>
 
-        <!-- 提示区 -->
+        <!-- Hint area -->
         <HBox height="34" padding="12,6,12,0">
             <Label text_id="STRID_POPOVER_HINT" text_color="text_muted" valign="center"
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 内容区 -->
+        <!-- Content area -->
         <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false">
             <VBox padding="12,8,12,12" width="stretch" height="auto">
-                <!-- 基础用法：悬停锚点即弹出卡片，卡片高度由内容决定 -->
+                <!-- Basic usage: hovering the anchor opens the card; card height is determined by its content -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto">
                     <Label text_id="STRID_POPOVER_BASIC_TITLE" font="system_bold_15" text_color="text_default"
@@ -34,7 +34,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 三种触发方式 + 手动触发（手动触发只响应 API，右侧按钮演示 Show/Toggle） -->
+                <!-- Three trigger modes + manual trigger (manual trigger responds only to API; buttons on the right demonstrate Show/Toggle) -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPOVER_TRIGGER_TITLE" font="system_bold_15" text_color="text_default"
@@ -61,7 +61,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 位置：12 个方位按"环形"排列，与 Ant Design 的位置示例一致 -->
+                <!-- Placement: 12 positions arranged in a "ring", matching the Ant Design placement examples -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPOVER_PLACEMENT_TITLE" font="system_bold_15" text_color="text_default"
@@ -125,7 +125,7 @@
                     </VBox>
                 </VBox>
 
-                <!-- 受控模式：trigger="manual" + Show/Hide/Toggle/换样式 + 状态回显 -->
+                <!-- Controlled mode: trigger="manual" + Show/Hide/Toggle/change style + state display -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPOVER_CONTROLLED_TITLE" font="system_bold_15" text_color="text_default"
@@ -153,7 +153,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 复杂内容：content_xml 富内容 + 卡片内按钮（从浮层内关闭） -->
+                <!-- Rich content: content_xml rich content + button inside the card (closes from within the overlay) -->
                 <VBox bkcolor="bg_window_card" border_size="1" border_color="border_window" border_round="6,6"
                       padding="16,16,16,16" width="stretch" height="auto" margin="0,12,0,0">
                     <Label text_id="STRID_POPOVER_RICH_TITLE" font="system_bold_15" text_color="text_default"
@@ -169,7 +169,7 @@
                     </HBox>
                 </VBox>
 
-                <!-- 占位：把剩余空间留在底部 -->
+                <!-- Spacer: leaves the remaining space at the bottom -->
                 <Control height="stretch" mouse_enabled="false"/>
             </VBox>
         </VScrollBox>

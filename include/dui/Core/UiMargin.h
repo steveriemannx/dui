@@ -24,7 +24,7 @@ public:
         bottom = nBottom;
     }
 
-    /** 清零
+    /** Clear all values to zero
     */
     void Clear()
     {

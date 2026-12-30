@@ -7,7 +7,7 @@
 
 #include "dui/Control/RichEditCtrl_Windows.h"
 
-/** 定义宏开关，决定是否支持RichText功能(默认开启)
+/** Defines a macro switch that controls whether RichText functionality is enabled (enabled by default)
 */
 #define DUI_RICHEDIT_SUPPORT_RICHTEXT 1
 
@@ -18,7 +18,7 @@ class RichEditHost;
 class ControlDropTarget_Windows;
 class VBox;
 
-/** RichEdit Windows平台使用Windows API实现，仅支持Windows平台
+/** RichEdit on Windows is implemented using Windows APIs and supports only the Windows platform
 */
 class DUI_API RichEdit : public ScrollBox
 {
@@ -29,7 +29,7 @@ public:
     RichEdit& operator=(const RichEdit& r) = delete;
     virtual ~RichEdit() override;
 public:
-    //基类的虚函数重写
+    //Overrides of base class virtual functions
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& pstrName, const std::string& pstrValue) override;
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
@@ -41,750 +41,750 @@ public:
     virtual UiEstSize EstimateSize(UiSize szAvailable) override;
     virtual UiSize EstimateText(UiSize szAvailable) override;
 
-    /** 主题发生变化，刷新界面颜色相关的内容
-    * @param [in] bRedraw true表示需要内部实现重绘，否则控件内部不需要重绘，由外部调用重绘
+    /** Theme changed; refresh appearance/color-related content
+    * @param [in] bRedraw true indicates internal redrawing is needed; otherwise the control does not need to redraw internally and the caller requests redraw
     */
     virtual void OnThemeChanged(bool bRedraw) override;
 
 public:
-    /** 设置控件的文本, 会触发文本变化事件
-     * @param [in] strText 要设置的文本内容
+    /** Set the control text; triggers the text change event
+     * @param [in] strText Text content to set
      */
     void SetText(const std::wstring& strText);
     void SetText(const std::string& strText);
 
-    /** 设置控件的文本，不触发文本变化事件
-     * @param [in] strText 要设置的文本内容
+    /** Set the control text without triggering the text change event
+     * @param [in] strText Text content to set
      */
     void SetTextNoEvent(const std::string& strText);
 
-    /** 设置控件的文本对应 ID
-     * @param[in] strTextId 要设置的 ID，该 ID 必须在加载的语言文件中存在
+    /** Set the control's text ID
+     * @param[in] strTextId ID to set; this ID must exist in the loaded language file
      */
     void SetTextId(const std::string& strTextId);
 
-    /** 获取控件中的文本
-     * @return 返回控件中的文本内容
+    /** Get the text in the control
+     * @return Returns the text content in the control
      */
     std::string GetText() const;
 
-    /** 获取内容的长度(Unicode编码，字符个数)
-     * @return 返回内容长度
+    /** Get content length (Unicode encoding, number of characters)
+     * @return Returns content length
      */
     int32_t GetTextLength() const;
 
-    /** 获取当前设置的字体索引
-     * @return 返回字体索引（对应 global.xml 中字体的顺序）
+    /** Get the currently configured font index
+     * @return Returns the font index (corresponding to the font order in global.xml)
      */
     std::string GetFontId() const;
 
-    /** 设置字体索引
-     * @param[in] index 要设置的字体索引（对应 global.xml 中字体的顺序）
+    /** Set the font index
+     * @param[in] index Font index to set (corresponding to the font order in global.xml)
      */
     void SetFontId(const std::string& strFontId);
 
-    /** 获取字体信息(字体大小是进行过DPI缩放处理的)
-    * @return RichText模式时，返回的是当前所选择的文本的字体信息，否则返回默认的字体信息
+    /** Get font information (font size is DPI-scaled)
+    * @return In RichText mode, returns the font information of the currently selected text; otherwise returns the default font information
     */
     UiFont GetFontInfo() const;
 
-    /** 设置字体信息（优先级高，会覆盖通过SetFontId设置的字体）
-    * @param [in] fontInfo 字体信息，字体大小是进行过DPI缩放处理的
+    /** Set font information (higher priority; overrides the font set via SetFontId)
+    * @param [in] fontInfo Font information; the font size is DPI-scaled
     */
     bool SetFontInfo(const UiFont& fontInfo);
 
-    /** 获取当前使用的字体ID
-    * @return 返回值与GetFontId()函数相同
+    /** Get the currently used font ID
+    * @return Return value is the same as GetFontId()
     */
     std::string GetCurrentFontId() const;
 
-    /** 设置正常文本颜色
-     * @param[in] dwTextColor 要设置的文本颜色
+    /** Set normal text color
+     * @param[in] dwTextColor Text color to set
      */
     void SetTextColor(const std::string& dwTextColor);
 
-    /** 获取正常文本颜色
+    /** Get normal text color
      */
     std::string GetTextColor() const;
 
-    /** 获取所选文本颜色（仅富文本模式有效）
+    /** Get selected text color (valid only in rich text mode)
     */
     std::string GetSelectionTextColor() const;
 
-    /** 设置所选文本的颜色（仅富文本模式有效）
-     * @param[in] textColor 要设置的文本颜色
+    /** Set selected text color (valid only in rich text mode)
+     * @param[in] textColor Text color to set
      */
     void SetSelectionTextColor(const std::string& textColor);
 
-    /** 设置Disabled状态的文本颜色
-     * @param[in] dwTextColor 要设置的文本颜色
+    /** Set text color for the Disabled state
+     * @param[in] dwTextColor Text color to set
      */
     void SetDisabledTextColor(const std::string& dwTextColor);
 
-    /** 获取Disabled状态的文本颜色
+    /** Get text color for the Disabled state
      */
     std::string GetDisabledTextColor() const;
 
 public:
-    /** 设置是否显示提示文字
- * @param[in] bPrompt 设置为 true 为显示，false 为不显示
+    /** Set whether to show prompt text
+ * @param[in] bPrompt true shows the prompt text, false hides it
  */
     void SetPromptMode(bool bPrompt);
 
-    /** 获取提示文字
+    /** Get prompt text
      */
     std::string GetPromptText() const;
 
-    /** 获取提示文字
-     * @return 返回 UTF8 格式的提示文字
+    /** Get prompt text
+     * @return Returns prompt text in UTF8 format
      */
     std::string GetUTF8PromptText() const;
 
-    /** 设置提示文字
-     * @param[in] strText 要设置的提示文字
+    /** Set prompt text
+     * @param[in] strText Prompt text to set
      */
     void SetPromptText(const std::string& strText);
 
-    /** 设置提示文字
-     * @param[in] strText 要设置的 UTF8 格式提示文字
+    /** Set prompt text
+     * @param[in] strText Prompt text to set in UTF8 format
      */
     void SetUTF8PromptText(const std::string& strText);
 
-    /** 设置提示文字 ID
-     * @param[in] strText 要设置的提示文字 ID，该 ID 必须在加载的语言文件中存在
+    /** Set prompt text ID
+     * @param[in] strText Prompt text ID to set; this ID must exist in the loaded language file
      */
     void SetPromptTextId(const std::string& strTextId);
 
-    /** 设置提示文字 ID
-     * @param[in] strText 要设置的 UTF8 格式提示文字 ID，该 ID 必须在加载的语言文件中存在
+    /** Set prompt text ID
+     * @param[in] strText Prompt text ID to set in UTF8 format; this ID must exist in the loaded language file
      */
     void SetUTF8PromptTextId(const std::string& strTextId);
 
 public:
-    /** 设置文字内边距信息
-     * @param[in] padding 内边距信息
-     * @param[in] bNeedDpiScale 是否支持DPI缩放
+    /** Set text padding information
+     * @param[in] padding Padding information
+     * @param[in] bNeedDpiScale Whether DPI scaling is supported
      */
     void SetTextPadding(UiPadding padding, bool bNeedDpiScale);
 
-    /** 获取文字内边距
+    /** Get text padding
      */
     UiPadding GetTextPadding() const;
 
-    /** 是否为多行文本
+    /** Whether this is multiline text
     */
     bool IsMultiLine() const;
 
-    /** 设置是否为多行文本
+    /** Set whether this is multiline text
     */
     void SetMultiLine(bool bMultiLine);
 
-    /** 获取超出矩形区域的文本显示方式
-     * @return 返回 true 时并且在多行模式下内容被换行显示，false 则表示截断显示
+    /** Get the display mode for text that overflows the rectangle
+     * @return Returns true when content wraps in multiline mode; false indicates truncation
      */
     bool IsWordWrap() const;
 
-    /** 设置超出矩形区域的文本显示方式
-     * @param[in] bWordWrap 为 true 时并且在多行模式下内容被换行显示，false 则表示截断显示
+    /** Set the display mode for text that overflows the rectangle
+     * @param[in] bWordWrap When true, content wraps in multiline mode; false indicates truncation
      */
     void SetWordWrap(bool bWordWrap);
 
-    /** 判断是否接受 TAB 按键消息
-     * @return 返回 true 表示接受，TAB键会作为输入字符转换为文本；false 表示不接受，TAB键会作为控件的快捷键，而不作为输入文本字符
+    /** Determine whether the TAB key message is accepted
+     * @return Returns true if accepted: TAB is converted to text as an input character; false means TAB is used as a control shortcut and not as input text
      */
     virtual bool IsWantTab() const override;
 
-    /** 判断是否接受 TAB 按键消息
-     * @param[in] bWantTab 为 true 表示接受，TAB键会作为输入字符转换为文本；false 表示不接受，TAB键会作为控件的快捷键，而不作为输入文本字符
+    /** Determine whether the TAB key message is accepted
+     * @param[in] bWantTab true means accepted: TAB is converted to text as an input character; false means TAB is used as a control shortcut and not as input text
      */
     void SetWantTab(bool bWantTab);
 
-    /** 判断是否接受 回车键 按键消息
-     * @return 返回 true 表示接受，回车键会作为输入字符转换为文本；false 表示不接受，回车键会作为控件的快捷键，而不作为输入文本字符
+    /** Determine whether the Enter key message is accepted
+     * @return Returns true if accepted: Enter is converted to text as an input character; false means Enter is used as a control shortcut and not as input text
      */
     bool IsWantReturn() const;
 
-    /** 设置是否接受 回车键 按键消息
-     * @param[in] bWantReturn 为 true 表示接受，回车键会作为输入字符转换为文本；false 表示不接受，回车键会作为控件的快捷键，而不作为输入文本字符
+    /** Set whether the Enter key message is accepted
+     * @param[in] bWantReturn true means accepted: Enter is converted to text as an input character; false means Enter is used as a control shortcut and not as input text
      */
     void SetWantReturn(bool bWantReturn);
 
-    /** 判断是否接受CTRL+RETURN 组合键消息
-     * @return 返回 true 表示接受，false 表示不接受
+    /** Determine whether the CTRL+RETURN key combination message is accepted
+     * @return Returns true if accepted, false if not
      */
     bool IsWantCtrlReturn() const;
 
-    /** 设置是否接受CTRL+RETUREN 组合键消息
-     * @param[in] bWantCtrlReturn 为 true 则接受该消息，false 为不接受
+    /** Set whether the CTRL+RETURN key combination message is accepted
+     * @param[in] bWantCtrlReturn true accepts the message, false does not accept it
      */
     void SetWantCtrlReturn(bool bWantCtrlReturn);
 
-    /** 是否是只读状态
-     * @return 返回 true 为只读状态，否则为 false
+    /** Whether it is read-only
+     * @return Returns true for read-only state, otherwise false
      */
     bool IsReadOnly() const;
 
-    /** 焦点是否由TAB键切换获得（仅此状态下绘制焦点框）
-    * @return 返回 true 表示当前焦点由TAB键切换获得；false 表示其他方式获得或已开始编辑文本
+    /** Whether focus was obtained by TAB key navigation (focus rectangle is drawn only in this state)
+    * @return Returns true when focus was obtained via TAB key navigation; false when obtained another way or text editing has started
     */
     bool IsFocusFromTab() const { return m_bFocusFromTab; }
 
-    /** 设置是否启用清除按钮（默认启用；禁用后即使编辑框获得焦点也不显示清除按钮）
+    /** Set whether to enable the clear button (enabled by default; when disabled, the clear button is not shown even when the edit box has focus)
     */
     void SetClearButtonEnabled(bool bEnabled);
 
-    /** 是否启用清除按钮
+    /** Whether the clear button is enabled
     */
     bool IsClearButtonEnabled() const { return m_bClearButtonEnabled; }
 
-    /** 设置控件为只读状态
-     * @param[in] bReadOnly 设置 true 让控件变为只读状态，false 为可写入状态
+    /** Set the control to read-only state
+     * @param[in] bReadOnly true makes the control read-only; false makes it writable
      */
     void SetReadOnly(bool bReadOnly);
 
-    /** 是否是密码状态控件
-     * @return 返回 true 表示是密码控件，否则为 false
+    /** Whether this is a password control
+     * @return Returns true for a password control, otherwise false
      */
     bool IsPasswordMode() const;
 
-    /** 设置控件为密码控件（显示 ***）
-     * @param[in] bPasswordMode 设置为 true 让控件显示内容为 ***，false 为显示正常内容
+    /** Set the control to password mode (displays ***)
+     * @param[in] bPasswordMode true makes the control display ***; false displays normal content
      */
     void SetPasswordMode(bool bPasswordMode);
 
-    /** 设置是否显示密码
+    /** Set whether to show the password
     */
     void SetShowPassword(bool bShow);
 
-    /** 是否显示密码
+    /** Whether the password is shown
     */
     bool IsShowPassword() const;
 
-    /** 设置密码字符
+    /** Set the password character
     */
     void SetPasswordChar(std::wstring::value_type ch);
 
-    /** 设置是否对输入的字符短暂显示再隐藏（仅当IsShowPassword()为true，即密码模式的时候有效）
+    /** Set whether input characters are briefly shown and then hidden (effective only when IsShowPassword() is true, i.e. in password mode)
     */
     void SetFlashPasswordChar(bool bFlash);
 
-    /** 获取是否对输入的字符短暂显示再隐藏
+    /** Get whether input characters are briefly shown and then hidden
     */
     bool IsFlashPasswordChar() const;
 
-    /** 是否只允许输入数字
+    /** Whether only numbers may be entered
     */
     bool IsNumberOnly() const;
 
-    /** 设置是否只允许输入数字
+    /** Set whether only numbers may be entered
     */
     void SetNumberOnly(bool bNumberOnly);
 
-    /** 设置允许的最大数字(仅当IsNumberOnly()为true的时候有效)
+    /** Set the maximum allowed number (effective only when IsNumberOnly() is true)
     */
     void SetMaxNumber(int64_t maxNumber);
 
-    /** 获取允许的最大数字
+    /** Get the maximum allowed number
     */
     int64_t GetMaxNumber() const;
 
-    /** 设置允许的最小数字(仅当IsNumberOnly()为true的时候有效)
+    /** Set the minimum allowed number (effective only when IsNumberOnly() is true)
     */
     void SetMinNumber(int64_t minNumber);
 
-    /** 获取允许的最小数字
+    /** Get the minimum allowed number
     */
     int64_t GetMinNumber() const;
 
-    /** 获取数字的格式（64位有符号整型的格式, 比如"I64d"等）
+    /** Get the number format (64-bit signed integer format, such as "I64d", etc.)
     */
     void SetNumberFormat64(const std::string& numberFormat);
 
-    /** 获取数字的格式（64位有符号整型的格式）
+    /** Get the number format (64-bit signed integer format)
     */
     std::string GetNumberFormat64() const;
 
-    /** 获取限制字符数量
-     * @return 返回限制字符数量
+    /** Get the character limit
+     * @return Returns the character limit
      */
     int32_t GetLimitText() const;
 
-    /** 设置限制字符数量
-     * @param [in] iChars 要限制的字符数量
+    /** Set the character limit
+     * @param [in] iChars Number of characters to limit
      */
     void SetLimitText(int32_t iChars);
 
-    /** 获取允许输入哪些字符
+    /** Get which characters are allowed as input
     */
     std::string GetLimitChars() const;
 
-    /** 设置允许输入哪些字符，比如颜色值可以设置：limit_chars="#0123456789ABCDEFabcdef"
-    * @param [in] limitChars 允许输入的字符列表
+    /** Set which characters are allowed as input; for example, a color value can set: limit_chars="#0123456789ABCDEFabcdef"
+    * @param [in] limitChars List of allowed input characters
     */
     void SetLimitChars(const std::string& limitChars);
 
-    /** 获取焦点状态下的图片
-    * @return 返回焦点状态下的图片
+    /** Get the image for the focused state
+    * @return Returns the image for the focused state
     */
     std::string GetFocusedImage();
 
-    /** 设置焦点状态下的图片
-     * @param[in] strImage 要设置的图片位置
+    /** Set the image for the focused state
+     * @param[in] strImage Image position to set
      */
     void SetFocusedImage(const std::string& strImage);
 
-    /** 设置是否允许通过Ctrl + 滚轮来调整缩放比例
+    /** Set whether zooming with Ctrl + mouse wheel is allowed
     */
     void SetEnableWheelZoom(bool bEnable);
 
-    /** 获取是否允许通过Ctrl + 滚轮来调整缩放比例
+    /** Get whether zooming with Ctrl + mouse wheel is allowed
     */
     bool IsEnableWheelZoom(void) const;
 
-    /** 是否允许使用默认的右键菜单
+    /** Whether the default context menu is allowed
     */
     void SetEnableDefaultContextMenu(bool bEnable);
 
-    /** 是否允许使用默认的右键菜单
+    /** Whether the default context menu is allowed
     */
     bool IsEnableDefaultContextMenu() const;
 
-    /** 设置是否支持Spin控件
-    * @param [in] bEnable true表示支持Spin控件，false表示不支持Spin控件
-    * @param [in] spinClass Spin控件的Class属性，字符串需要包含3个值，具体设置参见：global.xml里面的rich_edit_spin设置
-    *             取值举例：rich_edit_spin_box,rich_edit_spin_btn_up,rich_edit_spin_btn_down
-    * @param [in] nMin 表示设置数字的最小值
-    * @param [in] nMax 表示设置数字的最大值，如果 nMin和nMax同时为0, 表示不设置数字的最小值和最大值
+    /** Set whether Spin control support is enabled
+    * @param [in] bEnable true enables Spin control support, false disables it
+    * @param [in] spinClass Class attribute of the Spin control; the string must contain 3 values; see the rich_edit_spin setting in global.xml for details
+    *             Example values: rich_edit_spin_box,rich_edit_spin_btn_up,rich_edit_spin_btn_down
+    * @param [in] nMin Minimum numeric value
+    * @param [in] nMax Maximum numeric value; if nMin and nMax are both 0, no minimum or maximum is set
     */
     bool SetEnableSpin(bool bEnable, const std::string& spinClass, int64_t nMin = 0, int64_t nMax = 0);
 
-    /** 设置Spin按钮（及数字模式下方向键）每次调整的步长
-    * @param [in] nStep 步长值，必须大于0，默认值为1
+    /** Set the step size for each adjustment using Spin buttons (and arrow keys in number mode)
+    * @param [in] nStep Step value; must be greater than 0; default value is 1
     */
     void SetSpinStep(int32_t nStep);
 
-    /** 获取Spin按钮每次调整的步长
+    /** Get the step size for each Spin button adjustment
     */
     int32_t GetSpinStep() const;
 
 public:
-    /** 创建光标
-     * @param [in] xWidth 光标宽度
-     * @param [in] yHeight 光标高度
+    /** Create the caret
+     * @param [in] xWidth Caret width
+     * @param [in] yHeight Caret height
      */
     void CreateCaret(int32_t xWidth, int32_t yHeight);
 
-    /** 获取光标的宽度和高度
+    /** Get caret width and height
     */
     void GetCaretSize(int32_t& xWidth, int32_t& yHeight) const;
 
-    /** 设置是否显示光标
-     * @param [in] fShow 设置 true 为显示，false 为不显示
+    /** Set whether to show the caret
+     * @param [in] fShow true shows the caret, false hides it
      */
     void ShowCaret(bool fShow);
 
-    /** 设置光标颜色
-     * @param[in] dwColor 要设置的颜色值，该值必须在 global.xml 中存在
+    /** Set caret color
+     * @param[in] dwColor Color value to set; this value must exist in global.xml
      */
     void SetCaretColor(const std::string& dwColor);
 
-    /** 获取光标颜色
-     * @return 返回光标颜色
+    /** Get caret color
+     * @return Returns caret color
      */
     std::string GetCaretColor() const;
 
-    /** 获取光标矩形位置
-     * @return 返回光标矩形位置
+    /** Get caret rectangle position
+     * @return Returns caret rectangle position
      */
     UiRect GetCaretRect() const;
 
-    /** 设置光标位置
-     * @param [in] xPos X 轴坐标
-     * @param [in] yPos Y 轴坐标
+    /** Set caret position
+     * @param [in] xPos X-axis coordinate
+     * @param [in] yPos Y-axis coordinate
      */
     void SetCaretPos(int32_t xPos, int32_t yPos);
 
-    /** 获取光标位置
-     * @param [out] xPos X 轴坐标
-     * @param [out] yPos Y 轴坐标
+    /** Get caret position
+     * @param [out] xPos X-axis coordinate
+     * @param [out] yPos Y-axis coordinate
     */
     void GetCaretPos(int32_t& xPos, int32_t& yPos) const;
 
-    /** 设置只读模式不显示光标
+    /** Do not show the caret in read-only mode
     */
     void SetNoCaretReadonly();
 
-    /** 设置是否使用Control的光标
+    /** Set whether to use the Control's caret
     */
     void SetUseControlCursor(bool bUseControlCursor);
 
-    /** 获取行间距倍数
+    /** Get line spacing multiplier
     */
     float GetRowSpacingMul() const;
 
-    /** 设置行间距倍数(仅当IsRichText()为true时有效)
+    /** Set line spacing multiplier (effective only when IsRichText() is true)
     */
     void SetRowSpacingMul(float fRowSpacingMul);
 
 public:
-    /** 监听回车按键按下事件
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-     * @param [in] callback 回车被按下的自定义回调函数
+    /** Listen for the Enter key down event
+     * @param [in] callbackID ID corresponding to this callback function (used to remove the callback)
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachReturn(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventReturn, callback, callbackID); }
 
-    /** 监听ESC按键按下事件
-     * @param [in] callback 回车被按下的自定义回调函数
-     * @param [in] callback 回车被按下的自定义回调函数
+    /** Listen for the ESC key down event
+     * @param [in] callback Custom callback invoked when Enter is pressed
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachEsc(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventEsc, callback, callbackID); }
 
-    /** 监听 TAB 按键按下事件
-     * @param [in] callback TAB 被按下的自定义回调函数
-     * @param [in] callback 回车被按下的自定义回调函数
+    /** Listen for the TAB key down event
+     * @param [in] callback Custom callback invoked when TAB is pressed
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachTab(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTab, callback, callbackID); }
 
-    /* 监听缩放比例变化事件
-     * @param [in] callback 文本被修改后的自定义回调函数
-     * @param [in] callback 回车被按下的自定义回调函数
+    /* Listen for the zoom ratio change event
+     * @param [in] callback Custom callback after the text is modified
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachZoom(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventZoom, callback, callbackID); }
 
-    /* 监听文本被修改事件
-     * @param [in] callback 文本被修改后的自定义回调函数
-     * @param [in] callback 回车被按下的自定义回调函数
+    /* Listen for the text modified event
+     * @param [in] callback Custom callback after the text is modified
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachTextChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTextChanged, callback, callbackID); }
 
-    /* 监听文本选择变化事件
-     * @param [in] callback 文本选择变化后的自定义回调函数
-     * @param [in] callback 回车被按下的自定义回调函数
+    /* Listen for the text selection change event
+     * @param [in] callback Custom callback after the text selection changes
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachSelChanged(const EventCallback& callback, EventCallbackID callbackID = 0);
 
-    /** 监听超级链接被点击事件
-     * @param [in] callback 超级链接被点击后的回调函数
-     * @param [in] callback 回车被按下的自定义回调函数
+    /** Listen for the hyperlink clicked event
+     * @param [in] callback Callback invoked after the hyperlink is clicked
+     * @param [in] callback Custom callback invoked when Enter is pressed
      */
     void AttachLinkClick(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventLinkClick, callback, callbackID); }
 
 public:
-    /** 获取修改标志
-     * @return 返回 true 为设置了修改标志，否则为 false
+    /** Get the modified flag
+     * @return Returns true if the modified flag is set, otherwise false
      */
     bool GetModify() const;
 
-    /** 设置修改标志
-     * @param[in] bModified 设置为 true 表示文本已经被修改，false 为未修改，默认为 true
+    /** Set the modified flag
+     * @param[in] bModified true means the text has been modified, false means unmodified; default is true
      */
     void SetModify(bool bModified = true);
 
-    /** 全选
-     * @return 返回选择的内容数量
+    /** Select all
+     * @return Returns the amount of selected content
      */
     int32_t SetSelAll();
 
-    /** 不选择任何内容
+    /** Select no content
      */
     void SetSelNone();
 
-    /** 设置失去焦点后是否取消选择项
-     * @param[in] bOnSel 设置为 true 表示取消选择项，false 为不取消
+    /** Set whether to clear the selection on focus loss
+     * @param[in] bOnSel true clears the selection, false keeps it
      */
     void SetNoSelOnKillFocus(bool bOnSel);
 
-    /** 设置获取焦点后是否选择所有内容
-     * @param[in] bSelAll 设置 true 表示在获取焦点时选择所有内容，false 为不选择
+    /** Set whether to select all content on focus gain
+     * @param[in] bSelAll true selects all content on focus gain, false does not
      */
     void SetSelAllOnFocus(bool bSelAll);
 
-    /** 获取所选文本的起始位置和结束位置
-     * @param[in] nStartChar 返回起始位置
-     * @param[in] nEndChar 返回结束位置
+    /** Get the start and end positions of the selected text
+     * @param[in] nStartChar Returns the start position
+     * @param[in] nEndChar Returns the end position
      */
     void GetSel(int32_t& nStartChar, int32_t& nEndChar) const;
 
-    /** 选择一部分内容
-     * @param[in] nStartChar 要选择的起始位置
-     * @param[in] nEndChar 要选择的结束位置
-     * @return 返回选择的文字数量
+    /** Select a range of content
+     * @param[in] nStartChar Start position to select
+     * @param[in] nEndChar End position to select
+     * @return Returns the number of selected characters
      */
     int32_t SetSel(int32_t nStartChar, int32_t nEndChar);
 
-    /** 替换所选内容
-     * @param[in] lpszNewText 要替换的文字
-     * @param[in] bCanUndo 是否可以撤销，true 为可以，否则为 false
+    /** Replace the selected content
+     * @param[in] lpszNewText Text to replace with
+     * @param[in] bCanUndo Whether it can be undone; true means yes, otherwise false
      */
     void ReplaceSel(const std::string& lpszNewText, bool bCanUndo);
 
-    /** 获取所选文字内容
-     * @return 返回所选文字内容
+    /** Get the selected text content
+     * @return Returns the selected text content
      */
     std::string GetSelText() const;
 
-    /** 获取指定范围的内容
-     * @param[in] nStartChar 起始位置
-     * @param[in] nEndChar 结束为止
-     * @return 返回设置的指定位置的内容
+    /** Get content in the specified range
+     * @param[in] nStartChar Start position
+     * @param[in] nEndChar End position
+     * @return Returns the content at the specified positions
      */
     std::string GetTextRange(int32_t nStartChar, int32_t nEndChar) const;
 
-    /** 设置隐藏或显示选择的文本
-     * @param [in] bHide 是否显示，true 为隐藏，false 为显示
-     * @param [in] bChangeStyle 是否修改样式，true 为修改，false 为不修改
+    /** Set whether the selected text is hidden or shown
+     * @param [in] bHide true hides, false shows
+     * @param [in] bChangeStyle Whether to change the style; true changes it, false does not
      */
     void HideSelection(bool bHide = true, bool bChangeStyle = false);
 
-    /** 是否可以Redo
+    /** Whether Redo is available
     */
     bool CanRedo() const;
 
-    /** 重做操作
-     * @return 成功返回 true，失败返回 false
+    /** Redo operation
+     * @return Returns true on success, false on failure
      */
     bool Redo();
 
-    /** 是否可撤销
+    /** Whether undo is available
     */
     bool CanUndo() const;
 
-    /** 撤销操作
-     * @return 成功返回 true，失败返回 false
+    /** Undo operation
+     * @return Returns true on success, false on failure
      */
     bool Undo();
 
-    /** 删除当前所选内容
+    /** Delete the currently selected content
      */
     void Clear();
 
-    /** 复制所选内容
+    /** Copy the selected content
      */
     void Copy();
 
-    /** 剪切所选内容
+    /** Cut the selected content
      */
     void Cut();
 
-    /** 粘贴
+    /** Paste
      */
     void Paste();
 
-    /** 检测是否可以粘贴
+    /** Check whether pasting is possible
     */
     bool CanPaste() const;
 
-    /** 获取总行数
-     * @return 返回总行数
+    /** Get total line count
+     * @return Returns total line count
      */
     int32_t GetLineCount() const;
 
-    /** 获取一行数据
-     * @param[in] nIndex 要获取的行数
-     * @param[in] nMaxLength 要获取当前行最大的数据长度
-     * @return 返回获取的一行数据
+    /** Get one line of data
+     * @param[in] nIndex Line index to retrieve
+     * @param[in] nMaxLength Maximum data length to retrieve for the current line
+     * @return Returns the retrieved line data
      */
     std::string GetLine(int32_t nIndex, int32_t nMaxLength) const;
 
-    /** 获取指定行的第一个字符索引
-     * @param[in] nLine 要获取第几行数据，默认为 -1，表示当前插入点的行
-     * @return 返回指定行的第一个字符索引
+    /** Get the index of the first character of the specified line
+     * @param[in] nLine Which line to retrieve; defaults to -1, meaning the line at the current insertion point
+     * @return Returns the index of the first character of the specified line
      */
     int32_t LineIndex(int32_t nLine = -1) const;
 
-    /** 获取指定行的数据长度
-     * @param[in] nLine 要获取第几行数据，默认为 -1，表示当前插入点的行
-     * @return 返回指定行的数据长度
+    /** Get the data length of the specified line
+     * @param[in] nLine Which line to retrieve; defaults to -1, meaning the line at the current insertion point
+     * @return Returns the data length of the specified line
      */
     int32_t LineLength(int32_t nLine = -1) const;
 
-    /** 滚动文本
-     * @param[in] nLines 指定垂直滚动方向
-     * @return 成功返回 true，失败返回 false
+    /** Scroll text
+     * @param[in] nLines Specifies the vertical scroll direction
+     * @return Returns true on success, false on failure
      */
     bool LineScroll(int32_t nLines);
 
-    /** 获取指定字符所在行号
-     * @param[in] nIndex 字符的索引位置
-     * @return 返回当前字符所在的行号
+    /** Get the line number containing the specified character
+     * @param[in] nIndex Character index position
+     * @return Returns the line number containing the character
      */
     int32_t LineFromChar(int32_t nIndex) const;
 
-    /** 检索编辑控件中指定字符的工作区坐标。
-     * @param[in] nChar 字符索引位置
-     * @return 返回值包含字符的客户端区域坐标。
+    /** Retrieve the client-area coordinates of the specified character in the edit control.
+     * @param[in] nChar Character index position
+     * @return Returns the client-area coordinates of the character.
      */
     UiPoint PosFromChar(int32_t nChar) const;
 
-    /** 获取有关距离编辑控件客户区中指定点最近的字符的信息
-     * @param[in] pt 坐标信息
-     * @return 返回值指定了距指定点最近字符的从零开始的字符索引。 如果指定点超出控件中的最后一个字符，则返回值会指示编辑控件中的最后一个字符。
+    /** Get information about the character nearest to the specified point in the edit control's client area
+     * @param[in] pt Coordinate information
+     * @return Zero-based character index of the character nearest to the specified point. If the point is beyond the last character in the control, the return value indicates the last character in the edit control.
      */
     int32_t CharFromPos(UiPoint pt) const;
 
-    /** 清空撤销列表
+    /** Clear the undo list
      */
     void EmptyUndoBuffer();
 
-    /** 设置撤销列表容纳的内容数量
-     * @param [in] nLimit 撤销列表可容纳的最大内容数量
-     * @return 返回设置后的撤销列表可容纳内容数量
+    /** Set the number of entries the undo list can hold
+     * @param [in] nLimit Maximum number of entries the undo list can hold
+     * @return Returns the undo list capacity after setting
      */
     uint32_t SetUndoLimit(uint32_t nLimit);
 
 public:
-    /** 向上滚动滚动条
-     * @param[in] deltaValue 未使用
+    /** Scroll the scrollbar up
+     * @param[in] deltaValue Unused
      */
     virtual void LineUp(int32_t deltaValue = DUI_NOSET_VALUE) override;
 
-    /** 向下滚动滚动条
-     * @param[in] deltaValue 未使用
+    /** Scroll the scrollbar down
+     * @param[in] deltaValue Unused
      */
     virtual void LineDown(int32_t deltaValue = DUI_NOSET_VALUE) override;
 
-    /** 向上翻页
+    /** Page up
      */
     virtual void PageUp() override;
 
-    /** 向下翻页
+    /** Page down
      */
     virtual void PageDown() override;
 
-    /** 返回到顶端
+    /** Scroll to the top
      */
     virtual void HomeUp() override;
 
-    /** 滚动到最下方位置
-     * @param[in] arrange 未使用
+    /** Scroll to the bottom
+     * @param[in] arrange Unused
      */
     virtual void EndDown(bool arrange = true) override;
 
-    /** 向左滚动滚动条
-     * @param[in] deltaValue 未使用
+    /** Scroll the scrollbar left
+     * @param[in] deltaValue Unused
      */
     virtual void LineLeft(int32_t deltaValue = DUI_NOSET_VALUE) override;
 
-    /** 向右滚动滚动条
-     * @param[in] deltaValue 未使用
+    /** Scroll the scrollbar right
+     * @param[in] deltaValue Unused
      */
     virtual void LineRight(int32_t deltaValue = DUI_NOSET_VALUE) override;
 
-    /** 水平向左翻页
+    /** Page left horizontally
      */
     virtual void PageLeft() override;
 
-    /** 水平向右翻页
+    /** Page right horizontally
      */
     virtual void PageRight() override;
 
-    /** 返回到最左侧
+    /** Scroll to the far left
      */
     virtual void HomeLeft() override;
 
-    /** 返回到最后侧
+    /** Scroll to the far right
      */
     virtual void EndRight() override;
 
 public:
-    /** 屏幕坐标转换为客户区坐标
+    /** Convert screen coordinates to client coordinates
     */
     virtual bool ScreenToClient(UiPoint& pt) override;
 
-    /** 客户区坐标转换为屏幕坐标
+    /** Convert client coordinates to screen coordinates
     */
     virtual bool ClientToScreen(UiPoint& pt) override;
 
-    /** 将字体大小转换成Rich Edit控件的字体高度
+    /** Convert font size to the Rich Edit control's font height
     */
     int32_t ConvertToFontHeight(int32_t fontSize) const;
 
-    /** 查找文本
-    * @param [in] findParam 查找参数
-    * @param [out] chrgText 匹配的文本，字符的索引号范围
+    /** Find text
+    * @param [in] findParam Search parameters
+    * @param [out] chrgText Matched text, as a range of character indices
     */
     bool FindRichText(const FindTextParam& findParam, TextCharRange& chrgText) const;
 
-    /** 获取文本内容，并转换为数字
+    /** Get the text content and convert it to a number
     */
     int64_t GetTextNumber() const;
 
-    /** 将数字转换为文本，设置文本内容
+    /** Convert a number to text and set the text content
     */
     void SetTextNumber(int64_t nValue);
 
-    /** 调整文本数字值（虚函数：SpinBox 等子类可重写，以支持小数或自定义格式）
+    /** Adjust the numeric text value (virtual function: subclasses such as SpinBox can override it to support decimals or custom formats)
     */
     virtual void AdjustTextNumber(int32_t nDelta);
 
-    /** 设置是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
-    * @param [in] bReplaceNewline true表示替换，false表示不替换
+    /** Set whether to replace line breaks (replaces the string "\\n" with the line break character "\n", so the two characters (\n) can be used in XML as a line break to support multiline text)
+    * @param [in] bReplaceNewline true replaces, false does not
     */
     void SetReplaceNewline(bool bReplaceNewline);
 
-    /** 获取是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
-    * @return true表示替换，false表示不替换
+    /** Get whether line breaks are replaced (replaces the string "\\n" with the line break character "\n", so the two characters (\n) can be used in XML as a line break to support multiline text)
+    * @return true replaces, false does not
     */
     bool IsReplaceNewline() const;
 
-    /** 设置是否隐藏选择项
+    /** Set whether to hide the selection
      */
     void SetHideSelection(bool fHideSelection);
 
-    /** 是否隐藏选择的文本（当控件处于非激活状态时，是否隐藏选择内容）
+    /** Whether selected text is hidden (whether selection content is hidden when the control is inactive)
     */
     bool IsHideSelection() const;
 
-    /** 设置焦点状态时，底部边框的大小
-    * @param [in] nBottomBorderSize 底部边框的大小(未经DPI缩放)
-    * @param [in] bNeedDpiScale 是否支持DPI缩放
+    /** Set the bottom border size in the focused state
+    * @param [in] nBottomBorderSize Bottom border size (not DPI-scaled)
+    * @param [in] bNeedDpiScale Whether DPI scaling is supported
     */
     void SetFocusedBottomBorderSize(int32_t nBottomBorderSize);
 
-    /** 获取焦点状态时，底部边框的大小(未经DPI缩放)
+    /** Get the bottom border size in the focused state (not DPI-scaled)
     */
     int32_t GetFocusedBottomBorderSize() const;
 
-    /** 设置焦点状态时，底部边框的颜色
+    /** Set the bottom border color in the focused state
     */
     void SetFocusedBottomBorderColor(const std::string& bottomBorderColor);
 
-    /** 获取焦点状态时，底部边框的颜色
+    /** Get the bottom border color in the focused state
     */
     std::string GetFocusedBottomBorderColor() const;
 
-    /** 设置是否允许拖放功能
+    /** Set whether drag-and-drop is enabled
     */
     virtual void SetEnableDragDrop(bool bEnable) override;
 
-    /** 判断是否已经允许拖放功能
+    /** Determine whether drag-and-drop is enabled
     */
     virtual bool IsEnableDragDrop() const override;
 
-    /** 获取拖放接口
-    * @return 返回拖放目标接口，如果返回nullptr表示不支持拖放操作
+    /** Get the drop target interface
+    * @return Returns the drop target interface; nullptr means drag-and-drop is not supported
     */
     virtual ControlDropTarget_Windows* GetControlDropTarget() override;
 
 #ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
 public:
-    /** 是否是富文本模式
-     * @return 返回 true 为富文本模式：支持丰富的文本格式，支持RTF格式
-               返回 false 为纯文本模式：纯文本控件中的文本只能有一种格式
+    /** Whether it is in rich text mode
+     * @return Returns true for rich text mode: supports rich text formats and RTF format
+               Returns false for plain text mode: text in plain text controls can have only one format
      */
     bool IsRichText() const;
 
-    /** 设置控件为富文本模式
-     * @param[in] bRichText 设置 true 为富文本模式，false 为纯文本模式
+    /** Set the control to rich text mode
+     * @param[in] bRichText true sets rich text mode, false sets plain text mode
      */
     void SetRichText(bool bRichText);
 
-    /** 设置是否保存所选内容的边界
+    /** Set whether to preserve the bounds of the selected content
     */
     void SetSaveSelection(bool fSaveSelection);
 
-    /** 获取控件的选择类型
-     * @return 返回控件的选择类型，参考：https://docs.microsoft.com/en-us/windows/desktop/controls/em-selectiontype
+    /** Get the control's selection type
+     * @return Returns the control's selection type; see: https://docs.microsoft.com/en-us/windows/desktop/controls/em-selectiontype
         SEL_TEXT: Text.
         SEL_OBJECT: At least one COM object.
         SEL_MULTICHAR: More than one character of text.
@@ -792,164 +792,164 @@ public:
      */
     WORD GetSelectionType() const;
 
-    /** 查找文本
+    /** Find text
     */
     int32_t FindRichText(DWORD dwFlags, FINDTEXTW& ft) const;
 
-    /** 查找文本
+    /** Find text
     */
     int32_t FindRichText(DWORD dwFlags, FINDTEXTEXW& ft) const;
 
-    /** 设置缩放百分比
-    * @param [in] fZoomRatio 缩放比例，比如"100"表示100%, 无缩放; "200"表示缩放比例为200%
+    /** Set zoom percentage
+    * @param [in] fZoomRatio Zoom ratio; for example "100" means 100% (no zoom), "200" means 200% zoom
     */
     void SetZoomPercent(uint32_t nZoomPercent);
 
-    /** 获取缩放百分比
+    /** Get zoom percentage
     */
     uint32_t GetZoomPercent() const;
 
-    /** 获取是否开启了自动 URL 检测(从RichEditHost读取)
-     * @return 返回 true 表示开启了自动检测，否则为 false
+    /** Get whether automatic URL detection is enabled (read from RichEditHost)
+     * @return Returns true if automatic detection is enabled, otherwise false
      */
     bool GetAutoURLDetect() const;
 
-    /** 设置是否开启 URL 自动检测
-     * @param[in] bAutoDetect 设置为 true 表示检测 URL，false 为不检测，默认为 true
-     * @return 返回 true 为设置成功，false 为失败
+    /** Set whether automatic URL detection is enabled
+     * @param[in] bAutoDetect true detects URLs, false does not; default is true
+     * @return Returns true on success, false on failure
      */
     bool SetAutoURLDetect(bool bAutoDetect = true);
 
-    /** 获取控件的事件掩码
-     * @return 返回事件掩码
+    /** Get the control's event mask
+     * @return Returns the event mask
      */
     DWORD GetEventMask() const;
 
-    /** 设置控件的事件掩码
-     * @param[in] dwEventMask 要设置的事件掩码值
-     * @return 返回设置之前的事件掩码值
+    /** Set the control's event mask
+     * @param[in] dwEventMask Event mask value to set
+     * @return Returns the event mask value before setting
      */
     DWORD SetEventMask(DWORD dwEventMask);
 
-    /** 选择一部分内容
-     * @param[in] cr 要选择的文字起始位置和结束位置
-     * @return 返回选择的文字数量
+    /** Select a range of content
+     * @param[in] cr Start and end positions of the text to select
+     * @return Returns the number of selected characters
      */
     int32_t SetSel(CHARRANGE& cr);
 
-    /** 是否允许发出Beep声音
+    /** Whether emitting a Beep sound is allowed
     */
     bool GetAllowBeep() const;
 
-    /** 设置是否允许发出Beep声音
+    /** Set whether emitting a Beep sound is allowed
     */
     void SetAllowBeep(bool bAllowBeep);
 
-    /** 设置光标到可见位置
+    /** Set the caret to a visible position
      */
     void ScrollCaret();
 
-    /** 插入文字
-     * @param[in] nInsertAfterChar 要插入的位置
-     * @param[in] text 要插入的文本
-     * @param[in] bCanUndo 是否可以撤销，true 为可以，否则为 false，默认为 false
-     * @return 返回插入后的文本位置
+    /** Insert text
+     * @param[in] nInsertAfterChar Insertion position
+     * @param[in] text Text to insert
+     * @param[in] bCanUndo Whether it can be undone; true means yes, otherwise false; default is false
+     * @return Returns the text position after insertion
      */
     int32_t InsertText(int32_t nInsertAfterChar, const std::string& text, bool bCanUndo = false);
 
-    /** 追加文字
-     * @param [in] text 要追加的文字
-     * @param [in] bCanUndo 是否可以撤销，true 为可以，否则为 false，默认为 false
-     * @param [in] bScrollBottom 是否将视图滚动到底部
-     * @return 返回追加后的文字位置
+    /** Append text
+     * @param [in] text Text to append
+     * @param [in] bCanUndo Whether it can be undone; true means yes, otherwise false; default is false
+     * @param [in] bScrollBottom Whether to scroll the view to the bottom
+     * @return Returns the text position after appending
      */
     int32_t AppendText(const std::string& text, bool bCanUndo = false, bool bScrollBottom = true);
 
-    /** 获取字符格式
-     * @param[out] cf 返回获取的字符格式
-     * @return 返回参数 cf 中 dwMask 的值
+    /** Get character format
+     * @param[out] cf Returns the retrieved character format
+     * @return Returns the value of dwMask in parameter cf
      */
     DWORD GetDefaultCharFormat(CHARFORMAT2W& cf) const;
 
-    /** 设置默认的字符格式
-     * @param[in] cf 要设置字符格式
-     * @return 返回 true 表示成功，false 为失败
+    /** Set the default character format
+     * @param[in] cf Character format to set
+     * @return Returns true on success, false on failure
      */
     bool SetDefaultCharFormat(CHARFORMAT2W& cf);
 
-    /** 获取被选择的字符格式
-     * @param[out] cf 返回获取的字符格式
-     * @return 返回参数 cf 中 dwMask 的值
+    /** Get the character format of the selection
+     * @param[out] cf Returns the retrieved character format
+     * @return Returns the value of dwMask in parameter cf
      */
     DWORD GetSelectionCharFormat(CHARFORMAT2W& cf) const;
 
-    /** 设置被选择的字符格式
-     * @param[in] cf 要设置的字符格式
-     * @return 返回 true 表示成功，false 为失败
+    /** Set the character format of the selection
+     * @param[in] cf Character format to set
+     * @return Returns true on success, false on failure
      */
     bool SetSelectionCharFormat(CHARFORMAT2W& cf);
 
-    /** 设置当前插入点的单词格式
-     * @param[in] cf 要设置的单词格式
-     * @return 成功返回 true，失败返回 false
+    /** Set the word format at the current insertion point
+     * @param[in] cf Word format to set
+     * @return Returns true on success, false on failure
      */
     bool SetWordCharFormat(CHARFORMAT2W& cf);
 
-    /** 获取当前段落格式
-     * @param[out] pf 返回当前段落格式
-     * @return 返回 pf 参数的 dwMask 成员
+    /** Get the current paragraph format
+     * @param[out] pf Returns the current paragraph format
+     * @return Returns the dwMask member of parameter pf
      */
     DWORD GetParaFormat(PARAFORMAT2& pf) const;
 
-    /** 设置当前段落格式
-     * @param[in] pf 要设置的段落格式样式
-     * @return 成功返回 true，否则返回 false
+    /** Set the current paragraph format
+     * @param[in] pf Paragraph format style to set
+     * @return Returns true on success, otherwise false
      */
     bool SetParaFormat(PARAFORMAT2& pf);
 
-    /** 获取所选文本的起始位置和结束位置
-     * @param[out] cr 返回起始位置和结束位置
+    /** Get the start and end positions of the selected text
+     * @param[out] cr Returns start and end positions
      */
     void GetSel(CHARRANGE& cr) const;
 
-    /** 检测是否可以粘贴指定剪切板格式
-     * @param[in] nFormat 要检测的格式
-     * @return 可以返回 true，否则返回 false
+    /** Check whether the specified clipboard format can be pasted
+     * @param[in] nFormat Format to check
+     * @return Returns true if possible, otherwise false
      */
     BOOL CanPaste(UINT nFormat);
 
-    /** 在控件中粘贴特定的剪贴板格式
-     * @param[in] uClipFormat 指定剪切板格式
-     * @param[in] dwAspect 指定展示形式
-     * @param[in] hMF 如果 dwAspect 为 DVASPECT_ICON，该函数应该包含图标句柄
+    /** Paste a specific clipboard format into the control
+     * @param[in] uClipFormat Clipboard format to specify
+     * @param[in] dwAspect Presentation aspect to specify
+     * @param[in] hMF If dwAspect is DVASPECT_ICON, this parameter should contain an icon handle
      */
     void PasteSpecial(UINT uClipFormat, DWORD dwAspect = 0, HMETAFILE hMF = 0);
 
-    /** 增加一个回调用于控制输入内容
-     * @param[in] nFormat 指定数据格式的替换选项，见：https://docs.microsoft.com/en-us/windows/desktop/controls/em-streamin
-     * @param[in] es 包含自定义回调的结构体
-     * @return 返回读入数据流的数据大小
+    /** Add a callback to control input content
+     * @param[in] nFormat Replacement option specifying the data format; see: https://docs.microsoft.com/en-us/windows/desktop/controls/em-streamin
+     * @param[in] es Structure containing custom callbacks
+     * @return Returns the size of data read from the stream
      */
     long StreamIn(UINT nFormat, EDITSTREAM& es);
 
-    /** 指定一个回调用于控制输出内容
-     * @param[in] nFormat 指定数据格式的替换选项，见：https://docs.microsoft.com/en-us/windows/desktop/controls/em-streamin
-     * @param[in] es 包含自定义回调的结构体
-     * @return 返回写入数据流的数据大小
+    /** Specify a callback to control output content
+     * @param[in] nFormat Replacement option specifying the data format; see: https://docs.microsoft.com/en-us/windows/desktop/controls/em-streamin
+     * @param[in] es Structure containing custom callbacks
+     * @return Returns the size of data written to the stream
      */
     long StreamOut(UINT nFormat, EDITSTREAM& es);
 
-    /** 添加带颜色的文本
-     * @param[in] str 文本内容
-     * @param[in] color 颜色值，该值必须在 global.xml 中存在
+    /** Append colored text
+     * @param[in] str Text content
+     * @param[in] color Color value; this value must exist in global.xml
      */
     void AddColorText(const std::string& str, const std::string& color);
 
-    /** 添加一个指定字体带有文字颜色的超链接
-     * @param[in] str 文字内容
-     * @param[in] color 文字颜色
-     * @param[in] linkInfo 链接地址
-     * @param[in] font 字体索引
+    /** Add a hyperlink with the specified font and text color
+     * @param[in] str Text content
+     * @param[in] color Text color
+     * @param[in] linkInfo Link address
+     * @param[in] font Font index
      */
     void AddLinkColorTextEx(const std::string& str, const std::string& color, const std::string& linkInfo = "", const std::string& strFontId = "");
 
@@ -957,31 +957,31 @@ public:
 
 protected:
 
-    //一些基类的虚函数
+    //Some virtual functions of the base class
     virtual bool CanPlaceCaptionBar() const override;
     virtual void OnInit() override;
     virtual uint32_t GetControlFlags() const override;
 
-    //消息处理函数
+    //Message handlers
     virtual bool OnSetCursor(const EventArgs& msg) override;
     virtual bool OnSetFocus(const EventArgs& msg) override;
     virtual bool OnKillFocus(const EventArgs& msg) override;
 
-    /** 是否绘制焦点框：编辑框仅在通过TAB键获得焦点后、且尚未开始编辑文本时显示焦点框
+    /** Whether to draw the focus rectangle: the edit box shows it only after focus was obtained via TAB and before text editing starts
     */
     virtual bool ShouldPaintFocusRect() const override;
 
-    /** 清除“通过TAB键获得焦点”的状态，开始编辑文本后不再显示焦点框
+    /** Clear the "focus obtained via TAB" state; the focus rectangle is no longer shown once text editing starts
     */
     virtual void ClearFocusFromTab();
 
-    /** 文本字符输入消息
-    * @param msg 文本输入的具体参数信息，参数取值详细内容如下
+    /** Text character input message
+    * @param msg Specific parameter information for text input; details of parameter values follow
     *            ASSERT(msg.eventType == ui::kEventChar)
-    *            1. Windows API实现时：
+    *            1. Windows API implementation:
     *               ASSERT((msg.eventData == WM_CHAR) || (msg.eventData == WM_SYSCHAR) || (msg.eventData == WM_UNICHAR));
-    *               wParam和lParam参数值就是操作系统消息对应的wParam和lParam参数值
-    *            2. SDL实现时, 获取文本的方法如下(wParam是std::wstring::value_type*指针，lParam是字符串的长度)：
+    *               wParam and lParam are the wParam and lParam values of the corresponding OS message
+    *            2. SDL implementation: retrieve the text as follows (wParam is a std::wstring::value_type* pointer, lParam is the string length):
     *               std::wstring text;
     *               if((msg.eventData == SDL_EVENT_TEXT_INPUT) && (msg.wParam != 0) && (msg.lParam > 0)) {
     *                   text = (std::wstring::value_type*)msg.wParam;
@@ -995,302 +995,302 @@ protected:
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) override;
     virtual void PaintBorder(IRender* pRender) override;
 
-    /** 调整内部所有子控件的位置信息
-     * @param[in] items 控件列表
+    /** Adjust position information of all inner child controls
+     * @param[in] items Control list
      */
     virtual void ArrangeChildren(const std::vector<Control*>& items) const;
 
-    /** 设置可用状态事件
-    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
+    /** Enabled state change event
+    * @param [in] bChanged true indicates the state changed, false indicates it did not
     */
     virtual void OnSetEnabled(bool bChanged) override;
 
 private:
-    /** 显示RichEdit上的菜单
-    * @param [in] point 客户区的坐标（菜单弹出位置）
-    * @param [in] bUpdateCaretPos 是否将光标移动到point所在位置（鼠标点击产生的菜单为true；
-    *                             键盘快捷键产生的菜单为false，此时保持光标位置不变）
+    /** Show the RichEdit context menu
+    * @param [in] point Client-area coordinates (menu popup position)
+    * @param [in] bUpdateCaretPos Whether to move the caret to point (true for menus produced by mouse clicks;
+    *                             false for menus produced by keyboard shortcuts, keeping the caret position unchanged)
     */
     void ShowPopupMenu(const ui::UiPoint& point, bool bUpdateCaretPos);
 
-    /** 判断一个字符，是否在限制字符列表中
+    /** Determine whether a character is in the allowed character list
     */
     bool IsInLimitChars(std::wstring::value_type charValue) const;
 
-    /** 判断是否可以进行粘贴操作(判断是否有字符限制、数字限制)
-    * @return 如果返回true, 表示不可用进行粘贴操作
+    /** Determine whether pasting is allowed (checks character and number restrictions)
+    * @return If true is returned, pasting is not allowed
     */
     bool IsPasteLimited() const;
 
-    /** 检查字符是否符合输入限制
+    /** Check whether the character satisfies input restrictions
     */
     bool IsInvalidInputChar(std::wstring::value_type charValue) const;
 
 private:
-    /** 触发文本变化事件
+    /** Trigger the text change event
     */
     void OnTextChanged();
 
-    /** 设置Spin功能的Class名称
+    /** Set the Class name for Spin functionality
     */
     bool SetSpinClass(const std::string& spinClass);
 
-    /** 开始启动调整文本数字值的定时器
+    /** Start the timer for adjusting the numeric text value
     */
     void StartAutoAdjustTextNumberTimer(int32_t nDelta);
 
-    /** 开始自动调整文本数字值
+    /** Start automatically adjusting the numeric text value
     */
     void StartAutoAdjustTextNumber(int32_t nDelta);
 
-    /** 结束自动调整文本数字值
+    /** Stop automatically adjusting the numeric text value
     */
     void StopAutoAdjustTextNumber();
 
 private:
-    /** 设置清除按钮功能的Class名称
+    /** Set the Class name for the clear button functionality
     */
     void SetClearBtnClass(const std::string& btnClass);
 
-    /** 设置显示密码按钮功能的Class名称
+    /** Set the Class name for the show-password button functionality
     */
     void SetShowPasswordBtnClass(const std::string& btnClass);
 
-    /** 设置字体ID
+    /** Set the font ID
     */
     void SetFontIdInternal(const std::string& fontId);
 
-    /** 设置字体颜色
+    /** Set the font color
     */
     void SetTextColorInternal(const UiColor& textColor);
 
-    /** 获取字体对应的格式
+    /** Get the format corresponding to the font
     */
     void GetCharFormat(const std::string& fontId, CHARFORMAT2W& cf) const;
 
-    //文本横向和纵向对齐方式
+    //Horizontal and vertical text alignment
     void SetTextHAlignType(HorAlignType alignType);
     void SetTextVAlignType(VerAlignType alignType);
 
-    /** 使用私有的DC绘制
+    /** Draw using a private DC
     */
     void PaintRichEdit(IRender* pRender, const UiRect& rcPaint);
 
-    /** 绘制光标
-     * @param[in] pRender 绘制引擎
-     * @param[in] rcPaint 绘制位置
+    /** Draw the caret
+     * @param[in] pRender Rendering engine
+     * @param[in] rcPaint Drawing position
      */
     void PaintCaret(IRender* pRender, const UiRect& rcPaint);
 
-    /** 切换光标是否显示
+    /** Toggle whether the caret is visible
     */
     void ChangeCaretVisible();
 
-    /** 绘制提示文字
-     * @param[in] pRender 绘制引擎
+    /** Draw prompt text
+     * @param[in] pRender Rendering engine
      */
     void PaintPromptText(IRender* pRender);
 
-    /** 转发消息控件的实现
+    /** Implementation of the message-forwarding control
     */
     void OnMouseMessage(uint32_t uMsg, const EventArgs& msg);
 
-    /** 获取粘贴板字符串
+    /** Get clipboard string
     */
     static void GetClipboardText(std::wstring& out);
 
 private:
-    //一组供RichEditHost使用的函数
+    //A set of functions used by RichEditHost
     friend class RichEditHost;
 
-    /** Notify消息的处理
+    /** Handling of Notify messages
     */
     void OnTxNotify(DWORD iNotify, void* pv);
 
-    /** 获取关联的窗口局部
+    /** Get the associated window handle
     */
     HWND GetWindowHWND() const;
 
-    /** 获取绘制的设备上下文
+    /** Get the device context for drawing
     */
     HDC GetDrawDC() const;
 
-    /** 获取文本区域的矩形范围
+    /** Get the rectangle bounds of the text area
     */
     UiSize GetNaturalSize(LONG width, LONG height);
 
-    /** 设置一个定时器（由内部回调使用）
+    /** Set a timer (used by internal callbacks)
     */
     void SetTimer(UINT idTimer, UINT uTimeout);
 
-    /** 取消一个定时器（由内部回调使用）
+    /** Cancel a timer (used by internal callbacks)
     */
     void KillTimer(UINT idTimer);
 
-    /** 获取当前缩放比， 按缩放比例分子/分母显示的缩放：1/64 < (wParam / lParam) < 64
-     * @param[out] nNum 缩放比率分子
-     * @param[out] nDen 缩放比率分母
-     * @return 如果处理了消息则返回 TRUE
+    /** Get the current zoom ratio, expressed as numerator/denominator: 1/64 < (wParam / lParam) < 64
+     * @param[out] nNum Zoom ratio numerator
+     * @param[out] nDen Zoom ratio denominator
+     * @return Returns TRUE if the message was handled
      */
     bool GetZoom(int& nNum, int& nDen) const;
 
-    /** 设置缩放比
-     * @param[in] nNum 缩放比率分子，取值范围：[0, 64]
-     * @param[in] nDen 缩放比率分母，取值范围：[0, 64]
-     * @return 成功返回 true，失败返回 false
+    /** Set the zoom ratio
+     * @param[in] nNum Zoom ratio numerator, range: [0, 64]
+     * @param[in] nDen Zoom ratio denominator, range: [0, 64]
+     * @return Returns true on success, false on failure
      */
     bool SetZoom(int nNum, int nDen);
 
-    /** 恢复缩放到初始状态
-     * @return 成功返回 true，否则返回 false
+    /** Reset zoom to the initial state
+     * @return Returns true on success, otherwise false
      */
     bool SetZoomOff();
 
-    /** 获得焦点时，全选
+    /** Select all when focus is obtained
     */
     void CheckSelAllOnFocus();
 
-    /** 设置行间距倍数
+    /** Set line spacing multiplier
     */
     void DoSetRowSpacingMul(float fRowSpacingMul);
 
 private:
-    //RichEdit控制辅助工具类
+    //Helper class for the RichEdit control
     RichEditCtrl m_richCtrl;
 
-    //RichEdit Host类
+    //RichEdit Host class
     RichEditHost* m_pRichHost;
 
-    float m_fRowSpacingMul;     //行间距倍数
-    bool m_bWantTab;            //是否接收TAB键，如果为true的时候，TAB键会当作文本输入，否则过滤掉TAB键
-    bool m_bWantReturn;         //是否接收回车键，如果为true的时候，回车键会当作文本输入，否则过滤掉回车键
-    bool m_bWantCtrlReturn;     //是否接收Ctrl + 回车键，如果为true的时候，回车键会当作文本输入，否则过滤掉回车键
+    float m_fRowSpacingMul;     //Line spacing multiplier
+    bool m_bWantTab;            //Whether to accept the TAB key; when true, TAB is treated as text input; otherwise TAB is filtered out
+    bool m_bWantReturn;         //Whether to accept the Enter key; when true, Enter is treated as text input; otherwise Enter is filtered out
+    bool m_bWantCtrlReturn;     //Whether to accept Ctrl + Enter; when true, Enter is treated as text input; otherwise Enter is filtered out
      
-    bool m_bSelAllEver;         //只在获取焦点后的第一次鼠标弹起全选
+    bool m_bSelAllEver;         //Select all only on the first mouse-up after focus is gained
 
-    bool m_bNoSelOnKillFocus;   //失去焦点的时候，取消文本选择（针对 m_bEnabled && IsReadOnly()）
-    bool m_bSelAllOnFocus;      //获取焦点的时候，全选文本（针对 m_bEnabled && !IsReadOnly()）
-    bool m_bHideSelection;      //是否隐藏选择状态
-    bool m_bContextMenuShown;   //是否正在显示右键菜单
+    bool m_bNoSelOnKillFocus;   //Clear text selection on focus loss (for m_bEnabled && IsReadOnly())
+    bool m_bSelAllOnFocus;      //Select all text on focus gain (for m_bEnabled && !IsReadOnly())
+    bool m_bHideSelection;      //Whether the selection is hidden
+    bool m_bContextMenuShown;   //Whether the context menu is currently shown
 
-    bool m_bIsComposition;      //输入法合成窗口是否可见
+    bool m_bIsComposition;      //Whether the IME composition window is visible
 
-    bool m_bFocusFromTab;       //焦点是否由TAB键切换获得（仅此状态下显示焦点框，开始编辑文本后清除）
-
-private:
-    bool m_bNoCaretReadonly;    //只读模式下，不显示光标
-    bool m_bIsCaretVisible;     //光标是否可见
-    int32_t m_iCaretPosX;       //光标X坐标
-    int32_t m_iCaretPosY;       //光标Y坐标
-    int32_t m_iCaretWidth;      //光标宽度
-    int32_t m_iCaretHeight;     //光标高度
-    UiString m_sCaretColor;     //光标颜色
-
-    WeakCallbackFlag m_drawCaretFlag;   //绘制光标的定时器生命周期
-    std::map<UINT, WeakCallbackFlag> m_timerFlagMap; //内部定时器
+    bool m_bFocusFromTab;       //Whether focus was obtained via TAB (focus rectangle shown only in this state, cleared after text editing starts)
 
 private:
-    UiString m_sFontId;                 //字体ID
-    UiString m_sTextColor;              //正常文本颜色
-    UiString m_sDisabledTextColor;      //Disabled状态的文本颜色
-    UiPadding16 m_rcTextPadding;        //文本内边距
+    bool m_bNoCaretReadonly;    //Do not show the caret in read-only mode
+    bool m_bIsCaretVisible;     //Whether the caret is visible
+    int32_t m_iCaretPosX;       //Caret X coordinate
+    int32_t m_iCaretPosY;       //Caret Y coordinate
+    int32_t m_iCaretWidth;      //Caret width
+    int32_t m_iCaretHeight;     //Caret height
+    UiString m_sCaretColor;     //Caret color
 
-    UiString m_sFocusBottomBorderColor; //焦点状态时，底部边框的颜色
+    WeakCallbackFlag m_drawCaretFlag;   //Lifetime of the caret drawing timer
+    std::map<UINT, WeakCallbackFlag> m_timerFlagMap; //Internal timers
+
+private:
+    UiString m_sFontId;                 //Font ID
+    UiString m_sTextColor;              //Normal text color
+    UiString m_sDisabledTextColor;      //Text color for the Disabled state
+    UiPadding16 m_rcTextPadding;        //Text padding
+
+    UiString m_sFocusBottomBorderColor; //Bottom border color in the focused state
     
-    UiString m_sPromptColor;            //提示文字颜色
-    UiString m_sPromptText;             //提示文本内容（只有编辑框为空的时候显示）
-    UiString m_sPromptTextId;           //提示文字ID
-    bool m_bAllowPrompt;                //是否支持提示文字
+    UiString m_sPromptColor;            //Prompt text color
+    UiString m_sPromptText;             //Prompt text content (shown only when the edit box is empty)
+    UiString m_sPromptTextId;           //Prompt text ID
+    bool m_bAllowPrompt;                //Whether prompt text is supported
 
-    uint8_t m_nFocusBottomBorderSize;    //焦点状态时，底部边框的大小
+    uint8_t m_nFocusBottomBorderSize;    //Bottom border size in the focused state
 
 private:
-    /** 是否使用Control设置的光标
+    /** Whether to use the caret configured by Control
     */
     bool m_bUseControlCursor;
 
-    /** 是否允许通过Ctrl + 滚轮来调整缩放比例
+    /** Whether zooming with Ctrl + mouse wheel is allowed
     */
     bool m_bEnableWheelZoom;
 
-    /** 是否允许使用默认的右键菜单
+    /** Whether the default context menu is allowed
     */
     bool m_bEnableDefaultContextMenu;
 
-    /** 是否禁止触发文本变化事件
+    /** Whether triggering the text change event is disabled
     */
     bool m_bDisableTextChangeEvent;
 
-    //是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
+    //Whether to replace line breaks (replaces the string "\\n" with the line break character "\n", so the two characters (\n) can be used in XML as a line break to support multiline text)
     bool m_bReplaceNewline;
 
-    /** 设置允许的最大数字(仅当IsNumberOnly()为true的时候有效)
+    /** Set the maximum allowed number (effective only when IsNumberOnly() is true)
     */
     int64_t m_maxNumber;
 
-    /** 设置允许的最小数字(仅当IsNumberOnly()为true的时候有效)
+    /** Set the minimum allowed number (effective only when IsNumberOnly() is true)
     */
     int64_t m_minNumber;
 
-    /** 数字的格式
+    /** Number format
     */
     UiString m_numberFormat;
 
-    /** 允许输入的字符列表
+    /** List of allowed input characters
     */
     std::unique_ptr<std::wstring::value_type[]> m_pLimitChars;
 
-    /** Spin功能的容器
+    /** Container for Spin functionality
     */
     VBox* m_pSpinBox;
 
-    /** Spin按钮（及数字模式下方向键）每次调整的步长
+    /** Step size for each adjustment by Spin buttons (and arrow keys in number mode)
     */
     int32_t m_nSpinStep;
 
-    /** 自动调整文本数字值的定时器生命周期管理
+    /** Lifetime management for the automatic numeric text adjustment timer
     */
     WeakCallbackFlag m_flagAdjustTextNumber;
 
-    /** 获取焦点时，显示的图片
+    /** Image shown when focused
     */
     Image* m_pFocusedImage;
 
-    /** 清除功能的按钮(仅当非只读模式有效)
+    /** Clear function button (effective only in non-read-only mode)
     */
     Control* m_pClearButton;
 
-    /** 是否启用清除按钮（默认启用）
+    /** Whether the clear button is enabled (enabled by default)
     */
     bool m_bClearButtonEnabled;
 
-    /** 显示/隐藏密码按钮(仅当密码模式有效)
+    /** Show/hide password button (effective only in password mode)
     */
     Control* m_pShowPasswordButton;
 
 private:
-    /** 绘制所需的数据结构
+    /** Data structure required for drawing
     */
     struct TxDrawData
     {
     public:
-        /** 绘制所需DC
+        /** DC required for drawing
         */
         HDC m_hDrawDC;
 
-        /** DC资源的原位图数据
+        /** Original bitmap data of the DC resource
         */
         HGDIOBJ m_hOldBitmap;
 
-        /** 位图资源
+        /** Bitmap resource
         */
         HBITMAP m_hBitmap;
 
-        /** 位图的大小
+        /** Bitmap size
         */
         UiSize m_szBitmap;
 
-        /** 位图的数据指针
+        /** Bitmap data pointer
         */
         LPVOID m_pBitmapBits ;
 
@@ -1298,40 +1298,40 @@ private:
         TxDrawData();
         ~TxDrawData();
 
-        /** 清理资源
+        /** Clean up resources
         */
         void Clear();
 
-        /** 检查并重建位图
+        /** Check and rebuild the bitmap
         */
         bool CheckCreateBitmap(HDC hWindowDC, int32_t nWidth, int32_t nHeight);
     };
 
-    /** 绘制所需的数据
+    /** Data required for drawing
     */
     TxDrawData m_txDrawData;
 
-    /** 绘制的Alpha通道缓存
+    /** Alpha channel cache for drawing
     */
     class FastBytes;
     std::unique_ptr<FastBytes> m_pAlphaValues;
 
-    /** 局部回读位图时的临时缓冲区（仅回读脏区时使用）
+    /** Temporary buffer for partial bitmap readback (used only when reading back dirty regions)
     */
     std::unique_ptr<FastBytes> m_pReadBackPixels;
 
 private:
 #ifndef DUI_UNICODE
-    /** MBCS时，输入的字符
+    /** Input character in MBCS mode
     */
     std::vector<BYTE> m_pendingChars;
 
-    /** 上次输入的时间
+    /** Time of the last input
     */
     DWORD m_dwLastCharTime = 0;
 #endif
 
-    /** 拖放功能的实现接口, 如果不为空表示功能已经开启
+    /** Interface implementing drag-and-drop; non-null means the feature is enabled
     */
     ControlDropTarget_Windows* m_pControlDropTarget;
 };

@@ -28,7 +28,7 @@ public:
     explicit ListCtrlReportView(Window* pWindow);
     virtual ~ListCtrlReportView() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class methods to provide personalized functionality; please refer to the parent class declaration
     virtual std::string GetType() const override { return "ListCtrlReportView"; }
     virtual void HandleEvent(const EventArgs& msg) override;
 
@@ -105,7 +105,7 @@ public:
     */
     int32_t GetDataItemHeight(size_t itemIndex) const;
 
-    /** 需要展示的数据项信息
+    /** Information of the data items to be displayed
     */
     struct ShowItemInfo
     {
@@ -235,16 +235,16 @@ protected:
     */
     virtual UiSize GetScrollOffsetForChild(const PlaceHolder* pChild) const override;
 
-    /** 获取某个子控件（含子孙控件）所属坐标空间的滚动偏移量（64位版本）
-    *  重写 ScrollBox::GetScrollOffset64ForChild，与 GetScrollOffsetForChild 的口径保持一致：
-    *  冻结列区域内的子控件固定显示在视口左侧，其横向偏移量按0计
-    * @param [in] pChild 待换算坐标的子控件（可能是子孙控件）
-    * @return 返回该子控件所在坐标空间对应的滚动偏移量
+    /** Get the scroll offset of the coordinate space to which a child control (including descendant controls) belongs (64-bit version)
+    *  Overrides ScrollBox::GetScrollOffset64ForChild and matches the semantics of GetScrollOffsetForChild:
+    *  Child controls inside the frozen-column area are fixed at the left of the viewport, so their horizontal offset is counted as 0
+    * @param [in] pChild The child control whose coordinates are converted (may be a descendant control)
+    * @return Returns the scroll offset corresponding to the coordinate space of the child control
     */
     virtual UiSize64 GetScrollOffset64ForChild(const PlaceHolder* pChild) const override;
 
-    /** 创建一个数据项
-    * @return 返回创建后的数据项指针
+    /** Create a data item
+    * @return Returns the pointer to the created data item
     */
     virtual Control* CreateDataItem() override;
 

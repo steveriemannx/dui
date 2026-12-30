@@ -15,7 +15,7 @@
     #pragma GCC diagnostic ignored "-Wsign-compare"
 #endif
 #if defined(__GNUC__) && !defined(__clang__)
-    //该告警分组仅GCC支持，Clang下会提示未知分组
+    // This warning group is only supported by GCC; Clang reports an unknown group
     #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
 
@@ -42,7 +42,7 @@
 
 namespace ui
 {
-/** 加载SVG图片(NanoSvg)
+/** Loads SVG images (NanoSvg)
 */
 namespace NanoSvgDecoder
 {
@@ -58,7 +58,7 @@ namespace NanoSvgDecoder
         inline void operator()(NSVGrasterizer* x) const { nsvgDeleteRasterizer(x); }
     };
 
-    /** 获取Svg图片的宽度和高度(仅解析xml，无渲染，速度快)
+    /** Gets the SVG image width and height (XML parsing only, no rendering, fast)
     */
     bool ImageSizeFromMemory(std::vector<uint8_t>& fileData, int32_t& nSvgImageWidth, int32_t& nSvgImageHeight)
     {
@@ -68,19 +68,19 @@ namespace NanoSvgDecoder
         }
         bool hasAppended = false;
         if (fileData.back() != '\0') {
-            //确保是含尾0的字符串，避免越界访问内存
+            // Ensure the string is NUL-terminated to avoid out-of-bounds memory access
             fileData.push_back('\0');
             hasAppended = true;
         }
         char* pData = (char*)fileData.data();
-        NSVGimage* svgData = nsvgParse(pData, "px", 96.0f);//传入"px"时，第三个参数dpi是不起作用的。
+        NSVGimage* svgData = nsvgParse(pData, "px", 96.0f);// When "px" is passed, the third parameter dpi has no effect.
         if (hasAppended) {
             fileData.pop_back();
         }
 
         std::unique_ptr<NSVGimage, SvgDeleter> svg((NSVGimage*)svgData);
         if (svg == nullptr) {
-            //解析失败（XML格式非法时返回空指针），避免解引用空指针
+            // Parse failed (returns nullptr for invalid XML); avoid dereferencing a null pointer
             return false;
         }
         int width = (int)std::ceil(svg->width);
@@ -94,28 +94,28 @@ namespace NanoSvgDecoder
     }
 }
 
-/** SVG矢量图片接口的实现
+/** Implementation of the SVG vector image interface
 */
 class SvgImageImpl : public ISvgImage
 {
 public:
     virtual ~SvgImageImpl() override = default;
 
-    /** 获取图片宽度
+    /** Gets image width
     */
     virtual uint32_t GetWidth() const override { return m_nImageWidth; }
 
-    /** 获取图片高度
+    /** Gets image height
     */
     virtual uint32_t GetHeight() const override { return m_nImageHeight; }
 
-    /** 原图加载的宽度和高度缩放比例(1.0f表示无缩放)
+    /** Scale factor of the originally loaded image width and height (1.0f means no scaling)
     */
     virtual float GetImageSizeScale() const override { return m_fImageSizeScale; }
 
-    /** 获取指定大小的位图，矢量缩放
-    * @param [in] szImageSize 代表获取图片的宽度(cx)和高度(cy)
-    * @param [in] svgReplaceColorCallback SVG格式替换颜色实现的回调函数
+    /** Gets a bitmap of the specified size with vector scaling
+    * @param [in] szImageSize Width (cx) and height (cy) of the requested image
+    * @param [in] svgReplaceColorCallback Callback for replacing colors in SVG format
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(const UiSize& szImageSize, SvgReplaceColorCallbackFunction svgReplaceColorCallback) override
     {
@@ -125,10 +125,10 @@ public:
         if ((nImageWidth == 0) || (nImageHeight == 0)) {
             return nullptr;
         }
-        //按加载限制钳制光栅化尺寸（超限时按比例缩小，而不是拒绝）
+        // Clamp the rasterization size to the load limits (scale down proportionally when over the limit rather than rejecting)
         ScaleImageSizeToLimit(m_loadLimits, nImageWidth, nImageHeight);
 
-        //检查颜色值是否变化，如果变化则需要重新生成图片
+        // Check whether color values changed; if so, the image must be regenerated
         if (!m_svgReplaceTextList.empty() && !m_svgText.empty()) {
             SvgReplaceColorCallbackFunction replaceColorCallback = svgReplaceColorCallback;
             if (replaceColorCallback == nullptr) {
@@ -142,25 +142,25 @@ public:
                 float fImageSizeScale = m_fImageSizeScale;
                 sk_sp<SkSVGDOM> svgDom = SvgImageImpl::LoadSvgImage(spMemStream.get(), fImageSizeScale, false,
                                                                     nLoadedImageWidth, nLoadedImageHeight);
-                //按加载限制钳制尺寸，与m_nImageWidth/m_nImageHeight的比较口径保持一致
+                // Clamp the size to the load limits, consistent with the comparison rule for m_nImageWidth/m_nImageHeight
                 ScaleImageSizeToLimit(m_loadLimits, nLoadedImageWidth, nLoadedImageHeight);
                 ASSERT(svgDom != nullptr);
                 ASSERT(nLoadedImageWidth == m_nImageWidth);
                 ASSERT(nLoadedImageHeight == m_nImageHeight);
                 if ((svgDom != nullptr) && (nLoadedImageWidth == m_nImageWidth) && (nLoadedImageHeight == m_nImageHeight)) {
-                    //重现加载成功
+                    // Reload succeeded
                     m_svgDom = svgDom;
                     m_cachedBitmaps.clear();
                 }
             }
         }
 
-        //查找缓存的位图：支持少量不同尺寸的缓存，避免同一SVG在不同尺寸间切换绘制时反复重新栅格化
+        // Look up the cached bitmap: support a few caches of different sizes to avoid repeatedly re-rasterizing the same SVG when drawing at alternating sizes
         for (std::list<CachedBitmap>::iterator it = m_cachedBitmaps.begin(); it != m_cachedBitmaps.end(); ++it) {
             if ((it->nWidth == nImageWidth) && (it->nHeight == nImageHeight) && (it->pBitmap != nullptr)) {
                 std::shared_ptr<IBitmap> pCachedBitmap = it->pBitmap;
                 if (it != m_cachedBitmaps.begin()) {
-                    //LRU：将最近使用的缓存移动到链表头部
+                    // LRU: move the most recently used cache entry to the front of the list
                     m_cachedBitmaps.splice(m_cachedBitmaps.begin(), m_cachedBitmaps, it);
                 }
                 return pCachedBitmap;
@@ -172,7 +172,7 @@ public:
             return nullptr;
         }
 
-        //生成位图，矢量缩放
+        // Generate the bitmap with vector scaling
         IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
         ASSERT(pRenderFactory != nullptr);
         if (pRenderFactory == nullptr) {
@@ -193,18 +193,18 @@ public:
         skBitmap.allocPixels(info);
         SkCanvas canvas(skBitmap);
 
-        //设置容器大小与图片大小一致(图片大小为DPI缩放后的大小)
+        // Set the container size to match the image size (the image size is after DPI scaling)
         m_svgDom->getRoot()->setWidth(SkSVGLength((SkScalar)nImageWidth, SkSVGLength::Unit::kPX));
         m_svgDom->getRoot()->setHeight(SkSVGLength((SkScalar)nImageHeight, SkSVGLength::Unit::kPX));
         m_svgDom->setContainerSize(SkSize::Make(SkISize::Make((int32_t)nImageWidth, (int32_t)nImageHeight)));
 
-        //绘制到位图
+        // Render to the bitmap
         m_svgDom->render(&canvas);
         if (!pBitmap->Init(nImageWidth, nImageHeight, skBitmap.getPixels())) {
             pBitmap.reset();
         }
         if (pBitmap != nullptr) {
-            //记录缓存位图，避免每次绘制都重新生成位图
+            // Record the cached bitmap to avoid regenerating it on every draw
             CachedBitmap cachedBitmap;
             cachedBitmap.nWidth = nImageWidth;
             cachedBitmap.nHeight = nImageHeight;
@@ -218,17 +218,17 @@ public:
     }
 
 public:
-    //SVG源码中需要替换的内容（颜色等）
+    // Content to replace in the SVG source (colors, etc.)
     struct SvgReplaceText
     {
-        std::string srcText;   //源字符串
-        std::string destText;  //目标字符串
-        bool bColor;        //是否为颜色值
-        std::string colorName;  //颜色名称（当bColor时使用）
-        UiColor colorValue; //颜色值（当bColor时使用）
+        std::string srcText;   // Source string
+        std::string destText;  // Destination string
+        bool bColor;        // Whether this is a color value
+        std::string colorName;  // Color name (used when bColor is true)
+        UiColor colorValue; // Color value (used when bColor is true)
     };
 
-    //生成替换文本的列表
+    // Builds the list of replacement texts
     static void CreateSvgReplaceTextList(SvgReplaceColorCallbackFunction svgReplaceColorCallback,
                                          const std::string& strSvgReplaceColor,
                                          std::vector<SvgImageImpl::SvgReplaceText>& svgReplaceTextList)
@@ -254,7 +254,7 @@ public:
                     std::string colorName = StringConvert::UTF8ToT(destColor);
                     UiColor colorValue = svgReplaceColorCallback(colorName);
                     if (!colorValue.IsEmpty()) {
-                        //颜色值
+                        // Color value
                         SvgImageImpl::SvgReplaceText replaceText;
                         replaceText.srcText = srcColor;
                         replaceText.destText = destColor;
@@ -264,7 +264,7 @@ public:
                         svgReplaceTextList.emplace_back(std::move(replaceText));
                     }
                     else {
-                        //非颜色值
+                        // Non-color value
                         SvgImageImpl::SvgReplaceText replaceText;
                         replaceText.srcText = srcColor;
                         replaceText.destText = destColor;
@@ -276,12 +276,12 @@ public:
         }
     }
 
-    //生成替换文本（颜色）后的svg源码文本
+    // Generates the SVG source text after replacing text (colors)
     static std::string GetReplacedSvgText(std::string svgText, std::vector<SvgReplaceText>& svgReplaceTextList, bool* pExecReplaced)
     {
         for (const SvgReplaceText& replaceText : svgReplaceTextList) {
             if (replaceText.bColor) {
-                //颜色值：替换为目标颜色值, 格式为：rgba(r,g,b,a)，举例：fill="rgba(181,181,181,0.5)"
+                // Color value: replace with the target color value in rgba(r,g,b,a) format, e.g. fill="rgba(181,181,181,0.5)"
                 std::string rgbaColor = StringUtil::Printf("rgba(%d,%d,%d,%.02f)",
                                                         (int32_t)replaceText.colorValue.GetR(),
                                                         (int32_t)replaceText.colorValue.GetG(),
@@ -295,7 +295,7 @@ public:
                 }                
             }
             else {
-                //非颜色值：直接替换
+                // Non-color value: replace directly
                 if (replaceText.srcText != replaceText.destText) {
                     StringUtil::ReplaceAll(replaceText.srcText, replaceText.destText, svgText);
                     if (pExecReplaced) {
@@ -307,8 +307,8 @@ public:
         return svgText;
     }
 
-    /** 检测被替换的颜色值是否变化，如果变化则需要重新加载svg图片
-    * @return 变化返回true，无变化返回false
+    /** Checks whether replaced color values changed; if so, the SVG image must be reloaded
+    * @return Returns true if changed, false if unchanged
     */
     static bool CheckReplacedSvgColorChanged(SvgReplaceColorCallbackFunction svgReplaceColorCallback,
                                              std::vector<SvgReplaceText>& svgReplaceTextList)
@@ -322,7 +322,7 @@ public:
                 std::string colorName = StringConvert::UTF8ToT(replaceText.destText);
                 UiColor colorValue = svgReplaceColorCallback(colorName);
                 if (!colorValue.IsEmpty() && colorValue != replaceText.colorValue) {
-                    //更新颜色值（一般是主题变化时，才会变化）
+                    // Update the color value (usually changes only when the theme changes)
                     replaceText.colorValue = colorValue;
                     bColorChanged = true;
                     break;
@@ -332,7 +332,7 @@ public:
         return bColorChanged;
     }
 
-    /** 加载SVG图片
+    /** Loads an SVG image
     */
     static sk_sp<SkSVGDOM> LoadSvgImage(SkMemoryStream* spMemStream, float fImageSizeScale, bool bAssertEnabled,
                                         uint32_t& nImageWidth, uint32_t& nImageHeight)
@@ -365,14 +365,14 @@ public:
             }
         }
         else {
-            //如果viewBox不存在，则设置一个，否则图片缩放时存在异常（此处逻辑保持与NanoSvg保持一致）
+            // If viewBox does not exist, set one; otherwise scaling the image misbehaves (keep this logic consistent with NanoSvg)
             auto viewBox = svgDom->getRoot()->getViewBox();
             if (!viewBox.has_value()) {
                 svgDom->getRoot()->setViewBox(SkRect::MakeIWH(nSvgImageWidth, nSvgImageHeight));
             }
         }
         if ((nSvgImageWidth < 1) || (nSvgImageHeight < 1)) {
-            //如果图片中没有直接定义宽和高，使用NanoSvg计算图片的宽度和高度（Skia的Svg封装没有提供相关功能）
+            // If the image does not directly define width and height, use NanoSvg to compute the image width and height (Skia's SVG wrapper does not provide this)
             const void* pData = spMemStream->getMemoryBase();
             const size_t nDataLen = spMemStream->getLength();
             if ((pData != nullptr) && (nDataLen > 0)) {
@@ -391,7 +391,7 @@ public:
             return nullptr;
         }
 
-        //计算缩放后的大小
+        // Calculate the scaled size
         nImageWidth = ImageUtil::GetScaledImageSize((uint32_t)nSvgImageWidth, fImageSizeScale);
         nImageHeight = ImageUtil::GetScaledImageSize((uint32_t)nSvgImageHeight, fImageSizeScale);
         ASSERT((nImageWidth > 0) && (nImageHeight > 0));
@@ -402,49 +402,49 @@ public:
     }
 
 public:
-    //宽度
+    // Width
     uint32_t m_nImageWidth = 0;
 
-    //高度
+    // Height
     uint32_t m_nImageHeight = 0;
 
-    //缩放比例
+    // Scale factor
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
-    //图片加载限制（用于钳制光栅化尺寸，防止图片解压炸弹）
+    // Image load limits (used to clamp rasterization size and prevent decompression bombs)
     ImageLoadLimits m_loadLimits;
 
 public:
-    //SVG源码文本
+    // SVG source text
     std::string m_svgText;
 
-    //SVG源码中需要替换的内容（颜色等）
+    // Content to replace in the SVG source (colors, etc.)
     std::vector<SvgReplaceText> m_svgReplaceTextList;
 
-    //用于替换SVG格式颜色值参数的回调函数
+    // Callback for replacing SVG format color value arguments
     SvgReplaceColorCallbackFunction m_svgReplaceColorCallback;
 
     //SVG DOM
     sk_sp<SkSVGDOM> m_svgDom;
 
 private:
-    //缓存位图的容量：支持同一SVG在少量不同尺寸下复用，避免单一缓存被不同尺寸交替覆盖导致重复栅格化
+    // Cache bitmap capacity: allows the same SVG to be reused at a few different sizes, avoiding repeated rasterization when a single cache entry is alternately overwritten by different sizes
     static constexpr size_t kMaxCachedBitmapCount = 3;
 
-    //缓存的位图信息
+    // Cached bitmap information
     struct CachedBitmap
     {
-        //位图宽度
+        // Bitmap width
         uint32_t nWidth = 0;
 
-        //位图高度
+        // Bitmap height
         uint32_t nHeight = 0;
 
-        //缓存的位图
+        // Cached bitmap
         std::shared_ptr<IBitmap> pBitmap;
     };
 
-    //缓存位图列表：头部为最近使用的位图，尾部为最久未使用的位图
+    // Cached bitmap list: head is the most recently used bitmap, tail is the least recently used
     std::list<CachedBitmap> m_cachedBitmaps;
 };
 
@@ -473,11 +473,11 @@ bool ImageDecoder_SVG::CanDecode(const std::string& imageFilePath) const
 
 bool ImageDecoder_SVG::CanDecode(const uint8_t* data, size_t dataLen) const
 {
-    // SVG是XML格式，检查开头是否为<?xml或<svg
+    // SVG is an XML format; check whether it starts with <?xml or <svg
     if ((data == nullptr) || (dataLen < 8)) {
         return false;
     }
-    //只比较开头的几个字符即可，避免把整个文件复制为字符串
+    // Only compare the first few characters to avoid copying the whole file into a string
     return (memcmp(data, "<?xml", 5) == 0) || (memcmp(data, "<svg", 4) == 0);
 }
 
@@ -501,7 +501,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
         return nullptr;
     }
 
-    //当有需要从SVG中替换的文本时，需要记录SVG源码及替换规则
+    // When there is text to replace in the SVG, record the SVG source and replacement rules
     std::vector<SvgImageImpl::SvgReplaceText> svgReplaceTextList;
     SvgImageImpl::CreateSvgReplaceTextList(decodeParam.m_svgReplaceColorCallback,
                                            decodeParam.m_svgReplaceColors,
@@ -512,7 +512,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
         spMemStream = SkMemoryStream::MakeCopy(fileData.data(), fileData.size());
     }
     else {
-        //替换文本
+        // Replace text
         bool bExecReplaced = false;
         std::string svgText((const std::string::value_type*)fileData.data(), fileData.size());
         std::string newSvgText = SvgImageImpl::GetReplacedSvgText(svgText, svgReplaceTextList, &bExecReplaced);
@@ -520,7 +520,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
             ASSERT(newSvgText != svgText);
         }
         if (newSvgText == svgText) {
-            //没有替换(配置有错误)
+            // No replacement happened (configuration error)
             svgReplaceTextList.clear();
         }
         spMemStream = SkMemoryStream::MakeCopy(newSvgText.data(), newSvgText.size());
@@ -534,7 +534,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
     if (svgDom == nullptr) {
         return nullptr;
     }
-    //按加载限制钳制SVG的固有尺寸（超限时按比例缩小，而不是拒绝）
+    // Clamp the SVG intrinsic size to the load limits (scale down proportionally when over the limit rather than rejecting)
     ScaleImageSizeToLimit(decodeParam.m_loadLimits, nImageWidth, nImageHeight);
 
     SvgImageImpl* pSvgImageImpl = new SvgImageImpl;
@@ -545,7 +545,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
     pSvgImageImpl->m_loadLimits = decodeParam.m_loadLimits;
     pSvgImageImpl->m_svgDom = svgDom;
 
-    //保存需要替换的源数据
+    // Save the source data that needs replacement
     pSvgImageImpl->m_svgReplaceTextList.swap(svgReplaceTextList);
     pSvgImageImpl->m_svgReplaceColorCallback = decodeParam.m_svgReplaceColorCallback;
     if (!pSvgImageImpl->m_svgReplaceTextList.empty()) {

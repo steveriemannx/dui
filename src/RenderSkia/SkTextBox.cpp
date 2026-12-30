@@ -16,9 +16,9 @@
 
 #include "dui/RenderSkia/DrawSkiaText.h"
 
-//该文件原始文件的出处：skia/chrome_67/src/utils/SkTextBox.cpp
-//基于原始文件，有修改，以兼容最新版本的skia代码（2023-06-25）
-//原始文件从chrome 68以后就删除了。
+// Original source of this file: skia/chrome_67/src/utils/SkTextBox.cpp
+// Modified from the original file for compatibility with the latest Skia code (2023-06-25)
+// The original file was removed after Chrome 68.
 
 namespace ui
 {
@@ -127,13 +127,13 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
         ASSERT(m_pPaint != nullptr);
         return 0;
     }
-    //该值不强制检查，允许为nullptr
+    // Not strictly checked; nullptr is allowed
     //if (m_fallbackFontCreator == nullptr) {
     //    ASSERT(m_fallbackFontCreator != nullptr);
     //    return 0;
     //}
 
-    MeasureTextTempData measureTempData;  //内部临时变量，为提升执行速度，在外部声明变量
+    MeasureTextTempData measureTempData;  // Internal temporary variable; declared externally to improve execution speed
 
     const char* pText = static_cast<const char*>(m_textData.GetText());
     const size_t nByteLen = m_textData.GetByteLength();
@@ -162,7 +162,7 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
     SkScalar x = boxRect.fLeft;
     SkScalar y = boxRect.fTop;
 
-    //左上对齐时，可绘制行数是确定的，布局阶段可以提前结束，避免处理不可见的大量文本
+    // With top-left alignment, the drawable line count is fixed, so layout can stop early to avoid processing large amounts of invisible text
     int32_t nMaxLines = 0;
     if ((spacingAlign == kStart_SpacingAlign) && (scaledSpacing > 0)) {
         const SkScalar fBottomLimit = boxRect.fBottom - metrics.fAscent / 2;
@@ -174,9 +174,9 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
         }
     }
 
-    //一次断行同时产出每行的字形运行结果：
-    //纵向对齐需要的行数、水平对齐需要的行宽都直接复用这里的结果，不再重复断行/测量。
-    //启用省略号时绘制内容会被截断（需要重新解析），此时布局阶段只计算行宽，不构建run
+    // A single line-break pass also produces each line's glyph run results:
+    // The line count needed for vertical alignment and line widths needed for horizontal alignment reuse these results, avoiding repeated line breaking/measurement.
+    // When ellipsis is enabled, drawn content is truncated (requiring re-parsing); in that case layout only computes line widths and does not build runs
     const bool bBuildRuns = !(m_endEllipsis || m_pathEllipsis);
     TextGlyphRunList glyphRuns;
     std::vector<TextLineLayout> lineLayouts;
@@ -188,7 +188,7 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
         return boxRect.fTop;
     }
 
-    //布局是否因行数上限提前结束（后续还有未布局的文本）
+    // Whether layout stopped early due to the line limit (more unlaid-out text remains)
     bool bHasMoreLines = false;
     {
         size_t nLayoutBytes = 0;
@@ -198,7 +198,7 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
         bHasMoreLines = nLayoutBytes < nByteLen;
     }
 
-    //计算第一行文字的Y坐标位置（处理纵向对齐）
+    // Calculate the Y position of the first line of text (handles vertical alignment)
     {
         SkScalar textHeight = fontHeight;
 
@@ -213,7 +213,7 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
         case kCenter_SpacingAlign:
             y = (height - textHeight) * 0.5f;
             if (y < 0) {
-                //如果居中对齐绘制区域不足，那么按照可显示的文字进行居中对齐
+                // If the drawing area is too small for center alignment, center the visible text instead
                 y = (height - fontHeight) * 0.5f;
             }
             break;
@@ -228,36 +228,36 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
         y += boxRect.fTop - metrics.fAscent;
     }
 
-    //遍历每一行文字并调用visitor回调
+    // Iterate over each line of text and invoke the visitor callback
     for (int32_t nLineIndex = 0; nLineIndex < nLineCount; ++nLineIndex) {
         const TextLineLayout& lineLayout = lineLayouts[nLineIndex];
-        //后续还有没有待绘制文本
+        // Whether more text remains to be drawn
         const bool bHasMoreText = ((nLineIndex + 1) < nLineCount) || bHasMoreLines;
         if (y + metrics.fDescent + metrics.fLeading > 0) {
-            //计算当前行的水平对齐位置
+            // Calculate the horizontal alignment position of the current line
             if (textAlign == kLeft_Align) {
-                //横向：左对齐
+                // Horizontal: left alignment
                 x = boxRect.fLeft;
             }
             else {
-                //右对齐或者中对齐（行宽直接复用布局结果，避免重复测量）
+                // Right or center alignment (line width reuses layout results to avoid repeated measurement)
                 const SkScalar textWidth = lineLayout.m_fWidth;
                 if (textAlign == kCenter_Align) {
-                    //横向：中对齐
+                    // Horizontal: center alignment
                     x = boxRect.fLeft + (marginWidth - textWidth) * 0.5f;
                     if (x < boxRect.fLeft) {
                         x = boxRect.fLeft;
                     }
                 }
                 else {
-                    //横向，右对齐
+                    // Horizontal: right alignment
                     x = boxRect.fRight - textWidth;
                     if (x < boxRect.fLeft) {
                         x = boxRect.fLeft;
                     }
                 }
             }
-            //当前是否为最后一行
+            // Whether this is the last line
             bool bIsLastLine = (y + scaledSpacing + metrics.fAscent / 2) >= boxRect.fBottom;
 
             SkiaTextData lineTextData(pText, lineLayout.m_nByteLength - lineLayout.m_nTrailing, textEncoding);
@@ -273,16 +273,16 @@ SkScalar SkTextBox::Visit(Visitor& visitor) const
             break;
         }
         if ((nLineIndex + 1) >= nLineCount) {
-            //布局受行数上限限制，其余行不可见，结束绘制
+            // Layout is limited by the line cap; remaining lines are invisible, so stop drawing
             break;
         }
     }
     return y + metrics.fDescent + metrics.fLeading;
 }
 
-/** 计算给定编码格式下一个字符的字节数
- * @param [in] textEncoding 文本编码格式
- * @return 字符字节数（UTF8:1, UTF16:2, UTF32:4）
+/** Calculate the number of bytes for one character in the given encoding
+ * @param [in] textEncoding Text encoding format
+ * @return Bytes per character (UTF8:1, UTF16:2, UTF32:4)
  */
 static inline size_t GetCharBytes(SkTextEncoding textEncoding)
 {
@@ -331,13 +331,13 @@ static bool EllipsisTextUTF(const char pText[], size_t nByteLen, SkTextEncoding 
 
     SkScalar pathEndWidth = 0;
     if (bPathEllipsis) {
-        //查找路径分隔符（支持反斜杠和正斜杠）
+        // Find the path separator (supports both backslashes and forward slashes)
         size_t pos = string.find_last_of(pathSep);
         if (pos != T::npos && pos > 0) {
             pathEnd = string.substr(pos);
             pathEndWidth = DrawSkiaText::MeasureText(font, pathEnd.c_str(), pathEnd.size() * charBytes, textEncoding, nullptr, &paint, fallbackFontCreator, measureTempData);
             if ((pathEndWidth + ellipsisWidth) > destWidth) {
-                //宽度不足以显示路径的最后一段文字
+                // Width is insufficient to show the last path segment
                 pathEnd.clear();
                 pathEndWidth = 0;
             }
@@ -382,7 +382,7 @@ static bool EllipsisText(const char pText[], size_t nByteLen, SkTextEncoding tex
                          SkScalar destWidth,
                          const char** pTextOut, size_t& nByteLenOut, MeasureTextTempData& measureTempData)
 {
-    //路径分隔符同时支持反斜杠和正斜杠，以适应不同操作系统的路径格式
+    // Path separators support both backslashes and forward slashes to accommodate different OS path formats
     switch (textEncoding) {
     case SkTextEncoding::kUTF8:
         return EllipsisTextUTF<std::string>(pText, nByteLen, SkTextEncoding::kUTF8,
@@ -420,15 +420,15 @@ static bool EllipsisText(const char pText[], size_t nByteLen, SkTextEncoding tex
     }
 }
 
-/** 绘制删除线或下划线
- * @param [in] pSkCanvas 绘制画布
- * @param [in] x 起始X坐标
- * @param [in] y 基线Y坐标
- * @param [in] width 线条宽度
- * @param [in] textSize 字体大小
- * @param [in] lineOffset 线条相对于基线的偏移因子（正值表示上方，负值表示下方）
- * @param [in] thicknessFactor 线条厚度因子（相对于字体大小）
- * @param [in] paint 绘制属性
+/** Draw a strikethrough or underline
+ * @param [in] pSkCanvas Drawing canvas
+ * @param [in] x Starting X coordinate
+ * @param [in] y Baseline Y coordinate
+ * @param [in] width Line width
+ * @param [in] textSize Font size
+ * @param [in] lineOffset Line offset factor relative to the baseline (positive above, negative below)
+ * @param [in] thicknessFactor Line thickness factor (relative to font size)
+ * @param [in] paint Paint properties
  */
 static void DrawTextLine(SkCanvas* pSkCanvas,
                          SkScalar x, SkScalar y, SkScalar width, SkScalar textSize,
@@ -441,19 +441,19 @@ static void DrawTextLine(SkCanvas* pSkCanvas,
     pSkCanvas->drawRect(r, paint);
 }
 
-/** 绘制带删除线/下划线的文本
- * @param [in] pTextBox 文本框对象
- * @param [in] pSkCanvas 绘制画布
- * @param [in] textData 文本数据
- * @param [in] x 绘制X坐标
- * @param [in] y 绘制Y坐标（基线位置）
- * @param [in] font 字体
- * @param [in] paint 绘制属性
- * @param [in] bHasMoreText 是否还有更多文本
- * @param [in] bIsLastLine 是否是最后一行
- * @param [in] fallbackFontCreator 回退字体管理器
- * @param [in] glyphRuns 全部行的字形运行结果
- * @param [in] lineLayout 本行的布局结果
+/** Draw text with strikethrough/underline
+ * @param [in] pTextBox Text box object
+ * @param [in] pSkCanvas Drawing canvas
+ * @param [in] textData Text data
+ * @param [in] x Drawing X coordinate
+ * @param [in] y Drawing Y coordinate (baseline position)
+ * @param [in] font Font
+ * @param [in] paint Paint properties
+ * @param [in] bHasMoreText Whether more text remains
+ * @param [in] bIsLastLine Whether this is the last line
+ * @param [in] fallbackFontCreator Fallback font manager
+ * @param [in] glyphRuns Glyph run results for all lines
+ * @param [in] lineLayout Layout result for this line
  */
 static void TextBox_DrawText(SkTextBox* pTextBox,
                              SkCanvas* pSkCanvas,
@@ -471,27 +471,27 @@ static void TextBox_DrawText(SkTextBox* pTextBox,
     if (pTextBox == nullptr || pSkCanvas == nullptr) {
         return;
     }
-    //绘制一行文字
+    // Draw one line of text
     SkRect boxRect;
     pTextBox->GetBox(&boxRect);
 
-    //绘制区域不足时，自动在末尾绘制省略号
+    // Automatically draw an ellipsis at the end when the drawing area is insufficient
     bool bEndEllipsis = pTextBox->GetEndEllipsis();
-    //绘制区域不足时，自动在绘制省略号代替文本
-    //如果字符串包含反斜杠 (\\) 字符，在最后一个反斜杠之后保留尽可能多的文本。
+    // Automatically draw an ellipsis in place of text when the drawing area is insufficient
+    // If the string contains a backslash (\\) character, keep as much text as possible after the last backslash.
     bool bPathEllipsis = pTextBox->GetPathEllipsis();
-    //字体属性：下划线
+    // Font attribute: underline
     bool bUnderline = pTextBox->GetUnderline();
-    //字体属性：删除线
+    // Font attribute: strikethrough
     bool bStrikeOut = pTextBox->GetStrikeOut();
-    //单行模式
+    // Single-line mode
     bool isSingleLine = pTextBox->GetLineMode() == TextBoxLineMode::kOneLine_Mode;
 
-    //布局阶段是否产出了可复用的run（启用省略号时布局只计算行宽，不产出run）
+    // Whether layout produced reusable runs (when ellipsis is enabled, layout only computes line widths and produces no runs)
     const bool bHasGlyphRuns = lineLayout.m_nRunCount > 0;
 
     if (!bEndEllipsis && !bPathEllipsis && !bUnderline && !bStrikeOut) {
-        //复用布局阶段产出的run批量绘制，绘制阶段不再重新解析字形与回退字体
+        // Batch-draw using runs produced during layout; no re-parsing of glyphs or fallback fonts during drawing
         DrawSkiaText::DrawGlyphRuns(pSkCanvas, glyphRuns, lineLayout.m_nRunStart, lineLayout.m_nRunCount, x, y, paint);
         return;
     }
@@ -499,24 +499,24 @@ static void TextBox_DrawText(SkTextBox* pTextBox,
     bool needEllipsis = false;
     if (bEndEllipsis || bPathEllipsis) {
         if (isSingleLine) {
-            //单行模式（行宽直接复用布局结果，避免重复测量）
+            // Single-line mode (line width reuses layout results to avoid repeated measurement)
             SkScalar textWidth = lineLayout.m_fWidth;
             if ((x + textWidth) > boxRect.fRight) {
-                //文字超出边界，需要增加"..."替代无法显示的文字
+                // Text exceeds bounds; add "..." to replace text that cannot be displayed
                 needEllipsis = true;
             }
         }
         else {
-            //多行模式
+            // Multi-line mode
             if (bEndEllipsis && bIsLastLine && bHasMoreText) {
-                //文字超出边界，需要增加"..."替代无法显示的文字
+                // Text exceeds bounds; add "..." to replace text that cannot be displayed
                 needEllipsis = true;
             }
         }
     }
 
     if (!needEllipsis && !bUnderline && !bStrikeOut) {
-        //启用省略号但文本未超出边界：绘制内容与布局一致，优先复用run
+        // Ellipsis enabled but text is within bounds: drawn content matches layout, so prefer reusing runs
         if (bHasGlyphRuns) {
             DrawSkiaText::DrawGlyphRuns(pSkCanvas, glyphRuns, lineLayout.m_nRunStart, lineLayout.m_nRunCount, x, y, paint);
         }
@@ -543,14 +543,14 @@ static void TextBox_DrawText(SkTextBox* pTextBox,
             drawTextData.SetText(pTextOut, nLengthOut, textData.GetTextEncoding());
         }
     }
-    //绘制文本
+    // Draw text
     SkScalar textWidth = lineLayout.m_fWidth;
     if (!needEllipsis && bHasGlyphRuns) {
-        //未截断时复用布局阶段产出的run批量绘制，绘制阶段不再重新解析
+        // When not truncated, batch-draw using runs produced during layout without re-parsing
         DrawSkiaText::DrawGlyphRuns(pSkCanvas, glyphRuns, lineLayout.m_nRunStart, lineLayout.m_nRunCount, x, y, paint);
     }
     else {
-        //文本被省略号截断（或布局未产出run），需要按当前内容重新解析
+        // Text was truncated by ellipsis (or layout produced no runs); re-parse the current content
         DrawSkiaText::DrawSimpleText(pSkCanvas, drawTextData, x, y, font, paint, fallbackFontCreator);
         if ((bUnderline || bStrikeOut) && needEllipsis) {
             textWidth = DrawSkiaText::MeasureText(font, drawTextData, nullptr, &paint, fallbackFontCreator, measureTempData);
@@ -561,12 +561,12 @@ static void TextBox_DrawText(SkTextBox* pTextBox,
         SkScalar textSize = font.getSize();
 
         if (bStrikeOut) {
-            //绘制删除线
+            // Draw strikethrough
             DrawTextLine(pSkCanvas, x, y, textWidth, textSize,
                          -SkTextBox::kStrikeThroughOffset, SkTextBox::kLineThicknessFactor, paint);
         }
         if (bUnderline) {
-            //绘制下划线
+            // Draw underline
             DrawTextLine(pSkCanvas, x, y, textWidth, textSize,
                          SkTextBox::kUnderlineOffset,
                          SkTextBox::kLineThicknessFactor * SkTextBox::kUnderlineThicknessFactor, paint);
@@ -594,7 +594,7 @@ public:
                     const TextGlyphRunList& glyphRuns,
                     const TextLineLayout& lineLayout) override
     {
-        //调用单独封装的函数绘制文字，便于扩展
+        // Call the separately encapsulated text drawing function for extensibility
         TextBox_DrawText(m_pTextBox,
                          m_pCanvas,
                          textData,

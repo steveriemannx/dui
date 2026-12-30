@@ -32,16 +32,16 @@ std::string CefManager_Windows::GetCefMoudlePath() const
 {
     std::string cefMoudlePath = BaseClass::GetCefMoudlePath();
     if (cefMoudlePath.empty()) {
-        //使用默认规则
+        //Use the default rules
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109版本
+    //CEF 109 version
     #ifdef _WIN64
         cefMoudlePath = "libcef_win_109\\x64";
     #else
         cefMoudlePath = "libcef_win_109\\Win32";
     #endif
 #else
-    //CEF 高版本
+    //Higher CEF versions
     #ifdef _WIN64
         cefMoudlePath = "libcef_win\\x64";
     #else
@@ -52,13 +52,13 @@ std::string CefManager_Windows::GetCefMoudlePath() const
     return cefMoudlePath;
 }
 
-// 发现一个非常奇葩的bug，离屏渲染+多线程消息循环模式下，在浏览器对象上右击弹出菜单，是无法正常关闭的
-// 翻cef源码后发现菜单是用TrackPopupMenu函数创建的，在MSDN资料上查看后发现调用TrackPopupMenu前
-// 需要给其父窗口调用SetForegroundWindow。但是在cef源码中没有调用
-// 最终翻cef源码后得到的解决方法是在cef的UI线程创建一个窗口，这个窗体的父窗口必须是在主程序UI线程创建的
-// 这样操作之后就不会出现菜单无法关闭的bug了，虽然不知道为什么但是bug解决了
+// We found a very odd bug: in off-screen rendering + multithreaded message loop mode, a context menu shown by right-clicking a browser object cannot be closed normally
+// After looking through the CEF source, we found the menu is created with the TrackPopupMenu function; checking MSDN showed that before calling TrackPopupMenu
+// SetForegroundWindow needs to be called on its parent window. However, the CEF source does not call it
+// The eventual solution found by reading the CEF source is to create a window on CEF's UI thread whose parent window must be created on the main program's UI thread
+// After doing this the menu-cannot-close bug no longer occurs; we do not know why, but the bug is fixed
 
-// 另外还有个问题：如果不采取这个方法，离屏渲染的页面中，拖拽操作有异常，当拖出数据时，会卡死
+// There is another issue: without this approach, dragging in off-screen rendered pages misbehaves — dragging data out hangs
 //
 static void FixContextMenuBug(HWND hwnd)
 {
@@ -89,23 +89,23 @@ bool CefManager_Windows::Initialize(bool bEnableOffScreenRendering,
         return false;
     }
 
-    //把libcef.dll文件的所在路径添加到程序的"path"环境变量中
+    // Add the directory containing libcef.dll to the program's "path" environment variable
     if (!m_bAddedCefDllToPath) {
         m_bAddedCefDllToPath = true;
         AddCefDllToPath();
     }
 
 #if CEF_VERSION_MAJOR <= 109
-    //CEF 109版本，控制进程单例
-    // 解析命令行参数，识别是否为Browser进程
+    //CEF 109 version: control process singleton
+    // Parse command-line arguments to identify whether this is the Browser process
     if (!appName.empty()) {
         CefRefPtr<CefCommandLine> command_line = CefCommandLine::CreateCommandLine();
         command_line->InitFromString(::GetCommandLineW());
         if (!command_line->HasSwitch("type")) {
-            // Browser进程逻辑
+            // Browser process logic
             m_pProcessSingleton = ProcessSingleton::Create(appName);
             if ((m_pProcessSingleton != nullptr) && m_pProcessSingleton->IsAnotherInstanceRunning()) {
-                //已经有其他Browser进程在运行, 发送启动参数后，退出
+                // Another Browser process is already running; send the launch arguments, then exit
                 std::vector<CefString> cmdLineArgv;
                 command_line->GetArgv(cmdLineArgv);
                 std::vector<std::string> argumentList;
@@ -126,8 +126,8 @@ bool CefManager_Windows::Initialize(bool bEnableOffScreenRendering,
     CefMainArgs main_args(::GetModuleHandle(nullptr));
     CefRefPtr<CefClientApp> app(new CefClientApp);
 
-    // 如果是在子进程中调用，会堵塞直到子进程退出，并且exit_code返回大于等于0
-    // 如果在Browser进程中调用，则立即返回-1
+    // When called in a child process, blocks until the child process exits, and exit_code is >= 0
+    // When called in the Browser process, returns -1 immediately
     int exit_code = CefExecuteProcess(main_args, app.get(), nullptr);
     if (exit_code >= 0) {
         nExitCode = exit_code;
@@ -148,7 +148,7 @@ bool CefManager_Windows::Initialize(bool bEnableOffScreenRendering,
     }
 
 #if CEF_VERSION_MAJOR <= 109
-    //启动单例进程监控
+    //Start singleton process monitoring
     if (m_pProcessSingleton != nullptr) {
         m_pProcessSingleton->StartListener(OnBrowserAlreadyRunningAppRelaunch);
     }
@@ -159,7 +159,7 @@ bool CefManager_Windows::Initialize(bool bEnableOffScreenRendering,
 void CefManager_Windows::UnInitialize()
 {
 #if CEF_VERSION_MAJOR <= 109
-    //启动单例进程监控
+    //Start singleton process monitoring
     if (m_pProcessSingleton != nullptr) {
         m_pProcessSingleton.reset();
     }
@@ -184,8 +184,8 @@ void CefManager_Windows::AddCefDllToPath()
         return;
     }
 
-    //获取当前进程的PATH环境变量（PATH的最大长度可达32767，使用动态缓冲区，避免固定缓冲区导致内容被截断）
-    //注意：统一使用宽字符接口，避免非Unicode编译时Ansi编码转换失败导致PATH内容丢失（PATH中可能包含含中文字符的目录）
+    //Get the current process's PATH environment variable (PATH can be up to 32767 characters; use a dynamic buffer to avoid truncation with a fixed buffer)
+    //Note: always use the wide-character interface to avoid losing PATH content when ANSI conversion fails in non-Unicode builds (PATH may contain directories with Chinese characters)
     std::stringW path_envirom;
     DWORD nPathLen = ::GetEnvironmentVariableW(L"path", nullptr, 0);
     if (nPathLen > 0) {
@@ -202,7 +202,7 @@ void CefManager_Windows::AddCefDllToPath()
     FilePath cefDllPath = cefDllDir;
     cefDllPath /= FilePath(L"libcef.dll");
     if (!cefDllDir.IsExistsDirectory() || !cefDllPath.IsExistsFile()) {
-        //注意：使用不带A/W后缀的Win32接口，提示信息按编译模式转换为该接口期望的编码
+        //Note: use Win32 interfaces without the A/W suffix; the prompt message is converted to the encoding expected by the interface according to the build mode
         std::string errMsg = "Load libcef.dll failed:\n";
         errMsg += cefDllDir.ToString();
         ::MessageBox(nullptr, StringConvert::ToWindowText(errMsg).c_str(),
@@ -215,7 +215,7 @@ void CefManager_Windows::AddCefDllToPath()
 }
 
 #if CEF_VERSION_MAJOR <= 109
-/** 浏览器单例控制回调函数
+/** Browser singleton control callback function
 */
 void CefManager_Windows::OnBrowserAlreadyRunningAppRelaunch(const std::vector<std::string>& argumentList)
 {

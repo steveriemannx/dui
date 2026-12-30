@@ -12,30 +12,30 @@
 
 namespace ui
 {
-/** TabCtrl 的布局方向
+/** Layout orientation of TabCtrl
 */
 enum class TabCtrlOrientation
 {
-    kHorizontal = 0,  //水平方向（默认值）
-    kVertical        //垂直方向
+    kHorizontal = 0,  //Horizontal orientation (default)
+    kVertical        //Vertical orientation
 };
 
-/** TabCtrl 底边线的断开策略
+/** Break mode of the TabCtrl bottom edge line
 */
 enum class TabCtrlBottomLineMode
 {
-    kAuto = 0,   //自动：选中项绘制背景色时断开（默认值）
-    kBreak,      //始终在选中项区域断开
-    kFull        //始终绘制连续的整条边线
+    kAuto = 0,   //Automatic: breaks where the selected item draws its background color (default)
+    kBreak,      //Always breaks in the selected item area
+    kFull        //Always draws a continuous full bottom line
 };
 
-/** TabCtrlItem 关闭按钮的显示策略
+/** Display mode of the TabCtrlItem close button
 */
 enum class TabCtrlCloseButtonShowMode
 {
-    kAuto = 0,   //自动：沿用 auto_hide_close_button 的原有逻辑（默认值）
-    kHover,      //仅鼠标悬停时显示（选中时也不常显）
-    kAlways      //始终显示
+    kAuto = 0,   //Automatic: follows the original auto_hide_close_button logic (default)
+    kHover,      //Shown only on mouse hover (not always visible even when selected)
+    kAlways      //Always shown
 };
 
 class TabBox;
@@ -44,10 +44,10 @@ class IBrush;
 class IPath;
 class IPen;
 
-/** 多标签控件（类似浏览器的多标签），功能要点如下：
-*  1. 以标签页的形式管理多个子控件，同一时间只显示当前选中的标签页
-*  2. 支持标签的添加、删除、拖动排序与关闭按钮
-*  3. 支持标签的选中状态切换及相应的事件通知
+/** Multi-tab control (similar to browser tabs); key features:
+*  1. Manages multiple child controls as tab pages, showing only the currently selected page at a time
+*  2. Supports adding, removing, drag-reordering tabs and close buttons
+*  3. Supports switching tab selection state with corresponding event notifications
 */
 class DUI_API TabCtrl: public ListBox
 {
@@ -58,635 +58,635 @@ public:
     explicit TabCtrl(Window* pWindow);
     virtual ~TabCtrl() override;
 
-    /** 获取控件类型
+    /** Gets the control type
     */
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
 public:
-    /** 设置绑定的TabBox控件名称
+    /** Sets the name of the bound TabBox control
     */
     void SetTabBoxName(const std::string& tabBoxName);
 
-    /** 获取绑定的TabBox控件名称
+    /** Gets the name of the bound TabBox control
     */
     std::string GetTabBoxName() const;
 
-    /** 设置绑定的TabBox接口
+    /** Sets the bound TabBox interface
     */
     void SetTabBox(TabBox* pTabBox);
 
-    /** 获取绑定的TabBox接口
+    /** Gets the bound TabBox interface
     */
     TabBox* GetTabBox() const;
 
-    /** 设置是否支持拖动改变控件的顺序
+    /** Sets whether dragging to reorder controls is supported
     */
     void SetEnableDragOrder(bool bEnable);
 
-    /** 判断是否支持拖动改变控件的顺序
+    /** Checks whether dragging to reorder controls is supported
     */
     bool IsEnableDragOrder() const;
 
-    /** 处理分割线的显示或者隐藏
+    /** Handles showing or hiding separator lines
     */
     void AdjustItemLineStatus();
 
-    /** 设置标签栏的布局方向（水平 / 垂直）
-    * @param [in] orientation 布局方向，默认水平
+    /** Sets the layout orientation of the tab strip (horizontal / vertical)
+    * @param [in] orientation Layout orientation, horizontal by default
     */
     void SetTabCtrlOrientation(TabCtrlOrientation orientation);
 
-    /** 获取标签栏的布局方向
+    /** Gets the layout orientation of the tab strip
     */
     TabCtrlOrientation GetTabCtrlOrientation() const;
 
-    /** 设置是否启用溢出滚动（标签超出可视区域时显示滚动条）
-    * @param [in] bEnable true表示启用，默认启用
+    /** Sets whether overflow scrolling is enabled (shows scroll arrows when tabs exceed the visible area)
+    * @param [in] bEnable true to enable; enabled by default
     */
     void SetEnableOverflowScroll(bool bEnable);
 
-    /** 判断是否启用溢出滚动
+    /** Checks whether overflow scrolling is enabled
     */
     bool IsEnableOverflowScroll() const;
 
-    /** 获取固定标签的数量（固定标签恒位于标签栏前端，构成连续的固定块）
-    * @return 返回固定标签的数量
+    /** Gets the number of fixed tabs (fixed tabs are always at the front of the tab strip, forming a contiguous fixed block)
+    * @return Returns the number of fixed tabs
     */
     size_t GetFixedItemCount() const;
 
 public:
-    /** 监听标签关闭请求事件（点击关闭按钮，或者鼠标中键点击标签时触发）
-    * 注意：TabCtrl 不会自动删除标签，需要在事件响应中自行删除
-    * @param [in] callback 事件处理的回调函数，wParam 为标签索引
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for tab close request events (triggered by clicking the close button or middle-clicking a tab)
+    * Note: TabCtrl does not automatically remove the tab; remove it in the event handler
+    * @param [in] callback Event handler callback; wParam is the tab index
+    * @param [in] callbackID ID corresponding to this callback (used to remove the callback)
     */
     void AttachTabClose(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTabClose, callback, callbackID); }
 
-    /** 监听"新建标签"按钮的点击事件
-    * @param [in] callback 事件处理的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for clicks on the "New Tab" button
+    * @param [in] callback Event handler callback
+    * @param [in] callbackID ID corresponding to this callback (used to remove the callback)
     */
     void AttachTabNew(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTabNew, callback, callbackID); }
 
-    /** 设置是否启用鼠标滚轮切换标签
-    * @param [in] bEnable true表示滚轮切换标签，false表示滚轮仍用于滚动标签栏（默认值）
+    /** Sets whether the mouse wheel switches tabs
+    * @param [in] bEnable true: wheel switches tabs; false: wheel still scrolls the tab strip (default)
     */
     void SetEnableWheelSwitch(bool bEnable);
 
-    /** 判断是否启用鼠标滚轮切换标签
+    /** Checks whether the mouse wheel switches tabs
     */
     bool IsEnableWheelSwitch() const;
 
-    /** 设置是否启用鼠标中键关闭标签（点击后仅发送 kEventTabClose 事件，不删除标签）
-    * @param [in] bEnable true表示启用（默认值），false表示禁用
+    /** Sets whether middle-clicking closes a tab (only sends kEventTabClose; does not remove the tab)
+    * @param [in] bEnable true to enable (default), false to disable
     */
     void SetEnableMiddleClickClose(bool bEnable);
 
-    /** 判断是否启用鼠标中键关闭标签
+    /** Checks whether middle-clicking closes a tab
     */
     bool IsEnableMiddleClickClose() const;
 
-    /** 设置拖动排序时插入位置提示线的颜色
-    * @param [in] insertColor 提示线颜色，为空时不绘制
+    /** Sets the color of the insertion indicator line during drag reordering
+    * @param [in] insertColor Indicator line color; not drawn if empty
     */
     void SetDragInsertColor(const std::string& insertColor);
 
-    /** 获取拖动排序时插入位置提示线的颜色
+    /** Gets the color of the insertion indicator line during drag reordering
     */
     const std::string& GetDragInsertColor() const;
 
-    /** 设置标签溢出时是否显示左右（上下）滚动箭头按钮
-    * 启用时隐藏悬浮滚动条（两者互斥显示），点击箭头按可视范围翻页滚动
-    * @param [in] bEnable true表示显示（默认值），false表示不显示
+    /** Sets whether left/right (or up/down) scroll arrow buttons are shown when tabs overflow
+    * When enabled, the hover scroll bar is hidden (the two are mutually exclusive); clicking an arrow scrolls by one visible page
+    * @param [in] bEnable true to show (default), false to hide
     */
     void SetEnableOverflowButtons(bool bEnable);
 
-    /** 判断标签溢出时是否显示滚动箭头按钮
+    /** Checks whether scroll arrow buttons are shown when tabs overflow
     */
     bool IsEnableOverflowButtons() const;
 
-    /** 设置标签是否等宽填充（按标签栏可用宽度平分，垂直方向按高度平分）
-    * @param [in] bJustify true表示等宽填充，false表示按标签内容自适应宽度（默认值）
+    /** Sets whether tabs fill available space equally (divided by tab strip width horizontally, or height vertically)
+    * @param [in] bJustify true for equal-width fill; false for content-adaptive width (default)
     */
     void SetTabItemJustify(bool bJustify);
 
-    /** 判断标签是否等宽填充
+    /** Checks whether tabs fill available space equally
     */
     bool IsTabItemJustify() const;
 
-    /** 设置是否在标签栏末尾显示"新建标签"按钮
-    * @param [in] bEnable true表示显示，false表示不显示（默认值）
+    /** Sets whether to show a "New Tab" button at the end of the tab strip
+    * @param [in] bEnable true to show, false to hide (default)
     */
     void SetEnableNewTabButton(bool bEnable);
 
-    /** 判断是否显示"新建标签"按钮
+    /** Checks whether the "New Tab" button is shown
     */
     bool IsEnableNewTabButton() const;
 
 public:
-    /** 获取当前选中的标签项
-    * @return 返回选中的标签项指针，未选中时返回 nullptr
+    /** Gets the currently selected tab item
+    * @return Returns the selected tab item pointer; returns nullptr if none is selected
     */
     TabCtrlItem* GetSelectedTabItem() const;
 
-    /** 设置当前选中的标签项
-    * @param [in] pItem 要选中的标签项指针
-    * @param [in] bTriggerEvent 是否触发选择事件，默认触发
-    * @return 成功返回 true，否则返回 false
+    /** Sets the currently selected tab item
+    * @param [in] pItem Pointer to the tab item to select
+    * @param [in] bTriggerEvent Whether to trigger the selection event; triggered by default
+    * @return Returns true on success, otherwise false
     */
     bool SetSelectedTabItem(TabCtrlItem* pItem, bool bTriggerEvent = true);
 
-    /** 获取指定索引处的标签项
-    * @param [in] iIndex 标签项索引，范围是：[0, GetItemCount())
-    * @return 返回标签项指针，索引无效或不是标签项时返回 nullptr
+    /** Gets the tab item at the specified index
+    * @param [in] iIndex Tab item index, range: [0, GetItemCount())
+    * @return Returns the tab item pointer; returns nullptr if the index is invalid or the item is not a tab item
     */
     TabCtrlItem* GetTabItemAt(size_t iIndex) const;
 
-    /** 追加一个标签项到末尾（如果是固定标签，则仍会归位到固定标签区域）
-    * @param [in] pItem 标签项指针
-    * @return 成功返回 true，否则返回 false
+    /** Appends a tab item to the end (fixed tabs are still placed in the fixed tab area)
+    * @param [in] pItem Tab item pointer
+    * @return Returns true on success, otherwise false
     */
     bool AddTabItemToEnd(Control* pItem);
 
-    /** 选择下一个标签（循环选择）
-    * @param [in] bTakeFocus 是否让控件获取焦点，默认获取
-    * @param [in] bTriggerEvent 是否触发选择事件，默认触发
-    * @return 选择成功返回 true
+    /** Selects the next tab (cyclic selection)
+    * @param [in] bTakeFocus Whether to give focus to the control; enabled by default
+    * @param [in] bTriggerEvent Whether to trigger the selection event; triggered by default
+    * @return Returns true if selection succeeded
     */
     bool SelectNextTab(bool bTakeFocus = true, bool bTriggerEvent = true);
 
-    /** 选择上一个标签（循环选择）
-    * @param [in] bTakeFocus 是否让控件获取焦点，默认获取
-    * @param [in] bTriggerEvent 是否触发选择事件，默认触发
-    * @return 选择成功返回 true
+    /** Selects the previous tab (cyclic selection)
+    * @param [in] bTakeFocus Whether to give focus to the control; enabled by default
+    * @param [in] bTriggerEvent Whether to trigger the selection event; triggered by default
+    * @return Returns true if selection succeeded
     */
     bool SelectPrevTab(bool bTakeFocus = true, bool bTriggerEvent = true);
 
 public:
-    /** 设置选择标签项的外部轮廓边线的宽度
-    * @param [in] fOutlineWidth 外部轮廓边线的宽度，宽度值未进行DPI缩放
+    /** Sets the outline line width of the selected tab item
+    * @param [in] fOutlineWidth Width of the outline line; the value is not DPI-scaled
     */
     void SetSelectedTabItemOutlineWidth(float fOutlineWidth);
 
-    /** 获取选择标签项的外部轮廓边线的宽度
-    * @return 返回外部轮廓边线的宽度，宽度值未进行DPI缩放
+    /** Gets the outline line width of the selected tab item
+    * @return Returns the outline line width; the value is not DPI-scaled
     */
     float GetSelectedTabItemOutlineWidth() const;
 
-    /** 设置选择标签项的外部轮廓边线的颜色
-    * @param [in] outlineColor 轮廓边线的颜色
+    /** Sets the outline line color of the selected tab item
+    * @param [in] outlineColor Outline line color
     */
     void SetSelectedTabItemOutlineColor(const std::string& outlineColor);
 
-    /** 获取选择标签项的外部轮廓边线的颜色
+    /** Gets the outline line color of the selected tab item
     */
     const std::string& GetSelectedTabItemOutlineColor() const;
 
-    /** 设置标签栏底部的边线高度（这个边线，选择标签的区域不绘制，其他区域绘制）
-    * @param [in] fLineHeight 标签栏底部的边线高度, 高度值未进行DPI缩放
+    /** Sets the height of the bottom line of the tab strip (not drawn in the selected tab area, drawn elsewhere)
+    * @param [in] fLineHeight Height of the bottom line of the tab strip; the value is not DPI-scaled
     */
     void SetTabCtrlBottomLineHeight(float fLineHeight);
 
-    /** 获取标签栏底部的边线高度
-    * @return 标签栏底部的边线高度, 高度值未进行DPI缩放
+    /** Gets the height of the bottom line of the tab strip
+    * @return Height of the bottom line of the tab strip; the value is not DPI-scaled
     */
     float GetTabCtrlBottomLineHeight() const;
 
-    /** 设置标签栏底部的边线颜色(该底部边线，不包括选择标签项的区域)
-    * @param [in] lineColor 标签栏底部的边线颜色
+    /** Sets the bottom line color of the tab strip (excluding the selected tab item area)
+    * @param [in] lineColor Bottom line color of the tab strip
     */
     void SetTabCtrlBottomLineColor(const std::string& lineColor);
 
-    /** 设置标签栏底部的边线颜色
+    /** Sets the bottom line color of the tab strip
     */
     const std::string& GetTabCtrlBottomLineColor() const;
 
-    /** 设置选中标签的指示条宽度（用于"底部指示条"样式的选中效果）
-    * @param [in] fIndicatorWidth 指示条宽度，宽度值未进行DPI缩放；小于等于0时表示不绘制指示条（默认值）
+    /** Sets the indicator bar width of the selected tab (used for "bottom indicator bar" selection styles)
+    * @param [in] fIndicatorWidth Indicator bar width; not DPI-scaled; values <= 0 mean no indicator bar is drawn (default)
     */
     void SetSelectedTabItemIndicatorWidth(float fIndicatorWidth);
 
-    /** 获取选中标签的指示条宽度
-    * @return 返回指示条的宽度，宽度值未进行DPI缩放
+    /** Gets the indicator bar width of the selected tab
+    * @return Returns the indicator bar width; the value is not DPI-scaled
     */
     float GetSelectedTabItemIndicatorWidth() const;
 
-    /** 设置选中标签的指示条宽度是否自动跟随标签标题文字宽度
-    * @param [in] bAuto true表示自动跟随标题文字宽度（此时忽略指示条宽度值），默认false
+    /** Sets whether the selected tab indicator bar width automatically follows the tab title text width
+    * @param [in] bAuto true: automatically follow the title text width (indicator width value is ignored); false by default
     */
     void SetSelectedTabItemIndicatorAutoWidth(bool bAuto);
 
-    /** 选中标签的指示条宽度是否自动跟随标签标题文字宽度
+    /** Whether the selected tab indicator bar width automatically follows the tab title text width
     */
     bool IsSelectedTabItemIndicatorAutoWidth() const;
 
-    /** 设置选中标签的指示条高度
-    * @param [in] fIndicatorHeight 指示条高度，高度值未进行DPI缩放
+    /** Sets the indicator bar height of the selected tab
+    * @param [in] fIndicatorHeight Indicator bar height; the value is not DPI-scaled
     */
     void SetSelectedTabItemIndicatorHeight(float fIndicatorHeight);
 
-    /** 获取选中标签的指示条高度
-    * @return 返回指示条的高度，高度值未进行DPI缩放
+    /** Gets the indicator bar height of the selected tab
+    * @return Returns the indicator bar height; the value is not DPI-scaled
     */
     float GetSelectedTabItemIndicatorHeight() const;
 
-    /** 设置选中标签的指示条颜色（为空时不绘制指示条）
-    * @param [in] indicatorColor 指示条颜色
+    /** Sets the indicator bar color of the selected tab (no indicator bar is drawn if empty)
+    * @param [in] indicatorColor Indicator bar color
     */
     void SetSelectedTabItemIndicatorColor(const std::string& indicatorColor);
 
-    /** 获取选中标签的指示条颜色
+    /** Gets the indicator bar color of the selected tab
     */
     const std::string& GetSelectedTabItemIndicatorColor() const;
 
-    /** 设置是否绘制选中标签的背景色
-    * @param [in] bShow true表示绘制选中标签的背景色（默认值），false表示不绘制背景色（可配合指示条使用）
+    /** Sets whether to draw the background color of the selected tab
+    * @param [in] bShow true to draw the selected tab background (default); false to omit it (can be used with the indicator bar)
     */
     void SetSelectedTabItemShowBg(bool bShow);
 
-    /** 是否绘制选中标签的背景色
+    /** Whether to draw the background color of the selected tab
     */
     bool IsSelectedTabItemShowBg() const;
 
-    /** 设置选中标签的指示条是否使用位置/宽度插值动画
-    * @param [in] bEnable true表示启用动画（默认值），false表示瞬间切换
+    /** Sets whether the selected tab indicator bar uses position/width interpolation animation
+    * @param [in] bEnable true to enable animation (default), false for instant switching
     */
     void SetEnableIndicatorAnimation(bool bEnable);
 
-    /** 判断选中标签的指示条是否使用插值动画
+    /** Checks whether the selected tab indicator bar uses interpolation animation
     */
     bool IsEnableIndicatorAnimation() const;
 
-    /** 设置指示条动画的时长
-    * @param [in] nDurationMs 动画时长（毫秒），小于等于0时视为关闭动画
+    /** Sets the duration of the indicator bar animation
+    * @param [in] nDurationMs Animation duration (ms); values <= 0 disable animation
     */
     void SetIndicatorAnimationDuration(uint32_t nDurationMs);
 
-    /** 获取指示条动画的时长（毫秒）
+    /** Gets the duration of the indicator bar animation (ms)
     */
     uint32_t GetIndicatorAnimationDuration() const;
 
-    /** 设置标签栏底边线的断开策略
-    * @param [in] mode kAuto：选中项绘制背景色时断开（默认值）；kBreak：始终断开；kFull：始终连续
+    /** Sets the break mode of the tab strip bottom line
+    * @param [in] mode kAuto: breaks where the selected item draws its background (default); kBreak: always breaks; kFull: always continuous
     */
     void SetTabCtrlBottomLineMode(TabCtrlBottomLineMode mode);
 
-    /** 获取标签栏底边线的断开策略
+    /** Gets the break mode of the tab strip bottom line
     */
     TabCtrlBottomLineMode GetTabCtrlBottomLineMode() const;
 
 public:
-    /** 设置子项的位置索引
-     * @param [in] pControl 子项指针
-     * @param [in] iIndex 索引号，范围是：[0, GetItemCount())
+    /** Sets the index of a child item
+     * @param [in] pControl Child item pointer
+     * @param [in] iIndex Index, range: [0, GetItemCount())
      */
     virtual bool SetItemIndex(Control* pControl, size_t iIndex) override;
 
-    /** 追加一个子项到末尾
-     * @param [in] pControl 子项指针
+    /** Appends a child item to the end
+     * @param [in] pControl Child item pointer
      */
     virtual bool AddItem(Control* pControl) override;
 
-    /** 在指定位置之后插入一个子项
-     * @param [in] pControl 子项指针
-     * @param[in] iIndex 要插入的位置索引，范围是：[0, GetItemCount())
+    /** Inserts a child item after the specified position
+     * @param [in] pControl Child item pointer
+     * @param[in] iIndex Position index to insert at, range: [0, GetItemCount())
      */
     virtual bool AddItemAt(Control* pControl, size_t  iIndex) override;
 
-    /** 根据子项指针
-     * @param [in] pControl 子项指针
+    /** Removes a child item by pointer
+     * @param [in] pControl Child item pointer
      */
     virtual bool RemoveItem(Control* pControl) override;
 
-    /** 根据索引移除一个子项
-     * @param [in] iIndex 子项索引，范围是：[0, GetItemCount())
+    /** Removes a child item by index
+     * @param [in] iIndex Child item index, range: [0, GetItemCount())
      */
     virtual bool RemoveItemAt(size_t iIndex) override;
 
-    /** 设置控件位置（等宽填充模式下，在基类布局完成后重新分配各标签项的尺寸）
+    /** Sets the control position (in justified mode, redistributes the size of each tab item after base class layout completes)
     */
     virtual void SetPos(UiRect rc) override;
 
 protected:
-    /** 初始化接口
+    /** Initialization interface
     */
     virtual void OnInit() override;
 
-    /** 消息处理函数
-    * @param [in] msg 消息内容
+    /** Message handling function
+    * @param [in] msg Message content
     */
     virtual void HandleEvent(const EventArgs& msg) override;
 
-    /** 鼠标左键按下（仅处理标签栏空白区域与溢出箭头按钮）
+    /** Left mouse button down (handles only the blank tab strip area and overflow arrow buttons)
     */
     virtual bool ButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标进入（溢出箭头模式下保持滚动条隐藏，避免淡入）
+    /** Mouse enter (keeps the scroll bar hidden in overflow arrow mode to avoid fading in)
     */
     virtual bool MouseEnter(const EventArgs& msg) override;
 
-    /** 键盘消息处理：支持 Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+1..9
+    /** Keyboard message handling: supports Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+1..9
     */
     virtual bool OnListBoxKeyDown(const EventArgs& msg) override;
 
-    /** 绘制控件状态颜色的函数
+    /** Function for drawing control state colors
     */
     virtual void PaintStateColors(IRender* pRender) override;
 
-    /** 绘制前景色（在子控件绘制完成后调用，用于绘制选中标签的指示条）
+    /** Draws foreground colors (called after child controls are drawn, used to draw the selected tab indicator bar)
     */
     virtual void PaintForeColor(IRender* pRender) override;
 
-    /** 子项的选择状态变化事件（用于启动指示条动画）
+    /** Child item selection state change event (used to start indicator bar animation)
     */
     virtual void OnItemSelectedChanged(size_t iIndex, IListBoxItem* pListBoxItem) override;
 
-    /** 主题发生变化，清除缓存的绘制资源
+    /** Theme changed; clears cached drawing resources
     */
     virtual void OnThemeChanged(bool bRedraw) override;
 
-    /** DPI发生变化，清除缓存的文字测量结果
+    /** DPI changed; clears cached text measurement results
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
 private:
-    /** 清除缓存的绘制资源（颜色解析结果、画笔、文字测量结果等）
+    /** Clears cached drawing resources (color parse results, pens, text measurement results, etc.)
     */
     void ClearPaintCache();
 
-    /** 按当前布局方向确保布局对象正确（已匹配时不重建）
+    /** Ensures the layout object is correct for the current layout orientation (not rebuilt when already matching)
     */
     void EnsureLayout();
 
-    /** 按当前配置启用/禁用滚动条（滚动位置依赖滚动条对象，因此箭头模式下仍需保留）
+    /** Enables/disables the scroll bar according to the current configuration (scroll position depends on the scroll bar object, so it is still kept in arrow mode)
     */
     void UpdateScrollBarConfig();
 
-    /** 更新滚动条的可见性与鼠标响应（溢出箭头模式下隐藏滚动条，避免与箭头叠加）
+    /** Updates scroll bar visibility and mouse response (hides the scroll bar in overflow arrow mode to avoid overlapping the arrows)
     */
     void UpdateScrollBarVisibility();
 
-    /** 绘制选中标签的指示条（仅在配置了指示条宽度、高度和颜色时绘制）
+    /** Draws the selected tab indicator bar (only when indicator width, height and color are configured)
     */
     void PaintSelectedTabIndicator(IRender* pRender);
 
-    /** 计算自动宽度模式下指示条的长度
-    * @param [in] pRender 绘制接口
-    * @param [in] pSelectedItem 当前选中的标签项
-    * @param [in] rcItem 标签项（或标题文字）的矩形
-    * @return 返回指示条的长度（像素）
+    /** Calculates the indicator bar length in automatic width mode
+    * @param [in] pRender Render interface
+    * @param [in] pSelectedItem Currently selected tab item
+    * @param [in] rcItem Rectangle of the tab item (or title text)
+    * @return Returns the indicator bar length (pixels)
     */
     int32_t CalcAutoIndicatorLength(IRender* pRender, Control* pSelectedItem, const UiRect& rcItem);
 
-    /** 计算选中标签指示条的目标矩形（未进行动画插值）
-    * @param [in] pRender 绘制接口
-    * @param [out] rcIndicator 返回指示条矩形
-    * @return 指示条可绘制时返回 true
+    /** Calculates the target rectangle of the selected tab indicator bar (without animation interpolation)
+    * @param [in] pRender Render interface
+    * @param [out] rcIndicator Returns the indicator bar rectangle
+    * @return Returns true when the indicator bar can be drawn
     */
     bool CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator);
 
-    /** 启动指示条动画（从当前绘制位置过渡到目标位置）
+    /** Starts the indicator bar animation (transitioning from the current drawn position to the target position)
     */
     void StartIndicatorAnimation(const UiRectF& rcFrom, const UiRectF& rcTo);
 
-    /** 重置指示条动画状态（停止定时器并清空缓存）
+    /** Resets the indicator bar animation state (stops the timer and clears the cache)
     */
     void ResetIndicatorAnimation();
 
-    /** 指示条动画的定时器回调（仅触发重绘）
+    /** Timer callback for indicator bar animation (only triggers redraw)
     */
     void OnIndicatorAnimationTimer();
 
-    /** 判断当前焦点是否位于本控件或其子控件内
+    /** Checks whether focus is currently within this control or its child controls
     */
     bool IsFocusWithin() const;
 
-    /** 在选中标签上绘制焦点框
+    /** Draws the focus rectangle on the selected tab
     */
     void PaintTabFocusRect(IRender* pRender);
 
-    /** 固定标签归位：把固定标签稳定地移到标签栏前端（保持各自原有相对顺序）
+    /** Normalizes fixed tabs: stably moves fixed tabs to the front of the tab strip (preserving their relative order)
     */
     void NormalizeFixedItems();
 
-    /** 把当前选中的标签同步到绑定的TabBox
+    /** Synchronizes the currently selected tab to the bound TabBox
     */
     void SyncTabBoxSelection();
 
-    /** TabBox的选择项变化时，同步到TabCtrl（避免与 SyncTabBoxSelection 互相触发）
-    * @param [in] nTabBoxIndex TabBox当前选择的子项索引
+    /** When the TabBox selection changes, synchronize it to TabCtrl (to avoid mutual triggering with SyncTabBoxSelection)
+    * @param [in] nTabBoxIndex Index of the child item currently selected by TabBox
     */
     void OnBoundTabBoxSelectChanged(size_t nTabBoxIndex);
 
-    /** 根据TabBox子项索引查找对应的标签项
-    * @param [in] nTabBoxIndex TabBox的子项索引
-    * @return 返回标签项指针，未找到时返回 nullptr
+    /** Finds the corresponding tab item by TabBox child item index
+    * @param [in] nTabBoxIndex TabBox child item index
+    * @return Returns the tab item pointer; returns nullptr if not found
     */
     TabCtrlItem* FindTabItemByTabBoxIndex(size_t nTabBoxIndex) const;
 
-    /** 发送标签关闭请求事件（不删除标签）
-    * @param [in] pItem 请求关闭的标签项
+    /** Sends a tab close request event (does not remove the tab)
+    * @param [in] pItem Tab item requesting to close
     */
     void NotifyTabCloseRequest(TabCtrlItem* pItem);
 
-    /** 处理标签栏上的点击（溢出箭头按钮、新建标签按钮）
-    * @param [in] pt 鼠标坐标（窗口坐标）
-    * @return 已处理时返回 true
+    /** Handles clicks on the tab strip (overflow arrow buttons, new tab button)
+    * @param [in] pt Mouse coordinates (window coordinates)
+    * @return Returns true if handled
     */
     bool HandleTabStripClick(const UiPoint& pt);
 
-    /** 更新所有标签项的布局（垂直方向铺满宽度，并更新分隔线方向）
+    /** Updates the layout of all tab items (fills the full width vertically and updates separator orientation)
     */
     void UpdateItemsLayoutForOrientation();
 
-    /** 等宽填充模式下的布局
+    /** Layout in equal-width fill mode
     */
     void LayoutJustify();
 
-    /** 绘制溢出滚动箭头按钮（仅当标签溢出时显示）
+    /** Draws overflow scroll arrow buttons (shown only when tabs overflow)
     */
     void PaintOverflowButtons(IRender* pRender);
 
-    /** 绘制"新建标签"按钮
+    /** Draws the "New Tab" button
     */
     void PaintNewTabButton(IRender* pRender);
 
-    /** 绘制拖动排序时的插入位置提示线
+    /** Draws the insertion indicator line during drag reordering
     */
     void PaintDragInsertIndicator(IRender* pRender);
 
-    /** 计算溢出滚动箭头按钮的矩形
-    * @param [out] rcPrev 返回"向前"按钮的矩形
-    * @param [out] rcNext 返回"向后"按钮的矩形
-    * @return 需要显示箭头按钮时返回 true
+    /** Calculates the rectangles of the overflow scroll arrow buttons
+    * @param [out] rcPrev Returns the rectangle of the "previous" button
+    * @param [out] rcNext Returns the rectangle of the "next" button
+    * @return Returns true when arrow buttons need to be shown
     */
     bool CalcOverflowButtonRects(UiRect& rcPrev, UiRect& rcNext) const;
 
-    /** 计算"新建标签"按钮的矩形
-    * @param [out] rcButton 返回按钮矩形
-    * @return 需要显示"新建标签"按钮时返回 true
+    /** Calculates the rectangle of the "New Tab" button
+    * @param [out] rcButton Returns the button rectangle
+    * @return Returns true when the "New Tab" button needs to be shown
     */
     bool CalcNewTabButtonRect(UiRect& rcButton) const;
 
-    /** 判断标签是否处于溢出状态
+    /** Checks whether tabs are in an overflow state
     */
     bool IsTabOverflow() const;
 
-    /** 默认选择的子项索引（仅初始化时生效）
+    /** Default selected child item index (effective only during initialization)
     */
     size_t m_nDefaultSelectedIndex;
 
-    /** 绑定的TabBox名称
+    /** Name of the bound TabBox
     */
     UiString m_tabBoxName;
 
-    /** 绑定的TabBox接口（弱引用，TabBox 先析构时自动失效）
+    /** Bound TabBox interface (weak reference; automatically invalidated if TabBox is destroyed first)
     */
     ControlPtrT<TabBox> m_pTabBox;
 
-    /** 是否支持拖动改变列的顺序(功能开关)
+    /** Whether dragging to reorder is supported (feature switch)
     */
     bool m_bEnableDragOrder;
 
-    /** 标签栏的布局方向（水平/垂直）
+    /** Layout orientation of the tab strip (horizontal/vertical)
     */
     TabCtrlOrientation m_orientation;
 
-    /** 是否启用溢出滚动（标签超出可视区域时显示滚动条）
+    /** Whether overflow scrolling is enabled (shows scroll bar when tabs exceed the visible area)
     */
     bool m_bEnableOverflowScroll;
 
-    /** 是否正在执行 TabBox 与 TabCtrl 之间的选择同步（防止互相触发形成死循环）
+    /** Whether selection synchronization between TabBox and TabCtrl is in progress (prevents mutual triggering infinite loops)
     */
     bool m_bSyncingTabBox;
 
-    /** 是否启用鼠标滚轮切换标签
+    /** Whether the mouse wheel switches tabs
     */
     bool m_bEnableWheelSwitch;
 
-    /** 是否启用鼠标中键关闭标签
+    /** Whether middle-click closes a tab
     */
     bool m_bEnableMiddleClickClose;
 
-    /** 标签溢出时是否显示滚动箭头按钮
+    /** Whether scroll arrow buttons are shown when tabs overflow
     */
     bool m_bEnableOverflowButtons;
 
-    /** 标签是否等宽填充
+    /** Whether tabs fill available space equally
     */
     bool m_bTabItemJustify;
 
-    /** 是否显示"新建标签"按钮
+    /** Whether to show the "New Tab" button
     */
     bool m_bEnableNewTabButton;
 
-    /** 拖动排序时插入位置提示线的颜色
+    /** Color of the insertion indicator line during drag reordering
     */
     std::string m_dragInsertColor;
 
-    /** 选择标签项的外部轮廓边线的宽度，宽度值未进行DPI缩放
+    /** Outline line width of the selected tab item; not DPI-scaled
     */
     float m_fSelectedTabItemOutlineWidth;
 
-    /** 选择标签项的外部轮廓边线的颜色
+    /** Outline line color of the selected tab item
     */
     std::string m_selectedTabItemOutlineColor;
 
-    /** 标签栏底部的边线高度, 高度值未进行DPI缩放（这个边线，选择标签的区域不绘制，其他区域绘制）
+    /** Height of the tab strip bottom line; not DPI-scaled (not drawn in the selected tab area, drawn elsewhere)
     */
     float m_fTabCtrlBottomLineHeight;
 
-    /** 设置标签栏底部的边线颜色
+    /** Sets the bottom line color of the tab strip
     */
     std::string m_tabCtrlBottomLineColor;
 
-    /** 选中标签的指示条宽度，宽度值未进行DPI缩放（小于等于0时不绘制）
+    /** Indicator bar width of the selected tab; not DPI-scaled (not drawn if <= 0)
     */
     float m_fSelectedTabItemIndicatorWidth;
 
-    /** 选中标签的指示条宽度是否自动跟随标签标题文字宽度
+    /** Whether the selected tab indicator bar width automatically follows the tab title text width
     */
     bool m_bSelectedTabItemIndicatorAutoWidth;
 
-    /** 选中标签的指示条高度，高度值未进行DPI缩放
+    /** Indicator bar height of the selected tab; not DPI-scaled
     */
     float m_fSelectedTabItemIndicatorHeight;
 
-    /** 选中标签的指示条颜色（为空时不绘制）
+    /** Indicator bar color of the selected tab (not drawn if empty)
     */
     std::string m_selectedTabItemIndicatorColor;
 
-    /** 是否绘制选中标签的背景色
+    /** Whether to draw the background color of the selected tab
     */
     bool m_bSelectedTabItemShowBg;
 
-    /** 是否启用选中标签指示条的滑动动画
+    /** Whether the sliding animation of the selected tab indicator bar is enabled
     */
     bool m_bEnableIndicatorAnimation;
 
-    /** 指示条动画时长（毫秒）
+    /** Indicator bar animation duration (ms)
     */
     uint32_t m_nIndicatorAnimationDuration;
 
-    /** 标签栏底边线的断开策略
+    /** Break mode of the tab strip bottom line
     */
     TabCtrlBottomLineMode m_bottomLineMode;
 
-    /** 是否正在播放指示条动画
+    /** Whether the indicator bar animation is currently playing
     */
     bool m_bIndicatorAnimating;
 
-    /** 下一次绘制是否需要启动指示条动画（选择变化时置位）
+    /** Whether the next draw should start the indicator bar animation (set on selection change)
     */
     bool m_bIndicatorAnimateNext;
 
-    /** 上一次绘制的指示条矩形是否有效
+    /** Whether the indicator bar rectangle from the previous draw is valid
     */
     bool m_bIndicatorLastValid;
 
-    /** 上一次绘制的指示条矩形（动画起点/重定向基准）
+    /** Indicator bar rectangle from the previous draw (animation start/retarget reference)
     */
     UiRectF m_rcIndicatorLast;
 
-    /** 动画起始指示条矩形
+    /** Indicator bar rectangle at animation start
     */
     UiRectF m_rcIndicatorFrom;
 
-    /** 动画目标指示条矩形
+    /** Target indicator bar rectangle for the animation
     */
     UiRectF m_rcIndicatorTo;
 
-    /** 动画起始时间（steady_clock 毫秒）
+    /** Animation start time (steady_clock milliseconds)
     */
     uint64_t m_nIndicatorAnimStartMs;
 
-    /** 指示条动画定时器的ID（0表示未启动）
+    /** Timer ID of the indicator bar animation (0 means not started)
     */
     size_t m_nIndicatorTimerId;
 
-    /** 指示条动画定时器的生命周期标志
+    /** Lifetime flag of the indicator bar animation timer
     */
     WeakCallbackFlag m_indicatorTimerFlag;
 
-    /** 标签栏底部边线的画笔缓存（颜色或高度变化时重建）
+    /** Pen cache for the tab strip bottom line (rebuilt when color or height changes)
     */
     std::unique_ptr<IPen> m_spBottomLinePen;
 
-    /** 底部边线画笔缓存对应的颜色字符串
+    /** Color string corresponding to the bottom line pen cache
     */
     UiString m_bottomLinePenColor;
 
-    /** 底部边线画笔缓存对应的边线高度
+    /** Line height corresponding to the bottom line pen cache
     */
     float m_fBottomLinePenHeight;
 
-    /** 指示条颜色缓存对应的颜色字符串与颜色值
+    /** Color string and color value corresponding to the indicator color cache
     */
     UiString m_indicatorColorKey;
     UiColor m_indicatorColorValue;
 
-    /** 指示条文字测量结果的缓存（文本或字体变化时失效）
+    /** Cache of indicator text measurement results (invalidated when text or font changes)
     */
     UiString m_indicatorTextCache;
     UiString m_indicatorFontIdCache;
@@ -694,7 +694,7 @@ private:
     bool m_bIndicatorTextLengthValid;
 };
 
-/** 多标签控件的一个标签页
+/** A tab page of the multi-tab control
 */
 class DUI_API TabCtrlItem : public ControlDragableT<ListBoxItemH>
 {
@@ -703,556 +703,556 @@ public:
     explicit TabCtrlItem(Window* pWindow);
     virtual ~TabCtrlItem() override;
 
-    /** 获取控件类型
+    /** Gets the control type
     */
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual std::string GetToolTipText() const override;
 
-    /** 获取控件的标志（仅当前选中的标签项参与TAB键焦点切换）
+    /** Gets the control flags (only the currently selected tab item participates in TAB focus switching)
     */
     virtual uint32_t GetControlFlags() const override;
 
 public:
-    /** 设置图标
-    * @param [in] iconImageString 图标资源字符串
+    /** Sets the icon
+    * @param [in] iconImageString Icon resource string
     */
     void SetIcon(const std::string& iconImageString);
 
-    /** 获取图标
-    * @return 返回图标资源字符串
+    /** Gets the icon
+    * @return Returns the icon resource string
     */
     std::string GetIcon() const;
 
-    /** 设置图标的位图数据(数据格式：ARGB格式，Alpha类型为预乘（AlphaType::kPremul）)
-    * @param [in] nWidth 宽度
-    * @param [in] nHeight 高度
-    * @param [in] pPixelBits 位图数据
-    * @param [in] nPixelBitsSize 位图数据的长度（按字节）
+    /** Sets the bitmap data of the icon (data format: ARGB, Alpha type is premultiplied (AlphaType::kPremul))
+    * @param [in] nWidth Width
+    * @param [in] nHeight Height
+    * @param [in] pPixelBits Bitmap data
+    * @param [in] nPixelBitsSize Length of the bitmap data (in bytes)
     */
     bool SetIconData(int32_t nWidth, int32_t nHeight, const uint8_t* pPixelBits, int32_t nPixelBitsSize);
 
-    /** 清除图标数据
+    /** Clears the icon data
     */
     void ClearIconData();
 
-    /** 设置文字内容
+    /** Sets the text content
     */
     void SetTitle(const std::string& title);
 
-    /** 获取文字内容
+    /** Gets the text content
     */
     std::string GetTitle() const;
 
-    /** 设置文字内容ID（支持多语版）
+    /** Sets the text content ID (supports multiple languages)
     */
     void SetTitleId(const std::string& titleId);
 
-    /** 获取文字内容（支持多语版）
+    /** Gets the text content (supports multiple languages)
     */
     std::string GetTitleId() const;
 
 public:
-    /** 设置绑定的TabBox子项索引号
+    /** Sets the bound TabBox child item index
     */
     void SetTabBoxItemIndex(size_t nTabBoxItemIndex);
 
-    /** 获取绑定的TabBox子项ID索引号
+    /** Gets the bound TabBox child item ID index
     */
     size_t GetTabBoxItemIndex() const;
 
 public:
-    /** 获取图标控件
+    /** Gets the icon control
     */
     IconControl* GetIconControl() const { return m_pIcon; }
 
-    /** 获取文本控件
+    /** Gets the text control
     */
     Label* GetTextLabel() const { return m_pLabel; }
 
-    /** 获取关闭按钮
+    /** Gets the close button
     */
     Button* GetCloseButton() const { return m_pCloseBtn; }
 
-    /** 获取标签之间的分割线的控件
+    /** Gets the separator line control between tabs
     */
     Control* GetLineControl() const { return m_pLine; }
 
-    /** 获取角标控件（未读数/小红点，未设置角标Class时返回nullptr）
+    /** Gets the badge control (unread count / red dot; returns nullptr when no badge Class is set)
     */
     Badge* GetBadgeControl() const { return m_pBadge; }
 
 public:
-    /** 设置角标数量：大于0时显示角标，小于等于0时自动隐藏
+    /** Sets the badge count: shows the badge when > 0, automatically hides when <= 0
     */
     void SetBadgeCount(int64_t nCount);
 
-    /** 获取角标数量
+    /** Gets the badge count
     */
     int64_t GetBadgeCount() const;
 
-    /** 设置角标数量上限：超过上限时显示"上限+"（如"99+"），默认99
+    /** Sets the badge count upper limit: shows "max+" (e.g. "99+") when exceeded; default is 99
     */
     void SetBadgeMaxCount(int64_t nMaxCount);
 
-    /** 获取角标数量上限
+    /** Gets the badge count upper limit
     */
     int64_t GetBadgeMaxCount() const;
 
-    /** 设置角标是否为红点模式：true为纯小圆点，不显示数字
+    /** Sets whether the badge is in dot mode: true shows a small solid dot without a number
     */
     void SetBadgeDot(bool bDot);
 
-    /** 角标是否为红点模式
+    /** Whether the badge is in dot mode
     */
     bool IsBadgeDot() const;
 
-    /** 角标控件的Class
+    /** Class of the badge control
     */
     void SetBadgeClass(const std::string& badgeClass);
     std::string GetBadgeClass() const;
 
-    /** 设置角标是否为右上角浮动模式（不占用标题的布局宽度）
-    * @param [in] bFloat true表示浮动到右上角，false表示按流式布局排列（默认值）
+    /** Sets whether the badge uses top-right floating mode (does not occupy title layout width)
+    * @param [in] bFloat true: floats to the top-right corner; false: arranged in flow layout (default)
     */
     void SetBadgeFloat(bool bFloat);
 
-    /** 判断角标是否为右上角浮动模式
+    /** Checks whether the badge uses top-right floating mode
     */
     bool IsBadgeFloat() const;
 
 public:
-    /** 图标控件的Class
+    /** Class of the icon control
     */
     void SetIconClass(const std::string& iconClass);
     std::string GetIconClass() const;
 
-    /** 文本控件的Class
+    /** Class of the text control
     */
     void SetTitleClass(const std::string& titleClass);
     std::string GetTitleClass() const;
 
-    /** 设置标签标题文字在普通状态下的颜色（为空时保持原有颜色，不干预）
+    /** Sets the color of the tab title text in normal state (empty keeps the original color without intervention)
     */
     void SetTitleColor(const std::string& titleColor);
     std::string GetTitleColor() const;
 
-    /** 设置标签标题文字在悬停/按下状态下的颜色（为空时使用普通状态颜色）
+    /** Sets the color of the tab title text in hover/pressed state (empty uses normal state color)
     */
     void SetHoveredTitleColor(const std::string& hoveredTitleColor);
     std::string GetHoveredTitleColor() const;
 
-    /** 设置标签标题文字在选中状态下的颜色（为空时使用普通状态颜色）
+    /** Sets the color of the tab title text in selected state (empty uses normal state color)
     */
     void SetSelectedTitleColor(const std::string& selectedTitleColor);
     std::string GetSelectedTitleColor() const;
 
-    /** 设置标签标题文字在选中且悬停状态下的颜色（为空时使用选中状态颜色）
+    /** Sets the color of the tab title text in selected+hovered state (empty uses selected state color)
     */
     void SetSelectedHoveredTitleColor(const std::string& selectedHoveredTitleColor);
     std::string GetSelectedHoveredTitleColor() const;
 
-    /** 设置标签标题文字在禁用状态下的颜色（为空时保持原有颜色）
+    /** Sets the color of the tab title text in disabled state (empty keeps the original color)
     */
     void SetDisabledTitleColor(const std::string& disabledTitleColor);
     std::string GetDisabledTitleColor() const;
 
-    /** 设置标签在选中状态下的标题字体ID（为空时保持原有字体）
+    /** Sets the title font ID for the tab in selected state (empty keeps the original font)
     */
     void SetSelectedTitleFont(const std::string& selectedTitleFont);
     std::string GetSelectedTitleFont() const;
 
-    /** 关闭按钮控件的Class
+    /** Class of the close button control
     */
     void SetCloseButtonClass(const std::string& closeButtonClass);
     std::string GetCloseButtonClass() const;
 
-    /** 分割线控件的Class
+    /** Class of the separator line control
     */
     void SetLineClass(const std::string& lineClass);
     std::string GetLineClass() const;
 
 public:
-    /** 设置标签是否可关闭（为 false 时隐藏关闭按钮，且中键点击不触发关闭请求）
-    * @param [in] bClosable true表示可关闭（默认值），false表示不可关闭
+    /** Sets whether the tab is closable (when false, hides the close button and middle-click does not trigger a close request)
+    * @param [in] bClosable true: closable (default); false: not closable
     */
     void SetClosable(bool bClosable);
 
-    /** 判断标签是否可关闭
+    /** Checks whether the tab is closable
     */
     bool IsClosable() const;
 
-    /** 根据标签栏方向更新分割线的布局
-    * @param [in] bVertical true表示垂直标签栏（分割线为底部横线），false表示水平标签栏（分割线为右侧竖线）
+    /** Updates the separator layout according to the tab strip orientation
+    * @param [in] bVertical true: vertical tab strip (separator is a bottom horizontal line); false: horizontal tab strip (separator is a right vertical line)
     */
     void UpdateLineOrientation(bool bVertical);
 
 public:
-    /** 设置选择状态的标签圆角大小
-    * @param [in] szCorner 圆角的宽度和高度
-    * @param [in] bNeedDpiScale 是否根据 DPI 自适应，默认为 true
+    /** Sets the corner radius of the tab in selected state
+    * @param [in] szCorner Width and height of the corner radius
+    * @param [in] bNeedDpiScale Whether to adapt to DPI; true by default
     */
     void SetSelectedRoundCorner(UiSize szCorner, bool bNeedDpiScale);
 
-    /** 获取选择状态的标签圆角大小
+    /** Gets the corner radius of the tab in selected state
     */
     UiSize GetSelectedRoundCorner() const;
 
-    /** 设置悬停状态的标签圆角大小
-    * @param [in] szCorner 圆角的宽度和高度
-    * @param [in] bNeedDpiScale 是否根据 DPI 自适应，默认为 true
+    /** Sets the corner radius of the tab in hovered state
+    * @param [in] szCorner Width and height of the corner radius
+    * @param [in] bNeedDpiScale Whether to adapt to DPI; true by default
     */
     void SetHoveredRoundCorner(UiSize szCorner, bool bNeedDpiScale);
 
-    /** 获取悬停状态的标签圆角大小
+    /** Gets the corner radius of the tab in hovered state
     */
     UiSize GetHoveredRoundCorner() const;
 
-    /** 设置Hovered状态的背景色的内边距
-    * @param [in] rcPadding 内边距数据
-    * @param [in] bNeedDpiScale 是否根据 DPI 自适应，默认为 true
+    /** Sets the padding of the background color in hovered state
+    * @param [in] rcPadding Padding data
+    * @param [in] bNeedDpiScale Whether to adapt to DPI; true by default
     */
     void SetHoveredPadding(UiPadding rcPadding, bool bNeedDpiScale);
 
-    /** 获取Hovered状态的背景色的内边距
+    /** Gets the padding of the background color in hovered state
     */
     UiPadding GetHoveredPadding() const;
 
-    /** 设置关闭按钮是否自动隐藏
-    * @param [in] bAutoHideCloseBtn true表示自动隐藏关闭按钮，false表示关闭按钮始终显示
+    /** Sets whether the close button is hidden automatically
+    * @param [in] bAutoHideCloseBtn true: auto-hide the close button; false: always show the close button
     */
     void SetAutoHideCloseButton(bool bAutoHideCloseBtn);
 
-    /** 获取关闭按钮是否自动隐藏
+    /** Gets whether the close button is hidden automatically
     */
     bool IsAutoHideCloseButton() const;
 
-    /** 设置关闭按钮的显示策略
-    * @param [in] mode kAuto：沿用 auto_hide_close_button 的逻辑（默认值）；kHover：仅悬停显示；kAlways：始终显示
+    /** Sets the display mode of the close button
+    * @param [in] mode kAuto: follows the auto_hide_close_button logic (default); kHover: show only on hover; kAlways: always show
     */
     void SetCloseButtonShowMode(TabCtrlCloseButtonShowMode mode);
 
-    /** 获取关闭按钮的显示策略
+    /** Gets the display mode of the close button
     */
     TabCtrlCloseButtonShowMode GetCloseButtonShowMode() const;
 
-    /** 处理分割线的显示或者隐藏
+    /** Handles showing or hiding the separator line
     */
     void AdjustItemLineStatus();
 
-    /** 当前标签的分割线是否处于显示状态
+    /** Whether the separator line of the current tab is visible
     */
     bool IsItemLineVisible() const;
 
-    /** 设置标签分割线的显示或者隐藏
+    /** Sets whether the tab separator line is visible
     */
     void SetItemLineVisible(bool bVisible);
 
 public:
-    /** 判断是否支持拖动改变控件的顺序
+    /** Checks whether dragging to reorder controls is supported
     */
     virtual bool IsEnableDragOrder() const override;
 
-    /** 设置标签是否为固定标签（固定标签不可拖动、不可作为拖放目标，且不显示关闭按钮）
-    * @param [in] bFixed true表示为固定标签
+    /** Sets whether the tab is a fixed tab (fixed tabs cannot be dragged or used as drop targets, and do not show the close button)
+    * @param [in] bFixed true indicates a fixed tab
     */
     void SetFixed(bool bFixed);
 
-    /** 判断标签是否为固定标签
+    /** Checks whether the tab is a fixed tab
     */
     bool IsFixed() const;
 
 protected:
-    /** 初始化接口
+    /** Initialization interface
     */
     virtual void OnInit() override;
 
-    /** 消息处理函数
-    * @param [in] msg 消息内容
+    /** Message handling function
+    * @param [in] msg Message content
     */
     virtual void HandleEvent(const EventArgs& msg) override;
 
-    /** 处理鼠标移入消息
+    /** Handles mouse enter messages
     */
     virtual bool MouseEnter(const EventArgs& msg) override;
 
-    /** 处理鼠标移出消息
+    /** Handles mouse leave messages
     */
     virtual bool MouseLeave(const EventArgs& msg) override;
 
-    /** 鼠标左键按下消息
+    /** Left mouse button down message
     */
     virtual bool ButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标中键按下消息（用于中键关闭标签）
+    /** Middle mouse button down message (used for middle-click tab closing)
     */
     virtual bool MButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标滚轮消息（转发给TabCtrl，用于滚轮切换标签或滚动标签栏）
+    /** Mouse wheel message (forwarded to TabCtrl for wheel tab switching or tab strip scrolling)
     */
     virtual bool MouseWheel(const EventArgs& msg) override;
 
-    /** 绘制控件状态颜色的函数
+    /** Function for drawing control state colors
     */
     virtual void PaintStateColors(IRender* pRender) override;
 
-    /** 选择状态变化事件(m_bSelected变量发生变化)
+    /** Selection state change event (m_bSelected variable changes)
     */
     virtual void OnPrivateSetSelected() override;
 
-    /** 获得焦点（通知父控件刷新焦点框）
+    /** Gains focus (notifies the parent control to refresh the focus rectangle)
     */
     virtual bool OnSetFocus(const EventArgs& msg) override;
 
-    /** 失去焦点（通知父控件刷新焦点框）
+    /** Loses focus (notifies the parent control to refresh the focus rectangle)
     */
     virtual bool OnKillFocus(const EventArgs& msg) override;
 
-    /** 绘制标签页(选择状态)
+    /** Draws the tab page (selected state)
     */
     virtual void PaintTabItemSelected(IRender* pRender) ;
 
-    /** 绘制标签页(悬停状态)
+    /** Draws the tab page (hovered state)
     */
     virtual void PaintTabItemHovered(IRender* pRender);
 
-    /** 设置可见状态事件
-    * @param [in] bChanged true表示状态发生变化，false表示状态未发生变化
+    /** Visibility state change event
+    * @param [in] bChanged true indicates the state changed, false indicates no change
     */
     virtual void OnSetVisible(bool bChanged) override;
 
-    /** 主题发生变化，清除缓存的绘制资源
+    /** Theme changed; clears cached drawing resources
     */
     virtual void OnThemeChanged(bool bRedraw) override;
 
 protected:
-    /** 填充路径, 形成圆角矩形
+    /** Fills the path to form a rounded rectangle
     */
     void AddTabItemPath(IPath* path, const UiRect& rect, UiSize roundSize) const;
 
-    /** 调整子控件的顺序
+    /** Adjusts the order of child controls
     */
     void AdjustSubItemIndex();
 
-    /** 获取TabCtrl接口
+    /** Gets the TabCtrl interface
     */
     TabCtrl* GetTabCtrl() const;
 
-    /** 清除缓存的绘制资源（画刷、画笔、路径、颜色解析结果等）
+    /** Clears cached drawing resources (brushes, pens, paths, color parse results, etc.)
     */
     void ClearPaintCache();
 
-    /** 更新关闭按钮的可见性（综合自动隐藏与固定标签两个因素）
+    /** Updates close button visibility (combining auto-hide and fixed-tab factors)
     */
     void UpdateCloseButtonVisible();
 
-    /** 更新标题文字的颜色（根据选中、悬停状态应用配置的颜色）
+    /** Updates title text color (applies configured colors based on selected/hovered state)
     */
     void UpdateTitleTextColor();
 
-    /** 更新标题文字的字体（根据选中状态应用配置的字体）
+    /** Updates title text font (applies configured font based on selected state)
     */
     void UpdateTitleFont();
 
-    /** 更新角标的布局模式（流式 / 右上角浮动）
+    /** Updates badge layout mode (flow / top-right floating)
     */
     void UpdateBadgeLayoutMode();
 
-    /** 检查并设置图标的可见性
+    /** Checks and sets icon visibility
     */
     void CheckIconVisible();
 
 private:
-    /** 选择标签的圆角大小
+    /** Corner radius of the selected tab
     */
     struct RoundCorner
     {
-        int32_t cx; //圆角的宽度，小于0表示未配置（使用默认值）
-        int32_t cy; //圆角的高度，小于0表示未配置（使用默认值）
+        int32_t cx; //Corner radius width; < 0 means not configured (uses default)
+        int32_t cy; //Corner radius height; < 0 means not configured (uses default)
     };
 
-    /** Hovered标签的状态Padding值
+    /** Padding values for the hovered tab state
     */
     struct HoveredPadding
     {
-        int32_t left;   //左侧内边距，小于0表示未配置（使用默认值）
+        int32_t left;   //Left padding; < 0 means not configured (uses default)
         int32_t top;
         int32_t right;
         int32_t bottom;
     };
 
-    /** 选择状态的标签圆角大小
+    /** Corner radius of the tab in selected state
     */
     RoundCorner m_rcSelected;
 
-    /** 悬停状态的标签圆角大小
+    /** Corner radius of the tab in hovered state
     */
     RoundCorner m_rcHovered;
 
-    /** Hovered标签的状态Padding值
+    /** Padding values for the hovered tab state
     */
     HoveredPadding m_hoveredPadding;
 
-    /** 关闭按钮是否自动隐藏
+    /** Whether the close button is hidden automatically
     */
     bool m_bAutoHideCloseBtn;
 
-    /** 关闭按钮的显示策略
+    /** Display mode of the close button
     */
     TabCtrlCloseButtonShowMode m_closeBtnShowMode;
 
-    /** 标签是否可关闭（为 false 时隐藏关闭按钮）
+    /** Whether the tab is closable (hides close button when false)
     */
     bool m_bClosable;
 
-    /** 分割线是否已按垂直方向调整过布局（避免重复设置属性）
+    /** Whether the separator layout has been adjusted for vertical orientation (avoids setting the attribute repeatedly)
     */
     bool m_bLineVertical;
 
-    /** 分割线方向布局是否已生效
+    /** Whether the separator orientation layout has taken effect
     */
     bool m_bLineOrientationValid;
 
-    /** 用户配置的是否支持拖动排序（固定标签期间会被临时关闭，取消固定后按此值恢复）
+    /** User-configured support for drag reordering (temporarily disabled while fixed; restored to this value when unfixed)
     */
     bool m_bUserDragOrder;
 
-    /** 是否为固定标签（固定标签不可拖动、不显示关闭按钮）
+    /** Whether this is a fixed tab (fixed tabs cannot be dragged and show no close button)
     */
     bool m_bFixed;
 
-    /** 分割线是否可见（缓存，状态未变化时不重复设置控件Alpha）
+    /** Whether the separator is visible (cached; avoids repeatedly setting control Alpha when state is unchanged)
     */
     bool m_bLineVisible;
 
-    /** 图标控件
+    /** Icon control
     */
     IconControl* m_pIcon;
 
-    /** 文本控件
+    /** Text control
     */
     Label* m_pLabel;
 
-    /** 关闭按钮
+    /** Close button
     */
     Button* m_pCloseBtn;
 
-    /** 标签之间的分割线
+    /** Separator line between tabs
     */
     Control* m_pLine;
 
-    /** 角标控件（未读数/小红点）
+    /** Badge control (unread count / red dot)
     */
     Badge* m_pBadge;
 
-    /** 图标控件的Class
+    /** Class of the icon control
     */
     UiString m_iconClass;
 
-    /** 文本控件的Class
+    /** Class of the text control
     */
     UiString m_titleClass;
 
-    /** 标签标题文字在普通状态下的颜色
+    /** Color of the tab title text in normal state
     */
     UiString m_titleColor;
 
-    /** 标签标题文字在悬停/按下状态下的颜色
+    /** Color of the tab title text in hover/pressed state
     */
     UiString m_hoveredTitleColor;
 
-    /** 标签标题文字在选中状态下的颜色
+    /** Color of the tab title text in selected state
     */
     UiString m_selectedTitleColor;
 
-    /** 标签标题文字的原始颜色（未配置状态颜色时用于恢复）
+    /** Original color of the tab title text (used to restore when no state color is configured)
     */
     UiString m_defaultTitleColor;
 
-    /** 标签标题文字的原始字体ID（未配置选中字体时用于恢复）
+    /** Original font ID of the tab title text (used to restore when no selected font is configured)
     */
     UiString m_defaultTitleFontId;
 
-    /** 标签标题文字在选中且悬停状态下的颜色
+    /** Color of the tab title text in selected+hovered state
     */
     UiString m_selectedHoveredTitleColor;
 
-    /** 标签标题文字在禁用状态下的颜色
+    /** Color of the tab title text in disabled state
     */
     UiString m_disabledTitleColor;
 
-    /** 标签在选中状态下的标题字体ID
+    /** Title font ID of the tab in selected state
     */
     UiString m_selectedTitleFont;
 
-    /** 角标是否使用右上角浮动模式
+    /** Whether the badge uses top-right floating mode
     */
     bool m_bBadgeFloat;
 
-    /** 关闭按钮控件的Class
+    /** Class of the close button control
     */
     UiString m_closeBtnClass;
 
-    /** 分割线的Class
+    /** Class of the separator line
     */
     UiString m_lineClass;
 
-    /** 角标控件的Class
+    /** Class of the badge control
     */
     UiString m_badgeClass;
 
-    /** 角标数量（小于等于0时自动隐藏）
+    /** Badge count (automatically hidden when <= 0)
     */
     int64_t m_nBadgeCount;
 
-    /** 角标数量上限，超过时显示"上限+"（如"99+"）
+    /** Badge count upper limit; shows "max+" (e.g. "99+") when exceeded
     */
     int64_t m_nBadgeMaxCount;
 
-    /** 角标是否为红点模式（纯小圆点，不显示数字）
+    /** Whether the badge is in dot mode (small solid dot without numbers)
     */
     bool m_bBadgeDot;
 
-    /** 文本内容
+    /** Text content
     */
     UiString m_title;
 
-    /** 文本内容ID
+    /** Text content ID
     */
     UiString m_titleId;
 
-    /** 图标资源字符串
+    /** Icon resource string
     */
     UiString m_iconImageString;
 
-    /** 选中状态背景画刷缓存（颜色变化时重建）
+    /** Selected-state background brush cache (rebuilt when color changes)
     */
     std::unique_ptr<IBrush> m_spSelectedBgBrush;
 
-    /** 选中背景画刷缓存对应的颜色字符串
+    /** Color string corresponding to the selected background brush cache
     */
     UiString m_selectedBgBrushColor;
 
-    /** 选中状态轮廓画笔缓存（颜色或宽度变化时重建）
+    /** Selected-state outline pen cache (rebuilt when color or width changes)
     */
     std::unique_ptr<IPen> m_spSelectedOutlinePen;
     UiString m_selectedOutlinePenColor;
     float m_fSelectedOutlinePenWidth;
 
-    /** 选中状态背景路径缓存（矩形或圆角变化时重建）
+    /** Selected-state background path cache (rebuilt when rectangle or corner radius changes)
     */
     std::unique_ptr<IPath> m_spSelectedPath;
     UiRect m_rcSelectedPath;
     UiSize m_szSelectedPathRound;
     bool m_bSelectedPathValid;
 
-    /** 悬停状态背景颜色缓存（颜色字符串变化时重新解析）
+    /** Hovered-state background color cache (reparsed when color string changes)
     */
     UiString m_hoveredColorKey;
     UiColor m_hoveredColorValue;
 
 private:
-    /** 绑定的TabBox子项索引号
+    /** Bound TabBox child item index
     */
     size_t m_nTabBoxItemIndex;
 };

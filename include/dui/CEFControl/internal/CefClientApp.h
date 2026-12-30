@@ -1,4 +1,4 @@
-/** @brief 定义Browser进程的CefApp类，管理Cef模块的生命周期
+/** @brief Defines the CefApp class for the Browser process, managing the lifecycle of the Cef module
   * @copyright (c) 2016, NetEase Inc. All rights reserved
   * @author Redrain
   * @date 2016/7/19
@@ -20,9 +20,9 @@
 
 namespace ui
 {
-/** Browser进程的 CefApp 实现类，负责管理 CEF 模块的生命周期
-*   同时实现 CefBrowserProcessHandler 与 CefRenderProcessHandler 接口，
-*   处理自定义协议注册、命令行参数处理、JS 上下文创建与进程间消息等。
+/** CefApp implementation class for the Browser process, responsible for managing the lifecycle of the CEF module
+*   Also implements the CefBrowserProcessHandler and CefRenderProcessHandler interfaces,
+*   handling custom scheme registration, command-line argument processing, JS context creation, inter-process messaging, and more.
 */
 class CefClientApp:
     public CefApp,
@@ -33,29 +33,29 @@ public:
     CefClientApp();
 
 private:
-    // CefApp接口的实现
+    // Implementation of the CefApp interface
     virtual void OnBeforeCommandLineProcessing(const CefString& process_type, CefRefPtr<CefCommandLine> command_line) override;
     virtual void OnRegisterCustomSchemes(CefRawPtr<CefSchemeRegistrar> registrar) override;
     virtual CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override;
     virtual CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override;
 
-    // CefBrowserProcessHandler接口的实现
+    // Implementation of the CefBrowserProcessHandler interface
     virtual void OnRegisterCustomPreferences(cef_preferences_type_t type, CefRawPtr<CefPreferenceRegistrar> registrar) override;
     virtual void OnContextInitialized() override;
     virtual void OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) override;
 #if CEF_VERSION_MAJOR > 109
-    //CEF 高版本
+    // Higher CEF versions
     virtual bool OnAlreadyRunningAppRelaunch(CefRefPtr<CefCommandLine> command_line, const CefString& current_directory) override;
 #endif
     virtual void OnScheduleMessagePumpWork(int64_t delay_ms) override;
     virtual CefRefPtr<CefClient> GetDefaultClient() override;
 
 #if CEF_VERSION_MAJOR > 109
-    //CEF 高版本
+    // Higher CEF versions
     virtual CefRefPtr<CefRequestContextHandler> GetDefaultRequestContextHandler() override;
 #endif
 
-    // CefRenderProcessHandler接口的实现
+    // Implementation of the CefRenderProcessHandler interface
     virtual void OnWebKitInitialized() override;
     virtual void OnBrowserCreated(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDictionaryValue> extra_info) override;
     virtual void OnBrowserDestroyed(CefRefPtr<CefBrowser> browser) override;
@@ -73,11 +73,11 @@ private:
                                           CefProcessId source_process,
                                           CefRefPtr<CefProcessMessage> message) override;
 private:
-    /** Render 进程使用的 JS 桥接接口
+    /** JS bridge interface used by the Render process
     */
     std::shared_ptr<CefJSBridge> m_renderJsBridge;
 
-    // 引用计数实现（Browser 进程与 Render 进程都会用到）
+    // Reference counting implementation (used by both the Browser process and the Render process)
     IMPLEMENT_REFCOUNTING(CefClientApp);
 };
 }

@@ -629,9 +629,9 @@ bool ListCtrlHeaderItem::SetShowCheckBox(bool bShow)
         if (!IsShowCheckBox()) {
             return true;
         }
-        //先取复选框宽度，再清除图片资源（清除后宽度会变为0）
+        //Get the checkbox width first, then clear the image resources (the width becomes 0 after clearing)
         int32_t nCheckBoxWidth = this->GetCheckBoxImageWidth();
-        //清除CheckBox图片资源，就不显示了
+        //Clear the CheckBox image resources so it is no longer displayed
         ClearStateImages();
         ASSERT(!IsShowCheckBox());
         UiPadding textPadding = GetTextPadding();

@@ -196,8 +196,8 @@ void ListCtrlData::SetMultiSelect(bool bMultiSelect)
         }
     }
     else if (bChanged && !bMultiSelect) {
-        //从多选切回单选：只保留一行选中，并同步 m_nSelectedRowId，
-        //避免出现"查询有选中、界面无选中"的不一致状态
+        //Switch from multi-select back to single-select: keep only one row selected and synchronize m_nSelectedRowId,
+        //to avoid the inconsistent state of "selected in query but not selected in UI"
         RowId keepRowId = kInvalidRowId;
         if ((m_nSelectedRowId != kInvalidRowId) &&
             (m_nSelectedRowId < m_rowDataList.size()) &&
@@ -1402,7 +1402,7 @@ void ListCtrlData::GetDataItemsCheckStatus(bool& bChecked, bool& bPartChecked) c
     else if ((nCheckCount == 0) && (nUnCheckCount > 0)) {
         bChecked = false;
     }
-    //其余情况为所有行均不可见，保持默认值(false/false)
+    //In all other cases no rows are visible; keep the default value (false/false)
 }
 
 void ListCtrlData::GetDataItemsSelectStatus(bool& bSelected, bool& bPartSelected) const
@@ -1439,7 +1439,7 @@ void ListCtrlData::GetDataItemsSelectStatus(bool& bSelected, bool& bPartSelected
     else if ((nSelectCount == 0) && (nUnSelectCount > 0)) {
         bSelected = false;
     }
-    //其余情况为所有行均不可见，保持默认值(false/false)
+    //In all other cases no rows are visible; keep the default value (false/false)
 }
 
 void ListCtrlData::GetColumnCheckStatus(size_t columnId, bool& bChecked, bool& bPartChecked) const

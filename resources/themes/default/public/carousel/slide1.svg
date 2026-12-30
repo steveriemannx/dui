@@ -1,5 +1,5 @@
 <svg width="640" height="240" viewBox="0 0 640 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <!-- Carousel 演示幻灯片 1（蓝色主题横幅，抽象几何装饰） -->
+    <!-- Carousel demo slide 1 (blue theme banner, abstract geometric decoration) -->
     <rect width="640" height="240" fill="#1E5AA8"/>
     <circle cx="540" cy="40" r="120" fill="#FFFFFF" opacity="0.08"/>
     <circle cx="120" cy="210" r="160" fill="#FFFFFF" opacity="0.06"/>

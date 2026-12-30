@@ -12,11 +12,11 @@ bool Clipboard::GetClipboardText(std::wstring& text)
     if (ret) {
         if (::IsClipboardFormatAvailable(CF_UNICODETEXT)) {
             HANDLE h = ::GetClipboardData(CF_UNICODETEXT);
-            //注意：GetClipboardData 失败时返回 NULL，不是 INVALID_HANDLE_VALUE
+            // Note: GetClipboardData returns NULL on failure, not INVALID_HANDLE_VALUE
             if (h != nullptr) {
                 wchar_t* buf = (wchar_t*)::GlobalLock(h);
                 if (buf != nullptr) {
-                    //直接按C字符串赋值即可(会截断到第一个'\0')，无需先按GlobalSize构造再拷贝一次
+                    // Assign directly as a C string (truncates at the first '\0'); no need to construct from GlobalSize and copy again
                     text = buf;
                     ::GlobalUnlock(h);
                 }
@@ -24,11 +24,11 @@ bool Clipboard::GetClipboardText(std::wstring& text)
         }
         else if (::IsClipboardFormatAvailable(CF_TEXT)) {
             HANDLE h = ::GetClipboardData(CF_TEXT);
-            //注意：GetClipboardData 失败时返回 NULL，不是 INVALID_HANDLE_VALUE
+            // Note: GetClipboardData returns NULL on failure, not INVALID_HANDLE_VALUE
             if (h != nullptr) {
                 char* buf = (char*)::GlobalLock(h);
                 if (buf != nullptr) {
-                    //直接按C字符串转换(会截断到第一个'\0')，避免尾部的填充0被转换进结果字符串
+                    // Convert directly as a C string (truncates at the first '\0'), avoiding trailing padding zeros being converted into the result string
                     text = StringConvert::MBCSToUnicode2(buf, ::strlen(buf));
                     ::GlobalUnlock(h);
                 }
@@ -67,7 +67,7 @@ bool Clipboard::SetClipboardText(const std::wstring& text)
 
     wchar_t* lpStr = (wchar_t*)::GlobalLock(hMem);
     if (lpStr == nullptr) {
-        //GlobalLock失败时不能访问内存，需要释放后返回失败
+        // Memory cannot be accessed when GlobalLock fails; free it and return failure
         ::GlobalFree(hMem);
         ::CloseClipboard();
         return false;
@@ -76,7 +76,7 @@ bool Clipboard::SetClipboardText(const std::wstring& text)
     lpStr[len] = wchar_t(0);
     ::GlobalUnlock(hMem);
     if (::SetClipboardData(CF_UNICODETEXT, hMem) == nullptr) {
-        //设置剪贴板数据失败时，内存所有权未转移，需要释放
+        // When setting clipboard data fails, memory ownership has not transferred, so the memory must be freed
         ::GlobalFree(hMem);
         ::CloseClipboard();
         return false;

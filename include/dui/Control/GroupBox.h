@@ -13,7 +13,7 @@
 namespace ui
 {
 
-/** 分组容器
+/** Group container
 */
 template<typename InheritType>
 class GroupBoxTemplate : public LabelTemplate<InheritType>
@@ -23,7 +23,7 @@ public:
     explicit GroupBoxTemplate(Window* pWindow);
     virtual ~GroupBoxTemplate() override;
         
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override base class methods for customized behavior; see the base class declaration
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual UiEstSize EstimateSize(UiSize szAvailable) override;
@@ -35,182 +35,182 @@ public:
                                  const UiPoint& ptMouse, const UiPoint& scrollPos) override;
     virtual void ClearImageCache() override;
 
-    /** DPI发生变化，更新控件大小和布局
-    * @param [in] nOldDpiScale 旧的DPI缩放百分比
-    * @param [in] nNewDpiScale 新的DPI缩放百分比，与Dpi().GetScale()的值一致
+    /** Called when DPI changes; update control size and layout
+    * @param [in] nOldDpiScale Old DPI scale percentage
+    * @param [in] nNewDpiScale New DPI scale percentage, consistent with the value of Dpi().GetScale()
     */
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
-    /** 设置圆角大小
+    /** Set corner radius
      */
     void SetCornerSize(UiSize cxyRound, bool bNeedDpiScale);
 
-    /** 获取圆角大小
+    /** Get corner radius
     */
     const UiSize& GetCornerSize() const;
 
-    /** 设置线条宽度
+    /** Set line width
     */
     void SetLineWidth(float fLineWidth, bool bNeedDpiScale);
 
-    /** 获取线条宽度
+    /** Get line width
     */
     float GetLineWidth() const;
 
-    /** 设置线条颜色
+    /** Set line color
     */
     void SetLineColor(const std::string& lineColor);
 
-    /** 获取线条颜色
+    /** Get line color
     */
     const UiString& GetLineColor() const;
 
-    /** 设置标题文字与边框线之间的间距（左右各留出该间距）
-     * @param [in] nTextGap 间距值（像素）
-     * @param [in] bNeedDpiScale 是否需要做DPI缩放
+    /** Set the gap between the title text and the border line (this gap is reserved on each side)
+     * @param [in] nTextGap Gap value (pixels)
+     * @param [in] bNeedDpiScale Whether DPI scaling is needed
      */
     void SetTextGap(int32_t nTextGap, bool bNeedDpiScale);
 
-    /** 获取标题文字与边框线之间的间距
+    /** Get the gap between the title text and the border line
     */
     int32_t GetTextGap() const;
 
-    /** 设置是否允许折叠（点击标题区域折叠/展开），默认不允许
-     * @param [in] bCollapsible true表示允许折叠，false表示不允许
+    /** Set whether collapsing is allowed (click the title area to collapse/expand), disabled by default
+     * @param [in] bCollapsible true means collapsing is allowed, false means it is not allowed
      */
     void SetCollapsible(bool bCollapsible);
 
-    /** 是否允许折叠
+    /** Whether collapsing is allowed
     */
     bool IsCollapsible() const;
 
-    /** 设置折叠状态（仅在允许折叠时生效）
-     * @param [in] bCollapsed true表示折叠，false表示展开
+    /** Set the collapsed state (takes effect only when collapsing is allowed)
+     * @param [in] bCollapsed true means collapsed, false means expanded
      */
     void SetCollapsed(bool bCollapsed);
 
-    /** 是否处于折叠状态
+    /** Whether currently collapsed
     */
     bool IsCollapsed() const;
 
-    /** 切换折叠/展开状态
+    /** Toggle collapsed/expanded state
     */
     void ToggleCollapsed();
 
-    /** 设置展开状态下显示的图标
-     * @param [in] imageString 图片资源字符串（支持SVG/PNG等，写法与XML中的图片属性一致）
+    /** Set the icon displayed in the expanded state
+     * @param [in] imageString Image resource string (supports SVG/PNG etc.; uses the same syntax as the image attribute in XML)
      */
     void SetCollapseIconExpanded(const std::string& imageString);
 
-    /** 获取展开状态下显示的图标
+    /** Get the icon displayed in the expanded state
     */
     std::string GetCollapseIconExpanded() const;
 
-    /** 设置折叠状态下显示的图标
-     * @param [in] imageString 图片资源字符串（支持SVG/PNG等，写法与XML中的图片属性一致）
+    /** Set the icon displayed in the collapsed state
+     * @param [in] imageString Image resource string (supports SVG/PNG etc.; uses the same syntax as the image attribute in XML)
      */
     void SetCollapseIconCollapsed(const std::string& imageString);
 
-    /** 获取折叠状态下显示的图标
+    /** Get the icon displayed in the collapsed state
     */
     std::string GetCollapseIconCollapsed() const;
 
-    /** 设置折叠/展开动画的时长
-     * @param [in] nMillSeconds 动画时长（毫秒），0表示不使用动画
+    /** Set the duration of the collapse/expand animation
+     * @param [in] nMillSeconds Animation duration (milliseconds); 0 means no animation
      */
     void SetCollapseAnimMillSeconds(int32_t nMillSeconds);
 
-    /** 获取折叠/展开动画的时长（毫秒），0表示不使用动画
+    /** Get the duration of the collapse/expand animation (milliseconds); 0 means no animation
     */
     int32_t GetCollapseAnimMillSeconds() const;
 
 private:
-    /** 获取一定透明度的颜色
+    /** Get a color with the specified opacity
     */
     UiColor GetFadeColor(UiColor color, uint8_t nFade) const;
 
-    /** 应用折叠/展开状态
-     * @param [in] bCollapsed true表示折叠，false表示展开
-     * @param [in] bPlayAnim 是否播放动画
+    /** Apply the collapsed/expanded state
+     * @param [in] bCollapsed true means collapsed, false means expanded
+     * @param [in] bPlayAnim Whether to play the animation
      */
     void ApplyCollapsed(bool bCollapsed, bool bPlayAnim);
 
-    /** 计算标题区域的高度（标题区域为第一个子控件上方的区域）
+    /** Calculate the height of the title area (the title area is the region above the first child control)
     */
     int32_t CalcTitleHeight() const;
 
-    /** 估算展开状态下的高度
-     * @param [in] nFallbackHeight 无法估算时使用的兜底高度
+    /** Estimate the height in the expanded state
+     * @param [in] nFallbackHeight Fallback height used when estimation is not possible
      */
     int32_t EstimateExpandedHeight(int32_t nFallbackHeight);
 
-    /** 鼠标的纵坐标是否位于标题区域内
+    /** Whether the mouse Y coordinate is within the title area
     */
     bool IsInTitleArea(int32_t nMouseY) const;
 
-    /** 是否处于折叠后的静止状态（不包含折叠/展开动画过程）
+    /** Whether in the resting state after collapsing (excluding the collapse/expand animation)
     */
     bool IsCollapsedStatic() const;
 
-    /** 开始折叠/展开动画
-     * @param [in] bCollapse true表示折叠，false表示展开
+    /** Start the collapse/expand animation
+     * @param [in] bCollapse true means collapsed, false means expanded
      */
     void StartCollapseAnim(bool bCollapse);
 
-    /** 停止折叠/展开动画
+    /** Stop the collapse/expand animation
     */
     void StopCollapseAnim();
 
-    /** 动画过程中高度变化的处理
+    /** Handle height changes during the animation
     */
     void OnCollapseAnimHeight(int32_t nHeight);
 
-    /** 折叠/展开动画结束的处理
+    /** Handle the end of the collapse/expand animation
     */
     void OnCollapseAnimFinished();
 
-    /** 绘制折叠图标（未配置图标时绘制简单的箭头）
+    /** Draw the collapse icon (draws a simple arrow when no icon is configured)
     */
     void PaintCollapseIcon(IRender* pRender, const UiRect& rcIcon, UiColor lineColor) const;
 
 private:
-    //线条宽度
+    //Line width
     float m_fLineWidth;
 
-    //圆角大小（默认为直角, 无圆角）
+    //Corner radius (defaults to square corners, no rounding)
     UiSize m_cornerSize;
 
-    //线条颜色
+    //Line color
     UiString m_lineColor;
 
-    //标题文字与边框线之间的间距（避免线条紧贴文字）
+    //Gap between the title text and the border line (keeps the line from touching the text)
     int32_t m_nTextGap;
 
-    //是否允许折叠（点击标题区域折叠/展开）
+    //Whether collapsing is allowed (click the title area to collapse/expand)
     bool m_bCollapsible;
 
-    //是否处于折叠状态
+    //Whether currently collapsed
     bool m_bCollapsed;
 
-    //折叠/展开动画的时长（毫秒），0表示不使用动画
+    //Duration of the collapse/expand animation (milliseconds); 0 means no animation
     int32_t m_nCollapseAnimMs;
 
-    //动画过程中的当前高度（-1表示当前没有动画）
+    //Current height during animation (-1 means no animation is active)
     int32_t m_nAnimHeight;
 
-    //最近一次完全展开时的高度（用于无法估算展开高度时的兜底）
+    //Height at the most recent fully expanded state (fallback when the expanded height cannot be estimated)
     int32_t m_nExpandedHeight;
 
-    //展开布局时测量到的标题区域高度（0表示尚未测量）
+    //Title area height measured during expanded layout (0 means not measured yet)
     int32_t m_nTitleHeight;
 
-    //折叠/展开动画对象
+    //Collapse/expand animation object
     std::unique_ptr<AnimationPlayer> m_pCollapseAnimPlayer;
 
-    //展开状态下显示的图标
+    // Icon displayed in the expanded state
     std::unique_ptr<Image> m_pCollapseIconExpanded;
 
-    //折叠状态下显示的图标
+    // Icon displayed in the collapsed state
     std::unique_ptr<Image> m_pCollapseIconCollapsed;
 };
 
@@ -228,14 +228,14 @@ GroupBoxTemplate<InheritType>::GroupBoxTemplate(Window* pWindow):
 {
     SetAttribute("text_align", "top,left");
     SetAttribute("text_padding", "8,0,0,0");
-    //标题文字两侧默认留出间距，避免边框线紧贴文字
+    //Default gap on both sides of the title text to keep the border line from touching the text
     SetTextGap(4, true);
 }
 
 template<typename InheritType>
 GroupBoxTemplate<InheritType>::~GroupBoxTemplate()
 {
-    //析构前停止动画定时器，避免定时器回调访问已析构对象（回调本身有弱引用保护）
+    //Stop the animation timer before destruction to prevent timer callbacks from accessing a destroyed object (the callback itself has weak-reference protection)
     StopCollapseAnim();
 }
 
@@ -261,7 +261,7 @@ void GroupBoxTemplate<InheritType>::SetCornerSize(UiSize cxyRound, bool bNeedDpi
     if ((cx < 0) || (cy < 0)) {
         return;
     }
-    //两个参数要么同时等于0，要么同时大于0，否则参数无效
+    //Either both parameters equal 0 or both are greater than 0; otherwise the parameters are invalid
     ASSERT(((cx > 0) && (cy > 0)) || ((cx == 0) && (cy == 0)));
     if (cx == 0) {
         if (cy != 0) {
@@ -352,9 +352,9 @@ void GroupBoxTemplate<InheritType>::SetCollapsible(bool bCollapsible)
         return;
     }
     m_bCollapsible = bCollapsible;
-    //切换可折叠能力时终止进行中的动画，避免动画与最终状态不一致
+    //Terminate any running animation when toggling collapsibility to avoid inconsistency between the animation and the final state
     StopCollapseAnim();
-    //切换后重新布局：若此前已记录 collapsed=true，启用后直接呈现折叠态；禁用后恢复展开态
+    //Re-layout after toggling: if collapsed=true was previously recorded, directly present the collapsed state when enabled; restore the expanded state when disabled
     this->ArrangeAncestor();
     this->Invalidate();
 }
@@ -369,11 +369,11 @@ template<typename InheritType>
 void GroupBoxTemplate<InheritType>::SetCollapsed(bool bCollapsed)
 {
     if (m_bCollapsed == bCollapsed) {
-        //目标状态相同（无论是否正在播放动画）都忽略
+        //Ignore if the target state is the same (regardless of whether an animation is playing)
         return;
     }
     if (!m_bCollapsible) {
-        //允许在 collapsible 设置之前记录初始折叠状态（与XML属性的书写顺序无关）
+        //Allows recording the initial collapsed state before setting collapsible (independent of the XML attribute order)
         m_bCollapsed = bCollapsed;
         return;
     }
@@ -456,7 +456,7 @@ void GroupBoxTemplate<InheritType>::ApplyCollapsed(bool bCollapsed, bool bPlayAn
 {
     m_bCollapsed = bCollapsed;
     if (!bPlayAnim || (m_nCollapseAnimMs <= 0)) {
-        //无动画：立即切换
+        //No animation: switch immediately
         StopCollapseAnim();
         this->ArrangeAncestor();
         this->Invalidate();
@@ -474,20 +474,20 @@ bool GroupBoxTemplate<InheritType>::IsCollapsedStatic() const
 template<typename InheritType>
 int32_t GroupBoxTemplate<InheritType>::CalcTitleHeight() const
 {
-    //优先使用展开布局时测量到的标题区域高度（折叠后子控件会被压缩，不能再据此推算）
+    //Prefer the title area height measured during expanded layout (child controls are compressed after collapsing, so it cannot be derived from them)
     int32_t nTitleHeight = m_nTitleHeight;
     if (nTitleHeight <= 0) {
         Control* pFirstChild = this->GetItemAt(0);
         if (pFirstChild != nullptr) {
-            //标题区域为第一个子控件上方的区域
+            //The title area is the region above the first child control
             nTitleHeight = pFirstChild->GetPos().top - this->GetPos().top;
             if (nTitleHeight <= 0) {
-                //控件尚未布局时，按第一个子控件的上边距估算
+                //When the control has not been laid out yet, estimate using the top margin of the first child control
                 nTitleHeight = this->GetControlPadding().top + pFirstChild->GetMargin().top;
             }
         }
     }
-    //兜底值：保证标题区域能够容纳标题文字与折叠图标
+    //Fallback value: ensures the title area can accommodate the title text and collapse icon
     const int32_t nMinHeight = this->Dpi().GetScaleInt(32);
     if (nTitleHeight < nMinHeight) {
         nTitleHeight = nMinHeight;
@@ -499,7 +499,7 @@ template<typename InheritType>
 int32_t GroupBoxTemplate<InheritType>::EstimateExpandedHeight(int32_t nFallbackHeight)
 {
     const int32_t nTitleHeight = CalcTitleHeight();
-    //以当前宽度为约束、充足的可用高度做一次展开态测量
+    //Perform an expanded-state measurement constrained by the current width with ample available height
     int32_t nWidth = this->GetRect().Width();
     if (nWidth <= 0) {
         nWidth = INT32_MAX / 2;
@@ -511,7 +511,7 @@ int32_t GroupBoxTemplate<InheritType>::EstimateExpandedHeight(int32_t nFallbackH
             return nHeight;
         }
     }
-    //无法估算时，使用最近一次展开高度或兜底高度
+    //When estimation is not possible, use the most recent expanded height or the fallback height
     if (nFallbackHeight > nTitleHeight) {
         return nFallbackHeight;
     }
@@ -522,7 +522,7 @@ template<typename InheritType>
 void GroupBoxTemplate<InheritType>::StartCollapseAnim(bool bCollapse)
 {
     const int32_t nTitleHeight = CalcTitleHeight();
-    //以当前呈现高度为起点（支持动画中途反向）
+    //Start from the current presented height (supports reversing mid-animation)
     int32_t nFromHeight = (m_nAnimHeight >= 0) ? m_nAnimHeight : this->GetRect().Height();
     if (nFromHeight <= 0) {
         nFromHeight = bCollapse ? ((m_nExpandedHeight > nTitleHeight) ? m_nExpandedHeight : nTitleHeight)
@@ -533,14 +533,14 @@ void GroupBoxTemplate<InheritType>::StartCollapseAnim(bool bCollapse)
         nToHeight = nTitleHeight;
     }
     if (nFromHeight == nToHeight) {
-        //起止高度相同，无需动画，直接落到最终状态
+        //Start and end heights are the same; no animation is needed, jump directly to the final state
         StopCollapseAnim();
         this->ArrangeAncestor();
         this->Invalidate();
         return;
     }
 
-    //停止可能存在的旧动画，再以起始高度占位，避免首帧定时器触发前出现高度跳变
+    //Stop any existing animation and hold the starting height to avoid a height jump before the first timer tick
     StopCollapseAnim();
     m_nAnimHeight = nFromHeight;
     this->ArrangeAncestor();
@@ -548,10 +548,10 @@ void GroupBoxTemplate<InheritType>::StartCollapseAnim(bool bCollapse)
     AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
     m_pCollapseAnimPlayer.reset(pAnimationPlayer);
     pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
-    //折叠用缓入（越收越快），展开用缓出（越展越慢），符合常见手感动效
+    //Use ease-in for collapsing (faster as it closes) and ease-out for expanding (slower as it opens), matching common motion feel
     pAnimationPlayer->SetEasingFunctionType(bCollapse ? EaseInCubic : EaseOutCubic);
     pAnimationPlayer->SetTotalMillSeconds(m_nCollapseAnimMs);
-    pAnimationPlayer->SetFrameIntervalMillSeconds(16); //约60帧/秒
+    pAnimationPlayer->SetFrameIntervalMillSeconds(16); //About 60 frames/second
     pAnimationPlayer->SetStartValue(nFromHeight);
     pAnimationPlayer->SetEndValue(nToHeight);
 
@@ -590,7 +590,7 @@ template<typename InheritType>
 void GroupBoxTemplate<InheritType>::OnCollapseAnimHeight(int32_t nHeight)
 {
     m_nAnimHeight = nHeight;
-    //请求父级重新布局：EstimateSize会返回当前动画高度，控件随之平滑收缩/展开
+    //Request the parent to re-layout: EstimateSize returns the current animation height so the control smoothly collapses/expands
     this->ArrangeAncestor();
     this->Invalidate();
 }
@@ -600,7 +600,7 @@ void GroupBoxTemplate<InheritType>::OnCollapseAnimFinished()
 {
     m_nAnimHeight = -1;
     m_pCollapseAnimPlayer.reset();
-    //动画结束后做一次最终布局，恢复按auto/fixed等高度模式的自然测量结果
+    //Perform a final layout after the animation ends to restore natural measurement results for auto/fixed and other height modes
     this->ArrangeAncestor();
     this->Invalidate();
 }
@@ -610,11 +610,11 @@ UiEstSize GroupBoxTemplate<InheritType>::EstimateSize(UiSize szAvailable)
 {
     UiEstSize estSize = BaseClass::EstimateSize(szAvailable);
     if (m_nAnimHeight >= 0) {
-        //动画进行中：高度为动画的当前高度
+        //Animation in progress: height is the current animation height
         estSize.cy.SetInt32(m_nAnimHeight);
     }
     else if (m_bCollapsible && m_bCollapsed) {
-        //折叠时高度固定为标题区域的高度，由布局系统自然收缩
+        //When collapsed, height is fixed to the title area height and shrinks naturally via the layout system
         estSize.cy.SetInt32(CalcTitleHeight());
     }
     return estSize;
@@ -624,22 +624,22 @@ template<typename InheritType>
 void GroupBoxTemplate<InheritType>::SetPos(UiRect rc)
 {
     if (m_nAnimHeight >= 0) {
-        //动画进行中：呈现为动画当前高度
+        //Animation in progress: presented height is the current animation height
         rc.bottom = rc.top + m_nAnimHeight;
     }
     else if (m_bCollapsible && m_bCollapsed) {
-        //折叠状态下，无论父级分配多高，只占标题区域的高度
+        //When collapsed, occupies only the title area height regardless of the height allocated by the parent
         rc.bottom = rc.top + CalcTitleHeight();
     }
     BaseClass::SetPos(rc);
 
-    //记录最近一次完全展开的实际高度，作为后续展开动画的兜底目标
+    //Record the actual height at the most recent fully expanded state as the fallback target for subsequent expand animations
     if ((m_nAnimHeight < 0) && !(m_bCollapsible && m_bCollapsed)) {
         const int32_t nHeight = rc.Height();
         if (nHeight > CalcTitleHeight()) {
             m_nExpandedHeight = nHeight;
         }
-        //记录展开布局下的标题区域高度（第一个子控件上方的区域），折叠时以此高度显示
+        //Record the title area height under expanded layout (the region above the first child control); use this height when collapsed
         Control* pFirstChild = this->GetItemAt(0);
         if (pFirstChild != nullptr) {
             const int32_t nTitleHeight = pFirstChild->GetPos().top - rc.top;
@@ -654,11 +654,11 @@ template<typename InheritType>
 void GroupBoxTemplate<InheritType>::PaintChild(IRender* pRender, const UiRect& rcPaint)
 {
     if (m_bCollapsible && m_bCollapsed && (m_nAnimHeight < 0)) {
-        //折叠静止态：不绘制子控件
+        //Collapsed resting state: do not draw child controls
         return;
     }
     if (m_nAnimHeight >= 0) {
-        //动画进行中：子控件仍按完整位置布局，裁剪到控件当前矩形内，形成高度收放效果
+        //Animation in progress: child controls are still laid out at full positions and clipped to the control's current rectangle to create a height-expanding/collapsing effect
         int32_t nClipState = pRender->ClipRect(this->GetRect(), true);
         BaseClass::PaintChild(pRender, rcPaint);
         pRender->RestoreClip(nClipState);
@@ -672,7 +672,7 @@ Control* GroupBoxTemplate<InheritType>::FindControl(FINDCONTROLPROC Proc, void* 
                                                     const UiPoint& ptMouse, const UiPoint& scrollPos)
 {
     if (m_bCollapsible && m_bCollapsed && ((uFlags & UIFIND_HITTEST) != 0)) {
-        //折叠时（含折叠动画过程）命中测试：正文子控件不接收鼠标事件，只匹配控件自身
+        //Hit testing when collapsed (including during collapse animation): body child controls do not receive mouse events; only the control itself is matched
         return Control::FindControl(Proc, pProcData, uFlags, ptMouse, scrollPos);
     }
     return BaseClass::FindControl(Proc, pProcData, uFlags, ptMouse, scrollPos);
@@ -682,7 +682,7 @@ template<typename InheritType>
 bool GroupBoxTemplate<InheritType>::IsInTitleArea(int32_t nMouseY) const
 {
     if (IsCollapsedStatic()) {
-        //折叠后整个控件都是标题区域
+        //When collapsed, the entire control is the title area
         return true;
     }
     return (nMouseY >= 0) && (nMouseY < CalcTitleHeight());
@@ -691,7 +691,7 @@ bool GroupBoxTemplate<InheritType>::IsInTitleArea(int32_t nMouseY) const
 template<typename InheritType>
 void GroupBoxTemplate<InheritType>::PaintCollapseIcon(IRender* pRender, const UiRect& rcIcon, UiColor lineColor) const
 {
-    //未配置图标时，绘制一个简单的箭头，保证折叠功能有可用的指示
+    //When no icon is configured, draw a simple arrow to provide a usable indication for the collapse feature
     const int32_t cx = rcIcon.CenterX();
     const int32_t cy = rcIcon.CenterY();
     const int32_t nSize = (std::max)(2, (std::min)(rcIcon.Width(), rcIcon.Height()) / 2);
@@ -699,14 +699,14 @@ void GroupBoxTemplate<InheritType>::PaintCollapseIcon(IRender* pRender, const Ui
     UiPointF pt1;
     UiPointF pt2;
     UiPointF pt3;
-    //折叠/展开动画过程中保持展开态图标，动画结束后再切换为折叠态图标
+    //Keep the expanded-state icon during the collapse/expand animation and switch to the collapsed-state icon after the animation ends
     if (IsCollapsedStatic()) {
         pt1 = UiPointF((float)(cx - nSize / 2), (float)(cy - nSize));
         pt2 = UiPointF((float)(cx + nSize / 2), (float)cy);
         pt3 = UiPointF((float)(cx - nSize / 2), (float)(cy + nSize));
     }
     else {
-        //展开时显示下指箭头
+        //Show a downward arrow when expanded
         pt1 = UiPointF((float)(cx - nSize), (float)(cy - nSize / 2));
         pt2 = UiPointF((float)cx, (float)(cy + nSize / 2));
         pt3 = UiPointF((float)(cx + nSize), (float)(cy - nSize / 2));
@@ -722,7 +722,7 @@ bool GroupBoxTemplate<InheritType>::ButtonUp(const EventArgs& msg)
     if (!m_bCollapsible || !this->IsEnabled()) {
         return bHandled;
     }
-    //只有点击标题区域时才折叠/展开，点击分组内的控件不处理
+    //Only clicking the title area collapses/expands; clicks on controls inside the group are not handled
     UiPoint ptLayout;
     if (!this->MousePosToLayoutPos(msg.ptMouse, ptLayout)) {
         return bHandled;
@@ -749,7 +749,7 @@ void GroupBoxTemplate<InheritType>::ClearImageCache()
 template<typename InheritType>
 UiColor GroupBoxTemplate<InheritType>::GetFadeColor(UiColor color, uint8_t nFade) const
 {
-    //只调整透明度，保持 RGB 分量不变，避免颜色被压暗后发灰
+    //Adjust only opacity while keeping RGB components unchanged, avoiding the color turning gray when darkened
     color = UiColor(nFade, color.GetR(), color.GetG(), color.GetB());
     return color;
 }
@@ -759,30 +759,30 @@ void GroupBoxTemplate<InheritType>::SetAttribute(const std::string& strName, con
 {
     std::string strValue = this->GetExpandVarStrings(strValue2);
     if (strName == "corner_size") {
-        //圆角大小
+        //Corner radius
         UiSize cxyRound;
         AttributeUtil::ParseSizeValue(strValue.c_str(), cxyRound);
         this->SetCornerSize(cxyRound, true);
     }
     else if (strName == "line_width") {
-        //线条宽度
+        //Line width
         ASSERT(StringUtil::StringToFloat(strValue.c_str(), nullptr) >= 0);
         this->SetLineWidth(StringUtil::StringToFloat(strValue.c_str(), nullptr), true);
     }
     else if (strName == "line_color") {
-        //线条颜色
+        //Line color
         this->SetLineColor(strValue);
     }
     else if (strName == "text_gap") {
-        //标题文字与边框线之间的间距
+        //Gap between the title text and the border line
         this->SetTextGap(StringUtil::StringToInt32(strValue), true);
     }
     else if (strName == "collapsible") {
-        //是否允许折叠
+        //Whether collapsing is allowed
         this->SetCollapsible(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "collapsed") {
-        //初始折叠状态：XML解析阶段直接生效，不播放动画
+        //Initial collapsed state: takes effect directly during XML parsing without animation
         const bool bCollapsed = StringUtil::IsValueTrue(strValue);
         if (m_bCollapsible) {
             ApplyCollapsed(bCollapsed, false);
@@ -792,15 +792,15 @@ void GroupBoxTemplate<InheritType>::SetAttribute(const std::string& strName, con
         }
     }
     else if (strName == "collapse_anim") {
-        //折叠/展开动画时长（毫秒，0表示不使用动画）
+        //Collapse/expand animation duration (milliseconds, 0 means no animation)
         this->SetCollapseAnimMillSeconds(StringUtil::StringToInt32(strValue));
     }
     else if (strName == "collapse_icon_expanded") {
-        //展开状态下显示的图标
+        // Icon displayed in the expanded state
         this->SetCollapseIconExpanded(strValue);
     }
     else if (strName == "collapse_icon_collapsed") {
-        //折叠状态下显示的图标
+        // Icon displayed in the collapsed state
         this->SetCollapseIconCollapsed(strValue);
     }
     else {
@@ -826,7 +826,7 @@ void GroupBoxTemplate<InheritType>::ChangeDpiScale(uint32_t nOldDpiScale, uint32
     nTextGap = this->Dpi().GetScaleInt(nTextGap, nOldDpiScale);
     this->SetTextGap(nTextGap, false);
 
-    //标题区域高度的缓存值也需要按DPI缩放，避免折叠状态的高度失真
+    //Cached title area height also needs DPI scaling to avoid distorted height in the collapsed state
     if (m_nTitleHeight > 0) {
         m_nTitleHeight = this->Dpi().GetScaleInt(m_nTitleHeight, nOldDpiScale);
     }
@@ -836,7 +836,7 @@ void GroupBoxTemplate<InheritType>::ChangeDpiScale(uint32_t nOldDpiScale, uint32
 template<typename InheritType>
 void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
 {
-    //先绘制文字
+    //Draw text first
     BaseClass::PaintText(pRender);
 
     if (pRender == nullptr) {
@@ -844,8 +844,8 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
     }
 
     UiPadding rcPadding = this->GetControlPadding();
-    std::string textValue = this->GetText();//文本内容
-    UiRect drawTextRect;//文本的绘制区域
+    std::string textValue = this->GetText();//Text content
+    UiRect drawTextRect;//Text drawing area
     int32_t nTextWidth = 0;
     int32_t nTextHeight = 0;
     int32_t nTextLeft = 0;
@@ -867,7 +867,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         drawTextRect.right = std::min(drawTextRect.right, nTextRight);
         drawTextRect.bottom = std::min(drawTextRect.bottom, nTextBottom);
 
-        //标题文字左右两侧各留出间距，使边框线不紧贴文字（更透气，也更符合分组框的视觉习惯）
+        //Reserve a gap on both sides of the title text so the border line does not touch the text (more breathable and consistent with group box visuals)
         if (m_nTextGap > 0) {
             const UiRect rcControl = this->GetRect();
             drawTextRect.left = std::max(drawTextRect.left - m_nTextGap, rcControl.left);
@@ -875,7 +875,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         }
     }
 
-    //折叠图标：计算绘制区域（位于标题文字的右侧，与文字垂直居中）
+    //Collapse icon: calculate the drawing area (to the right of the title text, vertically centered with the text)
     const bool bShowCollapseIcon = m_bCollapsible && !this->GetRect().IsEmpty();
     Image* pCollapseIcon = nullptr;
     int32_t nIconWidth = 0;
@@ -894,7 +894,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
             }
         }
         if (nIconWidth <= 0) {
-            //未配置图标时，使用代码绘制箭头
+            //When no icon is configured, draw the arrow in code
             nIconWidth = this->Dpi().GetScaleInt(10);
             nIconHeight = nIconWidth;
         }
@@ -906,16 +906,16 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         int32_t nIconGap = (m_nTextGap > 0) ? m_nTextGap : this->Dpi().GetScaleInt(4);
         iconRect.left = nTextLeft + nTextWidth + ((nTextWidth > 0) ? nIconGap : 0);
         if (nTextHeight > 0) {
-            //与标题文字垂直居中
+            //Vertically centered with the title text
             iconRect.top = drawTextRect.top + (nTextHeight - nIconHeight) / 2;
         }
         else {
-            //没有标题文字时，在标题区域内垂直居中
+            //When there is no title text, vertically center within the title area
             iconRect.top = rcControl.top + (CalcTitleHeight() - nIconHeight) / 2;
         }
         iconRect.right = iconRect.left + nIconWidth;
         iconRect.bottom = iconRect.top + nIconHeight;
-        //避免图标超出控件范围
+        //Prevent the icon from exceeding the control bounds
         if (iconRect.right > rcControl.right) {
             iconRect.Offset(rcControl.right - iconRect.right, 0);
         }
@@ -924,7 +924,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         }
     }
 
-    //设置剪辑区域：标题文字与折叠图标区域不绘制边框线
+    //Set the clipping region: do not draw the border line in the title text and collapse icon area
     UiRect rcClip = drawTextRect;
     if (bShowCollapseIcon) {
         rcClip.Union(iconRect);
@@ -933,7 +933,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
         nClipState = pRender->ClipRect(rcClip, false);
     }
 
-    //在文字底部绘制边框
+    //Draw the border at the bottom of the text
     float fLineWidth = m_fLineWidth;
     if (fLineWidth <= 0) {
         fLineWidth = this->Dpi().GetScaleFloat(1.0f);
@@ -945,16 +945,16 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
     }
     if (lineColor.IsEmpty()) {
         if ((this->GetWindow() != nullptr) && this->GetWindow()->IsColorThemeDarkMode()) {
-            //深色主题
+            //Dark theme
             lineColor = GetFadeColor(UiColor(UiColors::White), 96);
         }
         else {
-            //浅色主题
+            //Light theme
             lineColor = GetFadeColor(UiColor(UiColors::Gray), 96);
         }        
     }
 
-    //阴影偏移（随 DPI 缩放，保证高 DPI 下边缘依然柔和）
+    //Shadow offset (scaled with DPI to keep edges soft even at high DPI)
     int32_t nShadowOffset = (int32_t)std::round(this->Dpi().GetScaleFloat(1.0f));
     if (nShadowOffset < 1) {
         nShadowOffset = 1;
@@ -966,44 +966,44 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
     rc.Deflate(nLineWidthHalf + nShadowOffset, nLineWidthHalf + nShadowOffset);
 
     if (drawTextRect.Height() > 0) {
-        //让线条在文本中间
+        //Place the line in the middle of the text
         rc.top += (drawTextRect.Height() / 2 - nLineWidthHalf);
     }
 
     if ((cornerSize.cx > 0) && (cornerSize.cy > 0)) {
-        //先绘制个阴影效果
+        //Draw a shadow effect first
         if (nShadowOffset > 0) {
             UiColor fadeColor = GetFadeColor(lineColor, 24);
             UiRect fadeRect = rc;
             fadeRect.Inflate(nShadowOffset, nShadowOffset);
             pRender->DrawRoundRect(UiRectF::MakeFromRect(fadeRect), (float)cornerSize.cx, (float)cornerSize.cy, fadeColor, fLineWidth);
         }
-        //绘制圆角矩形边框
+        //Draw a rounded rectangle border
         pRender->DrawRoundRect(UiRectF::MakeFromRect(rc), (float)cornerSize.cx, (float)cornerSize.cy, lineColor, fLineWidth);
     }
     else {
-        //先绘制个阴影效果
+        //Draw a shadow effect first
         if (nShadowOffset > 0) {
             UiColor fadeColor = GetFadeColor(lineColor, 24);
             UiRect fadeRect = rc;
             fadeRect.Inflate(nShadowOffset, nShadowOffset);
             pRender->DrawRect(UiRectF::MakeFromRect(fadeRect), fadeColor, fLineWidth);
         }
-        //绘制矩形边框
+        //Draw a rectangle border
         pRender->DrawRect(UiRectF::MakeFromRect(rc), lineColor, fLineWidth);
     }
 
     if (nClipState >= 0) {
-        //恢复剪辑区域
+        //Restore the clipping region
         pRender->RestoreClip(nClipState);
     }
 
     if (bShowCollapseIcon) {
         if (pCollapseIcon != nullptr) {
-            //使用dest属性精确指定绘制位置（相对控件左上角）
+            //Use the dest attribute to precisely specify the drawing position (relative to the control's top-left corner)
             UiRect imageRect = iconRect;
             imageRect.Offset(-this->GetRect().left, -this->GetRect().top);
-            //鼠标悬停时图标完全显示，否则半透明显示
+            //Icon is fully visible on mouse hover; otherwise displayed semi-transparently
             int32_t nFade = this->IsHoveredState() ? DUI_NOSET_VALUE : 200;
             std::string imageModify = StringUtil::Printf("destscale='false' dest='%d,%d,%d,%d'",
                 imageRect.left, imageRect.top, imageRect.right, imageRect.bottom);
@@ -1015,7 +1015,7 @@ void GroupBoxTemplate<InheritType>::PaintText(IRender* pRender)
     }
 }
 
-/** 分组容器/垂直分组容器/水平分组容器
+/** Group container / vertical group container / horizontal group container
 */
 typedef GroupBoxTemplate<Box>  GroupBox;
 typedef GroupBoxTemplate<HBox> GroupHBox;

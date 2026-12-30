@@ -16,7 +16,7 @@ namespace ui
 
 namespace
 {
-/** 获取 steady_clock 的毫秒时间戳（用于动画进度计算）
+/** Get the millisecond timestamp of steady_clock (used for animation progress calculation)
 */
 uint64_t GetSteadyTimeMs()
 {
@@ -24,11 +24,11 @@ uint64_t GetSteadyTimeMs()
         std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-/** 指示条动画定时器的触发间隔（毫秒）
+/** Trigger interval of the indicator animation timer (milliseconds)
 */
 const uint32_t kIndicatorAnimationTimerIntervalMs = 15;
 
-/** 判断两个浮点矩形是否近似相等（用于判断动画目标是否变化）
+/** Determine whether two floating-point rectangles are approximately equal (used to detect whether the animation target changed)
 */
 bool IsRectFAlmostEqual(const UiRectF& rc1, const UiRectF& rc2)
 {
@@ -39,7 +39,7 @@ bool IsRectFAlmostEqual(const UiRectF& rc1, const UiRectF& rc2)
            (std::fabs(rc1.bottom - rc2.bottom) < fEpsilon);
 }
 
-/** 两个浮点矩形之间按比例插值
+/** Interpolate proportionally between two floating-point rectangles
 */
 UiRectF LerpRectF(const UiRectF& rcFrom, const UiRectF& rcTo, double fProgress)
 {
@@ -82,8 +82,8 @@ TabCtrl::TabCtrl(Window* pWindow):
     m_indicatorTextLength(0),
     m_bIndicatorTextLengthValid(false)
 {
-    //默认不显示焦点框；需要时通过 show_focused_rect="true" 开启，
-    //开启后焦点框绘制在选中标签上（见 PaintTabFocusRect）
+    //The focus rectangle is hidden by default; enable it with show_focused_rect="true" when needed,
+    //when enabled the focus rectangle is painted on the selected tab (see PaintTabFocusRect)
     SetShowFocusedRect(false);
 }
 
@@ -108,7 +108,7 @@ void TabCtrl::ClearPaintCache()
 
 void TabCtrl::OnThemeChanged(bool bRedraw)
 {
-    //主题变化后，颜色字符串解析结果、画刷和画笔都需重新生成
+    //After a theme change, color string parsing results, brushes and pens must be regenerated
     ClearPaintCache();
     BaseClass::OnThemeChanged(bRedraw);
 }
@@ -116,9 +116,9 @@ void TabCtrl::OnThemeChanged(bool bRedraw)
 void TabCtrl::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
 {
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
-    //DPI变化后字体尺寸变化，缓存的文字测量结果失效
+    //DPI change alters font size, invalidating cached text measurement results
     m_bIndicatorTextLengthValid = false;
-    //DPI变化后指示条目标位置会变化，直接吸附到新位置
+    //DPI change alters the indicator target position; snap directly to the new position
     ResetIndicatorAnimation();
 }
 
@@ -131,7 +131,7 @@ void TabCtrl::EnsureLayout()
     if (bLayoutMatched) {
         return;
     }
-    //布局方向不匹配时重建：水平用 HLayout，垂直用 VLayout
+    //Rebuild when the layout direction does not match: HLayout for horizontal, VLayout for vertical
     Layout* pNewLayout = bVertical ? static_cast<Layout*>(new VLayout())
                                    : static_cast<Layout*>(new HLayout());
     Layout* pOldLayout = ResetLayout(pNewLayout);
@@ -142,8 +142,8 @@ void TabCtrl::EnsureLayout()
 
 void TabCtrl::UpdateScrollBarConfig()
 {
-    //注意：滚动位置(SetScrollPos)依赖滚动条对象，因此即使启用了溢出箭头，
-    //滚动条对象也需要保留，只是不显示（见 UpdateScrollBarVisibility）
+    //Note: the scroll position (SetScrollPos) depends on the scroll bar object, so even if overflow arrows are enabled,
+    //the scroll bar object must still be kept, just not shown (see UpdateScrollBarVisibility)
     if (m_bEnableOverflowScroll && !m_bTabItemJustify) {
         if (m_orientation == TabCtrlOrientation::kVertical) {
             EnableScrollBar(true, false);
@@ -161,7 +161,7 @@ void TabCtrl::UpdateScrollBarConfig()
 
 void TabCtrl::UpdateScrollBarVisibility()
 {
-    //溢出箭头与滚动条二选一：箭头模式下隐藏滚动条，避免两者叠加
+    //Overflow arrows and scroll bar are mutually exclusive: hide the scroll bar in arrow mode to avoid both showing at once
     ScrollBar* pScrollBar = nullptr;
     if (m_orientation == TabCtrlOrientation::kVertical) {
         pScrollBar = GetVScrollBar();
@@ -193,11 +193,11 @@ void TabCtrl::SetAttribute(const std::string& strName, const std::string& strVal
         }
     }
     else if (strName == "tab_box_name") {
-        //绑定的TabBox控件名称，绑定后TabCtrl的选择项变化时，TabBox的选择项会跟随变化
+        //Name of the bound TabBox control; once bound, the TabBox selection follows changes to the TabCtrl selection
         SetTabBoxName(strValue);
     }
     else if (strName == "drag_order") {
-        //是否支持拖动调整顺序（在同一个标签内），默认是开启的
+        //Whether drag reordering is supported (within the same tab bar); enabled by default
         SetEnableDragOrder(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "selected_tab_item_outline_width") {
@@ -214,7 +214,7 @@ void TabCtrl::SetAttribute(const std::string& strName, const std::string& strVal
     }
     else if (strName == "selected_tab_item_indicator_width") {
         if (strValue == "auto") {
-            //指示条宽度自动跟随标签标题文字宽度
+            //Indicator width automatically follows the tab title text width
             SetSelectedTabItemIndicatorAutoWidth(true);
         }
         else {
@@ -232,15 +232,15 @@ void TabCtrl::SetAttribute(const std::string& strName, const std::string& strVal
         SetSelectedTabItemShowBg(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "selected_tab_item_indicator_animation") {
-        //选中标签指示条的滑动动画开关
+        //Toggle for the sliding animation of the selected tab indicator
         SetEnableIndicatorAnimation(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "selected_tab_item_indicator_animation_duration") {
-        //指示条滑动动画的时长（毫秒）
+        //Duration of the indicator sliding animation (milliseconds)
         SetIndicatorAnimationDuration((uint32_t)StringUtil::StringToInt32(strValue));
     }
     else if (strName == "tab_ctrl_bottom_line_mode") {
-        //底边线断开策略：auto（选中项显示背景时断开）/ break（始终断开）/ full（始终连续）
+        //Bottom line break strategy: auto (break when the selected item has a background) / break (always break) / full (always continuous)
         TabCtrlBottomLineMode mode = TabCtrlBottomLineMode::kAuto;
         if (strValue == "break") {
             mode = TabCtrlBottomLineMode::kBreak;
@@ -251,7 +251,7 @@ void TabCtrl::SetAttribute(const std::string& strName, const std::string& strVal
         SetTabCtrlBottomLineMode(mode);
     }
     else if (strName == "tab_ctrl_orientation") {
-        //标签栏的布局方向：horz(水平) / vert(垂直)，默认 horz
+        //Layout direction of the tab bar: horz (horizontal) / vert (vertical), default horz
         TabCtrlOrientation orientation = TabCtrlOrientation::kHorizontal;
         if ((strValue == "vert") || (strValue == "vertical")) {
             orientation = TabCtrlOrientation::kVertical;
@@ -259,31 +259,31 @@ void TabCtrl::SetAttribute(const std::string& strName, const std::string& strVal
         SetTabCtrlOrientation(orientation);
     }
     else if (strName == "overflow_scroll") {
-        //是否启用溢出滚动（标签过多时显示滚动条），默认启用
+        //Whether to enable overflow scrolling (show a scroll bar when there are too many tabs); enabled by default
         SetEnableOverflowScroll(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "wheel_switch") {
-        //是否启用鼠标滚轮切换标签，默认关闭（滚轮用于滚动标签栏）
+        //Whether to enable mouse wheel tab switching; disabled by default (the wheel is used to scroll the tab bar)
         SetEnableWheelSwitch(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "middle_click_close") {
-        //是否启用鼠标中键关闭标签，默认启用
+        //Whether to enable middle-click tab closing; enabled by default
         SetEnableMiddleClickClose(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "drag_insert_color") {
-        //拖动排序时插入位置提示线的颜色
+        //Color of the insertion hint line when drag-reordering
         SetDragInsertColor(strValue);
     }
     else if (strName == "overflow_buttons") {
-        //标签溢出时是否显示滚动箭头按钮，默认启用
+        //Whether to show scroll arrow buttons when tabs overflow; enabled by default
         SetEnableOverflowButtons(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "tab_item_justify") {
-        //标签是否等宽填充，默认不启用
+        //Whether tabs fill equally in width; disabled by default
         SetTabItemJustify(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "new_tab_button") {
-        //是否显示"新建标签"按钮，默认不显示
+        //Whether to show the "New Tab" button; hidden by default
         SetEnableNewTabButton(StringUtil::IsValueTrue(strValue));
     }
     else {
@@ -316,7 +316,7 @@ size_t TabCtrl::GetFixedItemCount() const
 
 void TabCtrl::NormalizeFixedItems()
 {
-    //稳定划分：固定标签在前（保持原有相对顺序），非固定标签在后
+    //Stable partitioning: pinned tabs first (preserving their original relative order), unpinned tabs after
     const size_t nCount = GetItemCount();
     std::vector<Control*> vecFixed;
     std::vector<Control*> vecNormal;
@@ -337,7 +337,7 @@ void TabCtrl::NormalizeFixedItems()
     }
     vecFixed.insert(vecFixed.end(), vecNormal.begin(), vecNormal.end());
 
-    //批量重排：直接按目标顺序生成新的子项列表，只触发一次布局
+    //Batch reordering: directly generate the new child list in target order, triggering layout only once
     std::vector<Control*> newItems;
     newItems.reserve(nCount);
     for (Control* pItem : vecFixed) {
@@ -345,7 +345,7 @@ void TabCtrl::NormalizeFixedItems()
             newItems.push_back(pItem);
         }
     }
-    //防御：保留未被遍历到的子控件（正常不会出现），避免遗漏
+    //Defensive: keep child controls that were not visited (should not normally happen) to avoid losing them
     for (Control* pItem : m_items) {
         if (std::find(newItems.begin(), newItems.end(), pItem) == newItems.end()) {
             newItems.push_back(pItem);
@@ -355,7 +355,7 @@ void TabCtrl::NormalizeFixedItems()
         return;
     }
 
-    //记录当前选中项，重排后按新的索引恢复（不触发选择事件）
+    //Record the currently selected item, restore by new index after reordering (without firing selection events)
     Control* pSelectedItem = nullptr;
     const size_t nOldSel = GetCurSel();
     if (nOldSel != Box::InvalidIndex) {
@@ -381,14 +381,14 @@ void TabCtrl::SetTabCtrlOrientation(TabCtrlOrientation orientation)
         return;
     }
     m_orientation = orientation;
-    //切换布局方向：仅在当前布局与目标方向不一致时重建
+    //Switch layout direction: rebuild only when the current layout differs from the target direction
     EnsureLayout();
-    //按新的布局方向调整标签项宽度与分割线方向
+    //Adjust tab item width and separator direction for the new layout direction
     UpdateItemsLayoutForOrientation();
-    //方向变化后指示条的几何位置完全改变，直接吸附，避免跨方向插值
+    //After a direction change the indicator geometry changes completely; snap directly to avoid cross-direction interpolation
     ResetIndicatorAnimation();
     if (IsInited()) {
-        //重新配置滚动条并触发重排
+        //Reconfigure the scroll bar and trigger relayout
         UpdateScrollBarConfig();
         if (GetWindow() != nullptr) {
             Invalidate();
@@ -477,7 +477,7 @@ void TabCtrl::SetTabItemJustify(bool bJustify)
     }
     m_bTabItemJustify = bJustify;
     if (IsInited()) {
-        //等宽填充时总宽度等于可视宽度，不需要滚动
+        //With equal-width filling, total width equals the visible width, so no scrolling is needed
         UpdateScrollBarConfig();
         Arrange();
         if (GetWindow() != nullptr) {
@@ -579,21 +579,21 @@ void TabCtrl::SetPos(UiRect rc)
     if (m_bTabItemJustify) {
         LayoutJustify();
     }
-    //重排过程中滚动条可能被重新显示，这里再隐藏一次（箭头模式下不显示滚动条）
+    //The scroll bar may be shown again during reordering; hide it again here (not shown in arrow mode)
     UpdateScrollBarVisibility();
 }
 
 bool TabCtrl::MouseEnter(const EventArgs& msg)
 {
     bool bRet = BaseClass::MouseEnter(msg);
-    //基类会在鼠标进入时淡入悬浮滚动条，箭头模式下需要保持隐藏
+    //The base class fades in the hover scroll bar when the mouse enters; it must stay hidden in arrow mode
     UpdateScrollBarVisibility();
     return bRet;
 }
 
 void TabCtrl::LayoutJustify()
 {
-    //收集参与等宽布局的标签项（可见、非浮动）
+    //Collect tab items participating in equal-width layout (visible, non-floating)
     std::vector<TabCtrlItem*> items;
     const size_t nCount = GetItemCount();
     items.reserve(nCount);
@@ -622,7 +622,7 @@ void TabCtrl::LayoutJustify()
         for (int32_t i = 0; i < nItemCount; ++i) {
             int32_t nBottom = (i + 1 == nItemCount) ? rcClient.bottom : (nTop + nEach);
             TabCtrlItem* pItem = items[(size_t)i];
-            //应用最小/最大高度约束
+            //Apply minimum/maximum height constraints
             const int32_t nMinHeight = pItem->GetMinHeight();
             if ((nMinHeight > 0) && ((nBottom - nTop) < nMinHeight)) {
                 nBottom = std::min(rcClient.bottom, nTop + nMinHeight);
@@ -644,7 +644,7 @@ void TabCtrl::LayoutJustify()
         for (int32_t i = 0; i < nItemCount; ++i) {
             int32_t nRight = (i + 1 == nItemCount) ? rcClient.right : (nLeft + nEach);
             TabCtrlItem* pItem = items[(size_t)i];
-            //应用最小/最大宽度约束
+            //Apply minimum/maximum width constraints
             const int32_t nMinWidth = pItem->GetMinWidth();
             if ((nMinWidth > 0) && ((nRight - nLeft) < nMinWidth)) {
                 nRight = std::min(rcClient.right, nLeft + nMinWidth);
@@ -669,13 +669,13 @@ void TabCtrl::UpdateItemsLayoutForOrientation()
             continue;
         }
         if (bVertical) {
-            //垂直标签栏：标签铺满标签栏宽度
+            //Vertical tab bar: tabs fill the tab bar width
             if (pItem->GetFixedWidth().IsAuto()) {
                 pItem->SetFixedWidth(UiFixedInt::MakeStretch(), false, false);
             }
         }
         else {
-            //水平标签栏：恢复为按内容自适应宽度
+            //Horizontal tab bar: restore to content-adaptive width
             if (pItem->GetFixedWidth().IsStretch()) {
                 pItem->SetFixedWidth(UiFixedInt::MakeAuto(), false, false);
             }
@@ -699,14 +699,14 @@ bool TabCtrl::OnListBoxKeyDown(const EventArgs& msg)
     }
     if (IsKeyDown(msg, ModifierKey::kControl)) {
         if (msg.vkCode == kVK_TAB) {
-            //Ctrl+Tab 选择下一个标签，Ctrl+Shift+Tab 选择上一个标签
+            //Ctrl+Tab selects the next tab; Ctrl+Shift+Tab selects the previous tab
             if (IsKeyDown(msg, ModifierKey::kShift)) {
                 return SelectPrevTab(true, true);
             }
             return SelectNextTab(true, true);
         }
         if ((msg.vkCode >= kVK_1) && (msg.vkCode <= kVK_9)) {
-            //Ctrl+1..9 选择对应索引的标签
+            //Ctrl+1..9 selects the tab at the corresponding index
             const size_t nIndex = static_cast<size_t>(msg.vkCode - kVK_1);
             if (nIndex < GetItemCount()) {
                 return SelectItem(nIndex, true, true);
@@ -770,7 +770,7 @@ bool TabCtrl::CalcNewTabButtonRect(UiRect& rcButton) const
     const int32_t nSize = Dpi().GetScaleInt(24);
     const UiSize szScroll = GetScrollOffset();
 
-    //找到最后一个可见标签项的末端位置
+    //Find the end position of the last visible tab item
     TabCtrlItem* pLastItem = nullptr;
     const size_t nCount = GetItemCount();
     for (size_t i = nCount; i > 0; --i) {
@@ -790,7 +790,7 @@ bool TabCtrl::CalcNewTabButtonRect(UiRect& rcButton) const
             nTop = pLastItem->GetRect().bottom - szScroll.cy;
         }
         if (bOverflow) {
-            //避免与底部"向后"箭头重叠
+            //Avoid overlapping the bottom "backward" arrow
             nTop = std::min(nTop, rcNext.top - nSize - 2);
         }
         if (nTop + nSize > rc.bottom) {
@@ -804,7 +804,7 @@ bool TabCtrl::CalcNewTabButtonRect(UiRect& rcButton) const
             nLeft = pLastItem->GetRect().right - szScroll.cx;
         }
         if (bOverflow) {
-            //避免与右侧"向后"箭头重叠
+            //Avoid overlapping the right "backward" arrow
             nLeft = std::min(nLeft, rcNext.left - nSize - 2);
         }
         if (nLeft + nSize > rc.right) {
@@ -824,7 +824,7 @@ void TabCtrl::NotifyTabCloseRequest(TabCtrlItem* pItem)
     if (nIndex == Box::InvalidIndex) {
         return;
     }
-    //只发送请求事件，不删除标签（删除操作由业务层完成）
+    //Only send the request event; do not delete the tab (deletion is done by the business layer)
     SendEvent(kEventTabClose, static_cast<WPARAM>(nIndex));
 }
 
@@ -834,7 +834,7 @@ bool TabCtrl::HandleTabStripClick(const UiPoint& pt)
     UiRect rcNext;
     if (CalcOverflowButtonRects(rcPrev, rcNext)) {
         if (rcPrev.ContainsPt(pt)) {
-            //按可视范围翻页滚动（ScrollBox 的 LineXxx 默认步长为 0，不会产生滚动）
+            //Page scroll by the visible range (ScrollBox's LineXxx default step is 0 and produces no scrolling)
             if (m_orientation == TabCtrlOrientation::kVertical) {
                 PageUp();
             }
@@ -855,7 +855,7 @@ bool TabCtrl::HandleTabStripClick(const UiPoint& pt)
     }
     UiRect rcNewTab;
     if (CalcNewTabButtonRect(rcNewTab) && rcNewTab.ContainsPt(pt)) {
-        //仅发送事件，不自动创建标签（由业务层处理）
+        //Only send the event; do not create the tab automatically (handled by the business layer)
         SendEvent(kEventTabNew);
         return true;
     }
@@ -881,14 +881,14 @@ void TabCtrl::PaintOverflowButtons(IRender* pRender)
     const float fNextY = (float)rcNext.top + rcNext.Height() / 2.0f;
     const float fSize = (float)std::min(rcPrev.Width(), rcPrev.Height()) / 4.0f;
     if (m_orientation == TabCtrlOrientation::kVertical) {
-        //向上、向下箭头
+        //Up and down arrow keys
         pRender->DrawLine(UiPointF(fPrevX - fSize, fPrevY + fSize / 2), UiPointF(fPrevX, fPrevY - fSize / 2), lineColor, fLineWidth);
         pRender->DrawLine(UiPointF(fPrevX, fPrevY - fSize / 2), UiPointF(fPrevX + fSize, fPrevY + fSize / 2), lineColor, fLineWidth);
         pRender->DrawLine(UiPointF(fNextX - fSize, fNextY - fSize / 2), UiPointF(fNextX, fNextY + fSize / 2), lineColor, fLineWidth);
         pRender->DrawLine(UiPointF(fNextX, fNextY + fSize / 2), UiPointF(fNextX + fSize, fNextY - fSize / 2), lineColor, fLineWidth);
     }
     else {
-        //向左、向右箭头
+        //Left and right arrow keys
         pRender->DrawLine(UiPointF(fPrevX + fSize / 2, fPrevY - fSize), UiPointF(fPrevX - fSize / 2, fPrevY), lineColor, fLineWidth);
         pRender->DrawLine(UiPointF(fPrevX - fSize / 2, fPrevY), UiPointF(fPrevX + fSize / 2, fPrevY + fSize), lineColor, fLineWidth);
         pRender->DrawLine(UiPointF(fNextX - fSize / 2, fNextY - fSize), UiPointF(fNextX + fSize / 2, fNextY), lineColor, fLineWidth);
@@ -928,19 +928,19 @@ void TabCtrl::PaintDragInsertIndicator(IRender* pRender)
         if (rcItem.IsEmpty()) {
             continue;
         }
-        //子控件绘制时按滚动量偏移，这里换算到当前绘制坐标系
+        //Child controls are offset by the scroll amount when painted; convert to the current painting coordinate system here
         const UiSize szScroll = GetScrollOffset();
         rcItem.Offset(-szScroll.cx, -szScroll.cy);
         const UiColor color = GetUiColor(m_dragInsertColor);
         const float fLineWidth = (float)Dpi().GetScaleInt(2);
         if (m_orientation == TabCtrlOrientation::kVertical) {
-            //垂直布局：在标签上方画横线
+            //Vertical layout: draw a horizontal line above the tabs
             pRender->DrawLine(UiPointF((float)rcItem.left, (float)rcItem.top),
                               UiPointF((float)rcItem.right, (float)rcItem.top),
                               color, fLineWidth);
         }
         else {
-            //水平布局：在标签左侧画竖线
+            //Horizontal layout: draw a vertical line to the left of the tabs
             pRender->DrawLine(UiPointF((float)rcItem.left, (float)rcItem.top),
                               UiPointF((float)rcItem.left, (float)rcItem.bottom),
                               color, fLineWidth);
@@ -1077,7 +1077,7 @@ bool TabCtrl::IsEnableIndicatorAnimation() const
 
 void TabCtrl::SetIndicatorAnimationDuration(uint32_t nDurationMs)
 {
-    //限制在 0–2000ms，避免异常配置导致动画异常
+    //Clamp to 0-2000ms to avoid animation anomalies from abnormal configuration
     if (nDurationMs > 2000) {
         nDurationMs = 2000;
     }
@@ -1116,41 +1116,41 @@ void TabCtrl::OnInit()
     if (IsInited()) {
         return;
     }
-    //设置布局方向（需在布局计算前完成）：仅在当前布局与目标方向不一致时重建
+    //Set layout direction (must be done before layout calculation): rebuild only when the current layout differs from the target direction
     EnsureLayout();
 
     BaseClass::OnInit();
 
-    //固定标签归位：保证固定标签始终位于标签栏前端（XML 中未按顺序书写时也能自愈）
+    //Restore pinned tabs to position: ensure pinned tabs are always at the front of the tab bar (self-healing even if written out of order in XML)
     NormalizeFixedItems();
 
-    //按布局方向调整标签项与分割线（垂直方向标签铺满宽度、分割线改为底部横线）
+    //Adjust tab items and separators by layout direction (vertical orientation fills width; separator becomes a bottom horizontal line)
     UpdateItemsLayoutForOrientation();
 
-    //设置为单选
+    //Set to single selection
     SetMultiSelect(false);
 
-    //绑定TabBox：XML 解析时TabBox可能尚未创建，此时控件树已完整，可稳定绑定
+    //Bind TabBox: during XML parsing TabBox may not yet exist, but by now the control tree is complete and binding is reliable
     if ((m_pTabBox == nullptr) && !m_tabBoxName.empty()) {
         SetTabBoxName(m_tabBoxName.c_str());
     }
 
-    //默认选择的子项
+    //Default selected child item
     if (m_nDefaultSelectedIndex != Box::InvalidIndex) {
         SelectItem(m_nDefaultSelectedIndex);
     }
 
-    //调整标签分割线的显示状态
+    //Adjust the visibility of tab separators
     AdjustItemLineStatus();
 
-    //溢出滚动：按当前配置准备滚动条（悬浮在子控件之上，不占用布局空间）
+    //Overflow scrolling: prepare the scroll bar according to the current configuration (floats above child controls and takes no layout space)
     UpdateScrollBarConfig();
 }
 
 void TabCtrl::HandleEvent(const EventArgs& msg)
 {
     if ((msg.eventType == kEventMouseWheel) && m_bEnableWheelSwitch) {
-        //滚轮切换标签（可通过 wheel_switch 关闭，关闭后滚轮仍用于滚动标签栏）
+        //Mouse wheel tab switching (can be disabled via wheel_switch; when disabled the wheel still scrolls the tab bar)
         const int32_t nDelta = msg.eventData;
         if ((nDelta != 0) && (GetItemCount() > 1)) {
             if (nDelta > 0) {
@@ -1163,23 +1163,23 @@ void TabCtrl::HandleEvent(const EventArgs& msg)
         }
     }
     if ((msg.GetSender() == this) && (msg.eventType == kEventSelect)) {
-        //尝试设置关联的TabBox（首次选择时可能尚未绑定）
+        //Try to set the associated TabBox (may not yet be bound on the first selection)
         if ((m_pTabBox == nullptr) && !m_tabBoxName.empty()) {
             SetTabBoxName(m_tabBoxName.c_str());
         }
-        //把当前选择项同步到TabBox
+        //Synchronize the current selection to TabBox
         SyncTabBoxSelection();
     }
     BaseClass::HandleEvent(msg);
 
     if ((msg.GetSender() == this) && ((msg.eventType == kEventSelect) || (msg.eventType == kEventUnSelect))) {
-        //基类处理时可能触发用户回调（存在增删标签的可能），这里重新获取标签项
+        //Base class handling may trigger user callbacks (which may add/remove tabs); re-fetch tab items here
         TabCtrlItem* pItem = dynamic_cast<TabCtrlItem*>(GetItemAt(msg.wParam));
         if (pItem != nullptr) {
             pItem->AdjustItemLineStatus();
         }
         if (msg.eventType == kEventSelect) {
-            //选中项自动滚入可视区域（保证键盘/程序化选择不会落在可视区外）
+            //Scroll the selected item automatically into the visible area (ensures keyboard/programmatic selection is not outside the visible area)
             const size_t nCurSel = GetCurSel();
             if (nCurSel != Box::InvalidIndex) {
                 SelectEnsureVisible(nCurSel, false);
@@ -1191,7 +1191,7 @@ void TabCtrl::HandleEvent(const EventArgs& msg)
 void TabCtrl::OnItemSelectedChanged(size_t /*iIndex*/, IListBoxItem* pListBoxItem)
 {
     if ((pListBoxItem != nullptr) && pListBoxItem->IsSelected()) {
-        //选择发生变化：下一次绘制时启动指示条滑动动画（可覆盖不触发事件的程序化选择）
+        //Selection changed: start the indicator sliding animation on the next paint (covers programmatic selection that does not fire events)
         m_bIndicatorAnimateNext = true;
         if (GetWindow() != nullptr) {
             Invalidate();
@@ -1202,10 +1202,10 @@ void TabCtrl::OnItemSelectedChanged(size_t /*iIndex*/, IListBoxItem* pListBoxIte
 void TabCtrl::PaintStateColors(IRender* pRender)
 {
     BaseClass::PaintStateColors(pRender);
-    //在标签底部画线（但排除当前选择标签的区域，不覆盖选择标签）
+    //Draw the line at the bottom of the tabs (excluding the currently selected tab's region so the selected tab is not covered)
     const float fBottomLineHeight = GetTabCtrlBottomLineHeight();
     const std::string& strBottomLineColor = GetTabCtrlBottomLineColor();
-    //画笔缓存：仅在颜色或高度变化时重建
+    //Pen cache: rebuild only when color or height changes
     IPen* pBottomLinePen = nullptr;
     if ((fBottomLineHeight > 0.01f) && !strBottomLineColor.empty()) {
         if ((m_spBottomLinePen == nullptr) ||
@@ -1222,12 +1222,12 @@ void TabCtrl::PaintStateColors(IRender* pRender)
     }
     if (pBottomLinePen != nullptr) {
         UiRectF rcTabCtrl = UiRectF::MakeFromRect(GetRect());
-        //底边线断开策略：kAuto 时仅当选中项绘制背景色才断开
+        //Bottom line break strategy: kAuto breaks only when the selected item paints a background color
         bool bBreakLine = (m_bottomLineMode == TabCtrlBottomLineMode::kBreak);
         if (m_bottomLineMode == TabCtrlBottomLineMode::kAuto) {
             bBreakLine = m_bSelectedTabItemShowBg;
         }
-        //获取选中项的矩形（用于计算断开区间）
+        //Get the selected item's rectangle (used to compute the break interval)
         UiRect rcSelected;
         if (bBreakLine) {
             std::vector<size_t> selectedIndexs;
@@ -1236,19 +1236,19 @@ void TabCtrl::PaintStateColors(IRender* pRender)
                 Control* pSelectedItem = GetItemAt(selectedIndexs[0]);
                 if (pSelectedItem != nullptr) {
                     rcSelected = pSelectedItem->GetRect();
-                    //子控件绘制时按滚动量偏移，这里换算到当前绘制坐标系
+                    //Child controls are offset by the scroll amount when painted; convert to the current painting coordinate system here
                     const UiSize szScroll = GetScrollOffset();
                     rcSelected.Offset(-szScroll.cx, -szScroll.cy);
                 }
             }
         }
         if (rcSelected.IsEmpty()) {
-            //没有可用的选中项区域时，绘制连续边线
+            //When no selected item region is available, paint a continuous bottom line
             bBreakLine = false;
         }
 
         if (m_orientation == TabCtrlOrientation::kVertical) {
-            //垂直标签栏：在右侧画线，分隔标签列与内容区
+            //Vertical tab bar: draw the line on the right side, separating the tab column from the content area
             rcTabCtrl.right -= (fBottomLineHeight / 2);
             if (!bBreakLine) {
                 pRender->DrawLine(UiPointF(rcTabCtrl.right, rcTabCtrl.top),
@@ -1271,7 +1271,7 @@ void TabCtrl::PaintStateColors(IRender* pRender)
             }
         }
         else {
-            //水平标签栏：在底部画线
+            //Horizontal tab bar: draw the line at the bottom
             rcTabCtrl.bottom -= (fBottomLineHeight / 2);
             if (!bBreakLine) {
                 pRender->DrawLine(UiPointF(rcTabCtrl.left, rcTabCtrl.bottom),
@@ -1279,7 +1279,7 @@ void TabCtrl::PaintStateColors(IRender* pRender)
                                   pBottomLinePen);
             }
             else {
-                //按选中标签的左右边界分段绘制，选择标签的区域不绘制
+                //Paint in segments by the left/right bounds of the selected tab; do not paint inside the selected tab's region
                 if (rcSelected.left > rcTabCtrl.left) {
                     pRender->DrawLine(UiPointF(rcTabCtrl.left, rcTabCtrl.bottom),
                                       UiPointF(std::min(rcTabCtrl.right, (float)rcSelected.left), rcTabCtrl.bottom),
@@ -1329,16 +1329,16 @@ void TabCtrl::SetTabBox(TabBox* pTabBox)
         }
         return;
     }
-    //先解绑旧的TabBox，避免继续接收其选择事件
+    //Unbind the old TabBox first to avoid continuing to receive its selection events
     if (m_pTabBox != nullptr) {
         m_pTabBox->RemoveTabSelectListener(this);
     }
     m_pTabBox = pTabBox;
     if (m_pTabBox != nullptr) {
-        //注册监听，实现 TabBox -> TabCtrl 的反向同步（不会覆盖用户注册的选择事件）
+        //Register a listener to implement reverse synchronization TabBox -> TabCtrl (does not override user-registered selection events)
         m_pTabBox->AddTabSelectListener(this);
         if (IsInited()) {
-            //绑定后同步一次当前选择项，避免绑定前的选择状态与TabBox不一致
+            //Synchronize the current selection once after binding to avoid mismatch with TabBox selection state before binding
             SyncTabBoxSelection();
         }
     }
@@ -1347,7 +1347,7 @@ void TabCtrl::SetTabBox(TabBox* pTabBox)
 void TabCtrl::OnBoundTabBoxSelectChanged(size_t nTabBoxIndex)
 {
     if (m_bSyncingTabBox) {
-        //该变化由 TabCtrl -> TabBox 的同步触发，直接忽略，避免形成死循环
+        //This change is triggered by TabCtrl -> TabBox synchronization; ignore it directly to avoid an infinite loop
         return;
     }
     TabCtrlItem* pItem = FindTabItemByTabBoxIndex(nTabBoxIndex);
@@ -1358,7 +1358,7 @@ void TabCtrl::OnBoundTabBoxSelectChanged(size_t nTabBoxIndex)
     if (nIndex == Box::InvalidIndex) {
         return;
     }
-    //SelectItem 会同步派发用户的选择事件，监听者可能销毁本控件，需使用弱标志保护
+    //SelectItem synchronously dispatches the user's selection event; listeners may destroy this control, so use a weak flag for protection
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
     m_bSyncingTabBox = true;
     SelectItem(nIndex, false, true);
@@ -1373,7 +1373,7 @@ TabCtrlItem* TabCtrl::FindTabItemByTabBoxIndex(size_t nTabBoxIndex) const
     if (nTabBoxIndex == Box::InvalidIndex) {
         return nullptr;
     }
-    //优先使用显式配置的绑定索引
+    //Prefer the explicitly configured binding index
     const size_t nCount = GetItemCount();
     for (size_t i = 0; i < nCount; ++i) {
         TabCtrlItem* pItem = dynamic_cast<TabCtrlItem*>(GetItemAt(i));
@@ -1381,7 +1381,7 @@ TabCtrlItem* TabCtrl::FindTabItemByTabBoxIndex(size_t nTabBoxIndex) const
             return pItem;
         }
     }
-    //未配置绑定索引时，回退为相同位置的标签项
+    //When no binding index is configured, fall back to the tab item at the same position
     if (nTabBoxIndex < nCount) {
         return dynamic_cast<TabCtrlItem*>(GetItemAt(nTabBoxIndex));
     }
@@ -1404,12 +1404,12 @@ void TabCtrl::SyncTabBoxSelection()
     }
     size_t nItemIndex = pItem->GetTabBoxItemIndex();
     if (nItemIndex == Box::InvalidIndex) {
-        //未配置绑定索引时，回退为标签索引
+        //When no binding index is configured, fall back to the tab index
         nItemIndex = GetItemIndex(pItem);
     }
     TabBox* pTabBox = m_pTabBox.get();
     if ((pTabBox != nullptr) && (nItemIndex != Box::InvalidIndex) && (nItemIndex < pTabBox->GetItemCount())) {
-        //TabBox 的选择变化可能同步触发用户事件，导致本控件被销毁
+        //TabBox selection changes may synchronously trigger user events, causing this control to be destroyed
         std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
         m_bSyncingTabBox = true;
         pTabBox->SelectItem(nItemIndex);
@@ -1427,7 +1427,7 @@ TabBox* TabCtrl::GetTabBox() const
 
 bool TabCtrl::SetItemIndex(Control* pControl, size_t iIndex)
 {
-    //固定标签只能在固定块内移动（[0, nFixedCount)），非固定标签只能在非固定块内移动（[nFixedCount, count)）
+    //Pinned tabs can move only within the pinned block ([0, nFixedCount)); unpinned tabs only within the unpinned block ([nFixedCount, count))
     TabCtrlItem* pItem = dynamic_cast<TabCtrlItem*>(pControl);
     if (pItem != nullptr) {
         const size_t nFixedCount = GetFixedItemCount();
@@ -1447,7 +1447,7 @@ bool TabCtrl::SetItemIndex(Control* pControl, size_t iIndex)
                 iIndex = nFixedCount;
             }
             if (iIndex >= nCount) {
-                //移到末尾时索引不能等于元素个数（Box::SetItemIndex 要求索引小于元素个数）
+                //When moving to the end, the index must not equal the element count (Box::SetItemIndex requires index < element count)
                 iIndex = (nCount > 0) ? (nCount - 1) : 0;
             }
         }
@@ -1461,7 +1461,7 @@ bool TabCtrl::SetItemIndex(Control* pControl, size_t iIndex)
 
 bool TabCtrl::AddItem(Control* pControl)
 {
-    //固定标签追加到固定块末尾，非固定标签追加到末尾
+    //Pinned tabs are appended to the end of the pinned block; unpinned tabs are appended to the end
     size_t iIndex = GetItemCount();
     TabCtrlItem* pItem = dynamic_cast<TabCtrlItem*>(pControl);
     if ((pItem != nullptr) && pItem->IsFixed()) {
@@ -1472,7 +1472,7 @@ bool TabCtrl::AddItem(Control* pControl)
 
 bool TabCtrl::AddItemAt(Control* pControl, size_t iIndex)
 {
-    //固定标签只能插入到固定块区域内（[0, nFixedCount]），非固定标签只能插入到固定块之后
+    //Pinned tabs can only be inserted within the pinned block ([0, nFixedCount]); unpinned tabs only after the pinned block
     TabCtrlItem* pItem = dynamic_cast<TabCtrlItem*>(pControl);
     if (pItem != nullptr) {
         const size_t nFixedCount = GetFixedItemCount();
@@ -1494,7 +1494,7 @@ bool TabCtrl::AddItemAt(Control* pControl, size_t iIndex)
     bool bRet = BaseClass::AddItemAt(pControl, iIndex);
     if (bRet) {
         if (pItem != nullptr) {
-            //按当前布局方向调整新标签项的宽度与分割线方向
+            //Adjust the new tab item's width and separator direction for the current layout direction
             if (m_orientation == TabCtrlOrientation::kVertical) {
                 if (pItem->GetFixedWidth().IsAuto()) {
                     pItem->SetFixedWidth(UiFixedInt::MakeStretch(), false, false);
@@ -1537,25 +1537,25 @@ void TabCtrl::AdjustItemLineStatus()
         }
         ControlStateType state = pItem->GetState();
         if ((state == kControlStateHovered) || (state == kControlStatePressed) || pItem->IsSelected()) {
-            //活动标签，不显示分割线
+            //Active tab: do not show a separator
             pItem->SetItemLineVisible(false);
 
             if (pLastItem != nullptr) {
-                //活动标签的前一个标签，不显示分割线
+                //The tab before the active tab: do not show a separator
                 pLastItem->SetItemLineVisible(false);
             }
         }
         else {
-            //其他状态的标签，显示分割线
+            //Tabs in other states: show a separator
             pItem->SetItemLineVisible(true);
         }
 
-        //记录上一个标签
+        //Record the previous tab
         pLastItem = pItem;
         pLastVisibleItem = pItem;
     }
     if (pLastVisibleItem != nullptr) {
-        //最后一个可见标签，不显示分割线
+        //Last visible tab: do not show a separator
         pLastVisibleItem->SetItemLineVisible(false);
     }
 }
@@ -1596,7 +1596,7 @@ TabCtrlItem::TabCtrlItem(Window* pWindow):
     m_hoveredPadding.right = 0;
     m_hoveredPadding.bottom = 0;
 
-    //标签项是一个整体，默认纳入TAB键焦点循环（是否真正参与还取决于是否被选中，见GetControlFlags）
+    //A tab item is a unit; by default it joins the Tab key focus cycle (actual participation also depends on whether it is selected, see GetControlFlags)
     SetTabStop(true);
 }
 
@@ -1617,7 +1617,7 @@ void TabCtrlItem::ClearPaintCache()
 
 void TabCtrlItem::OnThemeChanged(bool bRedraw)
 {
-    //主题变化后，颜色字符串解析结果、画刷和画笔都需重新生成
+    //After a theme change, color string parsing results, brushes and pens must be regenerated
     ClearPaintCache();
     BaseClass::OnThemeChanged(bRedraw);
 }
@@ -1626,8 +1626,8 @@ std::string TabCtrlItem::GetType() const { return DUI_CTR_TAB_CTRL_ITEM; }
 
 uint32_t TabCtrlItem::GetControlFlags() const
 {
-    //所有标签项作为一个整体只占一个TAB停靠点：仅当前选中的标签项参与TAB键焦点切换，
-    //这样按TAB进入标签栏时焦点落在选中的标签上，而不是固定落在第一个标签
+    //All tab items act as one unit occupying a single Tab stop: only the currently selected tab item participates in Tab focus switching,
+    //so pressing Tab to enter the tab bar puts focus on the selected tab rather than always on the first tab
     return (IsSelected() && IsEnabled() && IsKeyboardEnabled() && IsAllowTabStop()) ? UIFLAG_TABSTOP : UIFLAG_DEFAULT;
 }
 
@@ -1695,7 +1695,7 @@ void TabCtrlItem::SetAttribute(const std::string& strName, const std::string& st
         SetAutoHideCloseButton(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "close_button_show_mode") {
-        //关闭按钮显示策略：auto（沿用自动隐藏逻辑）/ hover（仅悬停显示）/ always（始终显示）
+        //Close button display policy: auto (use the automatic hiding logic) / hover (show only on hover) / always (always show)
         TabCtrlCloseButtonShowMode mode = TabCtrlCloseButtonShowMode::kAuto;
         if (strValue == "hover") {
             mode = TabCtrlCloseButtonShowMode::kHover;
@@ -1706,7 +1706,7 @@ void TabCtrlItem::SetAttribute(const std::string& strName, const std::string& st
         SetCloseButtonShowMode(mode);
     }
     else if (strName == "closable") {
-        //标签是否可关闭，默认可关闭
+        //Whether the tab is closable; closable by default
         SetClosable(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "badge_count") {
@@ -1722,16 +1722,16 @@ void TabCtrlItem::SetAttribute(const std::string& strName, const std::string& st
         SetBadgeClass(strValue);
     }
     else if (strName == "badge_float") {
-        //角标是否浮动到右上角（不占用标题布局宽度）
+        //Whether the badge floats to the top-right corner (does not take up title layout width)
         SetBadgeFloat(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "drag_order") {
-        //记录用户配置的拖动排序开关：固定标签期间会临时关闭，取消固定后按此值恢复
+        //Record the user-configured drag reorder toggle: temporarily disabled while the tab is pinned, restored to this value when unpinned
         m_bUserDragOrder = StringUtil::IsValueTrue(strValue);
         SetEnableDragOrder(m_bUserDragOrder && !m_bFixed);
     }
     else if (strName == "fixed") {
-        //是否为固定标签（固定标签不可拖动、不可作为拖放目标，且不显示关闭按钮）
+        //Whether this is a pinned tab (pinned tabs cannot be dragged or used as drop targets, and show no close button)
         SetFixed(StringUtil::IsValueTrue(strValue));
     }
     else {
@@ -1753,7 +1753,7 @@ void TabCtrlItem::OnInit()
     CheckIconVisible();
     UpdateCloseButtonVisible();
     AdjustItemLineStatus();
-    //按标签栏方向初始化分割线布局
+    //Initialize separator layout according to the tab bar direction
     TabCtrl* pTabCtrl = GetTabCtrl();
     if (pTabCtrl != nullptr) {
         UpdateLineOrientation(pTabCtrl->GetTabCtrlOrientation() == TabCtrlOrientation::kVertical);
@@ -1764,7 +1764,7 @@ void TabCtrlItem::HandleEvent(const EventArgs& msg)
 {
     if ((msg.GetSender() == this) && (msg.eventType == kEventKeyDown) && IsEnabled() && IsKeyboardEnabled()) {
         if (msg.vkCode == kVK_RETURN) {
-            //回车键激活标签项：切换到当前标签（与用鼠标点击标签项的行为保持一致）
+            //Enter key activates the tab item: switches to the current tab (same behavior as clicking the tab item with the mouse)
             if (!IsSelected() && IsActivatable()) {
                 Selected(true, true, 0);
             }
@@ -1773,9 +1773,9 @@ void TabCtrlItem::HandleEvent(const EventArgs& msg)
     }
     BaseClass::HandleEvent(msg);
     if ((msg.GetSender() == this) && (msg.eventType == kEventStateChanged)) {
-        //处理分割线的状态（内部对未变化的项直接跳过，不会再重复设置）
+        //Handle separator state (unchanged items are skipped internally, so they are not set repeatedly)
         AdjustItemLineStatus();
-        //更新标题文字的颜色
+        //Update the title text color
         UpdateTitleTextColor();
     }
 }
@@ -1824,7 +1824,7 @@ void TabCtrlItem::SetIconClass(const std::string& iconClass)
     }
     else {
         if (m_pIcon != nullptr) {
-            //保留图标资源字符串，重新创建图标控件后可恢复
+            //Keep the icon resource string; it can be restored after recreating the icon control
             if (m_iconImageString.empty()) {
                 m_iconImageString = m_pIcon->GetBkImage();
             }
@@ -1870,7 +1870,7 @@ void TabCtrlItem::SetTitleClass(const std::string& titleClass)
             bCreatedOrChanged = true;
         }
         if (bCreatedOrChanged) {
-            //记录原始的文字颜色和字体（未配置状态样式时用于恢复），并应用配置的状态样式
+            //Record the original text color and font (used to restore when no state style is configured), and apply the configured state style
             m_defaultTitleColor = m_pLabel->GetStateTextColor(kControlStateNormal).c_str();
             m_defaultTitleFontId = m_pLabel->GetFontId();
             UpdateTitleTextColor();
@@ -1879,7 +1879,7 @@ void TabCtrlItem::SetTitleClass(const std::string& titleClass)
     }
     else {
         if (m_pLabel != nullptr) {
-            //保留文字内容和多语ID，重新创建文本控件后可恢复
+            //Keep the text content and multilingual ID; they can be restored after recreating the text control
             if (m_title.empty()) {
                 m_title = m_pLabel->GetText();
             }
@@ -1996,16 +1996,16 @@ void TabCtrlItem::UpdateTitleTextColor()
     }
     if (m_titleColor.empty() && m_hoveredTitleColor.empty() && m_selectedTitleColor.empty() &&
         m_selectedHoveredTitleColor.empty() && m_disabledTitleColor.empty()) {
-        //未配置标题状态颜色：不干预，保持原有颜色
+        //No title state color configured: do not interfere, keep the original color
         return;
     }
     std::string titleColor;
     if (!IsEnabled() && !m_disabledTitleColor.empty()) {
-        //禁用状态优先使用专门配置的颜色
+        //Use the specially configured color first in the disabled state
         titleColor = m_disabledTitleColor.c_str();
     }
     if (titleColor.empty() && IsSelected()) {
-        //选中且悬停时，允许使用单独的反馈颜色（指示条风格下的可见反馈）
+        //When selected and hovered, allow a separate feedback color (visible feedback in indicator style)
         const bool bHovered = (GetState() == kControlStateHovered) || (GetState() == kControlStatePressed);
         if (bHovered && !m_selectedHoveredTitleColor.empty()) {
             titleColor = m_selectedHoveredTitleColor.c_str();
@@ -2027,7 +2027,7 @@ void TabCtrlItem::UpdateTitleTextColor()
     if (titleColor.empty()) {
         return;
     }
-    //标题控件的状态恒为Normal，把当前应当显示的颜色写入Normal状态
+    //The title control's state is always Normal; write the color that should currently be shown into the Normal state
     m_pLabel->SetStateTextColor(kControlStateNormal, titleColor);
 }
 
@@ -2037,11 +2037,11 @@ void TabCtrlItem::UpdateTitleFont()
         return;
     }
     if (IsSelected() && !m_selectedTitleFont.empty()) {
-        //选中状态使用配置的字体（如加粗字体）
+        //Use the configured font in the selected state (e.g. a bold font)
         m_pLabel->SetFontId(m_selectedTitleFont.c_str());
     }
     else if (!m_defaultTitleFontId.empty()) {
-        //恢复标签标题的原始字体
+        //Restore the tab title's original font
         m_pLabel->SetFontId(m_defaultTitleFontId.c_str());
     }
 }
@@ -2059,9 +2059,9 @@ void TabCtrlItem::SetCloseButtonClass(const std::string& closeButtonClass)
         if (m_pCloseBtn == nullptr) {
             m_pCloseBtn = new Button(GetWindow());
             m_pCloseBtn->SetClass(closeButtonClass);
-            //关闭按钮是标签的附属按钮，不参与TAB键切换焦点，也不获取焦点
+            //The close button is an auxiliary button of the tab; it does not participate in Tab focus switching and does not take focus
             m_pCloseBtn->SetNoFocus();
-            //点击关闭按钮：只发送关闭请求事件，不删除标签（删除由业务层完成）
+            //Clicking the close button: only send the close request event; do not delete the tab (deletion is done by the business layer)
             m_pCloseBtn->AttachClick([this](const EventArgs&) -> bool {
                 if (m_bClosable && !IsFixed()) {
                     TabCtrl* pTabCtrl = GetTabCtrl();
@@ -2104,14 +2104,14 @@ void TabCtrlItem::SetLineClass(const std::string& lineClass)
         if (m_pLine == nullptr) {
             m_pLine = new Control(GetWindow());
             m_pLine->SetClass(lineClass);
-            //应用缓存的可见状态，避免重建后分割线闪烁
+            //Apply the cached visibility state to avoid separator flicker after rebuilding
             m_pLine->SetAlpha(m_bLineVisible ? 255 : 0);
             AddItem(m_pLine);
             AdjustSubItemIndex();
         }
         else if (bChanged) {
             m_pLine->SetClass(lineClass);
-            //SetClass会重置控件属性，这里重新应用缓存的可见状态
+            //SetClass resets control properties; re-apply the cached visibility state here
             m_pLine->SetAlpha(m_bLineVisible ? 255 : 0);
         }
     }
@@ -2120,7 +2120,7 @@ void TabCtrlItem::SetLineClass(const std::string& lineClass)
             RemoveItem(m_pLine);
             m_pLine = nullptr;
         }
-        //分割线控件已移除，可见状态恢复默认值
+        //The separator control has been removed; visibility state restored to default
         m_bLineVisible = true;
     }
 }
@@ -2144,7 +2144,7 @@ void TabCtrlItem::SetBadgeClass(const std::string& badgeClass)
             m_pBadge = new Badge(GetWindow());
             m_pBadge->SetClass(badgeClass);
             AddItem(m_pBadge);
-            //应用保存的角标数据
+            //Apply the saved badge data
             m_pBadge->SetMaxCount(m_nBadgeMaxCount);
             m_pBadge->SetDotMode(m_bBadgeDot);
             m_pBadge->SetCount(m_nBadgeCount);
@@ -2190,17 +2190,17 @@ void TabCtrlItem::UpdateBadgeLayoutMode()
         return;
     }
     if (m_bBadgeFloat) {
-        //右上角浮动模式：角标脱离标题的流式布局，长标题下也不会被挤压
+        //Top-right floating mode: the badge leaves the title's flow layout and is not squeezed by long titles
         m_pBadge->SetAttribute("float", "true");
         m_pBadge->SetAttribute("halign", "right");
         m_pBadge->SetAttribute("valign", "top");
         m_pBadge->SetAttribute("margin", "0,2,6,0");
     }
     else {
-        //float/halign 不会被 Class 自动清除，需要显式恢复为流式布局
+        //float/halign are not cleared automatically by Class; restore to flow layout explicitly
         m_pBadge->SetAttribute("float", "false");
         m_pBadge->SetAttribute("halign", "left");
-        //还原角标Class中的布局属性（含 valign/margin 等）
+        //Restore the layout properties from the badge Class (including valign/margin, etc.)
         if (!m_badgeClass.empty()) {
             m_pBadge->SetClass(m_badgeClass.c_str());
         }
@@ -2271,13 +2271,13 @@ void TabCtrlItem::AdjustSubItemIndex()
     if ((m_pCloseBtn != nullptr) && m_pCloseBtn->IsFloat()) {
         subItems.push_back(m_pCloseBtn);
     }
-    //批量重排：直接生成目标顺序的子控件列表，只触发一次布局
+    //Batch reordering: directly generate the child control list in target order, triggering layout only once
     if (subItems.size() > m_items.size()) {
         return;
     }
     for (Control* pControl : subItems) {
         if (std::find(m_items.begin(), m_items.end(), pControl) == m_items.end()) {
-            //存在不属于当前容器的控件，放弃调整
+            //A control does not belong to the current container; abort the adjustment
             return;
         }
     }
@@ -2319,11 +2319,11 @@ void TabCtrlItem::SetItemLineVisible(bool bVisible)
         return;
     }
     if (m_bLineVisible == bVisible) {
-        //状态未变化，避免重复设置Alpha
+        //State unchanged; avoid setting Alpha repeatedly
         return;
     }
     m_bLineVisible = bVisible;
-    //通过控件的Alpha控制显示与隐藏，不修改背景色，避免把主题颜色变量解析成固定颜色
+    //Control show/hide via the control's Alpha without modifying the background color, so theme color variables are not resolved to fixed colors
     m_pLine->SetAlpha(bVisible ? 255 : 0);
 }
 
@@ -2456,7 +2456,7 @@ bool TabCtrlItem::MouseLeave(const EventArgs& msg)
         }
     }
     else if (!GetRect().ContainsPt(pt)) {
-        //按当前显示策略刷新关闭按钮（含淡入淡出）
+        //Refresh the close button according to the current display policy (including fade in/out)
         UpdateCloseButtonVisible();
     }
     return bRet;
@@ -2466,9 +2466,9 @@ void TabCtrlItem::OnPrivateSetSelected()
 {
     BaseClass::OnPrivateSetSelected();
     UpdateCloseButtonVisible();
-    //处理分割线的状态
+    //Handle separator state
     AdjustItemLineStatus();
-    //更新标题文字的颜色与字体
+    //Update the title text color and font
     UpdateTitleTextColor();
     UpdateTitleFont();
 }
@@ -2478,7 +2478,7 @@ bool TabCtrlItem::OnSetFocus(const EventArgs& msg)
     bool bRet = BaseClass::OnSetFocus(msg);
     TabCtrl* pTabCtrl = GetTabCtrl();
     if (pTabCtrl != nullptr) {
-        //焦点进入标签项时，父控件需要重绘焦点框
+        //When focus enters the tab item, the parent control needs to repaint the focus rectangle
         pTabCtrl->Invalidate();
     }
     return bRet;
@@ -2489,7 +2489,7 @@ bool TabCtrlItem::OnKillFocus(const EventArgs& msg)
     bool bRet = BaseClass::OnKillFocus(msg);
     TabCtrl* pTabCtrl = GetTabCtrl();
     if (pTabCtrl != nullptr) {
-        //焦点离开标签项时，父控件需要重绘焦点框
+        //When focus leaves the tab item, the parent control needs to repaint the focus rectangle
         pTabCtrl->Invalidate();
     }
     return bRet;
@@ -2499,7 +2499,7 @@ bool TabCtrlItem::ButtonDown(const EventArgs& msg)
 {
     TabCtrl* pTabCtrl = GetTabCtrl();
     if ((pTabCtrl != nullptr) && (msg.eventType == kEventMouseButtonDown)) {
-        //标签项覆盖了标签栏的整个区域，这里把落在溢出箭头/新建标签按钮上的点击转发给TabCtrl
+        //The tab item covers the entire tab bar area; forward clicks on overflow arrows / new tab button to TabCtrl here
         if (pTabCtrl->HandleTabStripClick(msg.ptMouse)) {
             return true;
         }
@@ -2509,7 +2509,7 @@ bool TabCtrlItem::ButtonDown(const EventArgs& msg)
         return false;
     }
     if (!IsSelected() && IsActivatable()) {
-        //按鼠标左键的时候，选择
+        //Select on left mouse button press
         uint64_t vkFlag = kVkLButton;
         if (this->IsKeyDown(msg, ModifierKey::kControl)) {
             vkFlag |= kVkControl;
@@ -2520,7 +2520,7 @@ bool TabCtrlItem::ButtonDown(const EventArgs& msg)
         Selected(true, true, vkFlag);
     }
     if ((pTabCtrl != nullptr) && pTabCtrl->IsEnabled()) {
-        //点击标签后把焦点交给标签栏，便于显示键盘焦点框
+        //After clicking a tab, give focus to the tab bar to show the keyboard focus rectangle
         pTabCtrl->SetFocus();
     }
     return bRet;
@@ -2535,7 +2535,7 @@ bool TabCtrlItem::MButtonDown(const EventArgs& msg)
     TabCtrl* pTabCtrl = GetTabCtrl();
     if ((pTabCtrl != nullptr) && pTabCtrl->IsEnableMiddleClickClose() &&
         m_bClosable && !IsFixed()) {
-        //鼠标中键：发送关闭请求事件，不删除标签（删除由业务层完成）
+        //Middle mouse button: send the close request event; do not delete the tab (deletion is done by the business layer)
         pTabCtrl->NotifyTabCloseRequest(this);
         return true;
     }
@@ -2546,7 +2546,7 @@ bool TabCtrlItem::MouseWheel(const EventArgs& msg)
 {
     TabCtrl* pTabCtrl = GetTabCtrl();
     if (pTabCtrl != nullptr) {
-        //标签项覆盖了标签栏的整个区域，滚轮消息需要转发给TabCtrl处理
+        //The tab item covers the entire tab bar area; wheel messages must be forwarded to TabCtrl
         EventArgs newMsg = msg;
         pTabCtrl->SendEvent(kEventMouseWheel, newMsg);
         return true;
@@ -2556,13 +2556,13 @@ bool TabCtrlItem::MouseWheel(const EventArgs& msg)
 
 void TabCtrlItem::PaintStateColors(IRender* pRender)
 {
-    //绘制标签页的形状（通过颜色体现）
+    //Paint the shape of the tab page (expressed through color)
     if (IsSelected()) {
         TabCtrl* pTabCtrl = GetTabCtrl();
         if ((pTabCtrl == nullptr) || pTabCtrl->IsSelectedTabItemShowBg()) {
             PaintTabItemSelected(pRender);
         }
-        //选中状态下继续悬停时，叠加悬停反馈，避免"选中 + hover"无任何变化
+        //When still hovered while selected, overlay hover feedback to avoid "selected + hover" showing no change at all
         if (IsEnabled() &&
             ((GetState() == ControlStateType::kControlStateHovered) ||
              (GetState() == ControlStateType::kControlStatePressed) ||
@@ -2573,7 +2573,7 @@ void TabCtrlItem::PaintStateColors(IRender* pRender)
     else if ((GetState() == ControlStateType::kControlStateHovered)    ||
              (GetState() == ControlStateType::kControlStatePressed) ||
              IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
-        //鼠标悬停状态
+        //Mouse hover state
         PaintTabItemHovered(pRender);
     }
     else {
@@ -2606,13 +2606,13 @@ void TabCtrlItem::PaintTabItemSelected(IRender* pRender)
 
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     if (pRenderFactory != nullptr) {
-        //选中背景的画刷缓存：仅在颜色变化时重建
+        //Brush cache for the selected background: rebuild only when the color changes
         if ((m_spSelectedBgBrush == nullptr) || (m_selectedBgBrushColor != color)) {
             m_selectedBgBrushColor = color;
             m_spSelectedBgBrush.reset(pRenderFactory->CreateBrush(GetUiColor(color)));
         }
         if (m_spSelectedBgBrush != nullptr) {
-            //轮廓边线相关参数
+            //Outline parameters
             float fOutlineWidth = 0.0f;
             UiColor outlineColor;
             std::string strOutlineColor;
@@ -2626,7 +2626,7 @@ void TabCtrlItem::PaintTabItemSelected(IRender* pRender)
                     outlineColor = GetUiColor(strOutlineColor);
                 }
             }
-            //轮廓边线的画笔缓存：仅在颜色或宽度变化时重建
+            //Pen cache for the outline: rebuild only when color or width changes
             IPen* pOutlinePen = nullptr;
             if ((fOutlineWidth > 0.01f) && !outlineColor.IsEmpty()) {
                 if ((m_spSelectedOutlinePen == nullptr) ||
@@ -2641,7 +2641,7 @@ void TabCtrlItem::PaintTabItemSelected(IRender* pRender)
             bool bVertical = (pTabCtrl != nullptr) &&
                              (pTabCtrl->GetTabCtrlOrientation() == TabCtrlOrientation::kVertical);
             if (pOutlinePen != nullptr) {
-                //为边线留出空间
+                //Leave space for the outline
                 if (bVertical) {
                     rc.right -= (int32_t)std::round(fOutlineWidth / 2);
                 }
@@ -2649,7 +2649,7 @@ void TabCtrlItem::PaintTabItemSelected(IRender* pRender)
                     rc.top += (int32_t)std::round(fOutlineWidth / 2);
                 }
             }
-            //选中标签的背景路径缓存：仅在矩形或圆角变化时重建
+            //Background path cache for the selected tab: rebuild only when the rectangle or corner radius changes
             if ((m_spSelectedPath == nullptr) ||
                 !m_bSelectedPathValid ||
                 !m_rcSelectedPath.Equals(rc) ||
@@ -2671,13 +2671,13 @@ void TabCtrlItem::PaintTabItemSelected(IRender* pRender)
             }
             IPath* pPath = m_spSelectedPath.get();
             if (pOutlinePen != nullptr) {
-                //绘制选择标签的轮廓边线
+                //Paint the outline of the selected tab
                 pRender->DrawPath(pPath, pOutlinePen);
                 UiRect rcSelectItem = rc;
                 if (pTabCtrl != nullptr) {
                     UiRect rcTabCtrl = pTabCtrl->GetRect();
                     if (bVertical) {
-                        //垂直标签栏：在右侧（面向内容区的一侧）绘制竖线，连接被选择标签的上下边界
+                        //Vertical tab bar: draw a vertical line on the right side (facing the content area), connecting the top and bottom bounds of the selected tab
                         rcSelectItem.top = std::max(rcSelectItem.top, rcTabCtrl.top);
                         rcSelectItem.bottom = std::min(rcSelectItem.bottom, rcTabCtrl.bottom);
                         pRender->DrawLine(UiPointF(rcSelectItem.right, rcSelectItem.top),
@@ -2699,39 +2699,39 @@ void TabCtrlItem::PaintTabItemSelected(IRender* pRender)
                     }
                 }
                 else {
-                    //未关联到 TabCtrl 时（理论上不会发生），按水平处理
+                    //When not associated with a TabCtrl (should not happen), treat as horizontal
                     pRender->DrawLine(UiPointF(rcSelectItem.left, rcSelectItem.bottom),
                                       UiPointF(rcSelectItem.right, rcSelectItem.bottom),
                                       pOutlinePen);
                 }
             }
-            //绘制选择标签的样式（从路径中绘制）
+            //Paint the selected tab style (from the path)
             pRender->FillPath(pPath, m_spSelectedBgBrush.get());
         }
     }
 }
 
 /*************************************************************************
- * 函数功能：
- * 为 Tab 标签项绘制【顶部圆角、底部圆角、两侧直线】的闭合图形路径
- * 用于绘制 TabCtrl 的标签背景形状
+ * Function:
+ * Draw a closed path for a Tab item with [rounded top corners, rounded bottom corners, straight sides]
+ * Used to paint the tab background shape of TabCtrl
  *
- * 参数说明：
- * @path    ：输出的图形路径对象（由外部创建）
- * @rect    ：Tab 标签项的整体绘制区域
- * @roundSize：圆角大小（cx=圆角宽度，cy=圆角高度）
+ * Parameters:
+ * @path    : Output path object (created by the caller)
+ * @rect    : Overall drawing region of the Tab item
+ * @roundSize: Corner radius (cx = corner width, cy = corner height)
  *************************************************************************/
 void TabCtrlItem::AddTabItemPath(IPath* path, const UiRect& rect, UiSize roundSize) const
 {
-    // 安全校验：路径对象不能为空
+    // Safety check: the path object must not be null
     ASSERT(path != nullptr);
     if (path == nullptr) {
         return;
     }
 
     // ==========================
-    // 确保圆角宽高都是【偶数】
-    // 避免绘制时出现半像素模糊
+    // Ensure the corner width and height are both [even]
+    // to avoid half-pixel blurring when painting
     // ==========================
     if ((roundSize.cx % 2) != 0) {
         roundSize.cx += 1;
@@ -2740,53 +2740,53 @@ void TabCtrlItem::AddTabItemPath(IPath* path, const UiRect& rect, UiSize roundSi
         roundSize.cy += 1;
     }
 
-    // 如果绘制区域宽度小于圆角宽度，无法正常绘制，直接返回
+    // If the drawing region width is smaller than the corner width, it cannot be drawn normally; return directly
     if (rect.Width() < roundSize.cx) {
         return;
     }
 
-    // 如果绘制区域高度小于圆角高度，无法正常绘制，直接返回
+    // If the drawing region height is smaller than the corner height, it cannot be drawn normally; return directly
     if (rect.Height() < roundSize.cy) {
         return;
     }
 
     // ==========================
-    // 计算实际绘制路径的内缩区域
-    // 左右各缩进 半个圆角宽度，用于放置圆角
+    // Compute the inset region of the actual drawing path
+    // Inset half the corner width on each side to make room for the corners
     // ==========================
     UiRect rc = rect;
     rc.left += roundSize.cx / 2;
     rc.right -= roundSize.cx / 2;
 
     // ==========================
-    // 开始绘制路径（顺时针绘制）
+    // Begin drawing the path (clockwise)
     // ==========================
 
-    // 1. 左侧竖直线：左下 → 左上（圆角起点）
+    // 1. Left vertical line: bottom-left -> top-left (start of the corner)
     path->AddLine(rc.left, rc.bottom - roundSize.cy / 2, rc.left, rc.top + roundSize.cy);
 
-    // 2. 左上角圆弧：180度起点，扫90度
+    // 2. Top-left arc: start angle 180 degrees, sweep 90 degrees
     path->AddArc(UiRect(rc.left, rc.top, rc.left + roundSize.cx, rc.top + roundSize.cy), 180, 90);
 
-    // 3. 顶部横线：左 → 右
+    // 3. Top horizontal line: left -> right
     path->AddLine(rc.left + roundSize.cx / 2, rc.top, rc.right - roundSize.cx / 2, rc.top);
 
-    // 4. 右上角圆弧：270度起点，扫90度
+    // 4. Top-right arc: start angle 270 degrees, sweep 90 degrees
     path->AddArc(UiRect(rc.right - roundSize.cx, rc.top, rc.right, rc.top + roundSize.cy), 270, 90);
 
-    // 5. 右侧竖直线：右上 → 右下
+    // 5. Right vertical line: top-right -> bottom-right
     path->AddLine(rc.right, rc.top + roundSize.cy / 2, rc.right, rc.bottom - roundSize.cy / 2);
 
-    // 6. 左下角圆弧：0度起点，扫90度
+    // 6. Bottom-left arc: start angle 0 degrees, sweep 90 degrees
     path->AddArc(UiRect(rc.left - roundSize.cx, rc.bottom - roundSize.cy, rc.left, rc.bottom), 0, 90);
 
-    // 7. 右下角圆弧：90度起点，扫90度
+    // 7. Bottom-right arc: start angle 90 degrees, sweep 90 degrees
     path->AddArc(UiRect(rc.right, rc.bottom - roundSize.cy, rc.right + roundSize.cx, rc.bottom), 90, 90);
 
-    // 8. 底部横线：左 → 右
+    // 8. Bottom horizontal line: left -> right
     path->AddLine(rc.left - roundSize.cx / 2, rc.bottom, rc.right + roundSize.cx / 2, rc.bottom);
 
-    // 闭合路径，形成完整 Tab 标签形状
+    // Close the path to form the complete Tab shape
     path->Close();
 }
 
@@ -2810,7 +2810,7 @@ void TabCtrlItem::PaintTabItemHovered(IRender* pRender)
     if (color.empty()) {
         return;
     }
-    //悬停背景颜色缓存：仅在颜色字符串变化时重新解析
+    //Hover background color cache: reparse only when the color string changes
     if (m_hoveredColorKey != color) {
         m_hoveredColorKey = color;
         m_hoveredColorValue = GetUiColor(color);
@@ -2825,15 +2825,15 @@ void TabCtrlItem::PaintTabItemHovered(IRender* pRender)
 void TabCtrl::PaintForeColor(IRender* pRender)
 {
     BaseClass::PaintForeColor(pRender);
-    //在子控件绘制完成后绘制指示条，避免被标签项自身的绘制区域裁剪
+    //Paint the indicator after child controls are painted, to avoid being clipped by the tab item's own drawing region
     PaintSelectedTabIndicator(pRender);
-    //选中标签的焦点框（键盘操作时的可见反馈）
+    //Focus rectangle of the selected tab (visible feedback during keyboard operation)
     PaintTabFocusRect(pRender);
-    //拖动排序时的插入位置提示
+    //Insertion position hint during drag reordering
     PaintDragInsertIndicator(pRender);
-    //标签溢出时的滚动箭头按钮
+    //Scroll arrow buttons when tabs overflow
     PaintOverflowButtons(pRender);
-    //"新建标签"按钮
+    //"New Tab" button
     PaintNewTabButton(pRender);
 }
 
@@ -2847,7 +2847,7 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
         ResetIndicatorAnimation();
         return;
     }
-    //颜色解析结果缓存：仅在颜色字符串变化时重新解析
+    //Color parsing result cache: reparse only when the color string changes
     if (m_indicatorColorKey != indicatorColor) {
         m_indicatorColorKey = indicatorColor;
         m_indicatorColorValue = GetUiColor(indicatorColor);
@@ -2859,13 +2859,13 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
 
     UiRect rcTargetRect;
     if (!CalcSelectedIndicatorRect(pRender, rcTargetRect)) {
-        //未配置指示条或没有选中项：停止动画并清除缓存
+        //No indicator configured or no selected item: stop the animation and clear the cache
         ResetIndicatorAnimation();
         return;
     }
     const UiRectF rcTarget = UiRectF::MakeFromRect(rcTargetRect);
 
-    //绘制辅助函数（圆角取短边的一半，形成两端为半圆的指示条）
+    //Drawing helper (corner radius is half the short side, forming an indicator with semicircular ends)
     auto DrawIndicator = [&](const UiRectF& rcIndicator) {
         const float fRound = std::min(rcIndicator.Width(), rcIndicator.Height()) / 2.0f;
         pRender->FillRoundRect(rcIndicator, fRound, fRound, m_indicatorColorValue, 255);
@@ -2873,7 +2873,7 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
 
     const bool bAnimationEnabled = m_bEnableIndicatorAnimation && (m_nIndicatorAnimationDuration > 0);
     if (!bAnimationEnabled) {
-        //动画关闭：直接吸附到目标位置
+        //Animation disabled: snap directly to the target position
         ResetIndicatorAnimation();
         m_rcIndicatorLast = rcTarget;
         m_bIndicatorLastValid = true;
@@ -2882,7 +2882,7 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
         return;
     }
     if (!m_bIndicatorLastValid) {
-        //首次绘制：直接吸附，不播放动画
+        //First paint: snap directly without animation
         m_rcIndicatorLast = rcTarget;
         m_bIndicatorLastValid = true;
         m_bIndicatorAnimateNext = false;
@@ -2890,7 +2890,7 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
         return;
     }
     if (m_bIndicatorAnimating) {
-        //动画过程中目标发生变化：以当前绘制位置为新起点重新开始，避免跳回旧起点
+        //Target changes during animation: restart with the current painted position as the new start to avoid jumping back to the old start
         if (!IsRectFAlmostEqual(rcTarget, m_rcIndicatorTo)) {
             StartIndicatorAnimation(m_rcIndicatorLast, rcTarget);
         }
@@ -2906,7 +2906,7 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
         const double fEased = (easing != nullptr) ? easing(fProgress) : fProgress;
         UiRectF rcDraw = LerpRectF(m_rcIndicatorFrom, m_rcIndicatorTo, fEased);
         if (fProgress >= 1.0) {
-            //动画结束：吸附到目标位置并停止定时器
+            //Animation ended: snap to the target position and stop the timer
             rcDraw = m_rcIndicatorTo;
             m_bIndicatorAnimating = false;
             if (m_nIndicatorTimerId > 0) {
@@ -2919,14 +2919,14 @@ void TabCtrl::PaintSelectedTabIndicator(IRender* pRender)
         return;
     }
     if (m_bIndicatorAnimateNext && !IsRectFAlmostEqual(m_rcIndicatorLast, rcTarget)) {
-        //选择发生变化：从上次绘制位置滑动到目标位置
+        //Selection changed: slide from the last painted position to the target position
         m_bIndicatorAnimateNext = false;
         StartIndicatorAnimation(m_rcIndicatorLast, rcTarget);
         m_rcIndicatorLast = m_rcIndicatorFrom;
         DrawIndicator(m_rcIndicatorFrom);
         return;
     }
-    //无动画请求（布局/滚动等引起的目标变化）：直接吸附
+    //No animation requested (target changes caused by layout/scrolling, etc.): snap directly
     m_bIndicatorAnimateNext = false;
     m_rcIndicatorLast = rcTarget;
     DrawIndicator(rcTarget);
@@ -2939,11 +2939,11 @@ bool TabCtrl::CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator)
     const float fIndicatorHeight = GetSelectedTabItemIndicatorHeight();
     const bool bAutoWidth = IsSelectedTabItemIndicatorAutoWidth();
     if ((!bAutoWidth && (fIndicatorWidth <= 0.01f)) || (fIndicatorHeight <= 0.01f)) {
-        //未配置指示条的宽度/高度，不绘制
+        //Indicator width/height not configured: do not paint
         return false;
     }
 
-    //获取当前选中标签项的矩形
+    //Get the rectangle of the currently selected tab item
     std::vector<size_t> selectedIndexs;
     GetSelectedItems(selectedIndexs);
     if (selectedIndexs.empty()) {
@@ -2953,7 +2953,7 @@ bool TabCtrl::CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator)
     if (pSelectedItem == nullptr) {
         return false;
     }
-    //优先以标签文字区域为基准居中，保证指示条与文字对齐
+    //Prefer centering on the tab text region so the indicator aligns with the text
     UiRect rcItem = pSelectedItem->GetRect();
     TabCtrlItem* pTabItem = dynamic_cast<TabCtrlItem*>(pSelectedItem);
     if (pTabItem != nullptr) {
@@ -2962,7 +2962,7 @@ bool TabCtrl::CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator)
             rcItem = pTitleLabel->GetRect();
         }
     }
-    //子控件绘制时按滚动量偏移，这里换算到当前绘制坐标系
+    //Child controls are offset by the scroll amount when painted; convert to the current painting coordinate system here
     const UiSize szScroll = GetScrollOffset();
     rcItem.Offset(-szScroll.cx, -szScroll.cy);
     const UiRect rcTabCtrl = GetRect();
@@ -2970,11 +2970,11 @@ bool TabCtrl::CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator)
         return false;
     }
 
-    //按DPI缩放指示条的宽度和高度
+    //Scale the indicator width and height by DPI
     const DpiManager& dpi = Dpi();
     int32_t nIndicatorWidth = 0;
     if (bAutoWidth) {
-        //宽度自动跟随标签标题文字
+        //Width automatically follows the tab title text
         nIndicatorWidth = CalcAutoIndicatorLength(pRender, pSelectedItem, rcItem);
     }
     else {
@@ -2986,13 +2986,13 @@ bool TabCtrl::CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator)
     }
 
     if (GetTabCtrlOrientation() == TabCtrlOrientation::kVertical) {
-        //垂直标签栏：指示条位于标签栏面向内容区的一侧（右侧），沿垂直方向居中于当前标签
+        //Vertical tab bar: the indicator sits on the side facing the content area (right side), vertically centered on the current tab
         int32_t nCenterY = (rcItem.top + rcItem.bottom) / 2;
         rcIndicator.left = rcTabCtrl.right - nIndicatorHeight;
         rcIndicator.right = rcTabCtrl.right;
         rcIndicator.top = nCenterY - nIndicatorWidth / 2;
         rcIndicator.bottom = rcIndicator.top + nIndicatorWidth;
-        //限制在标签栏的上下边界内
+        //Clamp within the top and bottom bounds of the tab bar
         if (rcIndicator.top < rcTabCtrl.top) {
             rcIndicator.top = rcTabCtrl.top;
             rcIndicator.bottom = rcIndicator.top + nIndicatorWidth;
@@ -3006,13 +3006,13 @@ bool TabCtrl::CalcSelectedIndicatorRect(IRender* pRender, UiRect& rcIndicator)
         }
     }
     else {
-        //水平标签栏：指示条位于标签栏的底部，沿水平方向居中于当前标签
+        //Horizontal tab bar: the indicator sits at the bottom of the tab bar, horizontally centered on the current tab
         int32_t nCenterX = (rcItem.left + rcItem.right) / 2;
         rcIndicator.left = nCenterX - nIndicatorWidth / 2;
         rcIndicator.right = rcIndicator.left + nIndicatorWidth;
         rcIndicator.bottom = rcTabCtrl.bottom;
         rcIndicator.top = rcIndicator.bottom - nIndicatorHeight;
-        //限制在标签栏的左右边界内
+        //Clamp within the left and right bounds of the tab bar
         if (rcIndicator.left < rcTabCtrl.left) {
             rcIndicator.left = rcTabCtrl.left;
             rcIndicator.right = rcIndicator.left + nIndicatorWidth;
@@ -3064,7 +3064,7 @@ void TabCtrl::OnIndicatorAnimationTimer()
         ResetIndicatorAnimation();
         return;
     }
-    //动画进度在绘制阶段计算，定时器只负责触发重绘
+    //Animation progress is computed during painting; the timer only triggers repaints
     Invalidate();
 }
 
@@ -3089,12 +3089,12 @@ void TabCtrl::PaintTabFocusRect(IRender* pRender)
     if ((pRender == nullptr) || !IsShowFocusedRect() || !IsFocusWithin()) {
         return;
     }
-    //窗口不是激活状态时，不绘制焦点框
+    //Do not paint the focus rectangle when the window is not active
     Window* pWindow = GetWindow();
     if ((pWindow == nullptr) || !pWindow->IsWindowFocused()) {
         return;
     }
-    //与Windows原生行为一致：仅当最近一次输入来自键盘时才显示焦点框
+    //Consistent with native Windows behavior: show the focus rectangle only when the most recent input came from the keyboard
     if (!pWindow->IsKeyboardCueVisible()) {
         return;
     }
@@ -3112,7 +3112,7 @@ void TabCtrl::PaintTabFocusRect(IRender* pRender)
         return;
     }
     UiRect rcFocusRect = pSelectedItem->GetRect();
-    //子控件绘制时按滚动量偏移，这里换算到当前绘制坐标系
+    //Child controls are offset by the scroll amount when painted; convert to the current painting coordinate system here
     const UiSize szScroll = GetScrollOffset();
     rcFocusRect.Offset(-szScroll.cx, -szScroll.cy);
     const int32_t nFocusGap = Dpi().GetScaleInt(2);
@@ -3144,11 +3144,11 @@ int32_t TabCtrl::CalcAutoIndicatorLength(IRender* pRender, Control* pSelectedIte
 {
     int32_t nLength = 0;
     if (GetTabCtrlOrientation() == TabCtrlOrientation::kVertical) {
-        //垂直标签栏：指示条沿垂直方向延伸，长度取标题区域的高度
+        //Vertical tab bar: the indicator extends vertically; length is the height of the title region
         nLength = rcItem.Height();
     }
     else {
-        //水平标签栏：指示条沿水平方向延伸，长度取标题文字的绘制宽度
+        //Horizontal tab bar: the indicator extends horizontally; length is the painted width of the title text
         TabCtrlItem* pTabItem = dynamic_cast<TabCtrlItem*>(pSelectedItem);
         Label* pLabel = (pTabItem != nullptr) ? pTabItem->GetTextLabel() : nullptr;
         if ((pLabel != nullptr) && (pRender != nullptr)) {
@@ -3156,7 +3156,7 @@ int32_t TabCtrl::CalcAutoIndicatorLength(IRender* pRender, Control* pSelectedIte
             const std::string fontId = pLabel->GetFontId();
             IFont* pFont = GetIFontById(fontId);
             if (!text.empty() && (pFont != nullptr)) {
-                //测量结果缓存：仅在文本或字体变化时重新测量
+                //Measurement result cache: remeasure only when text or font changes
                 if (!m_bIndicatorTextLengthValid ||
                     (m_indicatorTextCache != text) ||
                     (m_indicatorFontIdCache != fontId)) {
@@ -3172,11 +3172,11 @@ int32_t TabCtrl::CalcAutoIndicatorLength(IRender* pRender, Control* pSelectedIte
             }
         }
         if (nLength <= 0) {
-            //无法测量文本时，使用标题区域的宽度
+            //When text cannot be measured, use the width of the title region
             nLength = rcItem.Width();
         }
     }
-    //限制在标签项自身的范围内
+    //Clamp within the tab item's own bounds
     if (pSelectedItem != nullptr) {
         const UiRect rcSelectedItem = pSelectedItem->GetRect();
         const int32_t nMaxLength = (GetTabCtrlOrientation() == TabCtrlOrientation::kVertical) ?
@@ -3317,7 +3317,7 @@ bool TabCtrlItem::IsEnableDragOrder() const
     TabCtrl* pTabCtrl = GetTabCtrl();
     if (pTabCtrl != nullptr) {
         if (!pTabCtrl->IsEnableDragOrder()) {
-            //TabCtrl的总开关，控制总体功能关闭
+            //Master switch of TabCtrl, controls overall feature disabling
             return false;
         }
     }
@@ -3328,19 +3328,19 @@ void TabCtrlItem::SetFixed(bool bFixed)
 {
     if (m_bFixed != bFixed) {
         m_bFixed = bFixed;
-        //固定标签不可拖动，也不可作为拖放目标；取消固定后恢复用户配置的开关
+        //Pinned tabs cannot be dragged or used as drop targets; restore the user-configured toggle when unpinned
         SetEnableDragOrder(bFixed ? false : m_bUserDragOrder);
         UpdateCloseButtonVisible();
 
-        //归位：保证"固定标签恒在标签栏前端"这一不变量
-        //（否则固定块之后的索引计算会失准，新插入的标签会落进固定区）
+        //Reposition: guarantee the invariant "pinned tabs are always at the front of the tab bar"
+        //(otherwise index computation after the pinned block becomes inaccurate and newly inserted tabs fall into the pinned region)
         TabCtrl* pTabCtrl = GetTabCtrl();
         if ((pTabCtrl != nullptr) && pTabCtrl->IsInited()) {
             const size_t nIndex = pTabCtrl->GetItemIndex(this);
             if (nIndex != Box::InvalidIndex) {
                 const size_t nFixedCount = pTabCtrl->GetFixedItemCount();
-                //置为固定：移动到固定块末尾（计数已含自身，故 -1）
-                //取消固定：移动到固定块之后的第一个位置
+                //Set as pinned: move to the end of the pinned block (the count already includes itself, hence -1)
+                //Unpin: move to the first position after the pinned block
                 const size_t nTarget = bFixed ? (nFixedCount - 1) : nFixedCount;
                 if (nTarget != nIndex) {
                     pTabCtrl->SetItemIndex(this, nTarget);
@@ -3371,7 +3371,7 @@ bool TabCtrlItem::IsClosable() const
 void TabCtrlItem::UpdateLineOrientation(bool bVertical)
 {
     if (m_pLine == nullptr) {
-        //分割线控件尚未创建：记录方向，创建后由 OnInit 应用
+        //Separator control not yet created: record the direction; OnInit applies it after creation
         m_bLineVertical = bVertical;
         m_bLineOrientationValid = false;
         return;
@@ -3383,21 +3383,21 @@ void TabCtrlItem::UpdateLineOrientation(bool bVertical)
     m_bLineVertical = bVertical;
     m_bLineOrientationValid = true;
     if (!GetLineClass().empty()) {
-        //先恢复类中配置的默认布局（含 float/halign/width/height/margin），再按方向覆盖
+        //First restore the default layout configured in the Class (including float/halign/width/height/margin), then override by direction
         m_pLine->SetClass(GetLineClass());
     }
     if (bVertical) {
-        //垂直标签栏：分隔线改为标签底部的横线
-        //注意：必须显式关闭 float，否则浮动控件上的 width=stretch 无效，分隔线会塌缩/错位
+        //Vertical tab bar: the separator becomes a horizontal line at the bottom of the tab
+        //Note: float must be explicitly disabled, otherwise width=stretch has no effect on a floating control and the separator collapses/misaligns
         m_pLine->SetAttribute("float", "false");
         m_pLine->SetAttribute("width", "stretch");
         m_pLine->SetAttribute("height", "1");
-        //halign 只支持 left/center/right，宽度方向由 width=stretch 控制
+        //halign only supports left/center/right; width is controlled by width=stretch
         m_pLine->SetAttribute("valign", "bottom");
         m_pLine->SetAttribute("margin", "4,0,4,0");
     }
     else if (bWasVertical && GetLineClass().empty()) {
-        //未配置Class时，恢复水平模式下的默认布局
+        //When no Class is configured, restore the default layout for horizontal mode
         m_pLine->SetAttribute("float", "true");
         m_pLine->SetAttribute("width", "1");
         m_pLine->SetAttribute("height", "22");
@@ -3405,7 +3405,7 @@ void TabCtrlItem::UpdateLineOrientation(bool bVertical)
         m_pLine->SetAttribute("valign", "center");
         m_pLine->SetAttribute("margin", "0,0,0,0");
     }
-    //恢复分割线的显示/隐藏状态
+    //Restore the show/hide state of the separator
     m_pLine->SetAlpha(m_bLineVisible ? 255 : 0);
 }
 
@@ -3415,7 +3415,7 @@ void TabCtrlItem::UpdateCloseButtonVisible()
         return;
     }
     if (IsFixed() || !m_bClosable) {
-        //固定标签或不可关闭的标签，不显示关闭按钮
+        //Pinned tabs or non-closable tabs do not show the close button
         m_pCloseBtn->SetVisible(false);
         return;
     }
@@ -3424,17 +3424,17 @@ void TabCtrlItem::UpdateCloseButtonVisible()
                           IsAnimationPlayerPlaying(AnimationType::kAnimationHovered);
     switch (m_closeBtnShowMode) {
     case TabCtrlCloseButtonShowMode::kAlways:
-        //使用淡入显示，确保从"仅悬停"模式切换过来时不会残留 alpha=0
+        //Use fade-in display to ensure no leftover alpha=0 when switching from "hover only" mode
         m_pCloseBtn->SetFadeVisible(true);
         break;
     case TabCtrlCloseButtonShowMode::kHover:
-        //仅鼠标悬停时显示（选中时也不常显），适合指示条风格
+        //Show only on mouse hover (not always shown even when selected), suitable for indicator style
         m_pCloseBtn->SetFadeVisible(bHovered);
         break;
     case TabCtrlCloseButtonShowMode::kAuto:
     default:
         if (IsAutoHideCloseButton()) {
-            //自动隐藏：选中或悬停时显示
+            //Auto hide: show when selected or hovered
             m_pCloseBtn->SetFadeVisible(IsSelected() || bHovered);
         }
         else {

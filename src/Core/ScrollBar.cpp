@@ -901,7 +901,7 @@ void ScrollBar::ScrollTimeHandle()
         if( !m_bHorizontal ) {
             // Vertical scroll bar
             if (m_pOwner != nullptr) {
-                //此处必须使用64位整型，否则超大滚动范围（超过INT32_MAX）时会发生截断，导致拖不到底部
+                //Must use 64-bit integers here; otherwise extremely large scroll ranges (over INT32_MAX) are truncated, making it impossible to drag to the bottom
                 m_pOwner->SetScrollPos(UiSize64(m_pOwner->GetScrollPos().cx,
                                               m_nLastScrollPos + m_nLastScrollOffset));
             }
@@ -912,7 +912,7 @@ void ScrollBar::ScrollTimeHandle()
         else {
             // Horizontal scroll bar
             if (m_pOwner != nullptr) {
-                //此处必须使用64位整型，否则超大滚动范围（超过INT32_MAX）时会发生截断，导致拖不到最右端
+                //Must use 64-bit integers here; otherwise extremely large scroll ranges (over INT32_MAX) are truncated, making it impossible to drag to the right edge
                 m_pOwner->SetScrollPos(UiSize64(m_nLastScrollPos + m_nLastScrollOffset,
                                               m_pOwner->GetScrollPos().cy));
             }
@@ -1059,7 +1059,7 @@ int64_t ScrollBar::CalcFastScrollOffset(int32_t posOffset) const
     int64_t nScrollOffset = 0;
     int vRange = 0;
     if (m_bHorizontal) {
-        //水平滚动条：按宽度计算
+        //Horizontal scrollbar: compute by width
         vRange = GetRect().Width() - m_rcThumb.Width();
         if (m_bShowButton1) {
             vRange -= GetFixedWidth().GetInt32();
@@ -1069,7 +1069,7 @@ int64_t ScrollBar::CalcFastScrollOffset(int32_t posOffset) const
         }
     }
     else {
-        //垂直滚动条：按高度计算
+        //Vertical scrollbar: compute by height
         vRange = GetRect().Height() - m_rcThumb.Height();
         if (m_bShowButton1) {
             vRange -= GetFixedHeight().GetInt32();

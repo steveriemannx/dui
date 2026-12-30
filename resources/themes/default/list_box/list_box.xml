@@ -16,7 +16,7 @@
             <VListBox bkcolor="bk_wnd_lightcolor" vscrollbar="true" hscrollbar="true" multi_select="false" scroll_select="false" name="list"/>
         </Box>
 
-        <!-- 事件日志：默认隐藏，勾选状态栏的"显示日志"后显示 -->
+        <!-- Event log: hidden by default; shown after checking "Show log" in the status bar -->
         <VBox name="log_panel" height="150" bkcolor="bg_container" padding="12,0,12,10" visible="false">
             <Control class="split_line_horizontal_level1" width="stretch"/>
             <HBox height="30">

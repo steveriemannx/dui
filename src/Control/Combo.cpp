@@ -16,25 +16,25 @@
 namespace ui
 {
 
-/** 焦点丢失后，延迟确认焦点状态的时间（毫秒）
+/** Delay before confirming the focus state after focus is lost (milliseconds)
 */
 constexpr uint32_t kFocusLostCheckDelayMs = 20;
 
-/** 下拉列表窗口
+/** Drop-down list window
 */
 class CComboWnd: public Window
 {
     typedef Window BaseClass;
 public:
-    /** 创建并显示下拉窗口
+    /** Create and show the drop-down window
     */
     void InitComboWnd(Combo* pOwner, bool bActivated);
 
-    /** 更新下拉窗口的位置和大小
+    /** Update the position and size of the drop-down window
     */
     void UpdateComboWnd();
 
-    //基类虚函数的重写
+    //Overrides of base class virtual functions
     virtual void PreInitWindow() override;
     virtual void OnInitWindow() override;
     virtual void OnCloseWindow() override;
@@ -47,71 +47,71 @@ public:
 #if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
     virtual LRESULT OnSetFocusMsg(WindowBase* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** SDL模式下，键盘消息过滤器回调：把文本输入和可编辑的按键转发给宿主Combo的编辑框
-    *   下拉窗口被激活后（SDL + Windows），键盘焦点在下拉窗口上，编辑框收不到键盘消息；
-    *   这里把除方向键、特殊功能键之外的键盘消息转发给编辑框，使下拉列表展开时也能输入和编辑文本
-    * @return true 表示已转发给编辑框，不再派发给下拉窗口的焦点控件
+    /** Keyboard message filter callback in SDL mode: forwards text input and editable keys to the host Combo's edit box
+    *   After the drop-down window is activated (SDL + Windows), keyboard focus is on the drop-down window and the edit box receives no keyboard messages;
+    *   here, keyboard messages other than arrow keys and special function keys are forwarded to the edit box so text can be entered and edited while the drop-down list is expanded
+    * @return true indicates the message was forwarded to the edit box and is no longer dispatched to the drop-down window's focused control
     */
     bool OnKeyboardFilterMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);
 #endif
 
-    /** 关闭下拉框
-    * @param [in] bCanceled true表示取消，否则表示正常关闭
-    * @param [in] needUpdateSelItem true表示需要更新选择项，否则不需要更新选择项
+    /** Close the drop-down box
+    * @param [in] bCanceled true indicates cancel; otherwise indicates normal close
+    * @param [in] needUpdateSelItem true indicates the selected item needs to be updated; otherwise no update is needed
     */
     void CloseComboWnd(bool bCanceled, bool needUpdateSelItem);
 
-    /** 宿主控件析构时关闭下拉窗口（不回调宿主，避免访问正在析构的对象）
+    /** Close the drop-down window when the host control is destroyed (do not call back the host, to avoid accessing an object being destroyed)
     */
     void CloseComboWndOnOwnerDestroy();
 
 private:
-    /** 计算下拉框的显示矩形
+    /** Calculate the display rectangle of the drop-down box
     */
     UiRect GetComboWndRect() const;
 
 #if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    /** 启动键盘输入转发：安装消息过滤器，并开启下拉窗口的文本输入 */
+    /** Start forwarding keyboard input: install the message filter and enable text input for the drop-down window */
     void StartKeyboardForward();
 
-    /** 停止键盘输入转发：移除消息过滤器，并关闭下拉窗口的文本输入 */
+    /** Stop forwarding keyboard input: remove the message filter and disable text input for the drop-down window */
     void StopKeyboardForward();
 
-    /** 更新输入法的候选框定位区域：以编辑框的光标位置为基准，换算到下拉窗口的客户区坐标 */
+    /** Update the IME candidate window positioning area: convert from the edit box caret position to the drop-down window client area coordinates */
     void UpdateTextInputArea();
 
-    //键盘输入过滤器（SDL模式下，下拉窗口激活时使用）
+    //Keyboard input filter (used in SDL mode when the drop-down window is active)
     std::unique_ptr<IUIMessageFilter> m_pKeyboardFilter;
 
-    //是否正在把键盘输入转发给编辑框
+    //Whether keyboard input is currently being forwarded to the edit box
     bool m_bKeyboardForwarding = false;
 #endif
 
 private:
-    //关联的Combo接口
+    //Associated Combo interface
     ControlPtrT<Combo> m_pOwner;
 
-    //原来的选择项索引
+    //Index of the previous selected item
     size_t m_iOldSel = Box::InvalidIndex;
 
-    //原来Edit控件的文本内容
+    //Previous text content of the Edit control
     UiString m_editText;
 
-    //是否已经关闭
+    //Whether it has already been closed
     bool m_bIsClosed = false;
 
-    //窗口显示时使用的ShowWindow命令（Wayland下调整下拉窗口尺寸后重新显示时使用）
+    //ShowWindow command used when showing the window (used under Wayland when re-showing after resizing the drop-down window)
     ShowWindowCommands m_nShowWindowCmd = kSW_SHOW_NA;
 
-    //窗口显示时的淡入动画播放器（受 PopupAnimation 全局开关控制）
+    //Fade-in animation player used when showing the window (controlled by the global PopupAnimation switch)
     std::unique_ptr<AnimationPlayer> m_pFadeInPlayer;
 
-    //跟随宿主控件的位置变化（宿主窗口移动、所在滚动容器滚动）
+    //Follow position changes of the host control (host window moves, or the containing scroll container scrolls)
     WindowAnchorFollower m_anchorFollower;
 };
 
 #if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-/** SDL的修饰键标志转换为dui的ModifierKey标志
+/** Convert SDL modifier key flags to dui ModifierKey flags
 */
 uint32_t SDLKeyModToModifierKey(SDL_Keymod keymod)
 {
@@ -131,16 +131,16 @@ uint32_t SDLKeyModToModifierKey(SDL_Keymod keymod)
     return modifierKey;
 }
 
-/** 判断按键是否需要转发给编辑框：方向键与特殊功能键由下拉窗口自己处理，其余转发给编辑框
+/** Determine whether a key needs to be forwarded to the edit box: arrow keys and special function keys are handled by the drop-down window itself; the rest are forwarded to the edit box
 */
 bool IsEditForwardKey(VirtualKeyCode vkCode)
 {
     if ((vkCode >= kVK_F1) && (vkCode <= kVK_F24)) {
-        //功能键
+        //Function keys
         return false;
     }
     if ((vkCode >= kVK_BROWSER_BACK) && (vkCode <= kVK_LAUNCH_APP2)) {
-        //浏览器键、媒体键、启动键
+        //Browser keys, media keys, launch keys
         return false;
     }
     switch (vkCode) {
@@ -148,18 +148,18 @@ bool IsEditForwardKey(VirtualKeyCode vkCode)
     case kVK_UP:
     //case kVK_RIGHT:
     case kVK_DOWN:
-        //方向键：用于下拉列表的导航
+        //Arrow keys: used for drop-down list navigation
         return false;
     case kVK_HOME:
     case kVK_END:
     case kVK_PRIOR:
     case kVK_NEXT:
-        //首尾键、翻页键：用于下拉列表的导航
+        //Home/End keys, page keys: used for drop-down list navigation
         return false;
     case kVK_ESCAPE:
     case kVK_RETURN:
     case kVK_TAB:
-        //窗口控制键
+        //Window control keys
         return false;
     case kVK_SHIFT:
     case kVK_LSHIFT:
@@ -179,11 +179,11 @@ bool IsEditForwardKey(VirtualKeyCode vkCode)
     case kVK_SNAPSHOT:
     case kVK_PAUSE:
     case kVK_SLEEP:
-        //修饰键、锁定键与系统键
+        //Modifier keys, lock keys and system keys
         return false;
     case kVK_PROCESSKEY:
     case kVK_PACKET:
-        //输入法处理键
+        //IME processing keys
         return false;
     default:
         break;
@@ -191,11 +191,11 @@ bool IsEditForwardKey(VirtualKeyCode vkCode)
     return true;
 }
 
-/** 下拉窗口的键盘输入过滤器（SDL模式）
-*   下拉窗口在 SDL 模式下需要激活才能正常拖动列表的滚动条，此时键盘焦点在下拉窗口上，
-*   输入法/文本输入事件不会到达 Combo 的编辑框，导致无法输入和编辑文本。
-*   该过滤器把键盘消息中除方向键、特殊功能键以外的按键及文本输入转发给编辑框，
-*   使下拉列表展开期间与编辑框获得焦点时的编辑行为保持一致。
+/** Keyboard input filter for the drop-down window (SDL mode)
+*   In SDL mode, the drop-down window must be activated to drag the list scrollbar normally; at that point keyboard focus is on the drop-down window,
+*   and IME/text input events do not reach the Combo edit box, making it impossible to type and edit text.
+*   This filter forwards keys other than arrow keys and special function keys, along with text input, to the edit box,
+*   keeping editing behavior consistent with when the edit box has focus while the drop-down list is expanded.
 */
 class ComboKeyboardFilter : public IUIMessageFilter
 {
@@ -211,7 +211,7 @@ public:
     }
 
 private:
-    //下拉窗口（生命周期由下拉窗口保证：关闭前会移除该过滤器）
+    //Drop-down window (lifetime is guaranteed by the drop-down window: this filter is removed before closing)
     CComboWnd* m_pComboWnd;
 };
 #endif
@@ -227,7 +227,7 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
     m_editText = m_pOwner->GetText();
     m_bIsClosed = false;
 
-    //设置下拉框的显示位置和大小，避免弹出界面的时候出现黑屏现象
+    //Set the display position and size of the drop-down box to avoid a black screen when the popup appears
     UiRect rcWnd = GetComboWndRect();
     WindowCreateParam createWndParam;
     createWndParam.m_dwStyle = kWS_POPUP;
@@ -240,11 +240,11 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
     createWndParam.m_nHeight = rcWnd.Height();
     CreateWnd(pOwner->GetWindow(), createWndParam);
 
-    //下拉窗口淡入动画：在显示前把 Alpha 置 0，显示时由动画渐变到完全不透明
+    //Drop-down window fade-in animation: set Alpha to 0 before showing, then animate to fully opaque when shown
     PopupAnimation::PlayFadeIn(this, m_pFadeInPlayer);
 
 #if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    //SDL模式，需要使用激活的窗口，否则列表中的滚动条无法正常工作（鼠标按滚动条的时候，无法滚动）
+    //SDL mode requires an activated window; otherwise scrollbars in the list do not work (clicking the scrollbar with the mouse cannot scroll)
     bActivated = true;
 #endif
     UpdateComboWnd();
@@ -256,15 +256,15 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
         pOwner->GetTreeView()->SetFocus();
         pOwner->SetState(kControlStateHovered);
 #if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-        //下拉窗口被激活后，键盘焦点在下拉窗口上：把文本输入转发给编辑框
+        //After the drop-down window is activated, keyboard focus is on the drop-down window: forward text input to the edit box
         StartKeyboardForward();
 #endif
     }
     else {
         m_nShowWindowCmd = kSW_SHOW_NA;
         ShowWindow(ui::kSW_SHOW_NA);
-        //非激活弹窗：显示下拉列表会清空宿主的 dui 焦点。
-        //可编辑的 DropDown 必须把焦点还给编辑框，否则展开后无法继续输入文字。
+        //Non-activating popup: showing the drop-down list clears the host's dui focus.
+        //An editable DropDown must return focus to the edit box, otherwise text input cannot continue after expansion.
         if (pOwner->GetComboType() == Combo::kCombo_DropDown) {
             if (RichEdit* pEditControl = pOwner->GetEditControl()) {
                 pEditControl->SetFocus();
@@ -272,12 +272,12 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
         }
     }
     if (Box::IsValidItemIndex(m_iOldSel)) {
-        //展开的时候，确保选择可见
+        //When expanding, ensure the selected item is visible
         UpdateWindow();
         pOwner->GetTreeView()->EnsureVisible(m_iOldSel, ListBoxVerVisible::kVisibleAtCenter);
     }
 
-    //跟随宿主控件：窗口移动或滚动容器滚动时，下拉窗口同步更新位置
+    //Follow the host control: update the drop-down window position synchronously when the window moves or the scroll container scrolls
     m_anchorFollower.Start(
         [this]() -> UiRect {
             Combo* pOwner = m_pOwner.get();
@@ -296,7 +296,7 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
             }
         });
 
-    //发送一个事件
+    //Send an event
     pOwner->SendEvent(kEventWindowCreate);
 }
 
@@ -314,7 +314,7 @@ bool CComboWnd::OnKeyboardFilterMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
     }
 
     if (uMsg == SDL_EVENT_TEXT_INPUT) {
-        //文本输入事件（含输入法提交的文本）：派发给编辑框插入文本（与原生窗口派发文本输入的约定一致）
+        //Text input event (including text committed by the IME): dispatch to the edit box to insert text (consistent with the native window text input dispatch convention)
         const SDL_Event* pEvent = (const SDL_Event*)wParam;
         if ((pEvent == nullptr) || (pEvent->text.text == nullptr)) {
             return false;
@@ -332,21 +332,21 @@ bool CComboWnd::OnKeyboardFilterMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         msg.lParam = (LPARAM)textW.size();
         pEditControl->SendEvent(kEventChar, msg);
 
-        //文本插入后光标位置变化：更新输入法的候选框定位区域，供下一次组合输入使用
+        //Caret position changes after text insertion: update the IME candidate window positioning area for the next composition input
         UpdateTextInputArea();
         return true;
     }
 
     if ((uMsg == SDL_EVENT_KEY_DOWN) || (uMsg == SDL_EVENT_KEY_UP)) {
-        //按键消息（除方向键、特殊功能键以外）：派发给编辑框处理，例如退格、删除、Ctrl+C/V/X等
+        //Key messages (other than arrow keys and special function keys): dispatch to the edit box, e.g. Backspace, Delete, Ctrl+C/V/X, etc.
         const SDL_Event* pEvent = (const SDL_Event*)wParam;
         if (pEvent == nullptr) {
             return false;
         }
         if ((uMsg == SDL_EVENT_KEY_DOWN) && (NativeWnd() != nullptr)) {
-            //焦点控件切换等场景会关闭输入法：保证后续按键仍能产生文本输入事件
+            //Focus changes and similar scenarios disable the IME: ensure subsequent key presses still produce text input events
             NativeWnd()->SetImeOpenStatus(true);
-            //更新输入法的候选框定位区域，避免候选框显示在屏幕左上角
+            //Update the IME candidate window positioning area to avoid the candidate window appearing in the upper-left corner of the screen
             UpdateTextInputArea();
         }
         VirtualKeyCode vkCode = Keycode::GetVirtualKeyCode(pEvent->key.key);
@@ -374,11 +374,11 @@ void CComboWnd::StartKeyboardForward()
     AddMessageFilter(m_pKeyboardFilter.get());
     m_bKeyboardForwarding = true;
 
-    //下拉窗口被激活后，开启该窗口的文本输入，否则SDL不会产生文本输入事件
+    //After the drop-down window is activated, enable text input for that window; otherwise SDL does not generate text input events
     if (NativeWnd() != nullptr) {
         NativeWnd()->SetImeOpenStatus(true);
     }
-    //文本输入由本窗口持有，输入法的候选框定位区域需要按本窗口的坐标设置
+    //Text input is owned by this window, so the IME candidate window positioning area must be set in this window's coordinates
     UpdateTextInputArea();
 }
 
@@ -393,13 +393,13 @@ void CComboWnd::UpdateTextInputArea()
     if ((pEditControl == nullptr) || (pOwnerWindow == nullptr) || (NativeWnd() == nullptr)) {
         return;
     }
-    //取编辑框光标的位置（布局坐标，已包含控件位置并扣除控件内部滚动偏移）
+    //Get the edit box caret position (layout coordinates, including the control position and subtracting internal control scroll offsets)
     UiRect rcCaret = pEditControl->GetCaretRect();
     UiPoint scrollOffset = pEditControl->GetScrollOffsetInScrollBox();
     rcCaret.Offset(-scrollOffset.x, -scrollOffset.y);
 
-    //换算到屏幕坐标后，再换算到本窗口（下拉窗口）的客户区坐标：
-    //编辑框属于宿主窗口，而文本输入由本窗口持有，候选框只能按本窗口的坐标定位
+    //Convert to screen coordinates, then to this window's (drop-down window's) client area coordinates:
+    //The edit box belongs to the host window, while text input is owned by this window, so the candidate window can only be positioned in this window's coordinates
     pOwnerWindow->ClientToScreen(rcCaret);
     ScreenToClient(rcCaret);
     NativeWnd()->SetTextInputArea(&rcCaret, Dpi().GetScaleInt(1));
@@ -411,7 +411,7 @@ void CComboWnd::StopKeyboardForward()
     if (m_pKeyboardFilter != nullptr) {
         RemoveMessageFilter(m_pKeyboardFilter.get());
     }
-    //关闭下拉窗口的文本输入，避免窗口销毁后影响宿主窗口的输入法状态
+    //Disable text input for the drop-down window to avoid affecting the host window's IME state after window destruction
     if (NativeWnd() != nullptr) {
         NativeWnd()->SetImeOpenStatus(false);
     }
@@ -424,7 +424,7 @@ UiRect CComboWnd::GetComboWndRect() const
     if (pOwner == nullptr) {
         return UiRect();
     }
-    //阴影的大小
+    //Shadow size
     ui::UiPadding rcPadding;
     if (IsWindow()) {
         rcPadding = GetCurrentShadowCorner();
@@ -437,13 +437,13 @@ UiRect CComboWnd::GetComboWndRect() const
     rcOwner.Offset(-scrollBoxOffset.x, -scrollBoxOffset.y);
 
     UiRect rc = rcOwner;
-    rc.top = rc.bottom + Dpi().GetScaleInt(1);  // 父窗口left、bottom位置作为弹出窗口起点
-    rc.bottom = rc.top + szDrop.cy;             // 计算弹出窗口高度
+    rc.top = rc.bottom + Dpi().GetScaleInt(1);  // Use the parent window left/bottom position as the popup window origin
+    rc.bottom = rc.top + szDrop.cy;             // Calculate the popup window height
     if (szDrop.cx > 0) {
-        rc.right = rc.left + szDrop.cx;         // 计算弹出窗口宽度
+        rc.right = rc.left + szDrop.cx;         // Calculate the popup window width
     }
 
-    //如果子容器里面的都是拉伸类型，就不需要估算大小（会报错，无法估算），而是按照下拉框的设置大小来显示
+    //If the child container contains only stretch items, there is no need to estimate the size (it would fail and cannot be estimated); instead display using the configured drop-down box size
     bool bCanEstimateSize = true;
     if (pOwner->GetTreeView()->GetFixedHeight().IsStretch() && pOwner->GetTreeView()->GetFixedWidth().IsStretch()) {
         size_t nItemCount = pOwner->GetTreeView()->GetItemCount();
@@ -493,7 +493,7 @@ UiRect CComboWnd::GetComboWndRect() const
         pOwner->GetWindow()->ClientToScreen(rc);
     }
 
-    //限制在显示器工作区内，避免下拉窗口在屏幕边缘溢出
+    //Clamp within the monitor work area to avoid the drop-down window overflowing at screen edges
     if (rc.right > rcWork.right) {
         rc.Offset(-(rc.right - rcWork.right), 0);
     }
@@ -513,7 +513,7 @@ void CComboWnd::UpdateComboWnd()
         SetWindowPos(InsertAfterWnd(), rc.left, rc.top, rc.Width(), rc.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
         return;
     }
-    //Wayland下，弹出窗口的尺寸变化时，内部会通过隐藏并重新显示的方式重建弹出窗口
+    //Under Wayland, when the popup window size changes, it is internally rebuilt by hiding and showing it again
     SetPopupWindowPos(rc, m_nShowWindowCmd);
 }
 
@@ -560,7 +560,7 @@ void CComboWnd::CloseComboWnd(bool bCanceled, bool needUpdateSelItem)
         m_pOwner->GetTreeView()->SetParent(nullptr);
         pRootBox->RemoveAllItems();
     }
-    //先将前端窗口切换为父窗口，避免前端窗口关闭后，切换到其他窗口
+    //Switch the foreground window to the parent window first, to avoid switching to another window after the foreground window closes
     ControlPtrT<Combo> pOwner = m_pOwner;
     if ((pOwner != nullptr) && (pOwner->GetWindow() != nullptr)) {
         if (IsWindowForeground()) {
@@ -580,7 +580,7 @@ void CComboWnd::CloseComboWnd(bool bCanceled, bool needUpdateSelItem)
 void CComboWnd::PreInitWindow()
 {
     BaseClass::PreInitWindow();
-    //下拉弹窗统一强制使用CPU渲染后端，避免受全局渲染后端配置影响
+    //The drop-down popup uniformly forces the CPU rendering backend to avoid being affected by the global rendering backend configuration
     SetRenderBackendType(RenderBackendType::kRaster_BackendType, 0, false);
 }
 
@@ -594,7 +594,7 @@ void CComboWnd::OnInitWindow()
     }
     SetResourcePath(pOwner->GetWindow()->GetResourcePath());
     SetShadowType(pOwner->GetComboWndShadowType());
-    //边框与菜单保持一致：1px 圆角边框由窗口阴影统一绘制，TreeView 不再绘制自身边框
+    //Keep the border consistent with the menu: the 1px rounded border is drawn uniformly by the window shadow, and TreeView no longer draws its own border
     SetShadowBorderSize(1);
     SetShadowBorderColor("border_window");
 
@@ -603,7 +603,7 @@ void CComboWnd::OnInitWindow()
     pRoot->AddItem(pOwner->GetTreeView());
     AttachBox(AttachShadow(pRoot));
 
-    //更新窗口位置
+    //Update the window position
     UpdateComboWnd();
 }
 
@@ -625,7 +625,7 @@ void CComboWnd::CloseComboWndOnOwnerDestroy()
         }
         pRootBox->RemoveAllItems();
     }
-    //宿主正在析构，后续不再访问宿主
+    //The host is being destroyed; do not access the host afterwards
     m_pOwner.reset();
     CloseWnd();
 }
@@ -642,7 +642,7 @@ void CComboWnd::OnCloseWindow()
         m_pOwner->GetTreeView()->SetParent(nullptr);
         pRootBox->RemoveAllItems();
     }
-    //宿主控件可能已在下拉窗口关闭完成前被销毁（例如宿主在选中事件中重建了子控件），需判空
+    //The host control may have been destroyed before the drop-down window finishes closing (for example, the host rebuilt child controls in a selection event); check for null
     if ((m_pOwner != nullptr) && (m_pOwner->GetWindow() != nullptr) && m_pOwner->GetWindow()->IsWindow()) {
         m_pOwner->SetPos(m_pOwner->GetPos());
         m_pOwner->SetFocus();
@@ -655,7 +655,7 @@ LRESULT CComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, con
     if (((vkCode == kVK_UP) || (vkCode == kVK_DOWN)) &&
         (m_pOwner != nullptr) &&
         (m_pOwner->GetComboType() == Combo::kCombo_DropDown)) {
-        //下拉窗口被鼠标点击激活后，键盘消息由本窗口接收，需要转发给Combo处理方向键
+        //After the drop-down window is activated by a mouse click, keyboard messages are received by this window and need to be forwarded to Combo to handle arrow keys
         m_pOwner->ProcessDropListKeyDown(vkCode);
         bHandled = true;
         return 0;
@@ -663,11 +663,11 @@ LRESULT CComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, con
 
     LRESULT lResult = BaseClass::OnKeyDownMsg(vkCode, modifierKey, nativeMsg, bHandled);
     if (vkCode == kVK_ESCAPE) {
-        //按住ESC键，取消
+        //Press ESC to cancel
         CloseComboWnd(true, false);
     }
     else if (vkCode == kVK_RETURN) {
-        //按回车键，关闭窗口，正常关闭
+        //Press Enter to close the window normally
         CloseComboWnd(false, true);
     }
     return lResult;
@@ -676,12 +676,12 @@ LRESULT CComboWnd::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, con
 LRESULT CComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnKillFocusMsg(pSetFocusWindow, nativeMsg, bHandled);
-    //失去焦点，关闭窗口，正常关闭
-    //注意："不抢焦点"的下拉窗口不持有键盘焦点：SDL下鼠标点击此窗口（或窗口显示）时，
-    //系统会短暂把键盘焦点移给本窗口，随后又把焦点还给宿主窗口，此时产生的失焦
-    //不属于真正的焦点转移。若在此关闭下拉窗口，会导致点击列表项无响应、
-    //DropList模式点击后下拉列表立即关闭。
-    //这种窗口的关闭由以下路径负责：宿主窗口失焦、按ESC/回车、选择列表项、再次点击宿主控件。
+    //Focus lost; close the window normally
+    //Note: a "does not steal focus" drop-down window does not hold keyboard focus: in SDL, when the mouse clicks this window (or the window is shown),
+    //the system briefly moves keyboard focus to this window and then returns it to the host window; the focus loss produced at this point
+    //is not a real focus transfer. If the drop-down window were closed here, clicking list items would not respond and
+    //in DropList mode the drop-down list would close immediately after a click.
+    //Closing such windows is handled by these paths: host window loses focus, ESC/Enter pressed, list item selected, host control clicked again.
     const bool bNoActivateWnd = (NativeWnd() != nullptr) && NativeWnd()->IsWindowNoActivate();
     if (!bNoActivateWnd && pSetFocusWindow != this) {
         CloseComboWnd(false, false);
@@ -693,8 +693,8 @@ LRESULT CComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& 
 LRESULT CComboWnd::OnSetFocusMsg(WindowBase* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnSetFocusMsg(pLostFocusWindow, nativeMsg, bHandled);
-    //下拉窗口获得焦点时，焦点控件的事件处理会关闭输入法，导致SDL不再产生文本输入事件；
-    //这里重新开启文本输入，保证键盘输入能通过消息过滤器转发给编辑框
+    //When the drop-down window gains focus, the focused control's event handling disables the IME, so SDL no longer generates text input events;
+    //here text input is re-enabled to ensure keyboard input can be forwarded to the edit box through the message filter
     if (m_bKeyboardForwarding && (NativeWnd() != nullptr)) {
         NativeWnd()->SetImeOpenStatus(true);
         UpdateTextInputArea();
@@ -721,13 +721,13 @@ Combo::Combo(Window* pWindow) :
     SetDropBoxSize({0, 150}, true);
     m_treeView.SetSelectNextWhenActiveRemoved(false);
     m_treeView.AttachSelect(UiBind(&Combo::OnSelectItem, this, std::placeholders::_1));
-    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    //Keyboard focus feedback for interactive controls: show the focus rectangle by default (drawn only after keyboard operation, not after mouse operation)
     SetShowFocusedRect(true);
 }
 
 Combo::~Combo()
 {
-    //宿主析构时先关闭下拉窗口，避免下拉窗口继续持有即将销毁的 TreeView 等成员
+    //Close the drop-down window when the host is destroyed, so it does not keep referencing members such as TreeView that are about to be destroyed
     if (m_pWindow != nullptr) {
         m_pWindow->CloseComboWndOnOwnerDestroy();
         m_pWindow = nullptr;
@@ -762,20 +762,20 @@ void Combo::SetAttribute(const std::string& strName, const std::string& strValue
         }
     }
     else if (strName == "shadow_type") {
-        //设置下拉窗口的阴影类型
+        //Set the drop-down window shadow type
         ShadowType nShadowType = ShadowType::kShadowDefault;
         if (Shadow::GetShadowType(strValue, nShadowType)) {
             SetComboWndShadowType(nShadowType);
         }
     }
     else if ((strName == "dropbox_size") || (strName == "dropboxsize") ) {
-        //设置下拉列表的大小（宽度和高度）
+        //Set the drop-down list size (width and height)
         UiSize szDropBoxSize;
         AttributeUtil::ParseSizeValue(strValue.c_str(), szDropBoxSize);
         SetDropBoxSize(szDropBoxSize, true);
     }
     else if ((strName == "popup_top") || (strName == "popuptop")) {
-        //下拉列表是否向上弹出
+        //Whether the drop-down list pops up upward
         SetPopupTop(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "combo_tree_view_class") {
@@ -903,13 +903,13 @@ void Combo::SetAttributeList(Control* pControl, const std::string& classValue)
     std::vector<std::pair<std::string, std::string>> attributeList;
     AttributeUtil::ParseAttributeList(classValue, attributeList);
     if (!attributeList.empty()) {
-        //按属性列表设置
+        //Configure from the attribute list
         for (const auto& attribute : attributeList) {
             pControl->SetAttribute(attribute.first, attribute.second);
         }
     }
     else if(!classValue.empty()) {
-        //按Class名称设置
+        //Configure by Class name
         pControl->SetClass(classValue);
     }
 }
@@ -932,7 +932,7 @@ bool Combo::CanPlaceCaptionBar() const
 std::string Combo::GetBorderColor(ControlStateType stateType) const
 {
     std::string borderColor;
-    //内部子控件获得键盘焦点时，优先使用聚焦边框色（与编辑框、热键等控件保持一致）
+    //When an inner child control receives keyboard focus, prefer the focused border color (consistent with controls such as edit boxes and hotkeys)
     if (((m_pIconControl != nullptr) && m_pIconControl->IsFocused()) ||
         ((m_pEditControl != nullptr) && m_pEditControl->IsFocused()) ||
         ((m_pButtonControl != nullptr) && m_pButtonControl->IsFocused())) {
@@ -1036,7 +1036,7 @@ void Combo::SetComboType(ComboType comboType)
     if (comboType == kCombo_DropList) {
         m_comboType = kCombo_DropList;
         if (m_pEditControl != nullptr) {
-            //设置为只读，不显示光标
+            //Set read-only and hide the caret
             m_pEditControl->SetReadOnly(true);
             m_pEditControl->SetNoCaretReadonly();
             m_pEditControl->SetCursorType(CursorType::kCursorArrow);
@@ -1100,7 +1100,7 @@ bool Combo::SetCurSel(size_t iIndex, bool bTriggerEvent)
     if (m_iCurSel != iOldSel) {
         Invalidate();
 
-        //触发选择变化事件
+        //Trigger the selection change event
         if (bTriggerEvent) {
             SendEvent(kEventSelect, m_iCurSel, iOldSel);
         }        
@@ -1223,13 +1223,13 @@ size_t Combo::PrivateInsertTextItem(size_t iIndex, const std::string& itemText, 
     }
     size_t newIndex = Box::InvalidIndex;
     if (iIndex == GetCount()) {
-        //在最后面插入新的节点
+        //Insert a new node at the end
         TreeNode* pNewNode = CreateTreeNode(itemText, bTextId);
         m_treeView.GetRootNode()->AddChildNode(pNewNode);
         newIndex = m_treeView.GetItemIndex(pNewNode);
     }
     else {
-        //在指定位置插入新的节点
+        //Insert a new node at the specified position
         Control* pControl = m_treeView.GetItemAt(iIndex);
         if (pControl != nullptr) {
             TreeNode* pTreeNode = dynamic_cast<TreeNode*>(pControl);
@@ -1344,10 +1344,10 @@ bool Combo::OnSelectItem(const EventArgs& /*args*/)
     if (Box::IsValidItemIndex(m_iCurSel) && (m_pWindow != nullptr) && !m_pWindow->IsClosingWnd()) {
         const Control* pControl = m_treeView.GetItemAt(m_iCurSel);
         if (pControl != nullptr) {
-            //如果是鼠标触发选择，那么关闭下拉列表：
-            //1. 下拉窗口的点击控件不一定是条目控件本身（例如点击条目内的子控件）；
-            //2. 鼠标按下时可能已经触发选择，此时左键仍处于按下状态。
-            //键盘触发的选择不关闭下拉列表，等用户按回车键后再关闭。
+            //If selection is triggered by the mouse, close the drop-down list:
+            //1. The clicked control in the drop-down window is not necessarily the item control itself (for example, clicking a child control inside an item);
+            //2. Selection may already be triggered on mouse down, while the left button is still pressed.
+            //Selection triggered by the keyboard does not close the drop-down list; wait for the user to press Enter before closing.
             const Control* pEventClick = m_pWindow->GetEventClick();
             const bool bMouseSelect = (pEventClick != nullptr) || Keyboard::IsKeyDown(kVK_LBUTTON);
             if (bMouseSelect) {
@@ -1372,7 +1372,7 @@ void Combo::OnComboWndClosed(bool bCanceled, bool needUpdateSelItem, const std::
     if (needUpdateSelItem) {
         OnSelectedItemChanged();
     }
-    //WPARAM: 非0表示取消关闭，0表示正常关闭
+    //WPARAM: non-zero means cancel close; 0 means normal close
     SendEvent(kEventWindowClose, bCanceled ? 1 : 0);
     Invalidate();
 }
@@ -1381,7 +1381,7 @@ bool Combo::OnButtonDown(const EventArgs& /*args*/)
 {
     m_bDropListShown = (m_pWindow != nullptr) ? true : false;
     if (m_pWindow != nullptr) {
-        //如果下拉框是显示状态，则再次点击的时候，关闭
+        //If the drop-down box is visible, clicking again closes it
         HideComboList();
     }
     return true;
@@ -1389,7 +1389,7 @@ bool Combo::OnButtonDown(const EventArgs& /*args*/)
 
 bool Combo::OnButtonClicked(const EventArgs& /*args*/)
 {
-    //如果鼠标按下的时候，正在显示列表，那么点击后不显示下拉列表
+    //If the list is showing when the mouse is pressed, do not show the drop-down list after the click
     if (!m_bDropListShown) {        
         ShowComboList();
     }
@@ -1413,10 +1413,10 @@ bool Combo::OnEditButtonUp(const EventArgs& /*args*/)
 {
     if (m_comboType == kCombo_DropList) {
         if (m_bDropListShown) {
-            //如果鼠标按下的时候，正在显示列表，那么点击后不显示下拉列表
+            //If the list is showing when the mouse is pressed, do not show the drop-down list after the click
             return true;
         }
-        //显示下拉列表
+        //Show the drop-down list
         ShowComboList();
     }
     return true;
@@ -1428,7 +1428,7 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
     const bool bListShown = (m_pWindow != nullptr) && !m_pWindow->IsClosingWnd();
     const bool bAltDownOpen = (vkCode == kVK_DOWN) && IsKeyDown(args, ModifierKey::kAlt);
 
-    //按方向键打开下拉列表时：如果没有选中项，则定位到首项/末项
+    //When opening the drop-down list with an arrow key: if nothing is selected, position at the first/last item
     auto selectOnOpen = [this](bool bSelectLast) {
         if (Box::IsValidItemIndex(m_treeView.GetCurSel())) {
             return;
@@ -1441,7 +1441,7 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
         };
 
     if (vkCode == kVK_ESCAPE) {
-        //按住ESC键，取消
+        //Press ESC to cancel
         if (bListShown) {
             m_pWindow->CloseComboWnd(true, false);
             return false;
@@ -1450,7 +1450,7 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
     }
 
     if (m_comboType == kCombo_DropList) {
-        //不可编辑模式：Alt+Down、F4 在打开/关闭下拉列表之间切换
+        //Non-editable mode: Alt+Down and F4 toggle between opening and closing the drop-down list
         if ((vkCode == kVK_F4) || bAltDownOpen) {
             if (bListShown) {
                 m_pWindow->CloseComboWnd(false, false);
@@ -1460,7 +1460,7 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
             }
             return false;
         }
-        //不可编辑模式：Up/Down 打开下拉列表并选择，Enter/空格打开或确认
+        //Non-editable mode: Up/Down open the drop-down list and select; Enter/Space opens or confirms
         if ((vkCode == kVK_UP) || (vkCode == kVK_DOWN) ||
             (vkCode == kVK_RETURN) || (vkCode == kVK_SPACE)) {
             if (!bListShown) {
@@ -1480,7 +1480,7 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
         return true;
     }
 
-    //可编辑模式(kCombo_DropDown)：Alt+Down、F4 在打开/关闭下拉列表之间切换
+    //Editable mode (kCombo_DropDown): Alt+Down and F4 toggle between opening and closing the drop-down list
     if ((vkCode == kVK_F4) || bAltDownOpen) {
         if (bListShown) {
             m_pWindow->CloseComboWnd(false, false);
@@ -1491,19 +1491,19 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
         return false;
     }
 
-    //可编辑模式(kCombo_DropDown)
+    //Editable mode (kCombo_DropDown)
     if (vkCode == kVK_DOWN) {
         if (!bListShown) {
-            //按向下箭头打开下拉列表时，选中项定位到首项
+            //When opening the drop-down list with the Down arrow, the selected item is positioned at the first item
             selectOnOpen(false);
             ShowComboList();
         }
         else {
-            //按向下箭头的时候: 如果已经显示，则进行选择切换
+            //When pressing Down: if already visible, change the selection
             const size_t itemCount = GetCount();
             const size_t nCurSel = m_treeView.GetCurSel();
             if (!Box::IsValidItemIndex(nCurSel)) {
-                //如果未选择，则开始选择第一项
+                //If nothing is selected, start selecting the first item
                 if (itemCount > 0) {
                     m_treeView.SelectItem(0, false, true);
                     m_treeView.EnsureVisible(0);
@@ -1512,11 +1512,11 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
             else {
                 if ((itemCount > 0) && (nCurSel < itemCount)) {
                     if (nCurSel == (itemCount - 1)) {
-                        //如果已经是最后一项，则取消选择
+                        //If already the last item, cancel selection
                         m_treeView.SelectItem(Box::InvalidIndex, false, true);
                     }
                     else {
-                        //如果不是最后一项，则选择下一项
+                        //If not the last item, select the next item
                         m_treeView.SelectItem(nCurSel + 1, false, true);
                         m_treeView.EnsureVisible(nCurSel + 1);
                     }
@@ -1526,9 +1526,9 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
         return false;
     }
     else if (vkCode == kVK_UP) {
-        //按向上箭头
+        //Press the Up arrow
         if (!bListShown) {
-            //打开下拉列表，并定位到末项
+            //Open the drop-down list and position at the last item
             selectOnOpen(true);
             ShowComboList();
         }
@@ -1537,17 +1537,17 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
             const size_t nCurSel = m_treeView.GetCurSel();
             if (Box::IsValidItemIndex(nCurSel)) {
                 if (nCurSel == 0) {
-                    //已经是第一项，取消选择
+                    //Already the first item; cancel selection
                     m_treeView.SelectItem(Box::InvalidIndex, false, true);
                 }
                 else {
-                    //不是第一项，选择前面一项
+                    //Not the first item; select the previous item
                     m_treeView.SelectItem(nCurSel - 1, false, true);
                     m_treeView.EnsureVisible(nCurSel - 1);
                 }
             }
             else {
-                //如果未选择，则选择最后一项
+                //If nothing is selected, select the last item
                 m_treeView.SelectItem(itemCount - 1, false, true);
                 m_treeView.EnsureVisible(itemCount - 1);
             }
@@ -1555,7 +1555,7 @@ bool Combo::OnEditKeyDown(const EventArgs& args)
         return false;
     }
     else if (vkCode == kVK_RETURN) {
-        //按回车键，关闭窗口，正常关闭
+        //Press Enter to close the window normally
         if (bListShown) {
             m_pWindow->CloseComboWnd(false, false);
             return false;
@@ -1576,7 +1576,7 @@ bool Combo::ProcessDropListKeyDown(VirtualKeyCode vkCode)
 
 bool Combo::OnEditSetFocus(const EventArgs& /*args*/)
 {
-    //将RichEdit控件的焦点状态，作为Combo的焦点状态
+    //Use the RichEdit control's focus state as the Combo's focus state
     SendEvent(kEventSetFocus);
     return true;
 }
@@ -1590,7 +1590,7 @@ bool Combo::OnEditKillFocus(const EventArgs& /*args*/)
     }
     HideComboListOnFocusLost();
     Invalidate();
-    //将RichEdit控件的焦点状态，作为Combo的焦点状态
+    //Use the RichEdit control's focus state as the Combo's focus state
     SendEvent(kEventKillFocus);
     return true;
 }
@@ -1628,14 +1628,14 @@ void Combo::OnSelectedItemChanged()
 void Combo::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //语言发生变化
+    //Language changed
     ComboType comboType = GetComboType();
     if (comboType == ComboType::kCombo_DropList) {
-        //不可编辑时，直接覆盖编辑框
+        //When not editable, overwrite the edit box directly
         OnSelectedItemChanged();
     }
     else {
-        //可编辑时，也直接覆盖编辑框（后续有好的策略时，考虑修改）
+        //When editable, also overwrite the edit box directly (consider changing if a better strategy becomes available later)
         if (m_pEditControl != nullptr) {
             size_t nSelIndex = GetCurSel();
             if (Box::IsValidItemIndex(nSelIndex)) {
@@ -1649,7 +1649,7 @@ bool Combo::OnEditTextChanged(const ui::EventArgs& /*args*/)
 {
     if ((m_pWindow != nullptr) && !m_pWindow->IsClosingWnd()) {
         std::string editText = GetText();
-        //转换成小写，比较的时候，不区分大小写
+        //Convert to lowercase so comparison is case-insensitive
         editText = StringUtil::MakeLowerString(editText);
         size_t itemCount = m_treeView.GetItemCount();
         for (size_t iIndex = 0; iIndex < itemCount; ++iIndex) {
@@ -1673,7 +1673,7 @@ bool Combo::OnEditTextChanged(const ui::EventArgs& /*args*/)
 
 void Combo::ShowComboList()
 {
-    //显示下拉列表
+    //Show the drop-down list
     if ((m_pWindow == nullptr) || m_pWindow->IsClosingWnd()) {
         m_pWindow = new CComboWnd();
         if (m_comboType == kCombo_DropList) {
@@ -1707,33 +1707,33 @@ void Combo::HideComboListOnFocusLost()
         [this, pComboWnd]() {
             m_nFocusLostTimerId = 0;
             if ((m_pWindow == nullptr) || (m_pWindow != pComboWnd)) {
-                //下拉窗口已经关闭或者被新的下拉窗口替换
+                //The drop-down window has been closed or replaced by a new drop-down window
                 return;
             }
             Window* pOwnerWindow = GetWindow();
             if ((pOwnerWindow != nullptr) && !pOwnerWindow->IsWindowFocused()) {
-                //宿主窗口已不是活动窗口（例如切换到其他窗口或者应用）：关闭下拉列表，
-                //避免应用失去激活状态后下拉列表残留显示
+                //The host window is no longer the active window (for example, switched to another window or application): close the drop-down list
+                //to avoid the drop-down list lingering after the application loses activation
                 HideComboList();
                 return;
             }
             if (m_pWindow->IsWindowFocused() || m_pWindow->IsWindowForeground()) {
-                //焦点在下拉窗口中，由下拉窗口自己处理关闭
+                //Focus is in the drop-down window; it handles closing itself
                 return;
             }
             if ((m_pEditControl != nullptr) && m_pEditControl->IsFocused()) {
-                //焦点仍在本控件的编辑框中，保持下拉列表展开
+                //Focus is still in this control's edit box; keep the drop-down list expanded
                 return;
             }
             if (IsFocused()) {
-                //焦点仍在本控件
+                //Focus is still in this control
                 return;
             }
             HideComboList();
         },
         kFocusLostCheckDelayMs, 1);
     if (m_nFocusLostTimerId == 0) {
-        //定时器创建失败：直接关闭
+        //Timer creation failed: close directly
         HideComboList();
     }
 }
@@ -1781,7 +1781,7 @@ void Combo::AttachMouseEvents(Control* pControl)
 
 void Combo::SetFocus()
 {
-    //将焦点设置在Edit控件上
+    //Set focus on the Edit control
     if (IsNoFocus()) {
         if ((m_pEditControl != nullptr) && m_pEditControl->IsVisible()) {
             if (!m_pEditControl->IsFocused()) {

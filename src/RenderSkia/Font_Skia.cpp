@@ -12,8 +12,8 @@
 namespace ui 
 {
 
-/** 计算字体签名：混合字体名、字号与字体样式
-*   注意：该签名在InitFont时只计算一次并缓存，避免在热路径中重复计算
+/** Compute the font signature: combines font name, font size and font style
+*   Note: this signature is computed once and cached in InitFont to avoid recomputation on hot paths
 */
 static uint64_t CalcFontKey(const UiFont& fontInfo)
 {
@@ -42,7 +42,7 @@ static uint64_t CalcFontKey(const UiFont& fontInfo)
     fontKey *= fnvPrime;
     fontKey ^= flags;
     fontKey *= fnvPrime;
-    //0表示字体不支持签名，不能作为缓存键
+    //0 means the font does not support signatures and cannot be used as a cache key
     return (fontKey != 0) ? fontKey : 1;
 }
 
@@ -53,7 +53,7 @@ Font_Skia::Font_Skia(std::shared_ptr<IFontMgr>& spFontMgr):
     m_pSkiaFontMgr(nullptr)
 {
     ASSERT(m_spFontMgr != nullptr);
-    //缓存字体管理器指针，避免在热路径中重复dynamic_cast
+    //Cache the font manager pointer to avoid repeated dynamic_cast on hot paths
     m_pSkiaFontMgr = dynamic_cast<FontMgr_Skia*>(m_spFontMgr.get());
     ASSERT(m_pSkiaFontMgr != nullptr);
 }
@@ -82,8 +82,8 @@ bool Font_Skia::InitFont(const UiFont& fontInfo)
     if (fontInfo.m_fontName.empty()) {
         return false;
     }
-    // 仅更新字体信息并清理旧的 SkFont 实例
-    // 实际的 SkFont 创建会延迟到首次调用 GetFontHandle() 时（懒加载模式）
+    // Only update font information and clear the old SkFont instance
+    // The actual SkFont creation is deferred until GetFontHandle() is first called (lazy-loading mode)
     m_uiFont = fontInfo;
     m_fontKey = CalcFontKey(m_uiFont);
     ClearSkFont();
@@ -152,7 +152,7 @@ float Font_Skia::MeasureTextWidth(const std::string& text) const
     skPaint.setAntiAlias(true);
     MeasureTextTempData tempData;
     SkRect bounds;
-    //std::string 的字符宽度决定Skia的文本编码（Windows/macOS 为 UTF-16，Linux 为 UTF-32）
+    //The character width of std::string determines Skia's text encoding (UTF-16 on Windows/macOS, UTF-32 on Linux)
     constexpr SkTextEncoding textEncoding = (sizeof(std::string::value_type) == sizeof(uint32_t))
                                             ? SkTextEncoding::kUTF32 : SkTextEncoding::kUTF16;
     return DrawSkiaText::MeasureText(*pSkFont,

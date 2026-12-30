@@ -21,7 +21,7 @@ namespace ui
 RichTextImpl::RichTextImpl(Control* pOwner) :
     m_pOwner(pOwner),
     m_hAlignType(HorAlignType::kAlignLeft),
-    //默认纵向对齐方式为居中，与Label控件保持一致
+    //Default vertical alignment is center, consistent with the Label control
     m_vAlignType(VerAlignType::kAlignCenter),
     m_fRowSpacingMul(1.0f),
     m_fRowSpacingAdd(0.0f),
@@ -41,7 +41,7 @@ RichTextImpl::~RichTextImpl()
 bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& strValue)
 {
     if (strName == "text_align") {
-        //水平方向对齐方式（"center"作为"hcenter"的别名，兼容以逗号分隔的多个取值）
+        //Horizontal alignment ("center" is an alias for "hcenter"; supports comma-separated multiple values)
         const RichTextTextAlign alignValue = ParseRichTextTextAlign(strValue);
         if (alignValue.m_nHAlign == 0) {
             SetTextHAlignType(HorAlignType::kAlignLeft);
@@ -53,7 +53,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
             SetTextHAlignType(HorAlignType::kAlignRight);
         }
 
-        //垂直方向对齐方式
+        //Vertical alignment
         if (alignValue.m_nVAlign == 0) {
             SetTextVAlignType(VerAlignType::kAlignTop);
         }
@@ -64,12 +64,12 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
             SetTextVAlignType(VerAlignType::kAlignBottom);
         }
 
-        //两端对齐（justify）：不属于HorAlignType，单独记录
+        //Justify: not part of HorAlignType, recorded separately
         if (m_bHAlignJustify != alignValue.m_bJustify) {
             m_bHAlignJustify = alignValue.m_bJustify;
             Redraw();
         }
-        //对齐方式变化后，文本需要重新解析、重新测量
+        //After alignment changes, text must be re-parsed and re-measured
         m_textData.clear();
         m_bTextParsed = false;
         m_spDrawRichTextCache.reset();
@@ -95,28 +95,28 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         SetRowSpacingAdd(StringUtil::StringToFloat(strValue.c_str(), nullptr));
     }
     else if (strName == "default_link_font_color") {
-        //超级链接：常规文本颜色值（参与绘制数据的生成，变化时需要重新解析并刷新绘制缓存）
+        //Hyperlink: normal text color (participates in generating drawing data; changes require re-parsing and refreshing the paint cache)
         if (m_linkNormalTextColor.c_str() != strValue) {
             m_linkNormalTextColor = strValue.c_str();
             Redraw();
         }
     }
     else if ((strName == "hovered_link_font_color") || (strName == "hover_link_font_color")) {
-        //超级链接：Hover状态文本颜色值（仅在绘制时使用，无需重新排版）
+        //Hyperlink: hover-state text color (used only when drawing; no re-layout needed)
         if (m_linkHoveredTextColor.c_str() != strValue) {
             m_linkHoveredTextColor = strValue.c_str();
             Invalidate();
         }
     }
     else if ((strName == "pressed_link_font_color") || (strName == "mouse_down_link_font_color")) {
-        //超级链接：鼠标按下状态文本颜色值（仅在绘制时使用，无需重新排版）
+        //Hyperlink: mouse-down-state text color (used only when drawing; no re-layout needed)
         if (m_linkPressedTextColor.c_str() != strValue) {
             m_linkPressedTextColor = strValue.c_str();
             Invalidate();
         }
     }
     else if (strName == "link_font_underline") {
-        //超级链接：是否使用带下划线的字体（链接字体在解析时生成，变化时需要重新解析）
+        //Hyperlink: whether to use an underlined font (link fonts are generated during parsing; changes require re-parsing)
         const bool bLinkUnderlineFont = StringUtil::IsValueTrue(strValue);
         if (m_bLinkUnderlineFont != bLinkUnderlineFont) {
             m_bLinkUnderlineFont = bLinkUnderlineFont;
@@ -124,14 +124,14 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "visited_link_font_color") {
-        //超级链接：访问过（点击过）的文本颜色（仅在绘制时使用，无需重新排版）
+        //Hyperlink: visited (clicked) text color (used only when drawing; no re-layout needed)
         if (m_linkVisitedTextColor.c_str() != strValue) {
             m_linkVisitedTextColor = strValue.c_str();
             Invalidate();
         }
     }
     else if (strName == "letter_spacing") {
-        //字间距（像素）
+        //Letter spacing (pixels)
         float fLetterSpacing = StringUtil::StringToFloat(strValue.c_str(), nullptr);
         if (fLetterSpacing < 0.0f) {
             fLetterSpacing = 0.0f;
@@ -142,7 +142,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "text_indent") {
-        //首行缩进（像素）
+        //First-line indent (pixels)
         int32_t nTextIndent = StringUtil::StringToInt32(strValue.c_str());
         if (nTextIndent < 0) {
             nTextIndent = 0;
@@ -153,7 +153,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "paragraph_spacing") {
-        //段间距（像素）：用于 <p>/<h1>~<h6> 等块级标签
+        //Paragraph spacing (pixels): used for block-level tags such as <p>/<h1>~<h6>
         int32_t nParagraphSpacing = StringUtil::StringToInt32(strValue.c_str());
         if (nParagraphSpacing < 0) {
             nParagraphSpacing = 0;
@@ -164,7 +164,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "max_lines") {
-        //最多显示的行数
+        //Maximum number of lines to display
         int32_t nMaxLines = StringUtil::StringToInt32(strValue.c_str());
         if (nMaxLines < 0) {
             nMaxLines = 0;
@@ -175,7 +175,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "text_overflow") {
-        //超出最大行数时的处理方式：ellipsis（省略号）或 clip（裁剪）
+        //Handling when exceeding the maximum line count: ellipsis or clip
         const bool bEllipsis = (strValue != "clip");
         if (m_bTextOverflowEllipsis != bEllipsis) {
             m_bTextOverflowEllipsis = bEllipsis;
@@ -183,7 +183,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "textalign") {
-        //兼容别名：文本水平对齐方式（justify 表示两端对齐）
+        //Compatibility alias: horizontal text alignment (justify means justified)
         if (strValue == "justify") {
             if (!m_bHAlignJustify) {
                 m_bHAlignJustify = true;
@@ -207,11 +207,11 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         }
     }
     else if (strName == "replace_brace") {
-        //对text属性，是否允许替换花括号
+        //Whether curly brace replacement is allowed for the text property
         m_bReplaceBrace = StringUtil::IsValueTrue(strValue);
     }
     else if (strName == "text") {
-        //允许使用'{'代替'<'，'}'代替'>' (m_bReplaceBrace变量为开关)
+        //Allows '{' in place of '<' and '}' in place of '>' (controlled by m_bReplaceBrace)
         if (m_bReplaceBrace &&
             ((strValue.find('<') == std::string::npos) && (strValue.find('>') == std::string::npos)) &&
             ((strValue.find('{') != std::string::npos) && (strValue.find('}') != std::string::npos))) {
@@ -219,11 +219,11 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
             StringUtil::ReplaceAll("{", "<", richText);
             StringUtil::ReplaceAll("}", ">", richText);
             if (IsSupportedRichTextTags(richText)) {
-                //仅当替换后是合法的RichText标签时，才按富文本解析
+                //Only parse as rich text when the replacement yields a valid RichText tag
                 SetText(richText);
             }
             else {
-                //否则视为普通文本，避免内容被误解析或丢失
+                //Otherwise treat as plain text to avoid misinterpretation or data loss
                 SetText(strValue);
             }
         }
@@ -235,7 +235,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         SetTextId(strValue);
     }
     else if (strName == "trim_policy") {
-        //Trim策略在解析文本时生效，策略变化后需要重新解析
+        //The trim policy applies when parsing text; changes require re-parsing
         RichTextTrimPolicy trimPolicy = RichTextTrimPolicy::kAll;
         if (strValue == "none") {
             trimPolicy = RichTextTrimPolicy::kNone;
@@ -252,12 +252,12 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
         SetWordWrap(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == "selection_bg_color") {
-        //文本选择区域的背景颜色
+        //Background color of the text selection area
         m_selectBgColor = strValue;
         Invalidate();
     }
     else if ((strName == "enable_text_select") || (strName == "text_select")) {
-        //是否允许鼠标选择文本
+        //Whether mouse text selection is allowed
         SetEnableTextSelect(StringUtil::IsValueTrue(strValue));
     }
     else {
@@ -268,7 +268,7 @@ bool RichTextImpl::SetAttribute(const std::string& strName, const std::string& s
 
 void RichTextImpl::OnWindowChanged()
 {
-    //绑定的窗口变化时，DPI可能发生变化，需要重绘
+    //When the bound window changes, DPI may change and repainting is needed
     Redraw();
 }
 
@@ -280,19 +280,19 @@ void RichTextImpl::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
     UiPadding rcTextPadding = GetTextPadding();
     rcTextPadding = m_pOwner->Dpi().GetScalePadding(rcTextPadding, nOldDpiScale);
     SetTextPadding(rcTextPadding, false);
-    //DPI变化时，需要重新绘制（字体大小等需要缩放）
+    //When DPI changes, repaint is needed (font sizes etc. must scale)
     Redraw();
 }
 
 void RichTextImpl::Redraw()
 {
-    //重新绘制
+    //Repaint
     m_textData.clear();
     m_bTextParsed = false;
     m_spDrawRichTextCache.reset();
     m_bCachedTextRectValid = false;
     ++m_nLayoutVersion;
-    //排版属性变化后，文本选择的几何信息需要重新计算
+    //After layout properties change, text selection geometry must be recalculated
     InvalidateSelectLayout();
     if (IsEnableRedraw()) {
         m_pOwner->Invalidate();
@@ -340,7 +340,7 @@ uint16_t RichTextImpl::GetTextStyle() const
         uTextStyle &= ~TEXT_WORD_WRAP;
     }
 
-    //不应包含单行属性
+    //Should not contain single-line properties
     uTextStyle &= ~TEXT_SINGLELINE;
 
     return ui::TruncateToUInt16(uTextStyle);
@@ -355,10 +355,10 @@ const RichTextDataList& RichTextImpl::GetRichTextLayoutData()
         if (!m_linkNormalTextColor.empty()) {
             normalLinkTextColor = m_pOwner->GetUiColor(m_linkNormalTextColor.c_str());
         }
-        //默认文本颜色：使用当前颜色，颜色变化时只需重建绘制数据，无需重新解析文本
+        //Default text color: uses the current color; color changes only rebuild drawing data without re-parsing text
         const UiColor defaultTextColor = GetDefaultTextColor();
         m_richTextLayoutData.Clear();
-        //字体/颜色/图片的索引表与解析结果保持一致，避免逐个片段重复保存字体对象与颜色
+        //Font/color/image index tables stay consistent with parse results, avoiding duplicate font objects and colors per fragment
         m_richTextLayoutData.m_attrs = m_textDataAttrs;
         m_richTextLayoutData.Reserve(m_textData.size());
         for (const RichTextDataEx& textDataEx : m_textData) {
@@ -367,13 +367,13 @@ const RichTextDataList& RichTextImpl::GetRichTextLayoutData()
                 textData.m_nTextColorIndex = m_richTextLayoutData.m_attrs.AddColor(defaultTextColor);
             }
             if (!textDataEx.m_linkUrl.empty()) {
-                //对于超级链接，设置默认文本格式
+                //For hyperlinks, set default text formatting
                 if (textDataEx.m_pLinkFontInfo != nullptr) {
-                    //链接字体在解析时已生成，此处直接共享，避免每帧创建字体对象
+                    //Link fonts are generated during parsing and shared directly here, avoiding font creation every frame
                     textData.m_nFontIndex = m_richTextLayoutData.m_attrs.AddFont(textDataEx.m_pLinkFontInfo.get());
                 }
                 if (!normalLinkTextColor.IsEmpty()) {
-                    textData.m_nTextColorIndex = m_richTextLayoutData.m_attrs.AddColor(normalLinkTextColor);//标准状态的字体颜色
+                    textData.m_nTextColorIndex = m_richTextLayoutData.m_attrs.AddColor(normalLinkTextColor);//Font color for the normal state
                 }
             }
             m_richTextLayoutData.PushBack(textData);
@@ -389,7 +389,7 @@ void RichTextImpl::CalcDestRect(IRender* pRender, const UiRect& rc, UiRect& rect
     if (pRender == nullptr) {
         return;
     }
-    //测量结果缓存：可用大小未变化时直接复用，避免重复测量
+    //Measurement result cache: reused directly when available size is unchanged, avoiding repeated measurement
     if (m_bCachedTextRectValid &&
         (m_cachedAvailableSize.cx == rc.Width()) &&
         (m_cachedAvailableSize.cy == rc.Height())) {
@@ -397,7 +397,7 @@ void RichTextImpl::CalcDestRect(IRender* pRender, const UiRect& rc, UiRect& rect
         return;
     }
     rect.Clear();
-    //测量与绘制使用同一份布局数据，保证逐段对齐方式等属性一致
+    //Measurement and drawing share the same layout data to ensure consistent per-paragraph alignment and other properties
     const RichTextDataList& richTextData = GetRichTextLayoutData();
     if (!richTextData.IsEmpty()) {
         std::vector<std::vector<UiRect>> richTextRects;
@@ -416,7 +416,7 @@ void RichTextImpl::CalcDestRect(IRender* pRender, const UiRect& rc, UiRect& rect
             rect.Union(textRect);
         }
     }
-    //更新测量结果缓存
+    //Update the measurement result cache
     m_cachedTextRect = rect;
     m_cachedAvailableSize.cx = rc.Width();
     m_cachedAvailableSize.cy = rc.Height();
@@ -436,18 +436,18 @@ UiSize RichTextImpl::EstimateText(UiSize szAvailable)
 
     int32_t nWidth = szAvailable.cx;
     if (m_pOwner->GetFixedWidth().IsStretch()) {
-        //如果是拉伸类型，使用外部宽度
+        //If stretch type, use the external width
         nWidth = CalcStretchValue(m_pOwner->GetFixedWidth(), szAvailable.cx);
     }
     else if (m_pOwner->GetFixedWidth().IsInt32()) {
         nWidth = m_pOwner->GetFixedWidth().GetInt32();
     }
     else if (m_pOwner->GetFixedWidth().IsAuto()) {
-        //宽度为自动时，不限制宽度
+        //When width is automatic, do not constrain width
         nWidth = m_pOwner->GetMaxWidth();
     }
 
-    //最大高度，不限制
+    //Maximum height: unlimited
     int32_t nHeight = INT_MAX;
 
     UiRect rc;
@@ -470,10 +470,10 @@ UiSize RichTextImpl::EstimateText(UiSize szAvailable)
         return fixedSize;
     }
 
-    //检查并更新文本
+    //Check and update text
     CheckParseText();
 
-    //计算绘制所占的区域大小
+    //Calculate the size of the area occupied by drawing
     UiRect rect;
     CalcDestRect(pRender, rc, rect);
 
@@ -493,15 +493,15 @@ void RichTextImpl::PaintText(IRender* pRender)
     if (pRender == nullptr) {
         return;
     }
-    //检查并更新文本
+    //Check and update text
     CheckParseText();
 
-    //文本绘制的目标区域（水平方向的对齐在绘制时按行计算偏移）
+    //Target area for drawing text (horizontal alignment offsets are computed per line when drawing)
     const UiRect rc = GetTextDrawRect(pRender);
     if (rc.IsEmpty()) {
         return;
     }
-    //绘制使用的透明度（支持外部指定，避免在绘制过程中经由Control::SetAlpha触发窗口重绘）
+    //Opacity used for drawing (externally specified to avoid triggering window repaint via Control::SetAlpha during drawing)
     const uint8_t nPaintAlpha = GetPaintAlpha();
 
     if (!m_textData.empty()) {
@@ -518,13 +518,13 @@ void RichTextImpl::PaintText(IRender* pRender)
             linkVisitedTextColor = m_pOwner->GetUiColor(m_linkVisitedTextColor.c_str());
         }
 
-        //基础绘制数据只与解析结果相关（链接字体、基础颜色），解析后只重建一次；
-        //悬停/按下/访问等状态变化只影响颜色，通过textColors覆盖，不触发重新排版
+        //Base drawing data depends only on parse results (link font, base color) and is rebuilt once after parsing;
+        //State changes such as hover/pressed/visited only affect color via textColors overrides without triggering re-layout
         const RichTextDataList& richTextLayoutData = GetRichTextLayoutData();
-        //当前默认文本颜色（默认颜色的片段直接使用该值，颜色变化时无需重新解析文本）
+        //Current default text color (fragments with default color use this value directly; color changes require no re-parsing)
         const UiColor defaultTextColor = GetDefaultTextColor();
 
-        //逐片段计算本帧使用的颜色（只有颜色会随交互状态变化）
+        //Compute the color used this frame per fragment (only color changes with interaction state)
         std::vector<UiColor>& textColors = m_richTextTextColorBuffer;
         textColors.clear();
         textColors.reserve(m_textData.size());
@@ -540,33 +540,33 @@ void RichTextImpl::PaintText(IRender* pRender)
                     pLastLinkUrl = &textDataEx.m_linkUrl;
                 }
                 if (textDataEx.m_bMouseDown && !mouseDownLinkTextColor.IsEmpty()) {
-                    textColor = mouseDownLinkTextColor;//鼠标按下时的字体颜色
+                    textColor = mouseDownLinkTextColor;//Font color when the mouse is pressed
                 }
                 else if (textDataEx.m_bMouseHover && !linkHoverTextColor.IsEmpty()) {
-                    textColor = linkHoverTextColor;//鼠标Hover时的字体颜色
+                    textColor = linkHoverTextColor;//Font color when hovering with the mouse
                 }
                 else if ((nLinkGroup == m_nFocusedLinkGroup) && !linkHoverTextColor.IsEmpty()) {
-                    textColor = linkHoverTextColor;//键盘聚焦时的字体颜色
+                    textColor = linkHoverTextColor;//Font color when focused by keyboard
                 }
                 else if (!linkVisitedTextColor.IsEmpty() && !m_visitedLinks.empty() &&
                          (m_visitedLinks.find(std::string(textDataEx.m_linkUrl.c_str())) != m_visitedLinks.end())) {
-                    textColor = linkVisitedTextColor;//访问过的字体颜色
+                    textColor = linkVisitedTextColor;//Visited font color
                 }
             }
             textColors.push_back(textColor);
         }
         const UiRect& textRect = rc;
-        //各文本片段的绘制区域只在布局或绘制区域变化时才需要重新获取（供命中测试与文本选择使用）
+        //Drawing areas of text fragments only need refreshing when layout or drawing area changes (for hit testing and text selection)
         const bool bNeedTextRects = (m_nTextRectsLayoutVersion != m_nLayoutVersion) ||
                                     (m_textRectsTextRect != textRect);
         std::vector<std::vector<UiRect>> richTextRects;
         std::vector<std::vector<UiRect>>* pRichTextRects = bNeedTextRects ? &richTextRects : nullptr;
         UiSize szScrollOffset;
         if (m_spDrawRichTextCache != nullptr) {
-            //校验缓存，如果失效则重新生成
-            //文字颜色不影响排版，悬停/按下时通过pTextColors覆盖，避免重新排版
+            //Validate cache; regenerate if invalid
+            //Text color does not affect layout; hover/press override via pTextColors to avoid re-layout
             if ((m_nDrawCacheLayoutVersion != m_nLayoutVersion) || (m_drawCacheTextRect != textRect)) {
-                //布局版本或绘制区域变化时，才需要逐项比较内容
+                //Only compare contents item by item when layout version or drawing area changes
                 if (!pRender->IsValidDrawRichTextCache(textRect, richTextLayoutData, m_spDrawRichTextCache, false)) {
                     m_spDrawRichTextCache.reset();
                 }
@@ -584,7 +584,7 @@ void RichTextImpl::PaintText(IRender* pRender)
             }
         }
 
-        //绘制文本选择的背景（在绘制文字之前，避免遮挡文字）
+        //Draw the text selection background (before drawing text to avoid covering it)
         if (HasSelection() && UpdateTextSelectLayout(pRender)) {
             std::vector<UiRect> selectionRects;
             GetSelectionRects(selectionRects);
@@ -597,7 +597,7 @@ void RichTextImpl::PaintText(IRender* pRender)
                     selectBgColor = UiColor(0x66, 0x33, 0x99, 0xFF);
                 }
                 for (UiRect& rcSelect : selectionRects) {
-                    //选择区域是相对文本绘制区域的坐标，需要叠加文本区域的偏移
+                    //Selection area is relative to the text drawing area, so add the text area offset
                     rcSelect.Offset(textRect.left, textRect.top);
                     UiRect rcDraw;
                     if (UiRect::Intersect(rcDraw, rcSelect, textRect)) {
@@ -608,13 +608,13 @@ void RichTextImpl::PaintText(IRender* pRender)
         }
 
         if (m_spDrawRichTextCache != nullptr) {
-            //使用绘制缓存
-            std::vector<int32_t> rowXOffset;//对齐方式为居中或者靠右时使用
+            //Use draw cache
+            std::vector<int32_t> rowXOffset;//Used when alignment is center or right
             pRender->DrawRichTextCacheData(m_spDrawRichTextCache, textRect, szScrollOffset,
                                            rowXOffset, nPaintAlpha, pRichTextRects, &textColors);
 
 #if 0
-            //测试代码结束(比较使用缓存绘制和不使用缓存绘制时结果是否相同)
+            //End of test code (compare results with and without draw cache)
             std::vector<std::vector<UiRect>> richTextRectsOld;
             pRender->DrawRichText(textRect, szScrollOffset, m_richTextLayoutData, GetAlpha(), &richTextRectsOld);
             ASSERT(richTextRects.size() == m_textData.size());
@@ -632,10 +632,10 @@ void RichTextImpl::PaintText(IRender* pRender)
                 }
 
             }
-#endif      //测试代码结束
+#endif      //End of test code
         }
         else {
-            //不使用绘制缓存            
+            //Do not use draw cache
             pRender->DrawRichText(textRect, szScrollOffset, richTextLayoutData, nPaintAlpha, pRichTextRects);
         }
         if (pRichTextRects != nullptr) {
@@ -650,7 +650,7 @@ void RichTextImpl::PaintText(IRender* pRender)
         }
 
         if (!m_bLinkUnderlineFont) {
-            //未统一启用链接下划线时，悬停/按下状态补一条下划线，保证链接的视觉反馈一致
+            //When link underlining is not globally enabled, add an underline for hover/pressed states to keep link visual feedback consistent
             const int32_t nLineHeight = std::max<int32_t>(1, m_pOwner->Dpi().GetScaleInt(1));
             for (size_t nIndex = 0; nIndex < m_textData.size(); ++nIndex) {
                 const RichTextDataEx& textDataEx = m_textData[nIndex];
@@ -664,7 +664,7 @@ void RichTextImpl::PaintText(IRender* pRender)
                     if (rcText.IsEmpty()) {
                         continue;
                     }
-                    //rcText为控件的布局坐标，直接使用；下划线绘制在文本区域的最后一行像素上
+                    //rcText is the control layout coordinate, used directly; the underline is drawn on the last line of pixels in the text area
                     UiRect rcLine = rcText;
                     rcLine.top = rcLine.bottom - nLineHeight;
                     UiRect rcDraw;
@@ -680,28 +680,28 @@ void RichTextImpl::PaintText(IRender* pRender)
 void RichTextImpl::CheckParseText()
 {
     if (!m_richTextId.empty() && (m_langFileName != GlobalManager::Instance().GetLanguageFileName())) {
-        //多语言版：当语言发生变化时，更新文本内容
+        //Multilingual: update text content when the language changes
         DoSetText(GlobalManager::Instance().Lang().GetStringByID(m_richTextId.c_str()));
         m_langFileName = GlobalManager::Instance().GetLanguageFileName();
     }
 
     const uint32_t nDisplayScaleFactor = m_pOwner->Dpi().GetDisplayScaleFactor();
-    //当DPI变化时，需要重新解析文本，更新字体大小
+    //When DPI changes, re-parse text to update font sizes
     if (m_nTextDataDisplayScaleFactor != nDisplayScaleFactor) {
         m_textData.clear();
         m_bTextParsed = false;
         m_spDrawRichTextCache.reset();
         m_bCachedTextRectValid = false;
         ++m_nLayoutVersion;
-        //文本的排版结果变化后，已选择的文本失效
+        //After text layout results change, selected text becomes invalid
         ResetTextSelect();
     }
 
-    //只在未解析时解析一次：文本为空或解析失败时，不再每帧重复解析
+    //Only parse once when unparsed: when text is empty or parsing fails, do not retry every frame
     if (!m_bTextParsed) {
         m_textData.clear();
         ParseText(m_textData);
-        //无论解析是否成功，都标记为已处理，避免解析失败时每帧重复解析
+        //Mark as processed regardless of parse success, avoiding retrying every frame after failure
         m_bTextParsed = true;
         m_nTextDataDisplayScaleFactor = nDisplayScaleFactor;
         m_spDrawRichTextCache.reset();
@@ -721,7 +721,7 @@ UiColor RichTextImpl::GetDefaultTextColor() const
 
 bool RichTextImpl::ParseText(std::vector<RichTextDataEx>& outTextData) const
 {
-    //默认字体
+    //Default font
     std::string sFontId = GetFontId();
     IFont* pFont = GlobalManager::Instance().Font().GetIFont(sFontId, m_pOwner->Dpi());
     ASSERT(pFont != nullptr);
@@ -730,7 +730,7 @@ bool RichTextImpl::ParseText(std::vector<RichTextDataEx>& outTextData) const
     }
 
     RichTextDataEx parentTextData;
-    //默认文本颜色（记录该颜色为默认颜色，运行时修改默认颜色时无需重新解析文本）
+    //Default text color (record as default so modifying it at runtime requires no re-parsing)
     parentTextData.m_textColor = GetDefaultTextColor();
     parentTextData.m_bDefaultTextColor = true;
     parentTextData.m_pFontInfo.reset(new UiFontEx);
@@ -743,7 +743,7 @@ bool RichTextImpl::ParseText(std::vector<RichTextDataEx>& outTextData) const
     parentTextData.m_fRowSpacingMul = m_fRowSpacingMul;
     parentTextData.m_fRowSpacingAdd = m_fRowSpacingAdd;
     parentTextData.m_textStyle = GetTextStyle();
-    //字间距与首行缩进：按当前DPI缩放
+    //Letter spacing and first-line indent: scale by current DPI
     parentTextData.m_fLetterSpacing = m_pOwner->Dpi().GetScaleFloat(m_fLetterSpacing);
     parentTextData.m_nFirstLineIndent = m_pOwner->Dpi().GetScaleInt(m_nTextIndent);
     parentTextData.m_nMaxLines = m_nMaxLines;
@@ -758,7 +758,7 @@ bool RichTextImpl::ParseText(std::vector<RichTextDataEx>& outTextData) const
     }
 
     if (m_trimPolicy != RichTextTrimPolicy::kNone) {
-        //跨文本节点的空格处理：保留词间的一个空格，去掉整段文本开头和结尾的空格
+        //Cross-text-node space handling: keep one space between words and remove spaces at the start and end of the whole text
         std::vector<std::wstring_view> textViews;
         textViews.reserve(textData.size());
         for (const RichTextDataEx& textDataItem : textData) {
@@ -770,8 +770,8 @@ bool RichTextImpl::ParseText(std::vector<RichTextDataEx>& outTextData) const
         }
     }
 
-    //生成绘制数据使用的字体/颜色/图片索引：同一字体/颜色在索引表中只保存一份，
-    //绘制数据(RichTextData)中只保存索引，避免每个文本片段重复保存字体对象与颜色值
+    //Generate font/color/image indexes for drawing data: each font/color is stored once in the index table,
+    //drawing data (RichTextData) stores only indexes, avoiding duplicate font objects and colors per fragment
     m_textDataAttrs.Clear();
     for (RichTextDataEx& textDataItem : textData) {
         textDataItem.m_nTextColorIndex = m_textDataAttrs.AddColor(textDataItem.m_textColor);
@@ -792,24 +792,24 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
                                   const RichTextDataEx& parentTextData, 
                                   std::vector<RichTextDataEx>& textData) const
 {
-    //当前节点
+    //Current node
     RichTextDataEx currentTextData;
     currentTextData.m_fRowSpacingMul = parentTextData.m_fRowSpacingMul;
     currentTextData.m_fRowSpacingAdd = parentTextData.m_fRowSpacingAdd;
     currentTextData.m_textStyle = parentTextData.m_textStyle;
     currentTextData.m_textView = std::wstring_view(textSlice.m_text.c_str(), textSlice.m_text.size());
-    //继承父节点的排版属性
+    //Inherit layout properties from the parent node
     currentTextData.m_fLetterSpacing = parentTextData.m_fLetterSpacing;
     currentTextData.m_nFirstLineIndent = parentTextData.m_nFirstLineIndent;
     currentTextData.m_nMaxLines = parentTextData.m_nMaxLines;
     currentTextData.m_bTextOverflowEllipsis = parentTextData.m_bTextOverflowEllipsis;
     currentTextData.m_bHorizontalRule = textSlice.m_bHorizontalRule;
     if (textSlice.m_fRowSpacingAdd != 0.0f) {
-        //段间距：由所属的文本片段增加行间距附加量
+        //Paragraph spacing: the owning text fragment adds to the line spacing offset
         currentTextData.m_fRowSpacingAdd += m_pOwner->Dpi().GetScaleFloat(textSlice.m_fRowSpacingAdd);
     }
     if (textSlice.m_nHAlign >= 0) {
-        //逐段对齐：覆盖水平对齐方式
+        //Per-paragraph alignment: overrides horizontal alignment
         currentTextData.m_textStyle = static_cast<uint16_t>(currentTextData.m_textStyle &
                                                             static_cast<uint16_t>(~DrawStringFormat::TEXT_HALIGN_ALL));
         if (textSlice.m_nHAlign == 1) {
@@ -826,19 +826,19 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
         }
     }
 
-    //文本中可以包含换行符和TAB（绘制时由DrawRichText负责处理）
+    //Text may contain newlines and TABs (handled by DrawRichText when drawing)
     currentTextData.m_linkUrl = textSlice.m_linkUrl;
     if (currentTextData.m_linkUrl.empty()) {
-        //如果是链接的子节点，则继承父节点的链接地址
+        //If a child of a link node, inherit the parent node's link URL
         currentTextData.m_linkUrl = parentTextData.m_linkUrl;
     }
     currentTextData.m_linkTitle = textSlice.m_linkTitle;
     if (currentTextData.m_linkTitle.empty()) {
         currentTextData.m_linkTitle = parentTextData.m_linkTitle;
     }
-    //基线偏移：用于上标/下标
-    //1. m_nBaselineOffset 为固定的像素值（96 DPI 下），需要按 DPI 缩放
-    //2. m_fBaselineScale 为相对父节点字号的比例，随字号缩放（父节点字体的字号已按 DPI 缩放）
+    //Baseline offset: used for superscript/subscript
+    //1. m_nBaselineOffset is a fixed pixel value (at 96 DPI) and must be scaled by DPI
+    //2. m_fBaselineScale is a ratio relative to the parent font size and scales with font size (the parent font size is already DPI-scaled)
     int32_t nBaselineOffset = 0;
     if (textSlice.m_nBaselineOffset != 0) {
         nBaselineOffset += m_pOwner->Dpi().GetScaleInt(textSlice.m_nBaselineOffset);
@@ -847,10 +847,10 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
         nBaselineOffset += (int32_t)std::lround((float)parentTextData.m_pFontInfo->m_fontSize * textSlice.m_fBaselineScale);
     }
     currentTextData.m_nBaselineOffset = parentTextData.m_nBaselineOffset + nBaselineOffset;
-    //文本颜色：记录是否为默认颜色，用于运行时仅更新颜色而不重新解析文本
+    //Text color: records whether it is the default color, so runtime color updates avoid re-parsing
     currentTextData.m_bDefaultTextColor = parentTextData.m_bDefaultTextColor;
     if (!textSlice.m_textColor.empty()) {
-        //颜色值无效时（解析结果为空）保持继承父节点的颜色，避免文本变成透明色
+        //When the color value is invalid (parse result empty), keep inheriting the parent color to avoid transparent text
         const UiColor textColor = m_pOwner->GetUiColor(textSlice.m_textColor.c_str());
         if (!textColor.IsEmpty()) {
             currentTextData.m_textColor = textColor;
@@ -871,7 +871,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
         currentTextData.m_bgColor = parentTextData.m_bgColor;
     }
 
-    //字体信息：没有字体属性时共享父节点的字体，避免每个文本节点都创建字体对象
+    //Font info: share the parent font when no font attributes exist, avoiding creating a font object for every text node
     const bool bHasFontAttribute = !textSlice.m_fontInfo.m_fontName.empty() ||
                                    (textSlice.m_fontInfo.m_fontSize > 0) ||
                                    textSlice.m_fontInfo.m_bBold ||
@@ -891,7 +891,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
             currentTextData.m_pFontInfo->m_fontName = textSlice.m_fontInfo.m_fontName;
         }
         if (textSlice.m_fontInfo.m_fontSize > 0) {
-            currentTextData.m_pFontInfo->m_fontSize = m_pOwner->Dpi().GetScaleInt(textSlice.m_fontInfo.m_fontSize); //字体大小，需要DPI缩放
+            currentTextData.m_pFontInfo->m_fontSize = m_pOwner->Dpi().GetScaleInt(textSlice.m_fontInfo.m_fontSize); //Font size; needs DPI scaling
         }
         if (textSlice.m_fontInfo.m_bBold) {
             currentTextData.m_pFontInfo->m_bBold = textSlice.m_fontInfo.m_bBold;
@@ -907,7 +907,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
         }
         if ((textSlice.m_fFontScale > 0.0f) && (textSlice.m_fFontScale != 1.0f) &&
             (currentTextData.m_pFontInfo->m_fontSize > 0)) {
-            //字体缩放：用于 <h1>~<h6>、<sup>、<sub>
+            //Font scaling: used for <h1>~<h6>, <sup>, <sub>
             const float fFontSize = (float)currentTextData.m_pFontInfo->m_fontSize * textSlice.m_fFontScale;
             currentTextData.m_pFontInfo->m_fontSize = std::max(1, (int32_t)(fFontSize + 0.5f));
         }
@@ -915,7 +915,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
 
     if (!currentTextData.m_linkUrl.empty() && m_bLinkUnderlineFont &&
         ((currentTextData.m_pFontInfo == nullptr) || !currentTextData.m_pFontInfo->m_bUnderline)) {
-        //链接的需要显示下划线：在解析时生成字体对象，绘制时共享，避免每帧创建
+        //Links needing underline: generate font object during parsing and share when drawing, avoiding per-frame creation
         currentTextData.m_pLinkFontInfo.reset(new UiFontEx);
         if (currentTextData.m_pFontInfo != nullptr) {
             currentTextData.m_pLinkFontInfo->CopyFrom(*currentTextData.m_pFontInfo);
@@ -924,7 +924,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
     }
 
     if (!textSlice.m_imageSrc.empty()) {
-        //内联图片：解析时加载并解码位图，绘制时直接复用（避免每帧加载）
+        //Inline images: load and decode bitmaps during parsing and reuse when drawing (avoid loading every frame)
         FilePath windowResPath;
         if (m_pOwner->GetWindow() != nullptr) {
             windowResPath = m_pOwner->GetWindow()->GetResourcePath();
@@ -938,7 +938,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
             decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
             decodeParam.m_fImageSizeScale = m_pOwner->Dpi().GetDisplayScale();
             decodeParam.m_bAssertEnabled = false;
-            decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
+            decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //Image load limits (prevents image decompression bombs)
             if (imageFileData.empty()) {
                 FileUtil::ReadFileData(decodeParam.m_imageFilePath, *decodeParam.m_pFileData);
             }
@@ -948,7 +948,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
             currentTextData.m_pImage = GlobalManager::Instance().ImageDecoders().DecodeImageData(decodeParam);
         }
         if (currentTextData.m_pImage != nullptr) {
-            //显示尺寸：指定值时按96 DPI进行缩放，未指定时使用位图的原始尺寸（位图已按DPI缩放）
+            //Display size: when specified, scale by 96 DPI; otherwise use the bitmap's original size (already DPI-scaled)
             const int32_t nBitmapWidth = (int32_t)currentTextData.m_pImage->GetWidth();
             const int32_t nBitmapHeight = (int32_t)currentTextData.m_pImage->GetHeight();
             currentTextData.m_nImageWidth = (textSlice.m_nImageWidth > 0) ?
@@ -960,19 +960,19 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
 
     if (!currentTextData.m_textView.empty() || currentTextData.m_bHorizontalRule ||
         (currentTextData.m_pImage != nullptr)) {
-        //空文本节点不参与排版（链接的文本由子节点承载）；水平分割线和内联图片没有文本，需要参与排版
+        //Empty text nodes do not participate in layout (link text is carried by child nodes); horizontal rules and inline images have no text but must participate in layout
         if (textSlice.m_children.empty()) {
-            //叶子节点：直接移动，避免解析结果拷贝
+            //Leaf node: move directly to avoid copying parse results
             textData.emplace_back(std::move(currentTextData));
         }
         else {
-            //有子节点时，子节点需要继承当前节点的属性，不能移动
+            //When there are child nodes, children must inherit current node properties, so it cannot be moved
             textData.push_back(currentTextData);
         }
     }
         
     if (!textSlice.m_children.empty()) {
-        //子节点
+        //Child nodes
         for (const RichTextSlice& childSlice : textSlice.m_children) {
             if (!ParseTextSlice(childSlice, currentTextData, textData)) {
                 return false;
@@ -1002,7 +1002,7 @@ void RichTextImpl::SetTextPadding(UiPadding padding, bool bNeedDpiScale)
         m_rcTextPadding.top = TruncateToUInt16(padding.top);
         m_rcTextPadding.right = TruncateToUInt16(padding.right);
         m_rcTextPadding.bottom = TruncateToUInt16(padding.bottom);
-        //文本区域变化后，文本选择的几何信息需要重新计算
+        //After the text area changes, text selection geometry must be recalculated
         InvalidateSelectLayout();
         if (IsEnableRedraw()) {
             m_pOwner->RelayoutOrRedraw();
@@ -1037,7 +1037,7 @@ bool RichTextImpl::IsEnableRedraw() const
 
 void RichTextImpl::SetPaintAlpha(uint8_t nAlpha)
 {
-    //仅记录绘制使用的透明度，不触发重绘（避免在绘制过程中产生窗口重绘）
+    //Only records drawing opacity without triggering repaint (avoids window repaint during drawing)
     m_nPaintAlpha = nAlpha;
     m_bPaintAlphaSet = true;
 }
@@ -1050,11 +1050,11 @@ uint8_t RichTextImpl::GetPaintAlpha() const
     return m_pOwner->GetAlpha();
 }
 
-/** 判断格式化文本是否以<RichText>根标签开始（标签名称不区分大小写）
+/** Determine whether formatted text starts with the <RichText> root tag (case-insensitive)
 */
 static bool HasRichTextRootTag(const std::string& richText)
 {
-    //"<RichText>"至少需要10个字符
+    //"<RichText>" requires at least 10 characters
     if ((richText.size() < 10) || (richText[0] != '<')) {
         return false;
     }
@@ -1064,7 +1064,7 @@ static bool HasRichTextRootTag(const std::string& richText)
 bool RichTextImpl::DoSetText(const std::string& richText)
 {
     Clear();
-    //XML解析的内容，全部封装在WindowBuilder这个类中，以避免到处使用XML解析器，从而降低代码维护复杂度
+    //XML parsing content is all encapsulated in the WindowBuilder class to avoid scattered XML parser use and reduce maintenance complexity
     bool bResult = true;
     if (!richText.empty()) {
         std::string trimmedText = richText;
@@ -1077,7 +1077,7 @@ bool RichTextImpl::DoSetText(const std::string& richText)
             bResult = WindowBuilder::ParseRichTextXmlText(formatedText, m_pOwner);
         }
         if (!bResult) {
-            //解析失败时，按纯文本降级显示，避免文本内容丢失
+            //On parse failure, fall back to plain text to avoid losing text content
             m_textSlice.clear();
             m_textData.clear();
             m_bTextParsed = false;
@@ -1093,7 +1093,7 @@ bool RichTextImpl::DoSetText(const std::string& richText)
 
 bool RichTextImpl::SetText(const std::string& richText, bool bRedraw)
 {
-    //直接设置文本时，清除通过文本ID设置的记录（SetTextId在调用SetText后会重新设置）
+    //When setting text directly, clear the record set via text ID (SetTextId will set it again after SetText)
     m_richTextId.clear();
     m_langFileName.clear();
     bool bResult = DoSetText(richText);
@@ -1125,7 +1125,7 @@ void RichTextImpl::Clear()
     m_spDrawRichTextCache.reset();
     m_bCachedTextRectValid = false;
     ++m_nLayoutVersion;
-    //文本内容变化后，已选择的文本及链接的悬停/聚焦状态失效
+    //After text content changes, selected text and link hover/focus states become invalid
     ResetTextSelect();
     m_nHoveredLinkGroup = -1;
     m_nFocusedLinkGroup = -1;
@@ -1157,7 +1157,7 @@ void RichTextImpl::SetTextColor(const std::string& sTextColor)
 {
     if (m_sTextColor != sTextColor) {
         m_sTextColor = sTextColor;
-        //默认文本颜色只影响绘制数据，不影响排版：无需重新解析文本，仅更新颜色版本并重绘
+        //Default text color only affects drawing data, not layout: no re-parse needed, just update color version and repaint
         ++m_nTextColorVersion;
         if (IsEnableRedraw()) {
             m_pOwner->Invalidate();
@@ -1235,7 +1235,7 @@ void RichTextImpl::SetTextHAlignJustify(bool bJustify)
 {
     if (m_bHAlignJustify != bJustify) {
         m_bHAlignJustify = bJustify;
-        //两端对齐会影响每个文本片段的排版属性，需要重新解析
+        //Justification affects layout properties of each text fragment and requires re-parsing
         Redraw();
     }
 }
@@ -1247,7 +1247,7 @@ void RichTextImpl::SetLetterSpacing(float fLetterSpacing)
     }
     if (m_fLetterSpacing != fLetterSpacing) {
         m_fLetterSpacing = fLetterSpacing;
-        //字间距影响测量结果与排版
+        //Letter spacing affects measurement and layout
         Redraw();
     }
 }
@@ -1256,7 +1256,7 @@ void RichTextImpl::SetTextOverflowEllipsis(bool bEllipsis)
 {
     if (m_bTextOverflowEllipsis != bEllipsis) {
         m_bTextOverflowEllipsis = bEllipsis;
-        //超出可视区域时的截断方式发生变化，需要重新生成绘制数据
+        //The truncation mode when exceeding the visible area changed, requiring regeneration of drawing data
         Redraw();
     }
 }
@@ -1277,7 +1277,7 @@ void RichTextImpl::AppendTextSlice(RichTextSlice&& textSlice, bool bRedraw)
     ++m_nLayoutVersion;
     ResetTextSelect();
     if (bRedraw) {
-        //追加内容后，需要重新布局与绘制
+        //After appending content, re-layout and repaint are needed
         Redraw();
     }
 }
@@ -1292,7 +1292,7 @@ void RichTextImpl::AppendTextSlice(const RichTextSlice& textSlice, bool bRedraw)
     ++m_nLayoutVersion;
     ResetTextSelect();
     if (bRedraw) {
-        //追加内容后，需要重新布局与绘制
+        //After appending content, re-layout and repaint are needed
         Redraw();
     }
 }
@@ -1312,16 +1312,16 @@ std::string RichTextImpl::ToString() const
 
 std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::string& indent) const
 {
-    // 支持的标签列表(兼容HTML的标签):
+    // List of supported tags (HTML-compatible tags):
     // 
-    // 超级链接：   <a href="URL">文本</a>
-    // 粗体字:      <b> </b>
-    // 斜体字:      <i> </i>
-    // 删除字:      <s> </s> 或 <del> </del> 或者 <strike> </strike>
-    // 下划线字:    <u> </u>
-    // 设置背景色:  <bgcolor color="#000000"> </bgcolor>
-    // 设置字体:    <font face="宋体" size="12" color="#000000">
-    // 换行标签：   <br/>
+    // Hyperlink:   <a href="URL">text</a>
+    // Bold:        <b> </b>
+    // Italic:      <i> </i>
+    // Strikethrough: <s> </s>, <del> </del>, or <strike> </strike>
+    // Underline:   <u> </u>
+    // Set background color: <bgcolor color="#000000"> </bgcolor>
+    // Set font:    <font face="SimSun" size="12" color="#000000">
+    // Line break tag: <br/>
     const std::string indentValue = "    ";
     const std::string lineBreak = "\r\n";
     std::string richText;
@@ -1331,11 +1331,11 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
             richText += EscapeRichTextXmlText(StringConvert::WStringToT(textSlice.m_text));
             richText += lineBreak;
         }
-        //没有节点名称的情况下，就没有属性和子节点，直接返回
+        //Without a node name there are no attributes or child nodes; return directly
         return richText;
     }
 
-    //生成属性列表（多个属性之间使用空格分隔，属性值中的特殊字符需要转义）
+    //Generate the attribute list (separated by spaces; special characters in attribute values must be escaped)
     std::string attrList;    
     if (!textSlice.m_linkUrl.empty()) {
         if (!attrList.empty()) {
@@ -1346,7 +1346,7 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
         attrList += "\"";
     }
     if (!textSlice.m_linkTitle.empty()) {
-        //超级链接的自定义提示文本
+        //Custom tooltip text for the hyperlink
         if (!attrList.empty()) {
             attrList += " ";
         }
@@ -1355,7 +1355,7 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
         attrList += "\"";
     }
     if (textSlice.m_nHAlign >= 0) {
-        //段落/标题的水平对齐方式
+        //Horizontal alignment of paragraphs/headings
         const std::string::value_type* pAlignValue = "left";
         if (textSlice.m_nHAlign == 1) {
             pAlignValue = "center";
@@ -1406,7 +1406,7 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
         attrList += "\"";
     }
     if (!textSlice.m_imageSrc.empty()) {
-        //内联图片：输出资源路径与显示尺寸
+        //Inline image: output resource path and display size
         if (!attrList.empty()) {
             attrList += " ";
         }
@@ -1422,7 +1422,7 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
     }
 
     if(!textSlice.m_children.empty()) {
-        //有子节点：节点开始
+        //Has child nodes: node start
         richText += indent;
         richText += "<";
         richText += textSlice.m_nodeName.c_str();
@@ -1433,12 +1433,12 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
         richText += ">";
         richText += lineBreak;
 
-        //添加子节点
+        //Add child nodes
         for (const RichTextSlice& childSlice : textSlice.m_children) {
             richText += ToString(childSlice, indent + indentValue);
         }
 
-        //节点结束
+        //Node end
         richText += indent;
         richText += "</";
         richText += textSlice.m_nodeName.c_str();
@@ -1446,7 +1446,7 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
         richText += lineBreak;
     }
     else if (!textSlice.m_linkUrl.empty()) {
-        //超级链接节点：需要特殊处理
+        //Hyperlink node: requires special handling
         richText += indent;
         richText += "<";
         richText += textSlice.m_nodeName.c_str();
@@ -1456,17 +1456,17 @@ std::string RichTextImpl::ToString(const RichTextSlice& textSlice, const std::st
         }
         richText += ">";
 
-        //添加超链接的文本
+        //Add the hyperlink text
         richText += EscapeRichTextXmlText(StringConvert::WStringToT(textSlice.m_text));
 
-        //节点结束
+        //Node end
         richText += "</";
         richText += textSlice.m_nodeName.c_str();
         richText += ">";
         richText += lineBreak;
     }
     else {
-        //没有子节点：放一行中表示
+        //No child nodes: emit on a single line
         richText += indent;
         richText += "<";
         richText += textSlice.m_nodeName.c_str();
@@ -1487,7 +1487,7 @@ void RichTextImpl::ButtonDown(const EventArgs& msg)
     }
     bool bInvalidate = false;
     bool bOnLink = false;
-    //GetRect()返回的是布局坐标（不包含祖先滚动容器的滚动偏移），需要将鼠标坐标转换为布局坐标
+    //GetRect() returns layout coordinates (excluding scroll offsets of ancestor scroll containers); convert mouse coordinates to layout coordinates
     UiPoint ptMouse = msg.ptMouse;
     ptMouse.Offset(m_pOwner->GetScrollOffsetInScrollBox());
     for (RichTextDataEx& textData : m_textData) {
@@ -1495,7 +1495,7 @@ void RichTextImpl::ButtonDown(const EventArgs& msg)
         if (!textData.m_linkUrl.empty()) {
             for (const UiRect& textRect : textData.m_textRects) {
                 if (textRect.ContainsPt(ptMouse)) {
-                    //在超级链接上
+                    //On a hyperlink
                     bMouseDown = true;
                     break;
                 }
@@ -1510,7 +1510,7 @@ void RichTextImpl::ButtonDown(const EventArgs& msg)
         }
     }
 
-    //在非链接区域按下鼠标左键：开始选择文本
+    //Left mouse button pressed on a non-link area: start selecting text
     if (!bOnLink && m_bEnableTextSelect) {
         IRender* pRender = nullptr;
         Window* pWindow = m_pOwner->GetWindow();
@@ -1519,7 +1519,7 @@ void RichTextImpl::ButtonDown(const EventArgs& msg)
         }
         if (UpdateTextSelectLayout(pRender)) {
             if (!m_pOwner->IsFocused()) {
-                //获取键盘焦点，以便接收Ctrl+A、Ctrl+C等快捷键
+                //Get keyboard focus to receive shortcuts such as Ctrl+A and Ctrl+C
                 m_pOwner->SetFocus();
             }
             const size_t nPos = HitTestTextPos(ptMouse);
@@ -1532,7 +1532,7 @@ void RichTextImpl::ButtonDown(const EventArgs& msg)
         }
     }
     if (bInvalidate) {
-        //状态变化时，只重绘一次
+        //Repaint only once when state changes
         Invalidate();
     }
 }
@@ -1542,11 +1542,11 @@ void RichTextImpl::ButtonUp(const EventArgs& msg)
     if (msg.IsSenderExpired()) {
         return;
     }
-    //GetRect()返回的是布局坐标（不包含祖先滚动容器的滚动偏移），需要将鼠标坐标转换为布局坐标
+    //GetRect() returns layout coordinates (excluding scroll offsets of ancestor scroll containers); convert mouse coordinates to layout coordinates
     UiPoint ptMouse = msg.ptMouse;
     ptMouse.Offset(m_pOwner->GetScrollOffsetInScrollBox());
     if (m_bSelecting) {
-        //结束选择文本
+        //End text selection
         m_bSelecting = false;
         const size_t nPos = HitTestTextPos(ptMouse);
         if (nPos != m_nSelectCaret) {
@@ -1560,13 +1560,13 @@ void RichTextImpl::ButtonUp(const EventArgs& msg)
         }
         for (const UiRect& textRect : textData.m_textRects) {
             if (textRect.ContainsPt(ptMouse)) {
-                //在超级链接上, 并且与按下鼠标时的相同，则触发点击事件
+                //On a hyperlink, and the same one as when the mouse was pressed: trigger the click event
                 if (textData.m_bMouseDown) {
                     textData.m_bMouseDown = false;
-                    //记录为已访问的链接（用于visited状态的颜色）
+                    //Record as a visited link (for the visited-state color)
                     m_visitedLinks.insert(std::string(textData.m_linkUrl.c_str()));
                     Invalidate();
-                    //直接使用成员中的URL，避免使用局部变量导致回调中指针失效
+                    //Use the URL in the member directly to avoid local variables invalidating pointers in callbacks
                     m_pOwner->SendEvent(kEventLinkClick, (WPARAM)textData.m_linkUrl.c_str());
                     return;
                 }                
@@ -1592,13 +1592,13 @@ void RichTextImpl::MouseMove(const EventArgs& msg)
 {
     bool bOnLinkUrl = false;
     bool bInvalidate = false;
-    //GetRect()返回的是布局坐标（不包含祖先滚动容器的滚动偏移），需要将鼠标坐标转换为布局坐标
+    //GetRect() returns layout coordinates (excluding scroll offsets of ancestor scroll containers); convert mouse coordinates to layout coordinates
     UiPoint ptMouse = msg.ptMouse;
     ptMouse.Offset(m_pOwner->GetScrollOffsetInScrollBox());
     for (RichTextDataEx& textData : m_textData) {
         if (textData.m_linkUrl.empty()) {
             if (textData.m_bMouseHover) {
-                //从链接上移开时，需要取消Hover状态
+                //When leaving a link, cancel the hover state
                 textData.m_bMouseHover = false;
                 bInvalidate = true;
             }
@@ -1607,7 +1607,7 @@ void RichTextImpl::MouseMove(const EventArgs& msg)
         bool bMouseHover = false;
         for (const UiRect& textRect : textData.m_textRects) {
             if (textRect.ContainsPt(ptMouse)) {
-                //在超级链接上
+                //On a hyperlink
                 bMouseHover = true;
                 bOnLinkUrl = true;
             }
@@ -1618,18 +1618,18 @@ void RichTextImpl::MouseMove(const EventArgs& msg)
         }
     }
     if (bInvalidate) {
-        //只有在链接的Hover状态发生变化时，才需要重绘
+        //Only repaint when a link's hover state changes
         Invalidate();
     }
     if (!bOnLinkUrl && m_bLinkToolTipActive) {
-        //从链接上移开后，只清除链接设置的ToolTip（避免清除应用自己设置的ToolTip）
+        //After leaving a link, clear only the ToolTip set by the link (avoid clearing the application's own ToolTip)
         m_pOwner->SetToolTipText("");
         m_bLinkToolTipActive = false;
     }
-    //更新悬停的链接，并派发Hover/Leave事件
+    //Update the hovered link and dispatch Hover/Leave events
     UpdateHoveredLink(HitTestLinkGroup(ptMouse));
 
-    //拖拽选择文本
+    //Drag to select text
     if (m_bSelecting) {
         const size_t nPos = HitTestTextPos(ptMouse);
         if (nPos != m_nSelectCaret) {
@@ -1642,7 +1642,7 @@ void RichTextImpl::MouseMove(const EventArgs& msg)
 void RichTextImpl::MouseHover(const EventArgs& msg)
 {
     std::string toolTipText;
-    //GetRect()返回的是布局坐标（不包含祖先滚动容器的滚动偏移），需要将鼠标坐标转换为布局坐标
+    //GetRect() returns layout coordinates (excluding scroll offsets of ancestor scroll containers); convert mouse coordinates to layout coordinates
     UiPoint ptMouse = msg.ptMouse;
     ptMouse.Offset(m_pOwner->GetScrollOffsetInScrollBox());
     for (const RichTextDataEx& textData : m_textData) {
@@ -1651,8 +1651,8 @@ void RichTextImpl::MouseHover(const EventArgs& msg)
         }
         for (const UiRect& textRect : textData.m_textRects) {
             if (textRect.ContainsPt(ptMouse)) {
-                //超级链接：优先使用title属性；未设置title时，仅当URL与显示文本差异较大时才提示，
-                //避免链接文字本身就是URL时产生无意义的ToolTip
+                //Hyperlink: prefer the title attribute; when title is unset, show a tooltip only if the URL differs substantially from the display text,
+                //avoiding meaningless ToolTips when the link text itself is the URL
                 if (!textData.m_linkTitle.empty()) {
                     toolTipText = textData.m_linkTitle.c_str();
                 }
@@ -1667,7 +1667,7 @@ void RichTextImpl::MouseHover(const EventArgs& msg)
         m_bLinkToolTipActive = true;
     }
     else if (m_bLinkToolTipActive) {
-        //当前悬停的链接不需要提示（或已离开链接）：清除链接设置的ToolTip
+        //The currently hovered link needs no tooltip (or the mouse left the link): clear the ToolTip set by the link
         m_pOwner->SetToolTipText("");
         m_bLinkToolTipActive = false;
     }
@@ -1692,7 +1692,7 @@ void RichTextImpl::MouseLeave(const EventArgs& /*msg*/)
     if (bInvalidate) {
         Invalidate();
     }
-    //鼠标离开控件：清除链接设置的ToolTip，并派发链接的Leave事件
+    //Mouse leaves the control: clear the ToolTip set by the link and dispatch the link's Leave event
     if (m_bLinkToolTipActive) {
         m_pOwner->SetToolTipText("");
         m_bLinkToolTipActive = false;
@@ -1703,7 +1703,7 @@ void RichTextImpl::MouseLeave(const EventArgs& /*msg*/)
 bool RichTextImpl::OnSetCursor(const EventArgs& msg)
 {
     if (m_pOwner->IsEnabled() && m_pOwner->IsVisible()) {
-        //GetRect()返回的是布局坐标（不包含祖先滚动容器的滚动偏移），需要将鼠标坐标转换为布局坐标
+        //GetRect() returns layout coordinates (excluding scroll offsets of ancestor scroll containers); convert mouse coordinates to layout coordinates
         UiPoint ptMouse = msg.ptMouse;
         ptMouse.Offset(m_pOwner->GetScrollOffsetInScrollBox());
         for (const RichTextDataEx& textData : m_textData) {
@@ -1712,7 +1712,7 @@ bool RichTextImpl::OnSetCursor(const EventArgs& msg)
             }
             for (const UiRect& textRect : textData.m_textRects) {
                 if (textRect.ContainsPt(ptMouse)) {
-                    //超级链接，光标变成手型
+                    //Hyperlink: change cursor to a hand
                     m_pOwner->SetCursor(CursorType::kCursorHand);
                     return true;
                 }
@@ -1734,7 +1734,7 @@ void RichTextImpl::GetLinkGroups(std::vector<size_t>& groupStartIndexes, std::ve
             continue;
         }
         if (textData.m_linkUrl != lastLinkUrl) {
-            //连续出现并且URL相同的文本片段，属于同一个链接
+            //Consecutive text fragments with the same URL belong to the same link
             groupStartIndexes.push_back(nIndex);
             groupUrls.push_back(textData.m_linkUrl.c_str());
             lastLinkUrl = textData.m_linkUrl.c_str();
@@ -1744,7 +1744,7 @@ void RichTextImpl::GetLinkGroups(std::vector<size_t>& groupStartIndexes, std::ve
 
 int32_t RichTextImpl::HitTestLinkGroup(const UiPoint& ptMouse) const
 {
-    //直接遍历文本片段累计链接分组序号，避免每次鼠标移动都构建分组数组和复制URL
+    //Iterate text fragments directly to accumulate link group indices, avoiding building group arrays and copying URLs on every mouse move
     int32_t nGroup = -1;
     const UiString* pLastLinkUrl = nullptr;
     for (const RichTextDataEx& textData : m_textData) {
@@ -1753,7 +1753,7 @@ int32_t RichTextImpl::HitTestLinkGroup(const UiPoint& ptMouse) const
             continue;
         }
         if ((pLastLinkUrl == nullptr) || (*pLastLinkUrl != textData.m_linkUrl)) {
-            //连续出现并且URL相同的文本片段，属于同一个链接
+            //Consecutive text fragments with the same URL belong to the same link
             ++nGroup;
             pLastLinkUrl = &textData.m_linkUrl;
         }
@@ -1798,7 +1798,7 @@ void RichTextImpl::UpdateHoveredLink(int32_t nLinkGroupIndex)
         return;
     }
     const int32_t nOldGroupIndex = m_nHoveredLinkGroup;
-    //先取出新旧链接地址，再更新状态，保证事件参数在派发期间有效
+    //Extract the old and new link URLs before updating state, ensuring event parameters remain valid during dispatch
     std::string oldLinkUrl;
     if (nOldGroupIndex >= 0) {
         oldLinkUrl = GetLinkGroupUrl(nOldGroupIndex);
@@ -1809,11 +1809,11 @@ void RichTextImpl::UpdateHoveredLink(int32_t nLinkGroupIndex)
     }
     m_nHoveredLinkGroup = nLinkGroupIndex;
     if (!oldLinkUrl.empty()) {
-        //鼠标离开链接
+        //Mouse leaves link
         m_pOwner->SendEvent(kEventLinkLeave, (WPARAM)oldLinkUrl.c_str());
     }
     if (!newLinkUrl.empty()) {
-        //鼠标进入链接
+        //Mouse enters link
         m_pOwner->SendEvent(kEventLinkHover, (WPARAM)newLinkUrl.c_str());
     }
 }
@@ -1902,7 +1902,7 @@ std::string RichTextImpl::GetLinkTitle(size_t nLinkIndex) const
     if (nLinkIndex >= groupStartIndexes.size()) {
         return std::string();
     }
-    //取该链接分组中第一个文本片段的提示文本
+    //Get the tooltip text of the first text fragment in the link group
     const RichTextDataEx& textData = m_textData[groupStartIndexes[nLinkIndex]];
     if (!textData.m_linkTitle.empty()) {
         return textData.m_linkTitle.c_str();
@@ -1952,7 +1952,7 @@ std::string RichTextImpl::GetSelectedText() const
     if (nEnd > m_selectText.size()) {
         nEnd = m_selectText.size();
     }
-    //去除回车符，换行符统一转换为"\r\n"（Windows剪贴板格式）
+    //Remove carriage returns and convert line breaks uniformly to "\r\n" (Windows clipboard format)
     const std::wstring selectedText = NormalizeRichTextSelectedText(
         std::wstring_view(m_selectText.data() + nBegin, nEnd - nBegin));
     return StringConvert::WStringToT(selectedText);
@@ -1972,7 +1972,7 @@ void RichTextImpl::SelectAll()
     if (!m_bEnableTextSelect) {
         return;
     }
-    //确保文本已经解析，才能获取文本内容
+    //Ensure the text is parsed before retrieving text content
     CheckParseText();
     BuildSelectText();
     if (m_selectText.empty()) {
@@ -2035,14 +2035,14 @@ UiRect RichTextImpl::GetTextDrawRect(IRender* pRender)
         return rc;
     }
 
-    //如果设置了对齐方式，需要评估绘制位置
+    //If alignment is set, evaluate the drawing position
     const uint32_t uTextStyle = GetTextStyle();
     if ((uTextStyle & (TEXT_VCENTER | TEXT_BOTTOM))) {
-        //计算绘制所占的区域大小
+        //Calculate the size of the area occupied by drawing
         UiRect rect;
         CalcDestRect(pRender, rc, rect);
         if (rect.Height() < rc.Height()) {
-            //垂直方向
+            //Vertical direction
             const int32_t diff = rc.Height() - rect.Height();
             if (uTextStyle & TEXT_VCENTER) {
                 rc.Offset(0, diff / 2);
@@ -2060,7 +2060,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
     if (pRender == nullptr) {
         return false;
     }
-    //确保文本已经解析
+    //Ensure the text is parsed
     CheckParseText();
     const UiRect rcText = GetTextDrawRect(pRender);
     if (rcText.IsEmpty()) {
@@ -2070,7 +2070,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
     if (m_bSelectLayoutValid &&
         (m_selectLayoutRect.Width() == rcText.Width()) &&
         (m_selectLayoutRect.Height() == rcText.Height())) {
-        //文本区域的大小未变化，只需更新位置（控件移动后坐标系原点会变化）
+        //Text area size unchanged; only update position (the coordinate origin changes when the control moves)
         m_selectLayoutRect = rcText;
         return !m_selectRows.empty();
     }
@@ -2082,7 +2082,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
         return false;
     }
 
-    //为每个物理行预分配数据结构（文本中的换行符及<hr>都会产生新的物理行）
+    //Pre-allocate data structures for each physical line (newlines in text and <hr> each create a new physical line)
     uint32_t nLineCount = 1;
     for (const wchar_t ch : m_selectText) {
         if (ch == L'\n') {
@@ -2094,7 +2094,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
             nLineCount += 2;
         }
     }
-    nLineCount += 2; //预留余量，避免行数估算不足
+    nLineCount += 2; //Reserve margin to avoid underestimating line count
     RichTextLineInfoList lineInfoList;
     lineInfoList.reserve(nLineCount);
     for (uint32_t nLine = 0; nLine < nLineCount; ++nLine) {
@@ -2103,7 +2103,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
     RichTextLineInfoParam lineInfoParam;
     lineInfoParam.m_pLineInfoList = &lineInfoList;
 
-    //测量用的数据（与绘制时保持一致，颜色不影响排版结果）
+    //Data used for measurement (consistent with drawing; color does not affect layout results)
     RichTextDataList measureTextData;
     measureTextData.m_attrs = m_textDataAttrs;
     measureTextData.Reserve(m_textData.size());
@@ -2112,7 +2112,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
     }
     pRender->MeasureRichText(rcText, UiSize(), measureTextData, &lineInfoParam, nullptr, nullptr);
 
-    //逐行构建字符的几何信息（行内坐标是相对文本区域左上角的坐标）
+    //Build character geometry line by line (line coordinates are relative to the top-left of the text area)
     const int32_t nAvailableWidth = rcText.Width();
     const uint32_t uTextStyle = GetTextStyle();
     size_t nCharOffset = 0;
@@ -2132,7 +2132,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
             selectRow.m_nBottom = (int32_t)rowInfo.m_rowRect.bottom;
             selectRow.m_nFirstChar = nCharOffset;
 
-            //逐行水平对齐：测量结果中的坐标未包含对齐产生的偏移
+            //Per-line horizontal alignment: measurement coordinates do not include alignment offsets
             const int32_t nRowWidth = (int32_t)rowInfo.m_rowRect.Width();
             int32_t nXOffset = 0;
             if ((nRowWidth > 0) && (nRowWidth < nAvailableWidth)) {
@@ -2163,17 +2163,17 @@ size_t RichTextImpl::HitTestTextPos(const UiPoint& ptMouse) const
     if (m_selectRows.empty()) {
         return 0;
     }
-    //转换为相对文本区域的坐标
+    //Convert to coordinates relative to the text area
     const int32_t nX = ptMouse.x - m_selectLayoutRect.left;
     const int32_t nY = ptMouse.y - m_selectLayoutRect.top;
 
     for (const TextSelectRow& selectRow : m_selectRows) {
         if (nY < selectRow.m_nTop) {
-            //在第一行内文本的上方
+            //Above the text in the first line
             return selectRow.m_nFirstChar;
         }
         if ((nY >= selectRow.m_nTop) && (nY < selectRow.m_nBottom)) {
-            //在本行内：按字符宽度查找插入位置
+            //Within this line: find the insertion position by character width
             float fX = selectRow.m_fLeft;
             const size_t nCharCount = selectRow.m_charWidths.size();
             for (size_t nIndex = 0; nIndex < nCharCount; ++nIndex) {
@@ -2186,7 +2186,7 @@ size_t RichTextImpl::HitTestTextPos(const UiPoint& ptMouse) const
             return selectRow.m_nFirstChar + nCharCount;
         }
     }
-    //在最后一行文本的下方
+    //Below the text in the last line
     const TextSelectRow& lastRow = m_selectRows.back();
     return lastRow.m_nFirstChar + lastRow.m_charWidths.size();
 }
@@ -2221,7 +2221,7 @@ void RichTextImpl::GetSelectionRects(std::vector<UiRect>& selectionRects) const
             fRight += selectRow.m_charWidths[nIndex];
         }
         if (fRight <= fLeft) {
-            //仅选中了换行符等零宽字符
+            //Only zero-width characters such as line breaks are selected
             continue;
         }
         UiRect rcSelect;
@@ -2246,11 +2246,11 @@ bool RichTextImpl::AppendText(const std::string& richText, bool bRedraw)
             bResult = WindowBuilder::ParseRichTextXmlText("<RichText>" + richText + "</RichText>", m_pOwner);
         }
         if (!bResult) {
-            //追加的内容解析失败时，按纯文本追加
+            //If appended content fails to parse, append as plain text
             bResult = WindowBuilder::ParseRichTextXmlText("<RichText>" + EscapeRichTextXmlText(richText) + "</RichText>", m_pOwner);
         }
     }
-    //文本数据需要重新解析
+    //Text data needs re-parsing
     m_textData.clear();
     m_bTextParsed = false;
     m_spDrawRichTextCache.reset();
@@ -2270,7 +2270,7 @@ bool RichTextImpl::OnKeyDown(const EventArgs& msg)
     if (!m_pOwner->IsFocused()) {
         return false;
     }
-    //文本选择的快捷键：Ctrl+A（全选）、Ctrl+C（复制）
+    //Text selection shortcuts: Ctrl+A (select all), Ctrl+C (copy)
     if (m_bEnableTextSelect && ((msg.modifierKey & kControl) != 0)) {
         if (msg.vkCode == kVK_A) {
             SelectAll();
@@ -2289,7 +2289,7 @@ bool RichTextImpl::OnKeyDown(const EventArgs& msg)
     }
     const int32_t nGroupCount = (int32_t)groupUrls.size();
     if (msg.vkCode == kVK_TAB) {
-        //Tab/Shift+Tab：在链接之间切换键盘焦点
+        //Tab/Shift+Tab: move keyboard focus between links
         const bool bShiftKey = ((msg.modifierKey & kShift) != 0);
         int32_t nGroupIndex = m_nFocusedLinkGroup;
         if (bShiftKey) {
@@ -2305,7 +2305,7 @@ bool RichTextImpl::OnKeyDown(const EventArgs& msg)
         return true;
     }
     if ((msg.vkCode == kVK_RETURN) && (m_nFocusedLinkGroup >= 0) && (m_nFocusedLinkGroup < nGroupCount)) {
-        //Enter：触发当前聚焦的链接
+        //Enter: activate the currently focused link
         std::string linkUrl = groupUrls[(size_t)m_nFocusedLinkGroup];
         m_visitedLinks.insert(linkUrl);
         Invalidate();
@@ -2317,8 +2317,8 @@ bool RichTextImpl::OnKeyDown(const EventArgs& msg)
 
 void RichTextImpl::RButtonUp(const EventArgs& msg)
 {
-    //鼠标右键：复制链接地址到剪贴板
-    //GetRect()返回的是布局坐标（不包含祖先滚动容器的滚动偏移），需要将鼠标坐标转换为布局坐标
+    //Right mouse button: copy link URL to clipboard
+    //GetRect() returns layout coordinates (excluding scroll offsets of ancestor scroll containers); convert mouse coordinates to layout coordinates
     UiPoint ptMouse = msg.ptMouse;
     ptMouse.Offset(m_pOwner->GetScrollOffsetInScrollBox());
     const int32_t nGroupIndex = HitTestLinkGroup(ptMouse);

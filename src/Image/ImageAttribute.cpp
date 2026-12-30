@@ -120,16 +120,16 @@ void ImageAttribute::InitByImageString(const std::string& strImageString, const 
 
 void ImageAttribute::ModifyAttribute(const std::string& strImageString, const DpiManager& dpi)
 {
-    // 说明：图片的属性说明文档(docs/Global.md)中有对各个属性的详细描述
+    // Note: The image attribute documentation (docs/Global.md) describes each attribute in detail
     if (strImageString.find('=') == std::string::npos) {
-        //不含有等号，说明没有属性，直接返回
+        // No equals sign means there are no attributes; return directly
         return;
     }
     std::vector<std::pair<std::string, std::string>> attributeList;
     AttributeUtil::ParseAttributeList(strImageString, attributeList);
 
     ImageAttribute& imageAttribute = *this;
-    //注意：DPI相关的开关只在Init()中恢复默认值，此处不能重置，否则部分属性更新会把之前设置的dpi_scale/dest_scale覆盖掉
+    // Note: DPI-related switches are reset to defaults only in Init(); do not reset them here, otherwise some property updates would overwrite previously set dpi_scale/dest_scale
     for (const auto& attribute : attributeList) {
         const std::string& name = attribute.first;
         const std::string& value = attribute.second;
@@ -137,23 +137,23 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             continue;
         }
         if (name == "file" || name == "res") {
-            //图片资源文件名，根据此设置去加载图片资源
+            // Image resource file name; loads the image resource according to this setting
             imageAttribute.m_sImagePath = value;
         }
         else if (name == "name") {
-            //图片资源名称
+            // Image resource name
             imageAttribute.m_sImageName = value;
         }
         else if (name == "width") {
-            //设置图片宽度，可以放大或缩小图像：pixels或者百分比%，比如300，或者30%
+            // Set the image width; can enlarge or shrink the image: pixels or percentage %, e.g., 300 or 30%
             imageAttribute.m_srcWidth = value;
         }
         else if (name == "height") {
-            //设置图片高度，可以放大或缩小图像：pixels或者百分比%，比如200，或者30%
+            // Set the image height; can enlarge or shrink the image: pixels or percentage %, e.g., 200 or 30%
             imageAttribute.m_srcHeight = value;
         }
         else if ((name == "src") || (name == "source")) {
-            //图片源区域设置：可以用于仅包含源图片的部分图片内容（比如通过此机制，将按钮的各个状态图片整合到一张大图片上，方便管理图片资源）
+            // Image source region setting: can be used to include only part of the source image (for example, combining all button state images into one large image for easier resource management)
             if (imageAttribute.m_rcSource == nullptr) {
                 imageAttribute.m_rcSource = std::make_unique<UiRect>();
             }
@@ -162,14 +162,14 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             imageAttribute.m_rcSource->top = std::max(imageAttribute.m_rcSource->top, 0);
         }
         else if (name == "corner") {
-            //图片的圆角属性，如果设置此属性，绘制图片的时候，采用九宫格绘制方式绘制图片：
-            //    四个角不拉伸图片，四个边部分拉伸，中间部分可以拉伸或者根据xtiled、ytiled属性来平铺绘制
+            // Image corner attributes; if set, the image is drawn using nine-slice drawing:
+            //    The four corners do not stretch the image, the four edges stretch partially, and the center either stretches or tiles according to xtiled/ytiled
             if (imageAttribute.m_rcCorner == nullptr) {
                 imageAttribute.m_rcCorner = std::make_unique<UiRect>();
             }
-            //corner 的 4 个值是四条边各自的内缩量，互相独立（如 corner='28,20,22,22' 表示左边 28、上边 20、
-            //右边 22、下边 22），不能按普通矩形做 "right - left >= 0" 的尺寸校验，
-            //否则非对称的九宫格（比如窗口阴影在箭头一侧多留 8 像素）会触发断言
+            // The 4 corner values are independent insets for each edge (e.g., corner='28,20,22,22' means left 28, top 20,
+            // right 22, bottom 22). Do not validate as a normal rectangle with "right - left >= 0",
+            // otherwise asymmetric nine-slice images (such as a window shadow with 8 extra pixels on the arrow side) would trigger an assertion
             AttributeUtil::ParseRectValue(value.c_str(), *imageAttribute.m_rcCorner, false);
             imageAttribute.m_rcCorner->left = std::max(imageAttribute.m_rcCorner->left, 0);
             imageAttribute.m_rcCorner->top = std::max(imageAttribute.m_rcCorner->top, 0);
@@ -177,20 +177,20 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             imageAttribute.m_rcCorner->bottom = std::max(imageAttribute.m_rcCorner->bottom, 0);
         }
         else if (name == "window_shadow_mode") {
-            //九宫格绘制时，不绘制中间部分（比如窗口阴影，只需要绘制边框，不需要绘制中间部分）
+            // When using nine-slice drawing, do not draw the center part (e.g., a window shadow only needs the border, not the center)
             imageAttribute.m_bWindowShadowMode = (value == "true");
         }
         else if ((name == "dpi_scale") || (name == "dpiscale")) {
-            //加载图片时，按照DPI缩放图片大小
+            // Scale the image size according to DPI when loading the image
             imageAttribute.m_bImageDpiScaleEnabled = (value == "true");
         }
         else if ((name == "dest_scale") || (name == "destscale")) {
-            //加载时，对dest属性按照DPI缩放图片，仅当设置了dest属性时有效（会影响dest属性）
-            //绘制时（内部使用），控制是否对dest属性进行DPI缩放
+            // When loading, scale the image for the dest attribute according to DPI; only effective when dest is set (affects the dest attribute)
+            // When painting (internal use), controls whether the dest attribute is DPI-scaled
             imageAttribute.m_bDestDpiScaleEnabled = (value == "true");
         }
         else if (name == "dest") {
-            //设置目标区域，该区域是指相对于所属控件的Rect区域
+            // Set the destination region, which is relative to the owning control's Rect area
             if (!value.empty()) {
                 if (imageAttribute.m_rcDest == nullptr) {
                     imageAttribute.m_rcDest = std::make_unique<UiRect>();
@@ -213,27 +213,27 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             }
         }
         else if ((name == "margin" || (name == "padding"))) {
-            //在目标区域中设置图片的外边距(旧的名字"padding"，保留兼容性)
+            // Set the image margin within the destination region (old name "padding", kept for compatibility)
             UiMargin margin;
             AttributeUtil::ParseMarginValue(value.c_str(), margin);
             imageAttribute.SetImageMargin(margin, true, dpi);
         }
         else if (name == "halign") {
-            //在目标区域中设置横向对齐方式            
+            // Set the horizontal alignment within the destination region
             ASSERT((value == "left") || (value == "center") || (value == "right"));
             if ((value == "left") || (value == "center") || (value == "right")) {
                 imageAttribute.m_hAlign = value;
             }
         }
         else if (name == "valign") {
-            //在目标区域中设置纵向对齐方式
+            // Set the vertical alignment within the destination region
             ASSERT((value == "top") || (value == "center") || (value == "bottom"));
             if ((value == "top") || (value == "center") || (value == "bottom")) {
                 imageAttribute.m_vAlign = value;
             }
         }
         else if ((name == "fade") || (name == "alpha")) {
-            //图片的透明度（取值范围：0-255，越界时进行截断，避免uint8_t溢出）
+            // Image opacity (range: 0-255; clamped when out of range to avoid uint8_t overflow)
             int32_t nFade = StringUtil::StringToInt32(value);
             if (nFade < 0) {
                 nFade = 0;
@@ -244,35 +244,35 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             imageAttribute.m_nAlpha = (uint8_t)nFade;
         }
         else if (name == "xtiled") {
-            //横向平铺
+            // Tile horizontally
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
             imageAttribute.m_pTiledDrawParam->m_bTiledX = (value == "true");
         }
         else if ((name == "full_xtiled") || (name == "fullxtiled")) {
-            //横向平铺时，保证整张图片绘制
+            // When tiling horizontally, ensure the entire image is drawn
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
             imageAttribute.m_pTiledDrawParam->m_bFullTiledX = (value == "true");
         }
         else if (name == "ytiled") {
-            //纵向平铺
+            // Tile vertically
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
             imageAttribute.m_pTiledDrawParam->m_bTiledY = (value == "true");
         }
         else if ((name == "full_ytiled") || (name == "fullytiled")) {
-            //纵向平铺时，保证整张图片绘制
+            // When tiling vertically, ensure the entire image is drawn
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
             imageAttribute.m_pTiledDrawParam->m_bFullTiledY = (value == "true");
         }
         else if ((name == "tiled_margin") || (name == "tiledmargin")) {
-            //平铺绘制时，各平铺图片之间的间隔，包括横向平铺和纵向平铺
+            // Spacing between tiled images when tiling, for both horizontal and vertical tiling
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
@@ -280,14 +280,14 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             imageAttribute.m_pTiledDrawParam->m_nTiledMarginY = imageAttribute.m_pTiledDrawParam->m_nTiledMarginX;
         }
         else if (name == "tiled_margin_x") {
-            //平铺绘制时，各平铺图片之间的间隔，横向平铺
+            // Spacing between tiled images when tiling horizontally
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
             imageAttribute.m_pTiledDrawParam->m_nTiledMarginX = StringUtil::StringToInt32(value);
         }
         else if (name == "tiled_margin_y") {
-            //平铺绘制时，各平铺图片之间的间隔，纵向平铺
+            // Spacing between tiled images when tiling vertically
             if (m_pTiledDrawParam == nullptr) {
                 m_pTiledDrawParam = std::make_unique<TiledDrawParam>();
             }
@@ -302,64 +302,64 @@ void ImageAttribute::ModifyAttribute(const std::string& strImageString, const Dp
             m_pTiledDrawParam->m_rcTiledPadding = rcPadding;
         }
         else if ((name == "icon_size") || (name == "iconsize")) {
-            //指定加载ICO文件的图片大小(仅当图片文件是ICO文件时有效)
+            // Specify the image size when loading an ICO file (only effective for ICO files)
             const int32_t nIconSize = StringUtil::StringToInt32(value);
             imageAttribute.m_nIconSize = nIconSize > 0 ? (uint32_t)nIconSize : 0;
         }
         else if (name == "icon_as_animation") {
-            //如果是ICO文件，指定是否按多帧图片加载（按动画图片显示）
+            // For ICO files, specifies whether to load as a multi-frame image (displayed as an animation)
             imageAttribute.m_bIconAsAnimation = (value == "true");
         }
         else if (name == "icon_frame_delay") {
-            //如果是ICO文件，当按多帧图片显示时，每帧播放的时间间隔，毫秒
+            // For ICO files loaded as multi-frame images, the time interval per frame in milliseconds
             imageAttribute.m_nIconFrameDelayMs = StringUtil::StringToInt32(value);
             if (imageAttribute.m_nIconFrameDelayMs <= 0) {
                 imageAttribute.m_nIconFrameDelayMs = 1000;
             }
         }
         else if (name == "pag_max_frame_rate") {
-            //如果是PAG文件，用于指定动画的帧率，默认为30.0f
-            //注意：此处允许小数（如12.5），只忽略非法值（负数或非数字），避免解码异常
+            // For PAG files, specifies the animation frame rate; defaults to 30.0f
+            // Note: decimals are allowed here (e.g., 12.5); only invalid values (negative or non-numeric) are ignored to avoid decoding errors
             const double fFrameRate = StringUtil::StringToDouble(value);
             if (fFrameRate >= 0.0) {
                 imageAttribute.m_fPagMaxFrameRate = (float)fFrameRate;
             }
         }
         else if ((name == "play_count") || (name == "playcount")) {
-            //如果是动画图片，取值代表的含义
-            //  -1: 表示一直播放
-            //  0 : 表示无有效的播放次数，使用图片的默认值
-            // > 0: 具体的播放次数，达到播放次数后，停止播放
+            // For animated images, the value meanings are:
+            //  -1: Play continuously
+            //  0 : No valid play count; use the image's default value
+            // > 0: Specific play count; stops playing after reaching it
             imageAttribute.m_nPlayCount = StringUtil::StringToInt32(value);
             if (imageAttribute.m_nPlayCount < 0) {
                 imageAttribute.m_nPlayCount = -1;
             }
         }
         else if (name == "auto_play") {
-            //如果是动画图片，是否自动播放
+            // For animated images, whether to play automatically
             imageAttribute.m_bAutoPlay = (value == "true");
         }
         else if (name == "async_load") {
-            //该图片是否支持异步加载（即放在子线程中加载图片数据，避免主界面卡顿）
+            // Whether the image supports asynchronous loading (loading image data on a worker thread to avoid stalling the UI)
             imageAttribute.m_bAsyncLoad = (value == "true");
         }
         else if (name == "adaptive_dest_rect") {
-            //自动适应目标区域（等比例缩放图片）
+            // Automatically fit the destination region (scale the image proportionally)
             imageAttribute.m_bAdaptiveDestRect = (value == "true");
         }
         else if (name == "svg_replace_colors") {
-            // SVG格式的颜色替换参数：支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，使用这个功能只要一个svg就够了。
-            // 使用示例: "#B5B5B5|color_gray_light"，表示将"#B5B5B5"替换为"color_gray_light"，"color_gray_light"在global.xml中定义。
-            // 若有多组颜色需要替换，则用分号分割，比如："#B5B5B5|color_gray_light;#B2B2B2|color_gray_dark"。
-            // 该功能当目标不是颜色值时，按字符串替换。
+            // Color replacement parameters for SVG format: replaces color A with color B, avoiding the need for a separate SVG file per color theme; one SVG is enough with this feature.
+            // Usage example: "#B5B5B5|color_gray_light" replaces "#B5B5B5" with "color_gray_light", which is defined in global.xml.
+            // If multiple color replacements are needed, separate them with semicolons, e.g.: "#B5B5B5|color_gray_light;#B2B2B2|color_gray_dark".
+            // When the target is not a color value, this feature performs string replacement.
             imageAttribute.m_svgReplaceColors = value;
         }
         else if (name == "assert") {
-            //图片加载失败时，代码断言的设置（debug编译时启用，用于排查图片加载过程中的错误，尤其时图片数据错误导致加载失败的问题）
+            // Assertion setting for image load failures (enabled in debug builds to diagnose image loading errors, especially failures caused by invalid image data)
             imageAttribute.m_bAssertEnabled = (value == "true");
         }
         else {
-            //未知属性：输出日志(Release版本也生效)，便于发现配置文件中的属性名拼写错误
+            // Unknown attribute: log output (also active in Release builds) to help spot attribute name typos in configuration files
             std::string log("ImageAttribute::ModifyAttribute: unknown attribute, image name: ");
             log += imageAttribute.m_sImageName.c_str();
             log += ", attribute: ";
@@ -408,10 +408,10 @@ UiRect ImageAttribute::GetImageDestRect(int32_t imageWidth, int32_t imageHeight,
     if (m_rcDest != nullptr) {
         rc = *m_rcDest;
         if (m_bDestDpiScaleEnabled) {
-            //rcDest应进行DPI缩放
+            // rcDest should be DPI-scaled
             dpi.ScaleRect(rc);
         }
-        //如果未指定完整的区域，则自动计算该区域(允许只设置left,top，不设置right和bottom)
+        // If the region is not fully specified, calculate it automatically (left/top may be set without right/bottom)
         if (rc.right <= rc.left) {
             if (imageWidth > 0) {
                 rc.right = rc.left + imageWidth;
@@ -472,7 +472,7 @@ TiledDrawParam ImageAttribute::GetTiledDrawParam(const DpiManager& dpi) const
     TiledDrawParam tiledDrawParam;
     if (m_pTiledDrawParam != nullptr) {
         tiledDrawParam = *m_pTiledDrawParam;
-        //对部分值做DPI缩放
+        // Apply DPI scaling to some values
         dpi.ScaleInt(tiledDrawParam.m_nTiledMarginX);
         dpi.ScaleInt(tiledDrawParam.m_nTiledMarginY);
         dpi.ScalePadding(tiledDrawParam.m_rcTiledPadding);
@@ -495,11 +495,11 @@ bool ImageAttribute::HasImageCorner() const
     return (rcCorner.left > 0) || (rcCorner.top > 0) || (rcCorner.right > 0) || (rcCorner.bottom > 0);
 }
 
-/** 计算保持比例的自适应目标区域大小
- * @param nImageWidth 原始图片宽度
- * @param nImageHeight 原始图片高度
- * @param targetSize 目标区域大小(width, height)
- * @return 自适应后的新大小(width, height)
+/** Calculate an aspect-ratio-preserving adaptive target size
+ * @param nImageWidth Original image width
+ * @param nImageHeight Original image height
+ * @param targetSize Target area size (width, height)
+ * @return New size after adaptation (width, height)
  */
 static UiSize CalculateAdaptiveSize(int32_t nImageWidth, int32_t nImageHeight, const UiSize& targetSize)
 {
@@ -515,11 +515,11 @@ static UiSize CalculateAdaptiveSize(int32_t nImageWidth, int32_t nImageHeight, c
     int32_t newHeight = targetSize.cy;
 
     if (imageRatio > targetRatio) {
-        // 以宽度为准，高度按比例缩放
+        // Fit to width; scale height proportionally
         newHeight = static_cast<int32_t>(targetSize.cx / imageRatio);
     }
     else {
-        // 以高度为准，宽度按比例缩放
+        // Fit to height; scale width proportionally
         newWidth = static_cast<int32_t>(targetSize.cy * imageRatio);
     }
 
@@ -536,7 +536,7 @@ UiRect ImageAttribute::CalculateAdaptiveRect(int32_t nImageWidth, int32_t nImage
 
     UiSize newSize = CalculateAdaptiveSize(nImageWidth, nImageHeight, UiSize(targetWidth, targetHeight));
 
-    // 计算横向位置
+    // Calculate horizontal position
     int32_t newLeft = targetRect.left;
     if (hAlign == "center") {
         newLeft = targetRect.left + (targetWidth - newSize.cx) / 2;
@@ -544,9 +544,9 @@ UiRect ImageAttribute::CalculateAdaptiveRect(int32_t nImageWidth, int32_t nImage
     else if (hAlign == "right") {
         newLeft = targetRect.left + targetWidth - newSize.cx;
     }
-    // LEFT对齐不需要调整
+    // LEFT alignment needs no adjustment
 
-    // 计算纵向位置
+    // Calculate vertical position
     int32_t newTop = targetRect.top;
     if (vAlign == "center") {
         newTop = targetRect.top + (targetHeight - newSize.cy) / 2;
@@ -554,7 +554,7 @@ UiRect ImageAttribute::CalculateAdaptiveRect(int32_t nImageWidth, int32_t nImage
     else if (vAlign == "bottom") {
         newTop = targetRect.top + targetHeight - newSize.cy;
     }
-    // TOP对齐不需要调整
+    // TOP alignment needs no adjustment
 
     int32_t newRight = newLeft + newSize.cx;
     int32_t newBottom = newTop + newSize.cy;

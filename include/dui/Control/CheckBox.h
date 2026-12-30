@@ -715,7 +715,7 @@ bool CheckBoxTemplate<InheritType>::PrivateSetSelected(bool bSelected)
         bChanged = true;
     }
     if (IsAutoCheckSelect() && (m_bChecked != m_bSelected)) {
-        //自动同步给Check变量（比较目标值，避免与PrivateSetChecked相互递归）
+        //Automatically sync to the Check variable (compare against the target value to avoid mutual recursion with PrivateSetChecked)
         if (PrivateSetChecked(m_bSelected)) {
             bChanged = true;
         }
@@ -817,7 +817,7 @@ bool CheckBoxTemplate<InheritType>::PrivateSetChecked(bool bChecked)
         bChanged = true;
     }    
     if (IsAutoSelectCheck() && (m_bSelected != m_bChecked)) {
-        //自动同步给Select变量（比较目标值，避免与PrivateSetSelected相互递归）
+        //Automatically sync to the Select variable (compare against the target value to avoid mutual recursion with PrivateSetSelected)
         if (PrivateSetSelected(m_bChecked)) {
             bChanged = true;
         }

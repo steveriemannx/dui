@@ -8,19 +8,19 @@
 #include <algorithm>
 
 #if defined DUI_BUILD_FOR_WIN
-    //Windows平台使用 std::vector 作为嵌套调用的 tick 栈, 支持 BeginStat/EndStat 嵌套
+    //On Windows, std::vector is used as the tick stack for nested calls, supporting BeginStat/EndStat nesting
     #include <vector>
 #endif
 
-/** 功能开关（给调用方使用）: 1表示开启性能统计日志，0表示关闭性能统计日志
+/** Feature switch (for callers): 1 enables performance statistics logging, 0 disables it
 */
 #define DUI_PERFORMANCE_STAT_ENABLED 1
 
 namespace ui 
 {
-/** 代码执行性能分析工具（按字符串名称统计）
-*  构造时开始计时（统计项不存在时会自动添加），析构或调用 EndStat() 时结束本次统计；
-*  统计结果由 PerformanceUtilHelper 统一累计，并在其析构时输出统计日志。
+/** Code execution performance profiling tool (statistics by string name)
+*  Starts timing on construction (automatically adds the item if it does not exist), and ends the measurement on destruction or when EndStat() is called;
+*  Results are aggregated by PerformanceUtilHelper, which outputs the statistics log on destruction.
 */
 class DUI_API PerformanceUtil
 {
@@ -28,17 +28,17 @@ public:
     explicit PerformanceUtil(const std::string& statName);
     ~PerformanceUtil();
 
-    /** 主动结束统计（结束后析构函数不会重复统计）
+    /** Explicitly end the measurement (the destructor will not double-count after this)
     */
     void EndStat();
 
 private:
-    std::string m_statName; //统计项的显示名称
-    size_t m_nameHash;  //统计项的显示名称的Hash值
+    std::string m_statName; //Display name of the statistics item
+    size_t m_nameHash;  //Hash value of the statistics item's display name
 };
 
-/** 代码执行性能分析工具（快速版，避免每次统计都计算字符串的hash值）
-*  构造时传入预先计算好的名称Hash值并开始计时；析构或调用 EndStat() 时结束本次统计。
+/** Code execution performance profiling tool (fast version, avoiding hashing the string on every measurement)
+*  Pass a precomputed name hash on construction and start timing; ends the measurement on destruction or when EndStat() is called.
 */
 class DUI_API PerformanceUtilFast
 {
@@ -46,16 +46,16 @@ public:
     explicit PerformanceUtilFast(size_t nameHash);
     ~PerformanceUtilFast();
 
-    /** 主动结束统计（结束后析构函数不会重复统计）
+    /** Explicitly end the measurement (the destructor will not double-count after this)
     */
     void EndStat();
 
 private:
-    size_t m_nameHash;  //统计项的显示名称的Hash值
+    size_t m_nameHash;  //Hash value of the statistics item's display name
 };
 
-/** 代码执行性能分析工具的实现类（单例）
-*  负责统计项的注册、计时累计与结果输出；是否输出统计日志由 DUI_PERFORMANCE_STAT_ENABLED 宏控制。
+/** Implementation class of the code execution performance profiler (singleton)
+*  Handles statistics item registration, timing accumulation and result output; whether to output the statistics log is controlled by the DUI_PERFORMANCE_STAT_ENABLED macro.
 */
 class DUI_API PerformanceUtilHelper
 {
@@ -63,83 +63,83 @@ public:
     PerformanceUtilHelper();
     ~PerformanceUtilHelper();
 
-    /** 获取单例对象
-    * @return 返回全局唯一的实现类对象引用
+    /** Get the singleton instance
+    * @return Reference to the globally unique implementation instance
     */
     static PerformanceUtilHelper& Instance();
 
-    /** 代码开始执行，开始计时（统计项不存在时会自动添加）
-    * @param [in] name 统计项的名称，不能为空
+    /** Code execution starts; begin timing (automatically adds the item if it does not exist)
+    * @param [in] name Name of the statistics item; must not be empty
     */
     void BeginStat(const std::string& name);
 
-    /** 代码结束执行，统计执行性能
-    * @param [in] name 统计项的名称，需与 BeginStat 使用的名称一致
+    /** Code execution ends; record execution performance
+    * @param [in] name Name of the statistics item; must match the name used in BeginStat
     */
     void EndStat(const std::string& name);
 
 public:
-    /** 增加一个统计项，但不开始统计
-    * @param [in] name 统计项的名称，不能为空
+    /** Add a statistics item without starting measurement
+    * @param [in] name Name of the statistics item; must not be empty
     */
     void AddStat(const std::string& name);
 
-    /** 代码开始执行，开始计时（统计项不存在时会自动添加）
-    * @param [in] nameHash 统计项的名称的Hash值（std::hash<std::string> 的结果）
+    /** Code execution starts; begin timing (automatically adds the item if it does not exist)
+    * @param [in] nameHash Hash value of the statistics item's name (result of std::hash<std::string>)
     */
     void BeginStat(size_t nameHash);
 
-    /** 代码结束执行，统计执行性能
-    * @param [in] nameHash 统计项的名称的Hash值，需与 BeginStat 使用的值一致
+    /** Code execution ends; record execution performance
+    * @param [in] nameHash Hash value of the statistics item's name; must match the value used in BeginStat
     */
     void EndStat(size_t nameHash);
     
 private:
-    /** 记录每项统计的结果
+    /** Record the result of each statistics item
     */
     struct TStat
     {
-        //添加的顺序号
+        //Insertion sequence number
         size_t nStatIndex = 0;
 
-        //是否有开始数据
+        //Whether start data exists
         int32_t nStartRefCount = 0;
 
 #if defined DUI_BUILD_FOR_WIN
-        //Windows平台: 使用 QueryPerformanceCounter 原始 tick 值计时, 精度远高于微秒
-        //累积时按 tick 值进行累加, 避免每次测量都做整数截断造成累积误差, 仅在最后输出时转换为微秒
-        //关键改进: 使用 tickStack 栈来支持 BeginStat/EndStat 嵌套调用(例如递归或回调),
-        //          避免嵌套场景下 startTick 被覆盖导致外层时间被算小的问题
-        int64_t startTick = 0;     //最近一次(非嵌套)开始时间, 保留用于调试
-        int64_t endTick = 0;       //最近一次结束时间, 保留用于调试
-        int64_t totalTicks = 0;    //代码执行总时间(单位: QPC tick, 精度最高)
-        int64_t maxTicks = 0;      //单次最大执行时间(单位: QPC tick)
-        std::vector<int64_t> tickStack; //嵌套调用的 startTick 栈, 每次 BeginStat 压栈, 每次 EndStat 弹栈
+        //Windows platform: time with raw QueryPerformanceCounter tick values, whose precision is far higher than microseconds
+        //Accumulate in ticks to avoid truncation errors from converting every measurement, converting to microseconds only on final output
+        //Key improvement: use a tickStack to support nested BeginStat/EndStat calls (e.g. recursion or callbacks),
+        //          avoiding the outer time being undercounted when startTick is overwritten in nested scenarios
+        int64_t startTick = 0;     //Most recent (non-nested) start time, kept for debugging
+        int64_t endTick = 0;       //Most recent end time, kept for debugging
+        int64_t totalTicks = 0;    //Total code execution time (in QPC ticks, highest precision)
+        int64_t maxTicks = 0;      //Maximum single execution time (in QPC ticks)
+        std::vector<int64_t> tickStack; //startTick stack for nested calls; push on each BeginStat, pop on each EndStat
 #else
-        //开始时间
+        //Start time
         std::chrono::steady_clock::time_point startTime;
 
-        //结束时间
+        //End time
         std::chrono::steady_clock::time_point endTime;
 
-        //代码执行总时间：微秒(千分之一毫秒)
+        //Total code execution time: microseconds (thousandths of a millisecond)
         std::chrono::microseconds totalTimes = std::chrono::microseconds::zero();
 
-        /** 单次最大：微秒(千分之一毫秒)
+        /** Maximum single time: microseconds (thousandths of a millisecond)
         */
         std::chrono::microseconds maxTime = std::chrono::microseconds::zero();
 #endif
 
-        //统计总次数
+        //Total statistics count
         uint32_t totalCount = 0;
 
-        /** 名称
+        /** Name
         */
         std::string m_name;
     };
 
     std::unordered_map<size_t, TStat> m_stat;
-    size_t m_nStatIndex; //添加的顺序号
+    size_t m_nStatIndex; //Insertion sequence number
 };
 
 /** RAII compatibility helper kept for the existing DUI call sites. */

@@ -45,7 +45,7 @@ uint32_t ImageUtil::GetScaledImageSize(uint32_t nImageSize, float fImageSizeScal
 int32_t ImageUtil::GetScaledImageOffset(int32_t nImageOffset, float fImageSizeScale)
 {
     if (NeedResizeImage(fImageSizeScale)) {
-        //计算后，进行四舍五入(使用lround，负数时也能对称取整)
+        // After computing, round to nearest (using lround so negative values round symmetrically)
         nImageOffset = static_cast<int32_t>(std::lround(nImageOffset * fImageSizeScale));
     }
     return nImageOffset;
@@ -84,14 +84,14 @@ bool ImageUtil::FlipPixelBits(uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_
     }
 
     const uint32_t rowBytes = nWidth * 4;
-    std::vector<uint8_t> tempRow(rowBytes); //临时行缓冲区
+    std::vector<uint8_t> tempRow(rowBytes); // Temporary row buffer
 
-    // 按行交换
+    // Swap by row
     for (uint32_t i = 0; i < nHeight / 2; ++i) {
         uint8_t* topRow = pPixelBits + i * rowBytes;
         uint8_t* bottomRow = pPixelBits + (nHeight - 1 - i) * rowBytes;
 
-        // 整行拷贝交换
+        // Swap by copying entire rows
         memcpy(tempRow.data(), topRow, rowBytes);
         memcpy(topRow, bottomRow, rowBytes);
         memcpy(bottomRow, tempRow.data(), rowBytes);
@@ -163,16 +163,16 @@ bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen,
         memcpy(pOutPixelBits, pPixelBits, outExpectedLen);
         return true;
     }
-    //对图像数据执行resize操作
-    //使用stb_image实现：根据Alpha类型选择预乘/非预乘的像素布局，
-    //避免非预乘的像素数据被当作预乘数据重采样，导致半透明区域的颜色出现偏差
+    // Resize the image data
+    // Implemented with stb_image: choose the premultiplied/non-premultiplied pixel layout according to the alpha type,
+    // avoiding resampling non-premultiplied pixel data as premultiplied data, which would skew colors in semi-transparent areas
     const stbir_pixel_layout pixelLayout = (alphaType == AlphaType::kUnpremul) ? STBIR_RGBA : STBIR_RGBA_PM;
     STBIR_RESIZE resizeInfo;
     stbir_resize_init(&resizeInfo,
                       pPixelBits, (int)nWidth, (int)nHeight, 0,
                       pOutPixelBits, (int)nNewWidth, (int)nNewHeight, 0,
                       pixelLayout, STBIR_TYPE_UINT8);
-    //放大时使用Catmull-Rom滤波(让小图标放大后更锐利)，缩小时使用Mitchell滤波(减少摩尔纹)
+    // Use Catmull-Rom filtering when upscaling (keeps enlarged small icons sharper) and Mitchell filtering when downscaling (reduces moire)
     if (((int)nNewWidth > (int)nWidth) || ((int)nNewHeight > (int)nHeight)) {
         stbir_set_filters(&resizeInfo, STBIR_FILTER_CATMULLROM, STBIR_FILTER_CATMULLROM);
     }
@@ -191,7 +191,7 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
         return nullptr;
     }
 
-    //源位图的Alpha类型：新位图需保持一致，重采样时也要按此类型处理
+    // Alpha type of the source bitmap: the new bitmap must match it, and resampling must handle it according to this type
     const AlphaType alphaType = pBitmap->GetAlphaType();
 
     std::unique_ptr<IBitmap> pNewBitmap;
@@ -212,10 +212,10 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
     if (pOutPixelBits == nullptr) {
         return nullptr;
     }
-    // 安全计算 buffer 大小（避免 int32_t / uint32_t 乘法溢出）
-    // 先做 size_t 提升再相乘，保证中间结果不会截断
+    // Compute the buffer size safely (avoid int32_t / uint32_t multiplication overflow)
+    // Promote to size_t before multiplying to ensure intermediate results are not truncated
     if (nNewHeight > 0 && (size_t)nNewWidth > (SIZE_MAX / 4 / (size_t)nNewHeight)) {
-        // 溢出保护
+        // Overflow protection
         ASSERT(!"ResizeImageBitmap: image too large");
         pNewBitmap->UnLockPixelBits();
         return nullptr;
@@ -233,7 +233,7 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
     }
     uint32_t nWidth = pBitmap->GetWidth();
     uint32_t nHeight = pBitmap->GetHeight();
-    // 同样的溢出保护
+    // Same overflow protection
     if (nHeight > 0 && nWidth > (SIZE_MAX / 4 / (size_t)nHeight)) {
         ASSERT(!"ResizeImageBitmap: source image too large");
         pNewBitmap->UnLockPixelBits();
@@ -268,26 +268,26 @@ bool ImageUtil::GetBestImageScale(const UiSize& rcMaxDestRectSize,
         return false;
     }
     if ((rcMaxDestRectSize.cx > 0) && (rcMaxDestRectSize.cy > 0)) {
-        //同时设置的宽度和高度
+        // Both width and height are set
         if ((nImageWidth <= rcMaxDestRectSize.cx) && (nImageHeight <= rcMaxDestRectSize.cy)) {
-            //图片小于目标区域时，计算合适的缩放比（适当放大）
+            // When the image is smaller than the target area, compute a suitable scale (upscale as appropriate)
             float fScaleX = static_cast<float>(rcMaxDestRectSize.cx) / nImageWidth;
             float fScaleY = static_cast<float>(rcMaxDestRectSize.cy) / nImageHeight;
             fScale = std::max(fScaleX, fScaleY);
         }
         else {
-            //图片大于目标区域时，计算合适的缩放比（适当缩小）
+            // When the image is larger than the target area, compute a suitable scale (downscale as appropriate)
             float fScaleX = static_cast<float>(rcMaxDestRectSize.cx) / nImageWidth;
             float fScaleY = static_cast<float>(rcMaxDestRectSize.cy) / nImageHeight;
             fScale = std::min(fScaleX, fScaleY);
         }
     }
     else if (rcMaxDestRectSize.cx > 0) {
-        //只设置了宽度
+        // Only width is set
         fScale = static_cast<float>(rcMaxDestRectSize.cx) / nImageWidth;
     }
     else if (rcMaxDestRectSize.cy > 0) {
-        //只设置了高度
+        // Only height is set
         fScale = static_cast<float>(rcMaxDestRectSize.cy) / nImageHeight;
     }
     else {
@@ -295,13 +295,13 @@ bool ImageUtil::GetBestImageScale(const UiSize& rcMaxDestRectSize,
     }
 
     if (fMaxScale > 0.99f) {
-        //限制最大值
+        // Clamp to the maximum value
         if (fScale > fMaxScale) {
             fScale = fMaxScale;
         }
     }
 
-    //限制最小值，避免缩放过小
+    // Clamp to the minimum value to avoid over-shrinking
     const float fMinScale = 1.0f / 16;
     if (fScale < fMinScale) {
         fScale = fMinScale;
@@ -318,7 +318,7 @@ bool ImageUtil::GetBestImageScale(const UiSize& rcMaxDestRectSize,
 
 namespace
 {
-/** 向缓冲区写入16位小端整数
+/** Writes a 16-bit little-endian integer to the buffer
 */
 void WriteUint16LE(std::vector<uint8_t>& data, size_t offset, uint16_t value)
 {
@@ -326,7 +326,7 @@ void WriteUint16LE(std::vector<uint8_t>& data, size_t offset, uint16_t value)
     data[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
 }
 
-/** 向缓冲区写入32位小端整数
+/** Writes a 32-bit little-endian integer to the buffer
 */
 void WriteUint32LE(std::vector<uint8_t>& data, size_t offset, uint32_t value)
 {
@@ -348,11 +348,11 @@ bool ImageUtil::SaveBitmapToBmpFile(IBitmap* pBitmap, const FilePath& filePath)
     if ((nWidth == 0) || (nHeight == 0)) {
         return false;
     }
-    //每行像素至少需要 nWidth * 4 个字节
+    // Each pixel row needs at least nWidth * 4 bytes
     if ((uint64_t)nRowBytes < ((uint64_t)nWidth * 4)) {
         return false;
     }
-    //计算像素数据长度与文件长度，避免整数溢出
+    // Compute the pixel data length and file length, avoiding integer overflow
     const uint64_t nImageSize64 = (uint64_t)nWidth * (uint64_t)nHeight * 4;
     const uint64_t nFileSize64 = 54 + nImageSize64;
     if (nFileSize64 > (uint64_t)0xFFFFFFFF) {
@@ -367,26 +367,26 @@ bool ImageUtil::SaveBitmapToBmpFile(IBitmap* pBitmap, const FilePath& filePath)
     }
 
     std::vector<uint8_t> fileData((size_t)nFileSize, 0);
-    //BITMAPFILEHEADER（14字节）
+    // BITMAPFILEHEADER (14 bytes)
     fileData[0] = 'B';
     fileData[1] = 'M';
-    WriteUint32LE(fileData, 2, nFileSize);      //文件总长度
-    WriteUint32LE(fileData, 6, 0);              //保留字段
-    WriteUint32LE(fileData, 10, 54);            //像素数据偏移
-    //BITMAPINFOHEADER（40字节）
-    WriteUint32LE(fileData, 14, 40);            //头长度
-    WriteUint32LE(fileData, 18, nWidth);        //宽度
-    WriteUint32LE(fileData, 22, nHeight);       //高度（正数表示自下而上存储）
-    WriteUint16LE(fileData, 26, 1);             //颜色平面数
-    WriteUint16LE(fileData, 28, 32);            //每像素位数
-    WriteUint32LE(fileData, 30, 0);             //压缩方式：BI_RGB
-    WriteUint32LE(fileData, 34, nImageSize);    //像素数据长度
-    WriteUint32LE(fileData, 38, 0);             //水平分辨率
-    WriteUint32LE(fileData, 42, 0);             //垂直分辨率
-    WriteUint32LE(fileData, 46, 0);             //调色板颜色数
-    WriteUint32LE(fileData, 50, 0);             //重要颜色数
+    WriteUint32LE(fileData, 2, nFileSize);      // Total file length
+    WriteUint32LE(fileData, 6, 0);              // Reserved field
+    WriteUint32LE(fileData, 10, 54);            // Pixel data offset
+    // BITMAPINFOHEADER (40 bytes)
+    WriteUint32LE(fileData, 14, 40);            // Header length
+    WriteUint32LE(fileData, 18, nWidth);        // Width
+    WriteUint32LE(fileData, 22, nHeight);       // Height (positive means bottom-up storage)
+    WriteUint16LE(fileData, 26, 1);             // Number of color planes
+    WriteUint16LE(fileData, 28, 32);            // Bits per pixel
+    WriteUint32LE(fileData, 30, 0);             // Compression: BI_RGB
+    WriteUint32LE(fileData, 34, nImageSize);    // Pixel data length
+    WriteUint32LE(fileData, 38, 0);             // Horizontal resolution
+    WriteUint32LE(fileData, 42, 0);             // Vertical resolution
+    WriteUint32LE(fileData, 46, 0);             // Number of palette colors
+    WriteUint32LE(fileData, 50, 0);             // Number of important colors
 
-    //像素数据：BMP为自下而上存储，内存中的字节序为BGRA，与位图（ARGB）在小端平台上一致
+    // Pixel data: BMP stores bottom-up; in-memory byte order is BGRA, matching the bitmap (ARGB) on little-endian platforms
     const bool bPremul = (pBitmap->GetAlphaType() == AlphaType::kPremul);
     const size_t nDestRowBytes = (size_t)nWidth * 4;
     for (uint32_t y = 0; y < nHeight; ++y) {
@@ -397,7 +397,7 @@ bool ImageUtil::SaveBitmapToBmpFile(IBitmap* pBitmap, const FilePath& filePath)
             ::memcpy(&nColor, pSrcRow + (size_t)x * 4, sizeof(nColor));
             const uint8_t nAlpha = (uint8_t)((nColor >> 24) & 0xFF);
             if (bPremul && (nAlpha > 0) && (nAlpha < 255)) {
-                //还原为非预乘的RGB值，保证忽略Alpha通道的查看器中颜色正确
+                // Convert back to non-premultiplied RGB values so colors are correct in viewers that ignore the alpha channel
                 uint8_t nBlue  = (uint8_t)((nColor >> 0) & 0xFF);
                 uint8_t nGreen = (uint8_t)((nColor >> 8) & 0xFF);
                 uint8_t nRed   = (uint8_t)((nColor >> 16) & 0xFF);

@@ -734,7 +734,7 @@ bool ControlResizableT<T>::ResizeControlToPoint(const UiPoint& ptMouse)
             }
         }
         if (IsResizeKeepWithinParent() && (pParent != nullptr)) {
-            //严格限制在父容器内，不允许溢出
+            // Strictly constrained within the parent container; overflow is not allowed
             if (yOffset < 0) {
                 if (rcNewPos.top < rcParent.top) {
                     rcNewPos.top = rcParent.top;
@@ -762,7 +762,7 @@ bool ControlResizableT<T>::ResizeControlToPoint(const UiPoint& ptMouse)
             }
         }
         if (IsResizeKeepWithinParent() && (pParent != nullptr)) {
-            //严格限制在父容器内，不允许溢出
+            // Strictly constrained within the parent container; overflow is not allowed
             if (yOffset > 0) {
                 if (rcNewPos.bottom > rcParent.bottom) {
                     rcNewPos.bottom = rcParent.bottom;

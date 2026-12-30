@@ -43,7 +43,7 @@ void MainForm::OnInitWindow()
     }
     ui::Combo* pFontSizeCombo = ui::Find<ui::Combo>(this, "combo_font_size");
     if (pFontSizeCombo != nullptr) {
-        ui::GlobalManager::Instance().Font().GetFontSizeList(Dpi(), m_fontSizeList);
+        ui::GlobalManager::Instance().Font().GetFontSizeList(m_fontSizeList);
         for (size_t nIndex = 0; nIndex < m_fontSizeList.size(); ++nIndex) {
             const ui::FontSizeInfo& fontSize = m_fontSizeList[nIndex];
             size_t nItemIndex = pFontSizeCombo->AddTextItem(fontSize.fontSizeName);
@@ -633,7 +633,6 @@ void MainForm::ShowColorPicker()
     ui::ColorPicker* pColorPicker = new ui::ColorPicker;
     ui::WindowCreateParam createParam;
     createParam.m_dwStyle = ui::kWS_POPUP;
-    createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
     createParam.m_windowTitle = "ColorPicker";
     createParam.m_bCenterWindow = true;
 #ifdef DUI_BUILD_FOR_WIN
@@ -1035,7 +1034,6 @@ void MainForm::OnFindText()
         m_pFindForm = new FindForm(this);
         ui::WindowCreateParam createParam;
         createParam.m_dwStyle = ui::kWS_POPUP;
-        createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
         createParam.m_windowTitle = "FindForm";
         createParam.m_bCenterWindow = true;
         m_pFindForm->CreateWnd(this, createParam);
@@ -1066,7 +1064,6 @@ void MainForm::OnReplaceText()
         m_pReplaceForm = new ReplaceForm(this);
         ui::WindowCreateParam createParam;
         createParam.m_dwStyle = ui::kWS_POPUP;
-        createParam.m_dwExStyle = ui::kWS_EX_LAYERED;
         createParam.m_windowTitle = "ReplaceForm";
         createParam.m_bCenterWindow = true;
         m_pReplaceForm->CreateWnd(this, createParam);

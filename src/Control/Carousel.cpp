@@ -9,7 +9,7 @@
 namespace ui
 {
 
-/** 切换动画帧间隔（毫秒）
+/** Transition animation frame interval (milliseconds)
 */
 static constexpr int32_t kCarouselAnimFrameMs = 16;
 
@@ -55,7 +55,7 @@ Carousel::Carousel(Window* pWindow) :
     m_nDragOffset(0),
     m_bMuteEvent(false)
 {
-    //按钮 / 指示点图片需要关联控件接口，以便解析相对路径与缓存管理
+    //Button / indicator images need to be associated with the control interface for relative path resolution and cache management
     m_prevImage.SetControl(this);
     m_nextImage.SetControl(this);
     m_indicatorNormalImage.SetControl(this);
@@ -76,7 +76,7 @@ void Carousel::SetAttribute(const std::string& strName, const std::string& strVa
 {
     std::string strValue = GetExpandVarStrings(strValue2);
     if (strName == "item_image") {
-        //幻灯片图片列表，`|` 分隔
+        //Slide image list, separated by `|`
         std::vector<std::string> items;
         for (const std::string& item : StringUtil::Split(strValue, "|")) {
             if (!item.empty()) {
@@ -185,7 +185,7 @@ void Carousel::ClearImageCache()
     m_indicatorActiveImage.ClearImageCache();
 }
 
-// ---- 幻灯片数据模型 ----
+// ---- Slide data model ----
 
 void Carousel::RebuildSlideImages()
 {
@@ -290,7 +290,7 @@ std::string Carousel::GetItem(int32_t nIndex) const
     return m_itemImages[nIndex];
 }
 
-// ---- 索引与事件 ----
+// ---- Index and events ----
 
 void Carousel::ClampCurrentIndex()
 {
@@ -312,7 +312,7 @@ void Carousel::EmitValueChanged(int32_t nOldIndex)
     if (m_bMuteEvent) {
         return;
     }
-    //索引通过 pEventData 携带（栈上临时对象，仅在本次同步派发期间有效）
+    //The index is carried via pEventData (a temporary stack object valid only during this synchronous dispatch)
     CarouselValue value;
     value.index = m_nCurrentIndex;
     value.oldIndex = nOldIndex;
@@ -431,7 +431,7 @@ bool Carousel::GoToNoEvent(int32_t nIndex)
     return bRet;
 }
 
-// ---- 行为属性 ----
+// ---- Behavior attributes ----
 
 void Carousel::SetLoop(bool bLoop)
 {
@@ -455,7 +455,7 @@ void Carousel::SetInterval(int32_t nIntervalMs)
     }
     if (m_nInterval != nIntervalMs) {
         m_nInterval = nIntervalMs;
-        //重启定时器使新的间隔生效
+        //Restart the timer so the new interval takes effect
         if (m_bAutoTimerStarted) {
             if (m_nAutoTimerId > 0) {
                 GlobalManager::Instance().Timer().RemoveTimer(m_nAutoTimerId);
@@ -491,7 +491,7 @@ void Carousel::SetTransitionEasingFunctionType(EasingFunctionType easingFunction
     m_transitionEasing = easingFunctionType;
 }
 
-// ---- 布局计算 ----
+// ---- Layout calculation ----
 
 UiRect Carousel::GetContentRect() const
 {
@@ -547,7 +547,7 @@ int32_t Carousel::HitTestIndicator(const UiPoint& ptMouse) const
     }
     const int32_t nCount = GetItemCount();
     for (int32_t i = 0; i < nCount; ++i) {
-        //指示点命中区域略微外扩，便于点击
+        //Slightly expand the indicator hit area for easier clicking
         UiRect rc = GetIndicatorRect(i);
         rc.Inflate(Dpi().GetScaleInt(2), Dpi().GetScaleInt(2));
         if (rc.ContainsPt(ptMouse)) {
@@ -557,7 +557,7 @@ int32_t Carousel::HitTestIndicator(const UiPoint& ptMouse) const
     return -1;
 }
 
-// ---- 绘制 ----
+// ---- Painting ----
 
 void Carousel::PaintImageAt(IRender* pRender, Image* pImage, const UiRect& rcDest, int32_t nFade) const
 {
@@ -602,7 +602,7 @@ void Carousel::PaintNavButton(IRender* pRender, bool bNext, int32_t nFade)
 
     Image* pImage = stateImage.GetStateImage(stateType);
     if ((pImage == nullptr) && (stateType == kControlStatePressed)) {
-        //按下态未配置图片时，回退悬停态
+        //Fall back to the hover state image when the pressed state image is not configured
         pImage = stateImage.GetStateImage(kControlStateHovered);
     }
     if (pImage == nullptr) {
@@ -641,7 +641,7 @@ void Carousel::PaintStateImages(IRender* pRender)
     if (pRender == nullptr) {
         return;
     }
-    //惰性启动自动播放定时器（窗口初始化完成后）
+    //Lazily start the autoplay timer (after window initialization completes)
     UpdateAutoPlayTimer();
 
     const UiRect rcContent = GetContentRect();
@@ -650,15 +650,15 @@ void Carousel::PaintStateImages(IRender* pRender)
     }
     const int32_t nCount = GetItemCount();
 
-    //禁用态整体降低透明度
+    //Reduce opacity overall in the disabled state
     const int32_t nFade = IsEnabled() ? DUI_NOSET_VALUE : static_cast<int32_t>(GetAlpha() * 3 / 5);
 
-    //幻灯片绘制（裁剪到内容区，避免滑动时绘制到控件外）
+    //Slide painting (clipped to the content area to avoid painting outside the control while sliding)
     {
         AutoClip clip(pRender, rcContent);
         const int32_t nWidth = rcContent.Width();
         if (m_bAnimating && (nCount > 0)) {
-            //切换动画：同时绘制"上一张 / 下一张"，按进度施加水平偏移
+            //Transition animation: paint "previous / next" together, applying a horizontal offset by progress
             const float fT = GetAnimProgress();
             const int32_t nDir = m_nAnimDir;
             const int32_t nOffsetFrom = static_cast<int32_t>(-nDir * nWidth * fT);
@@ -667,7 +667,7 @@ void Carousel::PaintStateImages(IRender* pRender)
             PaintSlide(pRender, m_nAnimToIndex, nOffsetTo, rcContent, nFade);
         }
         else if (m_bDragging && (m_nDragOffset != 0) && (nCount > 0)) {
-            //拖拽：当前幻灯片随位移移动，露出相邻幻灯片
+            //Dragging: the current slide moves with the offset, revealing adjacent slides
             const int32_t nOffset = m_nDragOffset;
             PaintSlide(pRender, m_nCurrentIndex, nOffset, rcContent, nFade);
             if (nOffset > 0) {
@@ -690,19 +690,19 @@ void Carousel::PaintStateImages(IRender* pRender)
         }
     }
 
-    //切换按钮
+    //Navigation buttons
     if (m_bShowNavButton && (nCount > 1)) {
         PaintNavButton(pRender, false, nFade);
         PaintNavButton(pRender, true, nFade);
     }
 
-    //页码指示点
+    //Page indicator dots
     if (m_bShowIndicator && (nCount > 1)) {
         PaintIndicators(pRender, nFade);
     }
 }
 
-// ---- 切换动画 ----
+// ---- Transition animation ----
 
 void Carousel::StartAnimation(int32_t nFromIndex, int32_t nToIndex)
 {
@@ -716,7 +716,7 @@ void Carousel::StartAnimation(int32_t nFromIndex, int32_t nToIndex)
     m_nAnimFromIndex = nFromIndex;
     m_nAnimToIndex = nToIndex;
     m_nAnimElapsed = 0;
-    //动画方向：默认按索引差符号；循环越界（末->首 / 首->末）时按单步方向确定
+    //Animation direction: by default the sign of the index difference; for looping wrap-around (last->first / first->last), determine by the single-step direction
     if ((nFromIndex == (nCount - 1)) && (nToIndex == 0)) {
         m_nAnimDir = 1;
     }
@@ -728,7 +728,7 @@ void Carousel::StartAnimation(int32_t nFromIndex, int32_t nToIndex)
     }
 
     m_bAnimTimerStarted = true;
-    m_animFlag.Cancel(); //先取消旧的 weakFlag，避免残留
+    m_animFlag.Cancel(); //Cancel the old weakFlag first to avoid leftovers
     std::function<void()> callback = UiBind(&Carousel::OnAnimationTick, this);
     m_nAnimTimerId = GlobalManager::Instance().Timer().AddTimer(
         m_animFlag.GetWeakFlag(), callback, static_cast<uint32_t>(kCarouselAnimFrameMs), -1);
@@ -774,7 +774,7 @@ float Carousel::GetAnimProgress() const
     if (fT > 1.0f) {
         fT = 1.0f;
     }
-    //应用缓动曲线（默认线性，与原有表现一致）
+    //Apply the easing curve (linear by default, consistent with the original behavior)
     EasingFunction pEasingFunction = EasingFunctions::GetEasingFunction(m_transitionEasing);
     if (pEasingFunction != nullptr) {
         fT = static_cast<float>(pEasingFunction(static_cast<double>(fT)));
@@ -782,7 +782,7 @@ float Carousel::GetAnimProgress() const
     return fT;
 }
 
-// ---- 自动播放 ----
+// ---- Autoplay ----
 
 bool Carousel::IsAutoPlayPaused() const
 {
@@ -804,7 +804,7 @@ void Carousel::UpdateAutoPlayTimer()
         return;
     }
 
-    //已启动但间隔变化时重启；否则保持不变
+    //Restart if already started and the interval changed; otherwise keep it unchanged
     if (m_bAutoTimerStarted && (m_nAutoTimerId > 0)) {
         return;
     }
@@ -820,7 +820,7 @@ void Carousel::OnAutoPlayTick()
     if (IsAutoPlayPaused() || !IsEnabled()) {
         return;
     }
-    //自动前进一张；非循环模式下到达末页后不再前进
+    //Automatically advance one slide; in non-loop mode, stop advancing after reaching the last page
     const int32_t nCount = GetItemCount();
     if (nCount <= 1) {
         return;
@@ -844,39 +844,39 @@ void Carousel::StopAllTimers()
     m_autoFlag.Cancel();
 }
 
-// ---- 交互 ----
+// ---- Interaction ----
 
 bool Carousel::ButtonDown(const EventArgs& msg)
 {
     if (!IsEnabled() || (GetItemCount() <= 0)) {
         return BaseClass::ButtonDown(msg);
     }
-    //命中切换按钮
+    //Hit-test navigation buttons
     const int32_t nBtn = HitTestNavButton(msg.ptMouse);
     if (nBtn != 0) {
         m_nPressedBtn = nBtn;
         Invalidate();
         return true;
     }
-    //命中页码指示点：直接跳转
+    //Hit-test page indicator dots: jump directly
     const int32_t nIndicator = HitTestIndicator(msg.ptMouse);
     if (nIndicator >= 0) {
         GoTo(nIndicator);
         return true;
     }
-    //进入拖拽
+    //Begin dragging
     m_bDragging = true;
     m_bDragMoved = false;
     m_ptDragStart = msg.ptMouse;
     m_nDragOffset = 0;
-    //获取鼠标焦点，保证按住期间持续收到鼠标消息
+    //Capture mouse focus to ensure mouse messages continue to be received while held
     SetMouseFocused(true);
     return true;
 }
 
 bool Carousel::ButtonUp(const EventArgs& msg)
 {
-    //结束拖拽并吸附到目标页
+    //End dragging and snap to the target page
     if (m_bDragging) {
         m_bDragging = false;
         if (IsMouseFocused()) {
@@ -896,7 +896,7 @@ bool Carousel::ButtonUp(const EventArgs& msg)
         Invalidate();
     }
 
-    //切换按钮点击（按下与抬起命中同一按钮才生效）
+    //Navigation button click (effective only when press and release hit the same button)
     if (m_nPressedBtn != 0) {
         const int32_t nBtn = HitTestNavButton(msg.ptMouse);
         if (nBtn == m_nPressedBtn) {
@@ -920,20 +920,20 @@ bool Carousel::MouseMove(const EventArgs& msg)
     }
     bool bRedraw = false;
 
-    //更新切换按钮悬停态
+    //Update the hover state of navigation buttons
     const int32_t nHoverBtn = HitTestNavButton(msg.ptMouse);
     if (m_nHoverBtn != nHoverBtn) {
         m_nHoverBtn = nHoverBtn;
         bRedraw = true;
     }
 
-    //拖拽：按水平位移切换（松手吸附）
+    //Dragging: switch by horizontal offset (snap on release)
     if (m_bDragging && IsMouseFocused()) {
         int32_t nOffset = msg.ptMouse.x - m_ptDragStart.x;
         if (!m_bDragMoved && (std::abs(nOffset) > Dpi().GetScaleInt(4))) {
             m_bDragMoved = true;
         }
-        //非循环模式下，边界方向不允许越界拖拽
+        //In non-loop mode, dragging past the boundary in that direction is not allowed
         const int32_t nCount = GetItemCount();
         if (!m_bLoop) {
             if ((nOffset > 0) && (m_nCurrentIndex <= 0)) {

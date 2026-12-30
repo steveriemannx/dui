@@ -29,25 +29,15 @@ void RenderForm::OnInitWindow()
     BuildUI();
     TestPropertyGrid();
 
-    //MenuBar test (pure code menu: menu items are built by the builder callback, no XML template)
+    //MenuBar test
     ui::MenuBar* pMenuBar = ui::Find<ui::MenuBar>(this, "menu_bar_test");
     if (pMenuBar != nullptr) {
-        auto menuBuilder = [](ui::Menu* pMenu) {
-            for (int32_t i = 1; i <= 5; ++i) {
-                ui::MenuItem* pItem = new ui::MenuItem(pMenu);
-                pItem->SetClass("menu_element");
-                pItem->SetName(ui::StringUtil::Printf("menu_item_%d", i));
-                pItem->SetText(ui::StringUtil::Printf("Menu Item %d", i));
-                pItem->SetFixedWidth(ui::UiFixedInt(160), true, true);
-                pMenu->AddMenuItem(pItem);
-            }
-        };
-        pMenuBar->AddTopMenu("1", "File",      menuBuilder);
-        pMenuBar->AddTopMenu("2", "Edit",      menuBuilder);
-        pMenuBar->AddTopMenu("3", "Selection", menuBuilder);
-        pMenuBar->AddTopMenu("4", "View",      menuBuilder);
-        pMenuBar->AddTopMenu("5", "View",       menuBuilder);
-        pMenuBar->AddTopMenu("6", "  ...  ",   menuBuilder, "", "text_padding='8,1,8,7'");
+        pMenuBar->AddTopMenu("1", "File",      "", "public/menu/rich_edit_menu.xml");
+        pMenuBar->AddTopMenu("2", "Edit",      "", "controls/menu/settings_menu.xml");
+        pMenuBar->AddTopMenu("3", "Selection", "", "public/menu/rich_edit_menu.xml");
+        pMenuBar->AddTopMenu("4", "View",      "", "controls/menu/settings_menu.xml");
+        pMenuBar->AddTopMenu("5", "View",      "", "public/menu/rich_edit_menu.xml");
+        pMenuBar->AddTopMenu("6", "  ...  ",   "", "public/menu/rich_edit_menu.xml", "", "text_padding='8,1,8,7'");
     }
 
     BindEvents();

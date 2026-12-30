@@ -16,15 +16,15 @@ namespace ui
 *   It is derived from HBox and hosts a row of tool buttons, separator lines and similar elements; it is a common
 *   shell element of editors / IDEs / office software.
 *
-*   主要能力：
-*   1. 子控件水平排列，沿用 HBox 的全部布局能力；
-*   2. 工具项管理：通过 AddToolButton / AddToolCheckBox / AddToolSeparator 动态创建工具项，
-*      支持按名称删除、查询、设置勾选/启用/可见状态，无需应用层手工 new + AddItem；
-*   3. 工具项事件：AttachToolItemClick / AttachToolItemCheckedChanged 统一接收点击与勾选变化；
-*   4. 溢出收纳（overflow）：当可用宽度不足、尾部子控件放不下时，自动隐藏这些子控件，
-*      并在右端显示一个"更多"按钮；点击该按钮会弹出浮层，列出被收纳的项，
-*      用户点击浮层中的项时，会走与直接点击相同的工具项回调；
-*      同时仍通过 OverflowItemActivatedEvent 回调通知应用层（兼容旧用法）。
+*   Main capabilities:
+*   1. Child controls are arranged horizontally, retaining all layout capabilities of HBox;
+*   2. Tool item management: dynamically create tool items via AddToolButton / AddToolCheckBox / AddToolSeparator,
+*      supporting removal and lookup by name and setting checked/enabled/visible state, without requiring the application layer to manually new + AddItem;
+*   3. Tool item events: AttachToolItemClick / AttachToolItemCheckedChanged receive click and checked-state changes in a unified way;
+*   4. Overflow collection (overflow): when the available width is insufficient and trailing child controls do not fit, those child controls are automatically hidden,
+*      and a "More" button is shown at the right end; clicking that button pops up a flyout listing the collected items,
+*      and when the user clicks an item in the flyout, the same tool item callback is invoked as for a direct click;
+*      the application layer is also notified via the OverflowItemActivatedEvent callback (compatible with legacy usage).
 *
 *   The XML node name is "ToolBar" and it inherits all attributes of HBox.
 */
@@ -41,7 +41,7 @@ public:
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual void SetPos(UiRect rc) override;
 
-    /** 重写子项添加接口：XML 静态添加的 Button/CheckBox 也会自动绑定工具项事件
+    /** Overrides the child-adding interface: Button/CheckBox added statically in XML are also automatically bound to tool item events
     */
     virtual bool AddItem(Control* pControl) override;
     virtual bool AddItemAt(Control* pControl, size_t iIndex) override;
@@ -61,161 +61,161 @@ public:
     */
     void ClearOverflowItemActivated();
 
-    /** 工具项被点击（鼠标点击 / 键盘激活 / 溢出浮层激活）时的回调函数原型
-    * @param [in] itemName 工具项的控件名称（name 属性）
+    /** Prototype of the callback invoked when a tool item is clicked (mouse click / keyboard activation / overflow flyout activation)
+     * @param [in] itemName Control name of the tool item (name attribute)
     */
     typedef std::function<void(const std::string& itemName)> ToolItemClickEvent;
 
-    /** 注册工具项点击的回调函数
-    * @param [in] callback 回调函数
+    /** Registers the callback for tool item clicks
+     * @param [in] callback Callback function
     */
     void AttachToolItemClick(ToolItemClickEvent callback);
 
-    /** 清空工具项点击的回调函数
+    /** Clears the callback for tool item clicks
     */
     void ClearToolItemClick();
 
-    /** 工具项勾选状态变化（仅 CheckBox 类型）时的回调函数原型
-    * @param [in] itemName 工具项的控件名称（name 属性）
-    * @param [in] bChecked 变化后的勾选状态
+    /** Prototype of the callback invoked when a tool item's checked state changes (CheckBox type only)
+     * @param [in] itemName Control name of the tool item (name attribute)
+     * @param [in] bChecked Checked state after the change
     */
     typedef std::function<void(const std::string& itemName, bool bChecked)> ToolItemCheckedChangedEvent;
 
-    /** 注册工具项勾选状态变化的回调函数
-    * @param [in] callback 回调函数
+    /** Registers the callback for tool item checked-state changes
+     * @param [in] callback Callback function
     */
     void AttachToolItemCheckedChanged(ToolItemCheckedChangedEvent callback);
 
-    /** 清空工具项勾选状态变化的回调函数
+    /** Clears the callback for tool item checked-state changes
     */
     void ClearToolItemCheckedChanged();
 
 public:
-    /** 设置动态创建工具按钮时使用的默认样式 Class（为空表示不设置样式）
+    /** Sets the default style Class used when dynamically creating tool buttons (empty means no style)
     */
     void SetToolClass(const std::string& strClass);
     std::string GetToolClass() const;
 
-    /** 设置动态创建勾选类工具项时使用的默认样式 Class（为空时使用 GetToolClass()）
+    /** Sets the default style Class used when dynamically creating checkable tool items (empty uses GetToolClass())
     */
     void SetToolCheckBoxClass(const std::string& strClass);
     std::string GetToolCheckBoxClass() const;
 
-    /** 设置动态创建分隔线时使用的默认样式 Class（为空表示不设置样式）
+    /** Sets the default style Class used when dynamically creating separators (empty means no style)
     */
     void SetToolSeparatorClass(const std::string& strClass);
     std::string GetToolSeparatorClass() const;
 
 public:
-    /** 添加一个工具按钮
-    * @param [in] strName 控件名称，为空时自动生成（tool_1、tool_2……）；与已有工具项重名时添加失败
-    * @param [in] strText 按钮文本；bTextId 为 true 时表示多语言 ID
-    * @param [in] strClass 样式 Class，为空时使用 GetToolClass()
-    * @param [in] bTextId 是否把 strText 作为多语言 ID 解析
-    * @return 返回创建成功的按钮指针（可用于继续设置图标/尺寸等），失败返回 nullptr
+    /** Adds a tool button
+     * @param [in] strName Control name; generated automatically if empty (tool_1, tool_2, ...); adding fails if it duplicates an existing tool item name
+     * @param [in] strText Button text; when bTextId is true, this is a multi-language ID
+     * @param [in] strClass Style Class; empty uses GetToolClass()
+     * @param [in] bTextId Whether to resolve strText as a multi-language ID
+     * @return Returns the pointer to the created button (can be used to further set icon/size etc.); returns nullptr on failure
     */
     Button* AddToolButton(const std::string& strName, const std::string& strText,
                           const std::string& strClass = std::string(), bool bTextId = false);
 
-    /** 添加一个勾选类工具项（CheckBox，使用选中态表示勾选）
-    * @param [in] strName 控件名称，为空时自动生成；与已有工具项重名时添加失败
-    * @param [in] strText 文本；bTextId 为 true 时表示多语言 ID
-    * @param [in] bChecked 初始是否勾选
-    * @param [in] strClass 样式 Class，为空时使用 GetToolCheckBoxClass()，仍为空则回退 GetToolClass()
-    * @param [in] bTextId 是否把 strText 作为多语言 ID 解析
-    * @return 返回创建成功的勾选控件指针，失败返回 nullptr
+    /** Adds a checkable tool item (CheckBox, using the selected state to represent checked)
+     * @param [in] strName Control name; generated automatically if empty; adding fails if it duplicates an existing tool item name
+     * @param [in] strText Text; when bTextId is true, this is a multi-language ID
+     * @param [in] bChecked Whether initially checked
+     * @param [in] strClass Style Class; empty uses GetToolCheckBoxClass(), and if still empty falls back to GetToolClass()
+     * @param [in] bTextId Whether to resolve strText as a multi-language ID
+     * @return Returns the pointer to the created check control; returns nullptr on failure
     */
     CheckBox* AddToolCheckBox(const std::string& strName, const std::string& strText,
                               bool bChecked = false, const std::string& strClass = std::string(),
                               bool bTextId = false);
 
-    /** 添加一个垂直分隔线
-    * @param [in] strName 控件名称，为空时自动生成；与已有工具项重名时添加失败
-    * @param [in] strClass 样式 Class，为空时使用 GetToolSeparatorClass()
-    * @return 返回创建成功的分隔线控件指针，失败返回 nullptr
+    /** Adds a vertical separator
+     * @param [in] strName Control name; generated automatically if empty; adding fails if it duplicates an existing tool item name
+     * @param [in] strClass Style Class; empty uses GetToolSeparatorClass()
+     * @return Returns the pointer to the created separator control; returns nullptr on failure
     */
     Line* AddToolSeparator(const std::string& strName = std::string(), const std::string& strClass = std::string());
 
-    /** 添加任意控件作为工具项
-    *   若控件是 Button（含 CheckBox），会自动绑定工具项点击/勾选事件
-    * @param [in] pControl 控件指针（成功后由 ToolBar 管理其生命周期）
-    * @param [in] strName 控件名称，为空时自动生成；与已有工具项重名时添加失败
-    * @return 添加成功返回 true，失败返回 false（失败时调用方仍拥有该控件）
+    /** Adds any control as a tool item
+     *   If the control is a Button (including CheckBox), tool item click/checked events are automatically bound
+     * @param [in] pControl Control pointer (on success, ToolBar manages its lifetime)
+     * @param [in] strName Control name; generated automatically if empty; adding fails if it duplicates an existing tool item name
+     * @return Returns true on success, false on failure (on failure the caller still owns the control)
     */
     bool AddTool(Control* pControl, const std::string& strName = std::string());
 
-    /** 在指定位置插入任意控件作为工具项
-    * @param [in] nIndex 工具项索引（不含内部"更多"按钮），超过范围时追加到末尾
-    * @param [in] pControl 控件指针（成功后由 ToolBar 管理其生命周期）
-    * @param [in] strName 控件名称，为空时自动生成
+    /** Inserts any control as a tool item at the specified position
+     * @param [in] nIndex Tool item index (excluding the internal "More" button); appended to the end if out of range
+     * @param [in] pControl Control pointer (on success, ToolBar manages its lifetime)
+     * @param [in] strName Control name; generated automatically if empty
     */
     bool InsertTool(size_t nIndex, Control* pControl, const std::string& strName = std::string());
 
 public:
-    /** 工具项数量（不含内部"更多"按钮）
+    /** Number of tool items (excluding the internal "More" button)
     */
     size_t GetToolCount() const;
 
-    /** 获取指定索引的工具项（不含内部"更多"按钮），越界返回 nullptr
+    /** Gets the tool item at the specified index (excluding the internal "More" button); returns nullptr if out of range
     */
     Control* GetToolAt(size_t nIndex) const;
 
-    /** 按名称查找工具项，找不到返回 nullptr
+    /** Finds a tool item by name; returns nullptr if not found
     */
     Control* FindTool(const std::string& strName) const;
 
-    /** 获取工具项索引（不含内部"更多"按钮），找不到返回 Box::InvalidIndex
+    /** Gets the tool item index (excluding the internal "More" button); returns Box::InvalidIndex if not found
     */
     size_t GetToolIndex(const std::string& strName) const;
 
-    /** 是否存在指定名称的工具项
+    /** Whether a tool item with the specified name exists
     */
     bool HasTool(const std::string& strName) const;
 
 public:
-    /** 按名称删除工具项（控件会被销毁）
+    /** Removes a tool item by name (the control is destroyed)
     */
     bool RemoveTool(const std::string& strName);
 
-    /** 按索引删除工具项（控件会被销毁），索引不含内部"更多"按钮
+    /** Removes a tool item by index (the control is destroyed); the index excludes the internal "More" button
     */
     bool RemoveToolAt(size_t nIndex);
 
-    /** 删除全部工具项（保留内部"更多"按钮）
+    /** Removes all tool items (retaining the internal "More" button)
     */
     void RemoveAllTools();
 
 public:
-    /** 设置工具项的勾选状态（仅 CheckBox 类型有效）
-    * @param [in] strName 工具项名称
-    * @param [in] bChecked 是否勾选
-    * @param [in] bTriggerEvent 是否触发 ToolItemCheckedChanged 回调（不会触发点击回调）
-    * @return 找到并设置成功返回 true
+    /** Sets the checked state of a tool item (effective for CheckBox type only)
+     * @param [in] strName Tool item name
+     * @param [in] bChecked Whether checked
+     * @param [in] bTriggerEvent Whether to trigger the ToolItemCheckedChanged callback (does not trigger the click callback)
+     * @return Returns true if found and set successfully
     */
     bool SetToolChecked(const std::string& strName, bool bChecked, bool bTriggerEvent = false);
 
-    /** 获取工具项的勾选状态（仅 CheckBox 类型有效），非勾选类返回 false
+    /** Gets the checked state of a tool item (effective for CheckBox type only); returns false for non-checkable types
     */
     bool IsToolChecked(const std::string& strName) const;
 
-    /** 设置工具项是否可用
+    /** Sets whether a tool item is enabled
     */
     bool SetToolEnabled(const std::string& strName, bool bEnabled);
 
-    /** 获取工具项是否可用
+    /** Gets whether a tool item is enabled
     */
     bool IsToolEnabled(const std::string& strName) const;
 
-    /** 设置工具项是否显示（隐藏的项不参与溢出收纳）
+    /** Sets whether a tool item is visible (hidden items do not participate in overflow collection)
     */
     bool SetToolVisible(const std::string& strName, bool bVisible);
 
-    /** 获取工具项是否显示
+    /** Gets whether a tool item is visible
     */
     bool IsToolVisible(const std::string& strName) const;
 
 public:
-    /** 设置是否启用溢出收纳（默认启用）
+    /** Sets whether overflow collection is enabled (enabled by default)
     */
     void SetOverflowEnabled(bool bEnabled);
     bool IsOverflowEnabled() const;
@@ -257,36 +257,36 @@ private:
     */
     void FireOverflowItemActivated(const std::string& itemName);
 
-    /** 触发工具项点击的回调函数
+    /** Fires the callback for tool item clicks
     */
     void FireToolItemClick(const std::string& itemName);
 
-    /** 触发工具项勾选状态变化的回调函数
+    /** Fires the callback for tool item checked-state changes
     */
     void FireToolItemCheckedChanged(const std::string& itemName, bool bChecked);
 
-    /** 激活一个工具项（点击 / 键盘 / 溢出浮层）
-    *   Button 直接派发点击回调；CheckBox 先切换选中态再派发点击与勾选回调
+    /** Activates a tool item (click / keyboard / overflow flyout)
+     *   Button dispatches the click callback directly; CheckBox first toggles the checked state, then dispatches click and checked callbacks
     */
     void ActivateTool(Control* pControl);
 
-    /** 为 Button / CheckBox 绑定工具项事件（不会重复绑定）
+    /** Binds tool item events for Button / CheckBox (does not bind twice)
     */
     void BindToolEvents(Control* pControl);
 
-    /** 生成一个未被占用的工具项名称
+    /** Generates an unused tool item name
     */
     std::string MakeToolName() const;
 
-    /** 校验名称是否可用（为空或未被占用）
+    /** Validates whether a name is available (empty or unused)
     */
     bool IsToolNameAvailable(const std::string& strName) const;
 
-    /** 从自动收纳列表中移除指定控件（避免悬空指针）
+    /** Removes the specified control from the automatically collected list (to avoid dangling pointers)
     */
     void ForgetHiddenItem(Control* pControl);
 
-    /** 判断某个控件是否为当前容器的子控件（内部"更多"按钮除外）
+    /** Determines whether a control is a child control of the current container (excluding the internal "More" button)
     */
     bool IsChildControl(Control* pControl) const;
 
@@ -310,31 +310,31 @@ private:
     //Text shown by the "more" button
     UiString m_overflowButtonText;
 
-    //动态创建工具按钮的默认 Class
+    //Default Class for dynamically created tool buttons
     UiString m_toolClass;
 
-    //动态创建勾选类工具项的默认 Class
+    //Default Class for dynamically created checkable tool items
     UiString m_toolCheckBoxClass;
 
-    //动态创建分隔线的默认 Class
+    //Default Class for dynamically created separators
     UiString m_toolSeparatorClass;
 
-    //当前被自动收纳（隐藏）的子控件
+    //Child controls currently collected (hidden) automatically
     std::vector<Control*> m_hiddenItems;
 
     //Callbacks invoked when an overflow item is activated
     std::vector<OverflowItemActivatedEvent> m_callbackList;
 
-    //工具项点击的回调函数
+    //Callbacks for tool item clicks
     std::vector<ToolItemClickEvent> m_toolClickCallbacks;
 
-    //工具项勾选状态变化的回调函数
+    //Callbacks for tool item checked-state changes
     std::vector<ToolItemCheckedChangedEvent> m_toolCheckedCallbacks;
 
-    //已被绑定事件工具项的地址集合（避免重复绑定）
+    //Set of addresses of tool items already bound to events (to avoid duplicate binding)
     std::vector<Control*> m_boundToolItems;
 
-    //布局重入保护标记
+    //Layout reentrancy guard flag
     bool m_bInLayout;
 };
 

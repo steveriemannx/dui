@@ -30,16 +30,16 @@ Render_Skia_Bitmap::Render_Skia_Bitmap(IBitmap* pBitmap):
     if (!pBitmapSkia->GetSkBitmap().peekPixels(&pixmap)) {
         return;
     }
-    //该位图即将被绘制（像素内容会改变）：先失效 SkImage 缓存，避免绘制过程中复用旧内容
+    //This bitmap is about to be drawn (pixel content will change): invalidate the SkImage cache first to avoid reusing stale content during drawing
     pBitmapSkia->InvalidateSkImageCache();
-    //零拷贝：直接包装位图的像素内存，绘制结果写入位图
+    //Zero-copy: directly wrap the bitmap's pixel memory; drawing results are written into the bitmap
     m_skSurface = SkSurfaces::WrapPixels(pixmap);
 }
 
 Render_Skia_Bitmap::~Render_Skia_Bitmap()
 {
-    //像素内容已被修改：失效 SkImage 缓存，
-    //否则后续用 DrawImage 绘制该位图时会复用旧的 SkImage（内容过期）
+    //Pixel content has been modified: invalidate the SkImage cache,
+    //otherwise subsequent DrawImage calls on this bitmap will reuse the old SkImage (stale content)
     Bitmap_Skia* pBitmapSkia = dynamic_cast<Bitmap_Skia*>(m_pBitmap);
     if (pBitmapSkia != nullptr) {
         pBitmapSkia->InvalidateSkImageCache();
@@ -53,7 +53,7 @@ RenderBackendType Render_Skia_Bitmap::GetRenderBackendType() const
 
 bool Render_Skia_Bitmap::Resize(int32_t width, int32_t height)
 {
-    //目标位图在创建时已确定尺寸，不支持调整；尺寸一致时视为成功
+    //The destination bitmap's size is fixed at creation and cannot be adjusted; matching sizes are treated as success
     return (width == GetWidth()) && (height == GetHeight());
 }
 

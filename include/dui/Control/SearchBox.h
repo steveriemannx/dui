@@ -84,7 +84,7 @@ public:
     SearchBox& operator=(const SearchBox& r) = delete;
     virtual ~SearchBox() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override the base class methods to provide custom behavior; see the base class declarations
     virtual std::string GetType() const override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
@@ -112,7 +112,7 @@ public:
      */
     void SetDebounceInterval(size_t nIntervalMs);
 
-    /** 获取防抖间隔（毫秒）
+    /** Gets the debounce interval (milliseconds)
     */
     size_t GetDebounceInterval() const { return m_nDebounceIntervalMs; }
 
@@ -146,7 +146,7 @@ public:
      */
     void SetMaxVisible(int32_t nMaxVisible);
 
-    /** 获取下拉最多可见候选行数
+    /** Gets the maximum number of visible candidate rows in the drop-down
      */
     int32_t GetMaxVisible() const;
 
@@ -156,7 +156,7 @@ public:
      */
     void SetFilterEnabled(bool bEnabled);
 
-    /** 是否按输入文本过滤候选
+    /** Whether candidates are filtered by the typed text
      */
     bool IsFilterEnabled() const;
 
@@ -164,7 +164,7 @@ public:
      */
     void SetMinChars(int32_t nMinChars);
 
-    /** 获取过滤触发的最少输入字符数
+    /** Gets the minimum number of input characters that triggers filtering
      */
     int32_t GetMinChars() const;
 
@@ -172,7 +172,7 @@ public:
      */
     void SetMatchMode(AutoCompleteMatchMode matchMode);
 
-    /** 获取过滤匹配模式
+    /** Gets the filter match mode
      */
     AutoCompleteMatchMode GetMatchMode() const;
 
@@ -180,7 +180,7 @@ public:
      */
     void SetIgnoreCase(bool bIgnoreCase);
 
-    /** 过滤时是否忽略大小写
+    /** Whether filtering ignores character case
      */
     bool IsIgnoreCase() const;
 
@@ -196,7 +196,7 @@ public:
      */
     void SetHistoryEnabled(bool bEnabled);
 
-    /** 是否记录并展示搜索历史
+    /** Whether search history is recorded and shown
      */
     bool IsHistoryEnabled() const;
 
@@ -204,7 +204,7 @@ public:
      */
     void SetMaxHistory(int32_t nMax);
 
-    /** 获取搜索历史最多保留条数
+    /** Gets the maximum number of search history entries retained
      */
     int32_t GetMaxHistory() const;
 

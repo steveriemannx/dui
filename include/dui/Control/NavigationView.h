@@ -58,7 +58,7 @@ public:
     NavigationViewItem& operator=(const NavigationViewItem& r) = delete;
     virtual ~NavigationViewItem() override = default;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class method to provide custom behavior; refer to the parent class declaration
     virtual std::string GetType() const override;
     virtual void OnInit() override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
@@ -76,7 +76,7 @@ public:
     */
     void SetItemText(const std::string& strText);
 
-    /** 获取项文字
+    /** Get the item text
     */
     std::string GetItemText() const;
 
@@ -84,7 +84,7 @@ public:
     */
     void SetItemTextId(const std::string& strTextId);
 
-    /** 获取项文字 ID（多语言）
+    /** Get the item text ID (multilingual)
     */
     std::string GetItemTextId() const;
 
@@ -96,7 +96,7 @@ public:
     */
     void SetIconAttr(const std::string& strIcon);
 
-    /** 获取图标（图片属性串）
+    /** Get the icon (image attribute string)
     */
     std::string GetIconAttr() const;
 
@@ -104,7 +104,7 @@ public:
     */
     void SetPageName(const std::string& strPage);
 
-    /** 获取关联内容页 name
+    /** Get the associated content page name
     */
     std::string GetPageName() const;
 
@@ -283,7 +283,7 @@ public:
     NavigationView& operator=(const NavigationView& r) = delete;
     virtual ~NavigationView() override;
 
-    /// 重写父类方法，提供个性化功能，请参考父类声明
+    /// Override parent class method to provide custom behavior; refer to the parent class declaration
     virtual std::string GetType() const override;
     virtual void OnInit() override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;

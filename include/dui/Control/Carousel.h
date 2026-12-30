@@ -10,47 +10,47 @@
 
 namespace ui {
 
-/** 轮播索引变化数据（用于 kEventValueChanged 事件，pEventData 指向本结构）
+/** Carousel index change data (used for the kEventValueChanged event; pEventData points to this struct)
 */
 struct CarouselValue
 {
-    int32_t index = 0;      //新的当前索引
-    int32_t oldIndex = 0;   //变化前的索引
+    int32_t index = 0;      // New current index
+    int32_t oldIndex = 0;   // Index before the change
 };
 
-/** Carousel 图片轮播控件（继承 Control，图片驱动）
+/** Carousel image carousel control (inherits Control, image-driven)
  *
- *  用于首页横幅、广告位、图片集等场景，逐张展示幻灯片（同一时刻显示一张）。
- *  外观完全由 SVG 图片驱动（不做图形自绘）：幻灯片、左右切换按钮、底部页码指示点
- *  均以图片承载，颜色经 `svg_replace_colors` 把占位色映射到主题语义色，切换主题自动生效。
+ *  Used for home page banners, ad slots, image galleries, etc., showing slides one by one (one visible at a time).
+ *  The appearance is entirely driven by SVG images (no custom graphics drawing): slides, left/right navigation buttons, and bottom page indicators
+ *  are all carried as images; colors are mapped from placeholder colors to theme semantic colors via `svg_replace_colors`, taking effect automatically on theme switch.
  *
- *  特性：
- *  - 左右切换按钮 + 底部可点击的页码指示点（当前页高亮）
- *  - `loop` 无限循环（首尾相接）
- *  - `auto_play` + `interval` 自动播放，`hover_pause` 鼠标悬停暂停
- *  - `transition_ms` 水平滑动切换动画（0 = 立即切换）
- *  - 按住鼠标左右拖拽切换
+ *  Features:
+ *  - Left/right navigation buttons + clickable bottom page indicator dots (current page highlighted)
+ *  - `loop` infinite looping (last connects to first)
+ *  - `auto_play` + `interval` auto play, `hover_pause` pause on mouse hover
+ *  - `transition_ms` horizontal slide transition animation (0 = switch immediately)
+ *  - Hold and drag left/right with the mouse to switch
  *
- *  XML 属性：
- *  - item_image：幻灯片图片，`|` 分隔的图片属性串，每项如 "file='.../slide1.png'"
- *  - current_index：当前索引，默认 0，钳位到 [0, count-1]
- *  - loop：是否循环，默认 true
- *  - auto_play：是否自动播放，默认 false
- *  - interval：自动播放间隔（毫秒），默认 3000
- *  - hover_pause：鼠标悬停暂停自动播放，默认 true
- *  - transition_ms：切换动画时长（毫秒），默认 300，0 表示立即切换
- *  - transition_easing：切换动画的缓动曲线名称（与 EasingFunctionType 枚举名一致），默认 EaseLinear
- *  - show_indicator：是否显示页码指示点，默认 true
- *  - indicator_normal_image / indicator_active_image：指示点常态 / 当前页图片
- *  - indicator_size：指示点尺寸（像素，DPI 缩放），默认 8
- *  - indicator_gap：指示点间距（像素，DPI 缩放），默认 8
- *  - indicator_bottom：指示点距内容区底边距离（像素，DPI 缩放），默认 10
- *  - show_nav_button：是否显示左右切换按钮，默认 true
- *  - btn_prev_image / btn_next_image：上一张 / 下一张按钮图片
- *  - btn_prev_hovered_image / btn_next_hovered_image：按钮悬停态图片（可选）
- *  - btn_prev_pressed_image / btn_next_pressed_image：按钮按下态图片（可选，回退悬停 / 常态）
- *  - btn_size：切换按钮尺寸（像素，DPI 缩放），默认 32
- *  - btn_margin：切换按钮距内容区边缘的距离（像素，DPI 缩放），默认 12
+ *  XML attributes:
+ *  - item_image: slide images, a `|`-separated list of image attribute strings, each such as "file='.../slide1.png'"
+ *  - current_index: current index, default 0, clamped to [0, count-1]
+ *  - loop: whether to loop, default true
+ *  - auto_play: whether to auto play, default false
+ *  - interval: auto play interval (milliseconds), default 3000
+ *  - hover_pause: pause auto play on mouse hover, default true
+ *  - transition_ms: transition animation duration (milliseconds), default 300, 0 means switch immediately
+ *  - transition_easing: easing curve name for the transition animation (matches EasingFunctionType enum names), default EaseLinear
+ *  - show_indicator: whether to show page indicator dots, default true
+ *  - indicator_normal_image / indicator_active_image: indicator dot normal / current page images
+ *  - indicator_size: indicator dot size (pixels, DPI-scaled), default 8
+ *  - indicator_gap: indicator dot spacing (pixels, DPI-scaled), default 8
+ *  - indicator_bottom: distance from indicator dots to the bottom edge of the content area (pixels, DPI-scaled), default 10
+ *  - show_nav_button: whether to show left/right navigation buttons, default true
+ *  - btn_prev_image / btn_next_image: previous / next button images
+ *  - btn_prev_hovered_image / btn_next_hovered_image: button hover state images (optional)
+ *  - btn_prev_pressed_image / btn_next_pressed_image: button pressed state images (optional; falls back to hovered / normal)
+ *  - btn_size: navigation button size (pixels, DPI-scaled), default 32
+ *  - btn_margin: distance from navigation buttons to the content area edge (pixels, DPI-scaled), default 12
  */
 class DUI_API Carousel : public Control
 {
@@ -62,387 +62,387 @@ public:
     Carousel& operator=(const Carousel& r) = delete;
     ~Carousel() override;
 
-    /** 获取控件类型
+    /** Get the control type
     */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Set XML attributes
     */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
-    /** 绘制幻灯片 / 切换按钮 / 页码指示点
+    /** Draw slides / navigation buttons / page indicator dots
     */
     void PaintStateImages(IRender* pRender) override;
 
-    /** 鼠标左键按下：命中切换按钮 / 指示点，或进入拖拽
+    /** Left mouse button down: hit a navigation button / indicator dot, or start dragging
     */
     bool ButtonDown(const EventArgs& msg) override;
 
-    /** 鼠标左键抬起：结束拖拽并吸附到目标页
+    /** Left mouse button up: end dragging and snap to the target page
     */
     bool ButtonUp(const EventArgs& msg) override;
 
-    /** 鼠标移动：拖拽切换 / 更新按钮悬停态
+    /** Mouse move: drag to switch / update button hover state
     */
     bool MouseMove(const EventArgs& msg) override;
 
-    /** 鼠标进入控件：悬停暂停自动播放
+    /** Mouse enters control: hover pauses auto play
     */
     bool MouseEnter(const EventArgs& msg) override;
 
-    /** 鼠标离开控件：恢复自动播放，清除交互态
+    /** Mouse leaves control: resume auto play and clear interaction state
     */
     bool MouseLeave(const EventArgs& msg) override;
 
-    /** 窗口关联变化：清理定时器
+    /** Window association changed: clean up timers
     */
     void SetWindow(Window* pWindow) override;
 
-    /** 清理图片缓存
+    /** Clear image cache
     */
     void ClearImageCache() override;
 
 public:
-    /** 获取当前索引（无幻灯片时为 -1）
+    /** Get the current index (-1 when there are no slides)
     */
     int32_t GetCurrentIndex() const { return m_nCurrentIndex; }
 
-    /** 设置当前索引（钳位到有效范围，变化时派发 kEventValueChanged 事件）
+    /** Set the current index (clamped to the valid range; dispatches kEventValueChanged when changed)
     */
     void SetCurrentIndex(int32_t nIndex);
 
-    /** 设置当前索引（不触发事件）
+    /** Set the current index (does not trigger events)
     */
     void SetCurrentIndexNoEvent(int32_t nIndex);
 
-    /** 获取幻灯片数量
+    /** Get the number of slides
     */
     int32_t GetItemCount() const { return static_cast<int32_t>(m_itemImages.size()); }
 
-    /** 追加一张幻灯片（图片属性串）
+    /** Append a slide (image attribute string)
     */
     void AddItem(const std::string& strImage);
 
-    /** 在指定位置插入一张幻灯片
+    /** Insert a slide at the specified position
     */
     void InsertItem(int32_t nIndex, const std::string& strImage);
 
-    /** 移除指定位置的幻灯片
+    /** Remove the slide at the specified position
     */
     bool RemoveItem(int32_t nIndex);
 
-    /** 清空所有幻灯片
+    /** Clear all slides
     */
     void ClearItems();
 
-    /** 批量设置幻灯片（替换全部）
+    /** Set slides in bulk (replace all)
     */
     void SetItems(const std::vector<std::string>& items);
 
-    /** 获取指定幻灯片的图片属性串
+    /** Get the image attribute string of the specified slide
     */
     std::string GetItem(int32_t nIndex) const;
 
-    /** 前进一张（loop 时越界回到 0；否则越界返回 false），变化时派发事件
+    /** Advance one slide (wraps to 0 when loop is enabled; otherwise returns false when out of range), dispatches events on change
     */
     bool Next();
 
-    /** 后退一张（loop 时越界回到最后一张；否则越界返回 false），变化时派发事件
+    /** Go back one slide (wraps to the last slide when loop is enabled; otherwise returns false when out of range), dispatches events on change
     */
     bool Prev();
 
-    /** 跳转到指定索引（越界返回 false），变化时派发事件
+    /** Jump to the specified index (returns false when out of range), dispatches events on change
     */
     bool GoTo(int32_t nIndex);
 
-    /** 前进一张（不触发事件）
+    /** Advance one slide (does not trigger events)
     */
     bool NextNoEvent();
 
-    /** 后退一张（不触发事件）
+    /** Go back one slide (does not trigger events)
     */
     bool PrevNoEvent();
 
-    /** 跳转到指定索引（不触发事件）
+    /** Jump to the specified index (does not trigger events)
     */
     bool GoToNoEvent(int32_t nIndex);
 
-    /** 是否循环
+    /** Whether looping is enabled
     */
     bool IsLoop() const { return m_bLoop; }
 
-    /** 设置是否循环
+    /** Set whether looping is enabled
     */
     void SetLoop(bool bLoop);
 
-    /** 是否自动播放
+    /** Whether auto play is enabled
     */
     bool IsAutoPlay() const { return m_bAutoPlay; }
 
-    /** 设置是否自动播放
+    /** Set whether auto play is enabled
     */
     void SetAutoPlay(bool bAutoPlay);
 
-    /** 获取自动播放间隔（毫秒）
+    /** Get the auto play interval (milliseconds)
     */
     int32_t GetInterval() const { return m_nInterval; }
 
-    /** 设置自动播放间隔（毫秒）
+    /** Set the auto play interval (milliseconds)
     */
     void SetInterval(int32_t nIntervalMs);
 
-    /** 鼠标悬停是否暂停自动播放
+    /** Whether hovering pauses auto play
     */
     bool IsHoverPause() const { return m_bHoverPause; }
 
-    /** 设置鼠标悬停是否暂停自动播放
+    /** Set whether hovering pauses auto play
     */
     void SetHoverPause(bool bHoverPause);
 
-    /** 获取切换动画时长（毫秒）
+    /** Get the transition animation duration (milliseconds)
     */
     int32_t GetTransitionMs() const { return m_nTransitionMs; }
 
-    /** 设置切换动画时长（毫秒，0 = 立即切换）
+    /** Set the transition animation duration (milliseconds, 0 = switch immediately)
     */
     void SetTransitionMs(int32_t nMs);
 
-    /** 设置切换动画使用的缓动函数（默认 EaseLinear，与原有表现一致）
+    /** Set the easing function used by the transition animation (default EaseLinear, consistent with the previous behavior)
     */
     void SetTransitionEasingFunctionType(EasingFunctionType easingFunctionType);
 
-    /** 获取切换动画使用的缓动函数
+    /** Get the easing function used by the transition animation
     */
     EasingFunctionType GetTransitionEasingFunctionType() const { return m_transitionEasing; }
 
-    /** 监听当前索引变化事件
-    * @param [in] callback 索引变化后的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明：
+    /** Listen for current index change events
+    * @param [in] callback Callback invoked after the index changes
+    * @param [in] callbackID ID corresponding to this callback (used to remove the callback)
+    * Parameter description:
     *   wParam: 0
     *   lParam: 0
-    *   pEventData: 指向 CarouselValue（含 index / oldIndex），
-    *               仅在本次回调派发期间有效，请勿保存该指针
+    *   pEventData: points to CarouselValue (containing index / oldIndex);
+    *               valid only during this callback dispatch; do not store the pointer
     */
     void AttachCarouselChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventValueChanged, callback, callbackID); }
 
 private:
-    /** 派发索引变化事件（m_bMuteEvent 为 true 时不派发）
+    /** Dispatch the index change event (not dispatched when m_bMuteEvent is true)
     */
     void EmitValueChanged(int32_t nOldIndex);
 
-    /** 把当前索引钳位到 [0, count-1]（无幻灯片时为 -1）
+    /** Clamp the current index to [0, count-1] (-1 when there are no slides)
     */
     void ClampCurrentIndex();
 
-    /** 重建幻灯片图片缓存（数量与 m_itemImages 同步）
+    /** Rebuild the slide image cache (count synchronized with m_itemImages)
     */
     void RebuildSlideImages();
 
-    /** 设置指定幻灯片的图片属性串
+    /** Set the image attribute string of the specified slide
     */
     void SetSlideImageAt(int32_t nIndex, const std::string& strImage);
 
-    /** 获取指定幻灯片的图片接口
+    /** Get the image interface of the specified slide
     */
     Image* GetSlideImagePtr(int32_t nIndex) const;
 
-    /** 计算内容区（去内边距）
+    /** Compute the content rectangle (excluding padding)
     */
     UiRect GetContentRect() const;
 
-    /** 计算上一张 / 下一张按钮矩形（控件坐标）
+    /** Compute the previous / next button rectangle (control coordinates)
     */
     UiRect GetNavButtonRect(bool bNext) const;
 
-    /** 计算第 N 个指示点矩形（控件坐标）
+    /** Compute the rectangle of the Nth indicator dot (control coordinates)
     */
     UiRect GetIndicatorRect(int32_t nIndex) const;
 
-    /** 命中切换按钮：返回 -1 = 上一张，1 = 下一张，0 = 未命中
+    /** Hit test navigation buttons: returns -1 = previous, 1 = next, 0 = no hit
     */
     int32_t HitTestNavButton(const UiPoint& ptMouse) const;
 
-    /** 命中指示点：返回指示点索引，未命中返回 -1
+    /** Hit test indicator dots: returns the indicator dot index, or -1 if no hit
     */
     int32_t HitTestIndicator(const UiPoint& ptMouse) const;
 
-    /** 绘制单张图片（带可选透明度）
+    /** Draw a single image (with optional opacity)
     */
     void PaintImageAt(IRender* pRender, Image* pImage, const UiRect& rcDest, int32_t nFade) const;
 
-    /** 绘制一张幻灯片（目标区域为控件坐标）
+    /** Draw one slide (target area in control coordinates)
     */
     void PaintSlide(IRender* pRender, int32_t nIndex, int32_t nOffsetX, const UiRect& rcContent, int32_t nFade);
 
-    /** 绘制切换按钮
+    /** Draw navigation buttons
     */
     void PaintNavButton(IRender* pRender, bool bNext, int32_t nFade);
 
-    /** 绘制页码指示点
+    /** Draw page indicator dots
     */
     void PaintIndicators(IRender* pRender, int32_t nFade);
 
-    /** 索引变化后的统一处理（提交新索引、启动动画、更新自动播放）
+    /** Common handling after an index change (commit the new index, start animation, update auto play)
     */
     void ApplyIndexChange(int32_t nNewIndex);
 
-    // ---- 切换动画 ----
-    /** 启动从当前显示位置到目标索引的切换动画
+    // ---- Transition animation ----
+    /** Start the transition animation from the currently displayed position to the target index
     */
     void StartAnimation(int32_t nFromIndex, int32_t nToIndex);
 
-    /** 停止切换动画并复位动画状态
+    /** Stop the transition animation and reset animation state
     */
     void StopAnimation();
 
-    /** 动画定时器回调
+    /** Animation timer callback
     */
     void OnAnimationTick();
 
-    /** 切换动画是否进行中
+    /** Whether the transition animation is in progress
     */
     bool IsAnimating() const { return m_bAnimating; }
 
-    /** 当前动画进度 [0,1]
+    /** Current animation progress [0,1]
     */
     float GetAnimProgress() const;
 
-    // ---- 自动播放 ----
-    /** 更新自动播放定时器（按当前配置与状态启动 / 停止）
+    // ---- Auto play ----
+    /** Update the auto play timer (start / stop according to the current configuration and state)
     */
     void UpdateAutoPlayTimer();
 
-    /** 自动播放定时器回调
+    /** Auto play timer callback
     */
     void OnAutoPlayTick();
 
-    /** 当前是否应暂停自动播放
+    /** Whether auto play should currently be paused
     */
     bool IsAutoPlayPaused() const;
 
-    /** 停止全部定时器（析构 / 窗口变化时）
+    /** Stop all timers (on destruction / window change)
     */
     void StopAllTimers();
 
 private:
-    /** 幻灯片图片属性串列表
+    /** List of slide image attribute strings
     */
     std::vector<std::string> m_itemImages;
 
-    /** 幻灯片图片缓存（与 m_itemImages 一一对应）
+    /** Slide image cache (one-to-one with m_itemImages)
     */
     std::vector<std::unique_ptr<StateImage>> m_slideImages;
 
-    /** 上一张 / 下一张按钮图片（常态存 kControlStateNormal，悬停 / 按下态分别存对应状态）
+    /** Previous / next button images (normal state stored in kControlStateNormal; hover / pressed states stored in their respective states)
     */
     StateImage m_prevImage;
     StateImage m_nextImage;
 
-    /** 页码指示点常态 / 当前页图片
+    /** Page indicator dot normal / current page images
     */
     StateImage m_indicatorNormalImage;
     StateImage m_indicatorActiveImage;
 
-    /** 当前索引（无幻灯片时为 -1）
+    /** Current index (-1 when there are no slides)
     */
     int32_t m_nCurrentIndex;
 
-    /** 是否循环
+    /** Whether looping is enabled
     */
     bool m_bLoop;
 
-    /** 是否自动播放
+    /** Whether auto play is enabled
     */
     bool m_bAutoPlay;
 
-    /** 自动播放间隔（毫秒）
+    /** Auto play interval (milliseconds)
     */
     int32_t m_nInterval;
 
-    /** 鼠标悬停是否暂停自动播放
+    /** Whether hovering pauses auto play
     */
     bool m_bHoverPause;
 
-    /** 切换动画时长（毫秒，0 = 立即切换）
+    /** Transition animation duration (milliseconds, 0 = switch immediately)
     */
     int32_t m_nTransitionMs;
 
-    /** 切换动画使用的缓动函数
+    /** Easing function used by the transition animation
     */
     EasingFunctionType m_transitionEasing;
 
-    /** 是否显示页码指示点
+    /** Whether to show page indicator dots
     */
     bool m_bShowIndicator;
 
-    /** 是否显示左右切换按钮
+    /** Whether to show left/right navigation buttons
     */
     bool m_bShowNavButton;
 
-    /** 指示点尺寸 / 间距 / 距底边距离（DPI 缩放前原始值）
+    /** Indicator dot size / spacing / bottom distance (raw values before DPI scaling)
     */
     int32_t m_nIndicatorSize;
     int32_t m_nIndicatorGap;
     int32_t m_nIndicatorBottom;
 
-    /** 切换按钮尺寸 / 距边缘距离（DPI 缩放前原始值）
+    /** Navigation button size / edge margin (raw values before DPI scaling)
     */
     int32_t m_nBtnSize;
     int32_t m_nBtnMargin;
 
-    /** 切换动画状态
+    /** Transition animation state
     */
     bool m_bAnimating;
-    int32_t m_nAnimFromIndex;   //动画起始索引
-    int32_t m_nAnimToIndex;     //动画目标索引
-    int32_t m_nAnimDir;         //动画方向：+1 前进，-1 后退
-    int32_t m_nAnimElapsed;     //已播放毫秒数
-    bool m_bAnimTimerStarted;   //动画定时器是否已启动
-    size_t m_nAnimTimerId;      //动画定时器 ID
+    int32_t m_nAnimFromIndex;   // Animation start index
+    int32_t m_nAnimToIndex;     // Animation target index
+    int32_t m_nAnimDir;         // Animation direction: +1 forward, -1 backward
+    int32_t m_nAnimElapsed;     // Elapsed milliseconds
+    bool m_bAnimTimerStarted;   // Whether the animation timer has started
+    size_t m_nAnimTimerId;      // Animation timer ID
 
-    /** 自动播放定时器
+    /** Auto play timer
     */
-    bool m_bAutoTimerStarted;   //自动播放定时器是否已启动
-    size_t m_nAutoTimerId;      //自动播放定时器 ID
+    bool m_bAutoTimerStarted;   // Whether the auto play timer has started
+    size_t m_nAutoTimerId;      // Auto play timer ID
 
-    /** 动画定时器取消标志
+    /** Animation timer cancel flag
     */
     WeakCallbackFlag m_animFlag;
 
-    /** 自动播放定时器取消标志
+    /** Auto play timer cancel flag
     */
     WeakCallbackFlag m_autoFlag;
 
-    /** 鼠标是否悬停
+    /** Whether the mouse is hovering
     */
     bool m_bHovering;
 
-    /** 鼠标悬停的切换按钮：-1 = 上一张，1 = 下一张，0 = 无
+    /** Hovered navigation button: -1 = previous, 1 = next, 0 = none
     */
     int32_t m_nHoverBtn;
 
-    /** 鼠标按下的切换按钮：-1 = 上一张，1 = 下一张，0 = 无
+    /** Pressed navigation button: -1 = previous, 1 = next, 0 = none
     */
     int32_t m_nPressedBtn;
 
-    /** 是否正在拖拽
+    /** Whether dragging is in progress
     */
     bool m_bDragging;
 
-    /** 拖拽是否已产生有效位移
+    /** Whether dragging has produced a valid displacement
     */
     bool m_bDragMoved;
 
-    /** 拖拽起点（鼠标位置）
+    /** Drag start point (mouse position)
     */
     UiPoint m_ptDragStart;
 
-    /** 拖拽水平位移（像素，正数向右）
+    /** Horizontal drag displacement (pixels, positive to the right)
     */
     int32_t m_nDragOffset;
 
-    /** 是否抑制事件派发（NoEvent 期间为 true）
+    /** Whether event dispatch is suppressed (true during NoEvent)
     */
     bool m_bMuteEvent;
 };

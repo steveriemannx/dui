@@ -11,19 +11,19 @@ namespace ui
 
 class AnimationPlayer;
 
-/** 动画调度器（全局唯一）
+/** Animation scheduler (globally unique)
 *
-*  所有处于播放状态的 AnimationPlayer 统一注册到本调度器，由同一个定时器驱动：
-*  1. 同一帧内所有动画使用相同的时间基准，保证各属性动画严格同步；
-*  2. 定时器消息数量从 "动画数量 × 帧率" 降为 "帧率"，避免消息队列拥塞；
-*  3. 同一帧内多次请求的控件重排，合并为每帧一次；
-*  4. 无动画播放时定时器自动停止，不占用CPU；
-*  5. 所有窗口都最小化或者不可见时，暂停推进时间基准，节省CPU。
+*  All AnimationPlayer instances in the playing state register with this scheduler and are driven by the same timer:
+*  1. All animations in the same frame use the same time base, ensuring strict synchronization of property animations;
+*  2. The number of timer messages drops from "animation count × frame rate" to "frame rate", avoiding message queue congestion;
+*  3. Multiple control re-layout requests within the same frame are merged into one per frame;
+*  4. The timer stops automatically when no animation is playing, consuming no CPU;
+*  5. When all windows are minimized or invisible, advancing the time base is paused to save CPU.
 */
 class DUI_API AnimationScheduler final
 {
 public:
-    /** 获取全局唯一的动画调度器
+    /** Gets the globally unique animation scheduler
     */
     static AnimationScheduler& Instance();
 
@@ -31,25 +31,25 @@ public:
     AnimationScheduler& operator=(const AnimationScheduler&) = delete;
 
 public:
-    /** 注册一个正在播放的动画
-    * @param [in] pPlayer 动画播放器
-    * @param [in] weakFlag 动画播放器的存活标志，expired() 为 true 时自动注销
+    /** Registers an animation that is currently playing
+    * @param [in] pPlayer Animation player
+    * @param [in] weakFlag Liveness flag of the animation player; automatically unregisters when expired() is true
     */
     void Register(AnimationPlayer* pPlayer, const std::weak_ptr<WeakFlag>& weakFlag);
 
-    /** 注销一个动画
-    * @param [in] pPlayer 动画播放器
+    /** Unregisters an animation
+    * @param [in] pPlayer Animation player
     */
     void Unregister(AnimationPlayer* pPlayer);
 
-    /** 请求在本次动画刷新结束时统一重排控件（同一帧内对同一个控件只重排一次）
-    *   如果当前不在动画刷新过程中，则立即重排。
-    * @param [in] pControl 需要重排的控件（弱引用，控件销毁后自动忽略）
+    /** Requests a unified control re-layout at the end of the current animation refresh (the same control is laid out at most once per frame)
+    *   If not currently in an animation refresh, re-layout is performed immediately.
+    * @param [in] pControl Control to re-layout (weak reference; automatically ignored after the control is destroyed)
     */
     void RequestArrange(const ControlPtr& pControl);
 
-    /** 获取当前时间（毫秒），作为所有动画播放进度的统一时间基准
-    *   该时间只在有动画播放且窗口可见时推进，窗口最小化/不可见期间不推进（相当于动画暂停）
+    /** Gets the current time (milliseconds), used as the unified time base for all animation playback progress
+    *   This time advances only while an animation is playing and a window is visible; it does not advance while windows are minimized/invisible (equivalent to pausing animations)
     */
     static int64_t GetTimeMillSeconds();
 
@@ -57,66 +57,66 @@ private:
     AnimationScheduler();
     ~AnimationScheduler();
 
-    /** 获取当前的真实时间（毫秒），不受暂停影响
+    /** Gets the current real time (milliseconds), unaffected by pausing
     */
     static int64_t GetRealTimeMillSeconds();
 
-    /** 动画是否应该暂停推进（所有窗口都最小化或者不可见时返回true）
+    /** Whether animation advancement should be paused (returns true when all windows are minimized or invisible)
     */
     static bool IsAnimationPaused();
 
-    /** 定时器回调函数，驱动所有正在播放的动画
+    /** Timer callback function that drives all currently playing animations
     */
     void OnTimer();
 
-    /** 执行一次动画刷新
-    * @param [in] nNowMillSeconds 本帧的统一时间基准
+    /** Performs one animation refresh
+    * @param [in] nNowMillSeconds Unified time base for this frame
     */
     void Tick(int64_t nNowMillSeconds);
 
-    /** 执行本帧内累计的控件重排
+    /** Executes the control re-layouts accumulated during this frame
     */
     void FlushArrange();
 
 private:
-    /** 已注册的动画信息
+    /** Registered animation information
     */
     struct TPlayerItem
     {
-        /** 动画播放器
+        /** Animation player
         */
         AnimationPlayer* pPlayer = nullptr;
 
-        /** 动画播放器的存活标志
+        /** Liveness flag of the animation player
         */
         std::weak_ptr<WeakFlag> weakFlag;
     };
 
-    /** 处于播放状态的动画列表
+    /** List of animations in the playing state
     */
     std::vector<TPlayerItem> m_players;
 
-    /** 本帧内需要重排的控件列表
+    /** List of controls that need to be re-laid out in this frame
     */
     std::vector<ControlPtr> m_arrangeList;
 
-    /** 动画刷新定时器的取消标志
+    /** Cancellation flag for the animation refresh timer
     */
     WeakCallbackFlag m_timerFlag;
 
-    /** 动画的统一时间基准（毫秒）：只在播放且窗口可见时推进
+    /** Unified time base for animations (milliseconds): advances only while playing and a window is visible
     */
     int64_t m_nVirtualTimeMillSeconds;
 
-    /** 上一次刷新时的真实时间（毫秒），用于计算时间基准的增量
+    /** Real time at the previous refresh (milliseconds), used to compute the time base increment
     */
     int64_t m_nLastRealTimeMillSeconds;
 
-    /** 定时器是否已经启动
+    /** Whether the timer has been started
     */
     bool m_bTimerStarted = false;
 
-    /** 是否正在动画刷新过程中（用于合并控件重排）
+    /** Whether an animation refresh is currently in progress (used to merge control re-layouts)
     */
     bool m_bInTick = false;
 };

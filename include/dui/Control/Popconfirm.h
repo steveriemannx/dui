@@ -5,58 +5,60 @@
 
 namespace ui
 {
-/** Popconfirm 卡片的图标（语义与 Ant Design Popconfirm 的 icon 属性一致）
+/** Icon of the Popconfirm card (semantics match the icon property of Ant Design Popconfirm)
  */
 enum class PopconfirmIcon : uint8_t
 {
-    kWarning = 0,   //警告色圆形感叹号（默认）
-    kInfo    = 1,   //主题色圆形信息符
-    kSuccess = 2,   //成功色圆形对勾
-    kError   = 3,   //错误色圆形叉号
-    kNone    = 4    //不显示图标
+    kWarning = 0,   // Warning-colored circular exclamation mark (default)
+    kInfo    = 1,   // Theme-colored circular information symbol
+    kSuccess = 2,   // Success-colored circular check mark
+    kError   = 3,   // Error-colored circular cross
+    kNone    = 4    // Do not show an icon
 };
 
-/** Popconfirm 中"确定"按钮的样式（语义与 Ant Design Popconfirm 的 okType 属性一致）
+/** Style of the "OK" button in Popconfirm (semantics match the okType property of Ant Design Popconfirm)
  */
 enum class PopconfirmOkType : uint8_t
 {
-    kPrimary = 0,   //主色按钮（默认）
-    kDefault = 1,   //次要按钮（与"取消"同外观）
-    kDanger  = 2    //危险操作按钮（红色，对应 antd 的 okType="danger"）
+    kPrimary = 0,   // Primary button (default)
+    kDefault = 1,   // Secondary button (same appearance as "Cancel")
+    kDanger  = 2    // Danger button (red, corresponding to antd's okType="danger")
 };
 
-/** Popconfirm 确认气泡卡片（继承 Popover，锚点自身即触发器）
+/** Popconfirm confirmation bubble card (inherits Popover; the anchor itself is the trigger)
  *
- *  与 Popover 的差异：Popover 用于"展示信息"，Popconfirm 用于"就地确认"——
- *  卡片由"图标 + 标题 + 描述 + 取消/确定按钮"组成，用户点击按钮后卡片关闭并把结果通知外部。
- *  卡片窗口的方位、箭头、阴影、跟随锚点、hover/focus 触发等能力全部由 Popover 提供。
+ *  Differences from Popover: Popover is for "displaying information", while Popconfirm is for "in-place confirmation":
+ *  The card consists of "icon + title + description + cancel/ok buttons". After the user clicks a button,
+ *  the card closes and reports the result to the outside.
+ *  The card window's placement, arrow, shadow, anchor following, hover/focus triggering and other
+ *  capabilities are all provided by Popover.
  *
- *  XML 属性（除 Popover 的全部属性外）：
- *    title          卡片标题（主问句，字面文本；继承自 Popover，可省略）
- *    title_id       卡片标题的多语言 ID（继承自 Popover，优先于 title）
- *    description    卡片描述（补充说明，字面文本，多行用 \\n 分隔，可省略）
- *    description_id 卡片描述的多语言 ID（优先于 description）
- *    icon           图标：warning（默认）/ info / success / error / none
- *    ok_text        "确定"按钮的字面文本（默认取多语言键 STRID_PUBLIC_STRING_OK）
- *    ok_text_id     "确定"按钮的多语言 ID
- *    cancel_text    "取消"按钮的字面文本（默认取多语言键 STRID_PUBLIC_STRING_CANCEL）
- *    cancel_text_id "取消"按钮的多语言 ID
- *    show_cancel    是否显示"取消"按钮，默认 true
- *    ok_type        "确定"按钮样式：primary（默认）/ default / danger
- *    close_on_ok    点击"确定"后是否关闭卡片，默认 true
+ *  XML attributes (in addition to all Popover attributes):
+ *    title          Card title (main question, literal text; inherited from Popover, optional)
+ *    title_id       Multilingual ID of the card title (inherited from Popover, takes precedence over title)
+ *    description    Card description (supplementary text, literal text, multiple lines separated by \\n, optional)
+ *    description_id Multilingual ID of the card description (takes precedence over description)
+ *    icon           Icon: warning (default) / info / success / error / none
+ *    ok_text        Literal text of the "OK" button (defaults to multilingual key STRID_PUBLIC_STRING_OK)
+ *    ok_text_id     Multilingual ID of the "OK" button
+ *    cancel_text    Literal text of the "Cancel" button (defaults to multilingual key STRID_PUBLIC_STRING_CANCEL)
+ *    cancel_text_id Multilingual ID of the "Cancel" button
+ *    show_cancel    Whether to show the "Cancel" button, default true
+ *    ok_type        "OK" button style: primary (default) / default / danger
+ *    close_on_ok    Whether to close the card after clicking "OK", default true
  *
- *  事件：
- *  - kEventPopconfirmConfirm：点击"确定"按钮（或调用 Confirm()）时触发
- *  - kEventPopconfirmCancel：点击"取消"按钮（或调用 Cancel()）时触发
- *  - kEventPopoverOpenChanged（继承）：打开状态变化；关闭时 lParam 为 PopoverCloseReason，
- *    由按钮触发时为 kConfirm（4）/ kCancel（5）
+ *  Events:
+ *  - kEventPopconfirmConfirm: triggered when the "OK" button is clicked (or Confirm() is called)
+ *  - kEventPopconfirmCancel: triggered when the "Cancel" button is clicked (or Cancel() is called)
+ *  - kEventPopoverOpenChanged (inherited): open state changed; when closing, lParam is a PopoverCloseReason,
+ *    and when triggered by a button it is kConfirm (4) / kCancel (5)
  *
- *  皮肤类（global.xml 中定义）：popconfirm_icon_warning / popconfirm_icon_info /
+ *  Skin classes (defined in global.xml): popconfirm_icon_warning / popconfirm_icon_info /
  *  popconfirm_icon_success / popconfirm_icon_error / popconfirm_title / popconfirm_description /
  *  popconfirm_btn / popconfirm_btn_cancel / popconfirm_btn_ok_default / popconfirm_btn_ok_primary / popconfirm_btn_ok_danger
  *
- *  说明：不使用继承来的 content / content_id / content_xml（卡片内容由本控件生成），
- *        描述文本请使用 description / description_id。
+ *  Note: The inherited content / content_id / content_xml are not used (the card content is generated by this control).
+ *        For description text, use description / description_id.
  */
 class DUI_API Popconfirm : public Popover
 {
@@ -68,91 +70,91 @@ public:
     Popconfirm& operator=(const Popconfirm& r) = delete;
     ~Popconfirm() override;
 
-    /** 获取控件类型（DUI_CTR_POPCONFIRM）
+    /** Gets the control type (DUI_CTR_POPCONFIRM)
      */
     std::string GetType() const override;
 
-    /** 设置XML属性
+    /** Sets an XML attribute
      */
     void SetAttribute(const std::string& strName, const std::string& strValue) override;
 
 public:
-    /** 设置卡片描述（字面文本，多行用 \\n 分隔） */
+    /** Sets the card description (literal text; multiple lines separated by \\n) */
     void SetDescription(const std::string& strDescription);
 
-    /** 获取卡片描述（多语言 ID 优先，否则为字面文本） */
+    /** Gets the card description (multilingual ID takes precedence, otherwise literal text) */
     std::string GetDescription() const;
 
-    /** 设置卡片描述（多语言 ID） */
+    /** Sets the card description (multilingual ID) */
     void SetDescriptionId(const std::string& strDescriptionId);
-    /** 获取卡片描述的多语言 ID */
+    /** Gets the multilingual ID of the card description */
     const std::string& GetDescriptionId() const { return m_strDescriptionId; }
 
-    /** 设置图标 */
+    /** Sets the icon */
     void SetIcon(PopconfirmIcon icon);
-    /** 获取图标 */
+    /** Gets the icon */
     PopconfirmIcon GetIcon() const { return m_icon; }
 
-    /** 设置"确定"按钮的字面文本（空串表示改用多语言 ID） */
+    /** Sets the literal text of the "OK" button (empty string means use the multilingual ID) */
     void SetOkText(const std::string& strText);
 
-    /** 获取"确定"按钮的文本（多语言 ID 优先，否则为字面文本） */
+    /** Gets the "OK" button text (multilingual ID takes precedence, otherwise literal text) */
     std::string GetOkText() const;
 
-    /** 设置"确定"按钮的多语言 ID（空串表示改用字面文本） */
+    /** Sets the multilingual ID of the "OK" button (empty string means use literal text) */
     void SetOkTextId(const std::string& strTextId);
-    /** 获取"确定"按钮的多语言 ID */
+    /** Gets the multilingual ID of the "OK" button */
     const std::string& GetOkTextId() const { return m_strOkTextId; }
 
-    /** 设置"取消"按钮的字面文本（空串表示改用多语言 ID） */
+    /** Sets the literal text of the "Cancel" button (empty string means use the multilingual ID) */
     void SetCancelText(const std::string& strText);
 
-    /** 获取"取消"按钮的文本（多语言 ID 优先，否则为字面文本） */
+    /** Gets the "Cancel" button text (multilingual ID takes precedence, otherwise literal text) */
     std::string GetCancelText() const;
 
-    /** 设置"取消"按钮的多语言 ID（空串表示改用字面文本） */
+    /** Sets the multilingual ID of the "Cancel" button (empty string means use literal text) */
     void SetCancelTextId(const std::string& strTextId);
-    /** 获取"取消"按钮的多语言 ID */
+    /** Gets the multilingual ID of the "Cancel" button */
     const std::string& GetCancelTextId() const { return m_strCancelTextId; }
 
-    /** 设置是否显示"取消"按钮，默认 true */
+    /** Sets whether to show the "Cancel" button, default true */
     void SetShowCancel(bool bShowCancel);
-    /** 是否显示"取消"按钮 */
+    /** Whether to show the "Cancel" button */
     bool IsShowCancel() const { return m_bShowCancel; }
 
-    /** 设置"确定"按钮的样式 */
+    /** Sets the style of the "OK" button */
     void SetOkType(PopconfirmOkType okType);
-    /** 获取"确定"按钮的样式 */
+    /** Gets the style of the "OK" button */
     PopconfirmOkType GetOkType() const { return m_okType; }
 
-    /** 设置点击"确定"后是否关闭卡片，默认 true
-     * @note 设为 false 时卡片保持打开，由业务在 kEventPopconfirmConfirm 回调中自行处理
+    /** Sets whether to close the card after clicking "OK", default true
+     * @note When set to false, the card stays open and the application handles it in the kEventPopconfirmConfirm callback
      */
     void SetCloseOnOk(bool bCloseOnOk);
-    /** 点击"确定"后是否关闭卡片 */
+    /** Whether to close the card after clicking "OK" */
     bool IsCloseOnOk() const { return m_bCloseOnOk; }
 
-    /** 等同点击"确定"按钮：派发 kEventPopconfirmConfirm，并按 close_on_ok 关闭卡片
-     * @note 卡片未打开时同样派发事件（受控调用场景），但不会关闭任何浮层
+    /** Equivalent to clicking the "OK" button: dispatches kEventPopconfirmConfirm and closes the card according to close_on_ok
+     * @note The event is also dispatched when the card is not open (controlled invocation scenario), but no popup layer is closed
      */
     void Confirm();
 
-    /** 等同点击"取消"按钮：派发 kEventPopconfirmCancel，并关闭卡片
+    /** Equivalent to clicking the "Cancel" button: dispatches kEventPopconfirmCancel and closes the card
      */
     void Cancel();
 
-    /** 监听"确定"事件
-     * @param [in] callback 回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for the confirm event
+     * @param [in] callback Callback function
+     * @param [in] callbackID ID of the callback (used to remove the callback)
      */
     void AttachConfirm(const EventCallback& callback, EventCallbackID callbackID = 0)
     {
         AttachEvent(kEventPopconfirmConfirm, callback, callbackID);
     }
 
-    /** 监听"取消"事件
-     * @param [in] callback 回调函数
-     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    /** Listens for the cancel event
+     * @param [in] callback Callback function
+     * @param [in] callbackID ID of the callback (used to remove the callback)
      */
     void AttachCancel(const EventCallback& callback, EventCallbackID callbackID = 0)
     {
@@ -160,44 +162,44 @@ public:
     }
 
 protected:
-    /** 构造卡片内容（图标 + 标题 / 描述 / 右对齐按钮行）
+    /** Builds the card content (icon + title / description / right-aligned button row)
      */
     std::string BuildCardBodyXml() const override;
 
-    /** 卡片创建完成后绑定"确定"/"取消"按钮的点击事件
+    /** Binds the click events of the "OK"/"Cancel" buttons after the card is created
      */
     void InitializeCard(Flyout* pFlyout) override;
 
 private:
-    /** 追加文本属性（多语言 ID 优先，否则为字面文本；自动转义 XML 特殊字符）
-     * @param [in,out] xml 拼接中的 XML 文本
-     * @param [in] strTextId 多语言 ID（可为空）
-     * @param [in] strText 字面文本（可为空）
+    /** Appends a text attribute (multilingual ID takes precedence, otherwise literal text; XML special characters are escaped automatically)
+     * @param [in,out] xml XML text being assembled
+     * @param [in] strTextId Multilingual ID (may be empty)
+     * @param [in] strText Literal text (may be empty)
      */
     void AppendTextAttribute(std::string& xml, const std::string& strTextId, const std::string& strText) const;
 
-    /** 获取"确定"按钮实际使用的样式类名 */
+    /** Gets the style class name actually used by the "OK" button */
     std::string GetOkClassName() const;
 
 private:
-    /** 卡片描述（字面文本 / 多语言 ID） */
+    /** Card description (literal text / multilingual ID) */
     std::string m_strDescription;
     std::string m_strDescriptionId;
 
-    /** 按钮文案（字面文本 / 多语言 ID；ID 默认取框架语言键） */
+    /** Button labels (literal text / multilingual ID; IDs default to framework language keys) */
     std::string m_strOkText;
     std::string m_strOkTextId;
     std::string m_strCancelText;
     std::string m_strCancelTextId;
 
-    /** 图标与"确定"按钮样式 */
+    /** Icon and "OK" button style */
     PopconfirmIcon m_icon = PopconfirmIcon::kWarning;
     PopconfirmOkType m_okType = PopconfirmOkType::kPrimary;
 
-    /** 是否显示"取消"按钮 */
+    /** Whether to show the "Cancel" button */
     bool m_bShowCancel = true;
 
-    /** 点击"确定"后是否关闭卡片 */
+    /** Whether to close the card after clicking "OK" */
     bool m_bCloseOnOk = true;
 };
 

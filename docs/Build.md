@@ -43,11 +43,9 @@ Platform notes:
   packages. The desktop session normally selects Wayland or X11; override with
   `-DDUI_ENABLE_WAYLAND=ON|OFF`. When no session is available, Linux falls back
   to X11 and FreeBSD falls back to Wayland.
-- **macOS:** install the Xcode command-line tools, Homebrew `cmake`, `ninja` and
-  `bmake`. The Makefile generators require bmake via
-  `cmake/dui_build_program.cmake`; use Ninja (recommended) or GNU make for CEF
-  examples because their helper bundle name contains a space that bmake cannot
-  handle.
+- **macOS:** install the Xcode command-line tools, Homebrew `cmake` and `ninja`.
+  The default Makefile generator uses the system `make` (GNU Make), which can
+  build the CEF examples; Ninja is also supported.
 - **FreeBSD/PolluxOS:** bmake is part of the base system; use the native X11 or
   Wayland dependencies. PolluxOS targets opt in with `-DDUI_OS_POLLUXOS=ON`
   (see the option description in `cmake/dui_common.cmake`).

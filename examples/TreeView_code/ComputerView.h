@@ -20,7 +20,7 @@ public:
 
     /** Destructor
     */
-    virtual ~ComputerView() override;
+    virtual ~ComputerView();
 
 public:
     /** Show the content of the "Computer" node

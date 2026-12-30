@@ -17,7 +17,7 @@ SpinBox::SpinBox(Window* pWindow) :
     m_maxValue(std::numeric_limits<double>::max()),
     m_bCustomLimitChars(false)
 {
-    //步进按钮回调传入的增量只用于判断方向，固定为1即可
+    // The increment passed by the spin button callback is only used to determine direction; fixing it to 1 is sufficient
     SetSpinStep(1);
     UpdateInputFilter();
 }
@@ -54,7 +54,7 @@ void SpinBox::SetAttribute(const std::string& strName, const std::string& strVal
         SetMaxValue(StringUtil::StringToDouble(strValue));
     }
     else if (strName == "limit_chars") {
-        //调用方自行指定输入字符集时，不再自动覆盖
+        // When the caller specifies the character set explicitly, do not override it automatically
         m_bCustomLimitChars = true;
         BaseClass::SetAttribute(strName, strValue);
         UpdateInputFilter();
@@ -84,7 +84,7 @@ void SpinBox::SetStep(double dStep)
         return;
     }
     m_step = dStep;
-    //步进按钮回调传入的增量只用于判断方向；整数步长时保持 GetSpinStep 的可见行为
+    // The increment passed by the spin button callback is only used to determine direction; for integer steps preserve the visible behavior of GetSpinStep
     const double dRoundedStep = std::round(dStep);
     const int32_t nSpinStep = ((dRoundedStep >= 1.0) && (dRoundedStep <= 2147483647.0)) ?
         static_cast<int32_t>(dRoundedStep) : 1;
@@ -115,7 +115,7 @@ void SpinBox::SetValue(double dValue)
     dValue = ClampValue(dValue);
     dValue = RoundValue(dValue);
     if (dValue == 0.0) {
-        //消除 -0.0
+        // Eliminate -0.0
         dValue = 0.0;
     }
     m_value = dValue;
@@ -282,13 +282,13 @@ bool SpinBox::OnKillFocus(const EventArgs& msg)
 
 void SpinBox::UpdateInputFilter()
 {
-    //纯整数模式（无前后缀、无千分位）沿用 RichEdit 的 number_only 输入过滤
+    // Pure integer mode (no prefix/suffix, no thousands separators) uses RichEdit's number_only input filtering
     const bool bIntegerMode = (m_decimals == 0) && m_groupSeparator.empty() &&
         m_prefix.empty() && m_suffix.empty();
     SetNumberOnly(bIntegerMode);
 
     if (m_bCustomLimitChars) {
-        //调用方自行设置了 limit_chars，保持其设置
+        // The caller has set limit_chars explicitly; keep its setting
         return;
     }
     if (bIntegerMode) {
@@ -296,7 +296,7 @@ void SpinBox::UpdateInputFilter()
         return;
     }
 
-    //小数/格式化模式：允许数字、符号、小数点、千分位与前后缀中的字符
+    // Decimal/formatted mode: allow characters from digits, signs, decimal point, thousands separators, and prefix/suffix
     std::string limitChars = "0123456789+-";
     if (m_decimals > 0) {
         limitChars += '.';
@@ -316,7 +316,7 @@ void SpinBox::NormalizeText()
 {
     const std::string text = GetText();
     if (text.empty()) {
-        //保持空文本，不强制填入 0
+        // Keep empty text; do not force filling in 0
         return;
     }
     double dValue = m_value;
@@ -324,7 +324,7 @@ void SpinBox::NormalizeText()
         SetValue(dValue);
     }
     else {
-        //无法解析时恢复最近一次有效值
+        // Restore the last valid value if parsing fails
         SetValue(m_value);
     }
 }

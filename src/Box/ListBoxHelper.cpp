@@ -71,7 +71,7 @@ void ListBoxHelper::SetFrameSelectionBorderSize(int32_t nBorderSize)
         nBorderSize = 0;
     }
     else if (nBorderSize > 255) {
-        //成员变量是uint8_t类型，避免截断
+        // The member variable is uint8_t; avoid truncation
         nBorderSize = 255;
     }
     m_frameSelectionBorderSize = (uint8_t)nBorderSize;
@@ -94,8 +94,8 @@ int32_t ListBoxHelper::GetNormalItemTop() const
 
 UiSize64 ListBoxHelper::GetListBoxScrollPos() const
 {
-    UiSize64 scrollOffset = m_pListBox->GetScrollOffsetInScrollBox64(); //当前ListBox容器在父容器中的滚动条偏移
-    UiSize64 scrollPos = m_pListBox->GetScrollPos();//当前ListBox中的滚动条偏移
+    UiSize64 scrollOffset = m_pListBox->GetScrollOffsetInScrollBox64(); // Current scroll offset of the ListBox container within its parent container
+    UiSize64 scrollPos = m_pListBox->GetScrollPos();// Current scroll offset in the ListBox
     scrollPos.cx += scrollOffset.cx;
     scrollPos.cy += scrollOffset.cy;
     return scrollPos;
@@ -106,7 +106,7 @@ void ListBoxHelper::PaintFrameSelection(IRender* pRender)
     if (!m_bInMouseMove || (pRender == nullptr)) {
         return;
     }
-    const UiSize64 scrollPos = m_pListBox->GetScrollPos();//当前ListBox中的滚动条偏移
+    const UiSize64 scrollPos = m_pListBox->GetScrollPos();// Current scroll offset in the ListBox
     int64_t left = std::min(m_ptMouseDown.cx, m_ptMouseMove.cx) - scrollPos.cx;
     int64_t right = std::max(m_ptMouseDown.cx, m_ptMouseMove.cx) - scrollPos.cx;
     int64_t top = std::min(m_ptMouseDown.cy, m_ptMouseMove.cy) - scrollPos.cy;
@@ -204,7 +204,7 @@ void ListBoxHelper::OnRButtonUp(const UiPoint& /*ptMouse*/, Control* pSender)
 void ListBoxHelper::OnMouseMove(const UiPoint& ptMouse, Control* pSender)
 {
     if (!IsEnableFrameSelection() || !m_pListBox->IsMultiSelect()) {
-        //功能关闭 或者 单选模式
+        // Feature disabled or single-selection mode
         return;
     }
     if ((m_bMouseDown || m_bRMouseDown) &&
@@ -214,18 +214,18 @@ void ListBoxHelper::OnMouseMove(const UiPoint& ptMouse, Control* pSender)
         m_ptMouseMove.cx = ptMouse.x + scrollPos.cx;
         m_ptMouseMove.cy = ptMouse.y + scrollPos.cy;
 
-        //鼠标移动超过指定像素数的时候，才开始按移动操作，避免将正常的点击操作识别为框选操作
+        // Only start the drag operation after the mouse has moved beyond the specified pixel count, to avoid treating a normal click as a frame selection
         const int32_t minPt = m_pListBox->Dpi().GetScaleInt(8);
         if (!m_bInMouseMove) {
             if ((std::abs(m_ptMouseMove.cx - m_ptMouseDown.cx) > minPt) ||
                 (std::abs(m_ptMouseMove.cy - m_ptMouseDown.cy) > minPt)) {
-                //开始框选操作
+                // Start frame selection
                 m_bInMouseMove = true;
                 OnCheckScrollView();
             }
         }
         else {
-            //按需滚动视图，并更新鼠标在滚动后的位置            
+            // Scroll the view as needed and update the mouse position after scrolling
             OnCheckScrollView();
         }
     }
@@ -250,16 +250,16 @@ void ListBoxHelper::OnWindowKillFocus()
 void ListBoxHelper::OnCheckScrollView()
 {
     if (!m_bInMouseMove || !IsEnableFrameSelection()) {
-        //取消定时器
+        // Cancel the timer
         m_scrollViewFlag.Cancel();
         return;
     }
     bool bScrollView = false;
-    const UiSize64 oldScrollPos = m_pListBox->GetScrollPos();//当前ListBox中的滚动条偏移
+    const UiSize64 oldScrollPos = m_pListBox->GetScrollPos();// Current scroll offset in the ListBox
     UiSize64 pt = m_ptMouseMove;
     pt.cx -= oldScrollPos.cx;
     pt.cy -= oldScrollPos.cy;
-    const UiSize64 ptMouseMove = pt; //记录原值
+    const UiSize64 ptMouseMove = pt; // Record the original value
 
     if (m_bInMouseMove) {
         int32_t nHScrollValue = DUI_NOSET_VALUE;
@@ -271,43 +271,43 @@ void ListBoxHelper::OnCheckScrollView()
             ASSERT(viewRect.top <= viewRect.bottom);
         }
         if (pt.cx <= viewRect.left) {
-            //向左滚动视图
+            // Scroll the view left
             m_pListBox->LineLeft(nHScrollValue);
             bScrollView = true;
         }
         else if (pt.cx >= viewRect.right) {
-            //向右滚动视图
+            // Scroll the view right
             m_pListBox->LineRight(nHScrollValue);
             bScrollView = true;
         }
         if (pt.cy <= viewRect.top) {
-            //向上滚动视图
+            // Scroll the view up
             m_pListBox->LineUp(nVScrollValue);
             bScrollView = true;
         }
         else if (pt.cy >= viewRect.bottom) {
-            //向下滚动视图
+            // Scroll the view down
             m_pListBox->LineDown(nVScrollValue);
             bScrollView = true;
         }
     }
 
     if (bScrollView) {
-        UiSize64 newScrollPos = m_pListBox->GetScrollPos();//当前ListBox中的滚动条偏移
+        UiSize64 newScrollPos = m_pListBox->GetScrollPos();// Current scroll offset in the ListBox
         if (oldScrollPos != newScrollPos) {
-            //更新鼠标位置
+            // Update the mouse position
             m_ptMouseMove.cx = ptMouseMove.cx + newScrollPos.cx;
             m_ptMouseMove.cy = ptMouseMove.cy + newScrollPos.cy;
         }
 
-        //启动定时器
+        // Start the timer
         m_scrollViewFlag.Cancel();
         GlobalManager::Instance().Timer().AddTimer(m_scrollViewFlag.GetWeakFlag(),
                                                    UiBind(&ListBoxHelper::OnCheckScrollView, this),
-                                                   50, 1); //只执行一次
+                                                   50, 1); // Execute only once
     }
     else {
-        //取消定时器
+        // Cancel the timer
         m_scrollViewFlag.Cancel();
     }
 
@@ -315,11 +315,11 @@ void ListBoxHelper::OnCheckScrollView()
     int64_t bottom = std::max(m_ptMouseDown.cy, m_ptMouseMove.cy);
     int64_t left = std::min(m_ptMouseDown.cx, m_ptMouseMove.cx);
     int64_t right = std::max(m_ptMouseDown.cx, m_ptMouseMove.cx);
-    int32_t offsetTop = m_pListBox->GetRect().top;//当前控件左上角的top坐标
+    int32_t offsetTop = m_pListBox->GetRect().top;// Top coordinate of the control's top-left corner
     top -= offsetTop;
     bottom -= offsetTop;
 
-    int32_t offsetLeft = m_pListBox->GetRect().left;//当前控件左上角的left坐标
+    int32_t offsetLeft = m_pListBox->GetRect().left;// Left coordinate of the control's top-left corner
     left -= offsetLeft;
     right -= offsetLeft;
     bool bRet = m_pListBox->OnFrameSelection(left, right, top, bottom);

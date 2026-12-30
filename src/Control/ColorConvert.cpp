@@ -287,7 +287,7 @@ int ColorConvert::RGB2HSL(double red, double green, double blue, double* hue, do
         if (L < 0.5) S = del_Max / (Max + Min);
         else         S = del_Max / (2.0 - Max - Min);
 
-        //各分量相对最大值/最小值的偏移（需除以 del_Max 归一化）
+        // Offset of each component relative to the max/min value (normalized by dividing by del_Max)
         del_R = (((Max - R) / 6.0) + (del_Max / 2.0)) / del_Max;
         del_G = (((Max - G) / 6.0) + (del_Max / 2.0)) / del_Max;
         del_B = (((Max - B) / 6.0) + (del_Max / 2.0)) / del_Max;
@@ -311,12 +311,12 @@ int ColorConvert::RGB2HSL(double red, double green, double blue, double* hue, do
 
 void ColorConvert::GetRGB(uint32_t* buffer, int samples, UiColorRef start, UiColorRef end)
 {
-    //samples < 1 时下面的 while 循环可能死循环写越界
+    // If samples < 1, the while loop below may run forever and write out of bounds
     if ((buffer == nullptr) || (samples < 1)) {
         return;
     }
     if (samples == 1) {
-        //只有一个采样点时，(samples - 1) 会除零，直接取起始颜色（DIB 为 BGR 顺序）
+        // With only one sample, (samples - 1) would divide by zero; take the start color directly (DIB is BGR order)
         *buffer = MakeColorRef((uint8_t)(start >> 16), (uint8_t)(start >> 8), (uint8_t)start);
         return;
     }
@@ -347,7 +347,7 @@ void ColorConvert::GetRGB(uint32_t* buffer, int samples, UiColorRef start, UiCol
 
 void ColorConvert::HSV_HUE(uint32_t* buffer, int samples, double sat, double val_fp)
 {
-    //samples 非法时步长会变成 0 或负数，导致循环不结束并写越界
+    // For invalid samples the step becomes 0 or negative, causing a non-terminating loop and out-of-bounds writes
     if ((buffer == nullptr) || (samples < 1)) {
         return;
     }
@@ -419,7 +419,7 @@ void ColorConvert::HSV_HUE(uint32_t* buffer, int samples, double sat, double val
 
 void ColorConvert::HSV_SAT(uint32_t* buffer, int samples, double hue, double val_fp)
 {
-    //samples 为 0 时下面会除零，负数时循环不结束并写越界
+    // If samples is 0 the code below divides by zero; if negative the loop never ends and writes out of bounds
     if ((buffer == nullptr) || (samples < 1)) {
         return;
     }
@@ -488,7 +488,7 @@ void ColorConvert::HSV_SAT(uint32_t* buffer, int samples, double hue, double val
 
 void ColorConvert::HSV_VAL(uint32_t* buffer, int samples, double hue, double sat)
 {
-    //samples 为 0 时下面会除零，负数时循环不结束并写越界
+    // If samples is 0 the code below divides by zero; if negative the loop never ends and writes out of bounds
     if ((buffer == nullptr) || (samples < 1)) {
         return;
     }

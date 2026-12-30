@@ -13,16 +13,16 @@ class IFont;
 class IFallbackFontMgr;
 class DpiManager;
 
-/** 字体大小信息
+/** Font size information
 */
 struct FontSizeInfo
 {
-    std::string fontSizeName;   //字体大小的显示名称，比如"五号"
-    float fFontSize = 0;    //单位：像素，未做DPI自适应
-    float fDpiFontSize = 0; //单位：像素，已做DPI自适应
+    std::string fontSizeName;   //Display name of the font size, e.g. "Size 5"
+    float fFontSize = 0;    //Unit: pixels, without DPI adaptation
+    float fDpiFontSize = 0; //Unit: pixels, with DPI adaptation
 };
 
-/** 字体管理器
+/** Font manager
 */
 class DUI_API FontManager
 {
@@ -33,194 +33,194 @@ public:
     FontManager& operator = (const FontManager&) = delete;
 
 public:
-    /** 添加一个字体信息，字体大小未经DPI处理
-     * @param [in] fontId 指定字体的ID标记
-     * @param [in] fontInfo 字体属性信息, 字体大小为原始大小，未经DPI缩放
-     * @param [in] bDefault 是否设置为默认字体
+    /** Add font information; the font size has not been DPI-processed
+     * @param [in] fontId ID tag identifying the font
+     * @param [in] fontInfo Font attribute information; the font size is the original size without DPI scaling
+     * @param [in] bDefault Whether to set it as the default font
      */
     bool AddFont(const std::string& fontId, const UiFont& fontInfo, bool bDefault);
 
-    /** 获取字体接口, 如果通过fontId找不到字体接口，那么会继续查找m_defaultFontId字体接口
-    * @param [in] fontId 字体ID
-    * @param [in] dpi DPI缩放管理器，用于对字体大小进行缩放
-    * @return 成功返回字体接口，外部调用不需要释放资源；如果失败则返回nullptr
+    /** Get the font interface; if no font is found for fontId, it continues to look up m_defaultFontId
+    * @param [in] fontId Font ID
+    * @param [in] dpi DPI scaling manager used to scale the font size
+    * @return Returns the font interface on success; callers do not need to release the resource. Returns nullptr on failure
     */
     IFont* GetIFont(const std::string& fontId, const DpiManager& dpi);
 
-    /** 获取字体接口, 如果通过fontId找不到字体接口，那么会继续查找m_defaultFontId字体接口
-    * @param [in] fontId 字体ID
-    * @param [in] nZoomPercent 字体大小缩放百分比，用于对字体大小进行缩放，举例：100代表100%，200代表200%
-    * @return 成功返回字体接口，外部调用不需要释放资源；如果失败则返回nullptr
+    /** Get the font interface; if no font is found for fontId, it continues to look up m_defaultFontId
+    * @param [in] fontId Font ID
+    * @param [in] nZoomPercent Font size zoom percentage used to scale the font size; for example, 100 means 100% and 200 means 200%
+    * @return Returns the font interface on success; callers do not need to release the resource. Returns nullptr on failure
     */
     IFont* GetIFont(const std::string& fontId, uint32_t nZoomPercent);
 
-    /** 是否包含该字体ID
-    * @param [in] fontId 指定字体的ID标记
+    /** Whether the font ID exists
+    * @param [in] fontId ID tag identifying the font
     */
     bool HasFontId(const std::string& fontId) const;
 
-    /** 删除一个字体ID
-    * @param [in] fontId 指定字体的ID标记
+    /** Remove a font ID
+    * @param [in] fontId ID tag identifying the font
     */
     bool RemoveFontId(const std::string& fontId);
 
-    /** 删除一个字体缓存，以释放内存
-    * @param [in] fontId 字体ID
-    * @param [in] nZoomPercent 字体大小缩放百分比，用于对字体大小进行缩放，举例：100代表100%，200代表200%
+    /** Remove a font cache entry to free memory
+    * @param [in] fontId Font ID
+    * @param [in] nZoomPercent Font size zoom percentage used to scale the font size; for example, 100 means 100% and 200 means 200%
     */
     bool RemoveIFont(const std::string& fontId, uint32_t nZoomPercent);
 
-    /** 删除所有字体, 不包含已经加载的字体文件
+    /** Remove all fonts, excluding already loaded font files
      */
     void RemoveAllFonts();
 
-    /** 字体回退管理器（当支持的字体无法显示字符时，会查询回退字体管理器，以正确显示文字）
+    /** Fallback font manager (when the supported fonts cannot display a character, the fallback font manager is queried to display the text correctly)
     */
     IFallbackFontMgr* GetFallbackFontMgr() const;
 
 public:
-    /** 获取默认字体ID
+    /** Get the default font ID
     */
     const std::string& GetDefaultFontId() const;
 
-    /** 设置默认字体列表
-    * @param [in] defaultFontFamilyNames 字体列表，不同字体用逗号分割，比如："Microsoft YaHei,SimSun"
+    /** Set the default font list
+    * @param [in] defaultFontFamilyNames Font list with different fonts separated by commas, e.g. "Microsoft YaHei,SimSun"
     */
     void SetDefaultFontFamilyNames(const std::string& defaultFontFamilyNames);
 
-    /** 设置默认回退字体列表，用于显示Emoji字符/扩展汉字（2个UTF16字符表示的汉字）等
-    *   说明：该列表中的字体均无法显示某个字符时，会继续使用默认字体列表（SetDefaultFontFamilyNames）作为最后一级回退，
-    *        以保证Arial等不含常用汉字的字体也能正常显示中文等文字。
-    * @param [in] fallbackFontFamilyNames 回退字体列表，不同字体用逗号分割，比如："Segoe UI Emoji,Noto Color Emoji, MingLiU-ExtB"
+    /** Set the default fallback font list, used for displaying Emoji characters/extended Han characters (Han characters represented by 2 UTF16 characters), etc.
+    *   Note: When none of the fonts in this list can display a character, the default font list (SetDefaultFontFamilyNames) continues to be used as the last fallback level,
+    *         so that fonts without common Han characters such as Arial can still display Chinese and other text properly.
+    * @param [in] fallbackFontFamilyNames Fallback font list with different fonts separated by commas, e.g. "Segoe UI Emoji,Noto Color Emoji, MingLiU-ExtB"
     */
     void SetFallbackFontFamilyNames(const std::string& fallbackFontFamilyNames);
 
 public:
-    /** @brief 添加一个字体文件, 添加后可以按照正常字体使用
-      * @param[in] strFontFile 字体文件名, 相对路径，字体文件的保存路径是目录："<资源路径>\font\"
-      * @param[in] strFontDesc 字体描述信息
-      * @return 无返回值
+    /** @brief Add a font file; once added it can be used like a normal font
+      * @param[in] strFontFile Font file name, a relative path; font files are stored in the directory: "<resource path>\font\"
+      * @param[in] strFontDesc Font description information
+      * @return No return value
       */
     bool AddFontFile(const std::string& strFontFile, const std::string& strFontDesc);
 
-    /** @brief 清理所有添加的字体文件
-      * @return 无返回值
+    /** @brief Remove all added font files
+      * @return No return value
       */
     void RemoveAllFontFiles();
 
 public:
-    /** 清除字体的缓存（切换主题后，立即生效）
+    /** Clear font caches (takes effect immediately after switching themes)
     */
     void ClearFontCache();
 
-    /** 获取字体缓存的版本号（每次清除字体缓存时递增，用于判断缓存的IFont*是否失效）
+    /** Get the font cache version number (incremented each time the font cache is cleared; used to determine whether a cached IFont* is stale)
     */
     uint32_t GetCacheVersion() const;
 
 public:
-    /** 获取可用的字体名称列表
-    * @param [out] fontNameList 返回可用的字体名称列表
+    /** Get the list of available font names
+    * @param [out] fontNameList Returns the list of available font names
     */
     void GetFontNameList(std::vector<std::string>& fontNameList) const;
 
-    /** 设置默认的字体大小列表（可以覆盖内置的默认列表），字体大小值未进行DPI缩放
+    /** Set the default font size list (overrides the built-in default list); font size values are not DPI-scaled
     */
     void SetFontSizeList(const std::vector<FontSizeInfo>& fontSizeList);
 
-    /** 获取默认的字体大小列表，字体大小值未进行DPI缩放
-    * @param [out] fontSizeList 字体大小信息
+    /** Get the default font size list; font size values are not DPI-scaled
+    * @param [out] fontSizeList Font size information
     */
     void GetFontSizeList(std::vector<FontSizeInfo>& fontSizeList) const;
 
-    /** 获取默认的字体大小列表(执行DPI缩放)
-    * @param [in] dpi DPI缩放管理器，用于对字体大小进行缩放
-    * @param [in,out] fontSizeList 字体大小信息
+    /** Get the default font size list (with DPI scaling applied)
+    * @param [in] dpi DPI scaling manager used to scale the font size
+    * @param [in,out] fontSizeList Font size information
     */
     void GetDpiFontSizeList(const DpiManager& dpi, std::vector<FontSizeInfo>& fontSizeList) const;
 
-    /** 对字体列表执行DPI缩放
-    * @param [in,out] fontSizeList 字体大小信息
-    * @param [in] dpi DPI缩放管理器，用于对字体大小进行缩放
+    /** Apply DPI scaling to the font list
+    * @param [in,out] fontSizeList Font size information
+    * @param [in] dpi DPI scaling manager used to scale the font size
     */
     void DpiScaleFontSizeList(std::vector<FontSizeInfo>& fontSizeList, const DpiManager& dpi) const;
 
 private:
-    /** 获取DPI缩放后实际的字体ID
+    /** Get the actual font ID after DPI scaling
     */
     std::string GetDpiFontId(const std::string& fontId, uint32_t nZoomPercent) const;
 
-    /** 初始化默认字体
+    /** Initialize default fonts
     */
     void InitDefaultFont();
 
-    /** 一个IFont字体数据被移除了
+    /** An IFont font data entry has been removed
     */
     void OnIFontDataRemoved(IFont* pIFont);
 
 private:
-    /** 自定义字体数据：Key时FontID，Value是字体描述信息
+    /** Custom font data: key is FontID, value is font description information
     */
     std::unordered_map<std::string, UiFont> m_fontIdMap;
 
-    /** 自定义字体信息：Key是FontId
+    /** Custom font information: key is FontId
     */
     std::unordered_map<std::string, IFont*> m_fontMap;
 
-    /** 回退字体管理器
+    /** Fallback font manager
     */
     class FallbackFontMgrImpl;
     friend class FallbackFontMgrImpl;
     std::unique_ptr<FallbackFontMgrImpl> m_pFallbackFontMgr;
 
-    /** 回退字体缓存条目
+    /** Fallback font cache entry
     */
     struct FallbackFontCacheEntry
     {
-        /** 源字体的字体信息（用于诊断与校验）
+        /** Font information of the source font (used for diagnostics and validation)
         */
         UiFont m_fontInfo;
 
-        /** 回退字体列表（管理其生命周期）
+        /** Fallback font list (owns their lifetimes)
         */
         std::vector<IFont*> m_fallbackFonts;
 
-        /** 每个字符对应的回退字体缓存：Key是UTF32字符编码，Value是对应的回退字体
-            （nullptr表示没有找到可用的回退字体）。
-            同一个字符（如emoji）在每次排版时都会查询回退字体，使用该缓存可以避免
-            重复扫描回退字体列表，显著降低含emoji等回退字符文本的排版耗时。
+        /** Fallback font cache for each character: key is the UTF32 code point, value is the corresponding fallback font
+            (nullptr means no usable fallback font was found).
+            The same character (such as an emoji) queries fallback fonts on every layout pass; this cache avoids
+            repeatedly scanning the fallback font list and significantly reduces layout time for text containing fallback characters such as emoji.
         */
         std::unordered_map<uint32_t, IFont*> m_charFontMap;
     };
 
-    /** 回退字体信息：Key是字体的签名(IFont::GetFontKey，不受IFont对象生命周期影响)
+    /** Fallback font information: key is the font signature (IFont::GetFontKey, independent of the IFont object's lifetime)
     */
     std::unordered_map<uint64_t, FallbackFontCacheEntry> m_fallbackFontMap;
 
-    /** 默认字体ID
+    /** Default font ID
     */
     std::string m_defaultFontId;
 
-    /** 默认字体列表
+    /** Default font list
     */
     std::vector<std::string> m_defaultFontFamilyNames;
 
-    /** 默认的字体大小列表
+    /** Default font size list
     */
     std::vector<FontSizeInfo> m_fontSizeList;
 
-    /** 回退字体列表
+    /** Fallback font list
     */
     std::vector<std::string> m_fallbackFontFamilyNames;
 
-    /** 默认字体列表是否已经完成初始化
+    /** Whether the default font list has been initialized
     */
     bool m_bDefaultFontInited;
 
-    /** 回退字体列表是否已经完成初始化
+    /** Whether the fallback font list has been initialized
     */
     bool m_bFallbackFontInited;
 
-    /** 字体缓存的版本号（每次清空字体缓存时递增）
+    /** Font cache version number (incremented each time the font cache is cleared)
     */
     uint32_t m_nCacheVersion;
 };

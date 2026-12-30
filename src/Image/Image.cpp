@@ -19,7 +19,7 @@ Image::Image() :
 Image::~Image()
 {
     if (m_pImagePlayer != nullptr) {
-        //析构过程中关联的控件可能已进入销毁流程，先解除关联，避免停止动画时触发控件重绘
+        //During destruction, the associated control may already be in its destruction process; detach first to avoid triggering control redraw when stopping animation
         m_pImagePlayer->SetControl(nullptr);
         if (m_pImagePlayer->IsAnimationPlaying()) {
             m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
@@ -42,7 +42,7 @@ void Image::SetImageString(const std::string& strImageString, const DpiManager& 
 
 void Image::UpdateImageAttribute(const std::string& strImageString, const DpiManager& dpi)
 {
-    //只修改属性，不修改图片资源路径
+    //Only modify the attributes, not the image resource path
     std::string sImagePath = m_imageAttribute.m_sImagePath.c_str();
     m_imageAttribute.ModifyAttribute(strImageString, dpi);
     m_imageAttribute.m_sImagePath = sImagePath;
@@ -130,12 +130,12 @@ void Image::SetImageInfo(const std::shared_ptr<ImageInfo>& imageInfo)
     m_imageInfo = imageInfo;
     if (bImageChanged && (m_pImagePlayer != nullptr)) {
         if (IsMultiFrameImage()) {
-            //图片变化后，重新初始化动画的播放参数(播放次数、是否自动播放等)，并复位播放状态
+            //After the image changes, reinitialize animation playback parameters (play count, auto-play, etc.) and reset playback state
             m_pImagePlayer->SetImage(this);
         }
         else {
-            //新图片不是多帧图片：停止并释放残留的动画播放器，避免它按单帧图片继续运行
-            //(播放器在首次显示动画图片时创建，之后更换为单帧图片时需要及时释放)
+            //The new image is not multi-frame: stop and release any leftover animation player so it does not keep running on a single-frame image
+            //(The player is created when an animated image is first displayed, and must be released promptly when switching to a single-frame image)
             m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
             m_pImagePlayer.reset();
         }
@@ -144,11 +144,11 @@ void Image::SetImageInfo(const std::shared_ptr<ImageInfo>& imageInfo)
 
 void Image::ClearImageCache()
 {
-    //停止播放动画
+    //Stop playing the animation
     if (m_pImagePlayer != nullptr) {
         bool bAutoPlay = m_pImagePlayer->IsAutoPlay();
         m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
-        //需要保留原来的自动播放属性，否则换肤后，加载新动画就不会自动播放了
+        //The original auto-play attribute must be preserved; otherwise after a theme change, newly loaded animations will not auto-play
         m_pImagePlayer->SetAutoPlay(bAutoPlay);
     }
     m_nCurrentFrame = 0;
@@ -197,7 +197,7 @@ bool Image::IsMultiFrameImage() const
 AnimationFramePtr Image::GetCurrentFrame(const UiRect& rcDest, UiRect& rcSource, UiRect& rcSourceCorners) const
 {
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    //Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "Image::GetCurrentFrame";
@@ -211,7 +211,7 @@ AnimationFramePtr Image::GetCurrentFrame(const UiRect& rcDest, UiRect& rcSource,
     if (!m_imageInfo || !m_imageInfo->IsMultiFrameImage()) {
         return nullptr;
     }
-    //多帧图片
+    //Multi-frame image
     AnimationFramePtr pAnimationFrame;
     if (m_nCurrentFrame < m_imageInfo->GetFrameCount()) {
         pAnimationFrame = m_imageInfo->GetFrame(m_nCurrentFrame, UiSize(rcDest.Width(), rcDest.Height()));
@@ -232,7 +232,7 @@ AnimationFramePtr Image::GetCurrentFrame(const UiRect& rcDest, UiRect& rcSource,
 std::shared_ptr<IBitmap> Image::GetBitmapData(UiRect& rcSource, UiRect& rcSourceCorners, bool* bDecodeError) const
 {
 #if DUI_PERFORMANCE_STAT_ENABLED
-    //性能统计
+    //Performance statistics
     static size_t statNameHash = 0;
     if (statNameHash == 0) {
         std::string statName = "Image::GetBitmapData";
@@ -246,7 +246,7 @@ std::shared_ptr<IBitmap> Image::GetBitmapData(UiRect& rcSource, UiRect& rcSource
     if (!m_imageInfo || m_imageInfo->IsMultiFrameImage()) {
         return nullptr;
     }
-    //单帧图片
+    //Single-frame image
     std::shared_ptr<IBitmap> pBitmap = m_imageInfo->GetBitmap(bDecodeError, m_pControl);
     AdjustImageSourceRect(pBitmap, rcSource, rcSourceCorners);
     return pBitmap;
@@ -265,7 +265,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
     if ((m_imageInfo->GetWidth() <= 0) || (m_imageInfo->GetHeight() <= 0)) {
         return;
     }
-    //校验位图大小与ImageInfo大小是否一致，如果不一致，则需要调整绘制区域参数
+    //Verify that the bitmap size matches the ImageInfo size; if not, adjust the drawing area parameters
     if ((m_imageInfo->GetWidth() == (int32_t)pBitmap->GetWidth()) &&
         (m_imageInfo->GetHeight() == (int32_t)pBitmap->GetHeight())) {
         return;
@@ -277,7 +277,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
                             (rcSource.right == m_imageInfo->GetWidth()) &&
                             (rcSource.bottom == m_imageInfo->GetHeight());
     if (bFullImage) {
-        //完整图片
+        //Full image
         rcSource.right = pBitmap->GetWidth();
         rcSource.bottom = pBitmap->GetHeight();
 
@@ -292,7 +292,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
     }
     else {
         if (ImageUtil::NeedResizeImage(fSizeScaleX)) {
-            //需要对rcSource修改
+            //rcSource needs to be modified
             rcSource.left = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.left, fSizeScaleX);
             rcSource.right = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.right, fSizeScaleX);
             ASSERT(rcSource.right > rcSource.left);
@@ -303,7 +303,7 @@ void Image::AdjustImageSourceRect(const std::shared_ptr<IBitmap>& pBitmap, UiRec
             rcSourceCorners.right = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSourceCorners.right, fSizeScaleX);
         }
         if (ImageUtil::NeedResizeImage(fSizeScaleY)) {
-            //需要对rcSource修改
+            //rcSource needs to be modified
             rcSource.top = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.top, fSizeScaleY);
             rcSource.bottom = (int32_t)ImageUtil::GetScaledImageSize((uint32_t)rcSource.bottom, fSizeScaleY);
             ASSERT(rcSource.bottom > rcSource.top);
@@ -332,24 +332,24 @@ std::shared_ptr<IBitmap> Image::GetCurrentBitmap(bool bImageStretch,
     }
 
     if (!bImageStretch) {
-        //绘制时，不支持拉伸
+        //Stretching is not supported when drawing
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else if (!m_imageInfo->IsSvgImage()) {
-        //不是SVG图片，不支持矢量缩放
+        //Not an SVG image; vector scaling is not supported
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else if (!rcSourceCorners.IsZero()) {
-        //如果设置了九宫格绘制，则按不拉伸处理(如果拉伸图片，四个角会变形)
+        //If nine-slice drawing is set, treat as non-stretched (stretching would distort the four corners)
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else if ((rcDest.Width() == rcSource.Width()) &&
              (rcDest.Height() == rcSource.Height())) {
-        //如果绘制目标区域和图片源区域大小完全一致，无需拉伸
+        //If the drawing destination area and source image area have exactly the same size, no stretching is needed
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else {
-        //SVG图片：支持矢量缩放
+        //SVG image: supports vector scaling
         std::shared_ptr<IBitmap> pBitmap = m_imageInfo->GetSvgBitmap(rcDest, rcSource, m_pControl);
         if (pBitmap == nullptr) {
             pBitmap = GetBitmapData(rcSource, rcSourceCorners, bDecodeError);

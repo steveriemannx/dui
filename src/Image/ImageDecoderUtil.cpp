@@ -36,11 +36,11 @@
 namespace ui 
 {
 
-/** 使用stb_image加载图片
+/** Load images using stb_image
 */
 namespace STBImageLoader
 {
-    /** 从内存数据加载图片
+    /** Load an image from memory data
     */
     static bool LoadImageFromMemoryOrFile(const std::vector<uint8_t>& fileData, const FilePath& filePath, UiImageData& imageData)
     {
@@ -53,7 +53,7 @@ namespace STBImageLoader
         int nHeight = 0;
         std::vector<uint8_t>& argbData = imageData.m_imageData;
         argbData.clear();
-        constexpr const int desired_channels = 4; //返回的图像数据格式固定：RGBA，每个图像元素是4个字节
+        constexpr const int desired_channels = 4; // Returned image data format is fixed: RGBA, each image element is 4 bytes
         int channels_in_file = 4;
         uint8_t* rgbaData = nullptr;
         if (!fileData.empty()) {
@@ -80,7 +80,7 @@ namespace STBImageLoader
             argbData.resize((size_t)nHeight * nWidth * desired_channels);
             const size_t colorCount = (size_t)nHeight * nWidth;
 
-            //数据格式转换：ABGR[alpha, blue, green, red] -> ARGB[alpha, red, green, blue]                
+            // Data format conversion: ABGR[alpha, blue, green, red] -> ARGB[alpha, red, green, blue]
             for (size_t i = 0; i < colorCount; ++i) {
                 size_t colorIndex = i * 4;
                 if (channels_in_file == 4) {
@@ -90,7 +90,7 @@ namespace STBImageLoader
                     argbData[colorIndex + 3] = 255; //A, alpha
                 }
 #ifdef DUI_BUILD_FOR_WIN
-                //数据格式：Window平台BGRA，其他平台RGBA
+                // Data format: BGRA on Windows, RGBA on other platforms
                 argbData[colorIndex + 0] = rgbaData[colorIndex + 2]; //B, blue
                 argbData[colorIndex + 1] = rgbaData[colorIndex + 1]; //G, green
                 argbData[colorIndex + 2] = rgbaData[colorIndex + 0]; //R, red
@@ -108,7 +108,7 @@ namespace STBImageLoader
         return !argbData.empty();
     }
 
-    /** 获取图片的宽度和高度（只解析文件头，不执行像素解码）
+    /** Get the image width and height (parses only the file header, without decoding pixels)
     */
     static bool GetImageSize(const std::vector<uint8_t>& fileData, const FilePath& filePath,
                              uint32_t& nWidth, uint32_t& nHeight)
@@ -134,33 +134,33 @@ namespace STBImageLoader
     }
 }//STBImageLoader
 
-/** 使用cximage加载图片（只支持GIF和ICO）两种格式
-* @param [in] isIconFile 如果为true表示是ICO文件，否则为GIF文件
-* @param [in] iconSize 需要加载ICO图标的大小，因ICO文件中包含了各种大小的图标，加载的时候，只加载其中一个图标
-* @param [in] bLoadAllFrames 对于多帧图片，是否加载全部帧（true加载全部帧，false仅加载第1帧）
-* @param [out] nFrameCount 返回图片总的帧数
+/** Load images using cximage (only GIF and ICO formats are supported)
+* @param [in] isIconFile True for an ICO file, false for a GIF file
+* @param [in] iconSize Size of the ICO icon to load; since an ICO file contains icons of various sizes, only one icon is loaded
+* @param [in] bLoadAllFrames For multi-frame images, whether to load all frames (true loads all frames, false loads only frame 1)
+* @param [out] nFrameCount Returns the total number of frames in the image
 */
 namespace CxImageLoader
 {
-    // 从widthList中找到与nIconSize最匹配的图标大小
+    // Find the icon size in widthList that best matches nIconSize
     static uint32_t FindBestIconSize(const std::vector<uint32_t>& widthList, uint32_t nIconSize)
     {
         if (widthList.empty()) {
-            // 处理空容器情况，这里返回0作为默认值
+            // Handle the empty container case; return 0 as the default value
             return 0;
         }
 
-        // 检查是否有完全匹配的值
+        // Check whether there is an exact match
         auto exactMatch = std::find(widthList.begin(), widthList.end(), nIconSize);
         if (exactMatch != widthList.end()) {
             return *exactMatch;
         }
 
-        // 找到第一个大于nIconSize的值
+        // Find the first value greater than nIconSize
         auto greaterIt = std::upper_bound(widthList.begin(), widthList.end(), nIconSize);
 
         if (greaterIt != widthList.end()) {
-            // 如果存在大于目标值的元素，比较它与前一个元素哪个更接近
+            // If an element greater than the target exists, compare whether it or the previous element is closer
             if (greaterIt == widthList.begin()) {
                 return *greaterIt;
             }
@@ -168,7 +168,7 @@ namespace CxImageLoader
             uint32_t prev = *(greaterIt - 1);
             uint32_t curr = *greaterIt;
 
-            // 优先选择较大的值，如果两者距离相等
+            // Prefer the larger value when both distances are equal
             if (nIconSize - prev < curr - nIconSize) {
                 return prev;
             }
@@ -177,18 +177,18 @@ namespace CxImageLoader
             }
         }
         else {
-            // 所有元素都小于目标值，返回最大的元素
+            // All elements are smaller than the target; return the largest element
             return widthList.back();
         }
     }
 
-    /** 获取ICO文件中指定目录项的图像数据位置
-    * @param [in] fileData ICO/CUR文件数据
-    * @param [in] index 目录项的索引
-    * @param [out] imageOffset 图像数据的偏移（从文件头开始计算）
-    * @param [out] imageSize 图像数据的大小
-    * @param [out] bIsPng 返回true表示该目录项的数据是PNG压缩格式，否则为DIB格式
-    * @return 返回true表示获取成功，否则返回false
+    /** Get the image data location of the specified directory entry in an ICO file
+    * @param [in] fileData ICO/CUR file data
+    * @param [in] index Index of the directory entry
+    * @param [out] imageOffset Offset of the image data (measured from the file header)
+    * @param [out] imageSize Size of the image data
+    * @param [out] bIsPng Returns true if this directory entry's data is PNG-compressed, otherwise DIB format
+    * @return Returns true on success, otherwise false
     */
     static bool GetIcoEntryInfo(const std::vector<uint8_t>& fileData,
                                 int32_t index,
@@ -226,7 +226,7 @@ namespace CxImageLoader
             ((size_t)imageSize > (fileData.size() - imageOffset))) {
             return false;
         }
-        //检查是否为PNG文件签名: 89 50 4E 47 0D 0A 1A 0A
+        // Check for the PNG file signature: 89 50 4E 47 0D 0A 1A 0A
         static const uint8_t pngSignature[8] = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
         bIsPng = true;
         for (size_t i = 0; i < 8; ++i) {
@@ -238,7 +238,7 @@ namespace CxImageLoader
         return true;
     }
 
-    /** 解析ICO文件的目录信息（只解析文件头，不执行像素解码）
+    /** Parse directory information of an ICO file (parses only the file header, without decoding pixels)
     */
     static bool GetIcoImageInfo(const std::vector<uint8_t>& fileData,
                                 std::vector<ImageDecoderUtil::IcoImageInfo>& iconInfoList)
@@ -262,7 +262,7 @@ namespace CxImageLoader
         for (uint16_t index = 0; index < idCount; ++index) {
             const size_t entryOffset = iconHeaderSize + iconDirEntrySize * (size_t)index;
             ImageDecoderUtil::IcoImageInfo iconInfo;
-            //宽、高字段为0时，表示256像素
+            // A width or height field of 0 means 256 pixels
             const uint32_t nWidth = fileData[entryOffset + 0];
             const uint32_t nHeight = fileData[entryOffset + 1];
             iconInfo.m_nWidth = (nWidth == 0) ? 256 : nWidth;
@@ -273,8 +273,8 @@ namespace CxImageLoader
         return !iconInfoList.empty();
     }
 
-    /** 从ICO文件的目录信息中，选择一个需要加载的图标项
-    *   选择规则与解码后的选择规则一致：优先选择最匹配的尺寸，然后按颜色数0/256/16/2的优先级选择
+    /** Select an icon entry to load from the directory information of an ICO file
+    *   Selection rules match those after decoding: prefer the best matching size, then prioritize color counts 0/256/16/2
     */
     static int32_t SelectIcoImageInfo(const std::vector<ImageDecoderUtil::IcoImageInfo>& iconInfoList,
                                       uint32_t iconSize)
@@ -312,7 +312,7 @@ namespace CxImageLoader
                 }
             }
         }
-        //没有找到完全匹配的图标项时，与解码后的处理保持一致：取第1个图标项
+        // When no exact matching icon entry is found, stay consistent with post-decode handling: take the first icon entry
         return 0;
     }
 
@@ -337,9 +337,9 @@ namespace CxImageLoader
         }
 
         //ICO
-        std::vector<uint32_t> frameNumColors;  //用于记录ICO文件中，每个Frame的颜色数
-        std::unique_ptr<CxImage> cxIcoImage;   //每个Frame的ICO文件提取接口
-        std::unique_ptr<CxMemFile> cxIcoStream;//每个Frame的ICO文件数据流
+        std::vector<uint32_t> frameNumColors;  // Records the color count of each frame in the ICO file
+        std::unique_ptr<CxImage> cxIcoImage;   // ICO file extraction interface for each frame
+        std::unique_ptr<CxMemFile> cxIcoStream;// ICO file data stream for each frame
         //
         imageData.clear();
         imageData.resize(frameCount);
@@ -350,9 +350,9 @@ namespace CxImageLoader
             uint32_t pngSize = 0;
             bool bIsPng = false;
             if (GetIcoEntryInfo(fileData, index, pngOffset, pngSize, bIsPng) && bIsPng) {
-                //Vista之后的ICO文件，部分尺寸的图标项使用PNG压缩数据存储
-                //CxImage的ICO解码器只支持256x256的PNG图标项，其他尺寸会按DIB解析，导致解码出的图像异常
-                //此处对PNG压缩的图标项，直接使用PNG解码器解码
+                // In ICO files from Vista onward, some icon entries are stored using PNG-compressed data
+                // CxImage's ICO decoder only supports 256x256 PNG icon entries; other sizes are parsed as DIB, producing corrupted decoded images
+                // Here, PNG-compressed icon entries are decoded directly with the PNG decoder
                 cxIcoStream = std::make_unique<CxMemFile>((uint8_t*)fileData.data() + pngOffset, pngSize);
                 cxIcoImage = std::make_unique<CxImage>(CXIMAGE_FORMAT_PNG);
                 if (cxIcoImage->Decode(cxIcoStream.get(), CXIMAGE_FORMAT_PNG) && cxIcoImage->IsValid()) {
@@ -388,11 +388,11 @@ namespace CxImageLoader
             UiImageData& bitmapData = imageData[index];
             bitmapData.m_imageData.resize((size_t)nHeight * nWidth * 4);
             RGBQUAD* pBit = (RGBQUAD*)bitmapData.m_imageData.data();
-            //这些属性在像素循环中不会变化，提前获取，避免每个像素都重复调用
+            // These properties do not change during the pixel loop; fetch them upfront to avoid repeated calls per pixel
             const bool bAlphaIsValid = cxFrame->AlphaIsValid();
             const bool bIsTransparent = cxFrame->IsTransparent();
             const bool bAlphaPaletteEnabled = cxFrame->AlphaPaletteIsEnabled();
-            const bool bHasTransColor = (cxFrame->GetTransIndex() >= 0) &&//透明色索引，-1表示无透明度
+            const bool bHasTransColor = (cxFrame->GetTransIndex() >= 0) &&// Transparent color index; -1 means no transparency
                                         (cxFrame->GetBpp() < 24) &&//1, 4, 8, 24
                                         (cxFrame->GetNumColors() != 0) &&//2, 16, 256; 0 for RGB images.
                                         (cxFrame->GetDIB() != nullptr);
@@ -404,11 +404,11 @@ namespace CxImageLoader
                 for (lPx = 0; lPx < (int32_t)nWidth; ++lPx) {
                     *pBit = cxFrame->GetPixelColor(lPx, lPy, true);
                     if (!bAlphaIsValid && !bIsTransparent && !bAlphaPaletteEnabled) {
-                        //如果不含有Alpha通道，则填充A值为固定值
+                        // If there is no alpha channel, fill A with a fixed value
                         pBit->rgbReserved = 255;
                     }
                     else {
-                        //图片含有Alpha通道
+                        // The image has an alpha channel
                         uint8_t a = pBit->rgbReserved;
                         if (!bAlphaIsValid) {
                             a = 255;
@@ -418,7 +418,7 @@ namespace CxImageLoader
                             if ((transColor.rgbRed == pBit->rgbRed) &&
                                 (transColor.rgbGreen == pBit->rgbGreen) &&
                                 (transColor.rgbBlue == pBit->rgbBlue)) {
-                                //透明色，标记Alpha通道为全透明
+                                // Transparent color: mark the alpha channel as fully transparent
                                 a = 0;
                             }
                         }
@@ -431,7 +431,7 @@ namespace CxImageLoader
                         }
                     }
 #ifndef DUI_BUILD_FOR_WIN
-                    //其他平台，交换R和B值（Windows平台的数据格式为BGRA，无需交换）
+                    // On other platforms, swap R and B values (Windows data format is BGRA, no swap needed)
                     uint8_t r = pBit->rgbRed;
                     pBit->rgbRed = pBit->rgbBlue;
                     pBit->rgbBlue = r;
@@ -440,7 +440,7 @@ namespace CxImageLoader
                 }
             }
 #ifdef DUI_BUILD_FOR_WIN
-            //数据格式：Window平台BGRA，其他平台RGBA
+            // Data format: BGRA on Windows, RGBA on other platforms
             bitmapData.m_imageDataType = UiImageDataType::kBGRA;
 #else
             bitmapData.m_imageDataType = UiImageDataType::kRGBA;
@@ -450,7 +450,7 @@ namespace CxImageLoader
         }
 
         if (!bLoadAllFrames && !imageData.empty()) {
-            //只加载一个ICO图片，后续再根据实际应用场景扩展(优先选择32位真彩的图片，然后选择256色的，然再选择16色的)
+            // Load only one ICO image; extend later based on actual application scenarios (prefer 32-bit true color, then 256-color, then 16-color)
             std::set<uint32_t> widthSet;
             const size_t imageCount = imageData.size();
             for (size_t i = 0; i < imageCount; ++i) {
@@ -500,7 +500,7 @@ namespace CxImageLoader
         }
 
         for (UiImageData& bitmapData : imageData) {
-            //CxImage加载的数据，需要翻转，以屏幕左上角为顶点
+            // Data loaded by CxImage must be flipped so the top-left corner of the screen is the origin
             if (!bitmapData.m_imageData.empty()) {
                 ImageUtil::FlipPixelBits(bitmapData.m_imageData.data(), bitmapData.m_imageData.size(), bitmapData.m_imageWidth, bitmapData.m_imageHeight);
             }
@@ -511,7 +511,7 @@ namespace CxImageLoader
 
 std::string ImageDecoderUtil::GetSupportedFileExtentions()
 {
-    //位图格式后缀: BMP;DIB
+    // Bitmap format suffixes: BMP;DIB
     return std::string("BMP;DIB");
 }
 
@@ -562,10 +562,10 @@ bool ImageDecoderUtil::LoadImageFromMemory(const std::vector<uint8_t>& fileData,
 
 bool ImageDecoderUtil::LoadIcoFromFile(const FilePath& filePath,
                                        bool bLoadAllFrames,
-                                       uint32_t iconSize /*仅当bLoadAllFrames为false时有效*/,
+                                       uint32_t iconSize /* Only valid when bLoadAllFrames is false */,
                                        std::vector<UiImageData>& imageData)
 {
-    //ICO格式只支持从内存流加载
+    // The ICO format only supports loading from a memory stream
     std::vector<uint8_t> fileData;
     FileUtil::ReadFileData(filePath, fileData);
     return CxImageLoader::LoadImageFromMemory(fileData, bLoadAllFrames, iconSize, imageData);
@@ -573,7 +573,7 @@ bool ImageDecoderUtil::LoadIcoFromFile(const FilePath& filePath,
 
 bool ImageDecoderUtil::LoadIcoFromMemory(const std::vector<uint8_t>& fileData,
                                          bool bLoadAllFrames,
-                                         uint32_t iconSize /*仅当bLoadAllFrames为false时有效*/,
+                                         uint32_t iconSize /* Only valid when bLoadAllFrames is false */,
                                          std::vector<UiImageData>& imageData)
 {
     return CxImageLoader::LoadImageFromMemory(fileData, bLoadAllFrames, iconSize, imageData);

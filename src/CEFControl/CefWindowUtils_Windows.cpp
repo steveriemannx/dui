@@ -38,8 +38,8 @@ void SetCefWindowVisible(CefWindowHandle cefWindow, CefControl* pCefControl)
             ::ShowWindow(hwnd, SW_SHOW);
         }
         else {
-            //隐藏时原来的 SetWindowPos 调用没有任何位置/尺寸/显示标志，实际不会隐藏子窗口，
-            //会导致控件隐藏后 CEF 子窗口仍然停留在界面上
+            //The original SetWindowPos call when hiding had no position/size/show flags and did not actually hide the child window,
+            //causing the CEF child window to remain visible after the control was hidden
             ::ShowWindow(hwnd, SW_HIDE);
         }
     }
@@ -63,7 +63,7 @@ void SetCefWindowParent(CefWindowHandle cefWindow, CefControl* pCefControl)
     }
     ::SetParent((HWND)cefWindow, hParent);
 
-    // 为新的主窗口重新设置WS_CLIPSIBLINGS、WS_CLIPCHILDREN样式，否则Cef窗口刷新会出问题
+    // Set the WS_CLIPSIBLINGS and WS_CLIPCHILDREN styles again for the new main window; otherwise the Cef window will fail to refresh
     LONG style = ::GetWindowLong(hParent, GWL_STYLE);
     ::SetWindowLong(hParent, GWL_STYLE, style | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
 }
@@ -74,7 +74,7 @@ bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bit
     if (!::IsWindow(hwnd)) {
         return false;
     }
-    // 获取窗口尺寸
+    // Get the window size
     RECT rect = { 0, 0, 0, 0 };
     if (!GetClientRect(hwnd, &rect)) {
         return false;
@@ -87,7 +87,7 @@ bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bit
         return false;
     }
 
-    // 创建设备上下文
+    // Create the device context
     HDC hdcScreen = ::GetDC(nullptr);
     if (hdcScreen == nullptr) {
         return false;
@@ -105,7 +105,7 @@ bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bit
         return false;
     }
 
-    // 创建位图
+    // Create the bitmap
     HBITMAP hBitmap = ::CreateCompatibleBitmap(hdcWindow, width, height);
     if (hBitmap == nullptr) {
         ::DeleteDC(hdcMemDC);
@@ -116,17 +116,17 @@ bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bit
 
     HGDIOBJ hOldObj = ::SelectObject(hdcMemDC, hBitmap);
 
-    // 拷贝屏幕内容到位图
+    // Copy the screen contents to the bitmap
     ::BitBlt(hdcMemDC, 0, 0, width, height, hdcWindow, 0, 0, SRCCOPY);
 
-    //注意：GetDIBits要求位图未被选入DC，否则调用会失败，所以需要先恢复DC中原来的对象
+    //Note: GetDIBits requires the bitmap not to be selected into the DC, otherwise the call fails, so restore the original object in the DC first
     ::SelectObject(hdcMemDC, hOldObj);
 
-    // 获取位图信息
+    // Get bitmap information
     BITMAPINFOHEADER bi;
     bi.biSize = sizeof(BITMAPINFOHEADER);
     bi.biWidth = width;
-    bi.biHeight = -height;  // 正数表示从下到上，负数表示从上到下
+    bi.biHeight = -height;  // Positive means bottom-up, negative means top-down
     bi.biPlanes = 1;
     bi.biBitCount = 32;
     bi.biCompression = BI_RGB;
@@ -136,12 +136,12 @@ bool CaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bit
     bi.biClrUsed = 0;
     bi.biClrImportant = 0;
 
-    // 分配内存并获取位图数据
-    //注意：width * height * 4 在 int32 范围内可能溢出（如 32768*32768*4 > INT32_MAX），必须先转为 size_t
+    // Allocate memory and retrieve bitmap data
+    //Note: width * height * 4 may overflow int32 (e.g. 32768*32768*4 > INT32_MAX), so convert to size_t first
     bitmap.resize((size_t)width * height * 4);
     bool bRet = (::GetDIBits(hdcMemDC, hBitmap, 0, height, bitmap.data(), (BITMAPINFO*)&bi, DIB_RGB_COLORS) != 0);
 
-    // 清理资源
+    // Clean up resources
     ::DeleteObject(hBitmap);
     ::DeleteDC(hdcMemDC);
     ::ReleaseDC(nullptr, hdcScreen);

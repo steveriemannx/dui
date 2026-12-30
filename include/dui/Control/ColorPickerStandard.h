@@ -6,7 +6,7 @@
 
 namespace ui
 {
-/** 颜色选择器：标准颜色
+/** Color picker: standard colors
 */
 class DUI_API ColorPickerStandard : public Control
 {
@@ -14,87 +14,87 @@ class DUI_API ColorPickerStandard : public Control
 public:
     explicit ColorPickerStandard(Window* pWindow);
 
-    /** 获取控件类型
+/** Get the control type
     */
     virtual std::string GetType() const override;
 
-    /** 选择一个颜色
+/** Select a color
     */
     void SelectColor(const UiColor& color);
 
     /**
-    * @brief 绘制控件的入口函数
-    * @param[in] pRender 指定绘制区域
-    * @param[in] rcPaint 指定绘制坐标
-    * @return 无
+* @brief Entry point for painting the control
+* @param[in] pRender Target drawing area
+* @param[in] rcPaint Drawing coordinates
+* @return None
     */
     virtual void Paint(IRender* pRender, const UiRect& rcPaint) override;
 
-    /** 在一个矩形内绘制正六边形拼接的颜色地图, 尽量充满整个矩形
+/** Draw a color map of tiled regular hexagons inside a rectangle, filling the rectangle as much as possible
     */
     void DrawColorMap(IRender* pRender, const UiRect& rect);
 
-    /** 绘制一个正六边形(采用多边形顶点的方式进行路径填充)
-    * @param [in] pRender 渲染接口
-    * @param [in] centerPt 正六边形的中心点坐标
-    * @param [in] radius 正六边形的半径，中心点距离顶点的距离（同时也是边长）
-    * @param [in] penColor 画笔的颜色，如果为0，则不绘制边框
-    * @param [in] penWidth 画笔的宽度，如果为0，则不绘制边框
-    * @param [in] brushColor 画刷的颜色，如果为0，则填充颜色
+/** Draw a regular hexagon (filled via a polygon vertex path)
+* @param [in] pRender Render interface
+* @param [in] centerPt Center point of the regular hexagon
+* @param [in] radius Radius of the regular hexagon, the distance from the center to a vertex (also the side length)
+* @param [in] penColor Pen color; if 0, no border is drawn
+* @param [in] penWidth Pen width; if 0, no border is drawn
+* @param [in] brushColor Brush color; if 0, fill with the color
     */
     bool DrawRegularHexagon(IRender* pRender, const UiPointF& centerPt, int32_t radius,
                             const UiColor& penColor, float penWidth, const UiColor& brushColor);
 
-    /** 鼠标移动
+/** Mouse move
     */
     virtual bool MouseMove(const EventArgs& msg) override;
 
-    /** 鼠标左键按下
+/** Left mouse button down
     */
     virtual bool ButtonDown(const EventArgs& msg) override;
 
-    /** 获取当前鼠标所在点的颜色信息
+/** Get the color information at the current mouse position
     */
     bool GetColorInfo(const UiPoint& ptMouse, UiColor& ptColor, std::string& colorNameId) const;
 
-    /** 计算两点之间的距离
+/** Calculate the distance between two points
     */
     float GetPointsDistance(const UiPointF& pt1, const UiPointF& pt2) const;
 
-    /** 初始化颜色表
+/** Initialize the color table
     */
     void InitColorMap();
 
-    /** 监听选择颜色的事件
-    * @param [in] callback 选择颜色变化时的回调函数
-    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
-    * 参数说明:
-    *    wParam: 当前新选择的颜色值，可以用UiColor((uint32_t)wParam)生成颜色
-    *    lParam: 原来旧选择的颜色值，可以用UiColor((uint32_t)lParam)生成颜色
+/** Listen for color selection events
+* @param [in] callback Callback invoked when the selected color changes
+* @param [in] callbackID ID associated with this callback (used to remove the callback)
+* Parameter description:
+*    wParam: The newly selected color value; create a color with UiColor((uint32_t)wParam)
+*    lParam: The previously selected color value; create a color with UiColor((uint32_t)lParam)
     */
     void AttachSelectColor(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventSelectColor, callback, callbackID); }
 
 private:
-    /** 颜色表
+/** Color table
     */
     struct ColorInfo
     {
-        //颜色值
+// Color value
         UiColor color;
 
-        //颜色值的显示名称
+// Display name of the color value
         UiString colorNameId;
 
-        //该颜色的正六边形中心点坐标
+// Center point of the hexagon for this color
         UiPointF centerPt;
     };
     std::vector<ColorInfo> m_colorMap;
 
-    /** 正六边形的半径
+/** Radius of the regular hexagon
     */
     int32_t m_radius;
 
-    /** 当前选择了哪种颜色
+/** Currently selected color
     */
     UiColor m_selectedColor;
 };
