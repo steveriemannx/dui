@@ -117,6 +117,9 @@ function(dui_install_package)
     install(DIRECTORY "${DUI_INSTALL_RESOURCE_SOURCE_DIR}/"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/dui/resources"
     )
+    install(DIRECTORY "${_dui_source_root}/licenses/"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/dui/licenses"
+    )
     # Listed rather than globbed, like every other source/header list in this project:
     # a glob here decides what a consumer of the installed package can #include, and its
     # failure mode is a header silently missing from the install tree.

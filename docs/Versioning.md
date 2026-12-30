@@ -77,7 +77,13 @@ Compatibility rules:
 The install package produced by `dui_install_package()` and
 `find_package(Dui CONFIG REQUIRED)` is the current SDK interface. It installs
 public headers under `include/dui/`, built libraries, required vendored headers,
-resources under the package data directory and CMake configuration/targets.
+resources under the package data directory, license texts under
+`share/dui/licenses/` and CMake configuration/targets.
+`scripts/ci/package_sdk.py` stages an installed build, writes `manifest.json`
+(file sizes and SHA-256 digests) and `SHA256SUMS`, and can produce a release
+`.tar.gz` archive. Optional CEF/WebView2 runtime binaries are not bundled by the
+default install package: applications that enable those controls must ship the
+matching CEF/WebView2 runtime alongside the package.
 
 Release artifacts must:
 
@@ -93,9 +99,28 @@ Release artifacts must:
 - pass an independent consumer build/run test using only the installed package
   (CI build jobs now run this check for the current configuration).
 
-Automated packaging, checksums, SBOM/provenance, signing and notarization are
-planned, not current. Until implemented, each release record must state which
-steps were performed manually and provide the evidence.
+SBOM/provenance generation, signing and notarization are planned, not current.
+`scripts/ci/package_sdk.py` now automates staging,
+licenses, manifest and SHA256SUMS generation, and refuses Debug or
+sanitizer-instrumented builds and local build/source paths in staged text files
+unless explicitly overridden for local development. Until further automation
+exists, each release record must state which steps were performed manually and
+provide the evidence.
+
+### Signing and notarization (manual, not automated)
+
+- **macOS:** archives are unsigned by default. A maintainer must sign the app
+  bundle with a Developer ID Application certificate (`codesign --deep --force
+  --options runtime --timestamp`), submit via `xcrun notarytool submit`, and
+  staple with `xcrun stapler staple` before distribution.
+- **Windows:** archives are unsigned by default; Authenticode signing with a
+  code-signing certificate is required for a trusted installer/binary and must
+  be performed manually.
+- **Linux/FreeBSD:** distribution package signing is not implemented; publish
+  SHA-256 checksums alongside any archive.
+- **Secret handling:** CI and repository automation use read-only permissions
+  and static secret scanning (`scripts/ci/check_secrets.py`); signing
+  credentials must never be stored in the repository or workflow files.
 
 ## Release acceptance checklist
 
@@ -119,3 +144,7 @@ Complete and record the following before tagging/publishing a release:
 8. Tag, artifacts and notices are published only with maintainer approval and
    least-privilege credentials; verification results for the exact revision are
    recorded.
+
+`scripts/ci/check_release_version.py --tag vX.Y.Z` checks the first acceptance
+condition mechanically before tagging; the remaining conditions stay manual
+until release automation exists.

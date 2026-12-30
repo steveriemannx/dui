@@ -24,6 +24,11 @@ bool SystemUtil::ShowMessageBox(const Window* pWindow, const std::string& conten
     return false;
 }
 
+bool SystemUtil::IsSystemThemeDarkMode()
+{
+    return false;
+}
+
 } //namespace ui
 
 #endif // DUI_BUILD_FOR_WAYLAND

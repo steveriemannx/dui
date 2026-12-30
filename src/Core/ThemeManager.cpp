@@ -5,11 +5,10 @@
 #include "dui/Utils/PerformanceUtil.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Utils/StringUtil.h"
+#include "dui/Utils/SystemUtil.h"
 #include <unordered_set>
 
-#if defined DUI_BUILD_FOR_WIN && !defined DUI_BUILD_FOR_SDL
-    #include "dui/Utils/ApiWrapper_Windows.h"
-#elif defined DUI_BUILD_FOR_SDL
+#if defined DUI_BUILD_FOR_SDL
     #include "SDL3/SDL.h"
 #endif
 
@@ -934,12 +933,10 @@ void ThemeManager::SetDarkColorPath(const std::string& darkColorPath)
 FilePath ThemeManager::GetSystemColorThemePath()
 {
     bool bDarkMode = false;
-#if defined DUI_BUILD_FOR_WIN && !defined DUI_BUILD_FOR_SDL
-    //Windows SDK
-    bDarkMode = IsSystemThemeDarkMode();
-#elif defined DUI_BUILD_FOR_SDL
-    //SDL
+#if defined DUI_BUILD_FOR_SDL
     bDarkMode = (SDL_GetSystemTheme() == SDL_SystemTheme::SDL_SYSTEM_THEME_DARK);
+#else
+    bDarkMode = SystemUtil::IsSystemThemeDarkMode();
 #endif
     if (bDarkMode) {
         return FilePath(m_darkColorPath);
@@ -947,6 +944,30 @@ FilePath ThemeManager::GetSystemColorThemePath()
     else {
         return FilePath(m_lightColorPath);
     }
+}
+
+bool ThemeManager::SyncWithSystemColorTheme()
+{
+    if (GetThemeRootPath().IsEmpty()) {
+        return false;
+    }
+    const FilePath lightPath(m_lightColorPath);
+    const FilePath darkPath(m_darkColorPath);
+    const FilePath currentPath = m_colorThemeInfo.m_bSelectedTheme
+        ? m_colorThemeInfo.m_themePath
+        : m_defaultThemePath;
+    if ((currentPath != lightPath) && (currentPath != darkPath)) {
+        // An explicitly selected custom theme must not be replaced by the system one.
+        return false;
+    }
+    const FilePath systemPath = GetSystemColorThemePath();
+    if (systemPath.IsEmpty()) {
+        return false;
+    }
+    if (currentPath == systemPath) {
+        return true;
+    }
+    return SwitchColorTheme(systemPath);
 }
 
 } // namespace ui

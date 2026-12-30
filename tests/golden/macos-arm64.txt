@@ -1,0 +1,4 @@
+# Golden bitmap digests (FNV-1a 64). Metadata: platform=macos arch=arm64 backend=raster build=Release theme=default
+light_controls=d79dbbedd251f3a7
+dark_controls=100f8547ee27e2
+disabled_button=d3ae0e2b231945b

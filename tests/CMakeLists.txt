@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 4.0)
 
 option(DUI_RUN_GUI_TESTS "Build tests that create native GUI windows" OFF)
+option(DUI_BUILD_BENCHMARKS "Build the reproducible core benchmark executable" OFF)
+option(DUI_BUILD_FUZZERS "Build the deterministic parser mutation fuzz driver" OFF)
+option(DUI_RUN_GOLDEN_TESTS "Build offscreen golden-image regression tests" OFF)
 
 # Catch2 is a test-only dependency (BSL-1.0). Pin the exact release archive and
 # verify its SHA256 so tests do not depend on a system installation or a moving tag.
@@ -71,6 +74,12 @@ if(WIN32)
 endif()
 
 add_test(NAME dui_core_tests COMMAND dui_core_tests "[core]")
+add_test(NAME dui_image_formats COMMAND dui_core_tests "[image-formats]")
+add_test(NAME dui_memory_resource_archive COMMAND dui_core_tests "[resource-archive]")
+add_test(NAME dui_parser_robustness COMMAND dui_core_tests "[parser-robustness]")
+add_test(NAME dui_embedded_resource_image COMMAND dui_core_tests "[embedded-resource-image]")
+add_test(NAME dui_theme_switching COMMAND dui_core_tests "[theme-switching]")
+add_test(NAME dui_repeated_teardown COMMAND dui_core_tests "[repeated-teardown]")
 add_test(NAME dui_global_startup COMMAND dui_core_tests "[global-startup]")
 add_test(NAME dui_global_failure_rollback COMMAND dui_core_tests "[global-failure]")
 if(APPLE)
@@ -126,6 +135,8 @@ if(NOT WIN32)
 endif()
 add_test(NAME dui_layout_engine COMMAND dui_behaviour_tests "[layout]")
 add_test(NAME dui_hit_testing COMMAND dui_behaviour_tests "[hit-test]")
+add_test(NAME dui_stress_robustness COMMAND dui_behaviour_tests "[stress]")
+add_test(NAME dui_accessibility_model COMMAND dui_behaviour_tests "[accessibility-model]")
 # Two contracts that were failing when these groups were written (a dispatch that
 # removed a callback which had not run yet, and a detached child keeping its
 # parent). They stay separate entries on purpose: each is a single, independently
@@ -165,5 +176,96 @@ if(DUI_RUN_GUI_TESTS)
         Catch2::Catch2WithMain
     )
     add_test(NAME dui_gui_tests COMMAND dui_gui_tests "[gui]")
-    set_tests_properties(dui_gui_tests PROPERTIES LABELS "gui")
+    add_test(NAME dui_gui_lifecycle COMMAND dui_gui_tests "[gui-lifecycle]")
+    add_test(NAME dui_gui_clipboard COMMAND dui_gui_tests "[gui-clipboard]")
+    add_test(NAME dui_gui_focus_keyboard COMMAND dui_gui_tests "[gui-focus-keyboard]")
+    set_tests_properties(dui_gui_tests dui_gui_lifecycle dui_gui_clipboard dui_gui_focus_keyboard PROPERTIES LABELS "gui")
+endif()
+
+if(DUI_BUILD_BENCHMARKS)
+    add_executable(dui_benchmarks
+        benchmarks.cpp
+    )
+    target_compile_features(dui_benchmarks PRIVATE cxx_std_20)
+    target_compile_definitions(dui_benchmarks PRIVATE
+        DUI_TEST_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/.."
+        DUI_BENCHMARK_ARCH="${CMAKE_SYSTEM_PROCESSOR}"
+    )
+    target_include_directories(dui_benchmarks PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/../include"
+    )
+    target_link_libraries(dui_benchmarks PRIVATE
+        dui
+        dui-cximage
+        dui-webp
+        png_static
+        dui_skia_libs
+    )
+    if(WIN32)
+        target_link_libraries(dui_benchmarks PRIVATE
+            Comctl32 Imm32 Opengl32 User32 shlwapi
+        )
+    endif()
+endif()
+
+if(DUI_RUN_GOLDEN_TESTS)
+    add_executable(dui_golden_tests
+        golden_tests.cpp
+    )
+    if(APPLE)
+        set(DUI_GOLDEN_PLATFORM "macos")
+    elseif(WIN32)
+        set(DUI_GOLDEN_PLATFORM "windows")
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+        set(DUI_GOLDEN_PLATFORM "freebsd")
+    else()
+        set(DUI_GOLDEN_PLATFORM "linux")
+    endif()
+    target_compile_features(dui_golden_tests PRIVATE cxx_std_20)
+    target_compile_definitions(dui_golden_tests PRIVATE
+        DUI_TEST_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/.."
+        DUI_GOLDEN_PLATFORM="${DUI_GOLDEN_PLATFORM}"
+        DUI_GOLDEN_ARCH="${CMAKE_SYSTEM_PROCESSOR}"
+    )
+    target_include_directories(dui_golden_tests PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/../include"
+    )
+    target_link_libraries(dui_golden_tests PRIVATE
+        dui
+        dui-cximage
+        dui-webp
+        png_static
+        dui_skia_libs
+        Catch2::Catch2WithMain
+    )
+    if(WIN32)
+        target_link_libraries(dui_golden_tests PRIVATE
+            Comctl32 Imm32 Opengl32 User32 shlwapi
+        )
+    endif()
+    add_test(NAME dui_golden_rendering COMMAND dui_golden_tests "[golden]")
+    set_tests_properties(dui_golden_rendering PROPERTIES LABELS "golden")
+endif()
+
+if(DUI_BUILD_FUZZERS)
+    add_executable(dui_fuzz_parsers
+        fuzz_driver.cpp
+        fuzz_parsers.cpp
+    )
+    target_compile_features(dui_fuzz_parsers PRIVATE cxx_std_20)
+    target_include_directories(dui_fuzz_parsers PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/../include"
+    )
+    target_link_libraries(dui_fuzz_parsers PRIVATE
+        dui
+        dui-cximage
+        dui-webp
+        png_static
+        dui_skia_libs
+    )
+    if(WIN32)
+        target_link_libraries(dui_fuzz_parsers PRIVATE
+            Comctl32 Imm32 Opengl32 User32 shlwapi
+        )
+    endif()
 endif()

@@ -14,14 +14,25 @@ green local run is not mistaken for complete verification.
 - CTest targets in `tests/CMakeLists.txt`:
   - `dui_core_tests` (`core_tests.cpp`): core utilities, threading, timers, XML
     attributes, SVG/image failure handling and global startup/rollback.
+    Additional CTest entries cover resource archives, embedded-resource images,
+    image formats and corruption, theme switching, repeated teardown,
+    parser robustness (truncated/corrupted XML, archives and images), and the
+    sandboxed global startup/rollback cases.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
-    references, control tree, layout and hit testing, selected by Catch2 tags in
-    separate CTest entries.
-  - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke tests, built
+    references, control tree, layout and hit testing, stress/robustness cases
+    (large virtual lists, many controls and long text) and the platform-neutral
+    accessible-object model, selected by Catch2 tags in separate CTest entries.
+  - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke,
+    lifecycle/multi-window, clipboard and focus/keyboard-navigation tests, built
     only with `-DDUI_RUN_GUI_TESTS=ON` (default `OFF`).
-- macOS registers 11 CTest entries (10 on other platforms); the optional GUI
-  target adds one more. Groups remain independently selectable by Catch2 tag /
-  CTest entry.
+  - `dui_golden_tests` (`golden_tests.cpp`): optional offscreen golden-image
+    regression tests with per-environment bitmap digests, built only with
+    `-DDUI_RUN_GOLDEN_TESTS=ON` (default `OFF`); set `DUI_UPDATE_GOLDEN=1` only
+    when intentionally regenerating a reviewed baseline.
+- macOS registers 20 regular CTest entries; other platforms register 19 (the
+  timer message-loop entry is macOS-only). Optional GUI tests add four entries
+  and the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled
+  entry. Groups remain independently selectable by Catch2 tag / CTest entry.
 - `.github/workflows/ci.yml` runs on tag pushes, published GitHub releases
   and manual dispatch. It builds the library plus
   discovered test targets with CEF/WebView2 disabled on macOS, Linux (X11 on
@@ -32,11 +43,18 @@ green local run is not mistaken for complete verification.
   Actions (X11 and Wayland); PolluxOS has no released VM image yet and remains
   manual/local verification. The Windows job has never been executed on a
   Windows host, and coverage thresholds/changed-line reporting are not yet
-  enforced.
+  enforced. Example launch smoke is available through
+  `scripts/ci/smoke_examples.py` on a desktop session but is not yet wired into
+  the CI matrix.
 - **Not yet implemented:** coverage baseline/threshold enforcement, GUI
-  automation driver, E2E replay, golden-image comparison, fuzzing harness and
-  automated performance gates. See [docs/CiCd.md](CiCd.md) and
-  [docs/Performance.md](Performance.md) for the planned automation.
+  automation driver, E2E replay and CI-integrated golden/performance gates.
+  Offscreen golden tests with a macOS arm64 raster baseline exist under
+  `tests/golden/` (`-DDUI_RUN_GOLDEN_TESTS=ON`). XML, archive and image parser
+  fuzz targets exist in `tests/fuzz_parsers.cpp` with the standalone
+  deterministic mutation driver `tests/fuzz_driver.cpp`
+  (`-DDUI_BUILD_FUZZERS=ON`) and are not yet part of a scheduled CI run. See
+  [docs/CiCd.md](CiCd.md) and [docs/Performance.md](Performance.md) for the
+  planned automation.
 
 ## Test layers and required coverage
 
@@ -73,6 +91,22 @@ Rules:
 - Never weaken, skip or delete a failing check to obtain a green run. Mark
   hardware-, display- or platform-dependent checks explicitly as unverified when
   they cannot run.
+
+### Ownership regression evidence
+
+For changes covered by the [ownership rules](standards/Cpp.md#ownership-and-incremental-migration),
+exercise the affected cases below. Assert observable lifetime outcomes rather
+than the smart-pointer type used.
+
+- Verify successful transfer, rejected insertion, replacement, detach and
+  reattachment. Count destruction exactly once for owned objects and verify
+  borrowed objects survive removal and destruction of the borrower.
+- Exercise partial initialization failure, repeated teardown, cancellation,
+  queued work after owner destruction and removal during callback dispatch.
+  Check that invalidated observers cannot access the former owner.
+- Record the configuration, commands and results for applicable ASan/UBSan
+  runs and leak checks where supported. Identify unavailable checks and the
+  platform still needed; a normal test pass is not sanitizer evidence.
 
 ## Coverage policy
 

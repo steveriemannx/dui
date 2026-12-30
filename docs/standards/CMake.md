@@ -34,10 +34,10 @@ document defines how changes to them are designed and reviewed.
 - **Install surface:** public headers under `include/dui/`, libraries, vendored
   headers, resources and CMake package files are installed by
   `dui_install_package()`. Consumers must not need internal source paths.
-- **Current gaps:** legacy directory-scope usage remains in some CMake paths;
-  options are not yet fully documented in one generated table; CMake linting and
-  automated install-consumer checks are not yet in CI. These are roadmap items,
-  not capabilities to assume.
+- **Current gaps:** legacy directory-scope usage has been removed and every project
+  `option()` is checked against `docs/Build.md` by `scripts/ci/check_cmake.py`;
+  clang-tidy/formatting enforcement, fuller preset/generator verification and
+  release automation are still roadmap items, not capabilities to assume.
 
 The maintainer-oriented `cmake/README.md` describes module implementation details
 and includes historical snippets; if it disagrees with the CMake files, the CMake

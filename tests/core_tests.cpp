@@ -3,6 +3,7 @@
 #include "dui/Core/DpiManager.h"
 #include "dui/Core/FrameworkThread.h"
 #include "dui/Core/GlobalManager.h"
+#include "dui/Core/MemoryResourceManager.h"
 #include "dui/Core/TimerManager.h"
 #include "dui/Core/ThemeGenerator.h"
 #include "dui/Core/UiMargin.h"
@@ -18,9 +19,13 @@
 #include "dui/Image/ImageDecoder_JPEG.h"
 #include "dui/Image/ImageDecoder_WEBP.h"
 #include "dui/Image/ImageDecoder_SVG.h"
+#include "dui/Image/ImageDecoder_GIF.h"
+#include "dui/Image/ImageDecoder_ICO.h"
+#include "dui/Image/ImageDecoder_Common.h"
 #include "dui/Image/ImageDecoderFactory.h"
 #include "dui/Utils/AttributeUtil.h"
 #include "dui/Utils/FileUtil.h"
+#include "dui/Utils/SystemUtil.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Utils/StringConvert.h"
 #include "dui/Utils/StringUtil.h"
@@ -33,6 +38,7 @@
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <span>
 #include <thread>
@@ -53,6 +59,98 @@ ui::ImageDecodeParam MemoryImage(const std::vector<uint8_t>& data)
     param.m_bAssertEnabled = false;
     param.m_pFileData = std::make_shared<std::vector<uint8_t>>(data);
     return param;
+}
+
+struct MemoryArchiveEntry
+{
+    std::string path;
+    std::vector<uint8_t> data;
+};
+
+void AppendU32(std::vector<uint8_t>& out, uint32_t value)
+{
+    for (int i = 0; i < 4; ++i) {
+        out.push_back(static_cast<uint8_t>(value >> (i * 8)));
+    }
+}
+
+void AppendU64(std::vector<uint8_t>& out, uint64_t value)
+{
+    for (int i = 0; i < 8; ++i) {
+        out.push_back(static_cast<uint8_t>(value >> (i * 8)));
+    }
+}
+
+std::vector<uint8_t> BuildMemoryArchive(const std::vector<MemoryArchiveEntry>& entries)
+{
+    std::vector<uint8_t> blob;
+    AppendU32(blob, 0x52495544); // "DUIR"
+    AppendU32(blob, 1);
+    AppendU32(blob, static_cast<uint32_t>(entries.size()));
+    size_t dataOffset = 12;
+    for (const MemoryArchiveEntry& entry : entries) {
+        dataOffset += 4 + entry.path.size() + 16;
+    }
+    for (const MemoryArchiveEntry& entry : entries) {
+        AppendU32(blob, static_cast<uint32_t>(entry.path.size()));
+        blob.insert(blob.end(), entry.path.begin(), entry.path.end());
+        AppendU64(blob, static_cast<uint64_t>(dataOffset));
+        AppendU64(blob, static_cast<uint64_t>(entry.data.size()));
+        dataOffset += entry.data.size();
+    }
+    for (const MemoryArchiveEntry& entry : entries) {
+        blob.insert(blob.end(), entry.data.begin(), entry.data.end());
+    }
+    return blob;
+}
+
+bool ReadRepositoryFile(const std::string& relativePath, std::vector<uint8_t>& data)
+{
+    const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    const ui::FilePath path = ui::FilePathUtil::JoinFilePath(
+        root, ui::FilePath(relativePath));
+    return ui::FileUtil::ReadFileData(path, data);
+}
+
+void AddAllImageDecoders(ui::ImageDecoderFactory& factory)
+{
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_SVG>());
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_PNG>());
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_GIF>());
+#ifdef DUI_IMAGE_SUPPORT_JPEG_TURBO
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_JPEG>());
+#endif
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_WEBP>());
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_ICO>());
+    factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_Common>());
+}
+
+std::vector<MemoryArchiveEntry> BuildEmbeddedResourceEntries()
+{
+    std::vector<MemoryArchiveEntry> entries;
+    for (const std::string& file : {
+        "themes/default/global.xml",
+        "themes/color_light/global.xml",
+        "themes/color_dark/global.xml",
+        "fonts/RobotoMono-Regular.ttf",
+        "fonts/RobotoMono-Bold.ttf",
+        "fonts/RobotoMono-Italic.ttf",
+        "fonts/RobotoMono-BoldItalic.ttf",
+        "lang/en_US.txt",
+        "lang/zh_CN.txt",
+    }) {
+        MemoryArchiveEntry entry;
+        entry.path = file;
+        REQUIRE(ReadRepositoryFile("resources/" + file, entry.data));
+        entries.push_back(std::move(entry));
+    }
+    // Include one image in the embedded theme so resource lookup and decoding
+    // run through the memory-archive path, not only the local filesystem.
+    MemoryArchiveEntry image;
+    image.path = "themes/default/render/embedded.png";
+    REQUIRE(ReadRepositoryFile("resources/themes/default/render/autumn.png", image.data));
+    entries.push_back(std::move(image));
+    return entries;
 }
 
 class Counted final : public ui::RefCount {
@@ -447,65 +545,15 @@ void TestGlobalManagerVariablesAndAliases()
 
 void TestMemoryThemeStartup()
 {
-    const std::string root = std::string(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)) + "/resources/";
-    const std::vector<std::string> files = {
-        "themes/macos26/global.xml",
-        "themes/color_light/global.xml",
-        "themes/color_dark/global.xml",
-        "fonts/RobotoMono-Regular.ttf",
-        "fonts/RobotoMono-Bold.ttf",
-        "fonts/RobotoMono-Italic.ttf",
-        "fonts/RobotoMono-BoldItalic.ttf",
-        "lang/zh_CN.txt",
-    };
-
-    struct Entry {
-        std::string path;
-        std::vector<uint8_t> data;
-    };
-    std::vector<Entry> entries;
-    for (const std::string& file : files) {
-        Entry entry;
-        entry.path = file;
-        CHECK(ui::FileUtil::ReadFileData(ui::FilePath(root + file), entry.data));
-        entries.push_back(std::move(entry));
-    }
-
-    // Build the DUI memory-resource blob: [magic, version, count] and
-    // [path length, path, data offset, data length] followed by the data blocks.
-    auto appendU32 = [](std::vector<uint8_t>& out, uint32_t value) {
-        for (int i = 0; i < 4; ++i) {
-            out.push_back((uint8_t)(value >> (i * 8)));
-        }
-    };
-    auto appendU64 = [](std::vector<uint8_t>& out, uint64_t value) {
-        for (int i = 0; i < 8; ++i) {
-            out.push_back((uint8_t)(value >> (i * 8)));
-        }
-    };
-    std::vector<uint8_t> blob;
-    appendU32(blob, 0x52495544); // "DUIR"
-    appendU32(blob, 1);
-    appendU32(blob, (uint32_t)entries.size());
-    size_t dataOffset = 12;
-    for (const Entry& entry : entries) {
-        dataOffset += 4 + entry.path.size() + 8 + 8;
-    }
-    for (const Entry& entry : entries) {
-        appendU32(blob, (uint32_t)entry.path.size());
-        blob.insert(blob.end(), entry.path.begin(), entry.path.end());
-        appendU64(blob, (uint64_t)dataOffset);
-        appendU64(blob, (uint64_t)entry.data.size());
-        dataOffset += entry.data.size();
-    }
-    for (const Entry& entry : entries) {
-        blob.insert(blob.end(), entry.data.begin(), entry.data.end());
-    }
-
+    const std::vector<uint8_t> blob = BuildMemoryArchive(BuildEmbeddedResourceEntries());
     ui::GlobalManager& global = ui::GlobalManager::Instance();
     ui::MemoryResParam memory(std::span<const uint8_t>(blob.data(), blob.size()));
+    // Use the cross-platform default theme instead of the host platform's
+    // native theme so the embedded archive contract is identical everywhere.
+    memory.themePath = ui::FilePath("themes/default");
     REQUIRE(global.Startup(memory));
     CHECK(!global.Theme().GetThemeRootPath().IsEmpty());
+    CHECK(global.Theme().GetDefaultThemeInfo().m_bSelectedTheme);
     CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
     CHECK(global.Color().IsColorThemeDarkMode());
 
@@ -514,6 +562,349 @@ void TestMemoryThemeStartup()
     CHECK(window.OpenColorTheme(ui::FilePath("color_light")));
     CHECK(!window.IsColorThemeDarkMode());
     global.Shutdown();
+}
+
+void TestImageFormats()
+{
+    ui::ImageDecoderFactory factory;
+    AddAllImageDecoders(factory);
+    std::vector<std::string> paths = {
+        "resources/themes/default/render/autumn.png",
+        "resources/themes/default/render/apng_test.png",
+        "resources/themes/default/render/webp_test2.webp",
+        "resources/themes/default/render/gif_test.gif",
+        "resources/themes/default/render/icon_test.ico",
+        "resources/themes/default/public/color/dropcur.cur",
+        "resources/themes/default/render/bmp_test_24.bmp",
+        "resources/themes/default/MultiLang/language.svg",
+    };
+#ifdef DUI_IMAGE_SUPPORT_JPEG_TURBO
+    paths.push_back("resources/themes/default/render/jpg_test.jpg");
+#endif
+    const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    for (const std::string& relativePath : paths) {
+        INFO(relativePath);
+        std::vector<uint8_t> fileData;
+        REQUIRE(ReadRepositoryFile(relativePath, fileData));
+        ui::ImageDecodeParam memoryParam = MemoryImage(fileData);
+        memoryParam.m_nIconSize = 256;
+        auto memoryImage = factory.LoadImageData(memoryParam);
+        REQUIRE(memoryImage != nullptr);
+        CHECK((memoryImage->GetWidth() > 0 && memoryImage->GetHeight() > 0));
+
+        ui::ImageDecodeParam pathParam;
+        pathParam.m_bAssertEnabled = false;
+        pathParam.m_nIconSize = 256;
+        pathParam.m_imageFilePath = ui::FilePathUtil::JoinFilePath(root, ui::FilePath(relativePath));
+        auto pathImage = factory.LoadImageData(pathParam);
+        CHECK(pathImage != nullptr);
+    }
+}
+
+void TestCorruptAndMissingImages()
+{
+    ui::ImageDecoderFactory factory;
+    AddAllImageDecoders(factory);
+    std::vector<std::string> paths = {
+        "resources/themes/default/render/autumn.png",
+        "resources/themes/default/render/webp_test2.webp",
+        "resources/themes/default/render/gif_test.gif",
+        "resources/themes/default/render/icon_test.ico",
+        "resources/themes/default/render/bmp_test_24.bmp",
+        "resources/themes/default/MultiLang/language.svg",
+    };
+#ifdef DUI_IMAGE_SUPPORT_JPEG_TURBO
+    paths.push_back("resources/themes/default/render/jpg_test.jpg");
+#endif
+    for (const std::string& relativePath : paths) {
+        INFO(relativePath);
+        std::vector<uint8_t> fileData;
+        REQUIRE(ReadRepositoryFile(relativePath, fileData));
+        const size_t truncatedSize = std::min<size_t>(16, fileData.size());
+        std::vector<uint8_t> truncated(fileData.begin(), fileData.begin() + truncatedSize);
+        ui::ImageDecodeParam truncatedParam = MemoryImage(truncated);
+        CHECK(factory.LoadImageData(truncatedParam) == nullptr);
+
+        std::vector<uint8_t> garbage = { 'n', 'o', 't', '-', 'a', 'n', '-', 'i', 'm', 'a', 'g', 'e' };
+        ui::ImageDecodeParam garbageParam = MemoryImage(garbage);
+        garbageParam.m_imageFilePath = ui::FilePath("garbage" + relativePath.substr(relativePath.find_last_of('.')));
+        CHECK(factory.LoadImageData(garbageParam) == nullptr);
+    }
+
+    ui::ImageDecodeParam missing;
+    missing.m_bAssertEnabled = false;
+    missing.m_imageFilePath = ui::FilePathUtil::JoinFilePath(
+        ui::FilePath(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)),
+        ui::FilePath("resources/themes/default/render/does-not-exist.png"));
+    CHECK(factory.LoadImageData(missing) == nullptr);
+
+    std::vector<uint8_t> pngData;
+    REQUIRE(ReadRepositoryFile("resources/themes/default/render/autumn.png", pngData));
+    ui::ImageDecodeParam limited = MemoryImage(pngData);
+    limited.m_loadLimits.m_nMaxWidth = 2;
+    CHECK(factory.LoadImageData(limited) == nullptr);
+    CHECK(limited.m_bLoadLimitExceeded);
+}
+
+void TestParserRobustness()
+{
+    // Truncated and corrupted XML input must be rejected without throwing or
+    // crashing, including through the attribute parser used for `${var}` values.
+    const std::string validXml =
+        "<Window caption='Title' width='100' height='50'>"
+        "<VBox padding='4'><Label text='Hello ${NAME}'/></VBox></Window>";
+    ui::WindowBuilder builder;
+    for (size_t length = 0; length < validXml.size(); ++length) {
+        ui::WindowBuilder truncated;
+        CHECK((!truncated.ParseXmlData(validXml.substr(0, length)) ||
+               length == validXml.size()));
+    }
+    for (size_t index = 0; index < validXml.size(); index += 7) {
+        std::string mutated = validXml;
+        mutated[index] = (mutated[index] == '<') ? '>' : '<';
+        ui::WindowBuilder malformed;
+        (void)malformed.ParseXmlData(mutated);
+        (void)malformed.ParseXmlData(std::string(4096, '<'));
+        (void)malformed.ParseXmlData(std::string(4096, '\0'));
+    }
+
+    // Deterministic mutation pass over the resource archive index; every rejected
+    // or accepted archive must leave the manager either cleanly closed or open and
+    // queryable.
+    std::vector<uint8_t> archive = BuildMemoryArchive({
+        { "a/hello.txt", { 'h', 'e', 'l', 'l', 'o' } },
+        { "b/nested/data.bin", { 1, 2, 3, 4, 5, 6, 7, 8 } },
+    });
+    ui::MemoryResourceManager manager;
+    for (size_t index = 0; index < archive.size(); ++index) {
+        std::vector<uint8_t> mutated = archive;
+        mutated[index] ^= 0xFF;
+        ui::MemoryResourceManager candidate;
+        const bool opened = candidate.Open(mutated.data(), mutated.size());
+        if (opened) {
+            CHECK(candidate.IsOpen());
+            std::vector<unsigned char> output;
+            (void)candidate.GetData(ui::FilePath("a/hello.txt"), output);
+            candidate.Close();
+        }
+        CHECK(!candidate.IsOpen());
+    }
+
+    // Truncate and corrupt representative image files; the decoder factory must
+    // return failure rather than crashing on malformed headers or payloads.
+    const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(root, ui::FilePath("resources")));
+    auto& global = ui::GlobalManager::Instance();
+    REQUIRE(global.Startup(resources));
+    struct ShutdownGuard {
+        ~ShutdownGuard() { ui::GlobalManager::Instance().Shutdown(); }
+    } guard;
+    ui::ImageDecoderFactory factory;
+    AddAllImageDecoders(factory);
+    std::vector<uint8_t> pngData;
+    REQUIRE(ReadRepositoryFile("resources/themes/default/render/autumn.png", pngData));
+    for (size_t length = 0; length < pngData.size(); length += 13) {
+        std::vector<uint8_t> truncated(pngData.begin(), pngData.begin() + length);
+        ui::ImageDecodeParam param = MemoryImage(truncated);
+        (void)factory.LoadImageData(param);
+    }
+    for (size_t index = 0; index < pngData.size(); index += 17) {
+        std::vector<uint8_t> mutated = pngData;
+        mutated[index] ^= 0xFF;
+        ui::ImageDecodeParam param = MemoryImage(mutated);
+        (void)factory.LoadImageData(param);
+    }
+}
+
+void TestMemoryResourceManagerArchive()
+{
+    std::vector<uint8_t> pngData;
+    REQUIRE(ReadRepositoryFile("resources/themes/default/render/autumn.png", pngData));
+    std::vector<MemoryArchiveEntry> entries = {
+        { "themes/default/render/autumn.png", pngData },
+        { "README.txt", { 'h', 'e', 'l', 'l', 'o' } },
+    };
+    const std::vector<uint8_t> blob = BuildMemoryArchive(entries);
+    const ui::FilePath imagePath("themes/default/render/autumn.png");
+    const ui::FilePath missingPath("themes/default/render/missing.png");
+
+    ui::MemoryResourceManager manager;
+    CHECK(!manager.IsOpen());
+    CHECK(!manager.IsDataExist(imagePath));
+    std::vector<unsigned char> output = { 9 };
+    CHECK(!manager.GetData(imagePath, output));
+    CHECK(output.empty());
+
+    REQUIRE(manager.Open(blob.data(), blob.size()));
+    CHECK(manager.IsOpen());
+    CHECK(manager.IsDataExist(imagePath));
+    CHECK(manager.IsDataExist(ui::FilePath("THEMES\\DEFAULT\\RENDER\\AUTUMN.PNG")));
+    CHECK(!manager.IsDataExist(missingPath));
+    CHECK(manager.GetData(imagePath, output));
+    CHECK(output == pngData);
+    output = { 9 };
+    CHECK(!manager.GetData(missingPath, output));
+    CHECK(output.empty());
+    std::vector<std::string> fileList;
+    CHECK(manager.GetFileList(ui::FilePath("themes/default/render"), fileList));
+    REQUIRE(fileList.size() == 1);
+    CHECK(fileList[0] == "autumn.png");
+    CHECK(manager.GetFileList(ui::FilePath("missing"), fileList));
+    CHECK(fileList.empty());
+    manager.Close();
+    manager.Close();
+    CHECK(!manager.IsOpen());
+    CHECK(!manager.IsDataExist(imagePath));
+    CHECK(!manager.GetData(imagePath, output));
+
+    CHECK(!manager.Open(nullptr, 0));
+    std::vector<uint8_t> badMagic = blob;
+    badMagic[0] = 'X';
+    CHECK(!manager.Open(badMagic.data(), badMagic.size()));
+    std::vector<uint8_t> badVersion = blob;
+    badVersion[4] = 2;
+    CHECK(!manager.Open(badVersion.data(), badVersion.size()));
+    CHECK(!manager.Open(blob.data(), 12));
+
+    std::vector<uint8_t> truncatedIndex;
+    AppendU32(truncatedIndex, 0x52495544);
+    AppendU32(truncatedIndex, 1);
+    AppendU32(truncatedIndex, 1);
+    AppendU32(truncatedIndex, std::numeric_limits<uint32_t>::max());
+    CHECK(!manager.Open(truncatedIndex.data(), truncatedIndex.size()));
+
+    auto makeSingleEntryArchive = [](const std::string& path, uint64_t offset, uint64_t length) {
+        std::vector<uint8_t> archive;
+        AppendU32(archive, 0x52495544);
+        AppendU32(archive, 1);
+        AppendU32(archive, 1);
+        AppendU32(archive, static_cast<uint32_t>(path.size()));
+        archive.insert(archive.end(), path.begin(), path.end());
+        AppendU64(archive, offset);
+        AppendU64(archive, length);
+        return archive;
+    };
+
+    const uint64_t indexEnd = 12 + 4 + std::string("a").size() + 16;
+    std::vector<uint8_t> overflow = makeSingleEntryArchive(
+        "a", std::numeric_limits<uint64_t>::max() - 1, 16);
+    CHECK(!manager.Open(overflow.data(), overflow.size()));
+    std::vector<uint8_t> overlapsHeader = makeSingleEntryArchive("a", 0, 4);
+    CHECK(!manager.Open(overlapsHeader.data(), overlapsHeader.size()));
+    std::vector<uint8_t> pastEnd = makeSingleEntryArchive("a", indexEnd, 4);
+    CHECK(!manager.Open(pastEnd.data(), pastEnd.size()));
+    std::vector<uint8_t> emptyData = makeSingleEntryArchive("a", indexEnd, 0);
+    CHECK(manager.Open(emptyData.data(), emptyData.size()));
+    CHECK(manager.IsDataExist(ui::FilePath("a")));
+    CHECK(manager.GetData(ui::FilePath("a"), output));
+    CHECK(output.empty());
+    manager.Close();
+}
+
+void TestEmbeddedResourceImageLoading()
+{
+    const std::vector<uint8_t> blob = BuildMemoryArchive(BuildEmbeddedResourceEntries());
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::MemoryResParam memory(std::span<const uint8_t>(blob.data(), blob.size()));
+    memory.themePath = ui::FilePath("themes/default");
+    REQUIRE(global.Startup(memory));
+
+    ui::FilePath fullPath;
+    std::vector<uint8_t> imageData;
+    CHECK(global.Theme().GetResFile(ui::FilePath("render/embedded.png"), ui::FilePath(),
+                                    fullPath, imageData));
+    CHECK(!fullPath.IsEmpty());
+    CHECK(!imageData.empty());
+    CHECK(global.Theme().IsResFileExists(ui::FilePath("render/embedded.png"), ui::FilePath()));
+    std::vector<uint8_t> missingData = { 9 };
+    ui::FilePath missingFullPath;
+    CHECK(!global.Theme().GetResFile(ui::FilePath("render/missing.png"), ui::FilePath(),
+                                     missingFullPath, missingData));
+    CHECK(missingFullPath.IsEmpty());
+    CHECK(missingData.empty());
+
+    ui::ImageDecodeParam param = MemoryImage(imageData);
+    auto image = global.ImageDecoders().LoadImageData(param);
+    REQUIRE(image != nullptr);
+    CHECK((image->GetWidth() > 0 && image->GetHeight() > 0));
+    global.Shutdown();
+}
+
+void TestThemeSwitchingContract()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    const ui::FilePath sourceRoot(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
+        sourceRoot, ui::FilePath("resources")));
+    REQUIRE(global.Startup(resources));
+
+    int calls = 0;
+    std::vector<ui::ThemeStyle> styles;
+    auto callback = [&calls, &styles](const ui::ThemeInfo& info) {
+        ++calls;
+        styles.push_back(info.m_themeStyle);
+    };
+    global.Theme().AddThemeChangeCallback(callback, 77);
+    global.Theme().AddThemeChangeCallback(callback, 77);
+    CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
+    CHECK(calls == 1);
+    CHECK((styles.size() == 1 && styles[0] == ui::ThemeStyle::kDark));
+    CHECK(global.Color().IsColorThemeDarkMode());
+    CHECK(!global.Theme().SwitchColorTheme(ui::FilePath("does_not_exist")));
+    CHECK(calls == 1);
+    CHECK(global.Theme().GetCurrentColorThemeInfo().m_themePath == ui::FilePath("color_dark"));
+    CHECK(global.Color().IsColorThemeDarkMode());
+    CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_light")));
+    CHECK(calls == 2);
+    CHECK((styles.size() == 2 && styles[1] == ui::ThemeStyle::kLight));
+    CHECK(!global.Color().IsColorThemeDarkMode());
+
+    // System appearance queries must resolve to one of the configured system paths.
+    const ui::FilePath systemPath = global.Theme().GetSystemColorThemePath();
+    CHECK((systemPath == ui::FilePath("color_dark") || systemPath == ui::FilePath("color_light")));
+    CHECK(systemPath == (ui::SystemUtil::IsSystemThemeDarkMode()
+        ? ui::FilePath("color_dark")
+        : ui::FilePath("color_light")));
+    // Following either system path lets SyncWithSystemColorTheme update the theme.
+    CHECK(global.Theme().SyncWithSystemColorTheme());
+    CHECK(global.Theme().GetCurrentColorThemeInfo().m_themePath == systemPath);
+    CHECK(global.Color().IsColorThemeDarkMode() == ui::SystemUtil::IsSystemThemeDarkMode());
+
+    const int callsBeforeRemove = calls;
+    global.Theme().RemoveThemeChangeCallback(callback, 77);
+    CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
+    CHECK(calls == callsBeforeRemove);
+    global.Shutdown();
+}
+
+void TestRepeatedStartupShutdown()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    const ui::FilePath sourceRoot(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
+        sourceRoot, ui::FilePath("resources")));
+    std::vector<uint8_t> pngData;
+    REQUIRE(ReadRepositoryFile("resources/themes/default/render/autumn.png", pngData));
+    const ui::FilePath layout = ui::FilePathUtil::JoinFilePath(
+        sourceRoot, ui::FilePath("resources/themes/default/move_control/app_item.xml"));
+    for (int cycle = 0; cycle < 3; ++cycle) {
+        INFO("cycle " << cycle);
+        REQUIRE(global.Startup(resources));
+        CHECK(global.GetRenderFactory() != nullptr);
+        CHECK(global.Theme().GetDefaultThemeInfo().m_bSelectedTheme);
+        ui::ImageDecodeParam param = MemoryImage(pngData);
+        auto image = global.ImageDecoders().LoadImageData(param);
+        CHECK(image != nullptr);
+        ui::Window window;
+        window.SetResourcePath(global.GetResourcePath());
+        ui::Box* box = global.CreateBox(&window, layout);
+        REQUIRE(box != nullptr);
+        CHECK(box->GetItemCount() == 2);
+        delete box;
+        global.Shutdown();
+        CHECK(global.GetRenderFactory() == nullptr);
+        CHECK(global.GetResourcePath().IsEmpty());
+    }
 }
 
 void TestTimerMessageLoop()
@@ -788,6 +1179,29 @@ TEST_CASE("Memory theme startup", "[core]") { TestMemoryThemeStartup(); }
 #if defined(DUI_MVVM)
 TEST_CASE("Binding observable", "[core]") { TestBindingObservable(); }
 #endif
+TEST_CASE("Image formats and corruption", "[image-formats]")
+{
+    // ICO and CUR materialize native bitmaps through the active render factory.
+    const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(root, ui::FilePath("resources")));
+    auto& global = ui::GlobalManager::Instance();
+    REQUIRE(global.Startup(resources));
+    struct ShutdownGuard {
+        ~ShutdownGuard() { ui::GlobalManager::Instance().Shutdown(); }
+    } guard;
+    REQUIRE(global.GetRenderFactory() != nullptr);
+    TestImageFormats();
+    TestCorruptAndMissingImages();
+}
+TEST_CASE("Memory resource archive", "[resource-archive]") { TestMemoryResourceManagerArchive(); }
+TEST_CASE("Parser robustness", "[parser-robustness]") { TestParserRobustness(); }
+TEST_CASE("Embedded resource image loading", "[embedded-resource-image]")
+{
+    TestEmbeddedResourceImageLoading();
+}
+TEST_CASE("Theme switching contract", "[theme-switching]") { TestThemeSwitchingContract(); }
+TEST_CASE("Repeated startup and shutdown", "[repeated-teardown]") { TestRepeatedStartupShutdown(); }
+
 TEST_CASE("Global manager startup", "[global-startup]") { TestGlobalManager(false); }
 TEST_CASE("Global manager failure rollback", "[global-failure]") { TestGlobalManager(true); }
 #if defined(DUI_BUILD_FOR_MACOS)

@@ -13,6 +13,11 @@
 #include "dui/Core/Box.h"
 #include "dui/Control/ListCtrlIconView.h"
 #include "dui/Control/ListCtrlListView.h"
+#include "dui/Box/ListBoxItem.h"
+#include "dui/Box/VirtualListBox.h"
+#include "dui/Control/CheckBox.h"
+#include "dui/Control/Label.h"
+#include "dui/Core/Accessibility.h"
 #include "dui/Core/Control.h"
 #include "dui/Core/ControlFinder.h"
 #include "dui/Core/ControlPtrT.h"
@@ -1076,6 +1081,170 @@ void TestHitTesting()
     delete pRoot;
 }
 
+// ---------------------------------------------------------------------------
+// Stress / robustness
+// ---------------------------------------------------------------------------
+
+class StressListProvider final : public ui::VirtualListBoxElement
+{
+public:
+    explicit StressListProvider(size_t count) : m_count(count), m_selected(count, false) {}
+
+    ui::Control* CreateElement(ui::VirtualListBox* /*pVirtualListBox*/) override
+    {
+        auto* element = new ui::ListBoxItemV(nullptr);
+        element->SetFixedHeight(ui::UiFixedInt::MakeInt(20), false, false);
+        return element;
+    }
+
+    bool FillElement(ui::Control* pControl, size_t nElementIndex) override
+    {
+        if ((pControl == nullptr) || (nElementIndex >= m_count)) {
+            return false;
+        }
+        pControl->SetName("item_" + std::to_string(nElementIndex));
+        return true;
+    }
+
+    size_t GetElementCount() const override { return m_count; }
+
+    void SetElementSelected(size_t nElementIndex, bool bSelected) override
+    {
+        if (nElementIndex < m_selected.size()) {
+            m_selected[nElementIndex] = bSelected;
+        }
+    }
+
+    bool IsElementSelected(size_t nElementIndex) const override
+    {
+        return (nElementIndex < m_selected.size()) && m_selected[nElementIndex];
+    }
+
+    void GetSelectedElements(std::vector<size_t>& selectedIndexs) const override
+    {
+        selectedIndexs.clear();
+        for (size_t index = 0; index < m_selected.size(); ++index) {
+            if (m_selected[index]) {
+                selectedIndexs.push_back(index);
+            }
+        }
+    }
+
+    bool IsMultiSelect() const override { return m_multiSelect; }
+    void SetMultiSelect(bool bMultiSelect) override { m_multiSelect = bMultiSelect; }
+
+private:
+    size_t m_count;
+    std::vector<bool> m_selected;
+    bool m_multiSelect = false;
+};
+
+void TestLargeVirtualList()
+{
+    constexpr size_t kElementCount = 100000;
+    StressListProvider provider(kElementCount);
+    ui::VirtualVListBox list(nullptr);
+    list.SetAttribute("item_size", "40,20");
+    list.SetDataProvider(&provider);
+    list.SetPos(ui::UiRect(0, 0, 300, 400));
+    CHECK(list.GetElementCount() == kElementCount);
+    // A virtual list keeps a bounded number of display controls regardless of how
+    // many data elements the provider reports.
+    CHECK(list.GetItemCount() > 0);
+    CHECK(list.GetItemCount() < 200);
+    const size_t initialItems = list.GetItemCount();
+
+    list.EnsureVisible(kElementCount - 1, false);
+    list.SetPos(ui::UiRect(0, 0, 300, 400));
+    CHECK(list.GetItemCount() < 200);
+    std::vector<size_t> displayed;
+    list.GetDisplayElements(displayed);
+    CHECK(!displayed.empty());
+    for (size_t index : displayed) {
+        CHECK(index < kElementCount);
+    }
+    INFO("initial items = " << initialItems);
+}
+
+void TestManyControlsAndLongText()
+{
+    ui::VBox box(nullptr);
+    constexpr size_t kChildCount = 2000;
+    for (size_t index = 0; index < kChildCount; ++index) {
+        box.AddItem(MakeFixedControl(10, 10));
+    }
+    box.SetPos(ui::UiRect(0, 0, 400, 300));
+    CHECK(box.GetItemCount() == kChildCount);
+
+    ui::Label label(nullptr);
+    const std::string longText(100000, 'A');
+    label.SetText(longText);
+    const ui::UiEstSize estimated = label.EstimateSize(ui::UiSize(200, 1000));
+    CHECK(estimated.cx.IsValid());
+    CHECK(estimated.cy.IsValid());
+    CHECK(estimated.cx.GetInt32() >= 0);
+    CHECK(estimated.cy.GetInt32() >= 0);
+    CHECK(label.GetText().size() == longText.size());
+}
+
+void TestAccessibleObjectModel()
+{
+    ui::VBox root(nullptr);
+    root.SetName("root");
+    auto* label = new ui::Label(nullptr);
+    label->SetName("title");
+    label->SetText("Accessible title");
+    auto* button = new ui::Button(nullptr);
+    button->SetName("ok");
+    button->SetText("OK");
+    button->SetFixedWidth(ui::UiFixedInt::MakeInt(100), false, false);
+    button->SetFixedHeight(ui::UiFixedInt::MakeInt(24), false, false);
+    auto* check = new ui::CheckBox(nullptr);
+    check->SetName("remember");
+    check->SetText("Remember me");
+    check->SetChecked(true, false);
+    root.AddItem(label);
+    root.AddItem(button);
+    root.AddItem(check);
+    root.SetPos(ui::UiRect(0, 0, 200, 120));
+
+    const ui::AccessibleNode tree = ui::BuildAccessibleTree(root);
+    CHECK(tree.id == "0");
+    CHECK(tree.role == ui::AccessibleRole::kGroup);
+    CHECK(tree.name == "root");
+    CHECK(tree.children.size() == 3);
+    CHECK(tree.childIds.size() == 3);
+    REQUIRE(ui::FindAccessibleNode(tree, "0.0") != nullptr);
+    CHECK(ui::FindAccessibleNode(tree, "0.0")->role == ui::AccessibleRole::kLabel);
+    CHECK(ui::FindAccessibleNode(tree, "0.0")->name == "title");
+    CHECK(ui::FindAccessibleNode(tree, "0.0")->value == "Accessible title");
+    CHECK(ui::FindAccessibleNode(tree, "0.0")->parentId == "0");
+
+    const ui::AccessibleNode* ok = ui::FindAccessibleNode(tree, "0.1");
+    REQUIRE(ok != nullptr);
+    CHECK(ok->role == ui::AccessibleRole::kButton);
+    CHECK(ok->name == "ok");
+    CHECK(ok->value == "OK");
+    CHECK((ok->stateFlags & ui::kAccessibleStateVisible) != 0);
+    CHECK((ok->stateFlags & ui::kAccessibleStateEnabled) != 0);
+    CHECK((ok->actionFlags & ui::kAccessibleActionPress) != 0);
+    CHECK(ok->bounds.Width() > 0);
+
+    const ui::AccessibleNode* remember = ui::FindAccessibleNode(tree, "0.2");
+    REQUIRE(remember != nullptr);
+    CHECK(remember->role == ui::AccessibleRole::kCheckBox);
+    CHECK((remember->stateFlags & ui::kAccessibleStateChecked) != 0);
+    CHECK((remember->actionFlags & ui::kAccessibleActionToggle) != 0);
+
+    button->SetEnabled(false);
+    const ui::AccessibleNode updated = ui::BuildAccessibleTree(root);
+    const ui::AccessibleNode* disabledOk = ui::FindAccessibleNode(updated, "0.1");
+    REQUIRE(disabledOk != nullptr);
+    CHECK((disabledOk->stateFlags & ui::kAccessibleStateEnabled) == 0);
+    CHECK(ui::FindAccessibleNode(updated, "missing") == nullptr);
+    CHECK(std::string(ui::AccessibleRoleName(ui::AccessibleRole::kRadioButton)) == "radiobutton");
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -1182,4 +1351,19 @@ TEST_CASE("Hit testing", "[hit-test]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestHitTesting();
+}
+
+TEST_CASE("Stress robustness", "[stress]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestLargeVirtualList();
+    TestManyControlsAndLongText();
+}
+
+TEST_CASE("Accessible object model", "[accessibility-model]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestAccessibleObjectModel();
 }

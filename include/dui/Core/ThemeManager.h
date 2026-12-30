@@ -204,6 +204,14 @@ public:
     */
     FilePath GetSystemColorThemePath();
 
+    /** Switches to the system color theme when the currently selected color theme is
+    * one of the configured light/dark system theme paths (see SetLightColorPath and
+    * SetDarkColorPath). Custom themes are left untouched.
+    * @return Returns true when the current theme already matches the system appearance
+    *         or the switch succeeded; false when no switch was applicable or it failed.
+    */
+    bool SyncWithSystemColorTheme();
+
     /** Sets the default light theme path; used only by GetSystemColorThemePath
      *  If not using the default value, this function must be called before GlobalManager::Startup for the startup theme color to follow the system
      */

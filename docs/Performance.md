@@ -7,14 +7,25 @@ diagnostics, adapted to dui's C++/CMake/Skia architecture.
 
 ## Current state
 
-- There is no benchmark suite, stress harness, committed baseline or automated
-  performance gate in the repository today.
+- `tests/benchmarks.cpp` provides an opt-in `dui_benchmarks` executable
+  (`-DDUI_BUILD_BENCHMARKS=ON`) that measures XML parsing, memory archive
+  opening, PNG decoding, layout of 1000 controls and UTF-8/UTF-16 conversion,
+  emitting structured JSON with samples and median/min/max values.
+- One measured baseline is recorded at
+  `performance/baselines/macos-arm64-release.json` (macOS arm64, Release,
+  raster renderer, Apple LLVM). It is environment-specific data, not a universal
+  constant.
+- `scripts/ci/compare_benchmarks.py` compares a current report to a baseline
+  (default relative threshold 0.25) and fails on missing metrics, environment
+  mismatch or regressions. The gate is not yet wired into required CI.
 - Existing performance knowledge is historical (see `docs/archive/modern.md` and
   `docs/archive/production.md`) and must not be quoted as current measurements.
 - `DUI_LOG` and ad-hoc timers are not a performance measurement system.
 
-The requirements below are the target state. Do not claim a performance
-capability exists until its harness, baseline and evidence are present.
+The remaining requirements below are still the target state: stress/soak
+scenarios, rendering/memory/event/virtual-list coverage, multi-platform
+baselines and a scheduled/required CI gate. Do not claim a performance capability
+exists until its harness, baseline and evidence are present.
 
 ## What must be measured
 

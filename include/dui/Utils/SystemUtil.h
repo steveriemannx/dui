@@ -27,6 +27,13 @@ public:
     *      and must be called on the UI thread
     */
     static bool ShowMessageBox(const Window* pWindow, const std::string& content, const std::string& title);
+
+    /** Get whether the current system appearance is dark
+    * @return Returns true when the operating system uses a dark appearance, otherwise false.
+    *         Platforms without an appearance query return false; use
+    *         ThemeManager::GetSystemColorThemePath to resolve the matching theme path.
+    */
+    static bool IsSystemThemeDarkMode();
 };
 
 } //namespace ui

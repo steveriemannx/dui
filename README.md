@@ -112,7 +112,7 @@ The compiled example programs are written to the build tree's `bin/` directory. 
 
 ## Documentation
 - [Build and Quick Start](docs/Build.md) · [Example Programs](docs/Examples.md)
-- [Maturity roadmap](docs/Roadmap.md)
+- [Maturity roadmap](docs/Roadmap.md) · [Platform support matrix](docs/PlatformSupport.md)
 - [Global styles](docs/Global.md) · [Window](docs/Window.md) · [Box](docs/Box.md) · [Control](docs/Control.md) · [Menu](docs/Menu.md)
 - [Events](docs/Events.md) · [XML node names](docs/XmlNode.md) · [XML inline events](docs/XmlEvents.md)
 - [Data binding](docs/Binding.md) — optional module; makes MVVM possible, works with a plain MVC-style model too

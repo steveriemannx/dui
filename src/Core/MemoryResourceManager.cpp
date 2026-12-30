@@ -64,23 +64,41 @@ bool MemoryResourceManager::Open(const uint8_t* pData, size_t nSize)
         return false;
     }
 
-    std::map<std::wstring, MemoryResData> index;
+    struct PendingEntry
+    {
+        std::wstring key;
+        uint64_t dataOffset;
+        uint64_t dataLen;
+    };
+    std::vector<PendingEntry> pendingEntries;
     for (uint32_t i = 0; i < count; ++i) {
         uint32_t pathLen = 0;
         uint64_t dataOffset = 0;
         uint64_t dataLen = 0;
-        if (!readU32(pathLen) || (nPos + pathLen > nSize)) {
+        if (!readU32(pathLen) || (pathLen == 0) || (pathLen > nSize - nPos)) {
             return false;
         }
         std::string pathA(reinterpret_cast<const char*>(pData + nPos), pathLen);
         nPos += pathLen;
-        if (!readU64(dataOffset) || !readU64(dataLen) || (dataOffset + dataLen > nSize)) {
+        if (!readU64(dataOffset) || !readU64(dataLen)) {
             return false;
         }
         std::wstring key = StringConvert::UTF8ToWString(pathA);
         key = StringUtil::MakeLowerString(key);
-    NormalizePath(key);
-        index[key] = { static_cast<size_t>(dataOffset), static_cast<size_t>(dataLen) };
+        NormalizePath(key);
+        pendingEntries.push_back({ std::move(key), dataOffset, dataLen });
+    }
+
+    // Data blocks must follow the complete index and stay inside the archive.
+    // Checking both bounds without adding the two values avoids uint64 overflow
+    // for corrupted offsets/lengths.
+    std::map<std::wstring, MemoryResData> index;
+    for (const PendingEntry& entry : pendingEntries) {
+        if ((entry.dataOffset < nPos) || (entry.dataOffset > nSize) ||
+            (entry.dataLen > nSize - entry.dataOffset)) {
+            return false;
+        }
+        index[entry.key] = { static_cast<size_t>(entry.dataOffset), static_cast<size_t>(entry.dataLen) };
     }
 
     m_pMemoryData = pData;

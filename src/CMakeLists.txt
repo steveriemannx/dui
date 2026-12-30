@@ -272,6 +272,7 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Control/ToolBar.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/TreeView.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/Box.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Core/Accessibility.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/BoxShadow.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/ClickThrough_Linux.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Core/ClickThrough_Windows.cpp"

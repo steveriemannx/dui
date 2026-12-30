@@ -24,6 +24,26 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 - Catch2 v3.9.1 (BSL-1.0) test framework for the C++ test targets, pinned by
   archive SHA256 and registered in `licenses/Catch2.LICENSE.txt`,
   `docs/ThirdParty.md` and `third_party/README.md`.
+- Resource, image-format/corruption, parser-robustness, stress and optional GUI
+  lifecycle/clipboard tests, plus the `dui_benchmarks` JSON benchmark harness
+  with a committed macOS arm64 Release baseline and the opt-in
+  `dui_fuzz_parsers` mutation driver.
+- macOS automatic system light/dark appearance detection and change
+  synchronization for system color themes, with a published
+  `docs/PlatformSupport.md` capability matrix.
+- Platform-neutral accessible-object model (`dui/Core/Accessibility.h`) with
+  tree snapshots, role/name/value/state/action/bounds coverage and
+  `docs/Accessibility.md`.
+- Offscreen golden-rendering tests (`dui_golden_tests`) with a macOS arm64
+  raster baseline under `tests/golden/`, and further GUI focus/keyboard
+  navigation tests.
+- SDK staging/packaging (`scripts/ci/package_sdk.py`) with installed licenses,
+  `manifest.json`, `SHA256SUMS`, archive generation and guards against Debug,
+  sanitizer and local-path leaks; high-confidence secret scanning
+  (`scripts/ci/check_secrets.py`) and signing/notarization guidance.
+- CI hygiene checks for CMake conventions/documented options, dependency pins
+  and license references, release metadata consistency, and launch smoke for
+  reference examples, plus relocatable install-consumer verification.
 
 ### Fixed
 

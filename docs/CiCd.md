@@ -19,8 +19,10 @@ remaining work is explicitly marked required/planned.
 - Jobs:
   - `hygiene`: checks active Markdown links/required governance files and the
     English-only rule for documentation and repository tooling via
-    `scripts/ci/check_docs.py` and `scripts/ci/check_english.py`, plus unit tests
-    for the automation scripts (`scripts/ci/test_ci_scripts.py`).
+    `scripts/ci/check_docs.py`, `scripts/ci/check_english.py`,
+    `scripts/ci/check_cmake.py`, `scripts/ci/check_supply_chain.py` and
+    `scripts/ci/check_secrets.py`, plus
+    unit tests for the automation scripts (`scripts/ci/test_ci_scripts.py`).
   - `build` matrix: macOS, Linux X11 with CMake 4.0.0 (declared
     minimum), Linux Wayland with a current CMake, Windows MSVC
     (`Visual Studio 17 2022`, x64). Builds `dui`, `dui_entry` and discovered
@@ -85,11 +87,28 @@ required by security review.
 | Coverage | Partial | Linux lcov report artifact now; reviewed baseline, thresholds requiring both overall and changed-line coverage planned |
 | Install/consumer validation | Implemented | Clean install plus independent `find_package(Dui CONFIG REQUIRED)` consumer on every build job |
 | Performance and visual gates | Planned | Stable baseline comparisons and visual/interaction checks from docs/Performance.md and docs/Testing.md |
-| Security/supply chain | Planned | Dependency pin/integrity checks, license verification, secret prevention, least-privilege review and release artifact checks as defined in SECURITY.md |
+| Security/supply chain | Partial | Static checks cover Skia/FetchContent pins and documented license links; SBOM/provenance generation, release artifact scans and signing/notarization remain planned as defined in SECURITY.md |
 
 Missing checks are reported as unverified, never converted into a passing
 result. A failed or flaky check must not be bypassed by silently weakening the
 test, gate or baseline.
+
+### Ownership gate (planned)
+
+Until automation lands, reviewers enforce the
+[ownership rules](standards/Cpp.md#ownership-and-incremental-migration) and
+[lifetime test requirements](Testing.md#ownership-regression-evidence).
+The planned gate must:
+
+1. Record a reviewed baseline of existing ownership findings by rule and
+   source location. Exclude generated and third-party code.
+2. Run repository-configured `clang-tidy` on affected translation units.
+   Review newly introduced owning raw pointers, manual `new`/`delete` and
+   `release()` calls against the actual transfer contract. Text matches alone
+   cannot distinguish ownership from borrowing.
+3. Block new confirmed violations without allowing unrelated removals to
+   offset them. Require a scoped rationale for boundary exceptions and review
+   baseline changes separately. Publish applicable sanitizer results.
 
 ## Caching and cost discipline
 
@@ -129,6 +148,20 @@ Signing, notarization, SBOM/provenance generation and automated publishing are
 
 - `scripts/ci/check_docs.py` — link and required-governance-file check.
 - `scripts/ci/check_english.py` — English-only check for active docs/tooling.
+- `scripts/ci/check_cmake.py` — checks for directory-scope CMake commands and
+  verifies every project `option()` is documented in `docs/Build.md`.
+- `scripts/ci/compare_benchmarks.py` — compare benchmark JSON reports against a
+  baseline with environment and threshold checks.
+- `scripts/ci/smoke_examples.py` — display-dependent launch/first-frame smoke
+  check for the `hello`, `hello_gen`, `hello_code` and `controls` examples.
+- `scripts/ci/check_supply_chain.py` — verifies Skia commit/URL pins,
+  FetchContent SHA256 use and license-file links in `docs/ThirdParty.md`.
+- `scripts/ci/check_secrets.py` — scans repository text for high-confidence
+  secret patterns (private key blocks and common access-token formats).
+- `scripts/ci/check_release_version.py` — verifies project version, release tag
+  and dated `CHANGELOG.md` section consistency (`--tag vX.Y.Z`).
+- `scripts/ci/package_sdk.py` — stages the install package with `manifest.json`
+  and `SHA256SUMS`, optionally creating a release `.tar.gz` archive.
 - `scripts/ci/check_install_consumer.py` — install a build and compile/run an
   independent `find_package(Dui)` consumer.
 - `scripts/ci/collect_coverage.sh` — capture/filter/report lcov coverage from a

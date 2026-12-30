@@ -64,6 +64,15 @@ jobs:
       - name: Check English-only documentation and tooling
         run: python3 scripts/ci/check_english.py
 
+      - name: Check CMake conventions and documented options
+        run: python3 scripts/ci/check_cmake.py
+
+      - name: Check dependency pins and license references
+        run: python3 scripts/ci/check_supply_chain.py
+
+      - name: Scan repository text for high-confidence secrets
+        run: python3 scripts/ci/check_secrets.py
+
   # Job conditions cannot filter individual matrix legs. Emit only selected builds.
   select:
     if: github.event.deleted != true

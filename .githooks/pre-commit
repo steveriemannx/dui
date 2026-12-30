@@ -12,3 +12,7 @@ fi
 
 python3 "$ROOT/scripts/ci/check_docs.py" --root "$ROOT"
 python3 "$ROOT/scripts/ci/check_english.py" --root "$ROOT"
+python3 "$ROOT/scripts/ci/check_cmake.py" --root "$ROOT"
+python3 "$ROOT/scripts/ci/check_supply_chain.py" --root "$ROOT"
+python3 "$ROOT/scripts/ci/check_secrets.py" --root "$ROOT"
+python3 "$ROOT/scripts/ci/check_release_version.py" --root "$ROOT"

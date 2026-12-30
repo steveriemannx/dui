@@ -57,6 +57,23 @@ bool SystemUtil::ShowMessageBox(const Window* pWindow, const std::string& conten
     return true;
 }
 
+bool SystemUtil::IsSystemThemeDarkMode()
+{
+    NSApplication* app = [NSApplication sharedApplication];
+    if (app == nil) {
+        return false;
+    }
+    NSAppearance* appearance = [app effectiveAppearance];
+    if (appearance == nil) {
+        return false;
+    }
+    NSAppearanceName match = [appearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameAqua,
+        NSAppearanceNameDarkAqua
+    ]];
+    return [match isEqualToString:NSAppearanceNameDarkAqua] ? true : false;
+}
+
 } //namespace ui
 
 #endif //DUI_BUILD_FOR_MACOS

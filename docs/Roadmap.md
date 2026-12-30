@@ -17,8 +17,9 @@ criteria. Completed work is tracked in git history and
   themes, DPI handling, XML-to-code/resource tools, CEF/WebView2 integration and
   an install package exporting `Dui::Dui`/`Dui::DuiEntry`/`Dui::Skia` and
   `Dui::App`.
-- Tests exist for core and behavior paths (CTest entries in
-  `tests/CMakeLists.txt`, plus optional GUI tests). CI runs on tag pushes,
+- Tests exist for core, resource, behaviour, stress, optional GUI, golden
+  rendering and fuzz paths (CTest entries in `tests/CMakeLists.txt`; see
+  [docs/Testing.md](Testing.md)). CI runs on tag pushes,
   published GitHub releases and manual dispatch: hygiene checks,
   macOS/Linux/Windows Release build/test matrix, install-package consumer
   verification, macOS sanitizer job and an optional manual Linux line-coverage
@@ -35,10 +36,11 @@ criteria. Completed work is tracked in git history and
   consumer and coverage-reporting checks; release publication automation remains
   deferred.
 - Known gaps: accessibility is not implemented as a platform-neutral layer; some
-  platform APIs remain placeholders or are missing (for example X11 stubs,
-  macOS system appearance detection, non-Windows notifications); text shaping,
-  bidi/RTL and IME coverage are not fully validated; GPU rendering is not the
-  general production path; no release tag or stable API/ABI commitment exists.
+  platform APIs remain placeholders or unsupported (X11 clipboard/file dialogs/
+  tooltips/system helpers, Wayland clipboard/file dialogs/system helpers,
+  non-Windows notifications, macOS drag and drop); text shaping, bidi/RTL and IME
+  coverage are not fully validated; GPU rendering is not the general production
+  path; no release tag or stable API/ABI commitment exists.
 
 ## Scope decision
 
@@ -80,15 +82,19 @@ governance claim distinguishes current, required and planned capabilities.
 
 ### P0.2 Testing completeness and regression safety
 
-Status: partial. Unit/core/behaviour cases exist; GUI tests are optional; CI
-runs automatically but is CEF-free and does not launch examples.
+Status: core and behaviour tests cover resources, embedded archives, image
+formats and corruption, parser robustness, theme switching, repeated teardown and
+stress cases; optional GUI tests cover smoke, lifecycle/multi-window and
+clipboard; CI runs automatically but is CEF-free and does not launch examples.
 
 - [ ] Execute a documented test plan by layer from [docs/Testing.md](Testing.md):
       unit, resource, layout/widget interaction, window lifecycle, rendering,
-      platform integration and performance/stress.
-- [ ] Add resource tests for local and embedded-memory archives, theme lookup,
+      platform integration and performance/stress (unit, resource, behaviour,
+      lifecycle and stress coverage exist; rendering/golden-image and full
+      platform integration layers remain planned).
+- [x] Add resource tests for local and embedded-memory archives, theme lookup,
       missing/corrupt files and image formats (PNG/JPEG/WebP/SVG/ICO/APNG/GIF).
-- [ ] Add regression tests for the known defect classes: embedded-resource image
+- [x] Add regression tests for the known defect classes: embedded-resource image
       loading, native renderer branch selection (macOS/X11/Wayland), layout
       sizing, theme switching, event dispatch lifetime and repeated teardown.
 - [x] Verify the installed package with an independent CMake consumer in every
@@ -98,7 +104,9 @@ runs automatically but is CEF-free and does not launch examples.
       platform.
 - [ ] Add window lifecycle, modal/multi-window, focus, keyboard navigation,
       timers, input dispatch, drag/drop, clipboard and IME paths where automation
-      is practical.
+      is practical (multi-window lifecycle, focus/Tab/Enter/Space activation,
+      clipboard, timers and input dispatch have coverage; modal, drag/drop and
+      IME automation remain).
 - [ ] Add robustness tests: large virtual lists, many controls, long text, image
       decode limits, repeated create/destroy, leak checks and fuzzing for XML,
       image and resource parsers.
@@ -142,21 +150,23 @@ platforms or optional features are reported as unverified, never silently passed
 
 ### P0.4 CMake and build-system modernization (remaining)
 
-Status: top-level CMake, presets, install package and target-based native paths
-exist; several legacy directory-scope settings, undocumented options and
-untested generator combinations remain.
+Status: directory-scope settings are gone, every project option is documented
+and checked by `scripts/ci/check_cmake.py`, and the install consumer check now
+relocates the installed tree; preset/generator verification across hosts and
+full dependency checksum pinning remain.
 
-- [ ] Remove remaining directory-scope settings (`include_directories`,
+- [x] Remove remaining directory-scope settings (`include_directories`,
       `add_definitions`, global flags) in favor of target usage requirements.
-- [ ] Document the option surface in one place (build/backend/examples/CEF/
-      WebView2/install/sanitizer/PolluxOS options) and keep presets aligned.
+- [x] Document the option surface in one place (build/backend/examples/CEF/
+      WebView2/install/sanitizer/PolluxOS/benchmark/test options) and keep
+      presets aligned.
 - [ ] Expand/verify presets for Debug/Release, Windows MSVC, macOS/Linux/FreeBSD,
       CEF on/off and all example modes; verify Makefiles/bmake, Ninja (single and
       multi-config), Xcode and Visual Studio generators where supported.
 - [ ] Make dependency acquisition explicitly pinned, integrity-checked, cacheable
       and reproducible offline where possible; verify generated files are refreshed
       when inputs change.
-- [ ] Add CMake linting and automated installed-package consumer tests (including
+- [x] Add CMake linting and automated installed-package consumer tests (including
       relocatable paths and exported targets/dependencies).
 
 Acceptance: all supported platforms configure through a small documented preset
@@ -175,12 +185,18 @@ remain. Policies are in [docs/standards/Cpp.md](standards/Cpp.md).
       `override`/`final`, `const`/`noexcept`, spans/views with valid lifetimes.
 - [ ] Audit ownership and lifetime: replace owning raw pointers with RAII/smart
       pointers; document non-owning pointers, callbacks and weak references.
+      Start with control factories, owned and borrowed children, and popup
+      reparenting. Then cover deferred callbacks, image decoders, rendering
+      resources and native handles. For each migrated path, record compatibility
+      constraints and [lifetime evidence](Testing.md#ownership-regression-evidence).
 - [ ] Complete/verify the UTF-8 model across public APIs, XML, paths, logs and
       native boundaries; remove remaining platform-string adapters where safe.
 - [ ] Reduce macro-based control flow and global state; split oversized files
       along testable seams; remove dead code/stubs once replacements are verified.
 - [ ] Enable stricter warnings and `clang-tidy` rules checked into the repository;
       make selected warnings blocking in CI incrementally.
+      Establish the [ownership baseline and incremental gate](CiCd.md#ownership-gate-planned)
+      before enforcing it; raw-pointer counts are not an acceptance metric.
 - [ ] Modernize incrementally, test-first, with no big-bang rewrite, keeping the
       public API/build stable where compatibility requires it.
 
@@ -191,8 +207,10 @@ for behavior changes.
 
 ### P0.6 Native platform parity
 
-Status: feature availability differs by platform; some implementations are
-placeholders and require explicit reporting.
+Status: feature availability differs by platform; macOS system appearance
+detection/change notification is wired and the current matrix is published in
+[PlatformSupport.md](PlatformSupport.md); X11/Wayland placeholders and
+macOS drag-and-drop stubs remain explicit limits.
 
 - [ ] **Windows:** execute a complete build, example launch and interaction smoke
       test on a real Windows host; verify RichEdit2 drag/drop, DPI, IME and native
@@ -202,8 +220,9 @@ placeholders and require explicit reporting.
       with real implementations or explicit unsupported results.
 - [ ] **Wayland/macOS/FreeBSD:** verify clipboard, file dialogs, drag/drop,
       tooltips, monitor/DPI handling and window positioning on each backend.
-- [ ] **macOS:** connect automatic system light/dark appearance detection and
-      change notifications; currently themes must be selected explicitly.
+- [x] **macOS:** connect automatic system light/dark appearance detection and
+      change notifications; custom themes remain untouched while the light/dark
+      system paths follow `AppleInterfaceThemeChangedNotification`.
 - [x] **macOS/Linux/FreeBSD:** document the [system notification limitation](SystemNotification.md)
       and expose explicit unsupported results on non-native-Windows backends.
 - [ ] Publish a verified supported feature matrix in user documentation, marking
@@ -233,11 +252,13 @@ render and edit correctly on supported backends.
 
 ### P0.8 Accessibility foundation
 
-Status: no general platform-neutral accessibility layer; keyboard focus exists
-for some controls and CEF has its own browser accessibility handler.
+Status: a platform-neutral accessible-object model and tree snapshot exist
+(`Accessibility.h`, [Accessibility.md](Accessibility.md)); native platform
+bridges, event delivery and screen-reader verification are not implemented.
 
-- [ ] Design a platform-neutral accessible-object model (role, name, description,
-      value, states, actions, parent/children, bounds).
+- [x] Design a platform-neutral accessible-object model (role, name, description,
+      value, states, actions, parent/children, bounds), implemented in
+      `include/dui/Core/Accessibility.h` and tested by `[accessibility-model]`.
 - [ ] Implement Windows (UI Automation/MSAA), macOS (`NSAccessibility`) and
       Linux/FreeBSD (AT-SPI) bridges.
 - [ ] Expose focus, selection, value-change and window-activation events to
@@ -257,6 +278,9 @@ move focus through a window, read its state and activate its primary action.
 - [ ] Publish release process/tags/changelog using
       [docs/Versioning.md](Versioning.md) (checklist, compatibility policy,
       supported toolchains/OS/CMake versions).
+- [x] Add release-version metadata validation
+      (`scripts/ci/check_release_version.py --tag vX.Y.Z`); publishing tags,
+      artifacts and release notes remains a manual release step.
 - [ ] Add deprecation annotations and migration notes for renamed targets/APIs;
       document ABI expectations for static/shared and C++20 builds.
 - [ ] Maintain versioned documentation/upgrade guides.
@@ -266,13 +290,17 @@ follow a documented migration path.
 
 ### P1.2 Performance baselines and stress gates
 
-Status: no harness or baseline exists. Policy is in
-[docs/Performance.md](Performance.md).
+Status: `dui_benchmarks` and one committed macOS Release baseline exist, with an
+opt-in comparison script (`scripts/ci/compare_benchmarks.py`); stress/soak,
+rendering/event/memory coverage and a required CI performance gate do not exist
+yet. Policy is in [docs/Performance.md](Performance.md).
 
-- [ ] Build reproducible Release benchmarks for startup/TTFF, layout, CPU/GPU
-      rendering, resource decode, event dispatch, virtual lists and memory.
-- [ ] Commit versioned baselines with metadata and establish blocking versus
-      informational thresholds after collecting variance.
+- [x] Add a reproducible Release benchmark harness for startup/parsing, layout,
+      resource open, image decode and text conversion, emitting structured JSON
+      (`tests/benchmarks.cpp`).
+- [x] Commit at least one versioned baseline with metadata
+      (`performance/baselines/macos-arm64-release.json`); blocking thresholds per
+      scenario/platform remain to be set after broader variance collection.
 - [ ] Add stress/soak, repeated teardown/leak and UI-responsiveness scenarios.
 - [ ] Integrate stable performance gates into scheduled/required CI and require
       before/after evidence for performance-sensitive changes.
@@ -298,9 +326,10 @@ macOS, with reliable raster fallback and documented limits.
 
 ### P1.4 Tooling and distribution
 
-- [ ] Verify and automate the install package as a supported SDK artifact (headers,
-      libraries, resources, CMake targets, licenses, checksums, manifest), including
-      optional CEF/WebView2 runtime packaging decisions.
+- [x] Verify and automate the install package as a supported SDK artifact (headers,
+      libraries, resources, CMake targets, licenses, checksums, manifest), and
+      document that optional CEF/WebView2 runtimes are supplied by consumers
+      rather than bundled by default.
 - [ ] Decide/document vcpkg/Conan/system-package integration points; publish
       example programs and install package as release artifacts.
 - [ ] Provide a visual UI inspector/designer with property editing and theme
@@ -316,12 +345,18 @@ consumer tests.
 Policy is in [SECURITY.md](../SECURITY.md).
 
 - [ ] Add automated checksum/integrity verification, SBOM/provenance generation
-      and dependency/license scanning to release automation.
-- [ ] Add fuzzing for XML, image and resource parsers where practical.
-- [ ] Evaluate and document signing/notarization for platform artifacts; add
-      automated secret scanning and least-privilege workflow enforcement.
-- [ ] Verify release artifacts contain no Debug/sanitized/internal paths and
-      document manual steps until automated.
+      and dependency/license scanning to release automation (static pin/license
+      checks, secret scanning and package checksum/manifest generation exist;
+      SBOM/provenance and release workflow integration remain).
+- [x] Add fuzzing for XML, image and resource parsers where practical
+      (`tests/fuzz_parsers.cpp` with the deterministic mutation driver
+      `tests/fuzz_driver.cpp`, built with `-DDUI_BUILD_FUZZERS=ON`).
+- [x] Evaluate and document signing/notarization for platform artifacts; add
+      automated secret scanning (`scripts/ci/check_secrets.py`) and least-privilege
+      workflow enforcement.
+- [x] Verify release artifacts contain no Debug/sanitized/internal paths
+      (`scripts/ci/package_sdk.py` refuses Debug/sanitizer builds and local path
+      leaks) and document manual signing/notarization steps until automated.
 
 Acceptance: release provenance, dependency integrity, licenses and artifacts are
 verifiable; security boundaries have tests/fuzzing and documented limits.

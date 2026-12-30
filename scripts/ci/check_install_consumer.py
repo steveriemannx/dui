@@ -20,9 +20,15 @@ project(dui_install_consumer LANGUAGES CXX)
 
 find_package(Dui CONFIG REQUIRED)
 
+foreach(required_target IN ITEMS Dui::Dui Dui::DuiEntry Dui::Skia Dui::App)
+    if(NOT TARGET ${required_target})
+        message(FATAL_ERROR "installed Dui package is missing ${required_target}")
+    endif()
+endforeach()
+
 add_executable(dui_install_consumer main.cpp)
 target_compile_features(dui_install_consumer PRIVATE cxx_std_20)
-target_link_libraries(dui_install_consumer PRIVATE Dui::Dui)
+target_link_libraries(dui_install_consumer PRIVATE Dui::Dui Dui::DuiEntry)
 """
 
 CONSUMER_MAIN = """\
@@ -79,6 +85,22 @@ def main() -> int:
         if args.config:
             install_cmd += ["--config", args.config]
         run(install_cmd, quiet=True)
+
+        # Relocate the installed tree before consuming it so hard-coded install
+        # paths or source/build paths in the package are caught.
+        redirected_prefix = prefix.with_name(prefix.name + "-relocated")
+        if redirected_prefix.exists():
+            raise SystemExit(f"relocation target already exists: {redirected_prefix}")
+        prefix.rename(redirected_prefix)
+        prefix = redirected_prefix
+        for cmake_file in sorted(prefix.rglob("*.cmake")):
+            text = cmake_file.read_text(encoding="utf-8", errors="replace")
+            if str(build_dir) in text:
+                print(
+                    f"error: installed package file references build directory: {cmake_file}",
+                    file=sys.stderr,
+                )
+                return 1
 
         build_type = args.config or "Release"
         configure_cmd = [

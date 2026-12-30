@@ -3,6 +3,7 @@
 #if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
 #include "dui/Utils/StringConvert.h"
+#include "dui/Utils/ApiWrapper_Windows.h"
 #include "dui/Core/Window.h"
 #include "dui/Core/Control.h"
 
@@ -24,6 +25,11 @@ bool SystemUtil::ShowMessageBox(const Window* pWindow, const std::string& conten
     HWND hWnd = (pWindow != nullptr) ? pWindow->NativeWnd()->GetHWND() : nullptr;
     ::MessageBox(hWnd, StringConvert::ToWindowText(content).c_str(), StringConvert::ToWindowText(title).c_str(), MB_OK);
     return true;
+}
+
+bool SystemUtil::IsSystemThemeDarkMode()
+{
+    return ui::IsSystemThemeDarkMode();
 }
 
 } //namespace ui

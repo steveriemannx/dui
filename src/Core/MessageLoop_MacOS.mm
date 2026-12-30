@@ -1,5 +1,7 @@
 #include "dui/Core/MessageLoop_MacOS.h"
 #include "dui/Core/NativeWindow_MacOS.h"
+#include "dui/Core/GlobalManager.h"
+#include "dui/Core/ThemeManager.h"
 
 #if defined(DUI_BUILD_FOR_MACOS)
 
@@ -192,6 +194,15 @@ void MessageLoop_MacOS::PostQuitMsg(int32_t nExitCode)
     s_bQuit = true;
 }
 
+static void SyncSystemColorThemeFromAppearance()
+{
+    ThemeManager& theme = GlobalManager::Instance().Theme();
+    if (theme.GetThemeRootPath().IsEmpty()) {
+        return;
+    }
+    theme.SyncWithSystemColorTheme();
+}
+
 bool MessageLoop_MacOS::CheckInitMacOS()
 {
     static bool s_bInitialized = false;
@@ -204,6 +215,14 @@ bool MessageLoop_MacOS::CheckInitMacOS()
         [app finishLaunching];
         //Bring the app to the front so it receives events when launched from a terminal
         [app activateIgnoringOtherApps:YES];
+        //Keep the color theme in sync with the system light/dark appearance when
+        //the application is following the system theme.
+        [[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"AppleInterfaceThemeChangedNotification"
+                                                                     object:nil
+                                                                      queue:[NSOperationQueue mainQueue]
+                                                                 usingBlock:^(NSNotification* /*note*/) {
+            ui::SyncSystemColorThemeFromAppearance();
+        }];
         //Close dui popup menus when the user switches to another application.
         [[NSNotificationCenter defaultCenter] addObserverForName:NSApplicationDidResignActiveNotification
                                                          object:nil

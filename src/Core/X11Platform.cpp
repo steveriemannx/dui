@@ -69,6 +69,7 @@ bool FileDialog::BrowseForFile(Window*, FilePath&, bool, const std::vector<FileT
 bool FileDialog::BrowseForFiles(Window*, std::vector<FilePath>&, const std::vector<FileType>&, int32_t, const std::string&, const FilePath&) { return false; }
 bool SystemUtil::OpenUrl(const std::string&) { return false; }
 bool SystemUtil::ShowMessageBox(const Window*, const std::string&, const std::string&) { return false; }
+bool SystemUtil::IsSystemThemeDarkMode() { return false; }
 bool NativeWindow_X11::IsWindowForeground() const { return IsWindowFocused(); }
 void NativeWindow_X11::KeepParentActive() {}
 } // namespace ui

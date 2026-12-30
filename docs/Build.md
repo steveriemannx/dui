@@ -107,13 +107,21 @@ configuration at build time with `--config Release|Debug`.
 | `DUI_BUILD_MVVM_EXAMPLES` | `ON` | Build MVVM examples when the module is enabled |
 | `DUI_ENABLE_SANITIZERS` | `OFF` | Instrument `dui` and consumers with ASan/UBSan (development/CI only) |
 | `DUI_RUN_GUI_TESTS` | `OFF` | Build optional native GUI window tests |
+| `DUI_BUILD_BENCHMARKS` | `OFF` | Build the `dui_benchmarks` JSON benchmark executable |
+| `DUI_BUILD_FUZZERS` | `OFF` | Build the deterministic parser mutation driver `dui_fuzz_parsers` |
+| `DUI_RUN_GOLDEN_TESTS` | `OFF` | Build offscreen golden-image regression tests (`dui_golden_tests`) |
 | `DUI_LOG` | `OFF` | Enable verbose debug logging |
 | `DUI_MD` | `OFF` | Select MSVC dynamic runtime (`/MD`/`/MDd`) instead of `/MT`/`/MTd` |
 | `DUI_MINGW_STATIC` | `ON` | Static linking for MinGW builds |
 | `DUI_BUILD_SKIA_FROM_SOURCE` | `ON` | Build Skia with gn/ninja instead of using a prebuilt tree |
+| `DUI_SKIA_LIB_SUBPATH` | `OFF` | Accepted for backward compatibility; Skia library paths follow the build type |
+| `DUI_WEBVIEW2_EXE` | `OFF` | Windows-only marker for the WebView2 executable variant |
+| `OPTION_USE_ARC` | `ON` | Build the macOS CEF helper with Objective-C ARC |
 
 Option declarations and platform-specific behavior live in `cmake/dui_common.cmake`
-and `src/CMakeLists.txt`; if this summary disagrees, the CMake files win.
+and `cmake/dui_cef_macos.cmake`; if this summary disagrees, the CMake files win.
+`scripts/ci/check_cmake.py` enforces that project CMake files avoid
+directory-scope commands and that every `option()` is documented in this table.
 
 ## Sanitizers and debug checks
 
@@ -152,8 +160,11 @@ cmake --install build --prefix /path/to/dui-install
 
 Consumers use `find_package(Dui CONFIG REQUIRED)` and link `Dui::Dui` (or
 `Dui::DuiEntry`, `Dui::Skia`, `Dui::App` with `dui_finalize_app`). The installed
-package carries public headers, libraries, resources, vendored headers and CMake
-configuration. Release/package rules are in [docs/Versioning.md](Versioning.md).
+package carries public headers, libraries, resources, vendored headers, licenses
+under `share/dui/licenses` and CMake configuration;
+`scripts/ci/package_sdk.py` adds `manifest.json`, `SHA256SUMS` and an optional
+`.tar.gz` release archive. Release/package rules are in
+[docs/Versioning.md](Versioning.md).
 
 ## Continuous integration
 
