@@ -25,8 +25,8 @@ target for routine work. See [docs/Build.md](docs/Build.md) for prerequisites,
 platform notes, options and CMake commands, and [docs/Testing.md](docs/Testing.md)
 for test layers and evidence requirements.
 
-CI runs automatically on pull requests, pushes to `main`, merge groups and
-manual `workflow_dispatch`, but still covers only a subset of the supported
+CI runs automatically on tag pushes and published GitHub releases. For branch
+checks, use **Actions → CI → Run workflow**. CI covers only a subset of the supported
 platform/feature matrix. Report the checks you ran locally and the checks you
 did not run. See [docs/CiCd.md](docs/CiCd.md) for the current state and planned
 gates.

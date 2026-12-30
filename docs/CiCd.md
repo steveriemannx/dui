@@ -6,9 +6,14 @@ remaining work is explicitly marked required/planned.
 
 ## Current state
 
-- `.github/workflows/ci.yml` runs automatically on pull requests, pushes to
-  `main`, merge groups and manual `workflow_dispatch` (with per-platform,
-  sanitizer and coverage checkboxes for focused runs). It uses read-only
+- `.github/workflows/ci.yml` runs the Release matrix and macOS sanitizers on pushes to any tag and
+  publication of a GitHub release (including prereleases). Tag deletion skips
+  all jobs. Publishing after a tag run finishes starts a fresh run; overlapping
+  automatic runs for the same tag supersede one another.
+- For branch verification, choose **Actions → CI → Run workflow**, select the
+  branch, select Release (default), Debug or Both, then check the desired platforms, sanitizers and coverage. Hygiene runs
+  even if all boxes are cleared. Manual runs have a separate concurrency group.
+- The workflow uses read-only
   repository permissions, concurrency cancellation for superseded refs and
   pinned action major versions.
 - Jobs:
@@ -16,33 +21,34 @@ remaining work is explicitly marked required/planned.
     English-only rule for documentation and repository tooling via
     `scripts/ci/check_docs.py` and `scripts/ci/check_english.py`, plus unit tests
     for the automation scripts (`scripts/ci/test_ci_scripts.py`).
-  - `build` matrix: macOS Debug, Linux Debug X11 with CMake 4.0.0 (declared
-    minimum), Linux Debug Wayland with a current CMake, Windows Debug MSVC
+  - `build` matrix: macOS, Linux X11 with CMake 4.0.0 (declared
+    minimum), Linux Wayland with a current CMake, Windows MSVC
     (`Visual Studio 17 2022`, x64). Builds `dui`, `dui_entry` and discovered
     test executables, runs `ctest --no-tests=error`, then verifies the installed
     package with an independent CMake consumer
     (`scripts/ci/check_install_consumer.py`).
   - `sanitizers`: macOS Debug with `DUI_ENABLE_SANITIZERS=ON` (ASan + UBSan),
     Skia built with matching sanitization.
-  - `coverage`: Linux Debug configured with `--coverage`, runs tests and
+  - `coverage` (manual only): Linux Debug configured with `--coverage`, runs tests and
     generates an lcov report via `scripts/ci/collect_coverage.sh` as a 14-day
     artifact. No numeric threshold is enforced yet; a reviewed baseline must be
     established first.
-  - `freebsd`: FreeBSD 15.2 x86_64 VM on an Ubuntu runner via
+  - `freebsd` matrix: FreeBSD 15.2 x86_64 VMs on Ubuntu runners via
     `vmactions/freebsd-vm@v1.6.2`; installs FreeBSD packages, builds the pinned
     CMake 4.3.2 from verified source because FreeBSD packages still ship 3.31.x,
-    configures with CMake/Ninja and the Wayland backend, builds `dui`, `dui_entry`
+    configures X11 and Wayland separately with CMake/Ninja, builds `dui`, `dui_entry`
     and tests, runs CTest and verifies the installed package with the independent
     consumer.
 - Build jobs configure with CEF, CEF examples and WebView2 examples off.
-  Examples are configured but not built. Caches cover dependency archives/Skia
+  Examples are configured but not built. Both FreeBSD jobs use the same prepared
+  VM cache (packages and CMake). Native jobs cache dependency archives/Skia
   source and built Skia libraries, keyed on pinned Skia/CEF versions and
   relevant CMake files; dui's own objects are intentionally not cached.
 - Local hooks in `.githooks/` enforce Conventional Commit/English-only commit
   messages and run the documentation/English checks before commits when enabled
   with `git config core.hooksPath .githooks`.
 - GitHub-hosted runners do not provide native FreeBSD or PolluxOS images; the
-  FreeBSD leg runs in a QEMU FreeBSD VM. PolluxOS has no released VM image yet,
+  FreeBSD jobs run in QEMU VMs. PolluxOS has no released VM image yet,
   so it is intentionally not executed in CI and remains local/manual verification.
 - Known limitations: no PolluxOS VM/image CI test; no CEFControl/WebView2 compile
   check; no example
@@ -61,18 +67,18 @@ required by security review.
 
 | Trigger | Status | Purpose |
 | --- | --- | --- |
-| Pull request / merge queue | Implemented | Required checks for changed platform scope and always-on hygiene; no secrets or publish permissions |
-| Push to `main` | Implemented | Post-merge verification on the integration branch |
+| Branch push / pull request / merge queue | Disabled | Use manual dispatch to avoid routine cold builds |
+| Tag push / release published | Implemented | Release builds and sanitizer verification without publishing artifacts to a release |
 | Manual `workflow_dispatch` | Implemented | Focused runs and reproducibility with platform/sanitizer/coverage checkboxes |
 | Nightly / scheduled | Planned | Expensive matrix (extra sanitizers, stress/performance, optional CEF builds); PolluxOS stays outside CI until a released VM image exists |
-| Tag `vX.Y.Z` / release | Planned | Verify a release candidate, build artifacts, verify install consumers, produce checksums/SBOM/notices and publish only after approval |
+| Release packaging | Planned | Build artifacts, produce checksums/SBOM/notices and publish only after approval |
 
 ## Quality gates
 
 | Gate | Status | Requirement |
 | --- | --- | --- |
 | Repository hygiene | Partial | English-only docs/tooling, valid links, required governance files; formatting of changed files and legacy C++ comment migration still planned |
-| Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, FreeBSD VM (Wayland), CMake 4.0 floor, Debug/Release, optional-off configurations; examples-mode coverage planned; PolluxOS remains manual/outside CI until a released VM image exists |
+| Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, FreeBSD VM (X11/Wayland), CMake 4.0 floor, Debug/Release, optional-off configurations; examples-mode coverage planned; PolluxOS remains manual/outside CI until a released VM image exists |
 | Static analysis | Planned | Warning-clean changed code; repository-controlled `clang-tidy`/CMake lint configuration once adopted; no local-only configuration |
 | Tests | Partial | Unit/behaviour/CTest with `--no-tests=error`, optional GUI tests; GUI smoke/E2E/visual fixtures planned |
 | Sanitizers | Partial | ASan/UBSan on macOS now; Linux and targeted ownership/threading coverage planned |
