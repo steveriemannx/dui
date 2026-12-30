@@ -169,15 +169,11 @@ void ToolTip::TImpl::DestroyToolTip()
 // ToolTip public interface
 ToolTip::ToolTip()
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
 }
 
 ToolTip::~ToolTip()
 {
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
 }
 
 void ToolTip::SetMouseTracking(WindowBase* pParentWnd, bool bTracking)

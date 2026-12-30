@@ -1,0 +1,16 @@
+Checks: >
+  -*,
+  bugprone-dangling-handle,
+  bugprone-unchecked-optional-access,
+  bugprone-use-after-move,
+  cppcoreguidelines-owning-memory,
+  modernize-make-shared,
+  modernize-make-unique,
+  modernize-use-nullptr,
+  modernize-use-override,
+  performance-unnecessary-copy-initialization,
+  readability-redundant-smartptr-get,
+  readability-uniqueptr-delete-release
+WarningsAsErrors: ''
+HeaderFilterRegex: '^(include/dui|src)/'
+FormatStyle: file

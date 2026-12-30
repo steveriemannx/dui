@@ -182,8 +182,27 @@ Control factories, builder creation paths and XML root transfers use
 `Box` now stores owned children in a dedicated owning container and borrowed
 children through checked observers (add/remove/release APIs), and popup/Shadow/
 CheckBox/ComboBox call sites were migrated from the legacy auto-destroy flag to
-explicit borrowed/detach operations. Child-tree legacy contracts, deferred
-callbacks, image/rendering resources and native handles remain. Policies are in
+explicit borrowed/detach operations. `ComboButton` now owns its pending
+controls and drop-down container through `std::unique_ptr`, transfers children
+on init and observes tree-owned controls through checked views. Native/pImpl
+wrappers (`ThreadMessage`, `CursorManager`, `ToolTip`, `FontMgr_Skia`,
+`RenderFactory_Skia`, `DirectoryTreeImpl`, `WindowBase::m_pNativeWindow`) and
+`StateImage` resources now use `std::unique_ptr`; `ChatMessageList` deferred
+tasks use checked weak callbacks. Additional migrations cover `UiString`
+storage, progress/circle/header/rich-edit image resources, `RichEdit2` data and
+drag target, `HotKey` edit ownership and `TreeView` node rectangles. Macro-based
+HSV gradient loops in `ColorConvert` were replaced with typed helpers with
+identical sample regression tests, the screen color-picker controls were split
+out of `ColorPicker.cpp` into a separate internal seam, and UTF-8
+validation/XML tests were expanded. `Box` parallel storage now has a documented rationale and a lazy flat
+pointer index; increasing-child-count bulk-removal and destruction benchmarks
+resolved a 9.4× regression and are recorded in
+[performance/comparisons/2026-12-30-box-bulk-removal.md](../performance/comparisons/2026-12-30-box-bulk-removal.md).
+An incremental ownership baseline gate (`docs/ownership-baseline.json`,
+`docs/OwnershipBaseline.md`) and `.clang-tidy` configuration are checked in.
+`PropertyGrid` sorting, legacy raw parent contracts, many remaining control/
+render/native resources, macro/global-state cleanup, oversized-file splits and
+the full static-analysis blocking gate remain. Policies are in
 [docs/standards/Cpp.md](standards/Cpp.md).
 
 - [ ] Enforce the modern C++ standard on new/modified code through review and

@@ -3,6 +3,7 @@
 
 #include "dui/Box/ListBox.h"
 #include <map>
+#include <memory>
 
 namespace ui
 {
@@ -381,12 +382,12 @@ private:
     /** The MAP of image types and state images for the expanded state of the control, the target rectangle for drawing
     */
     std::unique_ptr<StateImage> m_expandImage;
-    UiRect* m_pExpandImageRect;//DPI-independent; this value is updated after each drawing
+    std::unique_ptr<UiRect> m_pExpandImageRect;//DPI-independent; this value is updated after each drawing
 
     /** The MAP of image types and state images for the collapsed state of the control, the target rectangle for drawing
     */
     std::unique_ptr<StateImage> m_collapseImage;
-    UiRect* m_pCollapseImageRect;//DPI-independent; this value is updated after each drawing
+    std::unique_ptr<UiRect> m_pCollapseImageRect;//DPI-independent; this value is updated after each drawing
 };
 
 /** Tree control (TreeView). Key features:

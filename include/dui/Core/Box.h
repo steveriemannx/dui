@@ -289,14 +289,59 @@ private:
     /** Initialize a child after it was inserted into the ordered list. */
     void FinalizeAddedItem(Control* pControl);
 
+    /** Flat pointer-to-pool index lookup used to avoid linear ownership scans
+     * and unique_ptr shifts during removal. */
+    struct OwnedIndexEntry
+    {
+        Control* key = nullptr;
+        size_t value = 0;
+    };
+    bool FindOwnedIndex(const Control* pControl, size_t& iIndex,
+                        size_t* pEntryPos = nullptr) const;
+    void BuildOwnedIndex() const;
+    void InsertOwnedIndex(Control* pControl, size_t iIndex) const;
+    bool EraseOwnedIndex(Control* pControl, size_t nEntryPos = static_cast<size_t>(-1)) const;
+    void RehashOwnedIndex(size_t nCapacity) const;
+    void ClearOwnedIndex() const;
+    static Control* OwnedIndexTombstone();
+
+    /** Transfer the owner in pool slot iIndex out of the pool and repair the
+     * lookup table and swap-and-pop bookkeeping. */
+    std::unique_ptr<Control> DetachOwnedSlot(size_t iIndex, Control* pControl,
+                                             size_t nEntryPos = static_cast<size_t>(-1));
+    /** Append an owner to the pool and index without finalizing the child. */
+    void AppendOwnedSlot(std::unique_ptr<Control> pControl);
+
 protected:
 
-    // Ordered non-owning view of all child controls (owned and borrowed) used by
-    // layout and traversal. Ownership is tracked separately in m_ownedItems.
+    // Parallel child representations are required because the container must
+    // expose a contiguous ordered view of all children (owned and borrowed) to
+    // layout and FindControlInItems while keeping ownership in the type system
+    // rather than a per-child runtime flag. m_items is the ordered non-owning
+    // view; m_ownedItems is an unordered pool of exclusive owners indexed by a
+    // flat pointer table (m_ownedIndex) so single removal does not scan or shift
+    // unique_ptr elements; and m_borrowedObservers holds checked borrows so
+    // teardown never touches an expired borrower. All three are UI-thread affine,
+    // so no synchronization is needed. Storage overhead is one pointer per child
+    // plus one indexed pool entry per owned child (or one observer per borrowed
+    // child). Insert, single removal, and bulk removal stay linear on average;
+    // explicit removal and destruction are benchmarked separately at increasing
+    // child counts in tests/benchmarks.cpp.
     std::vector<Control*> m_items;
 
     // Exclusive owners of owned children; borrowed children appear only in m_items.
     std::vector<std::unique_ptr<Control>> m_ownedItems;
+
+    // Open-addressed index from owned Control* to its m_ownedItems slot.
+    // Pool slots are stable (removed slots become reusable holes), so removal
+    // never moves another owner or rewrites its index entry. Built lazily on the
+    // first lookup/removal for larger containers so simple construction and
+    // append workloads do not pay hash-table setup cost.
+    mutable std::vector<OwnedIndexEntry> m_ownedIndex;
+    mutable size_t m_nOwnedIndexCount = 0;
+    mutable size_t m_nOwnedIndexUsed = 0;
+    mutable bool m_bOwnedIndexBuilt = false;
+    mutable std::vector<size_t> m_ownedFreeSlots;
 
     // Checked observers for borrowed children so teardown never touches a
     // borrower whose lifetime already ended.

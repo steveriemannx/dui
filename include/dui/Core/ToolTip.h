@@ -4,6 +4,7 @@
 #include "dui/Core/UiPoint.h"
 #include "dui/Core/UiRect.h"
 #include <string>
+#include <memory>
 
 namespace ui 
 {
@@ -54,7 +55,7 @@ public:
 private:
     // Internal implementation
     class TImpl;
-    TImpl* m_impl;
+    std::unique_ptr<TImpl> m_impl;
 };
 
 } // namespace ui

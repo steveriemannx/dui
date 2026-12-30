@@ -2,6 +2,7 @@
 #define UI_CONTROL_DIRECTORYTREE_IMPL_H_
 
 #include "dui/Control/DirectoryTree.h"
+#include <memory>
 
 namespace ui
 {
@@ -101,7 +102,7 @@ private:
     /** Private implementation data
     */
     struct TImpl;
-    TImpl* m_impl;
+    std::unique_ptr<TImpl> m_impl;
 };
 
 }

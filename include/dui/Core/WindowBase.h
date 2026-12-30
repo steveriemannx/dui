@@ -5,6 +5,7 @@
 #include "dui/Core/ControlPtrT.h"
 #include "dui/Utils/FilePath.h"
 #include "dui/Core/EventArgs.h"
+#include <memory>
 
 #if defined (DUI_BUILD_FOR_WAYLAND)
     #include "dui/Core/NativeWindow_Wayland.h"
@@ -1630,7 +1631,7 @@ private:
 private:
     /** Window implementation class
     */
-    NativeWindow* m_pNativeWindow;
+    std::unique_ptr<NativeWindow> m_pNativeWindow;
 
     /** Window events
     */

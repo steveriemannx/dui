@@ -5,6 +5,7 @@ from pathlib import Path
 import check_docs
 import check_english
 import check_cmake
+import check_ownership_gate
 import check_release_version
 import check_secrets
 import check_supply_chain
@@ -275,3 +276,45 @@ class EnglishChecksTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OwnershipGateTest(unittest.TestCase):
+    def test_new_finding_fails_and_removals_do_not_offset(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src"
+            src.mkdir(parents=True)
+            target = src / "sample.cpp"
+            target.write_text(
+                "void f() {\n"
+                "    Widget* first = new Widget();\n"
+                "    delete first;\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            baseline = root / "baseline.json"
+            check_ownership_gate.write_baseline(baseline, root)
+            self.assertEqual(check_ownership_gate.check_gate(root, baseline), [])
+
+            target.write_text(
+                "void f() {\n"
+                "    Widget* second = new Widget();\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            errors = check_ownership_gate.check_gate(root, baseline)
+            self.assertTrue(any("new ownership finding" in e for e in errors))
+            self.assertTrue(any("new Widget()" in e for e in errors))
+
+    def test_reviewed_update_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src"
+            src.mkdir(parents=True)
+            (src / "sample.cpp").write_text(
+                "void f() { auto* item = new Item(); delete item; }\n",
+                encoding="utf-8",
+            )
+            baseline = root / "baseline.json"
+            check_ownership_gate.write_baseline(baseline, root)
+            self.assertEqual(check_ownership_gate.check_gate(root, baseline), [])

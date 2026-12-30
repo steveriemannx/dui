@@ -73,6 +73,9 @@ jobs:
       - name: Scan repository text for high-confidence secrets
         run: python3 scripts/ci/check_secrets.py
 
+      - name: Check ownership baseline
+        run: python3 scripts/ci/check_ownership_gate.py
+
   # Job conditions cannot filter individual matrix legs. Emit only selected builds.
   select:
     if: github.event.deleted != true

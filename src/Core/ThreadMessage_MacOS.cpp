@@ -22,16 +22,12 @@ public:
 
 ThreadMessage::ThreadMessage()
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
 }
 
 ThreadMessage::~ThreadMessage()
 {
     Clear();
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
 }
 
 void ThreadMessage::Initialize(void* /*platformData*/)

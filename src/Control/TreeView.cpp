@@ -31,14 +31,6 @@ TreeNode::TreeNode(Window* pWindow) :
 
 TreeNode::~TreeNode()
 {
-    if (m_pExpandImageRect != nullptr) {
-        delete m_pExpandImageRect;
-        m_pExpandImageRect = nullptr;
-    }
-    if (m_pCollapseImageRect != nullptr) {
-        delete m_pCollapseImageRect;
-        m_pCollapseImageRect = nullptr;
-    }
 }
 
 std::string TreeNode::GetType() const { return DUI_CTR_TREENODE; }
@@ -222,18 +214,18 @@ void TreeNode::PaintStateImages(IRender* pRender)
         //Draw the expanded state icon; if there are no child nodes, this icon will not be drawn
         if ((m_expandImage != nullptr) && !m_aTreeNodes.empty()){
             if (m_pExpandImageRect == nullptr) {
-                m_pExpandImageRect = new UiRect;
+                m_pExpandImageRect = std::make_unique<UiRect>();
             }
-            m_expandImage->PaintStateImage(pRender, GetState(), "", m_pExpandImageRect);
+            m_expandImage->PaintStateImage(pRender, GetState(), "", m_pExpandImageRect.get());
         }
     }
     else {
         //Draw the collapsed state icon
         if (m_collapseImage != nullptr) {
             if (m_pCollapseImageRect == nullptr) {
-                m_pCollapseImageRect = new UiRect;
+                m_pCollapseImageRect = std::make_unique<UiRect>();
             }
-            m_collapseImage->PaintStateImage(pRender, GetState(), "", m_pCollapseImageRect);
+            m_collapseImage->PaintStateImage(pRender, GetState(), "", m_pCollapseImageRect.get());
         }
     }
 }
@@ -561,14 +553,8 @@ void TreeNode::SetExpandImageClass(const std::string& expandClass)
         //Disable the expand flag feature
         m_expandImage.reset();
         m_collapseImage.reset();
-        if (m_pExpandImageRect != nullptr) {
-            delete m_pExpandImageRect;
-            m_pExpandImageRect = nullptr;
-        }
-        if (m_pCollapseImageRect != nullptr) {
-            delete m_pCollapseImageRect;
-            m_pCollapseImageRect = nullptr;
-        }
+        m_pExpandImageRect.reset();
+        m_pCollapseImageRect.reset();
     }
     AdjustExpandImagePadding();
 }

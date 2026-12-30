@@ -43,10 +43,6 @@ Progress::Progress(Window* pWindow) :
 
 Progress::~Progress()
 {
-    if (m_pProgressImage != nullptr) {
-        delete m_pProgressImage;
-        m_pProgressImage = nullptr;
-    }
 }
 
 std::string Progress::GetType() const { return DUI_CTR_PROGRESS; }
@@ -307,7 +303,7 @@ std::string Progress::GetProgressImage() const
 void Progress::SetProgressImage(const std::string& strImage)
 {
     if (m_pProgressImage == nullptr) {
-        m_pProgressImage = new Image;
+        m_pProgressImage = std::make_unique<Image>();
     }
     m_pProgressImage->SetImageString(strImage, Dpi());
     Invalidate();
@@ -449,7 +445,7 @@ void Progress::PaintStateImages(IRender* pRender)
             m_sProgressImageModify = imageModify;
         }
     }
-    PaintImage(pRender, m_pProgressImage, m_sProgressImageModify.c_str());
+    PaintImage(pRender, m_pProgressImage.get(), m_sProgressImageModify.c_str());
 }
 
 UiRect Progress::GetProgressPos() const

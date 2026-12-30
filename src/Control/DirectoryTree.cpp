@@ -24,7 +24,7 @@ DirectoryTree::DirectoryTree(Window* pWindow):
     m_bShowSystemFiles(false),
     m_defaultRefreshFinishCallback(nullptr)
 {
-    m_impl = new DirectoryTreeImpl(this);
+    m_impl = std::make_unique<DirectoryTreeImpl>(this);
 }
 
 DirectoryTree::~DirectoryTree()
@@ -32,10 +32,7 @@ DirectoryTree::~DirectoryTree()
     //Remove all tree nodes to avoid generating Destroy events
     RemoveAllNodes();
 
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
+    m_impl.reset();
 
     for (auto iter : m_folderMap) {
         DeleteFolderStatus(iter.second);

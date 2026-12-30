@@ -45,16 +45,12 @@ LRESULT ThreadMessage::TImpl::WndProcThunk(HWND hwnd, UINT message, WPARAM wpara
 
 ThreadMessage::ThreadMessage()
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
 }
 
 ThreadMessage::~ThreadMessage()
 {
     Clear();
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
 }
 
 //Name of the window class

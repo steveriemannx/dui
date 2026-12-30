@@ -332,6 +332,51 @@ int main(int argc, char** argv)
         EmitMetric(metrics, "box_teardown_owned_100", "us", teardown, false);
     }
     {
+        // Explicit bulk removal versus container destruction at increasing
+        // child counts. Keep both operations on identical trees so changes in
+        // complexity are visible separately from steady-state layout.
+        for (int childCount : {100, 1000}) {
+            struct BoxContext
+            {
+                std::unique_ptr<ui::VBox> box;
+            };
+            auto prepare = [childCount]() {
+                BoxContext context;
+                context.box = std::make_unique<ui::VBox>(nullptr);
+                for (int i = 0; i < childCount; ++i) {
+                    context.box->AddItem(new ui::Control(nullptr));
+                }
+                return context;
+            };
+            const int iterations = (childCount <= 100) ? 30 : 12;
+            const int warmup = (childCount <= 100) ? 3 : 2;
+            const std::string suffix = std::to_string(childCount);
+
+            Sample removeAll = MeasureCycle(
+                iterations, warmup, prepare,
+                [](BoxContext& context) {
+                    context.box->RemoveAllItems();
+                });
+            EmitMetric(metrics, "box_remove_all_owned_" + suffix, "us", removeAll, false);
+
+            Sample removeEach = MeasureCycle(
+                iterations, warmup, prepare,
+                [childCount](BoxContext& context) {
+                    for (int i = 0; i < childCount; ++i) {
+                        context.box->RemoveItemAt(0);
+                    }
+                });
+            EmitMetric(metrics, "box_remove_each_owned_" + suffix, "us", removeEach, false);
+
+            Sample destroy = MeasureCycle(
+                iterations, warmup, prepare,
+                [](BoxContext& context) {
+                    context.box.reset();
+                });
+            EmitMetric(metrics, "box_teardown_owned_" + suffix, "us", destroy, false);
+        }
+    }
+    {
         std::string xml = "<Window caption='bench' width='800' height='600'><VBox>";
         for (int i = 0; i < 500; ++i) {
             xml += "<Label text='row " + std::to_string(i) + "'/>";

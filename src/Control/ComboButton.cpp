@@ -414,16 +414,20 @@ bool ComboButtonWnd::OnOwnerWindowMouseDown(const EventArgs& args)
 ComboButton::ComboButton(Window* pWindow) :
     Box(pWindow),
     m_pWindow(nullptr),
+    m_nShadowType(ShadowType::kShadowSmallRound),
+    m_szDropBox(),
     m_bPopupTop(false),
-    m_pComboBox(nullptr),
-    m_pLeftButton(nullptr),
-    m_pLabelTop(nullptr),
-    m_pLabelBottom(nullptr),
-    m_pRightButton(nullptr),
-    m_bDropListShown(false),
-    m_nShadowType(ShadowType::kShadowSmallRound)
+    m_pComboBox(std::make_unique<Box>(pWindow)),
+    m_pLeftButtonPending(nullptr),
+    m_pLabelTopPending(nullptr),
+    m_pLabelBottomPending(nullptr),
+    m_pRightButtonPending(nullptr),
+    m_pLeftButtonView(nullptr),
+    m_pLabelTopView(nullptr),
+    m_pLabelBottomView(nullptr),
+    m_pRightButtonView(nullptr),
+    m_bDropListShown(false)
 {
-    m_pComboBox = new Box(pWindow);
     SetDropBoxSize({0, 150}, true);
 }
 
@@ -434,27 +438,126 @@ ComboButton::~ComboButton()
         m_pWindow->CloseComboWndOnOwnerDestroy();
         m_pWindow = nullptr;
     }
-    if (!IsInited()) {
-        if (m_pLeftButton != nullptr) {
-            delete m_pLeftButton;
-            m_pLeftButton = nullptr;
-        }
-        if (m_pLabelTop != nullptr) {
-            delete m_pLabelTop;
-            m_pLabelTop = nullptr;
-        }
-        if (m_pLabelBottom != nullptr) {
-            delete m_pLabelBottom;
-            m_pLabelBottom = nullptr;
-        }
-        if (m_pRightButton != nullptr) {
-            delete m_pRightButton;
-            m_pRightButton = nullptr;
-        }
+    // Pending controls and m_pComboBox are released by unique_ptr; controls
+    // already transferred on OnInit are owned and destroyed by the Box tree.
+}
+
+bool ComboButton::DestroyControl(Control* pControl)
+{
+    if ((pControl == nullptr) || !IsInited() || (GetItemCount() == 0)) {
+        return false;
     }
-    if (m_pComboBox != nullptr) {
-        delete m_pComboBox;
-        m_pComboBox = nullptr;
+    HBox* pBox = dynamic_cast<HBox*>(GetItemAt(0));
+    if (pBox == nullptr) {
+        return false;
+    }
+    Control* pReleased = pBox->ReleaseItem(pControl);
+    if (pReleased == nullptr) {
+        return false;
+    }
+    // Ownership came back through ReleaseItem; destroy the detached subtree.
+    std::unique_ptr<Control> owned(pReleased);
+    return true;
+}
+
+ButtonVBox* ComboButton::EnsureLeftButton()
+{
+    if (ButtonVBox* pExisting = GetLeftButtonBox()) {
+        return pExisting;
+    }
+    if (m_pLeftButtonPending != nullptr) {
+        return m_pLeftButtonPending.get();
+    }
+    auto pNewButton = std::make_unique<ButtonVBox>(GetWindow());
+    ButtonVBox* pRaw = pNewButton.get();
+    if (IsInited()) {
+        HBox* pBox = (GetItemCount() > 0) ? dynamic_cast<HBox*>(GetItemAt(0)) : nullptr;
+        if ((pBox != nullptr) && pBox->AddOwnedItem(std::move(pNewButton))) {
+            m_pLeftButtonView = pRaw;
+            BindLeftButton(pRaw);
+            AttachPendingLabels(pRaw);
+            return pRaw;
+        }
+        return nullptr;
+    }
+    m_pLeftButtonPending = std::move(pNewButton);
+    return pRaw;
+}
+
+Button* ComboButton::EnsureRightButton()
+{
+    if (Button* pExisting = GetRightButton()) {
+        return pExisting;
+    }
+    if (m_pRightButtonPending != nullptr) {
+        return m_pRightButtonPending.get();
+    }
+    auto pNewButton = std::make_unique<Button>(GetWindow());
+    Button* pRaw = pNewButton.get();
+    if (IsInited()) {
+        HBox* pBox = (GetItemCount() > 0) ? dynamic_cast<HBox*>(GetItemAt(0)) : nullptr;
+        if ((pBox != nullptr) && pBox->AddOwnedItem(std::move(pNewButton))) {
+            m_pRightButtonView = pRaw;
+            BindRightButton(pRaw);
+            return pRaw;
+        }
+        return nullptr;
+    }
+    m_pRightButtonPending = std::move(pNewButton);
+    return pRaw;
+}
+
+void ComboButton::BindLeftButton(ButtonVBox* pLeft)
+{
+    if (pLeft == nullptr) {
+        return;
+    }
+    pLeft->SetNoFocus();
+    pLeft->AttachClick(UiBind(&ComboButton::OnLeftButtonClicked, this, std::placeholders::_1));
+    pLeft->AttachStateChanged(UiBind(&ComboButton::OnButtonStateChanged, this, std::placeholders::_1));
+}
+
+void ComboButton::BindRightButton(Button* pRight)
+{
+    if (pRight == nullptr) {
+        return;
+    }
+    pRight->SetNoFocus();
+    pRight->AttachButtonDown(UiBind(&ComboButton::OnRightButtonDown, this, std::placeholders::_1));
+    pRight->AttachClick(UiBind(&ComboButton::OnRightButtonClicked, this, std::placeholders::_1));
+    pRight->AttachStateChanged(UiBind(&ComboButton::OnButtonStateChanged, this, std::placeholders::_1));
+}
+
+void ComboButton::ConfigureLabel(Label* pLabel)
+{
+    if (pLabel == nullptr) {
+        return;
+    }
+    pLabel->SetMouseEnabled(false);
+    pLabel->SetKeyboardEnabled(false);
+    pLabel->SetNoFocus();
+}
+
+void ComboButton::AttachPendingLabels(ButtonVBox* pLeft)
+{
+    if (pLeft == nullptr) {
+        return;
+    }
+    if (m_pLabelTopPending != nullptr) {
+        Label* pRaw = m_pLabelTopPending.get();
+        if (pLeft->AddOwnedItem(std::move(m_pLabelTopPending))) {
+            m_pLabelTopView = pRaw;
+            ConfigureLabel(pRaw);
+        }
+        m_pLabelTopPending.reset();
+    }
+    if (m_pLabelBottomPending != nullptr) {
+        Label* pRaw = m_pLabelBottomPending.get();
+        if (pLeft->AddOwnedItem(std::move(m_pLabelBottomPending))) {
+            m_pLabelBottomView = pRaw;
+            ConfigureLabel(pRaw);
+        }
+        m_pLabelBottomPending.reset();
     }
 }
 
@@ -486,23 +589,23 @@ void ComboButton::SetAttribute(const std::string& strName, const std::string& st
         SetLeftButtonBottomLabelClass(strValue);
     }
     else if (strName == "left_button_top_label_text") {
-        if (m_pLabelTop != nullptr) {
-            m_pLabelTop->SetText(strValue);
+        if (Label* pLabel = GetLabelTop()) {
+            pLabel->SetText(strValue);
         }
     }
     else if (strName == "left_button_bottom_label_text") {
-        if (m_pLabelBottom != nullptr) {
-            m_pLabelBottom->SetText(strValue);
+        if (Label* pLabel = GetLabelBottom()) {
+            pLabel->SetText(strValue);
         }
     }
     else if (strName == "left_button_top_label_bkcolor") {
-        if (m_pLabelTop != nullptr) {
-            m_pLabelTop->SetBkColor(strValue);
+        if (Label* pLabel = GetLabelTop()) {
+            pLabel->SetBkColor(strValue);
         }
     }
     else if (strName == "left_button_bottom_label_bkcolor") {
-        if (m_pLabelBottom != nullptr) {
-            m_pLabelBottom->SetBkColor(strValue);
+        if (Label* pLabel = GetLabelBottom()) {
+            pLabel->SetBkColor(strValue);
         }
     }
     else if (strName == "right_button_class") {
@@ -548,92 +651,140 @@ void ComboButton::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
 
 void ComboButton::SetLeftButtonClass(const std::string& classValue)
 {
-    if (classValue.empty()) {        
-        if (m_pLeftButton != nullptr) {
-            RemoveControl(m_pLeftButton);
-            m_pLeftButton->SetAutoDestroyChild(false);
-        
-            delete m_pLeftButton;
-            m_pLeftButton = nullptr;
+    if (classValue.empty()) {
+        if (ButtonVBox* pLeft = GetLeftButtonBox()) {
+            if (IsInited()) {
+                DestroyControl(pLeft);
+            }
+            else {
+                m_pLeftButtonPending.reset();
+            }
         }
-        if (m_pLabelTop != nullptr) {
-            delete m_pLabelTop;
-            m_pLabelTop = nullptr;
+        if (!IsInited()) {
+            m_pLabelTopPending.reset();
+            m_pLabelBottomPending.reset();
         }
-        if (m_pLabelBottom != nullptr) {
-            delete m_pLabelBottom;
-            m_pLabelBottom = nullptr;
-        }
+        m_pLeftButtonView = nullptr;
+        m_pLabelTopView = nullptr;
+        m_pLabelBottomView = nullptr;
     }
     else {
-        if (m_pLeftButton == nullptr) {
-            m_pLeftButton = new ButtonVBox(GetWindow());
+        if (ButtonVBox* pLeft = EnsureLeftButton()) {
+            SetAttributeList(pLeft, classValue);
         }
-        SetAttributeList(m_pLeftButton, classValue);
     }
 }
 
 void ComboButton::SetLeftButtonTopLabelClass(const std::string& classValue)
 {
     if (classValue.empty()) {
-        if ((m_pLeftButton != nullptr) && (m_pLabelTop != nullptr)) {
-            m_pLeftButton->RemoveItem(m_pLabelTop);
+        if (Label* pLabel = GetLabelTop()) {
+            if (IsInited()) {
+                if (ButtonVBox* pLeft = GetLeftButtonBox()) {
+                    pLeft->RemoveItem(pLabel);
+                }
+            }
+            else {
+                m_pLabelTopPending.reset();
+            }
         }
-        if (m_pLabelTop != nullptr) {
-            delete m_pLabelTop;
-            m_pLabelTop = nullptr;
-        }
+        m_pLabelTopPending.reset();
+        m_pLabelTopView = nullptr;
     }
     else {
-        if (m_pLabelTop == nullptr) {
-            m_pLabelTop = new Label(GetWindow());
+        Label* pLabel = GetLabelTop();
+        if (pLabel == nullptr) {
+            auto pNewLabel = std::make_unique<Label>(GetWindow());
+            Label* pRaw = pNewLabel.get();
+            if (IsInited()) {
+                if (ButtonVBox* pLeft = EnsureLeftButton()) {
+                    if (pLeft->AddOwnedItem(std::move(pNewLabel))) {
+                        m_pLabelTopView = pRaw;
+                        ConfigureLabel(pRaw);
+                        pLabel = pRaw;
+                    }
+                }
+            }
+            else {
+                m_pLabelTopPending = std::move(pNewLabel);
+                pLabel = pRaw;
+            }
         }
-        SetAttributeList(m_pLabelTop, classValue);
+        if (pLabel != nullptr) {
+            SetAttributeList(pLabel, classValue);
+        }
     }
 }
 
 void ComboButton::SetLeftButtonBottomLabelClass(const std::string& classValue)
 {
     if (classValue.empty()) {
-        if ((m_pLeftButton != nullptr) && (m_pLabelBottom != nullptr)) {
-            m_pLeftButton->RemoveItem(m_pLabelBottom);
+        if (Label* pLabel = GetLabelBottom()) {
+            if (IsInited()) {
+                if (ButtonVBox* pLeft = GetLeftButtonBox()) {
+                    pLeft->RemoveItem(pLabel);
+                }
+            }
+            else {
+                m_pLabelBottomPending.reset();
+            }
         }
-        if (m_pLabelBottom != nullptr) {
-            delete m_pLabelBottom;
-            m_pLabelBottom = nullptr;
-        }
+        m_pLabelBottomPending.reset();
+        m_pLabelBottomView = nullptr;
     }
     else {
-        if (m_pLabelBottom == nullptr) {
-            m_pLabelBottom = new Label(GetWindow());
+        Label* pLabel = GetLabelBottom();
+        if (pLabel == nullptr) {
+            auto pNewLabel = std::make_unique<Label>(GetWindow());
+            Label* pRaw = pNewLabel.get();
+            if (IsInited()) {
+                if (ButtonVBox* pLeft = EnsureLeftButton()) {
+                    if (pLeft->AddOwnedItem(std::move(pNewLabel))) {
+                        m_pLabelBottomView = pRaw;
+                        ConfigureLabel(pRaw);
+                        pLabel = pRaw;
+                    }
+                }
+            }
+            else {
+                m_pLabelBottomPending = std::move(pNewLabel);
+                pLabel = pRaw;
+            }
         }
-        SetAttributeList(m_pLabelBottom, classValue);
+        if (pLabel != nullptr) {
+            SetAttributeList(pLabel, classValue);
+        }
     }
 }
 
 void ComboButton::SetRightButtonClass(const std::string& classValue)
 {
     if (classValue.empty()) {
-        RemoveControl(m_pRightButton);
-        if (m_pRightButton != nullptr) {
-            delete m_pRightButton;
-            m_pRightButton = nullptr;
+        if (Button* pRight = GetRightButton()) {
+            if (IsInited()) {
+                DestroyControl(pRight);
+            }
+            else {
+                m_pRightButtonPending.reset();
+            }
         }
+        m_pRightButtonPending.reset();
+        m_pRightButtonView = nullptr;
     }
     else {
-        if (m_pRightButton == nullptr) {
-            m_pRightButton = new Button(GetWindow());
+        if (Button* pRight = EnsureRightButton()) {
+            SetAttributeList(pRight, classValue);
         }
-        SetAttributeList(m_pRightButton, classValue);
     }
 }
 
 void ComboButton::SetComboBoxClass(const std::string& classValue)
 {
-    ASSERT(m_pComboBox != nullptr);
+    Box* pComboBox = GetComboBox();
+    ASSERT(pComboBox != nullptr);
     ASSERT(!classValue.empty());
-    if ((m_pComboBox != nullptr) && !classValue.empty()) {
-        SetAttributeList(m_pComboBox, classValue);
+    if ((pComboBox != nullptr) && !classValue.empty()) {
+        SetAttributeList(pComboBox, classValue);
     }
 }
 
@@ -657,16 +808,6 @@ void ComboButton::SetAttributeList(Control* pControl, const std::string& classVa
     }
 }
 
-void ComboButton::RemoveControl(Control* pControl)
-{
-    if (IsInited() && (GetItemCount() > 0)) {
-        HBox* pBox = dynamic_cast<HBox*>(GetItemAt(0));
-        if (pBox != nullptr) {
-            pBox->RemoveItem(pControl);
-        }
-    }
-}
-
 bool ComboButton::CanPlaceCaptionBar() const
 {
     return true;
@@ -676,17 +817,19 @@ std::string ComboButton::GetBorderColor(ControlStateType stateType) const
 {
     std::string borderColor;
     //When the internal button receives keyboard focus, prefer the focused border color (consistent with edit boxes, hotkeys, and other controls)
-    if (((m_pLeftButton != nullptr) && m_pLeftButton->IsFocused()) ||
-        ((m_pRightButton != nullptr) && m_pRightButton->IsFocused())) {
+    ButtonVBox* pLeft = GetLeftButtonBox();
+    Button* pRight = GetRightButton();
+    if (((pLeft != nullptr) && pLeft->IsFocused()) ||
+        ((pRight != nullptr) && pRight->IsFocused())) {
         borderColor = GetFocusedBorderColor();
     }
-    if (borderColor.empty() && (m_pLeftButton != nullptr)) {
-        if (m_pLeftButton->IsFocused() || m_pLeftButton->IsMouseFocused() || m_pLeftButton->IsHoveredState()) {
+    if (borderColor.empty() && (pLeft != nullptr)) {
+        if (pLeft->IsFocused() || pLeft->IsMouseFocused() || pLeft->IsHoveredState()) {
             borderColor = BaseClass::GetBorderColor(kControlStateHovered);
         }
     }
-    if (borderColor.empty() && (m_pRightButton != nullptr)) {
-        if (m_pRightButton->IsFocused() || m_pRightButton->IsMouseFocused() || m_pRightButton->IsHoveredState()) {
+    if (borderColor.empty() && (pRight != nullptr)) {
+        if (pRight->IsFocused() || pRight->IsMouseFocused() || pRight->IsHoveredState()) {
             borderColor = BaseClass::GetBorderColor(kControlStateHovered);
         }
     }
@@ -706,74 +849,74 @@ void ComboButton::OnInit()
     }
     BaseClass::OnInit();
 
-    HBox* pBox = new HBox(GetWindow());
-    AddItem(pBox);
+    auto pBoxOwned = std::make_unique<HBox>(GetWindow());
+    HBox* pBox = pBoxOwned.get();
+    if (!AddOwnedItem(std::move(pBoxOwned))) {
+        return;
+    }
     pBox->SetNoFocus();
 
-    if (m_pLeftButton == nullptr) {
-        if (m_pLabelTop != nullptr) {
-            delete m_pLabelTop;
-            m_pLabelTop = nullptr;
+    if (m_pLeftButtonPending != nullptr) {
+        ButtonVBox* pLeft = m_pLeftButtonPending.get();
+        if (pBox->AddOwnedItem(std::move(m_pLeftButtonPending))) {
+            m_pLeftButtonView = pLeft;
+            BindLeftButton(pLeft);
+            AttachPendingLabels(pLeft);
         }
-        if (m_pLabelBottom != nullptr) {
-            delete m_pLabelBottom;
-            m_pLabelBottom = nullptr;
+        else {
+            m_pLabelTopPending.reset();
+            m_pLabelBottomPending.reset();
         }
     }
     else {
-        pBox->AddItem(m_pLeftButton);
-        m_pLeftButton->SetNoFocus();
-
-        if (m_pLabelTop != nullptr) {
-            m_pLeftButton->AddItem(m_pLabelTop);
-            m_pLabelTop->SetMouseEnabled(false);
-            m_pLabelTop->SetKeyboardEnabled(false);
-            m_pLabelTop->SetNoFocus();
-        }
-
-        if (m_pLabelBottom != nullptr) {
-            m_pLeftButton->AddItem(m_pLabelBottom);
-            m_pLabelBottom->SetMouseEnabled(false);
-            m_pLabelBottom->SetKeyboardEnabled(false);
-            m_pLabelBottom->SetNoFocus();
-        }
-
-        m_pLeftButton->AttachClick(UiBind(&ComboButton::OnLeftButtonClicked, this, std::placeholders::_1));
-        m_pLeftButton->AttachStateChanged(UiBind(&ComboButton::OnButtonStateChanged, this, std::placeholders::_1));
+        m_pLabelTopPending.reset();
+        m_pLabelBottomPending.reset();
     }
 
-    if (m_pRightButton != nullptr) {
-        pBox->AddItem(m_pRightButton);
-        m_pRightButton->SetNoFocus();
-        m_pRightButton->AttachButtonDown(UiBind(&ComboButton::OnRightButtonDown, this, std::placeholders::_1));
-        m_pRightButton->AttachClick(UiBind(&ComboButton::OnRightButtonClicked, this, std::placeholders::_1));
-        m_pRightButton->AttachStateChanged(UiBind(&ComboButton::OnButtonStateChanged, this, std::placeholders::_1));
+    if (m_pRightButtonPending != nullptr) {
+        Button* pRight = m_pRightButtonPending.get();
+        if (pBox->AddOwnedItem(std::move(m_pRightButtonPending))) {
+            m_pRightButtonView = pRight;
+            BindRightButton(pRight);
+        }
     }
 }
 
 Box* ComboButton::GetComboBox() const
 {
-    return m_pComboBox;
+    return m_pComboBox.get();
 }
 
 ButtonVBox* ComboButton::GetLeftButtonBox() const
 {
-    return m_pLeftButton;
+    if (m_pLeftButtonPending != nullptr) {
+        return m_pLeftButtonPending.get();
+    }
+    return m_pLeftButtonView.get();
 }
 
 Label* ComboButton::GetLabelTop() const
 {
-    return m_pLabelTop;
+    if (m_pLabelTopPending != nullptr) {
+        return m_pLabelTopPending.get();
+    }
+    return m_pLabelTopView.get();
 }
 
 Label* ComboButton::GetLabelBottom() const
 {
-    return m_pLabelBottom;
+    if (m_pLabelBottomPending != nullptr) {
+        return m_pLabelBottomPending.get();
+    }
+    return m_pLabelBottomView.get();
 }
 
 Button* ComboButton::GetRightButton() const
 {
-    return m_pRightButton;
+    if (m_pRightButtonPending != nullptr) {
+        return m_pRightButtonPending.get();
+    }
+    return m_pRightButtonView.get();
 }
 
 void ComboButton::UpdateComboWndPos()
@@ -804,11 +947,11 @@ void ComboButton::SetDropBoxSize(UiSize szDropBox, bool bNeedScaleDpi)
 void ComboButton::OnComboWndClosed(bool bCanceled)
 {
     SendEvent(kEventWindowClose, bCanceled ? 1 : 0);
-    if (m_pLeftButton != nullptr) {
-        m_pLeftButton->Invalidate();
+    if (ButtonVBox* pLeft = GetLeftButtonBox()) {
+        pLeft->Invalidate();
     }
-    if (m_pRightButton != nullptr) {
-        m_pRightButton->Invalidate();
+    if (Button* pRight = GetRightButton()) {
+        pRight->Invalidate();
     }
     Invalidate();
 }

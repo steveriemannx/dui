@@ -2,6 +2,7 @@
 #define UI_CONTROL_RICHEDIT_WINDOWS_H_
 
 #include "dui/Control/RichEditDefs.h"
+#include <memory>
 
 #if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
 
@@ -1254,7 +1255,7 @@ private:
 
     /** Image shown when focused
     */
-    Image* m_pFocusedImage;
+    std::unique_ptr<Image> m_pFocusedImage;
 
     /** Clear function button (effective only in non-read-only mode)
     */

@@ -209,6 +209,7 @@ set(DUI_SRC_COMMON
     "${CMAKE_CURRENT_LIST_DIR}/Control/ColorControl.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ColorConvert.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ColorPicker.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Control/ScreenColorPicker.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ColorPickerStandard.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ColorPickerStandardGray.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Control/ColorPickerCustom.cpp"

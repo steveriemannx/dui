@@ -24,13 +24,18 @@ static const Color8888 COLOR_8888_ALPHA_MASK = 0xff000000; // TODO: handle endia
 static const Color8888 TRANSPARENT = 0x0;
 
 // TODO: handle endianness
-#define ARGB_TO_COLOR8888(a, r, g, b) \
-    ((a) << 24 | (b) << 16 | (g) << 8 | (r))
+constexpr Color8888 ARGBToColor8888(uint8_t a, uint8_t r, uint8_t g, uint8_t b)
+{
+    return (static_cast<Color8888>(a) << 24) |
+           (static_cast<Color8888>(b) << 16) |
+           (static_cast<Color8888>(g) << 8) |
+           static_cast<Color8888>(r);
+}
 
 #define GIF_DEBUG 0
 
 static Color8888 gifColorToColor8888(const GifColorType& color) {
-    return ARGB_TO_COLOR8888(0xff, color.Red, color.Green, color.Blue);
+    return ARGBToColor8888(0xff, color.Red, color.Green, color.Blue);
 }
 //
 //static long getDelayMs(GraphicsControlBlock& gcb) {

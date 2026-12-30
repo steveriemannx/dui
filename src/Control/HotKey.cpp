@@ -209,7 +209,7 @@ HotKey::HotKey(Window* pWindow):
     m_bPreviewing(false)
 {
     ASSERT(pWindow != nullptr);
-    m_pRichEdit = new HotKeyRichEdit(pWindow, this);
+    m_pRichEdit = std::make_unique<HotKeyRichEdit>(pWindow, this);
     m_pRichEdit->SetAttribute("text_align", "vcenter,left");
     m_pRichEdit->SetAttribute("text_padding", "8,0,8,0");
     m_pRichEdit->SetAttribute("want_tab", "false");
@@ -223,10 +223,7 @@ HotKey::HotKey(Window* pWindow):
 HotKey::~HotKey()
 {
     if (!IsInited()) {
-        if (m_pRichEdit != nullptr) {
-            delete m_pRichEdit;
-            m_pRichEdit = nullptr;
-        }
+        m_pRichEdit.reset();
     }
 }
 
@@ -258,7 +255,7 @@ void HotKey::OnInit()
         return;
     }
     BaseClass::OnInit();
-    HotKeyRichEdit* pRichEdit = m_pRichEdit;
+    HotKeyRichEdit* pRichEdit = m_pRichEdit.get();
     ASSERT(pRichEdit != nullptr);
     if (pRichEdit == nullptr) {
         return;

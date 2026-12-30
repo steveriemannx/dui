@@ -583,14 +583,14 @@ int64_t ChatMessageList::InsertMessageInternal(size_t index, const Message& mess
         // Delay scrolling until the next message loop iteration, when layout is complete and the content height is accurate
         Window* pWindow = GetWindow();
         if (pWindow != nullptr) {
-            ChatMessageList* pThis = this;
-            GlobalManager::Instance().Thread().PostTask(kThreadUI, [pThis]() {
-                // The window may have been destroyed by the time the task runs; do not operate on the control then
-                if ((pThis != nullptr) && (pThis->GetWindow() != nullptr) &&
-                    !pThis->GetWindow()->IsClosingWnd()) {
-                    pThis->ScrollToBottom();
+            GlobalManager::Instance().Thread().PostTask(kThreadUI, ToWeakCallback([this]() {
+                // The weak callback is skipped when this control (or its window)
+                // has already been destroyed before the queued task runs.
+                Window* pCurrentWindow = GetWindow();
+                if ((pCurrentWindow != nullptr) && !pCurrentWindow->IsClosingWnd()) {
+                    ScrollToBottom();
                 }
-                });
+            }));
         }
     }
     // When appending at the end while the user is not at the bottom, do not force scrolling: the unread count is derived automatically from the "read position",
@@ -2554,14 +2554,12 @@ void ChatMessageList::StopDragAutoScroll()
 
 void ChatMessageList::PostDragScrollTask()
 {
-    std::weak_ptr<WeakFlag> flag = GetWeakFlag();
-    ChatMessageList* pThis = this;
-    GlobalManager::Instance().Thread().PostDelayedTask(kThreadUI, [pThis, flag]() {
-        if (flag.expired() || (pThis == nullptr)) {
-            return;
-        }
-        pThis->OnDragScrollTask();
-    }, kDragScrollIntervalMs);
+    GlobalManager::Instance().Thread().PostDelayedTask(
+        kThreadUI,
+        ToWeakCallback([this]() {
+            OnDragScrollTask();
+        }),
+        kDragScrollIntervalMs);
 }
 
 void ChatMessageList::OnDragScrollTask()

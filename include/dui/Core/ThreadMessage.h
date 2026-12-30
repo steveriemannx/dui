@@ -2,6 +2,7 @@
 #define UI_CORE_THREAD_MESSAGE_H_
 
 #include "dui/Core/Callback.h"
+#include <memory>
 
 namespace ui {
 
@@ -58,7 +59,7 @@ private:
     /** Internal implementation
     */
     class TImpl;
-    TImpl* m_impl;
+    std::unique_ptr<TImpl> m_impl;
 };
 
 } // namespace ui

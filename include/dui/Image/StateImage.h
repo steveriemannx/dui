@@ -3,6 +3,7 @@
 
 #include "dui/Core/UiTypes.h"
 #include <map>
+#include <memory>
 
 namespace ui
 {
@@ -107,7 +108,7 @@ private:
     Control* m_pControl;
 
     //The image interface of each state
-    std::map<ControlStateType, Image*> m_stateImageMap;
+    std::map<ControlStateType, std::unique_ptr<Image>> m_stateImageMap;
 };
 
 } // namespace ui

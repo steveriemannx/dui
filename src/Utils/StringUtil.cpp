@@ -20,8 +20,6 @@
 namespace ui
 {
 
-#define COUNT_OF(array)            (sizeof(array)/sizeof(array[0]))
-
 namespace
 {
 
@@ -181,9 +179,9 @@ void StringAppendVT(const CharType *format, va_list ap, std::basic_string<CharTy
     va_list ap_copy;
     va_copy(ap_copy, ap);
 
-    int result = vsnprintfT(stack_buffer, COUNT_OF(stack_buffer), format, ap_copy);
+    int result = vsnprintfT(stack_buffer, std::size(stack_buffer), format, ap_copy);
     va_end(ap_copy);
-    if (result >= 0 && result < static_cast<int>(COUNT_OF(stack_buffer)))
+    if (result >= 0 && result < static_cast<int>(std::size(stack_buffer)))
     {
         /* It fits */
         output.append(stack_buffer, result);
@@ -208,7 +206,7 @@ void StringAppendVT(const CharType *format, va_list ap, std::basic_string<CharTy
     }
 
     /* then, we have to repeatedly increase buffer size until it fits. */
-    int buffer_size = COUNT_OF(stack_buffer);
+    int buffer_size = std::size(stack_buffer);
     for (;;)
     {
         if (result != -1)

@@ -2,6 +2,7 @@
 #define UI_CONTROL_HOTKEY_H_
 
 #include "dui/Box/HBox.h"
+#include <memory>
 
 namespace ui
 {
@@ -134,7 +135,7 @@ private:
 
     /** Interface of the edit box control
     */
-    HotKeyRichEdit* m_pRichEdit;
+    std::unique_ptr<HotKeyRichEdit> m_pRichEdit;
 
     /** Virtual key code, e.g. VK_DOWN (0 means no hot key is set)
     */

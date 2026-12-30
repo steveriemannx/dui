@@ -25,14 +25,6 @@ ListCtrlHeaderItem::ListCtrlHeaderItem(Window* pWindow) :
 
 ListCtrlHeaderItem::~ListCtrlHeaderItem()
 {
-    if (m_pSortedDownImage != nullptr) {
-        delete m_pSortedDownImage;
-        m_pSortedDownImage = nullptr;
-    }
-    if (m_pSortedUpImage != nullptr) {
-        delete m_pSortedUpImage;
-        m_pSortedUpImage = nullptr;
-    }
 }
  
 std::string ListCtrlHeaderItem::GetType() const { return "ListCtrlHeaderItem"; }
@@ -115,11 +107,11 @@ void ListCtrlHeaderItem::PaintText(IRender* pRender)
     if (IsShowSortImage()) {
         if (m_sortMode == SortMode::kUp) {
             //Ascending order
-            pSortImage = m_pSortedUpImage;
+            pSortImage = m_pSortedUpImage.get();
         }
         else if (m_sortMode == SortMode::kDown) {
             //Descending order
-            pSortImage = m_pSortedDownImage;
+            pSortImage = m_pSortedDownImage.get();
         }
     }
 
@@ -390,7 +382,7 @@ ListCtrlHeaderItem::SortMode ListCtrlHeaderItem::GetSortMode() const
 void ListCtrlHeaderItem::SetSortedDownImage(const std::string& sImageString)
 {
     if (m_pSortedDownImage == nullptr) {
-        m_pSortedDownImage = new Image;
+        m_pSortedDownImage = std::make_unique<Image>();
     }
     m_pSortedDownImage->SetImageString(sImageString, Dpi());
     Invalidate();
@@ -399,7 +391,7 @@ void ListCtrlHeaderItem::SetSortedDownImage(const std::string& sImageString)
 void ListCtrlHeaderItem::SetSortedUpImage(const std::string& sImageString)
 {
     if (m_pSortedUpImage == nullptr) {
-        m_pSortedUpImage = new Image;
+        m_pSortedUpImage = std::make_unique<Image>();
     }
     m_pSortedUpImage->SetImageString(sImageString, Dpi());
     Invalidate();

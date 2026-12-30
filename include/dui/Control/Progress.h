@@ -5,6 +5,7 @@
 #include "dui/Image/Image.h"
 #include "dui/Animation/AnimationPlayer.h"
 #include <functional>
+#include <memory>
 
 namespace ui
 {
@@ -325,7 +326,7 @@ private:
     TextFormatCallback m_textFormatCallback;
 
     //Progress bar foreground image
-    Image* m_pProgressImage;
+    std::unique_ptr<Image> m_pProgressImage;
 
     //Progress bar foreground image attributes
     UiString m_sProgressImageModify;

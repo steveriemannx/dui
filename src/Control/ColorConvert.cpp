@@ -5,73 +5,68 @@
 namespace ui
 {
 
-#define    HSV_LOOP_STEPS(w)    (((w) > 1) ? (w) - 1 : 1)
+constexpr int int_extend = 20;
 
-#define    HSV_0()    MakeColorRef((uint8_t) (coef1 >> int_extend),(uint8_t) (coef3 >> int_extend),(uint8_t) (val >> int_extend))
+namespace
+{
+constexpr int HsvLoopSteps(int width)
+{
+    return (width > 1) ? (width - 1) : 1;
+}
 
-#define    HSV_HUE_ADV_0() coef1 += coef1_adv,coef3 += coef3_adv
+uint32_t HsvColor(int sector, int coef1, int coef2, int coef3, int val)
+{
+    const auto channel = [](int value) {
+        return static_cast<uint8_t>(value >> int_extend);
+    };
+    switch (sector) {
+    case 0: return MakeColorRef(channel(coef1), channel(coef3), channel(val));
+    case 1: return MakeColorRef(channel(coef1), channel(val), channel(coef2));
+    case 2: return MakeColorRef(channel(coef3), channel(val), channel(coef1));
+    case 3: return MakeColorRef(channel(val), channel(coef2), channel(coef1));
+    case 4: return MakeColorRef(channel(val), channel(coef1), channel(coef3));
+    case 5: return MakeColorRef(channel(coef2), channel(coef1), channel(val));
+    default: return 0;
+    }
+}
 
-#define    HSV_1()    MakeColorRef((uint8_t) (coef1 >> int_extend),(uint8_t) (val >> int_extend),(uint8_t) (coef2 >> int_extend))
+void HsvHueAdvance(int sector, int& coef1, int coef1Adv,
+                   int& coef2, int coef2Adv, int& coef3, int coef3Adv)
+{
+    coef1 += coef1Adv;
+    if ((sector % 2) == 0) {
+        coef3 += coef3Adv;
+    }
+    else {
+        coef2 += coef2Adv;
+    }
+}
 
-#define    HSV_HUE_ADV_1()    coef1 += coef1_adv,    coef2 += coef2_adv
+void HsvSatInit(int sector, int coef1, int& coef2, int& coef3,
+                int& coef2Adv, int& coef3Adv, int val, double sat, int width)
+{
+    if ((sector % 2) == 0) {
+        coef3 = coef1;
+        coef3Adv = static_cast<int>((val - coef3) / HsvLoopSteps(width));
+    }
+    else {
+        coef2 = val;
+        coef2Adv = static_cast<int>((val * (1.0 - sat) - coef2) / HsvLoopSteps(width));
+    }
+}
+
+void HsvSatAdvance(int sector, int& coef2, int coef2Adv, int& coef3, int coef3Adv)
+{
+    if ((sector % 2) == 0) {
+        coef3 += coef3Adv;
+    }
+    else {
+        coef2 += coef2Adv;
+    }
+}
+} // namespace
 
 
-#define    HSV_2()    MakeColorRef((uint8_t) (coef3 >> int_extend),(uint8_t) (val >> int_extend),(uint8_t) (coef1 >> int_extend))
-
-#define    HSV_HUE_ADV_2()        HSV_HUE_ADV_0()
-
-#define    HSV_3()    MakeColorRef((uint8_t) (val >> int_extend),(uint8_t) (coef2 >> int_extend),(uint8_t) (coef1 >> int_extend))
-
-#define    HSV_HUE_ADV_3()        HSV_HUE_ADV_1()
-
-#define    HSV_4()    MakeColorRef((uint8_t) (val >> int_extend),(uint8_t) (coef1 >> int_extend),(uint8_t) (coef3 >> int_extend))
-
-#define    HSV_HUE_ADV_4()        HSV_HUE_ADV_0()
-
-#define    HSV_5()     MakeColorRef(    (uint8_t) (coef2 >> int_extend),(uint8_t) (coef1 >> int_extend),(uint8_t) (val >> int_extend))
-
-#define    HSV_HUE_ADV_5()        HSV_HUE_ADV_1()
-
-// initialize for HSV colorspace in SAT mode, for HUE between 0 and 1 (0 and 60 deg)
-#define    HSV_SAT_INIT_0()    coef3 = coef1,    coef3_adv = (int) ((val - coef3) / HSV_LOOP_STEPS (j))
-
-// advance for HSV colorspace in SAT mode, for HUE between 0 and 1 (0 and 60 deg)
-#define    HSV_SAT_ADV_0()        coef3 += coef3_adv
-
-#define    HSV_SAT_INIT_1()    coef2 = val, coef2_adv = (int) ((val * (1.0 - sat) - coef2) / HSV_LOOP_STEPS (j))
-
-#define    HSV_SAT_ADV_1()        coef2 += coef2_adv
-
-#define    HSV_SAT_INIT_2()    HSV_SAT_INIT_0()
-#define    HSV_SAT_ADV_2()        HSV_SAT_ADV_0()
-
-#define    HSV_SAT_INIT_3()    HSV_SAT_INIT_1()
-#define    HSV_SAT_ADV_3()        HSV_SAT_ADV_1()
-
-#define    HSV_SAT_INIT_4()    HSV_SAT_INIT_0()
-#define    HSV_SAT_ADV_4()        HSV_SAT_ADV_0()
-
-#define    HSV_SAT_INIT_5()    HSV_SAT_INIT_1()
-#define    HSV_SAT_ADV_5()        HSV_SAT_ADV_1()
-
-// for HSV colorspace, VAL mode is calculate in a same manner as SAT mode
-//    so all macroses simply maps over SAT mode macroses
-#define    HSV_VAL_INIT_0()    HSV_SAT_INIT_0()
-#define    HSV_VAL_ADV_0()        HSV_SAT_ADV_0()
-
-#define    HSV_VAL_INIT_1()    HSV_SAT_INIT_1()
-#define    HSV_VAL_ADV_1()        HSV_SAT_ADV_1()
-
-#define    HSV_VAL_INIT_2()    HSV_SAT_INIT_2()
-#define    HSV_VAL_ADV_2()        HSV_SAT_ADV_2()
-
-#define    HSV_VAL_INIT_3()    HSV_SAT_INIT_3()
-#define    HSV_VAL_ADV_3()        HSV_SAT_ADV_3()
-
-#define    HSV_VAL_INIT_4()    HSV_SAT_INIT_4()
-#define    HSV_VAL_ADV_4()        HSV_SAT_ADV_4()
-
-constexpr const int int_extend = 20;
 
 static inline int scaled_red(UiColorRef c)
 {
@@ -87,13 +82,6 @@ static inline int scaled_blue(UiColorRef c)
 {
     return ((uint8_t)(c >> 16) << int_extend);
 }
-
-template <class T, class T1> void in_range(T& x, T1 start, T1 end)
-{
-    if (x < static_cast <T> (start)) x = static_cast <T> (start);
-    if (x > static_cast <T> (end)) x = static_cast <T> (end);
-}
-
 
 int ColorConvert::HSV2RGB(double hue, double sat, double value, double* red, double* green, double* blue)
 {
@@ -384,36 +372,39 @@ void ColorConvert::HSV_HUE(uint32_t* buffer, int samples, double sat, double val
     pos = 0;
     pos_adv = (double)samples / 6.0;
 
+    const auto emitSatRange = [&](int sector, int count) {
+        HsvSatInit(sector, coef1, coef2, coef3, coef2_adv, coef3_adv, val, sat, count);
+        int nRemaining = count;
+        while (nRemaining-- > 0) {
+            *buffer++ = HsvColor(sector, coef1, coef2, coef3, val);
+            HsvSatAdvance(sector, coef2, coef2_adv, coef3, coef3_adv);
+        }
+    };
+
     // hue in [0, 60)
     pos += pos_adv;
     j = (int)pos;
-    HSV_SAT_INIT_0();
-    while (j--) *buffer++ = HSV_0(), HSV_SAT_ADV_0();
+    emitSatRange(0, j);
 
     pos += pos_adv;
     j = (int)pos - (int)(1 * pos_adv);
-    HSV_SAT_INIT_1();
-    while (j--) *buffer++ = HSV_1(), HSV_SAT_ADV_1();
+    emitSatRange(1, j);
 
     pos += pos_adv;
     j = (int)pos - (int)(2 * pos_adv);
-    HSV_SAT_INIT_2();
-    while (j--) *buffer++ = HSV_2(), HSV_SAT_ADV_2();
+    emitSatRange(2, j);
 
     pos += pos_adv;
     j = (int)pos - (int)(3 * pos_adv);
-    HSV_SAT_INIT_3();
-    while (j--) *buffer++ = HSV_3(), HSV_SAT_ADV_3();
+    emitSatRange(3, j);
 
     pos += pos_adv;
     j = (int)pos - (int)(4 * pos_adv);
-    HSV_SAT_INIT_4();
-    while (j--) *buffer++ = HSV_4(), HSV_SAT_ADV_4();
+    emitSatRange(4, j);
 
     pos += (pos_adv + 0.1);    // + 0.1 because of floating-point math's rounding errors
     j = (int)pos - (int)(5 * pos_adv);
-    HSV_SAT_INIT_5();
-    while (j--) *buffer++ = HSV_5(), HSV_SAT_ADV_5();
+    emitSatRange(5, j);
 }
 
 
@@ -461,28 +452,23 @@ void ColorConvert::HSV_SAT(uint32_t* buffer, int samples, double hue, double val
     coef3 = val;
     coef3_adv = (int)(frac * val - coef3) / samples;
 
+    const auto emitHueRange = [&](int sector) {
+        int nRemaining = j;
+        while (nRemaining-- > 0) {
+            *buffer++ = HsvColor(sector, coef1, coef2, coef3, val);
+            HsvHueAdvance(sector, coef1, coef1_adv, coef2, coef2_adv, coef3, coef3_adv);
+        }
+    };
+
     switch ((int)intp)
     {
-    case    0:
-        while (j--) *buffer++ = HSV_0(), HSV_HUE_ADV_0();
-        break;
-    case    1:
-        while (j--) *buffer++ = HSV_1(), HSV_HUE_ADV_1();
-        break;
-    case    2:
-        while (j--) *buffer++ = HSV_2(), HSV_HUE_ADV_2();
-        break;
-    case    3:
-        while (j--) *buffer++ = HSV_3(), HSV_HUE_ADV_3();
-        break;
-    case    4:
-        while (j--) *buffer++ = HSV_4(), HSV_HUE_ADV_4();
-        break;
-    case    5:
-        while (j--) *buffer++ = HSV_5(), HSV_HUE_ADV_5();
-        break;
-    default:
-        break;
+    case 0: emitHueRange(0); break;
+    case 1: emitHueRange(1); break;
+    case 2: emitHueRange(2); break;
+    case 3: emitHueRange(3); break;
+    case 4: emitHueRange(4); break;
+    case 5: emitHueRange(5); break;
+    default: break;
     }
 }
 
@@ -532,28 +518,24 @@ void ColorConvert::HSV_VAL(uint32_t* buffer, int samples, double hue, double sat
     val = 0;
     val_adv = val_max / samples;
 
+    const auto emitValueRange = [&](int sector) {
+        int nRemaining = j;
+        while (nRemaining-- > 0) {
+            *buffer++ = HsvColor(sector, coef1, coef2, coef3, val);
+            HsvHueAdvance(sector, coef1, coef1_adv, coef2, coef2_adv, coef3, coef3_adv);
+            val += val_adv;
+        }
+    };
+
     switch ((int)intp)
     {
-    case    0:
-        while (j--) *buffer++ = HSV_0(), HSV_HUE_ADV_0(), val += val_adv;
-        break;
-    case    1:
-        while (j--) *buffer++ = HSV_1(), HSV_HUE_ADV_1(), val += val_adv;
-        break;
-    case    2:
-        while (j--) *buffer++ = HSV_2(), HSV_HUE_ADV_2(), val += val_adv;
-        break;
-    case    3:
-        while (j--) *buffer++ = HSV_3(), HSV_HUE_ADV_3(), val += val_adv;
-        break;
-    case    4:
-        while (j--) *buffer++ = HSV_4(), HSV_HUE_ADV_4(), val += val_adv;
-        break;
-    case    5:
-        while (j--) *buffer++ = HSV_5(), HSV_HUE_ADV_5(), val += val_adv;
-        break;
-    default:
-        break;
+    case 0: emitValueRange(0); break;
+    case 1: emitValueRange(1); break;
+    case 2: emitValueRange(2); break;
+    case 3: emitValueRange(3); break;
+    case 4: emitValueRange(4); break;
+    case 5: emitValueRange(5); break;
+    default: break;
     }
 }
 

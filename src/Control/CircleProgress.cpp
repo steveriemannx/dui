@@ -31,10 +31,6 @@ CircleProgress::CircleProgress(Window* pWindow) :
 
 CircleProgress::~CircleProgress()
 {
-    if (m_pIndicatorImage != nullptr) {
-        delete m_pIndicatorImage;
-        m_pIndicatorImage = nullptr;
-    }
 }
 
 std::string CircleProgress::GetType() const { return DUI_CTR_CIRCLEPROGRESS; }
@@ -299,7 +295,7 @@ void CircleProgress::PaintStateImages(IRender* pRender)
         imageRect.Offset(-GetRect().left, -GetRect().top);
         std::string imageModify = StringUtil::Printf("destscale='false' dest='%d,%d,%d,%d'",
             imageRect.left, imageRect.top, imageRect.right, imageRect.bottom);
-        PaintImage(pRender, m_pIndicatorImage, imageModify, -1, spMatrix.get());
+        PaintImage(pRender, m_pIndicatorImage.get(), imageModify, -1, spMatrix.get());
     }
 
     //Center content area: dashboards often need custom painting (a needle, an icon, a number); the
@@ -392,7 +388,7 @@ void CircleProgress::SetForegroundColor(const std::string& strColor)
 void CircleProgress::SetIndicator(const std::string& sIndicatorImage)
 {
     if (m_pIndicatorImage == nullptr) {
-        m_pIndicatorImage = new Image;
+        m_pIndicatorImage = std::make_unique<Image>();
     }
     if (m_pIndicatorImage->GetImageString() != sIndicatorImage) {
         m_pIndicatorImage->ClearImageCache();

@@ -200,7 +200,7 @@ public:
 
 FontMgr_Skia::FontMgr_Skia()
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
     m_impl->m_pFallbackFontMgr = nullptr;
 
     //Create the Skia font manager object; unique per process
@@ -220,10 +220,6 @@ FontMgr_Skia::FontMgr_Skia()
 
 FontMgr_Skia::~FontMgr_Skia()
 {
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
 }
 
 uint32_t FontMgr_Skia::GetFontCount() const

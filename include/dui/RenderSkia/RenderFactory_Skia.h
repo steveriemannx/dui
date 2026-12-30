@@ -2,6 +2,7 @@
 #define UI_RENDER_SKIA_RENDER_FACTORY_H_
 
 #include "dui/Render/IRender.h"
+#include <memory>
 
 class SkFontMgr;
 
@@ -75,7 +76,7 @@ private:
     /** Internal implementation class
     */
     class TImpl;
-    TImpl* m_impl;
+    std::unique_ptr<TImpl> m_impl;
 };
 
 } // namespace ui

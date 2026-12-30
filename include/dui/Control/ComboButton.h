@@ -6,6 +6,7 @@
 #include "dui/Box/VBox.h"
 #include "dui/Control/TreeView.h"
 #include "dui/Control/RichEdit.h"
+#include <memory>
 
 namespace ui 
 {
@@ -188,9 +189,26 @@ private:
     */
     void SetAttributeList(Control* pControl, const std::string& classValue);
 
-    /** Removes a control
-    */
-    void RemoveControl(Control* pControl);
+    /** Removes an initialized child button from its owning container and
+     * destroys it through RAII instead of manual delete.
+     */
+    bool DestroyControl(Control* pControl);
+
+    /** Ensures the left button exists and is attached when initialized. */
+    ButtonVBox* EnsureLeftButton();
+
+    /** Ensures the right button exists and is attached when initialized. */
+    Button* EnsureRightButton();
+
+    /** Configure and bind left/right button events. */
+    void BindLeftButton(ButtonVBox* pLeft);
+    void BindRightButton(Button* pRight);
+
+    /** Attach pending labels to the left button (transfers ownership). */
+    void AttachPendingLabels(ButtonVBox* pLeft);
+
+    /** Configure label interaction flags. */
+    void ConfigureLabel(Label* pLabel);
 
     /** Button state changed; synchronize state
     * @param[in] args Event arguments
@@ -216,25 +234,24 @@ private:
     bool m_bPopupTop;
 
 private:
-    /** Drop-down list container
-    */
-    Box* m_pComboBox;
+    /** Drop-down list container (exclusive owner). */
+    std::unique_ptr<Box> m_pComboBox;
 
-    /** Button container control (ButtonVBox)
-    */
-    ButtonVBox* m_pLeftButton;
+    /** Pending button/label controls owned until OnInit transfers them into
+     * the internal control tree.
+     */
+    std::unique_ptr<ButtonVBox> m_pLeftButtonPending;
+    std::unique_ptr<Label> m_pLabelTopPending;
+    std::unique_ptr<Label> m_pLabelBottomPending;
+    std::unique_ptr<Button> m_pRightButtonPending;
 
-    /** Text control above in the button container (inside ButtonVBox)
-    */
-    Label* m_pLabelTop;
-
-    /** Text control below in the button container (inside ButtonVBox)
-    */
-    Label* m_pLabelBottom;
-
-    /** Button control (right drop-down button)
-    */
-    Button* m_pRightButton;
+    /** Non-owning checked views of controls owned by the internal tree after
+     * OnInit; invalidated automatically when the tree destroys them.
+     */
+    ControlPtrT<ButtonVBox> m_pLeftButtonView;
+    ControlPtrT<Label> m_pLabelTopView;
+    ControlPtrT<Label> m_pLabelBottomView;
+    ControlPtrT<Button> m_pRightButtonView;
 
     /** Whether the drop-down list is being shown while the mouse is pressed
     */

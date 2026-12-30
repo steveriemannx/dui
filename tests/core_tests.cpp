@@ -1,4 +1,5 @@
 #include "dui/Core/Callback.h"
+#include "dui/Control/ColorConvert.h"
 #include "dui/Core/ColorConverter.h"
 #include "dui/Core/DpiManager.h"
 #include "dui/Core/FrameworkThread.h"
@@ -7,6 +8,7 @@
 #include "dui/Core/TimerManager.h"
 #include "dui/Core/ThemeGenerator.h"
 #include "dui/Core/UiMargin.h"
+#include "dui/Core/UiString.h"
 #include "dui/Core/UiRect.h"
 #include "dui/Core/UiSize.h"
 #include "dui/Core/WindowBuilder.h"
@@ -293,6 +295,50 @@ void TestStringAndAttributes()
     auto wide = ui::StringConvert::UTF8ToWString(utf8);
     CHECK(ui::StringConvert::WStringToUTF8(wide) == utf8);
     CHECK(ui::StringConvert::UTF32ToUTF8(ui::StringConvert::UTF8ToUTF32(utf8)) == utf8);
+    CHECK(ui::StringConvert::UTF8ToUTF16(utf8) == ui::StringConvert::UTF8ToUTF16("hello ", 6) +
+        ui::StringConvert::UTF8ToUTF16("世界"));
+    const std::string validUtf8 = "A\xC3\xA9\xE4\xB8\x96\xF0\x9F\x98\x80";
+    CHECK(ui::StringConvert::IsValidUTF8(validUtf8.data(), validUtf8.size()));
+    const std::string overlong = "\xC0\xAF";
+    const std::string surrogateUtf8 = "\xED\xA0\x80";
+    const std::string truncatedUtf8 = "\xE4\xB8";
+    const std::string tooLargeUtf8 = "\xF4\x90\x80\x80";
+    CHECK(!ui::StringConvert::IsValidUTF8(overlong.data(), overlong.size()));
+    CHECK(!ui::StringConvert::IsValidUTF8(surrogateUtf8.data(), surrogateUtf8.size()));
+    CHECK(!ui::StringConvert::IsValidUTF8(truncatedUtf8.data(), truncatedUtf8.size()));
+    CHECK(!ui::StringConvert::IsValidUTF8(tooLargeUtf8.data(), tooLargeUtf8.size()));
+    CHECK(!ui::StringConvert::IsValidUTF8(nullptr, 0));
+    const DUTF16Char loneSurrogate[] = { 0xD83D };
+    CHECK(!ui::StringConvert::IsValidUTF16(loneSurrogate, 1));
+    const DUTF16Char pairSurrogate[] = { 0xD83D, 0xDE00 };
+    CHECK(ui::StringConvert::IsValidUTF16(pairSurrogate, 2));
+    const DUTF32Char invalidUtf32[] = { 0x110000 };
+    CHECK(!ui::StringConvert::IsValidUTF32(invalidUtf32, 1));
+    const DUTF32Char validUtf32[] = { 0x1F600, 0x4E16 };
+    CHECK(ui::StringConvert::IsValidUTF32(validUtf32, 2));
+
+    // UiString owns its null-terminated storage through RAII and preserves
+    // copy, move and assignment semantics without leaking or double-freeing.
+    {
+        ui::UiString original("hello 世界");
+        ui::UiString copied(original);
+        CHECK(copied == original);
+        CHECK(std::string(copied.c_str()) == "hello 世界");
+        ui::UiString moved(std::move(copied));
+        CHECK(moved == original);
+        CHECK(copied.empty());
+        moved = moved;
+        CHECK(moved == original);
+        ui::UiString assigned;
+        assigned = original;
+        CHECK(assigned == original);
+        assigned = "hello";
+        CHECK(std::string(assigned.c_str()) == "hello");
+        assigned = std::string_view("view");
+        CHECK(std::string(assigned.c_str()) == "view");
+        assigned.clear();
+        CHECK(assigned.empty());
+    }
 
     ui::UiSize size;
     ui::AttributeUtil::ParseSizeValue("800,500", size);
@@ -372,6 +418,13 @@ void TestFilePathAndXml()
     CHECK(windowAttributes["caption"] == "Title");
     CHECK(windowAttributes["width"] == "100");
     CHECK(!builder.ParseXmlData("<Window>"));
+
+    // XML attributes and text remain UTF-8 end-to-end.
+    ui::WindowBuilder utf8Builder;
+    CHECK(utf8Builder.ParseXmlData(
+        "<Window caption='标题 😀'><Label text='你好，世界'/></Window>"));
+    CHECK(utf8Builder.ParseWindowAttributes(windowAttributes));
+    CHECK(windowAttributes["caption"] == "标题 😀");
 }
 
 void TestResourceFileDecode()
@@ -1150,6 +1203,25 @@ void TestColorConverterAndThemeGenerator()
     double L = 0.0, C = 0.0, H = 0.0;
     CHECK(ui::ColorConverter::RGBToOKLCH(255, 0, 0, L, C, H));
     CHECK(ui::ColorConverter::OKLCHToRGB(L, C, H, roundR, roundG, roundB) == 0);
+
+    // Gradient generators cover every HSV sector and preserve exact sample
+    // values after replacing the legacy macro-based loop bodies.
+    std::vector<uint32_t> buffer(6, 0);
+    ui::ColorConvert::HSV_HUE(buffer.data(), 6, 1.0, 1.0);
+    CHECK(buffer == std::vector<uint32_t>({
+        0x00ff0000u, 0x00ffff00u, 0x0000ff00u,
+        0x0000ffffu, 0x000000ffu, 0x00ff00ffu }));
+    ui::ColorConvert::HSV_SAT(buffer.data(), 6, 123.4, 0.8);
+    CHECK(buffer == std::vector<uint32_t>({
+        0x00ccccccu, 0x00aaccabu, 0x0088cc8bu,
+        0x0066cc6bu, 0x0044cc4bu, 0x0022cc2bu }));
+    ui::ColorConvert::HSV_VAL(buffer.data(), 6, 270.0, 0.6);
+    CHECK(buffer == std::vector<uint32_t>({
+        0x00000000u, 0x001d112au, 0x003b2255u,
+        0x0059337fu, 0x007744aau, 0x009455d4u }));
+    uint32_t untouched = 0xDEADBEEFu;
+    ui::ColorConvert::HSV_HUE(&untouched, 0, 1.0, 1.0);
+    CHECK(untouched == 0xDEADBEEFu);
     CHECK(((roundR >= 254) && (roundG <= 1) && (roundB <= 1)));
 
     const std::string themePath = std::string(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)) +

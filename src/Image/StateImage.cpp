@@ -15,22 +15,15 @@ StateImage::StateImage() :
 
 StateImage::~StateImage()
 {
-    for (auto iter : m_stateImageMap) {
-        Image* pImage = iter.second;
-        if (pImage != nullptr) {
-            delete pImage;
-        }
-    }
     m_stateImageMap.clear();
 }
 
 void StateImage::SetControl(Control* pControl)
 { 
     m_pControl = pControl;
-    for (auto iter : m_stateImageMap) {
-        Image* pImage = iter.second;
-        if (pImage != nullptr) {
-            pImage->SetControl(pControl);
+    for (auto& entry : m_stateImageMap) {
+        if (entry.second != nullptr) {
+            entry.second->SetControl(pControl);
         }
     }
 }
@@ -42,18 +35,18 @@ void StateImage::SetImageString(ControlStateType stateType,
     Image* pImage = nullptr;
     auto iter = m_stateImageMap.find(stateType);
     if (iter != m_stateImageMap.end()) {
-        pImage = iter->second;
         if (strImageString.empty()) {
-            //If set to empty, release the resource
-            delete pImage;
+            // If set to empty, release the resource through its owning slot.
             m_stateImageMap.erase(iter);
             return;
         }
+        pImage = iter->second.get();
     }
     if (pImage == nullptr) {
-        pImage = new Image;
+        auto pOwnedImage = std::make_unique<Image>();
+        pImage = pOwnedImage.get();
         pImage->SetControl(m_pControl);
-        m_stateImageMap[stateType] = pImage;
+        m_stateImageMap.emplace(stateType, std::move(pOwnedImage));
     }
     pImage->SetImageString(strImageString, dpi);
 }
@@ -105,7 +98,7 @@ Image* StateImage::GetStateImage(ControlStateType stateType) const
     Image* pImage = nullptr;
     auto iter = m_stateImageMap.find(stateType);
     if (iter != m_stateImageMap.end()) {
-        pImage = iter->second;
+        pImage = iter->second.get();
     }
     return pImage;
 }
@@ -136,10 +129,10 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
             for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
                 ASSERT(iter->second != nullptr);
                 bool bNeedPause = true;
-                if ((pNormalImage != nullptr) && (iter->second == pNormalImage)) {
+                if ((pNormalImage != nullptr) && (iter->second.get() == pNormalImage)) {
                     bNeedPause = false;
                 }
-                if ((pHoveredImage != nullptr) && (iter->second == pHoveredImage)) {
+                if ((pHoveredImage != nullptr) && (iter->second.get() == pHoveredImage)) {
                     bNeedPause = false;
                 }
                 if (bNeedPause) {
@@ -197,7 +190,7 @@ bool StateImage::PaintStateImage(IRender* pRender, ControlStateType stateType,
     }
     for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
         ASSERT(iter->second != nullptr);
-        if (iter->second != pImage) {
+        if (iter->second.get() != pImage) {
             //Pause animations of images in other states
             iter->second->PauseImageAnimation();
         }
@@ -214,14 +207,14 @@ Image* StateImage::GetEstimateImage() const
     auto iter = m_stateImageMap.find(kControlStateNormal);
     if (iter != m_stateImageMap.end()) {
         if (!iter->second->GetImagePath().empty()) {
-            pEstimateImage = iter->second;
+            pEstimateImage = iter->second.get();
         }        
     }
     if(pEstimateImage == nullptr) {
         iter = m_stateImageMap.find(kControlStateHot);
         if (iter != m_stateImageMap.end()) {
             if (!iter->second->GetImagePath().empty()) {
-                pEstimateImage = iter->second;
+                pEstimateImage = iter->second.get();
             }
         }
     }
@@ -229,7 +222,7 @@ Image* StateImage::GetEstimateImage() const
         iter = m_stateImageMap.find(kControlStatePushed);
         if (iter != m_stateImageMap.end()) {
             if (!iter->second->GetImagePath().empty()) {
-                pEstimateImage = iter->second;
+                pEstimateImage = iter->second.get();
             }
         }
     }
@@ -237,7 +230,7 @@ Image* StateImage::GetEstimateImage() const
         iter = m_stateImageMap.find(kControlStateDisabled);
         if (iter != m_stateImageMap.end()) {
             if (!iter->second->GetImagePath().empty()) {
-                pEstimateImage = iter->second;
+                pEstimateImage = iter->second.get();
             }
         }
     }
@@ -248,7 +241,7 @@ void StateImage::GetAllImages(std::vector<Image*>& allImages) const
 {
     for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
         ASSERT(iter->second != nullptr);
-        allImages.push_back(iter->second);
+        allImages.push_back(iter->second.get());
     }
 }
 
@@ -282,7 +275,7 @@ Image* StateImage::FindImageByName(const std::string& imageName) const
         return nullptr;
     }
     for (auto iter = m_stateImageMap.begin(); iter != m_stateImageMap.end(); ++iter) {
-        Image* pImage = iter->second;
+        Image* pImage = iter->second.get();
         ASSERT(pImage != nullptr);
         if (pImage != nullptr) {
             if (pImage->GetImageAttribute().m_sImageName == imageName) {

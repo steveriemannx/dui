@@ -2,6 +2,7 @@
 #define UI_CORE_UISTRING_H_
 
 #include "dui/Utils/StringUtil.h"
+#include <memory>
 
 namespace ui
 {
@@ -15,65 +16,44 @@ class UiStringT
     using string_type = std::basic_string<T, std::char_traits<T>, std::allocator<T>>;
     using value_type = typename string_type::value_type;
 public:
-    UiStringT(): m_pData(nullptr) {}
-    UiStringT(const UiStringT& str) : m_pData(nullptr)
+    UiStringT() = default;
+    UiStringT(const UiStringT& str)
     {
         if (!str.empty()) {
-            size_t strSize = StringUtil::StringLen(str.c_str());
-            m_pData = new value_type[strSize + 1];
-            StringUtil::StringCopy(m_pData, strSize + 1, str.c_str());
+            Assign(str.c_str(), str.data() ? StringUtil::StringLen(str.c_str()) : 0);
         }
     }
-    UiStringT(UiStringT&& str) noexcept : m_pData(str.m_pData)
-    {
-        // Move constructor: takes over the other string's memory directly to avoid a deep copy
-        str.m_pData = nullptr;
-    }
-    UiStringT(const string_type& str) : m_pData(nullptr)
+    UiStringT(UiStringT&& str) noexcept = default;
+    UiStringT(const string_type& str)
     {
         if (!str.empty()) {
-            size_t strSize = StringUtil::StringLen(str.c_str());
-            m_pData = new value_type[strSize + 1];
-            StringUtil::StringCopy(m_pData, strSize + 1, str.c_str());
+            Assign(str.c_str(), str.size());
         }
     }
-    UiStringT(const std::basic_string_view<value_type>& str) : m_pData(nullptr)
+    UiStringT(const std::basic_string_view<value_type>& str)
     {
         if (!str.empty()) {
-            size_t strSize = str.size();
-            m_pData = new value_type[strSize + 1];
-            StringUtil::StringNCopy(m_pData, strSize + 1, str.data(), strSize);
+            Assign(str.data(), str.size());
         }
     }
-    UiStringT(const value_type* pstr) : m_pData(nullptr)
+    UiStringT(const value_type* pstr)
     {
         if (pstr != nullptr) {
             std::basic_string_view<value_type> str(pstr);
             if (!str.empty()) {
-                size_t strSize = str.size();
-                m_pData = new value_type[strSize + 1];
-                StringUtil::StringCopy(m_pData, strSize + 1, str.data());
+                Assign(str.data(), str.size());
             }
         }
     }
-    ~UiStringT()
-    { 
-        if (m_pData != nullptr) {
-            delete[] m_pData;
-            m_pData = nullptr;
-        }
-    }
+    ~UiStringT() = default;
 public:
 
     bool empty() const { return (m_pData == nullptr) || (m_pData[0] == '\0'); }
     const value_type* data() const { return c_str(); }
     const value_type* c_str() const;
-    void clear() 
+    void clear()
     {
-        if (m_pData != nullptr) {
-            delete[] m_pData;
-            m_pData = nullptr;
-        }
+        m_pData.reset();
     }
 
     UiStringT& operator=(const UiStringT& str)
@@ -81,74 +61,49 @@ public:
         if (&str == this) {
             return *this;
         }
-        if (m_pData != nullptr) {
-            delete[] m_pData;
-            m_pData = nullptr;
+        if (str.empty()) {
+            clear();
         }
-        if (!str.empty()) {
-            size_t strSize = StringUtil::StringLen(str.c_str());
-            m_pData = new value_type[strSize + 1];
-            StringUtil::StringCopy(m_pData, strSize + 1, str.c_str());
+        else {
+            Assign(str.c_str(), StringUtil::StringLen(str.c_str()));
         }
         return *this;
     }
 
-    UiStringT& operator=(UiStringT&& str) noexcept
-    {
-        if (&str == this) {
-            return *this;
-        }
-        // Move assignment: frees its own memory, then takes over the other string's memory directly to avoid a deep copy
-        if (m_pData != nullptr) {
-            delete[] m_pData;
-        }
-        m_pData = str.m_pData;
-        str.m_pData = nullptr;
-        return *this;
-    }
+    UiStringT& operator=(UiStringT&& str) noexcept = default;
 
     UiStringT& operator=(const string_type& str)
     {
-        if (m_pData != nullptr) {
-            delete[] m_pData;
-            m_pData = nullptr;
+        if (str.empty()) {
+            clear();
         }
-        if (!str.empty()) {
-            size_t strSize = str.size();
-            m_pData = new value_type[strSize + 1];
-            StringUtil::StringCopy(m_pData, strSize + 1, str.c_str());
+        else {
+            Assign(str.c_str(), str.size());
         }
         return *this;
     }
 
     UiStringT& operator=(const std::basic_string_view<value_type>& str)
     {
-        if (m_pData != nullptr) {
-            delete[] m_pData;;
-            m_pData = nullptr;
+        if (str.empty()) {
+            clear();
         }
-        if (!str.empty()) {
-            size_t strSize = str.size();
-            m_pData = new value_type[strSize + 1];
-            StringUtil::StringNCopy(m_pData, strSize + 1, str.data(), str.size());
+        else {
+            Assign(str.data(), str.size());
         }
         return *this;
     }
 
     UiStringT& operator=(const value_type* pstr)
     {
-        if (m_pData != nullptr) {
-            delete[] m_pData;;
-            m_pData = nullptr;
-        }
         if (pstr != nullptr) {
             std::basic_string_view<value_type> str(pstr);
             if (!str.empty()) {
-                size_t strSize = str.size();
-                m_pData = new value_type[strSize + 1];
-                StringUtil::StringNCopy(m_pData, strSize + 1, str.data(), str.size());
+                Assign(str.data(), str.size());
+                return *this;
             }
         }
+        clear();
         return *this;
     }
 
@@ -162,7 +117,7 @@ public:
                 return false;
             }
             else {
-                return StringUtil::StringCompare(m_pData, str.c_str()) == 0;
+                return StringUtil::StringCompare(m_pData.get(), str.c_str()) == 0;
             }
         }
     }
@@ -177,7 +132,7 @@ public:
                 return false;
             }
             else {
-                return StringUtil::StringCompare(m_pData, str) == 0;
+                return StringUtil::StringCompare(m_pData.get(), str) == 0;
             }
         }
     }
@@ -192,7 +147,7 @@ public:
                 return false;
             }
             else {
-                return StringUtil::StringCompare(m_pData, str.c_str()) == 0;
+                return StringUtil::StringCompare(m_pData.get(), str.c_str()) == 0;
             }
         }
     }
@@ -228,20 +183,30 @@ public:
         return !b.equals(a);
     }
 private:
-    // String data
-    value_type* m_pData;
+    /** Allocate storage of size+1 and copy the supplied characters. */
+    void Assign(const value_type* pData, size_t nSize)
+    {
+        ASSERT(pData != nullptr);
+        std::unique_ptr<value_type[]> pNew =
+            std::make_unique_for_overwrite<value_type[]>(nSize + 1);
+        StringUtil::StringNCopy(pNew.get(), nSize + 1, pData, nSize);
+        m_pData = std::move(pNew);
+    }
+
+    // Owned null-terminated string data.
+    std::unique_ptr<value_type[]> m_pData;
 };
 
 template <>
 inline const std::wstring::value_type* UiStringT<std::wstring::value_type>::c_str() const
 {
-    return (m_pData != nullptr) ? m_pData : L"";
+    return (m_pData != nullptr) ? m_pData.get() : L"";
 }
 
 template <>
 inline const std::string::value_type* UiStringT<std::string::value_type>::c_str() const
 {
-    return (m_pData != nullptr) ? m_pData : "";
+    return (m_pData != nullptr) ? m_pData.get() : "";
 }
 
 /** Template type definitions

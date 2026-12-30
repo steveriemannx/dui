@@ -7,21 +7,23 @@
 #include <stdexcept>
 #include <climits>
 
-// Cross-platform debug output
-#ifdef _DEBUG
-    #if defined(_WIN32) || defined(_WIN64)
-        #define DEBUG_OUTPUT(msg) OutputDebugStringA(msg)
-    #else
-        #define DEBUG_OUTPUT(msg) fprintf(stderr, "%s", msg)
-    #endif
-#else
-    #define DEBUG_OUTPUT(msg)
-#endif
-
-#define SASSERT(x) assert(x)
-
 namespace ui
 {
+namespace
+{
+void DebugOutput(const char* message)
+{
+#ifdef _DEBUG
+#if defined(_WIN32) || defined(_WIN64)
+    OutputDebugStringA(message);
+#else
+    fprintf(stderr, "%s", message);
+#endif
+#else
+    (void)message;
+#endif
+}
+} // namespace
 
 // Memory reader implementation
 size_t APngDecoder::MemReader::read(png_bytep data, png_size_t length)
@@ -60,7 +62,7 @@ void APngDecoder::PngWarningCallback(png_structp /*png_ptr*/, png_const_charp me
         warningMsg = StringUtil::Printf("PNG decoding warning: %s", message);
     }
 #if defined(_WIN32) || defined(_WIN64)
-    DEBUG_OUTPUT(warningMsg.c_str());
+    DebugOutput(warningMsg.c_str());
 #endif
 }
 
@@ -71,7 +73,7 @@ void APngDecoder::PngErrorCallback(png_structp /*png_ptr*/, png_const_charp mess
     if (message != nullptr) {
         errMsg = StringUtil::Printf("PNG decoding error: %s", message);
     }
-    DEBUG_OUTPUT(errMsg.c_str());
+    DebugOutput(errMsg.c_str());
 }
 
 // libpng read callback
@@ -382,7 +384,7 @@ bool APngDecoder::DecodeNextFrame() {
                 break;
             }
             default:
-                SASSERT(false);
+                assert(false);
                 break;
             }
 
@@ -413,7 +415,7 @@ bool APngDecoder::DecodeNextFrame() {
                 // Do nothing
                 break;
             default:
-                SASSERT(false);
+                assert(false);
                 break;
             }
 

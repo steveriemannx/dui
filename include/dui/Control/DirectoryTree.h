@@ -6,6 +6,7 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
+#include <memory>
 #include <atomic>
 
 namespace ui
@@ -441,7 +442,7 @@ private:
 private:
     /** Internal directory enumeration implementation (platform-specific)
     */
-    DirectoryTreeImpl* m_impl;
+    std::unique_ptr<DirectoryTreeImpl> m_impl;
 
     /** Thread identifier of the worker thread
     */

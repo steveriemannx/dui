@@ -38,7 +38,7 @@ public:
 
 RenderFactory_Skia::RenderFactory_Skia()
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
 
     // Create the Skia font manager object, unique within the process
     m_impl->m_pFontMgr = std::make_shared<FontMgr_Skia>();
@@ -47,10 +47,6 @@ RenderFactory_Skia::RenderFactory_Skia()
 
 RenderFactory_Skia::~RenderFactory_Skia()
 {
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
 }
 
 IFont* RenderFactory_Skia::CreateIFont()

@@ -20,16 +20,13 @@ WindowBase::WindowBase():
     m_bLayeredWindowSetFlag(false),
     m_bInitShadowAttached(true)
 {
-    m_pNativeWindow = new NativeWindow(this);
+    m_pNativeWindow = std::make_unique<NativeWindow>(this);
 }
 
 WindowBase::~WindowBase()
 {
     ClearWindowBase();
-    if (m_pNativeWindow != nullptr) {
-        delete m_pNativeWindow;
-        m_pNativeWindow = nullptr;
-    }
+    m_pNativeWindow.reset();
 }
 
 bool WindowBase::CreateWnd(WindowBase* pParentWindow, const WindowCreateParam& createParam)
@@ -310,7 +307,7 @@ WindowBase* WindowBase::WindowBaseFromPoint(const UiPoint& pt, bool bIgnoreChild
 
 NativeWindow* WindowBase::NativeWnd() const
 {
-    return m_pNativeWindow;
+    return m_pNativeWindow.get();
 }
 
 WindowBase* WindowBase::GetParentWindow() const

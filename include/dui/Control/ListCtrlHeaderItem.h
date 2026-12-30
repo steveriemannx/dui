@@ -6,6 +6,7 @@
 #include "dui/Control/Split.h"
 #include "dui/Image/Image.h"
 #include "dui/Core/ControlDragable.h"
+#include <memory>
 
 namespace ui
 {
@@ -249,11 +250,11 @@ private:
 
     /** Sort icon: descending
     */
-    Image* m_pSortedDownImage;
+    std::unique_ptr<Image> m_pSortedDownImage;
 
     /** Sort icon: ascending
     */
-    Image* m_pSortedUpImage;
+    std::unique_ptr<Image> m_pSortedUpImage;
 
     /** The associated Split control interface
     */

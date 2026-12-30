@@ -397,10 +397,6 @@ RichEdit::~RichEdit()
         m_pRichHost->Release();
         m_pRichHost = nullptr;
     }
-    if (m_pFocusedImage != nullptr) {
-        delete m_pFocusedImage;
-        m_pFocusedImage = nullptr;
-    }
     m_pLimitChars.reset();
 }
 
@@ -3286,7 +3282,7 @@ std::string RichEdit::GetFocusedImage()
 void RichEdit::SetFocusedImage( const std::string& strImage )
 {
     if (m_pFocusedImage == nullptr) {
-        m_pFocusedImage = new Image;
+        m_pFocusedImage = std::make_unique<Image>();
     }
     m_pFocusedImage->SetImageString(strImage, Dpi());
     Invalidate();
@@ -3300,7 +3296,7 @@ void RichEdit::PaintStateImages(IRender* pRender)
 
     if (IsFocused()) {
         if (m_pFocusedImage != nullptr) {
-            PaintImage(pRender, m_pFocusedImage);
+            PaintImage(pRender, m_pFocusedImage.get());
         }        
         PaintPromptText(pRender);
     }

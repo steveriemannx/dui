@@ -146,7 +146,7 @@ RichEdit2::RichEdit2(Window* pWindow) :
     m_bDraggingOut(false),
     m_nDropTextPos(-1)
 {
-    m_pTextData = new RichEditData(this);
+    m_pTextData = std::make_unique<RichEditData>(static_cast<IRichTextData*>(this));
 
     // Keyboard focus feedback for interactive controls: shows a focus frame by default (drawn only after keyboard interaction, not on mouse interaction)
     SetShowFocusedRect(true);
@@ -157,19 +157,7 @@ RichEdit2::RichEdit2(Window* pWindow) :
 
 RichEdit2::~RichEdit2()
 {
-    if (m_pFocusedImage != nullptr) {
-        delete m_pFocusedImage;
-        m_pFocusedImage = nullptr;
-    }
     m_pLimitChars.reset();
-    if (m_pTextData != nullptr) {
-        delete m_pTextData;
-        m_pTextData = nullptr;
-    }
-    if (m_pControlDropTarget != nullptr) {
-        delete m_pControlDropTarget;
-        m_pControlDropTarget = nullptr;
-    }
     std::string internalFontId = GetInternalFontId();
     if (GlobalManager::Instance().Font().HasFontId(internalFontId)) {
         GlobalManager::Instance().Font().RemoveFontId(internalFontId);
@@ -2804,7 +2792,7 @@ std::string RichEdit2::GetFocusedImage()
 void RichEdit2::SetFocusedImage( const std::string& strImage )
 {
     if (m_pFocusedImage == nullptr) {
-        m_pFocusedImage = new Image;
+        m_pFocusedImage = std::make_unique<Image>();
     }
     m_pFocusedImage->SetImageString(strImage, Dpi());
     Invalidate();
@@ -2820,7 +2808,7 @@ void RichEdit2::PaintStateImages(IRender* pRender)
 
     if (IsFocused()) {
         if (m_pFocusedImage != nullptr) {
-            PaintImage(pRender, m_pFocusedImage);
+            PaintImage(pRender, m_pFocusedImage.get());
         }
         PaintPromptText(pRender);
     }
@@ -5697,17 +5685,14 @@ void RichEdit2::SetEnableDragDrop(bool bEnable)
     if (bEnable) {
         if (m_pControlDropTarget == nullptr) {
 #if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-            m_pControlDropTarget = new RichEditDropTarget_Windows(this);
+            m_pControlDropTarget = std::make_unique<RichEditDropTarget_Windows>(this);
 #elif defined (DUI_BUILD_FOR_SDL)
-            m_pControlDropTarget = new RichEditDropTarget_SDL(this);
+            m_pControlDropTarget = std::make_unique<RichEditDropTarget_SDL>(this);
 #endif
         }
     }
     else {
-        if (m_pControlDropTarget != nullptr) {
-            delete m_pControlDropTarget;
-            m_pControlDropTarget = nullptr;
-        }
+        m_pControlDropTarget.reset();
     }
 }
 
@@ -5723,7 +5708,7 @@ ControlDropTarget_Windows* RichEdit2::GetControlDropTarget()
         return nullptr;
     }
 #if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-    return m_pControlDropTarget;
+    return m_pControlDropTarget.get();
 #else
     return nullptr;
 #endif

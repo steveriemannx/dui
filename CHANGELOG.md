@@ -44,6 +44,11 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 - CI hygiene checks for CMake conventions/documented options, dependency pins
   and license references, release metadata consistency, and launch smoke for
   reference examples, plus relocatable install-consumer verification.
+- Incremental ownership baseline gate (`scripts/ci/check_ownership_gate.py`,
+  `docs/ownership-baseline.json`, `docs/OwnershipBaseline.md`), repository
+  `.clang-tidy` configuration and `scripts/ci/run_clang_tidy.py` runner.
+- Bulk-removal and teardown benchmarks at 100/1000 owned children, with raw
+  before/after JSON reports and a comparison record.
 
 ### Fixed
 
@@ -67,6 +72,33 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Changed
 
+- Native wrapper/pImpl ownership was modernized to `std::unique_ptr` in
+  `ThreadMessage`, `CursorManager`, `ToolTip`, `FontMgr_Skia`,
+  `RenderFactory_Skia`, `DirectoryTree`/`DirectoryTreeImpl`, and
+  `WindowBase::m_pNativeWindow`. `StateImage`, `Progress`, `CircleProgress`,
+  `ListCtrlHeaderItem`, `RichEdit2`/`RichEdit_Windows` focused images,
+  `HotKey`'s edit control, `TreeView` node rectangles, `RichEdit2` drag target
+  and `UiString` storage now use RAII ownership. `ChatMessageList` queued
+  deferred tasks use `ToWeakCallback` so tasks scheduled before destruction are
+  skipped safely. `dui_native_wrapper_ownership` covers repeated wrapper
+  teardown, StateImage/resource clears and control image lifetimes.
+- `Box` parallel owned/borrowed storage keeps a documented rationale, a lazy
+  flat pointer index and reusable owner slots; explicit bulk/repeated removal
+  and container destruction are benchmarked separately at 100/1000 children.
+  The new benchmark caught and resolved a 9.4× repeated-removal regression;
+  results are in `performance/comparisons/2026-12-30-box-bulk-removal.md`.
+- Legacy macro-based HSV gradient generation in `ColorConvert` was replaced
+  with typed helpers (identical sample output tests), the screen color-picker
+  controls were split into `src/Control/ScreenColorPicker.{h,cpp}`, and unused
+  helpers/macros in string, PNG/GIF and APNG image code were removed. UTF-8
+  validation and XML attribute tests were expanded.
+- `ComboButton` ownership was modernized: the drop-down container is now an
+  owning `std::unique_ptr`; button/label controls are owned pending
+  `unique_ptr`s before `OnInit`, transferred into the internal tree, and tracked
+  through checked `ControlPtrT` views afterwards. Post-init clear/recreate paths
+  use `Box::AddOwnedItem`/`ReleaseItem` instead of manual `delete` or
+  auto-destroy flag toggles. `dui_combo_button_ownership` covers pre-init
+  creation, transfer, clearing labels/buttons, recreation and orphan cleanup.
 - `Box` child ownership was split into explicit owned storage and checked
   borrowed-child observers with new `AddOwnedItem`/`AddOwnedItemAt`,
   `AddBorrowedItem`/`AddBorrowedItemAt`, `IsItemOwned` and reworked

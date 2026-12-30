@@ -23,8 +23,8 @@
 
 namespace ui {
 class ThreadMessage::TImpl { public: uint32_t id = 0; bool stopped = false; };
-ThreadMessage::ThreadMessage() : m_impl(new TImpl) {}
-ThreadMessage::~ThreadMessage() { Clear(); delete m_impl; m_impl = nullptr; }
+ThreadMessage::ThreadMessage() : m_impl(std::make_unique<TImpl>()) {}
+ThreadMessage::~ThreadMessage() { Clear(); }
 void ThreadMessage::Initialize(void*) {}
 bool ThreadMessage::PostMsg(uint32_t id, WPARAM w, LPARAM l, uint32_t* error) { if (error) *error = 0; return !m_impl->stopped && id == m_impl->id && MessageLoop_X11::PostUserEvent(id, w, l); }
 void ThreadMessage::RemoveDuplicateMsg(uint32_t id) { if (id == m_impl->id) MessageLoop_X11::RemoveDuplicateMsg(id); }
@@ -32,8 +32,8 @@ void ThreadMessage::SetMessageCallback(uint32_t id, const ThreadMessageCallback&
 void ThreadMessage::Clear() { if (!m_impl || m_impl->stopped) return; if (m_impl->id) MessageLoop_X11::RemoveUserMessageCallback(m_impl->id); m_impl->id = 0; m_impl->stopped = true; }
 void ThreadMessage::OnUserMessage(uint32_t, WPARAM, LPARAM) {}
 class CursorManager::TImpl { public: CursorID id = 1; bool visible = true; };
-CursorManager::CursorManager() : m_impl(new TImpl) {}
-CursorManager::~CursorManager() { delete m_impl; }
+CursorManager::CursorManager() : m_impl(std::make_unique<TImpl>()) {}
+CursorManager::~CursorManager() {}
 bool CursorManager::SetCursor(CursorType) { return true; }
 bool CursorManager::SetImageCursor(const Window*, const FilePath&) { return false; }
 bool CursorManager::ShowCursor(bool show) { m_impl->visible = show; return true; }
@@ -52,8 +52,8 @@ DpiAwarenessMode DpiAwareness::GetDpiAwareness() const { return m_dpiAwarenessMo
 float MonitorUtil::GetPrimaryMonitorDisplayScale() { return 1.0f; }
 float MonitorUtil::GetWindowDisplayScale(const WindowBase*, float& density) { density = 1.0f; return 1.0f; }
 class ToolTip::TImpl {};
-ToolTip::ToolTip() : m_impl(new TImpl) {}
-ToolTip::~ToolTip() { delete m_impl; }
+ToolTip::ToolTip() : m_impl(std::make_unique<TImpl>()) {}
+ToolTip::~ToolTip() {}
 void ToolTip::SetMouseTracking(WindowBase*, bool) {}
 void ToolTip::ShowToolTip(WindowBase*, const UiRect&, uint32_t, const UiPoint&, const std::string&) {}
 void ToolTip::HideToolTip() {}

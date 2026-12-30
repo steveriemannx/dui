@@ -17,8 +17,18 @@
 #include "dui/Box/ListBoxItem.h"
 #include "dui/Box/VirtualListBox.h"
 #include "dui/Control/CheckBox.h"
+#include "dui/Control/CircleProgress.h"
+#include "dui/Control/ComboButton.h"
 #include "dui/Control/Label.h"
+#include "dui/Control/ListCtrlHeaderItem.h"
+#include "dui/Control/Progress.h"
+#include "dui/Control/RichEdit2.h"
 #include "dui/Core/Accessibility.h"
+#include "dui/Core/CursorManager.h"
+#include "dui/Core/ThreadMessage.h"
+#include "dui/Core/ToolTip.h"
+#include "dui/Image/StateImage.h"
+#include "dui/RenderSkia/RenderFactory_Skia.h"
 #include "dui/Core/Control.h"
 #include "dui/Core/ControlFinder.h"
 #include "dui/Core/ControlPtrT.h"
@@ -526,6 +536,24 @@ void TestUiBindCarriesTheOwnerLifetime()
     }
     // The owner is gone; calling the bound callback must not call into it.
     CHECK(bound(4) == 0);
+
+    // Same contract for deferred tasks wrapped through ToWeakCallback: a queued
+    // task executed after the owner is destroyed must be skipped without
+    // touching the former owner.
+    int deferredCalls = 0;
+    std::function<void()> deferred;
+    {
+        BoundTarget target;
+        deferred = target.ToWeakCallback([&target, &deferredCalls]() {
+            ++target.m_nCalls;
+            ++deferredCalls;
+        });
+        deferred();
+        CHECK(deferredCalls == 1);
+        CHECK(target.m_nCalls == 1);
+    }
+    deferred();
+    CHECK(deferredCalls == 1);
 }
 
 /// A box that owns a control destroys it on removal, and the weak handle notices.
@@ -1539,6 +1567,259 @@ void TestBorrowedChildOwnership()
         CHECK(list.GetItemCount() == 0);
         CHECK(item->GetParent() == nullptr);
     }
+
+    // Mixed owned/borrowed bulk removal: each owned child is destroyed once,
+    // borrowed children survive and lose their parent link, and reusable pool
+    // slots do not duplicate or drop ownership after partial removals.
+    {
+        int ownedDestroyed = 0;
+        auto borrowed = std::make_unique<FactoryTrackedControl>(&ownedDestroyed);
+        FactoryTrackedControl* pBorrowed = borrowed.get();
+        ui::Box box(nullptr, new ui::VLayout());
+        auto c0 = std::make_unique<FactoryTrackedControl>(&ownedDestroyed);
+        auto c1 = std::make_unique<FactoryTrackedControl>(&ownedDestroyed);
+        auto c2 = std::make_unique<FactoryTrackedControl>(&ownedDestroyed);
+        FactoryTrackedControl* p0 = c0.get();
+        FactoryTrackedControl* p1 = c1.get();
+        FactoryTrackedControl* p2 = c2.get();
+        CHECK(box.AddOwnedItem(std::move(c0)));
+        CHECK(box.AddBorrowedItem(pBorrowed));
+        CHECK(box.AddOwnedItemAt(std::move(c1), 2));
+        CHECK(box.AddOwnedItem(std::move(c2)));
+        CHECK(box.GetItemCount() == 4);
+        CHECK(box.IsItemOwned(p0));
+        CHECK(!box.IsItemOwned(pBorrowed));
+        CHECK(box.IsItemOwned(p1));
+        CHECK(box.IsItemOwned(p2));
+
+        CHECK(box.RemoveItem(p1));
+        CHECK(ownedDestroyed == 1);
+        CHECK(box.GetItemCount() == 3);
+        CHECK(!box.IsItemOwned(p1));
+
+        // Reusing the freed owner slot must keep all remaining children indexed.
+        auto c3 = std::make_unique<FactoryTrackedControl>(&ownedDestroyed);
+        FactoryTrackedControl* p3 = c3.get();
+        CHECK(box.AddOwnedItem(std::move(c3)));
+        CHECK(box.IsItemOwned(p0));
+        CHECK(box.IsItemOwned(p2));
+        CHECK(box.IsItemOwned(p3));
+        CHECK(box.GetItemCount() == 4);
+
+        box.RemoveAllItems();
+        CHECK(box.GetItemCount() == 0);
+        CHECK(ownedDestroyed == 4);
+        CHECK(pBorrowed->GetParent() == nullptr);
+        CHECK(!box.IsItemOwned(p0));
+        CHECK(!box.IsItemOwned(p3));
+        borrowed.reset();
+        CHECK(ownedDestroyed == 5);
+    }
+
+    // Repeated churn exercises tombstones/reuse and preserves exact counts.
+    {
+        int destroyed = 0;
+        ui::Box box(nullptr, new ui::VLayout());
+        for (int i = 0; i < 100; ++i) {
+            auto child = std::make_unique<FactoryTrackedControl>(&destroyed);
+            FactoryTrackedControl* raw = child.get();
+            CHECK(box.AddOwnedItem(std::move(child)));
+            if ((i % 2) == 0) {
+                CHECK(box.RemoveItem(raw));
+            }
+        }
+        const size_t expectedRemaining = 50;
+        CHECK(box.GetItemCount() == expectedRemaining);
+        CHECK(destroyed == 50);
+        box.RemoveAllItems();
+        CHECK(box.GetItemCount() == 0);
+        CHECK(destroyed == 100);
+    }
+}
+
+void TestComboButtonOwnership()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+
+    {
+        ui::ComboButton combo(&window);
+        CHECK(combo.GetComboBox() != nullptr);
+        CHECK(combo.GetLeftButtonBox() == nullptr);
+        CHECK(combo.GetRightButton() == nullptr);
+
+        combo.SetAttribute("left_button_class", "height='28' width='48'");
+        combo.SetAttribute("left_button_top_label_class", "text='A'");
+        combo.SetAttribute("left_button_bottom_label_class", "text='B'");
+        combo.SetAttribute("right_button_class", "height='28' width='20'");
+        ui::ButtonVBox* pLeftPending = combo.GetLeftButtonBox();
+        ui::Label* pTopPending = combo.GetLabelTop();
+        ui::Label* pBottomPending = combo.GetLabelBottom();
+        ui::Button* pRightPending = combo.GetRightButton();
+        REQUIRE(pLeftPending != nullptr);
+        REQUIRE(pTopPending != nullptr);
+        REQUIRE(pBottomPending != nullptr);
+        REQUIRE(pRightPending != nullptr);
+
+        combo.Init();
+        CHECK(combo.IsInited());
+        CHECK(combo.GetItemCount() == 1);
+        auto* pHBox = dynamic_cast<ui::HBox*>(combo.GetItemAt(0));
+        REQUIRE(pHBox != nullptr);
+        CHECK(pHBox->GetItemCount() == 2);
+        CHECK(combo.GetLeftButtonBox() == pLeftPending);
+        CHECK(combo.GetLabelTop() == pTopPending);
+        CHECK(combo.GetLabelBottom() == pBottomPending);
+        CHECK(combo.GetRightButton() == pRightPending);
+        CHECK(pLeftPending->GetItemCount() == 2);
+        CHECK(pLeftPending->GetParent() == pHBox);
+        CHECK(pTopPending->GetParent() == pLeftPending);
+        CHECK(pRightPending->GetParent() == pHBox);
+        CHECK(combo.IsItemOwned(pHBox));
+
+        // Clearing a label after init detaches and destroys it exactly once via
+        // its owning left button; the checked view becomes null.
+        combo.SetAttribute("left_button_top_label_class", "");
+        CHECK(combo.GetLabelTop() == nullptr);
+        CHECK(pLeftPending->GetItemCount() == 1);
+        CHECK(combo.GetLabelBottom() != nullptr);
+
+        // Clearing the left button after init detaches the entire subtree from
+        // the internal HBox and destroys its remaining label safely.
+        combo.SetAttribute("left_button_class", "");
+        CHECK(combo.GetLeftButtonBox() == nullptr);
+        CHECK(combo.GetLabelBottom() == nullptr);
+        CHECK(pHBox->GetItemCount() == 1);
+        CHECK(pHBox->GetItemAt(0) == pRightPending);
+        combo.SetAttribute("left_button_class", "");
+        CHECK(combo.GetLeftButtonBox() == nullptr);
+
+        // Recreate controls after init: new controls are attached to the live
+        // HBox and exposed through the same checked getters.
+        combo.SetAttribute("left_button_class", "height='28' width='40'");
+        combo.SetAttribute("left_button_top_label_class", "text='C'");
+        ui::ButtonVBox* pRecreatedLeft = combo.GetLeftButtonBox();
+        REQUIRE(pRecreatedLeft != nullptr);
+        CHECK(pRecreatedLeft->GetParent() == pHBox);
+        CHECK(pHBox->GetItemCount() == 2);
+        ui::Label* pRecreatedLabel = combo.GetLabelTop();
+        REQUIRE(pRecreatedLabel != nullptr);
+        CHECK(pRecreatedLabel->GetParent() == pRecreatedLeft);
+        CHECK(pRecreatedLeft->GetItemCount() == 1);
+
+        combo.SetAttribute("right_button_class", "");
+        CHECK(combo.GetRightButton() == nullptr);
+        CHECK(pHBox->GetItemCount() == 1);
+        CHECK(combo.GetLeftButtonBox() == pRecreatedLeft);
+        combo.SetAttribute("right_button_class", "");
+        CHECK(combo.GetRightButton() == nullptr);
+
+        combo.SetAttribute("right_button_class", "height='28' width='22'");
+        ui::Button* pRecreatedRight = combo.GetRightButton();
+        REQUIRE(pRecreatedRight != nullptr);
+        CHECK(pRecreatedRight->GetParent() == pHBox);
+        CHECK(pHBox->GetItemCount() == 2);
+    }
+
+    // Pre-init labels without a left button are owned pending controls and are
+    // released by OnInit instead of leaking.
+    {
+        ui::ComboButton combo(&window);
+        combo.SetAttribute("left_button_top_label_class", "text='orphan'");
+        CHECK(combo.GetLabelTop() != nullptr);
+        combo.Init();
+        CHECK(combo.GetLabelTop() == nullptr);
+        CHECK(combo.GetItemCount() == 1);
+    }
+}
+
+void TestNativeWrapperOwnership()
+{
+    // pImpl/native wrappers own their implementation through RAII and survive
+    // repeated teardown without manual delete paths.
+    for (int cycle = 0; cycle < 3; ++cycle) {
+        INFO("cycle " << cycle);
+        {
+            ui::ToolTip tooltip;
+            tooltip.ClearMouseTracking();
+            tooltip.HideToolTip();
+            tooltip.DestroyToolTip();
+        }
+        {
+            ui::CursorManager cursor;
+            CHECK(cursor.ShowCursor(true));
+            CHECK(cursor.ShowCursor(false));
+        }
+        {
+            ui::ThreadMessage message;
+            message.Clear();
+            message.Clear();
+        }
+        {
+            ui::RenderFactory_Skia factory;
+            CHECK(factory.GetFontMgr() != nullptr);
+        }
+    }
+
+    // StateImage owns its per-state Image resources via unique_ptr and releases
+    // them on clearing or destruction.
+    ui::Control control(nullptr);
+    ui::DpiManager dpi;
+    {
+        ui::StateImage stateImage;
+        stateImage.SetControl(&control);
+        stateImage.SetImageString(ui::kControlStateNormal, "file='missing.png'", dpi);
+        CHECK(stateImage.GetStateImage(ui::kControlStateNormal) != nullptr);
+        CHECK(!stateImage.GetImageString(ui::kControlStateNormal).empty());
+        stateImage.SetImageString(ui::kControlStateNormal, "", dpi);
+        CHECK(stateImage.GetStateImage(ui::kControlStateNormal) == nullptr);
+        CHECK(stateImage.GetImageString(ui::kControlStateNormal).empty());
+
+        stateImage.SetImageString(ui::kControlStateNormal, "file='missing.png'", dpi);
+        stateImage.SetImageString(ui::kControlStateHot, "file='missing.png'", dpi);
+        CHECK(stateImage.GetStateImage(ui::kControlStateNormal) != nullptr);
+        CHECK(stateImage.GetStateImage(ui::kControlStateHot) != nullptr);
+        std::vector<ui::Image*> images;
+        stateImage.GetAllImages(images);
+        CHECK(images.size() == 2);
+    }
+
+    // Controls owning optional per-state images release them through RAII and
+    // support repeating set/clear/destruction cycles.
+    ui::Window window;
+    window.SetResourcePath(ui::GlobalManager::Instance().GetResourcePath());
+    for (int cycle = 0; cycle < 3; ++cycle) {
+        INFO("image cycle " << cycle);
+        {
+            ui::Progress progress(&window);
+            progress.SetProgressImage("file='missing.png'");
+            CHECK(!progress.GetProgressImage().empty());
+            progress.ClearImageCache();
+            progress.SetProgressImage("");
+        }
+        {
+            ui::CircleProgress circle(&window);
+            circle.SetIndicator("file='missing.png'");
+            circle.ClearImageCache();
+            circle.SetIndicator("");
+        }
+        {
+            ui::ListCtrlHeaderItem item(&window);
+            item.SetSortedDownImage("file='missing.png'");
+            item.SetSortedUpImage("file='missing.png'");
+            item.ClearImageCache();
+            item.SetSortedDownImage("");
+            item.SetSortedUpImage("");
+        }
+        {
+            ui::RichEdit2 edit(&window);
+            edit.SetFocusedImage("file='missing.png'");
+            CHECK(!edit.GetFocusedImage().empty());
+            edit.ClearImageCache();
+            edit.SetFocusedImage("");
+        }
+    }
 }
 
 } // namespace
@@ -1676,4 +1957,18 @@ TEST_CASE("Borrowed child ownership", "[borrowed-children]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestBorrowedChildOwnership();
+}
+
+TEST_CASE("ComboButton ownership", "[combo-button-ownership]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestComboButtonOwnership();
+}
+
+TEST_CASE("Native wrapper ownership", "[native-wrapper-ownership]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestNativeWrapperOwnership();
 }

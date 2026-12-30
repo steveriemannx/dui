@@ -40,15 +40,11 @@ CursorManager::TImpl::~TImpl()
 
 CursorManager::CursorManager()
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
 }
 
 CursorManager::~CursorManager()
 {
-    if (m_impl != nullptr) {
-        delete m_impl;
-        m_impl = nullptr;
-    }
 }
 
 bool CursorManager::SetCursor(CursorType cursorType)

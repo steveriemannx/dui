@@ -79,9 +79,9 @@ required by security review.
 
 | Gate | Status | Requirement |
 | --- | --- | --- |
-| Repository hygiene | Partial | English-only docs/tooling, valid links, required governance files; formatting of changed files and legacy C++ comment migration still planned |
+| Repository hygiene | Partial | English-only docs/tooling, valid links, required governance files and incremental ownership-baseline check; formatting of changed files and legacy C++ comment migration still planned |
 | Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, FreeBSD VM (X11/Wayland), CMake 4.0 floor, Debug/Release, optional-off configurations; examples-mode coverage planned; PolluxOS remains manual/outside CI until a released VM image exists |
-| Static analysis | Planned | Warning-clean changed code; repository-controlled `clang-tidy`/CMake lint configuration once adopted; no local-only configuration |
+| Static analysis | Planned | Warning-clean changed code; repository-controlled `.clang-tidy` and `scripts/ci/run_clang_tidy.py` are checked in, but per-rule baseline review and blocking CI enforcement are still planned |
 | Tests | Partial | Unit/behaviour/CTest with `--no-tests=error`, optional GUI tests; GUI smoke/E2E/visual fixtures planned |
 | Sanitizers | Partial | ASan/UBSan on macOS now; Linux and targeted ownership/threading coverage planned |
 | Coverage | Partial | Linux lcov report artifact now; reviewed baseline, thresholds requiring both overall and changed-line coverage planned |
@@ -95,7 +95,15 @@ test, gate or baseline.
 
 ### Ownership gate (planned)
 
-Until automation lands, reviewers enforce the
+An incremental baseline gate is now checked in: the reviewed findings live in
+[docs/ownership-baseline.json](ownership-baseline.json), the module
+classification and retained constraints are recorded in
+[OwnershipBaseline.md](OwnershipBaseline.md), and the hygiene job runs
+`scripts/ci/check_ownership_gate.py`. It blocks new candidate findings without
+allowing unrelated removals to offset them. `clang-tidy` configuration and the
+affected-translation-unit runner are checked in; the blocking static-analysis
+workflow and full human classification of the remaining baseline are still
+planned. Until that lands, reviewers enforce the
 [ownership rules](standards/Cpp.md#ownership-and-incremental-migration) and
 [lifetime test requirements](Testing.md#ownership-regression-evidence).
 The planned gate must:
@@ -150,6 +158,10 @@ Signing, notarization, SBOM/provenance generation and automated publishing are
 ## Local automation
 
 - `scripts/ci/check_docs.py` — link and required-governance-file check.
+- `scripts/ci/check_ownership_gate.py` — incremental ownership candidate scan
+  against `docs/ownership-baseline.json`.
+- `scripts/ci/run_clang_tidy.py` — run the repository `.clang-tidy`
+  configuration on selected translation units using `compile_commands.json`.
 - `scripts/ci/check_english.py` — English-only check for active docs/tooling.
 - `scripts/ci/check_cmake.py` — checks for directory-scope CMake commands and
   verifies every project `option()` is documented in `docs/Build.md`.

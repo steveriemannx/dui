@@ -10,6 +10,7 @@
 
 #include "dui/Control/Progress.h"
 #include <functional>
+#include <memory>
 
 namespace ui
 {
@@ -182,7 +183,7 @@ protected:
     UiColor m_dwBackgroundColor;
     UiColor m_dwForegroundColor;
     UiColor m_dwGradientColor;
-    Image* m_pIndicatorImage;
+    std::unique_ptr<Image> m_pIndicatorImage;
 
     /** Whether this is an indeterminate progress
     */

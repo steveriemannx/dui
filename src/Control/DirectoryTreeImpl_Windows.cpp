@@ -114,7 +114,7 @@ struct DirectoryTreeImpl::TImpl
 DirectoryTreeImpl::DirectoryTreeImpl(DirectoryTree* pTree):
     m_pTree(pTree)
 {
-    m_impl = new TImpl;
+    m_impl = std::make_unique<TImpl>();
 }
 
 DirectoryTreeImpl::~DirectoryTreeImpl()
@@ -139,8 +139,7 @@ DirectoryTreeImpl::~DirectoryTreeImpl()
     }
     m_impl->m_fileIconCache.clear();
 
-    delete m_impl;
-    m_impl = nullptr;
+    m_impl.reset();
 }
 
 bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FilePath& filePath, std::string& displayName, uint32_t& nIconID)

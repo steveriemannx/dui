@@ -3,6 +3,7 @@
 
 #include "dui/Control/RichEditDefs.h"
 #include "dui/Control/RichEditData.h"
+#include <memory>
 
 namespace ui
 {
@@ -1458,7 +1459,7 @@ private:
 
     /** Image shown when focused
     */
-    Image* m_pFocusedImage;
+    std::unique_ptr<Image> m_pFocusedImage;
 
     /** Clear button (effective only in non-read-only mode)
     */
@@ -1491,7 +1492,7 @@ private:
 private:
     /** Text content management interface
     */
-    RichEditData* m_pTextData;
+    std::unique_ptr<RichEditData> m_pTextData;
 
     /** Reusable container for drawing data: avoids creating text fragment arrays every frame; capacity is released when text is cleared or the control is hidden
     */
@@ -1574,7 +1575,7 @@ private:
 private:
     /** Implementation interface for drag-and-drop; if non-null, the feature is enabled
     */
-    ControlDropTarget_Windows* m_pControlDropTarget;
+    std::unique_ptr<ControlDropTarget_Windows> m_pControlDropTarget;
 
 private:
     /** Position when the mouse was pressed (used to detect dragging)

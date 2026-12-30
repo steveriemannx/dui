@@ -3,6 +3,7 @@
 
 #include "dui/dui_defs.h"
 #include "dui/Utils/FilePath.h"
+#include <memory>
 
 namespace ui {
 
@@ -48,7 +49,7 @@ public:
 private:
     //Internal implementation
     class TImpl;
-    TImpl* m_impl;
+    std::unique_ptr<TImpl> m_impl;
 };
 
 } // namespace ui

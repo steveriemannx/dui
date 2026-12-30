@@ -21,7 +21,8 @@ green local run is not mistaken for complete verification.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
     references, control tree, layout and hit testing, stress/robustness cases
     (large virtual lists, many controls and long text), the platform-neutral
-    accessible-object model, control-factory ownership and borrowed-child
+    accessible-object model, control-factory ownership, borrowed-child
+    ownership, ComboButton ownership and native-wrapper/StateImage/resource
     ownership cases, selected by Catch2 tags in separate CTest entries.
   - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke,
     lifecycle/multi-window, clipboard and focus/keyboard-navigation tests, built
@@ -30,7 +31,7 @@ green local run is not mistaken for complete verification.
     regression tests with per-environment bitmap digests, built only with
     `-DDUI_RUN_GOLDEN_TESTS=ON` (default `OFF`); set `DUI_UPDATE_GOLDEN=1` only
     when intentionally regenerating a reviewed baseline.
-- macOS registers 22 regular CTest entries; other platforms register 21 (the
+- macOS registers 24 regular CTest entries; other platforms register 23 (the
   timer message-loop entry is macOS-only). Optional GUI tests add four entries
   and the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled
   entry. Groups remain independently selectable by Catch2 tag / CTest entry.
@@ -111,6 +112,10 @@ than the smart-pointer type used.
 - Record the configuration, commands and results for applicable ASan/UBSan
   runs and leak checks where supported. Identify unavailable checks and the
   platform still needed; a normal test pass is not sanitizer evidence.
+- Keep new ownership candidates visible to the incremental
+  [ownership gate](CiCd.md#ownership-gate-planned) (`scripts/ci/check_ownership_gate.py`)
+  and classify them in [OwnershipBaseline.md](OwnershipBaseline.md); the text
+  scan is review input, not an ownership verdict.
 
 ## Coverage policy
 
