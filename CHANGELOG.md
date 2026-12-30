@@ -21,6 +21,9 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   line-coverage report artifact.
 - Repository automation scripts under `scripts/ci/` and optional self-contained
   `.githooks/` for commit-message and documentation checks.
+- Catch2 v3.9.1 (BSL-1.0) test framework for the C++ test targets, pinned by
+  archive SHA256 and registered in `licenses/Catch2.LICENSE.txt`,
+  `docs/ThirdParty.md` and `third_party/README.md`.
 
 ### Fixed
 
@@ -29,6 +32,10 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   exists, keeping the installed package self-contained.
 
 ### Changed
+
+- C++ tests migrated from `assert`/custom `main` dispatch to Catch2
+  `TEST_CASE`/`CHECK`/`REQUIRE` while keeping the existing CTest entries and
+  group coverage.
 
 - Repository documentation is English-only and organized around single
   authoritative sources.

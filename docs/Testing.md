@@ -6,17 +6,22 @@ green local run is not mistaken for complete verification.
 
 ## Current state
 
+- Tests use Catch2 v3.9.1 (BSL-1.0) as a test-only dependency, fetched by
+  `tests/CMakeLists.txt` from a pinned archive with SHA256 verification. The
+  installed dui package does not depend on Catch2. Test sources use
+  `TEST_CASE`, `CHECK` and `REQUIRE`; Catch2 assertions stay active in Release
+  builds without relying on `#undef NDEBUG`.
 - CTest targets in `tests/CMakeLists.txt`:
   - `dui_core_tests` (`core_tests.cpp`): core utilities, threading, timers, XML
     attributes, SVG/image failure handling and global startup/rollback.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
-    references, control tree, layout and hit testing, each registered as
+    references, control tree, layout and hit testing, selected by Catch2 tags in
     separate CTest entries.
   - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke tests, built
     only with `-DDUI_RUN_GUI_TESTS=ON` (default `OFF`).
 - macOS registers 11 CTest entries (10 on other platforms); the optional GUI
-  target adds one more. Test sources `#undef NDEBUG` so assertions stay live in
-  Release builds.
+  target adds one more. Groups remain independently selectable by Catch2 tag /
+  CTest entry.
 - `.github/workflows/ci.yml` runs automatically on pull requests, pushes to
   `main`, merge groups and manual dispatch. It builds the library plus
   discovered test targets with CEF/WebView2 disabled on macOS, Linux (X11 on
@@ -59,9 +64,10 @@ Rules:
 - Compile optional-module configurations (for example binding disabled, CEF
   disabled) and ensure tests that reference optional symbols are guarded by the
   build definition.
-- Keep test assertions live in Release; do not rely on a single binary whose
-  first failing assert hides later groups (use separate CTest entries or isolated
-  subprocesses for independently failable contracts).
+- Keep test assertions live in Release; Catch2 assertions are not compiled out
+  by `NDEBUG`. Do not rely on one monolithic test process that hides later
+  failures; use Catch2 tags/CTest entries or isolated subprocesses for
+  independently failable contracts.
 - Never weaken, skip or delete a failing check to obtain a green run. Mark
   hardware-, display- or platform-dependent checks explicitly as unverified when
   they cannot run.

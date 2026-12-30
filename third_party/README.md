@@ -2,7 +2,11 @@
 1. The third_party directory contains the source code of third-party libraries;
 2. Third-party source code is generally not modified in this project, to avoid difficulties when upgrading later;
 3. Third-party libraries are usually upgraded to the latest version on a regular basis, to provide the best features and reduce defects.
-4. All downloaded archives/packages (CEF, Skia, WebView2, libpng release tarballs, APNG patch archives, etc.) must be stored under `third_party/downloads/`, not directly under `third_party/`.
+4. All downloaded archives/packages (CEF, Skia, WebView2, libpng release tarballs, APNG patch archives, etc.) must be stored under `third_party/downloads/`, not directly under `third_party/`. Test-only dependencies fetched by CMake FetchContent into the build tree with a pinned SHA256 (currently Catch2) are the documented exception.
+
+## Test-Only Dependency
+
+Catch2 v3.9.1 (BSL-1.0) is used only by test targets. `tests/CMakeLists.txt` fetches the pinned release archive into the build tree with a SHA256 check; it is not vendored under `third_party/` and is not part of the installed dui package. Its license text is stored in `licenses/Catch2.LICENSE.txt`.
 
 ## Current Usage of Each Third-Party Library
 | Name        | <div style="width: 90px">Updated</div>   | Version | <div style="width: 40px">Modified</div> | Source URL | Remarks |

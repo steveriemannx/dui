@@ -2,6 +2,22 @@ cmake_minimum_required(VERSION 4.0)
 
 option(DUI_RUN_GUI_TESTS "Build tests that create native GUI windows" OFF)
 
+# Catch2 is a test-only dependency (BSL-1.0). Pin the exact release archive and
+# verify its SHA256 so tests do not depend on a system installation or a moving tag.
+include(FetchContent)
+set(CATCH_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(CATCH_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(CATCH_BUILD_EXTRA_TESTS OFF CACHE BOOL "" FORCE)
+set(CATCH_INSTALL_DOCS OFF CACHE BOOL "" FORCE)
+set(CATCH_INSTALL_EXTRAS OFF CACHE BOOL "" FORCE)
+set(CATCH_DEVELOPMENT_BUILD OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(Catch2
+    URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.9.1.tar.gz
+    URL_HASH SHA256=a215c2a723bd7483efd236dc86066842a389cb4e344c61119c978acdf24d39be
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(Catch2)
+
 # Include this file after the repository's src/CMakeLists.txt so the core
 # library target is available. This keeps test wiring independent from native backend.
 if(NOT TARGET dui)
@@ -45,6 +61,7 @@ target_link_libraries(dui_core_tests PRIVATE
     dui-webp
     png_static
     dui_skia_libs
+    Catch2::Catch2WithMain
 )
 
 if(WIN32)
@@ -53,17 +70,17 @@ if(WIN32)
     )
 endif()
 
-add_test(NAME dui_core_tests COMMAND dui_core_tests)
-add_test(NAME dui_global_startup COMMAND dui_core_tests --global-startup)
-add_test(NAME dui_global_failure_rollback COMMAND dui_core_tests --global-failure)
+add_test(NAME dui_core_tests COMMAND dui_core_tests "[core]")
+add_test(NAME dui_global_startup COMMAND dui_core_tests "[global-startup]")
+add_test(NAME dui_global_failure_rollback COMMAND dui_core_tests "[global-failure]")
 if(APPLE)
-    add_test(NAME dui_timer_message_loop COMMAND dui_core_tests --timer-loop)
+    add_test(NAME dui_timer_message_loop COMMAND dui_core_tests "[timer-loop]")
 endif()
 
 # Behaviour coverage for the framework paths the core suite never reached: event
 # dispatch, the weak-reference machinery, the Box control tree, the layout engine
 # and point hit-testing. One binary, one CTest entry per group, so that a failing
-# assert in one group cannot hide the results of the others.
+# test group cannot hide the results of the others.
 add_executable(dui_behaviour_tests
     behaviour_tests.cpp
 )
@@ -93,6 +110,7 @@ target_link_libraries(dui_behaviour_tests PRIVATE
     dui-webp
     png_static
     dui_skia_libs
+    Catch2::Catch2WithMain
 )
 if(WIN32)
     target_link_libraries(dui_behaviour_tests PRIVATE
@@ -100,17 +118,17 @@ if(WIN32)
     )
 endif()
 
-add_test(NAME dui_event_dispatch COMMAND dui_behaviour_tests --event-dispatch)
-add_test(NAME dui_weak_references COMMAND dui_behaviour_tests --weak-references)
-add_test(NAME dui_control_tree COMMAND dui_behaviour_tests --control-tree)
-add_test(NAME dui_layout_engine COMMAND dui_behaviour_tests --layout)
-add_test(NAME dui_hit_testing COMMAND dui_behaviour_tests --hit-test)
+add_test(NAME dui_event_dispatch COMMAND dui_behaviour_tests "[event-dispatch]")
+add_test(NAME dui_weak_references COMMAND dui_behaviour_tests "[weak-references]")
+add_test(NAME dui_control_tree COMMAND dui_behaviour_tests "[control-tree]")
+add_test(NAME dui_layout_engine COMMAND dui_behaviour_tests "[layout]")
+add_test(NAME dui_hit_testing COMMAND dui_behaviour_tests "[hit-test]")
 # Two contracts that were failing when these groups were written (a dispatch that
 # removed a callback which had not run yet, and a detached child keeping its
 # parent). They stay separate entries on purpose: each is a single, independently
 # failable rule, so if one breaks again the other groups still report normally.
-add_test(NAME dui_event_dispatch_removal COMMAND dui_behaviour_tests --event-dispatch-removal)
-add_test(NAME dui_control_tree_detach COMMAND dui_behaviour_tests --control-tree-detach)
+add_test(NAME dui_event_dispatch_removal COMMAND dui_behaviour_tests "[event-dispatch-removal]")
+add_test(NAME dui_control_tree_detach COMMAND dui_behaviour_tests "[control-tree-detach]")
 
 if(DUI_RUN_GUI_TESTS)
     add_executable(dui_gui_tests
@@ -141,7 +159,8 @@ if(DUI_RUN_GUI_TESTS)
         dui-webp
         png_static
         dui_skia_libs
+        Catch2::Catch2WithMain
     )
-    add_test(NAME dui_gui_tests COMMAND dui_gui_tests)
+    add_test(NAME dui_gui_tests COMMAND dui_gui_tests "[gui]")
     set_tests_properties(dui_gui_tests PROPERTIES LABELS "gui")
 endif()

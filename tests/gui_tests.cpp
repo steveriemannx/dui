@@ -1,13 +1,9 @@
-// The Release configuration defines NDEBUG, which would compile every assert() in
-// this file away; see the same note in core_tests.cpp. Undo it before any header
-// processes <cassert>.
-#undef NDEBUG
-
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/MessageLoop_MacOS.h"
 #include "dui/Core/Window.h"
+#include "dui/Utils/FilePathUtil.h"
 
-#include <cassert>
+#include <catch2/catch_test_macros.hpp>
 
 #define DUI_TEST_SOURCE_ROOT_TEXT_IMPL(value) (value)
 #define DUI_TEST_SOURCE_ROOT_TEXT(value) DUI_TEST_SOURCE_ROOT_TEXT_IMPL(value)
@@ -31,17 +27,16 @@ protected:
 
 } // namespace
 
-int main()
+TEST_CASE("GUI window smoke", "[gui]")
 {
     const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
     ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
         root, ui::FilePath("resources")));
-    assert(ui::GlobalManager::Instance().Startup(resources));
+    REQUIRE(ui::GlobalManager::Instance().Startup(resources));
 
     auto* window = new TestWindow();
-    assert(window->CreateWnd(nullptr, ui::WindowCreateParam("dui GUI test", true)));
+    REQUIRE(window->CreateWnd(nullptr, ui::WindowCreateParam("dui GUI test", true)));
     ui::MessageLoop_MacOS loop;
     loop.Run(nullptr);
     ui::GlobalManager::Instance().Shutdown();
-    return 0;
 }

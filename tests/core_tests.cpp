@@ -1,9 +1,3 @@
-// The Release configuration defines NDEBUG (CMake does it via
-// CMAKE_CXX_FLAGS_RELEASE), which compiles every assert() in this file away -- the
-// suite would then pass while testing nothing at all. Undo it before any header
-// gets a chance to process <cassert>.
-#undef NDEBUG
-
 #include "dui/Core/Callback.h"
 #include "dui/Core/ColorConverter.h"
 #include "dui/Core/DpiManager.h"
@@ -35,7 +29,7 @@
 #include "dui/Binding/ObservableObject.h"
 #endif
 
-#include <cassert>
+#include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cmath>
 #include <functional>
@@ -76,17 +70,17 @@ void TestSharePtr()
     int destructions = 0;
     {
         ui::SharePtr<Counted> first(new Counted(&destructions));
-        assert(first);
-        assert(first->Unique());
+        CHECK(first);
+        CHECK(first->Unique());
 
         ui::SharePtr<Counted> second(first);
-        assert(!first->Unique());
+        CHECK(!first->Unique());
         second.reset(second.get()); // Self-reset must not release the object.
         first.reset();
-        assert(second);
+        CHECK(second);
         second.reset();
     }
-    assert(destructions == 1);
+    CHECK(destructions == 1);
 }
 
 class CallbackOwner final : public ui::SupportWeakCallback {
@@ -98,8 +92,8 @@ void TestWeakCallback()
     ui::WeakCallback<std::function<int(int)>> callback(
         std::weak_ptr<ui::WeakFlag>(),
         [](int value) { return value + 1; });
-    assert(callback.Expired());
-    assert(callback(4) == 0);
+    CHECK(callback.Expired());
+    CHECK(callback(4) == 0);
 
     {
         CallbackOwner owner;
@@ -108,12 +102,12 @@ void TestWeakCallback()
                 ++calls;
                 return value + 1;
             }));
-        assert(!callback.Expired());
-        assert(callback(4) == 5);
+        CHECK(!callback.Expired());
+        CHECK(callback(4) == 5);
     }
-    assert(callback.Expired());
-    assert(callback(4) == 0);
-    assert(calls == 1);
+    CHECK(callback.Expired());
+    CHECK(callback(4) == 0);
+    CHECK(calls == 1);
 }
 
 class TestDecoder final : public ui::IImageDecoder {
@@ -129,10 +123,10 @@ void TestImageDecoderFactory()
 {
     ui::ImageDecoderFactory factory;
     auto decoder = std::make_shared<TestDecoder>();
-    assert(factory.AddImageDecoder(decoder));
-    assert(!factory.AddImageDecoder(decoder));
-    assert(factory.RemoveImageDecoder(decoder));
-    assert(!factory.RemoveImageDecoder(decoder));
+    CHECK(factory.AddImageDecoder(decoder));
+    CHECK(!factory.AddImageDecoder(decoder));
+    CHECK(factory.RemoveImageDecoder(decoder));
+    CHECK(!factory.RemoveImageDecoder(decoder));
 
     factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_SVG>());
     ui::ImageDecodeParam svgParam;
@@ -141,24 +135,24 @@ void TestImageDecoderFactory()
         std::vector<uint8_t>{'<', 's', 'v', 'g', ' ', 'w', 'i', 'd', 't', 'h', '=', '"', '3', '"',
                              ' ', 'h', 'e', 'i', 'g', 'h', 't', '=', '"', '2', '"', '/', '>'});
     auto svg = factory.LoadImageData(svgParam);
-    assert(svg);
-    assert(svg->GetImageType() == ui::ImageType::kImageSvg);
-    assert(svg->GetWidth() == 3 && svg->GetHeight() == 2);
+    REQUIRE(svg);
+    CHECK(svg->GetImageType() == ui::ImageType::kImageSvg);
+    CHECK((svg->GetWidth() == 3 && svg->GetHeight() == 2));
 
     ui::ImageDecodeParam invalid;
     invalid.m_bAssertEnabled = false;
     invalid.m_pFileData = std::make_shared<std::vector<uint8_t>>(
         std::vector<uint8_t>{'n', 'o', 't', '-', 'a', 'n', '-', 'i', 'm', 'a', 'g', 'e'});
-    assert(factory.LoadImageData(invalid) == nullptr);
+    CHECK(factory.LoadImageData(invalid) == nullptr);
 }
 
 void TestRealImageDecoding()
 {
     ui::ImageDecoderFactory factory;
-    assert(factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_PNG>()));
-    assert(factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_WEBP>()));
+    CHECK(factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_PNG>()));
+    CHECK(factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_WEBP>()));
 #ifdef DUI_IMAGE_SUPPORT_JPEG_TURBO
-    assert(factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_JPEG>()));
+    CHECK(factory.AddImageDecoder(std::make_shared<ui::ImageDecoder_JPEG>()));
 #endif
 
     for (const std::string& relativePath : {
@@ -171,10 +165,10 @@ void TestRealImageDecoding()
         const ui::FilePath path = ui::FilePathUtil::JoinFilePath(
             ui::FilePath(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)), ui::FilePath(relativePath));
         std::vector<uint8_t> fileData;
-        assert(ui::FileUtil::ReadFileData(path, fileData));
+        CHECK(ui::FileUtil::ReadFileData(path, fileData));
         ui::ImageDecodeParam param = MemoryImage(fileData);
         auto image = factory.LoadImageData(param);
-        assert(image && image->GetWidth() > 0 && image->GetHeight() > 0);
+        CHECK((image && image->GetWidth() > 0 && image->GetHeight() > 0));
     }
 }
 
@@ -184,37 +178,37 @@ void TestStringAndAttributes()
     // copy, Trim(std::string&) trims in place (it returns std::string&). Passing an
     // lvalue std::string picks the in-place one, so both are checked here.
     const std::string strPadded = "  AbC AbC  ";
-    assert(ui::StringUtil::Trim("  AbC AbC  ") == "AbC AbC");   // by value
+    CHECK(ui::StringUtil::Trim("  AbC AbC  ") == "AbC AbC");   // by value
     std::string text = strPadded;
-    assert(ui::StringUtil::Trim(text) == "AbC AbC");
-    assert(text == "AbC AbC");                                   // in place
-    assert(ui::StringUtil::ReplaceAll(std::string("AbC"), std::string("x"), text) == 2);
-    assert(text == "x x");
-    assert(ui::StringUtil::MakeLowerString("HeLLo") == "hello");
-    assert(ui::StringUtil::IsEqualNoCase("abc", "ABC"));
-    assert(ui::StringUtil::StringToInt32("42") == 42);
-    assert(ui::StringUtil::StringToDouble("2.5") == 2.5);
+    CHECK(ui::StringUtil::Trim(text) == "AbC AbC");
+    CHECK(text == "AbC AbC");                                   // in place
+    CHECK(ui::StringUtil::ReplaceAll(std::string("AbC"), std::string("x"), text) == 2);
+    CHECK(text == "x x");
+    CHECK(ui::StringUtil::MakeLowerString("HeLLo") == "hello");
+    CHECK(ui::StringUtil::IsEqualNoCase("abc", "ABC"));
+    CHECK(ui::StringUtil::StringToInt32("42") == 42);
+    CHECK(ui::StringUtil::StringToDouble("2.5") == 2.5);
 
     // C++20 made u8"" a char8_t array, which no longer converts to std::string.
     // This source file is UTF-8, so a plain literal carries the same bytes.
     const std::string utf8 = "hello 世界";
     auto wide = ui::StringConvert::UTF8ToWString(utf8);
-    assert(ui::StringConvert::WStringToUTF8(wide) == utf8);
-    assert(ui::StringConvert::UTF32ToUTF8(ui::StringConvert::UTF8ToUTF32(utf8)) == utf8);
+    CHECK(ui::StringConvert::WStringToUTF8(wide) == utf8);
+    CHECK(ui::StringConvert::UTF32ToUTF8(ui::StringConvert::UTF8ToUTF32(utf8)) == utf8);
 
     ui::UiSize size;
     ui::AttributeUtil::ParseSizeValue("800,500", size);
-    assert(size == ui::UiSize(800, 500));
+    CHECK(size == ui::UiSize(800, 500));
     ui::UiRect rect;
     ui::AttributeUtil::ParseRectValue("1,2,30,40", rect);
-    assert(rect == ui::UiRect(1, 2, 30, 40));
+    CHECK(rect == ui::UiRect(1, 2, 30, 40));
     ui::UiMargin margin;
     ui::AttributeUtil::ParseMarginValue("1,2,3,4", margin);
-    assert(margin == ui::UiMargin(1, 2, 3, 4));
+    CHECK(margin == ui::UiMargin(1, 2, 3, 4));
     std::vector<std::pair<std::string, std::string>> attributes;
     ui::AttributeUtil::ParseAttributeList("text='hello world' width='20'", '\'', attributes);
-    assert(attributes.size() == 2);
-    assert(attributes[0].first == "text" && attributes[0].second == "hello world");
+    CHECK(attributes.size() == 2);
+    CHECK((attributes[0].first == "text" && attributes[0].second == "hello world"));
 }
 
 void TestGeometryAndDpi()
@@ -222,64 +216,64 @@ void TestGeometryAndDpi()
     ui::UiRect rect(0, 0, 10, 20);
     rect.Offset(2, 3);
     rect.Inflate(ui::UiMargin(1, 2, 3, 4));
-    assert(rect == ui::UiRect(1, 1, 15, 27));
-    assert(rect.ContainsPt(1, 1) && !rect.ContainsPt(15, 27));
-    assert(rect.Width() == 14 && rect.Height() == 26);
+    CHECK(rect == ui::UiRect(1, 1, 15, 27));
+    CHECK((rect.ContainsPt(1, 1) && !rect.ContainsPt(15, 27)));
+    CHECK((rect.Width() == 14 && rect.Height() == 26));
     ui::UiRect intersection;
-    assert(ui::UiRect::Intersect(intersection, rect, ui::UiRect(5, 5, 20, 30)));
-    assert(intersection == ui::UiRect(5, 5, 15, 27));
+    CHECK(ui::UiRect::Intersect(intersection, rect, ui::UiRect(5, 5, 20, 30)));
+    CHECK(intersection == ui::UiRect(5, 5, 15, 27));
 
     ui::UiSize invalid(-1, 2);
-    assert(!invalid.IsValid());
+    CHECK(!invalid.IsValid());
     invalid.Validate();
-    assert(invalid == ui::UiSize(0, 2));
+    CHECK(invalid == ui::UiSize(0, 2));
     ui::UiMargin negative(-1, 2, -3, 4);
     negative.Validate();
-    assert(negative == ui::UiMargin(0, 2, 0, 4));
+    CHECK(negative == ui::UiMargin(0, 2, 0, 4));
 
     ui::DpiManager dpi;
     dpi.SetDisplayScale(1.5f, 1.0f);
-    assert(dpi.GetDisplayScaleFactor() == 150);
-    assert(dpi.GetScaleInt(10) == 15);
-    assert(dpi.GetUnscaleInt(15) == 10);
-    assert(dpi.GetScaleSize(ui::UiSize(10, 20)) == ui::UiSize(15, 30));
-    assert(dpi.GetScaleRect(ui::UiRect(2, 4, 12, 14), 100) == ui::UiRect(3, 6, 18, 21));
-    assert(ui::DpiManager::MulDiv(10, 3, 2) == 15);
-    assert(ui::DpiManager::MulDiv(10, 3, 0) == -1);
+    CHECK(dpi.GetDisplayScaleFactor() == 150);
+    CHECK(dpi.GetScaleInt(10) == 15);
+    CHECK(dpi.GetUnscaleInt(15) == 10);
+    CHECK(dpi.GetScaleSize(ui::UiSize(10, 20)) == ui::UiSize(15, 30));
+    CHECK(dpi.GetScaleRect(ui::UiRect(2, 4, 12, 14), 100) == ui::UiRect(3, 6, 18, 21));
+    CHECK(ui::DpiManager::MulDiv(10, 3, 2) == 15);
+    CHECK(ui::DpiManager::MulDiv(10, 3, 0) == -1);
 }
 
 void TestFilePathAndXml()
 {
     const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
-    assert(root.IsAbsolutePath() && root.IsExistsDirectory());
+    CHECK((root.IsAbsolutePath() && root.IsExistsDirectory()));
     ui::FilePath global = ui::FilePathUtil::JoinFilePath(
         root, ui::FilePath("resources/themes/default/global.xml"));
     // FilePath::GetFileExtension() keeps the dot -- std::filesystem semantics, and
     // NativeWindow_Windows.cpp compares its result against ".ico". The static
     // FilePathUtil::GetFileExtension() strips it, and the image decoders rely on
     // that. The two are correct as-is but are not interchangeable.
-    assert(global.IsExistsFile() && global.GetFileExtension() == ".xml");
-    assert(global.GetFileName() == "global.xml");
-    assert(global.GetParentPath().IsExistsDirectory());
+    CHECK((global.IsExistsFile() && global.GetFileExtension() == ".xml"));
+    CHECK(global.GetFileName() == "global.xml");
+    CHECK(global.GetParentPath().IsExistsDirectory());
     // Normalized, in the platform's own separator spelling: lexically_normal() returns
     // native(), which is "a/c" on POSIX and "a\c" on Windows. FilePath stores native
     // paths on Windows (that is why NativeWindow_Windows.cpp compares against "A:\\"),
     // so the backslash form is the contract there, not a POSIX spelling with separators
     // swapped.
 #ifdef DUI_BUILD_FOR_WIN
-    assert(ui::FilePathUtil::NormalizeFilePath("a/./b/../c") == "a\\c");
+    CHECK(ui::FilePathUtil::NormalizeFilePath("a/./b/../c") == "a\\c");
 #else
-    assert(ui::FilePathUtil::NormalizeFilePath("a/./b/../c") == "a/c");
+    CHECK(ui::FilePathUtil::NormalizeFilePath("a/./b/../c") == "a/c");
 #endif
-    assert(ui::FilePathUtil::GetFileExtension("icon.PNG") == "PNG");
+    CHECK(ui::FilePathUtil::GetFileExtension("icon.PNG") == "PNG");
 
     ui::WindowBuilder builder;
-    assert(builder.ParseXmlData("<Window caption='Title' width='100' height='50'><Label text='Hello'/></Window>"));
+    CHECK(builder.ParseXmlData("<Window caption='Title' width='100' height='50'><Label text='Hello'/></Window>"));
     std::map<std::string, std::string> windowAttributes;
-    assert(builder.ParseWindowAttributes(windowAttributes));
-    assert(windowAttributes["caption"] == "Title");
-    assert(windowAttributes["width"] == "100");
-    assert(!builder.ParseXmlData("<Window>"));
+    CHECK(builder.ParseWindowAttributes(windowAttributes));
+    CHECK(windowAttributes["caption"] == "Title");
+    CHECK(windowAttributes["width"] == "100");
+    CHECK(!builder.ParseXmlData("<Window>"));
 }
 
 void TestResourceFileDecode()
@@ -301,11 +295,11 @@ void TestResourceFileDecode()
     }) {
         const ui::FilePath imagePath = ui::FilePathUtil::JoinFilePath(root, ui::FilePath(relativePath));
         std::vector<uint8_t> fileData;
-        assert(ui::FileUtil::ReadFileData(imagePath, fileData));
-        assert(fileData.size() > 16);
+        CHECK(ui::FileUtil::ReadFileData(imagePath, fileData));
+        CHECK(fileData.size() > 16);
         ui::ImageDecodeParam param = MemoryImage(fileData);
         auto image = factory.LoadImageData(param);
-        assert(image && image->GetWidth() > 0 && image->GetHeight() > 0);
+        CHECK((image && image->GetWidth() > 0 && image->GetHeight() > 0));
     }
 }
 
@@ -318,23 +312,23 @@ void TestFrameworkThread()
 {
     ui::GlobalManager::Instance().Timer().Initialize(nullptr);
     TestThread thread;
-    assert(!thread.IsRunning());
+    CHECK(!thread.IsRunning());
     int calls = 0;
     const size_t canceled = thread.PostTask([&calls]() { ++calls; });
-    assert(canceled > 0 && thread.CancelTask(canceled));
-    assert(!thread.CancelTask(canceled));
-    assert(thread.Start() && thread.IsRunning());
-    assert(!thread.Start());
+    CHECK((canceled > 0 && thread.CancelTask(canceled)));
+    CHECK(!thread.CancelTask(canceled));
+    CHECK((thread.Start() && thread.IsRunning()));
+    CHECK(!thread.Start());
     const size_t task = thread.PostTask([&calls]() { ++calls; });
-    assert(task > canceled);
+    CHECK(task > canceled);
     for (int i = 0; i < 100 && calls == 0; ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
-    assert(calls == 1);
-    assert(thread.Stop() && !thread.IsRunning());
-    assert(thread.Stop());
+    CHECK(calls == 1);
+    CHECK((thread.Stop() && !thread.IsRunning()));
+    CHECK(thread.Stop());
     const size_t repeated = thread.PostRepeatedTask([]() {}, 100, 2);
-    assert(repeated > 0 && thread.CancelTask(repeated));
+    CHECK((repeated > 0 && thread.CancelTask(repeated)));
     ui::GlobalManager::Instance().Timer().Clear();
 }
 
@@ -349,12 +343,12 @@ void TestTimerManager()
     auto weak = owner.GetWeakFlag();
     const size_t one = timers.AddTimer(weak, [&calls]() { ++calls; }, 10, 1);
     const size_t repeated = timers.AddTimer(weak, [&calls]() { ++calls; }, 10, 3);
-    assert(one > 0 && repeated > one);
+    CHECK((one > 0 && repeated > one));
     timers.RemoveTimer(one);
     timers.RemoveTimer(one);
     timers.Clear();
-    assert(calls == 0);
-    assert(timers.AddTimer(weak, [&calls]() { ++calls; }, 10, 2) > 0);
+    CHECK(calls == 0);
+    CHECK(timers.AddTimer(weak, [&calls]() { ++calls; }, 10, 2) > 0);
     timers.Clear();
     owner.GetWeakFlag().reset();
 }
@@ -366,32 +360,32 @@ void TestGlobalManager(bool failure)
         const ui::FilePath sourceRoot(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
         ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
             sourceRoot, ui::FilePath("resources")));
-        assert(global.Startup(resources));
-        assert(global.GetRenderFactory() != nullptr);
-        assert(global.GetResourcePath().IsExistsDirectory());
-        assert(!global.Theme().GetThemeRootPath().IsEmpty());
-        assert(global.Theme().GetDefaultThemeInfo().m_bSelectedTheme);
+        REQUIRE(global.Startup(resources));
+        CHECK(global.GetRenderFactory() != nullptr);
+        CHECK(global.GetResourcePath().IsExistsDirectory());
+        CHECK(!global.Theme().GetThemeRootPath().IsEmpty());
+        CHECK(global.Theme().GetDefaultThemeInfo().m_bSelectedTheme);
 
-        assert(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
-        assert(global.Color().IsColorThemeDarkMode());
-        assert(global.Theme().GetCurrentColorThemeInfo().m_themeStyle == ui::ThemeStyle::kDark);
+        CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
+        CHECK(global.Color().IsColorThemeDarkMode());
+        CHECK(global.Theme().GetCurrentColorThemeInfo().m_themeStyle == ui::ThemeStyle::kDark);
         std::vector<ui::ThemeInfo> themeList;
-        assert(global.Theme().GetAllThemes({ ui::FilePath("color_dark"), ui::FilePath("color_light") }, themeList));
-        assert(themeList.size() == 2);
-        assert(global.Theme().SwitchColorTheme(ui::FilePath("color_light")));
-        assert(!global.Color().IsColorThemeDarkMode());
+        CHECK(global.Theme().GetAllThemes({ ui::FilePath("color_dark"), ui::FilePath("color_light") }, themeList));
+        CHECK(themeList.size() == 2);
+        CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_light")));
+        CHECK(!global.Color().IsColorThemeDarkMode());
 
         ui::Window colorWindow;
         colorWindow.SetResourcePath(global.GetResourcePath());
-        assert(colorWindow.OpenColorTheme(ui::FilePath("color_dark")));
-        assert(colorWindow.IsColorThemeDarkMode());
+        CHECK(colorWindow.OpenColorTheme(ui::FilePath("color_dark")));
+        CHECK(colorWindow.IsColorThemeDarkMode());
 
         {
             ui::Window editWindow;
             ui::RichEdit2 edit(&editWindow);
-            assert(edit.GetType() == DUI_CTR_RICHEDIT2);
+            CHECK(edit.GetType() == DUI_CTR_RICHEDIT2);
             edit.SetText("RichEdit2 smoke");
-            assert(edit.GetText() == "RichEdit2 smoke");
+            CHECK(edit.GetText() == "RichEdit2 smoke");
         }
 
         ui::Window window;
@@ -399,22 +393,22 @@ void TestGlobalManager(bool failure)
         const ui::FilePath layout = ui::FilePathUtil::JoinFilePath(
             sourceRoot, ui::FilePath("resources/themes/default/move_control/app_item.xml"));
         ui::Box* box = global.CreateBox(&window, layout);
-        assert(box != nullptr && box->GetItemCount() == 2);
+        CHECK((box != nullptr && box->GetItemCount() == 2));
         delete box;
 
-        assert(!global.Startup(resources));
+        CHECK(!global.Startup(resources));
         global.Shutdown();
-        assert(global.Startup(resources));
+        REQUIRE(global.Startup(resources));
     }
     else {
         uint8_t badData[16] = {};
         ui::MemoryResParam bad(std::span<const uint8_t>(badData, sizeof(badData)));
-        assert(!global.Startup(bad));
-        assert(global.GetRenderFactory() == nullptr);
+        CHECK(!global.Startup(bad));
+        CHECK(global.GetRenderFactory() == nullptr);
     }
     global.Shutdown();
-    assert(global.GetRenderFactory() == nullptr);
-    assert(global.GetResourcePath().IsEmpty());
+    CHECK(global.GetRenderFactory() == nullptr);
+    CHECK(global.GetResourcePath().IsEmpty());
 }
 
 void TestGlobalManagerVariablesAndAliases()
@@ -425,29 +419,29 @@ void TestGlobalManagerVariablesAndAliases()
 
     global.AddVar("SIZE", "16");
     global.AddVar("PADDING", "${SIZE}px");
-    assert(global.GetVarValue("SIZE") == "16");
-    assert(global.GetVarValue("missing").empty());
+    CHECK(global.GetVarValue("SIZE") == "16");
+    CHECK(global.GetVarValue("missing").empty());
 
     std::string value = "padding='${PADDING}' size='${SIZE}' unknown='${MISSING}'";
-    assert(global.ExpandVarStrings(value) ==
+    CHECK(global.ExpandVarStrings(value) ==
            "padding='16px' size='16' unknown='${MISSING}'");
-    assert(global.GetExpandVarStrings("${SIZE}") == "16");
+    CHECK(global.GetExpandVarStrings("${SIZE}") == "16");
 
     //Self references must terminate and leave the remaining placeholder intact.
     global.AddVar("LOOP", "${LOOP}");
     std::string loop = "prefix-${LOOP}-suffix";
-    assert(global.ExpandVarStrings(loop) == "prefix-${LOOP}-suffix");
+    CHECK(global.ExpandVarStrings(loop) == "prefix-${LOOP}-suffix");
 
     global.RemoveVar("PADDING");
-    assert(global.GetVarValue("PADDING").empty());
+    CHECK(global.GetVarValue("PADDING").empty());
     global.ClearVars();
-    assert(global.GetVarValue("SIZE").empty());
+    CHECK(global.GetVarValue("SIZE").empty());
 
     global.AddAlias("old_class", "new_class");
-    assert(global.HasAliasValue("old_class"));
-    assert(global.GetAliasValue("old_class") == "new_class");
+    CHECK(global.HasAliasValue("old_class"));
+    CHECK(global.GetAliasValue("old_class") == "new_class");
     global.RemoveAlias("old_class");
-    assert(!global.HasAliasValue("old_class"));
+    CHECK(!global.HasAliasValue("old_class"));
     global.ClearAlias();
 }
 
@@ -469,7 +463,7 @@ void TestMemoryThemeStartup()
     for (const std::string& file : files) {
         Entry entry;
         entry.path = file;
-        assert(ui::FileUtil::ReadFileData(ui::FilePath(root + file), entry.data));
+        CHECK(ui::FileUtil::ReadFileData(ui::FilePath(root + file), entry.data));
         entries.push_back(std::move(entry));
     }
 
@@ -506,15 +500,15 @@ void TestMemoryThemeStartup()
 
     ui::GlobalManager& global = ui::GlobalManager::Instance();
     ui::MemoryResParam memory(std::span<const uint8_t>(blob.data(), blob.size()));
-    assert(global.Startup(memory));
-    assert(!global.Theme().GetThemeRootPath().IsEmpty());
-    assert(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
-    assert(global.Color().IsColorThemeDarkMode());
+    REQUIRE(global.Startup(memory));
+    CHECK(!global.Theme().GetThemeRootPath().IsEmpty());
+    CHECK(global.Theme().SwitchColorTheme(ui::FilePath("color_dark")));
+    CHECK(global.Color().IsColorThemeDarkMode());
 
     ui::Window window;
     window.SetResourcePath(global.GetResourcePath());
-    assert(window.OpenColorTheme(ui::FilePath("color_light")));
-    assert(!window.IsColorThemeDarkMode());
+    CHECK(window.OpenColorTheme(ui::FilePath("color_light")));
+    CHECK(!window.IsColorThemeDarkMode());
     global.Shutdown();
 }
 
@@ -533,7 +527,7 @@ void TestTimerMessageLoop()
     }, 5, 1);
     ui::MessageLoop_MacOS loop;
     loop.RunUserLoop(terminate);
-    assert(calls == 1);
+    CHECK(calls == 1);
     timers.Clear();
 #endif
 }
@@ -581,40 +575,40 @@ void TestBindingObservable()
     std::string strValue;
 
     // Registered properties are readable and writable by name.
-    assert(observable.GetProperty("name", strValue));
-    assert(strValue.empty());
-    assert(observable.SetProperty("name", "hello"));
-    assert(observable.GetProperty("name", strValue));
-    assert(strValue == "hello");
+    CHECK(observable.GetProperty("name", strValue));
+    CHECK(strValue.empty());
+    CHECK(observable.SetProperty("name", "hello"));
+    CHECK(observable.GetProperty("name", strValue));
+    CHECK(strValue == "hello");
 
     // Unknown names are rejected outright. This is what lets Bind() turn a typo
     // into a false return instead of a silent no-op.
-    assert(!observable.GetProperty("nope", strValue));
-    assert(!observable.SetProperty("nope", "x"));
+    CHECK(!observable.GetProperty("nope", strValue));
+    CHECK(!observable.SetProperty("nope", "x"));
 
     // Notifications carry the property name.
     std::vector<std::string> changedNames;
     const size_t nCallbackID = observable.AttachPropertyChanged(
         [&changedNames](const std::string& strName) { changedNames.push_back(strName); });
-    assert(nCallbackID != 0);
+    CHECK(nCallbackID != 0);
 
     observable.SetName("first");
-    assert(changedNames.size() == 1);
-    assert(changedNames[0] == "name");
+    CHECK(changedNames.size() == 1);
+    CHECK(changedNames[0] == "name");
 
     // An unchanged value raises nothing (the guard lives in the subclass).
     observable.SetName("first");
-    assert(changedNames.size() == 1);
+    CHECK(changedNames.size() == 1);
 
     // Bulk invalidation reports an empty name, meaning "everything changed".
     observable.RaiseEverything();
-    assert(changedNames.size() == 2);
-    assert(changedNames[1].empty());
+    CHECK(changedNames.size() == 2);
+    CHECK(changedNames[1].empty());
 
     // Detaching stops delivery.
     observable.DetachPropertyChanged(nCallbackID);
     observable.SetName("second");
-    assert(changedNames.size() == 2);
+    CHECK(changedNames.size() == 2);
 
     // A callback may detach itself while the notification is being delivered;
     // the engine iterates a copy for exactly this reason.
@@ -625,15 +619,15 @@ void TestBindingObservable()
         observable.DetachPropertyChanged(nSelfDetachID);
     });
     observable.SetName("third");
-    assert(nSelfDetachCalls == 1);
+    CHECK(nSelfDetachCalls == 1);
     observable.SetName("fourth");
-    assert(nSelfDetachCalls == 1);
+    CHECK(nSelfDetachCalls == 1);
 
     // Re-registering a name re-points it at the new storage.
     std::string strRebound;
     observable.RebindName(strRebound);
-    assert(observable.SetProperty("name", "moved"));
-    assert(strRebound == "moved");
+    CHECK(observable.SetProperty("name", "moved"));
+    CHECK(strRebound == "moved");
 }
 
 #endif // DUI_MVVM
@@ -653,7 +647,7 @@ void TestTextEncodingHelpers()
     static_assert(ui::GetTextEncodingForCharType<char>() == SkTextEncoding::kUTF8);
     static_assert(ui::GetTextEncodingForCharType<char16_t>() == SkTextEncoding::kUTF16);
     static_assert(ui::GetTextEncodingForCharType<char32_t>() == SkTextEncoding::kUTF32);
-    assert(ui::GetDStringTextEncoding() == ui::GetTextEncodingForCharType<std::string::value_type>());
+    CHECK(ui::GetDStringTextEncoding() == ui::GetTextEncodingForCharType<std::string::value_type>());
 
     //A surrogate pair is ONE code point spanning 4 bytes, not two separate ones.
     //Getting this wrong is what used to split an emoji in half.
@@ -663,16 +657,16 @@ void TestTextEncodingHelpers()
         const char* pEnd = pCur + sizeof(text);
 
         ui::SkUnicharExtent cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF16);
-        assert(cp.unichar == 0x1F600);
-        assert(cp.nBytes == 4);
+        CHECK(cp.unichar == 0x1F600);
+        CHECK(cp.nBytes == 4);
 
         cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF16);
-        assert(cp.unichar == 0x0041);
-        assert(cp.nBytes == 2);
+        CHECK(cp.unichar == 0x0041);
+        CHECK(cp.nBytes == 2);
 
         cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF16);
-        assert(cp.nBytes == 0);//Nothing left to decode
-        assert(pCur == pEnd);
+        CHECK(cp.nBytes == 0);//Nothing left to decode
+        CHECK(pCur == pEnd);
     }
 
     //A lone high surrogate must not assert, must not read past the end, and must
@@ -684,11 +678,11 @@ void TestTextEncodingHelpers()
         const char* pEnd = pCur + sizeof(text);
 
         ui::SkUnicharExtent cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF16);
-        assert(cp.unichar == 0x0041);
+        CHECK(cp.unichar == 0x0041);
 
         cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF16);
-        assert(cp.nBytes == 2);//Consumed the lone surrogate as a single unit
-        assert(pCur == pEnd);  //Stopped exactly at the end, never past it
+        CHECK(cp.nBytes == 2);//Consumed the lone surrogate as a single unit
+        CHECK(pCur == pEnd);  //Stopped exactly at the end, never past it
     }
 
     //UTF-8: a 4-byte sequence is one code point.
@@ -698,13 +692,13 @@ void TestTextEncodingHelpers()
         const char* pEnd = text + sizeof(text) - 1;//Exclude the terminator
 
         ui::SkUnicharExtent cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF8);
-        assert(cp.unichar == 0x1F600);
-        assert(cp.nBytes == 4);
+        CHECK(cp.unichar == 0x1F600);
+        CHECK(cp.nBytes == 4);
 
         cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF8);
-        assert(cp.unichar == 'A');
-        assert(cp.nBytes == 1);
-        assert(pCur == pEnd);
+        CHECK(cp.unichar == 'A');
+        CHECK(cp.nBytes == 1);
+        CHECK(pCur == pEnd);
     }
 
     //UTF-8: a truncated sequence substitutes U+FFFD and still advances, so a caller
@@ -715,12 +709,12 @@ void TestTextEncodingHelpers()
         const char* pEnd = text + sizeof(text) - 1;
 
         ui::SkUnicharExtent cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF8);
-        assert(cp.unichar == 0xFFFD);
-        assert(cp.nBytes == 1);
-        assert(pCur <= pEnd);
+        CHECK(cp.unichar == 0xFFFD);
+        CHECK(cp.nBytes == 1);
+        CHECK(pCur <= pEnd);
 
         cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF8);
-        assert(pCur == pEnd);
+        CHECK(pCur == pEnd);
     }
 
     //UTF-32: one code point per 4 bytes.
@@ -730,79 +724,68 @@ void TestTextEncodingHelpers()
         const char* pEnd = pCur + sizeof(text);
 
         ui::SkUnicharExtent cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF32);
-        assert(cp.unichar == 0x1F600);
-        assert(cp.nBytes == 4);
+        CHECK(cp.unichar == 0x1F600);
+        CHECK(cp.nBytes == 4);
 
         cp = ui::SkUTF_NextUnicharExtent(&pCur, pEnd, SkTextEncoding::kUTF32);
-        assert(cp.unichar == 0x0041);
-        assert(pCur == pEnd);
+        CHECK(cp.unichar == 0x0041);
+        CHECK(pCur == pEnd);
     }
 }
 
 void TestColorConverterAndThemeGenerator()
 {
     uint8_t a = 0, r = 0, g = 0, b = 0;
-    assert(ui::ColorConverter::ParseHexColor("#FF112233", a, r, g, b));
-    assert((a == 0xFF) && (r == 0x11) && (g == 0x22) && (b == 0x33));
-    assert(!ui::ColorConverter::ParseHexColor("#FF11223", a, r, g, b));
-    assert(ui::ColorConverter::RGBToHex(0xFF, 0x11, 0x22, 0x33) == "#FF112233");
+    CHECK(ui::ColorConverter::ParseHexColor("#FF112233", a, r, g, b));
+    CHECK(((a == 0xFF) && (r == 0x11) && (g == 0x22) && (b == 0x33)));
+    CHECK(!ui::ColorConverter::ParseHexColor("#FF11223", a, r, g, b));
+    CHECK(ui::ColorConverter::RGBToHex(0xFF, 0x11, 0x22, 0x33) == "#FF112233");
 
     double h = 0.0, s = 0.0, l = 0.0;
     ui::ColorConverter::RGBToHSL(255, 0, 0, h, s, l);
-    assert(std::fabs(h) < 0.01);
-    assert(std::fabs(s - 1.0) < 0.01);
-    assert(std::fabs(l - 0.5) < 0.01);
+    CHECK(std::fabs(h) < 0.01);
+    CHECK(std::fabs(s - 1.0) < 0.01);
+    CHECK(std::fabs(l - 0.5) < 0.01);
     uint8_t roundR = 0, roundG = 0, roundB = 0;
     ui::ColorConverter::HSLToRGB(h, s, l, roundR, roundG, roundB);
-    assert((roundR == 255) && (roundG == 0) && (roundB == 0));
+    CHECK(((roundR == 255) && (roundG == 0) && (roundB == 0)));
 
-    assert(std::fabs(ui::ColorConverter::CalculateContrastRatio("#FF000000", "#FFFFFFFF") - 21.0) < 0.01);
+    CHECK(std::fabs(ui::ColorConverter::CalculateContrastRatio("#FF000000", "#FFFFFFFF") - 21.0) < 0.01);
 
     double L = 0.0, C = 0.0, H = 0.0;
-    assert(ui::ColorConverter::RGBToOKLCH(255, 0, 0, L, C, H));
-    assert(ui::ColorConverter::OKLCHToRGB(L, C, H, roundR, roundG, roundB) == 0);
-    assert((roundR >= 254) && (roundG <= 1) && (roundB <= 1));
+    CHECK(ui::ColorConverter::RGBToOKLCH(255, 0, 0, L, C, H));
+    CHECK(ui::ColorConverter::OKLCHToRGB(L, C, H, roundR, roundG, roundB) == 0);
+    CHECK(((roundR >= 254) && (roundG <= 1) && (roundB <= 1)));
 
     const std::string themePath = std::string(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT)) +
                                   "/resources/themes/color_light/global.xml";
     ui::ThemeGenerator generator;
-    assert(generator.LoadConfigFromXml(themePath));
+    CHECK(generator.LoadConfigFromXml(themePath));
     const std::string generatedXml = generator.GenerateTheme(220.0, 0.05, false);
-    assert(!generatedXml.empty());
-    assert(generatedXml.find("ThemeColor") != std::string::npos);
-    assert(!generator.GetGeneratedColor("color_blue").empty());
+    CHECK(!generatedXml.empty());
+    CHECK(generatedXml.find("ThemeColor") != std::string::npos);
+    CHECK(!generator.GetGeneratedColor("color_blue").empty());
 }
 
-int main(int argc, char** argv)
-{
-    if (argc == 2 && std::string(argv[1]) == "--global-startup") {
-        TestGlobalManager(false);
-        return 0;
-    }
-    if (argc == 2 && std::string(argv[1]) == "--global-failure") {
-        TestGlobalManager(true);
-        return 0;
-    }
-    if (argc == 2 && std::string(argv[1]) == "--timer-loop") {
-        TestTimerMessageLoop();
-        return 0;
-    }
-    TestSharePtr();
-    TestWeakCallback();
-    TestImageDecoderFactory();
-    TestRealImageDecoding();
-    TestStringAndAttributes();
-    TestGeometryAndDpi();
-    TestFilePathAndXml();
-    TestResourceFileDecode();
-    TestFrameworkThread();
-    TestTimerManager();
-    TestTextEncodingHelpers();
-    TestColorConverterAndThemeGenerator();
-    TestGlobalManagerVariablesAndAliases();
-    TestMemoryThemeStartup();
+TEST_CASE("SharePtr", "[core]") { TestSharePtr(); }
+TEST_CASE("WeakCallback", "[core]") { TestWeakCallback(); }
+TEST_CASE("ImageDecoderFactory", "[core]") { TestImageDecoderFactory(); }
+TEST_CASE("Real image decoding", "[core]") { TestRealImageDecoding(); }
+TEST_CASE("String and attributes", "[core]") { TestStringAndAttributes(); }
+TEST_CASE("Geometry and DPI", "[core]") { TestGeometryAndDpi(); }
+TEST_CASE("File path and XML", "[core]") { TestFilePathAndXml(); }
+TEST_CASE("Resource file decode", "[core]") { TestResourceFileDecode(); }
+TEST_CASE("FrameworkThread", "[core]") { TestFrameworkThread(); }
+TEST_CASE("TimerManager", "[core]") { TestTimerManager(); }
+TEST_CASE("Text encoding helpers", "[core]") { TestTextEncodingHelpers(); }
+TEST_CASE("Color converter and theme generator", "[core]") { TestColorConverterAndThemeGenerator(); }
+TEST_CASE("GlobalManager variables and aliases", "[core]") { TestGlobalManagerVariablesAndAliases(); }
+TEST_CASE("Memory theme startup", "[core]") { TestMemoryThemeStartup(); }
 #if defined(DUI_MVVM)
-    TestBindingObservable();
+TEST_CASE("Binding observable", "[core]") { TestBindingObservable(); }
 #endif
-    return 0;
-}
+TEST_CASE("Global manager startup", "[global-startup]") { TestGlobalManager(false); }
+TEST_CASE("Global manager failure rollback", "[global-failure]") { TestGlobalManager(true); }
+#if defined(DUI_BUILD_FOR_MACOS)
+TEST_CASE("Timer message loop", "[timer-loop]") { TestTimerMessageLoop(); }
+#endif

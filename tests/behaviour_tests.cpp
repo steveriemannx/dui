@@ -1,37 +1,14 @@
-// Regression coverage for the framework paths the suite never reached: event
-// dispatch, the weak-reference machinery, the Box control tree, the layout
-// engine, and point hit-testing. production.md records these as "zero coverage".
+// Catch2 regression coverage for the framework paths the suite never reached:
+// event dispatch, the weak-reference machinery, the Box control tree, the layout
+// engine, and point hit-testing.
 //
-// Two conventions, both copied from core_tests.cpp deliberately:
+// Control construction and destruction reach GlobalManager -- its ASSERT in
+// ImageManager::RemoveDelayPaintData checks the UI thread id, which only Startup
+// records -- so each group runs inside one Startup/Shutdown pair through the RAII
+// guard below. No window is created and nothing is rendered.
 //
-//   * `#undef NDEBUG` comes first. CMake defines NDEBUG for a Release build
-//     (CMAKE_CXX_FLAGS_RELEASE), which would compile every assert() below away and
-//     leave the suite green while testing nothing at all.
-//   * The library's own ASSERT() is NDEBUG-based too, so it is live in a Debug
-//     build. Control::~Control() reaches GlobalManager::AssertUIThread(), whose
-//     ASSERT compares against a thread id that only Startup() ever sets, and
-//     Layout::DeflatePadding / Control::FindControl assert on their preconditions
-//     as well. Every case therefore runs inside a Startup/Shutdown pair, even
-//     though nothing here opens a window.
-//
-// Each group is registered as its own CTest entry (see tests/CMakeLists.txt) so
-// that one aborting assert cannot hide the results of the others.
-//
-// One limit worth stating: the use-after-free in EventSource::operator() that the
-// dispatch group exists to pin is a *read* of the freed callback list, and it is
-// invisible to assertions -- nothing observable changes if it happens. It is
-// detectable only by a sanitizer, and no build configuration in this repository
-// enables one (production.md, "Sanitizers: zero matches repo-wide"). What the
-// dispatch cases below do assert is the behavior that surrounds it: dispatch
-// stops, later callbacks are abandoned, and nothing is called once the sender has
-// died. To catch the read itself, configure the library and the tests with
-// -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" plus the same in
-// CMAKE_C_FLAGS and CMAKE_EXE_LINKER_FLAGS. Run that way, commit 2812c547 (the
-// fix) is clean; with its operator() reverted to the body the fix replaced, ASan
-// reports "heap-use-after-free ... READ of size 8" inside
-// ui::EventSource::operator() from case 5 below.
-
-#undef NDEBUG
+// Each group is selected by its Catch2 tag in tests/CMakeLists.txt so one failed
+// group cannot hide the results of the others.
 
 #include "dui/Core/Box.h"
 #include "dui/Core/Control.h"
@@ -48,7 +25,7 @@
 #include "dui/Layout/VLayout.h"
 #include "dui/Utils/FilePathUtil.h"
 
-#include <cassert>
+#include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -139,8 +116,8 @@ void TestEventSourceBasics()
     ui::EventArgs args = MakeArgs(owner);
 
     ui::EventSource source;
-    assert(source.IsEmpty());
-    assert(!source.HasEventCallbackByID(1));
+    CHECK(source.IsEmpty());
+    CHECK(!source.HasEventCallbackByID(1));
 
     std::vector<int> order;
     const ui::EventCallbackID first = 1;
@@ -148,27 +125,27 @@ void TestEventSourceBasics()
 
     source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(1); return true; }, first);
     source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(2); return true; }, second);
-    assert(!source.IsEmpty());
-    assert(source.HasEventCallbackByID(first));
-    assert(source.HasEventCallbackByID(second));
-    assert(!source.HasEventCallbackByID(3));
+    CHECK(!source.IsEmpty());
+    CHECK(source.HasEventCallbackByID(first));
+    CHECK(source.HasEventCallbackByID(second));
+    CHECK(!source.HasEventCallbackByID(3));
 
-    assert(source(args));
-    assert(order.size() == 2);
-    assert(order[0] == 1 && order[1] == 2);   // callbacks run in registration order
+    CHECK(source(args));
+    CHECK(order.size() == 2);
+    CHECK((order[0] == 1 && order[1] == 2));   // callbacks run in registration order
 
     // One ID may be registered several times, and RemoveEventCallbackByID removes
     // every entry carrying it.
     source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(1); return true; }, first);
-    assert(source.RemoveEventCallbackByID(first));
-    assert(!source.HasEventCallbackByID(first));
-    assert(!source.RemoveEventCallbackByID(first));    // already gone
+    CHECK(source.RemoveEventCallbackByID(first));
+    CHECK(!source.HasEventCallbackByID(first));
+    CHECK(!source.RemoveEventCallbackByID(first));    // already gone
     // ID 0 is not testable: RemoveEventCallbackByID asserts callbackID > 0 before
     // it returns false, and that assert is live in a Debug build.
 
     order.clear();
-    assert(source(args));
-    assert(order.size() == 1 && order[0] == 2);
+    CHECK(source(args));
+    CHECK((order.size() == 1 && order[0] == 2));
 }
 
 void TestEventSourceReturnValue()
@@ -181,21 +158,21 @@ void TestEventSourceReturnValue()
         ui::EventSource source;
         int calls = 0;
         source.AddEventCallback([&calls](const ui::EventArgs&) { ++calls; return true; }, 1);
-        assert(source(args));
-        assert(calls == 1);
+        CHECK(source(args));
+        CHECK(calls == 1);
 
         source.RemoveEventCallbackByID(1);
         source.AddEventCallback([&calls](const ui::EventArgs&) { ++calls; return false; }, 1);
-        assert(!source(args));
-        assert(calls == 2);
+        CHECK(!source(args));
+        CHECK(calls == 2);
     }
     {
         ui::EventSource source;
         std::vector<int> order;
         source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(1); return false; }, 1);
         source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(2); return true; }, 2);
-        assert(!source(args));
-        assert(order.size() == 1 && order[0] == 1);   // the later one never ran
+        CHECK(!source(args));
+        CHECK((order.size() == 1 && order[0] == 1));   // the later one never ran
     }
 }
 
@@ -203,20 +180,20 @@ void TestEventArgsSender()
 {
     LifetimeOwner owner;
     ui::EventArgs args = MakeArgs(owner);
-    assert(!args.IsSenderExpired());
-    assert(args.GetSender() == nullptr);   // only the lifetime flag was set
+    CHECK(!args.IsSenderExpired());
+    CHECK(args.GetSender() == nullptr);   // only the lifetime flag was set
 
     // A default-constructed EventArgs has an empty weak_ptr, which is an expired
     // weak_ptr: no sender means no dispatch.
     ui::EventArgs unset;
-    assert(unset.IsSenderExpired());
-    assert(unset.GetSender() == nullptr);
+    CHECK(unset.IsSenderExpired());
+    CHECK(unset.GetSender() == nullptr);
 
     ui::EventSource source;
     int calls = 0;
     source.AddEventCallback([&calls](const ui::EventArgs&) { ++calls; return true; }, 1);
-    assert(!source(unset));
-    assert(calls == 0);
+    CHECK(!source(unset));
+    CHECK(calls == 0);
 
     // SetSender takes the control's own lifetime flag, and GetSender() checks it
     // before handing the raw pointer back.
@@ -224,25 +201,25 @@ void TestEventArgsSender()
     ui::EventArgs controlArgs;
     controlArgs.eventType = ui::kEventClick;
     controlArgs.SetSender(pSender);
-    assert(controlArgs.GetSender() == pSender);
-    assert(!controlArgs.IsSenderExpired());
-    assert(source(controlArgs));
-    assert(calls == 1);
+    CHECK(controlArgs.GetSender() == pSender);
+    CHECK(!controlArgs.IsSenderExpired());
+    CHECK(source(controlArgs));
+    CHECK(calls == 1);
 
     delete pSender;
-    assert(controlArgs.IsSenderExpired());
-    assert(controlArgs.GetSender() == nullptr);   // no dangling pointer escapes
-    assert(!source(controlArgs));
-    assert(calls == 1);
+    CHECK(controlArgs.IsSenderExpired());
+    CHECK(controlArgs.GetSender() == nullptr);   // no dangling pointer escapes
+    CHECK(!source(controlArgs));
+    CHECK(calls == 1);
 
     // Clearing the sender expires it by the same rule.
     ui::Control* pOther = new ui::Control(nullptr);
     ui::EventArgs cleared;
     cleared.SetSender(pOther);
-    assert(!cleared.IsSenderExpired());
+    CHECK(!cleared.IsSenderExpired());
     cleared.SetSender(nullptr);
-    assert(cleared.IsSenderExpired());
-    assert(cleared.GetSender() == nullptr);
+    CHECK(cleared.IsSenderExpired());
+    CHECK(cleared.GetSender() == nullptr);
     delete pOther;
 }
 
@@ -261,15 +238,15 @@ void TestEventSourceMutationDuringDispatch()
         constexpr ui::EventCallbackID only = 1;
         source.AddEventCallback([&source, &calls](const ui::EventArgs&) {
             ++calls;
-            assert(source.RemoveEventCallbackByID(only));
+            CHECK(source.RemoveEventCallbackByID(only));
             return true;
         }, only);
 
-        assert(source(args));
-        assert(calls == 1);
-        assert(source.IsEmpty());
-        assert(source(args));      // nothing left to call, and that is not an error
-        assert(calls == 1);
+        CHECK(source(args));
+        CHECK(calls == 1);
+        CHECK(source.IsEmpty());
+        CHECK(source(args));      // nothing left to call, and that is not an error
+        CHECK(calls == 1);
     }
 
     // 4. A callback adds a callback: the running dispatch uses the snapshotted
@@ -283,12 +260,12 @@ void TestEventSourceMutationDuringDispatch()
             return true;
         }, 1);
 
-        assert(source(args));
-        assert(order.size() == 1 && order[0] == 1);
+        CHECK(source(args));
+        CHECK((order.size() == 1 && order[0] == 1));
 
         order.clear();
-        assert(source(args));
-        assert(order.size() == 2 && order[0] == 1 && order[1] == 2);
+        CHECK(source(args));
+        CHECK((order.size() == 2 && order[0] == 1 && order[1] == 2));
     }
 
     // 5. A callback destroys the sender, and the EventSource goes with it -- the
@@ -315,11 +292,11 @@ void TestEventSourceMutationDuringDispatch()
         }, 1);
         pOwner->source.AddEventCallback([&secondCalls](const ui::EventArgs&) { ++secondCalls; return true; }, 2);
 
-        assert(!pOwner->source(liveArgs));
-        assert(firstCalls == 1);
-        assert(secondCalls == 0);   // it was registered, and it must not be reached
-        assert(liveArgs.IsSenderExpired());
-        assert(liveArgs.GetSender() == nullptr);
+        CHECK(!pOwner->source(liveArgs));
+        CHECK(firstCalls == 1);
+        CHECK(secondCalls == 0);   // it was registered, and it must not be reached
+        CHECK(liveArgs.IsSenderExpired());
+        CHECK(liveArgs.GetSender() == nullptr);
     }
 
     // 6. Removing an unrelated callback from inside a callback is a no-op for the
@@ -329,13 +306,13 @@ void TestEventSourceMutationDuringDispatch()
         std::vector<int> order;
         source.AddEventCallback([&source, &order](const ui::EventArgs&) {
             order.push_back(1);
-            assert(!source.RemoveEventCallbackByID(99));
+            CHECK(!source.RemoveEventCallbackByID(99));
             return true;
         }, 1);
         source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(2); return true; }, 2);
 
-        assert(source(args));
-        assert(order.size() == 2 && order[0] == 1 && order[1] == 2);
+        CHECK(source(args));
+        CHECK((order.size() == 2 && order[0] == 1 && order[1] == 2));
     }
 }
 
@@ -359,7 +336,7 @@ void TestEventSourceRemovesPendingCallback()
         constexpr ui::EventCallbackID second = 2;
         source.AddEventCallback([&source, &firstCalls](const ui::EventArgs&) {
             ++firstCalls;
-            assert(source.RemoveEventCallbackByID(first));
+            CHECK(source.RemoveEventCallbackByID(first));
             return true;
         }, first);
         source.AddEventCallback([&secondCalls](const ui::EventArgs&) { ++secondCalls; return true; }, second);
@@ -372,12 +349,12 @@ void TestEventSourceRemovesPendingCallback()
         catch (...) {
             bThrew = true;      // indexing the callback list past its end
         }
-        assert(!bThrew);            // removal during dispatch must not run off the list
-        assert(bHandled);
-        assert(firstCalls == 1);
-        assert(secondCalls == 1);   // it was registered when the dispatch began
-        assert(!source.HasEventCallbackByID(first));
-        assert(source.HasEventCallbackByID(second));
+        CHECK(!bThrew);            // removal during dispatch must not run off the list
+        CHECK(bHandled);
+        CHECK(firstCalls == 1);
+        CHECK(secondCalls == 1);   // it was registered when the dispatch began
+        CHECK(!source.HasEventCallbackByID(first));
+        CHECK(source.HasEventCallbackByID(second));
     }
 
     // A callback removes a callback that has not run yet.
@@ -387,7 +364,7 @@ void TestEventSourceRemovesPendingCallback()
         constexpr ui::EventCallbackID second = 2;
         source.AddEventCallback([&source, &order](const ui::EventArgs&) {
             order.push_back(1);
-            assert(source.RemoveEventCallbackByID(second));
+            CHECK(source.RemoveEventCallbackByID(second));
             return true;
         }, 1);
         source.AddEventCallback([&order](const ui::EventArgs&) { order.push_back(2); return true; }, second);
@@ -399,8 +376,8 @@ void TestEventSourceRemovesPendingCallback()
         catch (...) {
             bThrew = true;
         }
-        assert(!bThrew);
-        assert(order.size() == 1 && order[0] == 1);   // the removed callback never ran
+        CHECK(!bThrew);
+        CHECK((order.size() == 1 && order[0] == 1));   // the removed callback never ran
     }
 }
 
@@ -409,24 +386,24 @@ void TestEventMapHelpers()
     ui::EventMap eventMap;
     eventMap[ui::kEventClick].AddEventCallback([](const ui::EventArgs&) { return true; }, 7);
 
-    assert(ui::EventUtils::HasEventCallbackByID(eventMap, 7));
-    assert(ui::EventUtils::HasEventCallbackByID(eventMap, ui::kEventClick, 7));
-    assert(!ui::EventUtils::HasEventCallbackByID(eventMap, ui::kEventKeyDown, 7));
-    assert(!ui::EventUtils::HasEventCallbackByID(eventMap, 8));
+    CHECK(ui::EventUtils::HasEventCallbackByID(eventMap, 7));
+    CHECK(ui::EventUtils::HasEventCallbackByID(eventMap, ui::kEventClick, 7));
+    CHECK(!ui::EventUtils::HasEventCallbackByID(eventMap, ui::kEventKeyDown, 7));
+    CHECK(!ui::EventUtils::HasEventCallbackByID(eventMap, 8));
 
-    assert(!ui::EventUtils::RemoveEventCallbackByID(eventMap, ui::kEventKeyDown, 7));
-    assert(eventMap.size() == 1);
-    assert(!ui::EventUtils::RemoveEventCallbackByID(eventMap, 8));
+    CHECK(!ui::EventUtils::RemoveEventCallbackByID(eventMap, ui::kEventKeyDown, 7));
+    CHECK(eventMap.size() == 1);
+    CHECK(!ui::EventUtils::RemoveEventCallbackByID(eventMap, 8));
 
-    assert(ui::EventUtils::RemoveEventCallbackByID(eventMap, ui::kEventClick, 7));
+    CHECK(ui::EventUtils::RemoveEventCallbackByID(eventMap, ui::kEventClick, 7));
     // Once the last callback goes, the now-empty event-type entry goes with it.
-    assert(eventMap.empty());
-    assert(!ui::EventUtils::HasEventCallbackByID(eventMap, 7));
+    CHECK(eventMap.empty());
+    CHECK(!ui::EventUtils::HasEventCallbackByID(eventMap, 7));
 
     // The XML names and the display name all resolve to the same event type.
-    assert(ui::EventUtils::StringToEventType("click") == ui::kEventClick);
-    assert(ui::EventUtils::StringToEventType("Click") == ui::kEventClick);
-    assert(ui::EventUtils::EventTypeToString(ui::kEventClick) == "kEventClick");
+    CHECK(ui::EventUtils::StringToEventType("click") == ui::kEventClick);
+    CHECK(ui::EventUtils::StringToEventType("Click") == ui::kEventClick);
+    CHECK(ui::EventUtils::EventTypeToString(ui::kEventClick) == "kEventClick");
 }
 
 // ---------------------------------------------------------------------------
@@ -439,52 +416,52 @@ void TestControlPtrExpiry()
 {
     ui::Control* pControl = new ui::Control(nullptr);
     ui::ControlPtr handle(pControl);
-    assert(!handle.expired());
-    assert(handle.get() == pControl);
-    assert(handle == pControl);
-    assert(handle != nullptr);
+    CHECK(!handle.expired());
+    CHECK(handle.get() == pControl);
+    CHECK(handle == pControl);
+    CHECK(handle != nullptr);
 
     ui::ControlPtr copy(handle);      // copies share the expiry check
-    assert(copy == pControl);
-    assert(!copy.expired());
+    CHECK(copy == pControl);
+    CHECK(!copy.expired());
 
     // A default-constructed handle is expired, not "invalid": an empty weak_ptr is
     // an expired weak_ptr, the same convention WeakCallback uses.
     ui::ControlPtr empty;
-    assert(empty.expired());
-    assert(empty.get() == nullptr);
-    assert(empty == nullptr);
+    CHECK(empty.expired());
+    CHECK(empty.get() == nullptr);
+    CHECK(empty == nullptr);
 
     delete pControl;
-    assert(handle.expired());
-    assert(handle.get() == nullptr);
-    assert(handle == nullptr);
-    assert(copy.expired());
-    assert(copy.get() == nullptr);
+    CHECK(handle.expired());
+    CHECK(handle.get() == nullptr);
+    CHECK(handle == nullptr);
+    CHECK(copy.expired());
+    CHECK(copy.get() == nullptr);
 
     // Assigning and clearing stay safe once expired.
     handle = nullptr;
-    assert(handle.expired() && handle.get() == nullptr);
+    CHECK((handle.expired() && handle.get() == nullptr));
     handle = copy;
-    assert(handle.expired() && handle.get() == nullptr);
+    CHECK((handle.expired() && handle.get() == nullptr));
 }
 
 void TestBoxPtrExpiry()
 {
     ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
     ui::BoxPtr boxHandle(pBox);
-    assert(!boxHandle.expired());
-    assert(boxHandle.get() == pBox);
+    CHECK(!boxHandle.expired());
+    CHECK(boxHandle.get() == pBox);
 
     // The handle is not tied to the box's children: adding one changes nothing.
     boxHandle->AddItem(MakeFixedControl(10, 10));
-    assert(!boxHandle.expired());
-    assert(boxHandle->GetItemCount() == 1);
+    CHECK(!boxHandle.expired());
+    CHECK(boxHandle->GetItemCount() == 1);
 
     delete pBox;
-    assert(boxHandle.expired());
-    assert(boxHandle.get() == nullptr);
-    assert(boxHandle == nullptr);
+    CHECK(boxHandle.expired());
+    CHECK(boxHandle.get() == nullptr);
+    CHECK(boxHandle == nullptr);
 }
 
 /// The canonical usage pattern from modern.md 2.2 (AnimationManager.cpp:45,81,114):
@@ -500,28 +477,28 @@ void TestHandleCapturedByCallback()
     };
 
     callback(7);
-    assert(observed == 7);
+    CHECK(observed == 7);
 
     delete pControl;
     callback(9);
-    assert(observed == -1);   // the handle went null instead of dangling
+    CHECK(observed == -1);   // the handle went null instead of dangling
 }
 
 void TestWeakCallbackFlag()
 {
     ui::WeakCallbackFlag flag;
-    assert(!flag.HasUsed());
+    CHECK(!flag.HasUsed());
 
     auto weak = flag.ToWeakCallback(std::function<int32_t(int32_t)>(
         [](int32_t value) { return value + 1; }));
-    assert(!weak.Expired());
-    assert(flag.HasUsed());
-    assert(weak(4) == 5);
+    CHECK(!weak.Expired());
+    CHECK(flag.HasUsed());
+    CHECK(weak(4) == 5);
 
     flag.Cancel();               // the owner says "stop calling me"
-    assert(!flag.HasUsed());
-    assert(weak.Expired());
-    assert(weak(4) == 0);        // an expired weak callback yields a default value
+    CHECK(!flag.HasUsed());
+    CHECK(weak.Expired());
+    CHECK(weak(4) == 0);        // an expired weak callback yields a default value
 }
 
 void TestUiBindCarriesTheOwnerLifetime()
@@ -533,11 +510,11 @@ void TestUiBindCarriesTheOwnerLifetime()
         // the library is written, and with libc++ a std::bind of a member function
         // pointer with no placeholder neither converts nor invokes.
         bound = ui::UiBind(&BoundTarget::Add, &target, std::placeholders::_1);
-        assert(bound(4) == 5);
-        assert(target.m_nCalls == 1);
+        CHECK(bound(4) == 5);
+        CHECK(target.m_nCalls == 1);
     }
     // The owner is gone; calling the bound callback must not call into it.
-    assert(bound(4) == 0);
+    CHECK(bound(4) == 0);
 }
 
 /// A box that owns a control destroys it on removal, and the weak handle notices.
@@ -547,14 +524,14 @@ void TestHandleFollowsBoxRemoval()
     ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
     TrackedControl* pChild = new TrackedControl(&destructions);
     ui::ControlPtr handle(pChild);
-    assert(pBox->AddItem(pChild));
-    assert(!handle.expired());
+    CHECK(pBox->AddItem(pChild));
+    CHECK(!handle.expired());
 
-    assert(pBox->IsAutoDestroyChild());
-    assert(pBox->RemoveItem(pChild));
-    assert(destructions == 1);
-    assert(handle.expired());      // the box deleted it, and the handle knows
-    assert(handle.get() == nullptr);
+    CHECK(pBox->IsAutoDestroyChild());
+    CHECK(pBox->RemoveItem(pChild));
+    CHECK(destructions == 1);
+    CHECK(handle.expired());      // the box deleted it, and the handle knows
+    CHECK(handle.get() == nullptr);
 
     delete pBox;
 }
@@ -569,58 +546,58 @@ void TestBoxItemOrdering()
     // assertions can keep looking at them.
     ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
     pBox->SetAutoDestroyChild(false);
-    assert(pBox->GetItemCount() == 0);
-    assert(pBox->GetItemAt(0) == nullptr);          // out of range reads are null
-    assert(pBox->GetItemIndex(nullptr) == ui::Box::InvalidIndex);
-    assert(!ui::Box::IsValidItemIndex(ui::Box::InvalidIndex));
-    assert(ui::Box::IsValidItemIndex(0));
+    CHECK(pBox->GetItemCount() == 0);
+    CHECK(pBox->GetItemAt(0) == nullptr);          // out of range reads are null
+    CHECK(pBox->GetItemIndex(nullptr) == ui::Box::InvalidIndex);
+    CHECK(!ui::Box::IsValidItemIndex(ui::Box::InvalidIndex));
+    CHECK(ui::Box::IsValidItemIndex(0));
 
     ui::Control* first = MakeFixedControl(10, 10);
     ui::Control* second = MakeFixedControl(10, 10);
     ui::Control* third = MakeFixedControl(10, 10);
     ui::Control* outsider = MakeFixedControl(10, 10);
 
-    assert(pBox->AddItem(first));
-    assert(pBox->AddItem(second));
-    assert(pBox->GetItemCount() == 2);
-    assert(pBox->GetItemAt(0) == first);
-    assert(pBox->GetItemAt(1) == second);
-    assert(pBox->GetItemAt(2) == nullptr);
-    assert(pBox->GetItemIndex(first) == 0);
-    assert(pBox->GetItemIndex(second) == 1);
-    assert(pBox->GetItemIndex(third) == ui::Box::InvalidIndex);
-    assert(!pBox->AddItem(nullptr));
+    CHECK(pBox->AddItem(first));
+    CHECK(pBox->AddItem(second));
+    CHECK(pBox->GetItemCount() == 2);
+    CHECK(pBox->GetItemAt(0) == first);
+    CHECK(pBox->GetItemAt(1) == second);
+    CHECK(pBox->GetItemAt(2) == nullptr);
+    CHECK(pBox->GetItemIndex(first) == 0);
+    CHECK(pBox->GetItemIndex(second) == 1);
+    CHECK(pBox->GetItemIndex(third) == ui::Box::InvalidIndex);
+    CHECK(!pBox->AddItem(nullptr));
 
     // AddItem appends; AddItemAt inserts, and the indices after it shift up.
-    assert(pBox->AddItemAt(third, 0));
-    assert(pBox->GetItemCount() == 3);
-    assert(pBox->GetItemAt(0) == third);
-    assert(pBox->GetItemAt(1) == first);
-    assert(pBox->GetItemAt(2) == second);
+    CHECK(pBox->AddItemAt(third, 0));
+    CHECK(pBox->GetItemCount() == 3);
+    CHECK(pBox->GetItemAt(0) == third);
+    CHECK(pBox->GetItemAt(1) == first);
+    CHECK(pBox->GetItemAt(2) == second);
 
     // Reordering.
-    assert(pBox->SetItemIndex(third, 2));
-    assert(pBox->GetItemAt(0) == first);
-    assert(pBox->GetItemAt(1) == second);
-    assert(pBox->GetItemAt(2) == third);
-    assert(!pBox->SetItemIndex(third, 3));       // index == size is out of range
-    assert(!pBox->SetItemIndex(outsider, 0));    // not a member of this box
-    assert(!pBox->SetItemIndex(nullptr, 0));
-    assert(pBox->GetItemCount() == 3);           // no rejected call changed anything
+    CHECK(pBox->SetItemIndex(third, 2));
+    CHECK(pBox->GetItemAt(0) == first);
+    CHECK(pBox->GetItemAt(1) == second);
+    CHECK(pBox->GetItemAt(2) == third);
+    CHECK(!pBox->SetItemIndex(third, 3));       // index == size is out of range
+    CHECK(!pBox->SetItemIndex(outsider, 0));    // not a member of this box
+    CHECK(!pBox->SetItemIndex(nullptr, 0));
+    CHECK(pBox->GetItemCount() == 3);           // no rejected call changed anything
 
     // Removal.
-    assert(pBox->RemoveItemAt(0));
-    assert(pBox->GetItemCount() == 2);
-    assert(pBox->GetItemAt(0) == second);
-    assert(!pBox->RemoveItemAt(5));
-    assert(!pBox->RemoveItem(outsider));
-    assert(!pBox->RemoveItem(nullptr));
-    assert(pBox->RemoveItem(third));
-    assert(pBox->GetItemCount() == 1);
+    CHECK(pBox->RemoveItemAt(0));
+    CHECK(pBox->GetItemCount() == 2);
+    CHECK(pBox->GetItemAt(0) == second);
+    CHECK(!pBox->RemoveItemAt(5));
+    CHECK(!pBox->RemoveItem(outsider));
+    CHECK(!pBox->RemoveItem(nullptr));
+    CHECK(pBox->RemoveItem(third));
+    CHECK(pBox->GetItemCount() == 1);
 
     pBox->RemoveAllItems();
-    assert(pBox->GetItemCount() == 0);
-    assert(pBox->GetItemAt(0) == nullptr);
+    CHECK(pBox->GetItemCount() == 0);
+    CHECK(pBox->GetItemAt(0) == nullptr);
     pBox->RemoveAllItems();                      // idempotent
 
     delete first;
@@ -637,16 +614,16 @@ void TestAutoDestroyChild()
     {
         int destructions = 0;
         ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
-        assert(pBox->IsAutoDestroyChild());
+        CHECK(pBox->IsAutoDestroyChild());
 
         TrackedControl* pChild = new TrackedControl(&destructions);
-        assert(pBox->AddItem(pChild));
-        assert(destructions == 0);
-        assert(pBox->RemoveItem(pChild));
-        assert(destructions == 1);               // RemoveItem destroyed it
-        assert(pBox->GetItemCount() == 0);
+        CHECK(pBox->AddItem(pChild));
+        CHECK(destructions == 0);
+        CHECK(pBox->RemoveItem(pChild));
+        CHECK(destructions == 1);               // RemoveItem destroyed it
+        CHECK(pBox->GetItemCount() == 0);
         delete pBox;
-        assert(destructions == 1);
+        CHECK(destructions == 1);
     }
 
     // Destroying the box destroys whatever is still inside it.
@@ -656,7 +633,7 @@ void TestAutoDestroyChild()
         pBox->AddItem(new TrackedControl(&destructions));
         pBox->AddItem(new TrackedControl(&destructions));
         delete pBox;
-        assert(destructions == 2);
+        CHECK(destructions == 2);
     }
 
     // Auto-destroy off: the box releases the children but does not own them, and
@@ -665,14 +642,14 @@ void TestAutoDestroyChild()
         int destructions = 0;
         ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
         pBox->SetAutoDestroyChild(false);
-        assert(!pBox->IsAutoDestroyChild());
+        CHECK(!pBox->IsAutoDestroyChild());
 
         TrackedControl* pChild = new TrackedControl(&destructions);
-        assert(pBox->AddItem(pChild));
+        CHECK(pBox->AddItem(pChild));
         delete pBox;
-        assert(destructions == 0);               // the box left the child alone
+        CHECK(destructions == 0);               // the box left the child alone
         delete pChild;
-        assert(destructions == 1);
+        CHECK(destructions == 1);
     }
 
     // RemoveAllItems follows the same rule.
@@ -685,11 +662,11 @@ void TestAutoDestroyChild()
         pBox->AddItem(pFirst);
         pBox->AddItem(pSecond);
         pBox->RemoveAllItems();
-        assert(pBox->GetItemCount() == 0);
-        assert(destructions == 0);
+        CHECK(pBox->GetItemCount() == 0);
+        CHECK(destructions == 0);
         delete pFirst;
         delete pSecond;
-        assert(destructions == 2);
+        CHECK(destructions == 2);
         delete pBox;
     }
 
@@ -699,8 +676,8 @@ void TestAutoDestroyChild()
         ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
         pBox->SetAutoDestroyChild(false);
         TrackedControl* pChild = new TrackedControl(&destructions);
-        assert(pBox->AddItem(pChild));
-        assert(pChild->GetParent() == pBox);
+        CHECK(pBox->AddItem(pChild));
+        CHECK(pChild->GetParent() == pBox);
 
         delete pChild;
         delete pBox;
@@ -719,18 +696,18 @@ void TestDetachedChildHasNoParent()
     ui::Box* pBox = new ui::Box(nullptr, new ui::VLayout());
     pBox->SetAutoDestroyChild(false);
     TrackedControl* pChild = new TrackedControl(&destructions);
-    assert(pBox->AddItem(pChild));
-    assert(pChild->GetParent() == pBox);
+    CHECK(pBox->AddItem(pChild));
+    CHECK(pChild->GetParent() == pBox);
 
-    assert(pBox->RemoveItem(pChild));
-    assert(destructions == 0);                 // released, not destroyed
-    assert(pBox->GetItemCount() == 0);
-    assert(pChild->GetParent() == nullptr);    // and no longer parented to the box
+    CHECK(pBox->RemoveItem(pChild));
+    CHECK(destructions == 0);                 // released, not destroyed
+    CHECK(pBox->GetItemCount() == 0);
+    CHECK(pChild->GetParent() == nullptr);    // and no longer parented to the box
 
     // The same for the bulk removal.
-    assert(pBox->AddItem(pChild));
+    CHECK(pBox->AddItem(pChild));
     pBox->RemoveAllItems();
-    assert(pChild->GetParent() == nullptr);
+    CHECK(pChild->GetParent() == nullptr);
 
     delete pChild;
     delete pBox;
@@ -745,37 +722,37 @@ void TestHLayout()
     ui::HLayout* pLayout = new ui::HLayout();
     ui::Box* pBox = new ui::Box(nullptr, pLayout);   // the box owns the layout
     pBox->SetPadding(ui::UiPadding(5, 6, 7, 8), false);
-    assert(pBox->GetLayout() == pLayout);
+    CHECK(pBox->GetLayout() == pLayout);
 
     ui::Control* first = MakeFixedControl(100, 20);
     ui::Control* second = MakeFixedControl(50, 30);
-    assert(pBox->AddItem(first));
-    assert(pBox->AddItem(second));
+    CHECK(pBox->AddItem(first));
+    CHECK(pBox->AddItem(second));
 
     const std::vector<ui::Control*> items = { first, second };
 
     // The content rect is the box minus its padding: (5,6)-(293,192). Children go
     // left to right, top-aligned, with no spacing by default.
     const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-    assert(first->GetRect() == ui::UiRect(5, 6, 105, 26));
-    assert(second->GetRect() == ui::UiRect(105, 6, 155, 36));
+    CHECK(first->GetRect() == ui::UiRect(5, 6, 105, 26));
+    CHECK(second->GetRect() == ui::UiRect(105, 6, 155, 36));
 
     // The returned size is what the content needs plus the container's padding: the
     // last child's right edge (155) plus the 7px right padding, and the tallest
     // child (30) plus the vertical padding.
-    assert(arranged == ui::UiSize64(162, 44));
+    CHECK(arranged == ui::UiSize64(162, 44));
 
     // Estimate and arrange agree while every child is fixed-size. The available
     // size passed in is the box rect; the layout removes the padding itself.
     const ui::UiSize64 estimated = pLayout->EstimateLayoutSize(items, ui::UiSize(300, 200));
-    assert(estimated == arranged);
+    CHECK(estimated == arranged);
 
     // Driving it through the box produces the same rects.
     first->SetPos(ui::UiRect(0, 0, 0, 0));
     second->SetPos(ui::UiRect(0, 0, 0, 0));
     pBox->SetPos(ui::UiRect(0, 0, 300, 200));
-    assert(first->GetRect() == ui::UiRect(5, 6, 105, 26));
-    assert(second->GetRect() == ui::UiRect(105, 6, 155, 36));
+    CHECK(first->GetRect() == ui::UiRect(5, 6, 105, 26));
+    CHECK(second->GetRect() == ui::UiRect(105, 6, 155, 36));
 
     delete pBox;
 }
@@ -787,7 +764,7 @@ void TestHLayoutStretchAndSpacing()
         ui::HLayout* pLayout = new ui::HLayout();
         ui::Box* pBox = new ui::Box(nullptr, pLayout);
         pLayout->SetChildMargin(10);
-        assert(pLayout->GetChildMarginX() == 10 && pLayout->GetChildMarginY() == 10);
+        CHECK((pLayout->GetChildMarginX() == 10 && pLayout->GetChildMarginY() == 10));
 
         ui::Control* first = MakeFixedControl(100, 20);
         ui::Control* second = MakeFixedControl(50, 20);
@@ -796,9 +773,9 @@ void TestHLayoutStretchAndSpacing()
 
         const std::vector<ui::Control*> items = { first, second };
         const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-        assert(first->GetRect() == ui::UiRect(0, 0, 100, 20));
-        assert(second->GetRect() == ui::UiRect(110, 0, 160, 20));   // 100 + the 10px spacing
-        assert(arranged == ui::UiSize64(160, 20));
+        CHECK(first->GetRect() == ui::UiRect(0, 0, 100, 20));
+        CHECK(second->GetRect() == ui::UiRect(110, 0, 160, 20));   // 100 + the 10px spacing
+        CHECK(arranged == ui::UiSize64(160, 20));
 
         delete pBox;
     }
@@ -816,9 +793,9 @@ void TestHLayoutStretchAndSpacing()
 
         const std::vector<ui::Control*> items = { fixed, stretch };
         const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-        assert(fixed->GetRect() == ui::UiRect(0, 0, 100, 20));
-        assert(stretch->GetRect() == ui::UiRect(100, 0, 300, 20));   // 100% of the 200 left over
-        assert(arranged == ui::UiSize64(300, 20));
+        CHECK(fixed->GetRect() == ui::UiRect(0, 0, 100, 20));
+        CHECK(stretch->GetRect() == ui::UiRect(100, 0, 300, 20));   // 100% of the 200 left over
+        CHECK(arranged == ui::UiSize64(300, 20));
 
         delete pBox;
     }
@@ -837,10 +814,10 @@ void TestHLayoutStretchAndSpacing()
 
         const std::vector<ui::Control*> items = { hidden, margined };
         const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-        assert(hidden->GetRect() == ui::UiRect(0, 0, 0, 0));         // never laid out
-        assert(margined->GetRect() == ui::UiRect(3, 4, 53, 24));     // offset by its margins
+        CHECK(hidden->GetRect() == ui::UiRect(0, 0, 0, 0));         // never laid out
+        CHECK(margined->GetRect() == ui::UiRect(3, 4, 53, 24));     // offset by its margins
         // The reported extent covers the child's margins: 53 + 5 and 24 + 6.
-        assert(arranged == ui::UiSize64(58, 30));
+        CHECK(arranged == ui::UiSize64(58, 30));
 
         delete pBox;
     }
@@ -854,22 +831,22 @@ void TestVLayout()
 
     ui::Control* first = MakeFixedControl(80, 20);
     ui::Control* second = MakeFixedControl(80, 30);
-    assert(pBox->AddItem(first));
-    assert(pBox->AddItem(second));
+    CHECK(pBox->AddItem(first));
+    CHECK(pBox->AddItem(second));
 
     const std::vector<ui::Control*> items = { first, second };
 
     // Children stack top to bottom inside the padded content rect, each at its own
     // size and at the left edge.
     const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-    assert(first->GetRect() == ui::UiRect(5, 6, 85, 26));
-    assert(second->GetRect() == ui::UiRect(5, 26, 85, 56));
+    CHECK(first->GetRect() == ui::UiRect(5, 6, 85, 26));
+    CHECK(second->GetRect() == ui::UiRect(5, 26, 85, 56));
 
     // Width is the widest child, not the sum; height is the sum of the heights.
-    assert(arranged == ui::UiSize64(92, 64));
+    CHECK(arranged == ui::UiSize64(92, 64));
 
     const ui::UiSize64 estimated = pLayout->EstimateLayoutSize(items, ui::UiSize(300, 200));
-    assert(estimated == arranged);
+    CHECK(estimated == arranged);
 
     delete pBox;
 }
@@ -889,9 +866,9 @@ void TestVLayoutStretchAndAlignment()
 
         const std::vector<ui::Control*> items = { fixed, stretch };
         const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-        assert(fixed->GetRect() == ui::UiRect(0, 0, 80, 50));
-        assert(stretch->GetRect() == ui::UiRect(0, 50, 80, 200));   // 100% of the 150 left over
-        assert(arranged == ui::UiSize64(80, 200));
+        CHECK(fixed->GetRect() == ui::UiRect(0, 0, 80, 50));
+        CHECK(stretch->GetRect() == ui::UiRect(0, 50, 80, 200));   // 100% of the 150 left over
+        CHECK(arranged == ui::UiSize64(80, 200));
 
         delete pBox;
     }
@@ -908,8 +885,8 @@ void TestVLayoutStretchAndAlignment()
 
         const std::vector<ui::Control*> items = { child };
         const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 200));
-        assert(child->GetRect() == ui::UiRect(0, 0, 300, 30));
-        assert(arranged == ui::UiSize64(300, 30));
+        CHECK(child->GetRect() == ui::UiRect(0, 0, 300, 30));
+        CHECK(arranged == ui::UiSize64(300, 30));
 
         delete pBox;
     }
@@ -924,7 +901,7 @@ void TestVLayoutStretchAndAlignment()
 
         const std::vector<ui::Control*> items = { child };
         pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 300, 100));
-        assert(child->GetRect() == ui::UiRect(125, 0, 175, 20));
+        CHECK(child->GetRect() == ui::UiRect(125, 0, 175, 20));
 
         delete pBox;
     }
@@ -936,40 +913,40 @@ void TestGridLayout()
     ui::Box* pBox = new ui::Box(nullptr, pLayout);
     pLayout->SetRows(2);
     pLayout->SetColumns(2);
-    assert(pLayout->GetRows() == 2);
-    assert(pLayout->GetColumns() == 2);
-    assert(!pLayout->IsScaleDown());   // default: a child is resized to its cell
+    CHECK(pLayout->GetRows() == 2);
+    CHECK(pLayout->GetColumns() == 2);
+    CHECK(!pLayout->IsScaleDown());   // default: a child is resized to its cell
 
     ui::Control* cells[4] = { MakeFixedControl(10, 10), MakeFixedControl(10, 10),
                               MakeFixedControl(10, 10), MakeFixedControl(10, 10) };
     std::vector<ui::Control*> items;
     for (ui::Control* pCell : cells) {
-        assert(pBox->AddItem(pCell));
+        CHECK(pBox->AddItem(pCell));
         items.push_back(pCell);
     }
 
     // A 2x2 grid over a 200x100 box is four 100x50 cells, filled row by row.
     const ui::UiSize64 arranged = pLayout->ArrangeChildren(items, ui::UiRect(0, 0, 200, 100));
-    assert(cells[0]->GetRect() == ui::UiRect(0, 0, 100, 50));
-    assert(cells[1]->GetRect() == ui::UiRect(100, 0, 200, 50));
-    assert(cells[2]->GetRect() == ui::UiRect(0, 50, 100, 100));
-    assert(cells[3]->GetRect() == ui::UiRect(100, 50, 200, 100));
-    assert(arranged == ui::UiSize64(200, 100));
+    CHECK(cells[0]->GetRect() == ui::UiRect(0, 0, 100, 50));
+    CHECK(cells[1]->GetRect() == ui::UiRect(100, 0, 200, 50));
+    CHECK(cells[2]->GetRect() == ui::UiRect(0, 50, 100, 100));
+    CHECK(cells[3]->GetRect() == ui::UiRect(100, 50, 200, 100));
+    CHECK(arranged == ui::UiSize64(200, 100));
 
     const ui::UiSize64 estimated = pLayout->EstimateLayoutSize(items, ui::UiSize(200, 100));
-    assert(estimated == arranged);
+    CHECK(estimated == arranged);
 
     // The cells tile the content area: no overlap, no gap.
-    assert(cells[0]->GetRect().Right() == cells[1]->GetRect().Left());
-    assert(cells[0]->GetRect().Bottom() == cells[2]->GetRect().Top());
+    CHECK(cells[0]->GetRect().Right() == cells[1]->GetRect().Left());
+    CHECK(cells[0]->GetRect().Bottom() == cells[2]->GetRect().Top());
 
     // One stated column instead of two: the extra children wrap onto the next row.
     pLayout->SetColumns(1);
-    assert(pLayout->GetColumns() == 1);
+    CHECK(pLayout->GetColumns() == 1);
     const std::vector<ui::Control*> twoItems = { cells[0], cells[1] };
     pLayout->ArrangeChildren(twoItems, ui::UiRect(0, 0, 200, 100));
-    assert(cells[0]->GetRect() == ui::UiRect(0, 0, 200, 50));
-    assert(cells[1]->GetRect() == ui::UiRect(0, 50, 200, 100));
+    CHECK(cells[0]->GetRect() == ui::UiRect(0, 0, 200, 50));
+    CHECK(cells[1]->GetRect() == ui::UiRect(0, 50, 200, 100));
 
     delete pBox;
 }
@@ -990,53 +967,53 @@ void TestHitTesting()
     under->SetName("under");
     ui::Control* over = MakeFixedControl(100, 100);
     over->SetName("over");
-    assert(pRoot->AddItem(under));
-    assert(pRoot->AddItem(over));
+    CHECK(pRoot->AddItem(under));
+    CHECK(pRoot->AddItem(over));
 
     pRoot->SetPos(ui::UiRect(0, 0, 200, 100));
-    assert(under->GetRect() == ui::UiRect(0, 0, 100, 100));
-    assert(over->GetRect() == ui::UiRect(0, 0, 100, 100));
+    CHECK(under->GetRect() == ui::UiRect(0, 0, 100, 100));
+    CHECK(over->GetRect() == ui::UiRect(0, 0, 100, 100));
 
     ui::ControlFinder finder;
-    assert(finder.GetRoot() == nullptr);
+    CHECK(finder.GetRoot() == nullptr);
     finder.SetRoot(pRoot);
-    assert(finder.GetRoot() == pRoot);
+    CHECK(finder.GetRoot() == pRoot);
 
     // FindControl walks the children last-to-first, so the topmost one wins.
-    assert(finder.FindControl(ui::UiPoint(50, 50)) == over);
+    CHECK(finder.FindControl(ui::UiPoint(50, 50)) == over);
     // Right of both children but still inside the root: the walk ends by offering
     // the point to the container itself, so the container is the answer.
-    assert(finder.FindControl(ui::UiPoint(150, 50)) == pRoot);
+    CHECK(finder.FindControl(ui::UiPoint(150, 50)) == pRoot);
     // Outside the root's own rect there is nothing to hit at all.
-    assert(finder.FindControl(ui::UiPoint(500, 500)) == nullptr);
+    CHECK(finder.FindControl(ui::UiPoint(500, 500)) == nullptr);
 
     // The same walk in registration order returns the one underneath, which is what
     // makes the result above about z-order rather than luck.
     ui::UiPoint pt(50, 50);
-    assert(pRoot->FindControl(ui::ControlFinder::FindControlFromPoint, &pt,
+    CHECK(pRoot->FindControl(ui::ControlFinder::FindControlFromPoint, &pt,
                               UIFIND_VISIBLE | UIFIND_HITTEST, pt) == under);
 
     // A hidden child is skipped.
     under->SetVisible(false);
-    assert(pRoot->FindControl(ui::ControlFinder::FindControlFromPoint, &pt,
+    CHECK(pRoot->FindControl(ui::ControlFinder::FindControlFromPoint, &pt,
                               UIFIND_VISIBLE | UIFIND_HITTEST, pt) == over);
     under->SetVisible(true);
 
     // By name, in tree order.
-    assert(finder.FindSubControlByName(nullptr, "under") == under);
-    assert(finder.FindSubControlByName(nullptr, "over") == over);
-    assert(finder.FindSubControlByName(nullptr, "missing") == nullptr);
-    assert(finder.FindSubControlByName(pRoot, "over") == over);
+    CHECK(finder.FindSubControlByName(nullptr, "under") == under);
+    CHECK(finder.FindSubControlByName(nullptr, "over") == over);
+    CHECK(finder.FindSubControlByName(nullptr, "missing") == nullptr);
+    CHECK(finder.FindSubControlByName(pRoot, "over") == over);
 
     // The by-name cache is a weak index: a registered control that dies drops out of
     // it instead of leaving a dangling pointer to hand back.
     ui::Control* pTemporary = MakeFixedControl(10, 10);
     pTemporary->SetName("cached");
     finder.AddControl(pTemporary);
-    assert(finder.FindControlInCache(nullptr, "cached") == pTemporary);
+    CHECK(finder.FindControlInCache(nullptr, "cached") == pTemporary);
     finder.AddControl(nullptr);                  // ignored, no crash
     delete pTemporary;
-    assert(finder.FindControlInCache(nullptr, "cached") == nullptr);
+    CHECK(finder.FindControlInCache(nullptr, "cached") == nullptr);
 
     // Two controls can share a name; the first registered is the one found.
     ui::Control* pFirstNamed = MakeFixedControl(10, 10);
@@ -1045,131 +1022,112 @@ void TestHitTesting()
     pSecondNamed->SetName("duplicate");
     finder.AddControl(pFirstNamed);
     finder.AddControl(pSecondNamed);
-    assert(finder.FindControlInCache(nullptr, "duplicate") == pFirstNamed);
+    CHECK(finder.FindControlInCache(nullptr, "duplicate") == pFirstNamed);
     finder.RemoveControl(pFirstNamed);
-    assert(finder.FindControlInCache(nullptr, "duplicate") == pSecondNamed);
+    CHECK(finder.FindControlInCache(nullptr, "duplicate") == pSecondNamed);
     finder.RemoveControl(pSecondNamed);
-    assert(finder.FindControlInCache(nullptr, "duplicate") == nullptr);
+    CHECK(finder.FindControlInCache(nullptr, "duplicate") == nullptr);
     finder.RemoveControl(nullptr);               // ignored, no crash
 
     // Clearing drops the root along with the index.
     finder.Clear();
-    assert(finder.GetRoot() == nullptr);
+    CHECK(finder.GetRoot() == nullptr);
 
     delete pFirstNamed;
     delete pSecondNamed;
     delete pRoot;
 }
 
+} // namespace
+
 // ---------------------------------------------------------------------------
 // Registration
 // ---------------------------------------------------------------------------
 
-using TestFunction = void (*)();
+namespace {
 
-void RunGroup(const TestFunction* pCases, size_t nCount)
+class GlobalManagerGuard
 {
-    for (size_t i = 0; i < nCount; ++i) {
-        pCases[i]();
+public:
+    GlobalManagerGuard()
+    {
+        const ui::FilePath sourceRoot(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+        ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
+            sourceRoot, ui::FilePath("resources")));
+        m_started = ui::GlobalManager::Instance().Startup(resources);
     }
-}
 
-const TestFunction g_eventDispatchCases[] = {
-    TestEventSourceBasics,
-    TestEventSourceReturnValue,
-    TestEventArgsSender,
-    TestEventSourceMutationDuringDispatch,
-    TestEventMapHelpers,
-};
+    ~GlobalManagerGuard()
+    {
+        if (m_started) {
+            ui::GlobalManager::Instance().Shutdown();
+        }
+    }
 
-const TestFunction g_eventDispatchRemovalCases[] = {
-    TestEventSourceRemovesPendingCallback,
-};
-
-const TestFunction g_weakReferenceCases[] = {
-    TestControlPtrExpiry,
-    TestBoxPtrExpiry,
-    TestHandleCapturedByCallback,
-    TestWeakCallbackFlag,
-    TestUiBindCarriesTheOwnerLifetime,
-    TestHandleFollowsBoxRemoval,
-};
-
-const TestFunction g_controlTreeCases[] = {
-    TestBoxItemOrdering,
-    TestAutoDestroyChild,
-};
-
-const TestFunction g_controlTreeDetachCases[] = {
-    TestDetachedChildHasNoParent,
-};
-
-const TestFunction g_layoutCases[] = {
-    TestHLayout,
-    TestHLayoutStretchAndSpacing,
-    TestVLayout,
-    TestVLayoutStretchAndAlignment,
-    TestGridLayout,
-};
-
-const TestFunction g_hitTestCases[] = {
-    TestHitTesting,
+    bool m_started = false;
 };
 
 } // namespace
 
-int main(int argc, char** argv)
+TEST_CASE("Event dispatch", "[event-dispatch]")
 {
-    if (argc != 2) {
-        return 2;
-    }
-    const std::string group(argv[1]);
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestEventSourceBasics();
+    TestEventSourceReturnValue();
+    TestEventArgsSender();
+    TestEventSourceMutationDuringDispatch();
+    TestEventMapHelpers();
+}
 
-    const TestFunction* pCases = nullptr;
-    size_t nCount = 0;
-    if (group == "--event-dispatch") {
-        pCases = g_eventDispatchCases;
-        nCount = sizeof(g_eventDispatchCases) / sizeof(g_eventDispatchCases[0]);
-    }
-    else if (group == "--event-dispatch-removal") {
-        pCases = g_eventDispatchRemovalCases;
-        nCount = sizeof(g_eventDispatchRemovalCases) / sizeof(g_eventDispatchRemovalCases[0]);
-    }
-    else if (group == "--weak-references") {
-        pCases = g_weakReferenceCases;
-        nCount = sizeof(g_weakReferenceCases) / sizeof(g_weakReferenceCases[0]);
-    }
-    else if (group == "--control-tree") {
-        pCases = g_controlTreeCases;
-        nCount = sizeof(g_controlTreeCases) / sizeof(g_controlTreeCases[0]);
-    }
-    else if (group == "--control-tree-detach") {
-        pCases = g_controlTreeDetachCases;
-        nCount = sizeof(g_controlTreeDetachCases) / sizeof(g_controlTreeDetachCases[0]);
-    }
-    else if (group == "--layout") {
-        pCases = g_layoutCases;
-        nCount = sizeof(g_layoutCases) / sizeof(g_layoutCases[0]);
-    }
-    else if (group == "--hit-test") {
-        pCases = g_hitTestCases;
-        nCount = sizeof(g_hitTestCases) / sizeof(g_hitTestCases[0]);
-    }
-    else {
-        return 2;
-    }
+TEST_CASE("Event dispatch removal", "[event-dispatch-removal]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestEventSourceRemovesPendingCallback();
+}
 
-    // Control construction and destruction reach GlobalManager -- its ASSERT in
-    // ImageManager::RemoveDelayPaintData checks the UI thread id, which only Startup
-    // records -- so the whole group runs inside one Startup/Shutdown pair. No window
-    // is created and nothing is rendered.
-    const ui::FilePath sourceRoot(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
-    ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
-        sourceRoot, ui::FilePath("resources")));
-    assert(ui::GlobalManager::Instance().Startup(resources));
+TEST_CASE("Weak references", "[weak-references]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestControlPtrExpiry();
+    TestBoxPtrExpiry();
+    TestHandleCapturedByCallback();
+    TestWeakCallbackFlag();
+    TestUiBindCarriesTheOwnerLifetime();
+    TestHandleFollowsBoxRemoval();
+}
 
-    RunGroup(pCases, nCount);
+TEST_CASE("Control tree", "[control-tree]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestBoxItemOrdering();
+    TestAutoDestroyChild();
+}
 
-    ui::GlobalManager::Instance().Shutdown();
-    return 0;
+TEST_CASE("Control tree detach", "[control-tree-detach]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestDetachedChildHasNoParent();
+}
+
+TEST_CASE("Layout engine", "[layout]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestHLayout();
+    TestHLayoutStretchAndSpacing();
+    TestVLayout();
+    TestVLayoutStretchAndAlignment();
+    TestGridLayout();
+}
+
+TEST_CASE("Hit testing", "[hit-test]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestHitTesting();
 }

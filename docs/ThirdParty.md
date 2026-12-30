@@ -23,6 +23,7 @@ Skia is not vendored: `third_party/skia` is produced at configure time from upst
 |udis86    |third_party/libudis86| Computes the shortest instruction length for complete disassembly         |[udis86.LICENSE.txt](../licenses/udis86.LICENSE.txt)|BSD 2-clause license|
 |WebView2  |third_party/<br>Microsoft.Web.WebView2| WebView2 control support |[Microsoft.Web.WebView2.LICENSE.txt](../licenses/Microsoft.Web.WebView2.LICENSE.txt)|BSD 3-clause license|
 |libpag    |third_party/libpag   | PAG animation file support<br>(disabled by default; see below) |[libpag.LICENSE.txt](../licenses/libpag.LICENSE.txt)|Apache License Version 2.0 (primary)<br>libpag depends on many third-party components with<br>various licenses; see the files in the<br>`third_party/libpag/licenses`<br>directory. If libpag's licensing<br>(including the primary license and third-party component licenses)<br>is a concern, libpag can be left disabled.|
+|Catch2    |Fetched at configure time by `tests/CMakeLists.txt` (test-only, not installed) | Unit/behaviour test framework for `tests/` |[Catch2.LICENSE.txt](../licenses/Catch2.LICENSE.txt)|Boost Software License 1.0 (BSL-1.0), permissive; v3.9.1 pinned by SHA256|
 
 ## About the PAG Animation File Format
 * PAG animation files are currently supported only on Windows; other platforms are not supported yet
