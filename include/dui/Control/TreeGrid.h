@@ -750,16 +750,16 @@ private:
     /** Whether checkboxes cascade between parent and child */
     bool m_bCheckCascade = true;
 
-    /** Skin class referenced by the expand toggle */
-    std::string m_expandClass = "tree_grid_expand";
-    /** Skin class referenced by the row checkbox */
-    std::string m_checkClass = "tree_grid_check";
-    /** Skin class referenced by the header title cell */
-    std::string m_headerCellClass = "tree_grid_header_cell";
-    /** Skin class referenced by data cells */
-    std::string m_cellClass = "tree_grid_cell";
-    /** Skin class referenced by data rows */
-    std::string m_rowClass = "tree_grid_row";
+    /** Skin class referenced by the expand toggle (optional; empty by default) */
+    std::string m_expandClass;
+    /** Skin class referenced by the row checkbox (optional; empty by default) */
+    std::string m_checkClass;
+    /** Skin class referenced by the header title cell (optional; empty by default) */
+    std::string m_headerCellClass;
+    /** Skin class referenced by data cells (optional; empty by default) */
+    std::string m_cellClass;
+    /** Skin class referenced by data rows (optional; empty by default) */
+    std::string m_rowClass;
 };
 
 } // namespace ui

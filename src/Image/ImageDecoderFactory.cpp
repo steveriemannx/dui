@@ -53,7 +53,6 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
     //Image file path: must use ToString() (encoding follows std::string, UTF-8 when non-Unicode),
     //cannot use NativePathA() (local ANSI encoding when non-Unicode), otherwise paths containing Chinese or other characters are handled incorrectly
     const std::string imageFilePath = decodeParam.m_imageFilePath.ToString();
-    ASSERT(!imageFilePath.empty() || bHasFileData);
     if (imageFilePath.empty() && !bHasFileData) {
         return nullptr;
     }

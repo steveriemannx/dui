@@ -325,6 +325,20 @@ namespace CxImageLoader
         if (fileData.empty()) {
             return false;
         }
+        // Validate the ICO/CUR directory and every entry range before CxImage
+        // decodes the payload; malformed/truncated headers must fail cleanly.
+        std::vector<ImageDecoderUtil::IcoImageInfo> iconInfoList;
+        if (!GetIcoImageInfo(fileData, iconInfoList)) {
+            return false;
+        }
+        for (int32_t index = 0; index < static_cast<int32_t>(iconInfoList.size()); ++index) {
+            uint32_t imageOffset = 0;
+            uint32_t imageSize = 0;
+            bool bIsPng = false;
+            if (!GetIcoEntryInfo(fileData, index, imageOffset, imageSize, bIsPng)) {
+                return false;
+            }
+        }
         uint32_t imagetype = CXIMAGE_FORMAT_ICO;
         CxMemFile stream((uint8_t*)fileData.data(), (uint32_t)fileData.size());
         CxImage cxImage(imagetype);

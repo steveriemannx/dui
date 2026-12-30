@@ -784,7 +784,8 @@ void TestGifFrameSequenceOwnership()
     sequence.Clear();
 }
 
-void TestImageFormats()
+void TestCorruptAndMissingImages()
+{
     ui::ImageDecoderFactory factory;
     AddAllImageDecoders(factory);
     std::vector<std::string> paths = {

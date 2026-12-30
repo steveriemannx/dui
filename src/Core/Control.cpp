@@ -5545,7 +5545,9 @@ void Control::FireImageEvent(Image* pImagePtr, const std::string& imageFilePath,
                 }
             }
         };
-    GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, LoadImageCallback);
+    if (GlobalManager::Instance().Thread().HasThread(ui::kThreadUI)) {
+        GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, LoadImageCallback);
+    }
 }
 
 void Control::ClearImageCache()

@@ -399,7 +399,6 @@ bool TreeNode::AddChildNodeAt(TreeNode* pTreeNode, const size_t iIndex)
     TreeView* pTreeView = m_pTreeView;
     // Reject every invalid or already-owned mount before mutating either tree.
     if (iIndex > m_aTreeNodes.size()) {
-        ASSERT(iIndex <= m_aTreeNodes.size());
         return false;
     }
     if ((this != pTreeView->GetRootNode()) &&

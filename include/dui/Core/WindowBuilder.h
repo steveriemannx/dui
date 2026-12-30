@@ -112,7 +112,7 @@ public:
     std::unique_ptr<Control> CreateControlsOwned(Window* pWindow,
                                                  OwnedCreateControlCallback pCallback);
 
-    /** Convert a control into a container; performs internal assertions so that a failed conversion reports an error
+    /** Convert a control into a container; returns null when the control is null or not a Box
     */
     Box* ToBox(Control* pControl) const;
 

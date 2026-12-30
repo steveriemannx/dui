@@ -308,7 +308,6 @@ void VirtualHTileLayout::LazyArrangeChild(UiRect rc) const
 size_t VirtualHTileLayout::AjustMaxItem(UiRect rc) const
 {
     UiSize szItem = GetItemSize();
-    ASSERT((szItem.cx > 0) && (szItem.cy > 0));
     if ((szItem.cx <= 0) || (szItem.cy <= 0)) {
         return 0;
     }

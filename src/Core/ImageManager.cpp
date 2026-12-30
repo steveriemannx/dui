@@ -428,6 +428,11 @@ void ImageManager::PostDelayReleaseImageTask()
     if (m_bReleaseImageTaskPosted || m_delayReleaseImageTimeMap.empty()) {
         return;
     }
+    // Unit tests and headless startup may use the image manager without a UI
+    // thread; deferred release is optional in that case and must not assert.
+    if (!GlobalManager::Instance().Thread().HasThread(ui::kThreadUI)) {
+        return;
+    }
     m_bReleaseImageTaskPosted = true;
 
     const auto nowTime = std::chrono::steady_clock::now();

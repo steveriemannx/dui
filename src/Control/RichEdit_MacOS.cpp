@@ -691,7 +691,7 @@ void RichEdit::SetFontIdInternal(const std::string& fontId)
     }
     IRender* pRender = nullptr;
     Window* pWindow = GetWindow();
-    if (pWindow != nullptr) {
+    if ((pWindow != nullptr) && pWindow->IsRenderCreated()) {
         pRender = pWindow->GetRender();
     }
     if (pRender == nullptr) {
@@ -1612,12 +1612,10 @@ void RichEdit::SetWindow(Window* pWindow)
 {
     BaseClass::SetWindow(pWindow);
     if (pWindow != nullptr) {
-        IRender* pRender = pWindow->GetRender();
-        ASSERT(pRender != nullptr);
-        m_pTextData->SetRender(pRender);
+        IRender* pRender = pWindow->IsRenderCreated() ? pWindow->GetRender() : nullptr;
         IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
-        ASSERT(pRenderFactory != nullptr);
-        m_pTextData->SetRenderFactory(pRenderFactory);
+        m_pTextData->SetRender(pRender);
+        m_pTextData->SetRenderFactory((pRender != nullptr) ? pRenderFactory : nullptr);
     }
     else {
         m_pTextData->SetRender(nullptr);
@@ -3232,7 +3230,7 @@ UiSize RichEdit::EstimateText(UiSize szAvailable)
 {
     UiSize fixedSize;
     IRender* pRender = nullptr;
-    if (GetWindow() != nullptr) {
+    if ((GetWindow() != nullptr) && GetWindow()->IsRenderCreated()) {
         pRender = GetWindow()->GetRender();
     }
     if (pRender == nullptr) {

@@ -778,7 +778,6 @@ bool Box::AdoptItemAt(Control* pControl, size_t iIndex)
         return false;
     }
     if ((pControl->GetParent() != nullptr) && (pControl->GetParent() != this)) {
-        ASSERT(0);
         return false;
     }
     if (GetItemIndex(pControl) != Box::InvalidIndex) {
@@ -828,7 +827,6 @@ bool Box::DoAddItemAt(Control* pControl, size_t iIndex)
         return false;
     }
     if (iIndex > m_items.size()) {
-        ASSERT(0);
         return false;
     }
     if (!m_bAutoDestroyChild) {
@@ -837,7 +835,6 @@ bool Box::DoAddItemAt(Control* pControl, size_t iIndex)
     // Legacy raw AddItem transfers ownership on success only; reject before
     // creating the guard so a failed legacy call leaves pControl with the caller.
     if ((pControl->GetParent() != nullptr) && (pControl->GetParent() != this)) {
-        ASSERT(0);
         return false;
     }
     if ((pControl->GetParent() == this) && (GetItemIndex(pControl) != Box::InvalidIndex)) {
@@ -853,7 +850,6 @@ bool Box::InsertOwnedItem(std::unique_ptr<Control> pControl, size_t iIndex)
     }
     Control* pRawControl = pControl.get();
     if ((pRawControl->GetParent() != nullptr) && (pRawControl->GetParent() != this)) {
-        ASSERT(0);
         return false;
     }
     if ((pRawControl->GetParent() == this) && (GetItemIndex(pRawControl) != Box::InvalidIndex)) {
@@ -877,7 +873,6 @@ bool Box::InsertBorrowedItem(Control* pControl, size_t iIndex)
         return false;
     }
     if ((pControl->GetParent() != nullptr) && (pControl->GetParent() != this)) {
-        ASSERT(0);
         return false;
     }
     if ((pControl->GetParent() == this) && (GetItemIndex(pControl) != Box::InvalidIndex)) {
@@ -1212,7 +1207,6 @@ std::unique_ptr<Layout> Box::ResetLayoutOwned(std::unique_ptr<Layout> pNewLayout
 
 Layout* Box::ResetLayout(Layout* pNewLayout)
 {
-    ASSERT(pNewLayout != nullptr);
     if (pNewLayout == nullptr || pNewLayout == GetLayout()) {
         return nullptr;
     }

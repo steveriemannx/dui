@@ -788,9 +788,8 @@ UiSize LabelImpl::OnEstimateTextWith(const std::string& textValue, UiSize szAvai
     if (m_pOwner->GetWindow() != nullptr) {
         pRender = m_pOwner->GetWindow()->GetRender();
     }
-    ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
-        //Cannot estimate
+        //Cannot estimate without a render target
         return fixedSize;
     }
 

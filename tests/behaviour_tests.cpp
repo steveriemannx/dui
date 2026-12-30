@@ -3414,7 +3414,9 @@ void TestControlPreInitOwnership()
         combo.SetAttribute("combo_icon_class", "width='16' height='16'");
         ui::Control* pRecreatedIcon = combo.GetIconControl();
         REQUIRE(pRecreatedIcon != nullptr);
-        CHECK(pRecreatedIcon != pIcon);
+        ui::ControlPtr recreatedIconHandle(pRecreatedIcon);
+        CHECK(!recreatedIconHandle.expired());
+        CHECK(iconHandle.get() == nullptr);
         CHECK(pRecreatedIcon->GetParent() == pHBox);
         CHECK(pHBox->IsItemOwned(pRecreatedIcon));
         CHECK(pHBox->GetItemCount() == 3);

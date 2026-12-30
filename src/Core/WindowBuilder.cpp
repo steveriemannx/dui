@@ -328,7 +328,6 @@ std::unique_ptr<Control> WindowBuilder::CreateControlByClass(const std::string& 
 bool WindowBuilder::ParseXmlData(const std::string& xmlFileData, const FilePath& xmlFilePath)
 {
     m_lastError.clear();
-    ASSERT(!xmlFileData.empty() && ("xmlFileData is empty!"));
     if (xmlFileData.empty()) {
         m_lastError = StringUtil::Printf(("XML data is empty, file: %s"), xmlFilePath.ToString().c_str());
         LogUtil::OutputLine(m_lastError, false);
@@ -373,7 +372,6 @@ bool WindowBuilder::ParseXmlData(const std::string& xmlFileData, const FilePath&
 bool WindowBuilder::ParseXmlData(const std::vector<unsigned char>& xmlFileData, const FilePath& xmlFilePath)
 {
     m_lastError.clear();
-    ASSERT(!xmlFileData.empty() && ("xmlFileData is empty!"));
     if (xmlFileData.empty()) {
         m_lastError = StringUtil::Printf(("XML data is empty, file: %s"), xmlFilePath.ToString().c_str());
         LogUtil::OutputLine(m_lastError, false);
@@ -947,9 +945,9 @@ void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node&
 void WindowBuilder::ParseWindowShareAttributes(Window* pWindow, const pugi::xml_node& root)
 {
     ASSERT(pWindow != nullptr);
-    // Window-scoped resources only apply to a live native window; CreateBox can
-    // parse a Window-rooted template before its host window has been created.
-    if ((pWindow == nullptr) || !pWindow->IsWindow()) {
+    // Register window-scoped classes/colors/fonts even before the native
+    // window exists so template parsing and previews resolve the same names.
+    if (pWindow == nullptr) {
         return;
     }
 
@@ -2166,9 +2164,7 @@ Box* WindowBuilder::ToBox(Control* pControl) const
     if (pControl == nullptr) {
         return nullptr;
     }
-    Box* pBox = dynamic_cast<Box*>(pControl);
-    ASSERT(pBox != nullptr);
-    return pBox;
+    return dynamic_cast<Box*>(pControl);
 }
 
 std::unique_ptr<Box> WindowBuilder::ToBoxOwned(std::unique_ptr<Control> pControl) const
