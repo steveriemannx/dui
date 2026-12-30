@@ -1,5 +1,3 @@
-English | [简体中文](UrlBar.md)
-
 # Browser Address Bar Usage Guide
 
 This document explains how to use the framework's self-drawn browser address bar (`UrlBar`): declare it in XML,
@@ -28,7 +26,7 @@ Drop-down open/close rules:
 * The drop-down is a no-activate window (`WS_EX_NOACTIVATE`): keyboard focus stays in the edit box
   while it is open, so the user can keep typing.
 
-* Header: [dui/Control/UrlBar.h](../dui/Control/UrlBar.h)
+* Header: [dui/Control/UrlBar.h](../include/dui/Control/UrlBar.h)
 * Skin classes (`global.xml`): `url_bar` / `url_bar_icon_secure` / `url_bar_icon_insecure` /
   `url_bar_edit` / `url_bar_clear_btn` / `url_bar_fav_btn`
 * Icon resources: `public/url_bar/lock.svg`, `public/url_bar/globe.svg`;
@@ -111,7 +109,7 @@ In addition to the common `HBox` attributes:
 
 The inline XML event names are `text_changed`, `url_changed`, `url_cancel`,
 `url_bar_icon_click` and `url_bar_favorite_click` (the capitalized forms such as `UrlChanged` are
-also accepted; see [XmlEvents.en.md](XmlEvents.en.md)).
+also accepted; see [XmlEvents.md](XmlEvents.md)).
 
 ```cpp
 UrlBar* pUrlBar = dynamic_cast<UrlBar*>(FindControl(_T("url_bar")));

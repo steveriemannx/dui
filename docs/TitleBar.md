@@ -1,5 +1,3 @@
-English | [简体中文](TitleBar.md)
-
 ## Self-Drawn Title Bar Usage Guide
 
 This document defines the unified size, structure, and window-button guidelines for self-drawn
@@ -9,10 +7,10 @@ non-overlapping in both Chinese and English layouts.
 When a window uses a self-drawn title bar (`use_system_caption="false"`, or it contains a
 `window_title_bar`), follow the unified specification below for the title bar size, font,
 icon, and window buttons. All sample windows in the repository follow this specification;
-see the window XML files under `bin/resources/themes/default`.
+see the window XML files under `resources/themes/default`.
 
 For the meaning of title-bar-related window attributes (`caption`, `sys_menu`,
-`sys_menu_rect`, etc.), see the window attributes document: [Window.en.md](Window.en.md).
+`sys_menu_rect`, etc.), see the window attributes document: [Window.md](Window.md).
 
 ## Contents
 
@@ -38,7 +36,7 @@ For the meaning of title-bar-related window attributes (`caption`, `sys_menu`,
 | Close button | `Button` referencing a window button class | `btn_window_close` sets `height="stretch"` | Width comes from the base class and the height fills the bar; the window XML only writes `margin="0"` |
 
 The `${SIZE_*}` variables are defined in the "size and path variables" section of
-[global.xml](../bin/resources/themes/default/global.xml). Attributes of the `Window` node
+[global.xml](../resources/themes/default/global.xml). Attributes of the `Window` node
 (`caption`, `sys_menu_rect`, etc.) also expand variables, so write
 `caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"` and changing `SIZE_TITLEBAR_HEIGHT` updates all
 windows at once.
@@ -49,7 +47,7 @@ The **inactive appearance is built into the shared classes**: the container uses
 `wndinactive_normal_image` (SVG replacement color `${SVG_COLOR_INACTIVE}`). Window XML files
 do not need any `wndinactive_*` attributes; override them on an instance only when a window
 needs a different inactive look. See the "Inactive window attributes" section in
-[Control.en.md](Control.en.md) for attributes and fallback rules.
+[Control.md](Control.md) for attributes and fallback rules.
 
 ## 2. Standard Structure
 
@@ -93,7 +91,7 @@ needs a different inactive look. See the "Inactive window attributes" section in
 ## 3. Window Button Classes and Control Names
 
 Both button appearance and control names are defined by classes in the theme (see
-[global.xml](../bin/resources/themes/default/global.xml)). Window XML only writes `class`
+[global.xml](../resources/themes/default/global.xml)). Window XML only writes `class`
 and layout attributes; it no longer writes `name`.
 
 | Button class | Control name in the class (`control_name`) | Purpose | Size |
@@ -116,7 +114,7 @@ Notes:
 - The control names `btn_window_min`, `btn_window_max`, `btn_window_restore`,
   `btn_window_close`, `btn_window_fullscreen`, `btn_window_theme`, and
   `btn_window_language` are recognized and bound by `WindowImplBase`
-  (see [WinImplBase.cpp](../dui/Utils/WinImplBase.cpp)).
+  (see [WinImplBase.cpp](../src/Utils/WinImplBase.cpp)).
 - The `_11` suffix in class names is a style version suffix; the icon size is controlled
   by `SIZE_WND_ICON` (default 20).
 - Window button width and height are defined by the classes in `global.xml`
@@ -178,7 +176,7 @@ Notes:
 
 9. **Where the shared classes live**
    `title_bar_logo` and `title_bar_title` are defined in
-   [global.xml](../bin/resources/themes/default/global.xml). If a window needs its own
+   [global.xml](../resources/themes/default/global.xml). If a window needs its own
    logo image (e.g. `chat/wechat.xml`), keep `class="title_bar_logo"` and override
    `bkimage`.
 
@@ -209,9 +207,9 @@ Notes:
 
 | File | Description |
 | :--- | :--- |
-| [Window.en.md](Window.en.md) | Window attributes (`caption`, `use_system_caption`, `sys_menu_rect`, etc.) |
-| [global.xml](../bin/resources/themes/default/global.xml) | Window button classes and icon size definitions |
-| [label.xml](../bin/resources/themes/default/controls/label.xml) | Minimal title bar example |
-| [controls.xml](../bin/resources/themes/default/controls/controls.xml) | Title bar with a full set of buttons |
-| [cef_browser.xml](../bin/resources/themes/default/cef_browser/cef_browser.xml) | Title bar with tabs and window buttons |
-| [login.xml](../bin/resources/themes/default/chat/login.xml) | Floating title bar example |
+| [Window.md](Window.md) | Window attributes (`caption`, `use_system_caption`, `sys_menu_rect`, etc.) |
+| [global.xml](../resources/themes/default/global.xml) | Window button classes and icon size definitions |
+| [label.xml](../resources/themes/default/controls/label.xml) | Minimal title bar example |
+| [controls.xml](../resources/themes/default/controls/controls.xml) | Title bar with a full set of buttons |
+| [cef_browser.xml](../resources/themes/default/cef_browser/cef_browser.xml) | Title bar with tabs and window buttons |
+| [login.xml](../resources/themes/default/chat/login.xml) | Floating title bar example |

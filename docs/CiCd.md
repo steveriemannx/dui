@@ -1,0 +1,123 @@
+# CI/CD Governance and Plan
+
+This document records the current CI state and the target quality-gate and
+release-automation design. Implemented automation is described as current;
+remaining work is explicitly marked required/planned.
+
+## Current state
+
+- `.github/workflows/ci.yml` runs automatically on pull requests, pushes to
+  `main`, merge groups and manual `workflow_dispatch` (with per-platform,
+  sanitizer and coverage checkboxes for focused runs). It uses read-only
+  repository permissions, concurrency cancellation for superseded refs and
+  pinned action major versions.
+- Jobs:
+  - `hygiene`: checks active Markdown links/required governance files and the
+    English-only rule for documentation and repository tooling via
+    `scripts/ci/check_docs.py` and `scripts/ci/check_english.py`, plus unit tests
+    for the automation scripts (`scripts/ci/test_ci_scripts.py`).
+  - `build` matrix: macOS Debug, Linux Debug X11 with CMake 4.0.0 (declared
+    minimum), Linux Debug Wayland with a current CMake, Windows Debug MSVC
+    (`Visual Studio 17 2022`, x64). Builds `dui`, `dui_entry` and discovered
+    test executables, runs `ctest --no-tests=error`, then verifies the installed
+    package with an independent CMake consumer
+    (`scripts/ci/check_install_consumer.py`).
+  - `sanitizers`: macOS Debug with `DUI_ENABLE_SANITIZERS=ON` (ASan + UBSan),
+    Skia built with matching sanitization.
+  - `coverage`: Linux Debug configured with `--coverage`, runs tests and
+    generates an lcov report via `scripts/ci/collect_coverage.sh` as a 14-day
+    artifact. No numeric threshold is enforced yet; a reviewed baseline must be
+    established first.
+- Build jobs configure with CEF, CEF examples and WebView2 examples off.
+  Examples are configured but not built. Caches cover dependency archives/Skia
+  source and built Skia libraries, keyed on pinned Skia/CEF versions and
+  relevant CMake files; dui's own objects are intentionally not cached.
+- Local hooks in `.githooks/` enforce Conventional Commit/English-only commit
+  messages and run the documentation/English checks before commits when enabled
+  with `git config core.hooksPath .githooks`.
+- Known limitations: no FreeBSD or PolluxOS job; no CEFControl/WebView2 compile
+  check; no example build/launch smoke; no clang-format/clang-tidy/CMake lint
+  gate; no GUI/window or visual regression job; no performance/stress gate; no
+  coverage threshold enforcement or changed-line coverage; no release/publish
+  workflow. The Windows job has never been verified on a real Windows host, and
+  the coverage job has not yet produced a reviewed baseline. English checking
+  currently covers documentation/tooling, not legacy C++ comments.
+
+## Target workflow model
+
+Workflows use least-privilege `permissions`, explicit timeouts, concurrency
+cancellation for superseded refs and pinned action versions/commit SHAs where
+required by security review.
+
+| Trigger | Status | Purpose |
+| --- | --- | --- |
+| Pull request / merge queue | Implemented | Required checks for changed platform scope and always-on hygiene; no secrets or publish permissions |
+| Push to `main` | Implemented | Post-merge verification on the integration branch |
+| Manual `workflow_dispatch` | Implemented | Focused runs and reproducibility with platform/sanitizer/coverage checkboxes |
+| Nightly / scheduled | Planned | Expensive matrix (extra sanitizers, stress/performance, FreeBSD/PolluxOS, optional CEF builds) |
+| Tag `vX.Y.Z` / release | Planned | Verify a release candidate, build artifacts, verify install consumers, produce checksums/SBOM/notices and publish only after approval |
+
+## Quality gates
+
+| Gate | Status | Requirement |
+| --- | --- | --- |
+| Repository hygiene | Partial | English-only docs/tooling, valid links, required governance files; formatting of changed files and legacy C++ comment migration still planned |
+| Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, CMake 4.0 floor, Debug/Release, optional-off configurations; FreeBSD/PolluxOS and examples-mode coverage planned |
+| Static analysis | Planned | Warning-clean changed code; repository-controlled `clang-tidy`/CMake lint configuration once adopted; no local-only configuration |
+| Tests | Partial | Unit/behaviour/CTest with `--no-tests=error`, optional GUI tests; GUI smoke/E2E/visual fixtures planned |
+| Sanitizers | Partial | ASan/UBSan on macOS now; Linux and targeted ownership/threading coverage planned |
+| Coverage | Partial | Linux lcov report artifact now; reviewed baseline, thresholds requiring both overall and changed-line coverage planned |
+| Install/consumer validation | Implemented | Clean install plus independent `find_package(Dui CONFIG REQUIRED)` consumer on every build job |
+| Performance and visual gates | Planned | Stable baseline comparisons and visual/interaction checks from docs/Performance.md and docs/Testing.md |
+| Security/supply chain | Planned | Dependency pin/integrity checks, license verification, secret prevention, least-privilege review and release artifact checks as defined in SECURITY.md |
+
+Missing checks are reported as unverified, never converted into a passing
+result. A failed or flaky check must not be bypassed by silently weakening the
+test, gate or baseline.
+
+## Caching and cost discipline
+
+- Cache dependency downloads, extracted Skia source and built Skia libraries only
+  where the key includes the pinned upstream version/patch revision, platform,
+  architecture, build configuration and relevant CMake inputs.
+- Do not use broad `restore-keys` that can mix incompatible Skia/CEF versions.
+- Do not cache dui's own build objects for correctness-critical CI runs; compiling
+  them is evidence.
+- Account for cold-run cost (Skia build and optional CEF download dominate) when
+  splitting jobs. Avoid downloading optional browser runtimes for jobs that do
+  not exercise them.
+- Record why a job is manual or omitted (hardware, runner cost, distribution
+  availability) in the workflow comments or this document.
+
+## Release automation plan
+
+Release automation is **not yet implemented**. When implemented, a release
+workflow will:
+
+1. run on a version tag/branch and verify version consistency
+   (`CMakeLists.txt`, `CHANGELOG.md`, tag);
+2. run the release gate matrix and sanitizer/consumer checks;
+3. build release artifacts from clean builds, verify no Debug/sanitized
+   artifacts or internal paths leak;
+4. generate checksums, manifest/SBOM and license notices, and verify the
+   installed package with an independent consumer;
+5. require protected-branch/manual approval and scoped tokens for publishing;
+6. publish artifacts and release notes consistently with
+   [docs/Versioning.md](Versioning.md).
+
+Signing, notarization, SBOM/provenance generation and automated publishing are
+**not yet implemented**; see [SECURITY.md](../SECURITY.md) and
+[docs/Versioning.md](Versioning.md) for the acceptance requirements.
+
+## Local automation
+
+- `scripts/ci/check_docs.py` — link and required-governance-file check.
+- `scripts/ci/check_english.py` — English-only check for active docs/tooling.
+- `scripts/ci/check_install_consumer.py` — install a build and compile/run an
+  independent `find_package(Dui)` consumer.
+- `scripts/ci/collect_coverage.sh` — capture/filter/report lcov coverage from a
+  `--coverage` build.
+- `scripts/ci/test_ci_scripts.py` — unit tests for the documentation and
+  English checks (`python3 -m unittest discover -s scripts/ci -p 'test_*.py'`).
+- `.githooks/commit-msg`, `.githooks/pre-commit` — optional self-contained hooks
+  enabled with `git config core.hooksPath .githooks`.

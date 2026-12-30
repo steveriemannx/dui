@@ -1,7 +1,7 @@
 ## Project documentation links
 
 * [Project Overview](../README.md)
-* [Quick Start](Getting-Started.md)
+* [Build and Quick Start](Build.md)
 * [Maturity Roadmap](Roadmap.md)
 * [Example Programs](Examples.md)
 * [Three Development Modes](ThreeModes.md)
@@ -19,10 +19,22 @@
 * [Logging](Logging.md)
 * [CEF Control](CEF.md)
 * [Build Process per Platform](Build.md)
-* [Build-related Documents and Scripts](../scripts/build.md)
 * [Third-party Libraries Used](ThirdParty.md)
 * [History: Modifications Based on NIM_Duilib_Framework](History.md)
-* [AI-Assisted Development (Claude Code)](ClaudeCode.md)
+
+### Governance and engineering
+* [Contributing](../CONTRIBUTING.md)
+* [Security Policy](../SECURITY.md)
+* [Changelog](../CHANGELOG.md)
+* [AI-Agent Guide](../AGENTS.md)
+* [C++ Engineering Standard](standards/Cpp.md)
+* [CMake and Build Standard](standards/CMake.md)
+* [Testing Governance](Testing.md)
+* [Performance Governance](Performance.md)
+* [CI/CD Governance and Plan](CiCd.md)
+* [Versioning, Compatibility and Releases](Versioning.md)
+* [Documentation Governance](Documentation.md)
+* [Archived historical documents](archive/README.md)
 
 ## Summary table of the main classes in the project
 For detailed interface descriptions of each class, please refer to the associated header files, which contain detailed comments.    
@@ -238,8 +250,8 @@ For detailed interface descriptions of each class, please refer to the associate
 | Color picker implementation classes | | [include/dui/Control/ColorConvert.h](../include/dui/Control/ColorConvert.h) | Implementation class of ColorPicker, a color type (RGB/HSV/HSL) conversion class |
 | Color picker implementation classes | | [include/dui/Control/ColorPickerCustom.h](../include/dui/Control/ColorPickerCustom.h) | Implementation class of ColorPicker, custom colors |
 | Color picker implementation classes | | [include/dui/Control/ColorPickerRegular.h](../include/dui/Control/ColorPickerRegular.h) | Implementation class of ColorPicker, common colors |
-| Color picker implementation classes | | [include/dui/Control/ColorPickerStatard.h](../include/dui/Control/ColorPickerStatard.h) | Implementation class of ColorPicker, standard colors |
-| Color picker implementation classes | | [include/dui/Control/ColorPickerStatardGray.h](../include/dui/Control/ColorPickerStatardGray.h) | Implementation class of ColorPicker, standard colors, gray |
+| Color picker implementation classes | | [include/dui/Control/ColorPickerStandard.h](../include/dui/Control/ColorPickerStandard.h) | Implementation class of ColorPicker, standard colors |
+| Color picker implementation classes | | [include/dui/Control/ColorPickerStandardGray.h](../include/dui/Control/ColorPickerStandardGray.h) | Implementation class of ColorPicker, standard colors, gray |
 | Color picker implementation classes | | [include/dui/Control/ColorSlider.h](../include/dui/Control/ColorSlider.h) | Implementation class of ColorPicker |
 | ControlDragable | Control | [include/dui/Core/ControlDragable.h](../include/dui/Core/ControlDragable.h) | Supports reordering child controls within the same Box by dragging |
 | BoxDragable | Box | [include/dui/Core/ControlDragable.h](../include/dui/Core/ControlDragable.h) | Supports reordering child controls within the same Box by dragging |

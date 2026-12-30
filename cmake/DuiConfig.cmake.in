@@ -21,10 +21,22 @@ if(NOT WIN32)
     find_dependency(Freetype REQUIRED)
     find_dependency(Fontconfig REQUIRED)
 endif()
-# Dui::DuiPng is exported alongside dui and carries ZLIB::ZLIB on its interface.
-find_dependency(ZLIB REQUIRED)
-
 include("${CMAKE_CURRENT_LIST_DIR}/DuiTargets.cmake")
+
+# Dui::DuiPng is exported alongside dui and carries ZLIB::ZLIB on its interface.
+# The package ships Dui::DuiZlib, so point ZLIB::ZLIB at the bundled library when
+# no external zlib target has been created; fall back to find_dependency(ZLIB)
+# for unusual package layouts without the bundled target.
+if(NOT TARGET ZLIB::ZLIB)
+    if(TARGET Dui::DuiZlib)
+        add_library(ZLIB::ZLIB INTERFACE IMPORTED)
+        set_target_properties(ZLIB::ZLIB PROPERTIES
+            INTERFACE_LINK_LIBRARIES Dui::DuiZlib
+        )
+    else()
+        find_dependency(ZLIB REQUIRED)
+    endif()
+endif()
 
 # Dui::App and dui_finalize_app(), so an application built against the installed
 # package is written the same way an in-tree example is.

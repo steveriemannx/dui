@@ -492,7 +492,7 @@ Relative image paths inside an XML loaded by `xml_file_path` are resolved from t
 
 - [Control.md](Control.md): control attributes, sizing, margins, alignment, and events.
 - [XmlNode.md](XmlNode.md): XML node names and control classes.
-- [XmlTools.md](XmlTools.md): XmlBox loading and error diagnostics.
+- XML preview and error diagnostics are described in [docs/XML events](XmlEvents.md) and the current source tools under `tools/`.
 - [Examples.md](Examples.md): example program index.
 - `examples/layout`: HBox, VBox, FlowBox, TileBox, GridBox, and TabBox examples.
 - `examples/ListBox`: static lists, selection, and multi-select examples.

@@ -131,7 +131,7 @@ Fallback rules:
        wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
 ```
 
-C++ API ([Control.h](../dui/Core/Control.h)):
+C++ API ([Control.h](../include/dui/Core/Control.h)):
 
 | API | Description |
 | :--- | :--- |

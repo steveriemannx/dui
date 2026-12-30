@@ -147,5 +147,5 @@
 
 dui is synchronized against [nim_duilib](https://github.com/rhett-lee/nim_duilib) commit
 `d93c1a972ec9e840135734934c5ff4d98c201321` (2026-12-13). The fork keeps its English
-documentation and `include/dui` + `src` layout; see [Progress.md](../Progress.md) for the
+documentation and `include/dui` + `src` layout; see [archive/Progress.md](archive/Progress.md) for the
 porting record.

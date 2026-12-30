@@ -1,0 +1,17 @@
+# Default owners for code review.
+# See CONTRIBUTING.md for the review and merge process.
+# Owner status follows the repository maintainers; update this file when
+# maintainership or review responsibility changes.
+
+* @steveriemannx
+
+/.github/ @steveriemannx
+/cmake/ @steveriemannx
+/include/dui/ @steveriemannx
+/src/ @steveriemannx
+/tests/ @steveriemannx
+/docs/ @steveriemannx
+/AGENTS.md @steveriemannx
+/CONTRIBUTING.md @steveriemannx
+/SECURITY.md @steveriemannx
+/CHANGELOG.md @steveriemannx

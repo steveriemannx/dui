@@ -165,7 +165,7 @@ Notes:
 
 1. `#AARRGGBB`: 8 hex digits, ARGB;
 2. `#RRGGBB`: 6 hex digits, RGB, treated as opaque;
-3. Predefined color names: `Blue`, `Aqua`, etc.; names and values are defined in [UiColors.cpp](../dui/Core/UiColors.cpp) and [UiColors.h](../dui/Core/UiColors.h);
+3. Predefined color names: `Blue`, `Aqua`, etc.; names and values are defined in [UiColors.cpp](../src/Core/UiColors.cpp) and [UiColors.h](../include/dui/Core/UiColors.h);
 4. `0xAARRGGBB` / `0xRRGGBB` also work.
 
 ```xml

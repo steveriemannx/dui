@@ -79,8 +79,8 @@
 | ColorControl | "ColorControl"| [include/dui/Control/ColorControl.h](../include/dui/Control/ColorControl.h) | |
 | ColorSlider | "ColorSlider"| [include/dui/Control/ColorSlider.h](../include/dui/Control/ColorSlider.h) | |
 | ColorPickerRegular | "ColorPickerRegular"| [include/dui/Control/ColorPickerRegular.h](../include/dui/Control/ColorPickerRegular.h) | |
-| ColorPickerStatard | "ColorPickerStatard"| [include/dui/Control/ColorPickerStatard.h](../include/dui/Control/ColorPickerStatard.h) | |
-| ColorPickerStatardGray | "ColorPickerStatardGray"| [include/dui/Control/ColorPickerStatardGray.h](../include/dui/Control/ColorPickerStatardGray.h) | |
+| ColorPickerStandard | "ColorPickerStandard"| [include/dui/Control/ColorPickerStandard.h](../include/dui/Control/ColorPickerStandard.h) | |
+| ColorPickerStandardGray | "ColorPickerStandardGray"| [include/dui/Control/ColorPickerStandardGray.h](../include/dui/Control/ColorPickerStandardGray.h) | |
 | ColorPickerCustom | "ColorPickerCustom"| [include/dui/Control/ColorPickerCustom.h](../include/dui/Control/ColorPickerCustom.h) | |
 | CefControl | "CefControl"| [include/dui/CEFControl/CefControl.h](../include/dui/CEFControl/CefControl.h) | |
 | WebView2Control | "WebView2Control"| [include/dui/WebView2/WebView2Control.h](../include/dui/WebView2/WebView2Control.h) | |

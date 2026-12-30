@@ -1,8 +1,9 @@
-# dui — Engineering standards and workflow
+# dui — Engineering standards and AI workflow
 
-This is the single repository-wide guide for coding agents. Keep shared rules here,
-independent of any particular tool or developer's machine. Keep implementation
-details, tutorials and command recipes in their respective project documentation.
+This is the single repository-wide guide for coding agents. Keep shared rules in
+the authoritative documents linked below, independent of any particular tool or
+developer's machine. Do not create `CLAUDE.md` or other duplicate AI rule files;
+do not require global skills or private local configuration.
 
 ## 1. Project commitments
 
@@ -22,21 +23,37 @@ generated C++ or handwritten C++.
 - Treat accessibility, input methods, keyboard navigation, high DPI and multilingual
   text as part of normal UI behavior.
 
-## 2. Responsibilities and sources of truth
+## 2. Sources of truth
+
+Use the table below to read only the authoritative documents relevant to the
+current task. Consult additional guidance as the scope expands. Do not load
+unrelated governance documents by default.
 
 | Area | Authority |
 | --- | --- |
+| AI-agent workflow and boundaries | This file |
+| Contribution, branch, commit, issue, PR, review and merge process | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| C++ style, module boundaries, lifetime, threading and compatibility rules | [docs/standards/Cpp.md](docs/standards/Cpp.md) |
+| CMake conventions, options and build structure | [docs/standards/CMake.md](docs/standards/CMake.md) |
+| Test layers, evidence and coverage | [docs/Testing.md](docs/Testing.md) |
+| Performance baselines, stress tests and non-regression | [docs/Performance.md](docs/Performance.md) |
+| CI/CD gates, platform matrix and release automation plan | [docs/CiCd.md](docs/CiCd.md) |
+| Security, vulnerability reporting and supply chain | [SECURITY.md](SECURITY.md) |
+| Versioning, API/ABI compatibility, deprecation and SDK release | [docs/Versioning.md](docs/Versioning.md) |
+| Documentation hierarchy and editorial rules | [docs/Documentation.md](docs/Documentation.md) |
+| Prioritized work and acceptance criteria | [docs/Roadmap.md](docs/Roadmap.md) |
+| Historical assessments and upstream records | [docs/archive/README.md](docs/archive/README.md) — historical only |
 | Public interface and internal implementation | `include/dui/` and `src/`, respectively |
 | Build requirements, options and version | `CMakeLists.txt`, `cmake/` and `CMakePresets.json` |
 | Themes, layouts and assets | `resources/`; edit originals, never staged or generated copies |
 | Expected behavior | Public contracts, regression tests in `tests/` and reference applications in `examples/` |
 | User guidance | `README.md` and the [documentation index](docs/Summary.md) |
-| Planned work | [Roadmap](docs/Roadmap.md) and tracked issues |
 | Automated checks | Workflows in `.github/workflows/` and their actual run results |
 
-Treat progress notes and past assessments as historical context. When sources
+Treat archived assessments and progress notes as historical context. When sources
 disagree, verify the behavior against the current revision and flag the discrepancy.
-Do not silently redefine a public contract to match a defect.
+Do not silently redefine a public contract to match a defect. Do not claim an
+unimplemented capability; label current, required and planned states explicitly.
 
 ## 3. Change workflow
 
@@ -54,28 +71,31 @@ Do not silently redefine a public contract to match a defect.
    to risk, then report the evidence and any gaps. For analysis-only requests,
    provide findings without modifying the repository.
 
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits, pull requests and
+review. Commit, push, open a pull request, tag or publish only when requested.
+
 ## 4. Engineering standards
 
-- **Correctness:** Make ownership, teardown, cancellation, callback lifetime and
-  UI-thread responsibilities explicit. Check failure and recovery paths as well as
-  successful operations.
-- **Consistency:** Follow `.editorconfig` and `.clang-format`. Apply formatting to
-  the change in scope. Keep text UTF-8 internally and convert at native boundaries.
-- **Portability:** Keep platform decisions in platform-specific layers. Consider
-  X11 and Wayland separately where their behavior differs.
-- **Compatibility:** Call out changes to public APIs, binary compatibility,
-  resource formats, package consumption and minimum toolchain requirements.
-  Document the migration or fallback for affected users.
-- **Build discipline:** Use project presets and targeted builds. Avoid building
-  the default `all` target for routine work. Account for the cost of rebuilding
-  Skia and downloading optional dependencies.
-- **Maintainability:** Prefer existing mechanisms and clear module boundaries.
-  Introduce new abstractions only for a demonstrated need.
+Follow the linked authorities rather than duplicating them here:
 
-## 5. Verification and non-regression
+- C++ correctness, style, ownership, callback lifetime, UI-thread affinity,
+  platform boundaries and public compatibility: [docs/standards/Cpp.md](docs/standards/Cpp.md).
+- Target-based CMake, presets, option surface, dependency acquisition and
+  install-package checks: [docs/standards/CMake.md](docs/standards/CMake.md).
+- Tests, sanitizers, coverage, GUI automation, visual regression and evidence:
+  [docs/Testing.md](docs/Testing.md), [docs/CiCd.md](docs/CiCd.md).
+- Performance measurements, baselines and non-regression:
+  [docs/Performance.md](docs/Performance.md).
+- Untrusted input, dependency changes, credentials and vulnerability handling:
+  [SECURITY.md](SECURITY.md).
+
+## 5. Verification expectations
 
 Choose checks by impact. These are review expectations, not a claim that every
-check is automated or available on every host.
+check is automated or available on every host. CI runs automatically on pull
+requests, pushes to `main`, merge groups and manual dispatch, with hygiene,
+build/test, sanitizer, coverage-report and install-consumer jobs; several items
+below remain manual or planned. See [docs/CiCd.md](docs/CiCd.md).
 
 | Change | Evidence expected |
 | --- | --- |
@@ -91,8 +111,9 @@ check is automated or available on every host.
   the regression case distinguishes the old behavior from the intended result.
 - **Before merge:** Review the relevant Debug and Release results and platform
   matrix. Request manual runs where automation does not cover the change.
-- **Before release:** Review the supported platform matrix, optional integrations,
-  installation, startup, upgrade behavior and known limitations.
+- **Before release:** Follow [docs/Versioning.md](docs/Versioning.md) and review
+  the supported platform matrix, optional integrations, installation, startup,
+  upgrade behavior and known limitations.
 
 Protect layout, interaction, visual quality, accessibility, memory safety,
 performance and compatibility. Prefer measured behavior to screenshots alone.
@@ -102,38 +123,19 @@ passing results or weaken a check to obtain a green run.
 
 ## 6. Security and dependencies
 
-- Treat external files, resources and browser content as untrusted. Consider
-  resource limits, permissions, error handling and cleanup when changing boundaries.
-- Keep credentials, personal paths and sensitive diagnostics out of commits and
-  public reports. Report suspected vulnerabilities privately to maintainers.
-- For dependency changes, record the source, exact revision, integrity evidence,
-  license, local patches and update rationale. Keep vendor changes isolated.
-- Give automation only the permissions it needs. Keep untrusted contributions
-  separate from signing credentials and publishing privileges.
+Treat external files, resources and browser content as untrusted. Keep credentials,
+personal paths and sensitive diagnostics out of commits and public reports. Report
+suspected vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Dependency and supply-chain rules live in [SECURITY.md](SECURITY.md) and
+[docs/Versioning.md](docs/Versioning.md).
 
-## 7. GitHub collaboration and delivery
+## 7. Documentation and handoff
 
-- Use a focused branch and pull request for each independent change. Confirm the
-  intended base branch against the active repository rather than a stale template.
-- Commit, push, open a pull request, tag or publish only when requested. Do not
-  discard another contributor's changes or rewrite shared history.
-- Use a concise commit subject describing the change. End commit messages with
-  the repository's required trailer exactly as follows:
-  `Co-Authored-By: Claude <noreply@anthropic.com>`
-- In the pull request, explain the problem, the decision, user impact and relevant
-  issue. List checks run, configurations, results and unverified areas. Include
-  visual evidence for visible changes and migration notes for breaking changes.
-- Before merging, resolve review findings and confirm required checks against the
-  revision under review. Escalate unresolved regressions or missing critical
-  evidence to the maintainer; do not infer approval from an absent CI run.
-- For releases, reconcile the project version, tag, release notes and artifacts.
-  Verify package contents, checksums, license notices and recovery instructions.
-
-## 8. Documentation and handoff
-
-Update the authoritative guidance when behavior, defaults or support commitments
-change. Link to it instead of copying it into multiple guides. Keep plans separate
-from completed work and user documentation separate from agent instructions.
+Follow [docs/Documentation.md](docs/Documentation.md) for document hierarchy,
+single-source rules and link checks. Update the authoritative guidance when
+behavior, defaults or support commitments change. Link to it instead of copying it
+into multiple guides. Keep plans separate from completed work and user
+documentation separate from agent instructions.
 
 Close each task with the outcome, checks actually performed and any remaining
 limitations that affect the user. Distinguish proposed work from delivered work,

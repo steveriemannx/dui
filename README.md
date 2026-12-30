@@ -108,10 +108,10 @@ Installed consumers can use `find_package(Dui CONFIG REQUIRED)` and link against
 The repository name remains lowercase `dui`; the CMake package is `Dui` and imported
 CMake targets use the capitalized `Dui::` namespace.
 
-The compiled example programs are in `bin/`. Platform prerequisites and detailed build steps: [docs/Build.md](docs/Build.md).
+The compiled example programs are written to the build tree's `bin/` directory. Platform prerequisites and detailed build steps: [docs/Build.md](docs/Build.md).
 
 ## Documentation
-- [Getting Started](docs/Getting-Started.md) · [Example Programs](docs/Examples.md)
+- [Build and Quick Start](docs/Build.md) · [Example Programs](docs/Examples.md)
 - [Maturity roadmap](docs/Roadmap.md)
 - [Global styles](docs/Global.md) · [Window](docs/Window.md) · [Box](docs/Box.md) · [Control](docs/Control.md) · [Menu](docs/Menu.md)
 - [Events](docs/Events.md) · [XML node names](docs/XmlNode.md) · [XML inline events](docs/XmlEvents.md)
@@ -119,8 +119,12 @@ The compiled example programs are in `bin/`. Platform prerequisites and detailed
 - [CEF control](docs/CEF.md)
 - [Third-party libraries & licenses](docs/ThirdParty.md)
 - [History: modifications vs. NIM_Duilib_Framework](docs/History.md)
-- [AI-assisted development (Claude Code skills)](docs/ClaudeCode.md)
 - [Class reference](docs/Summary.md)
+
+## Contributing and governance
+- [Contributing guide](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+- [AI-agent guide](AGENTS.md) · [C++ standard](docs/standards/Cpp.md) · [CMake standard](docs/standards/CMake.md)
+- [Testing](docs/Testing.md) · [Performance](docs/Performance.md) · [CI/CD](docs/CiCd.md) · [Versioning and releases](docs/Versioning.md) · [Documentation governance](docs/Documentation.md)
 
 ## Requirements
 - **C++20**: Visual Studio 2022/2026, LLVM, MinGW-w64, gcc/g++, clang/clang++
@@ -138,8 +142,8 @@ The current upstream baseline is
 synchronization reference, not a description of the current tree: Dui has been
 substantially reworked and no longer uses the upstream source layout. The source tree,
 CMake build, platform backends, controls, theme support, and implementation have all
-diverged. See [Progress.md](Progress.md) for the porting record and remaining follow-up
-items.
+diverged. See [docs/Roadmap.md](docs/Roadmap.md) for current work and
+[docs/archive/Progress.md](docs/archive/Progress.md) for the historical porting record.
 
 ## License
 

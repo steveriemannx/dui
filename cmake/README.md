@@ -1,6 +1,13 @@
 # dui CMake Project Configuration
 
-This document describes in detail the purpose and usage of the CMake configuration files (`*.cmake`) in the `dui\cmake` directory, for maintainers' reference.
+> **Status:** implementation reference for maintainers. The normative rules for
+> CMake changes are in [docs/standards/CMake.md](../docs/standards/CMake.md).
+> Some snippets below are historical (they show the previous per-platform
+> function layout and `${PROJECT_NAME}` variables) and are kept to explain
+> intent; when this document disagrees with the CMake files or the standard, the
+> CMake files and the standard win.
+
+This document describes in detail the purpose and usage of the CMake configuration files (`*.cmake`) in the `dui/cmake` directory, for maintainers' reference.
 
 ## Directory Overview
 

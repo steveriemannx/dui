@@ -1,16 +1,17 @@
-# dui CI — configure, build the library + tests, run ctest, on all three first-class
-# platforms, plus an ASan/UBSan job.
+# dui CI — repository hygiene, cross-platform configure/build/test, install-consumer
+# checks, sanitizers and line-coverage collection.
 #
-# Why this file exists (production.md §P1): dui has never had CI. Windows in particular
-# has never once been compiled by this project, which is exactly the platform where the
-# unmerged string migration on branch `utf8string` is expected to break.
+# Push, pull-request and merge-group runs exercise the full matrix automatically; manual
+# workflow_dispatch runs keep the per-platform checkboxes for focused verification.
 #
 # ---- What each job does -------------------------------------------------------------
-#   build / macOS      Debug, configure -> `--target dui dui_core_tests` -> ctest
+#   hygiene            Markdown link check, governance-file check and English-only check
+#   build / macOS      Debug, configure -> build dui + dui_entry + tests -> ctest -> install consumer
 #   build / Linux      Debug, same; two legs, one per native backend -- Wayland on the
 #                      current CMake, X11 on the 4.0.0 floor (see the matrix)
 #   build / Windows    Debug, same; Visual Studio generator, see the note below
 #   sanitizers         Debug + -DDUI_ENABLE_SANITIZERS=ON (ASan/UBSan), macOS
+#   coverage           Debug with --coverage on Linux, ctest and lcov report artifact
 #
 # ---- CEF and WebView2 are both OFF ---------------------------------------------------
 # Neither is needed to build the library or the tests.
@@ -109,19 +110,18 @@
 # The MSVC environment (INCLUDE/LIB/PATH) is set up with ilammy/msvc-dev-cmd so that the
 # ninja/cl processes the skia build spawns inherit it.
 #
-# NOTE: the Windows job has never been executed — it was written without access to a
-# Windows machine (production.md: the only Windows host was unreachable). The macOS job's
-# command sequence was run end to end locally; the Linux job's commands are the same bar
-# the apt step, which was not run. The Windows job is written from the dependency
-# script's own requirements (cmake/dui_deps.cmake's WIN32 branches) and should be
-# expected to need at least one round of fixing on its first real run.
+# NOTE: the Windows job is written from the dependency script's own requirements
+# (cmake/dui_deps.cmake's WIN32 branches) and still needs verification on a real Windows
+# host; see docs/CiCd.md. Linux/macOS commands follow the project presets. Coverage
+# reports are informational until a reviewed baseline and thresholds exist.
 
 name: CI
 
-# Manual runs only (Actions tab -> CI -> Run workflow): pushes and PRs no longer
-# trigger anything. The checkboxes pick which job(s) to run; the defaults keep the
-# full matrix. Switch `on:` back to push/pull_request to restore auto-runs.
 on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
   workflow_dispatch:
     inputs:
       macos:
@@ -140,6 +140,13 @@ on:
         description: "Sanitizers (ASan + UBSan, macOS)"
         type: boolean
         default: true
+      coverage:
+        description: "Coverage collection (Linux)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 # A new run on the same ref cancels the previous one: a cold Skia build (the most
 # expensive thing here) is not worth running twice over.
@@ -148,6 +155,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  hygiene:
+    name: repository hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run automation-script unit tests
+        run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+
+      - name: Check documentation links and governance files
+        run: python3 scripts/ci/check_docs.py
+
+      - name: Check English-only documentation and tooling
+        run: python3 scripts/ci/check_english.py
 
   # ------------------------------------------------------------------------------------
   # Resolve the manual checkboxes into the matrix legs to build. Job-level `if`
@@ -156,7 +178,7 @@ jobs:
   # runs (build skips itself with the same condition; sanitizers has its own).
   # ------------------------------------------------------------------------------------
   select:
-    if: inputs.macos || inputs.linux || inputs.windows
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.macos || inputs.linux || inputs.windows }}
     name: select platform(s)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -165,9 +187,9 @@ jobs:
     steps:
       - id: pick
         env:
-          MACOS: ${{ inputs.macos }}
-          LINUX: ${{ inputs.linux }}
-          WINDOWS: ${{ inputs.windows }}
+          MACOS: ${{ github.event_name != 'workflow_dispatch' || inputs.macos }}
+          LINUX: ${{ github.event_name != 'workflow_dispatch' || inputs.linux }}
+          WINDOWS: ${{ github.event_name != 'workflow_dispatch' || inputs.windows }}
         shell: bash
         run: |
           # Extra arguments per platform (configure_args is spliced into the cmake
@@ -203,7 +225,7 @@ jobs:
   # macOS / Linux / Windows: configure, build the library and the tests, run ctest.
   # ------------------------------------------------------------------------------------
   build:
-    if: inputs.macos || inputs.linux || inputs.windows
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.macos || inputs.linux || inputs.windows }}
     name: build / ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     needs: select
@@ -432,7 +454,7 @@ jobs:
           fi
           echo "test executables: $test_targets"
           cmake --build --preset ${{ matrix.preset }} \
-            --target dui $test_targets \
+            --target dui dui_entry $test_targets \
             ${{ matrix.build_args }}
 
       # --no-tests=error is deliberate: an empty test set would otherwise pass silently,
@@ -445,6 +467,12 @@ jobs:
             ${{ matrix.ctest_args }} \
             --output-on-failure \
             --no-tests=error
+
+      - name: Verify the installed package with an independent consumer
+        shell: bash
+        run: |
+          build_dir="build-presets/${{ matrix.preset }}"
+          python3 scripts/ci/check_install_consumer.py --build-dir "$build_dir" --config Debug
 
       - name: Upload the ctest log
         if: failure()
@@ -465,7 +493,7 @@ jobs:
   # same).
   # ------------------------------------------------------------------------------------
   sanitizers:
-    if: inputs.sanitizers
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.sanitizers }}
     name: sanitizers / macOS (ASan + UBSan)
     runs-on: macos-14
     timeout-minutes: 90
@@ -602,3 +630,115 @@ jobs:
           name: ctest-log-sanitize
           path: build-presets/sanitize/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
+
+  coverage:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.coverage }}
+    name: coverage / Linux (Debug)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CMake 4.3.2
+        shell: bash
+        env:
+          CMAKE_VERSION: 4.3.2
+        run: |
+          set -euo pipefail
+          if command -v cmake >/dev/null && cmake --version | head -1 | grep -qF "$CMAKE_VERSION"; then
+            echo "cmake $CMAKE_VERSION is already on PATH"
+            exit 0
+          fi
+          url="https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz"
+          mkdir -p "$RUNNER_TEMP/cmake"
+          curl -fsSL -o "$RUNNER_TEMP/cmake.tar.gz" "$url"
+          tar -xf "$RUNNER_TEMP/cmake.tar.gz" -C "$RUNNER_TEMP/cmake" --strip-components=1
+          echo "$RUNNER_TEMP/cmake/bin" >> "$GITHUB_PATH"
+
+      - name: Install build dependencies and lcov
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build unzip bzip2 pkg-config lcov \
+            libfontconfig-dev libfreetype-dev \
+            libgl1-mesa-dev \
+            libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev \
+            libwayland-dev wayland-protocols libxkbcommon-dev \
+            libegl1-mesa-dev libgles2-mesa-dev \
+            libdbus-1-dev libibus-1.0-dev
+
+      - name: Read the pinned dependency versions
+        id: deps
+        shell: bash
+        run: |
+          skia_commit="$(sed -n 's/^[[:space:]]*set(_skia_upstream_commit "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
+          skia_rev="$(sed -n 's/^[[:space:]]*set(_skia_patch_revision[[:space:]]*"\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
+          skia="${skia_commit}-${skia_rev}"
+          cef="$(sed -n 's/^[[:space:]]*set(_cef_ver "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
+          if [ -z "$skia" ] || [ -z "$cef" ]; then
+            echo "::error::could not read the pinned Skia/CEF versions out of cmake/dui_deps.cmake"
+            exit 1
+          fi
+          echo "skia=$skia" >> "$GITHUB_OUTPUT"
+          echo "cef_key=$(printf '%s' "$cef" | tr -c 'A-Za-z0-9.' '_')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the dependency archives and the Skia source
+        uses: actions/cache@v4
+        with:
+          path: |
+            third_party/downloads
+            third_party/skia
+          key: deps-${{ runner.os }}-${{ steps.deps.outputs.skia }}-${{ steps.deps.outputs.cef_key }}
+
+      - name: Cache the built Skia libraries
+        uses: actions/cache@v4
+        with:
+          path: build-presets/debug/lib
+          key: skia-lib-${{ runner.os }}-${{ runner.arch }}-coverage-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
+
+      - name: Put Skia's gn on PATH
+        shell: bash
+        run: echo "${GITHUB_WORKSPACE}/third_party/skia/bin" >> "$GITHUB_PATH"
+
+      - name: Configure with coverage instrumentation
+        shell: bash
+        run: |
+          cmake --preset debug \
+            -DDUI_ENABLE_CEF=OFF \
+            -DDUI_BUILD_CEF_EXAMPLES=OFF \
+            -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF \
+            -DCMAKE_C_FLAGS="--coverage -O0 -g" \
+            -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+
+      - name: Build dui and the tests
+        shell: bash
+        run: |
+          build_dir="build-presets/debug"
+          test_targets="$({ cmake --build "$build_dir" --target help 2>/dev/null \
+                             | grep -oE 'dui_[a-z0-9_]*tests' || true
+                         } | sort -u | tr '\n' ' ')"
+          if [ -z "${test_targets// /}" ]; then
+            echo "::error::no test executable found in $build_dir (expected dui_core_tests)"
+            exit 1
+          fi
+          cmake --build --preset debug --target dui $test_targets
+
+      - name: Run the tests
+        shell: bash
+        run: |
+          ctest --test-dir build-presets/debug --output-on-failure --no-tests=error
+
+      - name: Collect line coverage
+        shell: bash
+        run: bash scripts/ci/collect_coverage.sh build-presets/debug coverage
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-linux
+          path: |
+            coverage/coverage.filtered.info
+          if-no-files-found: ignore
+          retention-days: 14

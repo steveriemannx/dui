@@ -1,5 +1,3 @@
-English | [简体中文](SystemNotification.md)
-
 # Native System Notification Usage Guide
 
 This document explains how to use native system notifications (`SystemNotification`) to deliver messages to the
@@ -9,15 +7,15 @@ operating system notification center, and how it differs from in-app toasts and 
 
 | Scenario | Recommended | Notes |
 | :--- | :--- | :--- |
-| Short in-app hints (saved, retry) | [ToastWnd](Toast.en.md) | Non-blocking, does not steal focus, auto-dismisses |
-| Requires user confirmation or input | [MessageBoxWnd](MessageBox.en.md) / [Dialog](MessageBox.en.md#generic-modal-dialog-dialog) | Modal window that waits for user action |
+| Short in-app hints (saved, retry) | [ToastWnd](Toast.md) | Non-blocking, does not steal focus, auto-dismisses |
+| Requires user confirmation or input | [MessageBoxWnd](MessageBox.md) | Modal window that waits for user action |
 | Must remain visible after switching apps (download finished, background task, new IM message) | `SystemNotification` | Shown by the OS notification center, independent of any window |
 
 ## Native System Notification (SystemNotification)
 
 `SystemNotification` is the framework's **system-level notification** interface. It delivers messages to the
 operating system's notification center / notification area, so they remain visible even when the user switches
-to another application. It is independent of [ToastWnd](Toast.en.md):
+to another application. It is independent of [ToastWnd](Toast.md):
 
 * ToastWnd is an in-app owner-drawn notification that only appears near the application window;
 * SystemNotification uses the operating system notification channel, does not depend on a window, and requires no XML skin.
@@ -25,7 +23,7 @@ to another application. It is independent of [ToastWnd](Toast.en.md):
 `SystemNotification` exposes fire-and-forget static methods. Calls return immediately and the system is responsible
 for displaying and dismissing the notification. This class does not provide notification click callbacks.
 
-* Header: [dui/Utils/SystemNotification.h](../dui/Utils/SystemNotification.h)
+* Header: [dui/Utils/SystemNotification.h](../include/dui/Utils/SystemNotification.h)
 * Demo: the "System Notification / Notify Test" button on the main window of `examples/controls`
 
 ### 1. Platform Implementations

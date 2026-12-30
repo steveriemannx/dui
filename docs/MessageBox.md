@@ -137,7 +137,7 @@ ui::MessageBoxWnd::Show(this,
   it is enabled only after the user presses TAB for keyboard navigation, via
   `MessageBoxWnd::OnKeyDownMsg` calling `SetShowFocusedRect(true)`, to avoid showing a focus ring
   immediately when the UI appears. The XML attribute name is `show_focused_rect`;
-  see [Control.en.md](Control.en.md) for details.
+  see [Control.md](Control.md) for details.
 
 ### 9. Keyboard Message Mechanism of Modal Dialogs (Windows Platform)
 

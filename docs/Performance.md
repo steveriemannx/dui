@@ -1,0 +1,95 @@
+# Performance Governance
+
+This document defines how dui measures performance, establishes baselines and
+prevents regressions. Its principles follow the reference engineering model of
+measuring reproducible scenarios with structured evidence and fail-only
+diagnostics, adapted to dui's C++/CMake/Skia architecture.
+
+## Current state
+
+- There is no benchmark suite, stress harness, committed baseline or automated
+  performance gate in the repository today.
+- Existing performance knowledge is historical (see `docs/archive/modern.md` and
+  `docs/archive/production.md`) and must not be quoted as current measurements.
+- `DUI_LOG` and ad-hoc timers are not a performance measurement system.
+
+The requirements below are the target state. Do not claim a performance
+capability exists until its harness, baseline and evidence are present.
+
+## What must be measured
+
+Use representative workloads that exercise real framework paths:
+
+- startup and time to first frame (TTFF) for reference applications;
+- layout and style resolution on large/representative control trees;
+- CPU raster and, when available, GPU (GL/Metal) rendering frame cost, frame
+  pacing/jank and resize/DPI-change cost;
+- XML/theme/resource loading and image decode latency/throughput;
+- event dispatch, hit testing, scrolling and virtual-list update cost with large
+  data sets;
+- memory: peak RSS, steady-state allocations/leaks, resource-cache behavior and
+  repeated window create/destroy cycles;
+- input latency and responsiveness under load, including background image decode
+  or file I/O;
+- stress/soak scenarios: long-running interaction loops, many windows/controls,
+  rapid animation and theme/DPI switches.
+
+## Measurement method
+
+- Measure **Release** builds unless a specific diagnostic compares Debug/ASan.
+  Record OS, platform backend (Windows/macOS/Linux X11/Wayland/FreeBSD/PolluxOS),
+  architecture, compiler/toolchain, CMake preset, commit SHA, theme/DPI, renderer
+  backend and relevant environment flags.
+- Warm up before measuring; run enough repetitions to report a distribution
+  (for example median plus spread), not a single unverified number. Record raw
+  structured results (JSON or equivalent) alongside any human-readable report.
+- Keep scenarios deterministic and self-contained: generate or ship fixtures
+  locally, avoid network access, pin seeds and animation timing where possible,
+  and separate cold-start measurements from warm-state measurements.
+- Missing or unobservable measurements must be reported as missing/unsupported,
+  never as zero or as a pass. Do not fabricate zeros to satisfy a schema.
+- Compare before/after on comparable hardware and configurations. If the
+  environment changes, rebaseline explicitly and record why old and new numbers
+  are not directly comparable.
+- Performance-sensitive changes (parsing, image decode, layout, rendering, event
+  dispatch, virtual lists, threading, allocation and resource loading) require
+  before/after measurements in the pull request, or a documented reason why the
+  change cannot affect the measured path.
+
+## Baselines and non-regression gates
+
+- Commit baseline files with full metadata (scenario, metric, unit, platform,
+  build type, commit, renderer, hardware class and measurement method). Treat a
+  baseline as data tied to an environment, not a universal constant.
+- Establish baselines first, review them for sanity, then set regression gates
+  (relative or absolute budgets per scenario/platform/backend). A gate must fail
+  with the measured value, baseline, threshold, scenario and environment, and
+  must not mask failures behind a passing summary.
+- Separate **blocking gates** (stable, meaningful regressions such as startup,
+  render/layout hot paths, leak growth or stress failure) from **informational**
+  metrics (noisy environments or beta metrics). Promote a metric only after its
+  variance is understood.
+- Required non-regression expectations:
+  - no steady-state memory growth or handle/thread leaks in soak and repeated
+    create/destroy scenarios;
+  - no unbounded UI-thread blocking on I/O or image decoding;
+  - no significant regression against the approved baseline on covered hot paths
+    without an explicit, reviewed trade-off;
+  - resource limits and stress behavior remain within documented bounds.
+- When a change intentionally trades performance for correctness, security or a
+  feature, record the trade-off, update the baseline through review, and rerun
+  the affected scenarios. Never silently loosen a threshold to make a failure
+  disappear.
+
+## Automation relationship
+
+The planned automation layer (`automation/` is **not present yet**) should
+provide headless or scripted interaction replay, deterministic settling,
+structured runtime telemetry, framebuffer/snapshot comparison and anomaly checks
+(layout bounds, visibility, contrast/ghost/z-order where applicable). It must
+complement—not replace—unit/integration tests. Debug/devtools hooks must stay
+opt-in or debug-only so release artifacts do not ship diagnostic code.
+
+The CI integration plan, caching costs and required gates are in
+[docs/CiCd.md](CiCd.md). Test layers and evidence rules are in
+[docs/Testing.md](Testing.md).

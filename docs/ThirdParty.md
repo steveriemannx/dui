@@ -28,6 +28,5 @@ Skia is not vendored: `third_party/skia` is produced at configure time from upst
 * PAG animation files are currently supported only on Windows; other platforms are not supported yet
 * PAG animation file format support is disabled by default (because libpag.lib and libpag.dll must be compiled yourself and placed in the project for it to build and run normally)
 * How to enable PAG animation format support:    
-(1) Open the [`msvc/PropertySheets/LibPagSettings.props`](../msvc/PropertySheets/LibPagSettings.props) file with a text editor and change the `LibPagEnabled` variable's value to `1`    
-(2) Compile the libpag library following the documentation: [`third_party/libpag/windows/libpag-build.md`](../third_party/libpag/windows/libpag-build.md)     
+(1) Follow the libpag build documentation: [`third_party/libpag/windows/libpag-build.md`](../third_party/libpag/windows/libpag-build.md) and the integration notes in the build files. PAG is optional and must remain disabled when libpag is not provided.
 * The primary license of the libpag library is Apache License Version 2.0, and the third-party components it depends on have many licenses,<br>see the files in the `third_party/libpag/licenses` directory.<br>If libpag's licensing (including the primary license and third-party component licenses) is a concern, libpag can be left disabled.
