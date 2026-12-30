@@ -114,8 +114,10 @@ void RichEditHost::Init()
 
     ASSERT(m_pTextServices == nullptr);
     if (pUnk != nullptr) {
-        pUnk->QueryInterface(IID_ITextServices, (void**)&m_pTextServices);
+        ITextServices* pTextServices = nullptr;
+        pUnk->QueryInterface(IID_ITextServices, reinterpret_cast<void**>(&pTextServices));
         pUnk->Release();
+        m_pTextServices.reset(pTextServices);
     }
 
     ASSERT(m_pTextServices != nullptr);
@@ -131,7 +133,7 @@ void RichEditHost::Init()
 
 ITextServices* RichEditHost::GetTextServices() const
 { 
-    return m_pTextServices; 
+    return m_pTextServices.get();
 }
 
 void RichEditHost::ShutdownTextServices()
@@ -144,14 +146,13 @@ void RichEditHost::ShutdownTextServices()
         }
         if (pfnShutdownTextServicesProc != nullptr) {
             IUnknown* pUnk = nullptr;
-            m_pTextServices->QueryInterface(IID_IUnknown, (void**)&pUnk);
+            m_pTextServices->QueryInterface(IID_IUnknown, reinterpret_cast<void**>(&pUnk));
             if (pUnk != nullptr) {
                 HRESULT hr = pfnShutdownTextServicesProc(pUnk);
                 ASSERT_UNUSED_VARIABLE(hr == S_OK);
             }
         }
-        m_pTextServices->Release();
-        m_pTextServices = nullptr;
+        m_pTextServices.reset();
     }
 }
 
@@ -755,7 +756,7 @@ std::string RichEditHost::GetPasswordText() const
 {
     std::string pwdText;
     if (IsPassword() && (m_pTextServices != nullptr)) {        
-        ITextServices* pTextServices = m_pTextServices;
+        ITextServices* pTextServices = m_pTextServices.get();
         BSTR bstrText = nullptr;
         HRESULT hr = pTextServices->TxGetText(&bstrText);
         if ((hr == S_OK) && (bstrText != nullptr)) {

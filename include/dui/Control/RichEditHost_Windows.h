@@ -6,6 +6,7 @@
 #if defined(DUI_BUILD_FOR_WIN)
 
 // Uses the Windows ITextHost implementation
+#include <memory>
 #include <Richedit.h>
 #include <TextServ.h>
 #include <RichOle.h>
@@ -411,9 +412,19 @@ private:
     // Non-owning back-pointer to the owning RichEdit control.
     RichEdit* m_pRichEdit;
 
-    // Owns the COM ITextServices reference obtained in Init() and released in ShutdownTextServices()
-    // (RichEditHost_Windows.cpp). Migrating to an RAII wrapper requires updating that implementation.
-    ITextServices* m_pTextServices;
+    /** Releases the owned COM reference when the host is destroyed or reset. */
+    struct TextServicesReleaser
+    {
+        void operator()(ITextServices* pTextServices) const noexcept
+        {
+            if (pTextServices != nullptr) {
+                pTextServices->Release();
+            }
+        }
+    };
+
+    // Owns the COM ITextServices reference obtained in Init() and released in ShutdownTextServices().
+    std::unique_ptr<ITextServices, TextServicesReleaser> m_pTextServices;
 
     uint16_t m_dwStyle;         // style bits
     bool m_fEnableAutoWordSel;  // enable Word style auto word selection?

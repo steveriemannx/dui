@@ -117,30 +117,20 @@ RichEditDataObject_Windows::RichEditDataObject_Windows(const std::wstring& text)
     pStgMedium[0].tymed = TYMED_HGLOBAL;
     pStgMedium[0].pUnkForRelease = nullptr;
 
-    m_pFormatEtc = pFormatEtc.release();
-    m_pStgMedium = pStgMedium.release();
+    m_pFormatEtc = std::move(pFormatEtc);
+    m_pStgMedium = std::move(pStgMedium);
 }
 
 RichEditDataObject_Windows::~RichEditDataObject_Windows()
 {
-    // Take temporary RAII ownership of the legacy raw member before releasing its contents.
-    std::unique_ptr<FORMATETC[]> pFormatEtc(m_pFormatEtc);
-    m_pFormatEtc = nullptr;
-    if (pFormatEtc != nullptr) {
-        for (int i = 0; i < m_nNumFormats; i++) {
-            if (pFormatEtc[i].ptd != nullptr) {
-                CoTaskMemFree(pFormatEtc[i].ptd);
-            }
+    for (int i = 0; i < m_nNumFormats; i++) {
+        if (m_pFormatEtc[i].ptd != nullptr) {
+            CoTaskMemFree(m_pFormatEtc[i].ptd);
         }
     }
-
-    std::unique_ptr<STGMEDIUM[]> pStgMedium(m_pStgMedium);
-    m_pStgMedium = nullptr;
-    if (pStgMedium != nullptr) {
-        for (int i = 0; i < m_nNumFormats; i++) {
-            if (pStgMedium[i].hGlobal != nullptr) {
-                GlobalFree(pStgMedium[i].hGlobal);
-            }
+    for (int i = 0; i < m_nNumFormats; i++) {
+        if (m_pStgMedium[i].hGlobal != nullptr) {
+            GlobalFree(m_pStgMedium[i].hGlobal);
         }
     }
 }
@@ -243,7 +233,7 @@ HRESULT RichEditDataObject_Windows::SetData(FORMATETC* /*pFormatEtc*/, STGMEDIUM
 
 HRESULT RichEditDataObject_Windows::EnumFormatEtc(DWORD /*dwDirection*/, IEnumFORMATETC** ppEnumFormatEtc)
 {
-    return RichEditEnumFormatEtc_Windows::CreateEnumFormatEtc(m_nNumFormats, m_pFormatEtc, ppEnumFormatEtc);
+    return RichEditEnumFormatEtc_Windows::CreateEnumFormatEtc(m_nNumFormats, m_pFormatEtc.get(), ppEnumFormatEtc);
 }
 
 HRESULT RichEditDataObject_Windows::DAdvise(FORMATETC* /*pFormatEtc*/, DWORD /*advf*/, IAdviseSink* /*pAdvSink*/, DWORD* /*pdwConnection*/)
@@ -282,24 +272,19 @@ RichEditEnumFormatEtc_Windows::RichEditEnumFormatEtc_Windows(FORMATETC* pFormatE
 {
     AddRef();
 
-    // Deep-copy into a local owner first; the legacy raw member takes the array on success only.
+    // Deep-copy into a local owner first so a failed allocation cannot leak the array.
     std::unique_ptr<FORMATETC[]> pFormatEtcNew = std::make_unique<FORMATETC[]>(nNumFormats);
     for (int i = 0; i < nNumFormats; i++) {
         DeepCopyFormatEtc(&pFormatEtcNew[i], &pFormatEtc[i]);
     }
-    m_pFormatEtc = pFormatEtcNew.release();
+    m_pFormatEtc = std::move(pFormatEtcNew);
 }
 
 RichEditEnumFormatEtc_Windows::~RichEditEnumFormatEtc_Windows()
 {
-    // Take temporary RAII ownership of the legacy raw member before releasing its contents.
-    std::unique_ptr<FORMATETC[]> pFormatEtc(m_pFormatEtc);
-    m_pFormatEtc = nullptr;
-    if (pFormatEtc != nullptr) {
-        for (ULONG i = 0; i < m_nNumFormats; i++) {
-            if (pFormatEtc[i].ptd != nullptr) {
-                CoTaskMemFree(pFormatEtc[i].ptd);
-            }
+    for (ULONG i = 0; i < m_nNumFormats; i++) {
+        if (m_pFormatEtc[i].ptd != nullptr) {
+            CoTaskMemFree(m_pFormatEtc[i].ptd);
         }
     }
 }
@@ -367,7 +352,7 @@ HRESULT RichEditEnumFormatEtc_Windows::Reset()
 
 HRESULT RichEditEnumFormatEtc_Windows::Clone(IEnumFORMATETC** ppEnumFormatEtc)
 {
-    HRESULT hResult = CreateEnumFormatEtc(static_cast<UINT>(m_nNumFormats), m_pFormatEtc, ppEnumFormatEtc);
+    HRESULT hResult = CreateEnumFormatEtc(static_cast<UINT>(m_nNumFormats), m_pFormatEtc.get(), ppEnumFormatEtc);
     if (hResult == S_OK) {
         reinterpret_cast<RichEditEnumFormatEtc_Windows*>(*ppEnumFormatEtc)->m_nIndex = m_nIndex;
     }

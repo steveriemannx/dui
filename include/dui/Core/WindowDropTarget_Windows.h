@@ -5,6 +5,8 @@
 
 #if defined (DUI_BUILD_FOR_WIN)
 
+#include <memory>
+#include <objidl.h>
 #include <oleidl.h>
 
 namespace ui 
@@ -74,11 +76,19 @@ private:
     */
     int32_t m_nRef;
 
-    /** The data object interface passed in by IDropTarget::DragEnter.
-     *  Owned raw COM interface retained via AddRef/Release; migrating to an
-     *  RAII COM pointer requires updating WindowDropTarget_Windows.cpp.
-     */
-    IDataObject* m_pDataObj;
+    /** Releases the owned COM IDataObject reference. */
+    struct DataObjectReleaser
+    {
+        void operator()(IDataObject* pDataObject) const noexcept
+        {
+            if (pDataObject != nullptr) {
+                pDataObject->Release();
+            }
+        }
+    };
+
+    /** The data object interface passed in by IDropTarget::DragEnter (owned COM reference) */
+    std::unique_ptr<IDataObject, DataObjectReleaser> m_pDataObj;
 
     /** The control interface currently in the Hover state
     */

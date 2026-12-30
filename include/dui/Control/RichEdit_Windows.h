@@ -1152,12 +1152,17 @@ private:
     void DoSetRowSpacingMul(float fRowSpacingMul);
 
 private:
+    /** Tears down the host text services and releases its initial COM reference. */
+    struct RichEditHostDeleter
+    {
+        void operator()(RichEditHost* pHost) const noexcept;
+    };
+
     //Helper class for the RichEdit control
     RichEditCtrl m_richCtrl;
 
-    //RichEdit Host class (manually owned; created with new and released via
-    //ShutdownTextServices()/Release() in the destructor in RichEdit_Windows.cpp)
-    RichEditHost* m_pRichHost;
+    //RichEdit Host class; owns the host and performs ShutdownTextServices()/Release() on teardown
+    std::unique_ptr<RichEditHost, RichEditHostDeleter> m_pRichHost;
 
     float m_fRowSpacingMul;     //Line spacing multiplier
     bool m_bWantTab;            //Whether to accept the TAB key; when true, TAB is treated as text input; otherwise TAB is filtered out

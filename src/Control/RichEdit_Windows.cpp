@@ -323,6 +323,14 @@ private:
     UiSize64 m_scrollPos;
 };
 
+void RichEdit::RichEditHostDeleter::operator()(RichEditHost* pHost) const noexcept
+{
+    if (pHost != nullptr) {
+        pHost->ShutdownTextServices();
+        pHost->Release();
+    }
+}
+
 RichEdit::RichEdit(Window* pWindow) :
     ScrollBox(pWindow, new Layout),
     m_pRichHost(nullptr), 
@@ -369,7 +377,7 @@ RichEdit::RichEdit(Window* pWindow) :
     m_bReplaceNewline(false)
 {
     //Create the RichEditHost interface
-    m_pRichHost = new RichEditHost(this);
+    m_pRichHost.reset(new RichEditHost(this));
     ASSERT(m_pRichHost->GetTextServices() != nullptr);
     m_richCtrl.SetTextServices(m_pRichHost->GetTextServices());
 
@@ -387,11 +395,9 @@ RichEdit::~RichEdit()
 {
 #if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
 #endif
-    if( m_pRichHost != nullptr) {
+    if (m_pRichHost != nullptr) {
         m_richCtrl.SetTextServices(nullptr);
-        m_pRichHost->ShutdownTextServices();
-        m_pRichHost->Release();
-        m_pRichHost = nullptr;
+        m_pRichHost.reset();
     }
     m_pLimitChars.reset();
 }

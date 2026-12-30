@@ -19,13 +19,7 @@ WindowDropTarget::WindowDropTarget(NativeWindow_Windows* pNativeWindow):
 {
 }
 
-WindowDropTarget::~WindowDropTarget()
-{
-    if (m_pDataObj != nullptr) {
-        m_pDataObj->Release();
-        m_pDataObj = nullptr;
-    }
-}
+WindowDropTarget::~WindowDropTarget() = default;
 
 bool WindowDropTarget::RegisterDragDrop()
 {
@@ -97,13 +91,10 @@ ULONG WindowDropTarget::Release(void)
 // IDropTarget interface
 HRESULT WindowDropTarget::DragEnter(IDataObject* pDataObj, DWORD grfKeyState, POINTL pt, DWORD* pdwEffect)
 {
-    if (m_pDataObj != nullptr) {
-        m_pDataObj->Release();
-        m_pDataObj = nullptr;
-    }
-    m_pDataObj = pDataObj;
-    if (m_pDataObj != nullptr) {
-        m_pDataObj->AddRef();
+    m_pDataObj.reset();
+    if (pDataObj != nullptr) {
+        pDataObj->AddRef();
+        m_pDataObj.reset(pDataObj);
     }
     // Process this event in the window first
     if (m_pNativeWindow != nullptr) {
@@ -126,7 +117,7 @@ HRESULT WindowDropTarget::DragOver(DWORD grfKeyState, POINTL pt, DWORD* pdwEffec
     // Process this event in the window first
     if (m_pNativeWindow != nullptr) {
         bool bHandled = false;
-        HRESULT hr = m_pNativeWindow->OnDragOver(m_pDataObj, grfKeyState, pt, pdwEffect, bHandled);
+        HRESULT hr = m_pNativeWindow->OnDragOver(m_pDataObj.get(), grfKeyState, pt, pdwEffect, bHandled);
         if (bHandled) {
             // Already handled, intercepted
             return hr;
@@ -142,10 +133,7 @@ HRESULT STDMETHODCALLTYPE WindowDropTarget::DragLeave(void)
     if (m_pNativeWindow != nullptr) {
         m_pNativeWindow->OnDragLeave();
     }
-    if (m_pDataObj != nullptr) {
-        m_pDataObj->Release();
-        m_pDataObj = nullptr;
-    }
+    m_pDataObj.reset();
     if (m_pHoverDropTarget != nullptr) {
         m_pHoverDropTarget->DragLeave();
         m_pHoverDropTarget = nullptr;
@@ -182,7 +170,7 @@ HRESULT WindowDropTarget::OnDragOver(DWORD grfKeyState, POINTL pt, DWORD* pdwEff
         if (pdwEffect != nullptr) {
             dwEffect = *pdwEffect;
         }
-        hr = pHoverDropTarget->DragEnter(m_pDataObj, grfKeyState, UiPoint(pt.x, pt.y), &dwEffect);
+        hr = pHoverDropTarget->DragEnter(m_pDataObj.get(), grfKeyState, UiPoint(pt.x, pt.y), &dwEffect);
         if (pdwEffect != nullptr) {
             *pdwEffect = dwEffect;
         }
@@ -213,10 +201,7 @@ HRESULT WindowDropTarget::Drop(IDataObject* pDataObj, DWORD grfKeyState, POINTL 
 
     if ((pdwEffect == nullptr) || (*pdwEffect == DROPEFFECT_NONE)) {
         // Failed to complete the drop: release the data object and notify the hovered control that the drag ended
-        if (m_pDataObj != nullptr) {
-            m_pDataObj->Release();
-            m_pDataObj = nullptr;
-        }
+        m_pDataObj.reset();
         if (m_pHoverDropTarget != nullptr) {
             m_pHoverDropTarget->DragLeave();
             m_pHoverDropTarget = nullptr;
@@ -234,10 +219,7 @@ HRESULT WindowDropTarget::Drop(IDataObject* pDataObj, DWORD grfKeyState, POINTL 
             *pdwEffect = dwEffect;
         }
     }
-    if (m_pDataObj != nullptr) {
-        m_pDataObj->Release();
-        m_pDataObj = nullptr;
-    }
+    m_pDataObj.reset();
     m_pHoverDropTarget = nullptr;
     return hr;
 }

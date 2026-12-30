@@ -14,6 +14,7 @@
 
 #ifdef DUI_BUILD_FOR_CEF
 
+#include <memory>
 #include <objidl.h>
 #include <stdio.h>
 
@@ -184,9 +185,9 @@ class DragEnumFormatEtc : public IEnumFORMATETC {
 
  private:
   // Data members: m_nIndex is the current enumeration index; m_nNumFormats is the number of FORMATETC entries; m_pFormatEtc is the FORMATETC array
-  ULONG m_nIndex;           // current enumerator index
-  ULONG m_nNumFormats;      // number of FORMATETC members
-  FORMATETC* m_pFormatEtc;  // array of FORMATETC objects
+  ULONG m_nIndex;                             // current enumerator index
+  ULONG m_nNumFormats;                        // number of FORMATETC members
+  std::unique_ptr<FORMATETC[]> m_pFormatEtc;  // array of FORMATETC objects
 };
 
 /** Drag data implementation (corresponds to the IDataObject interface)
@@ -226,8 +227,8 @@ class DataObjectWin : public IDataObject {
 
  protected:
   int m_nNumFormats;
-  FORMATETC* m_pFormatEtc;
-  STGMEDIUM* m_pStgMedium;
+  std::unique_ptr<FORMATETC[]> m_pFormatEtc;
+  std::unique_ptr<STGMEDIUM[]> m_pStgMedium;
 
   /** Duplicates a global memory handle (avoids sharing the same memory block when returning data)
   * @param [in] hMem Global memory handle to duplicate

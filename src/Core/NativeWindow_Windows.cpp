@@ -104,6 +104,14 @@ void NativeWindow_Windows::SetEnterKeyPassthrough(HWND hWnd, bool bPassthrough)
     }
 }
 
+void NativeWindow_Windows::WindowDropTargetDeleter::operator()(WindowDropTarget* pDropTarget) const noexcept
+{
+    if (pDropTarget != nullptr) {
+        pDropTarget->UnregisterDragDrop();
+        pDropTarget->Release();
+    }
+}
+
 NativeWindow_Windows::NativeWindow_Windows(INativeWindow* pOwner):
     m_pOwner(pOwner),
     m_hWnd(nullptr),
@@ -769,11 +777,7 @@ void NativeWindow_Windows::ClearNativeWindow()
         ::ImmAssociateContext(m_hWnd, m_hImc);
         m_hImc = nullptr;
     }
-    if (m_pWindowDropTarget != nullptr) {
-        m_pWindowDropTarget->UnregisterDragDrop();
-        m_pWindowDropTarget->Release();
-        m_pWindowDropTarget = nullptr;
-    }
+    m_pWindowDropTarget.reset();
     m_hWnd = nullptr;
 
     //Window already destroyed: reset layered window state to avoid subsequent queries returning stale state
@@ -3697,17 +3701,14 @@ void NativeWindow_Windows::SetEnableDragDrop(bool bEnable)
     m_bEnableDragDrop = bEnable;
     if (bEnable && IsWindow()) {
         if (m_pWindowDropTarget == nullptr) {
-            m_pWindowDropTarget = new WindowDropTarget(this);
+            // WindowDropTarget starts with a zero reference count; the window owns the initial reference.
+            m_pWindowDropTarget = std::unique_ptr<WindowDropTarget, WindowDropTargetDeleter>(new WindowDropTarget(this));
             m_pWindowDropTarget->AddRef();
             m_pWindowDropTarget->RegisterDragDrop();
         }
     }
     else {
-        if (m_pWindowDropTarget != nullptr) {
-            m_pWindowDropTarget->UnregisterDragDrop();
-            m_pWindowDropTarget->Release();
-            m_pWindowDropTarget = nullptr;
-        }
+        m_pWindowDropTarget.reset();
     }
 }
 

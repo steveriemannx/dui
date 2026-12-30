@@ -19,13 +19,7 @@ ControlDropTargetImpl_Windows::ControlDropTargetImpl_Windows(Control* pControl):
 {
 }
 
-ControlDropTargetImpl_Windows::~ControlDropTargetImpl_Windows()
-{
-    if (m_pDataObj != nullptr) {
-        ((IDataObject*)m_pDataObj)->Release();
-        m_pDataObj = nullptr;
-    }
-}
+ControlDropTargetImpl_Windows::~ControlDropTargetImpl_Windows() = default;
 
 void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::vector<std::string>& textList, std::vector<std::string>& fileList)
 {
@@ -142,22 +136,19 @@ void ControlDropTargetImpl_Windows::ParseWindowsDataObject(void* pDataObj, std::
 
 void ControlDropTargetImpl_Windows::ClearDragStatus()
 {
-    if (m_pDataObj != nullptr) {
-        ((IDataObject*)m_pDataObj)->Release();
-        m_pDataObj = nullptr;
-    }
+    m_pDataObj.reset();
     m_textList.clear();
     m_fileList.clear();
 }
 
 int32_t ControlDropTargetImpl_Windows::DragEnter(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect)
 {
-    IDataObject* pDataObject = (IDataObject*)pDataObj;
+    IDataObject* pDataObject = static_cast<IDataObject*>(pDataObj);
     if (pDataObject != nullptr) {
         pDataObject->AddRef();
     }
     ClearDragStatus();
-    m_pDataObj = pDataObject;
+    m_pDataObj.reset(pDataObject);
     if (pDataObj != nullptr) {
         ParseWindowsDataObject(pDataObj, m_textList, m_fileList);
     }
@@ -215,7 +206,7 @@ int32_t ControlDropTargetImpl_Windows::DragOver(uint32_t grfKeyState, const UiPo
         }
 
         ControlDropData_Windows data;
-        data.m_pDataObj = m_pDataObj;
+        data.m_pDataObj = m_pDataObj.get();
         data.m_grfKeyState = grfKeyState;
         UiPoint ptClient(pt);
         m_pControl->ScreenToClient(ptClient);
@@ -259,7 +250,7 @@ int32_t ControlDropTargetImpl_Windows::DragLeave(void)
 
 int32_t ControlDropTargetImpl_Windows::Drop(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect)
 {
-    if (m_pDataObj != pDataObj) {
+    if (m_pDataObj.get() != static_cast<IDataObject*>(pDataObj)) {
         return S_FALSE;
     }
 
@@ -281,7 +272,7 @@ int32_t ControlDropTargetImpl_Windows::Drop(void* pDataObj, uint32_t grfKeyState
         }
 
         ControlDropData_Windows data;
-        data.m_pDataObj = m_pDataObj;
+        data.m_pDataObj = m_pDataObj.get();
         data.m_grfKeyState = grfKeyState;
         UiPoint ptClient(pt);
         m_pControl->ScreenToClient(ptClient);

@@ -5,6 +5,7 @@
 
 #if defined(DUI_BUILD_FOR_WIN)
 
+#include <memory>
 #include <objidl.h>
 
 namespace ui
@@ -127,15 +128,11 @@ private:
     /** Number of formats */
     int m_nNumFormats;
 
-    /** Format array (owned raw array; allocated new[] and manually released in the destructor.
-     *  Migrate to an RAII array together with the matching destructor in RichEditDragSource_Windows.cpp)
-     */
-    FORMATETC* m_pFormatEtc;
+    /** Format array; the destructor frees each owned DVTARGETDEVICE before the array is released */
+    std::unique_ptr<FORMATETC[]> m_pFormatEtc;
 
-    /** Storage medium array (owned raw array; allocated new[] and manually released in the destructor.
-     *  Migrate to an RAII array together with the matching destructor in RichEditDragSource_Windows.cpp)
-     */
-    STGMEDIUM* m_pStgMedium;
+    /** Storage medium array; the destructor frees each owned HGLOBAL before the array is released */
+    std::unique_ptr<STGMEDIUM[]> m_pStgMedium;
 };
 
 /** Format enumerator class for the RichEdit control (Windows platform), main features:
@@ -191,10 +188,8 @@ private:
     /** Number of formats */
     ULONG m_nNumFormats;
 
-    /** Format array (owned raw array; allocated new[] and manually released in the destructor.
-     *  Migrate to an RAII array together with the matching destructor in RichEditDragSource_Windows.cpp)
-     */
-    FORMATETC* m_pFormatEtc;
+    /** Format array; the destructor frees each owned DVTARGETDEVICE before the array is released */
+    std::unique_ptr<FORMATETC[]> m_pFormatEtc;
 };
 
 } // namespace ui

@@ -10,6 +10,7 @@
 #if defined (DUI_BUILD_FOR_WIN)
 
 #include "dui/dui_config_windows.h"
+#include <memory>
 #include <oleidl.h>
 
 namespace ui {
@@ -929,12 +930,14 @@ private:
     */
     HIMC m_hImc;
 
-    /** The drag-and-drop implementation interface.
-    *   Owning COM reference created with new + AddRef and released with Release in
-    *   NativeWindow_Windows.cpp; migration to a COM RAII holder requires updating
-    *   those call sites in the .cpp.
-    */
-    WindowDropTarget* m_pWindowDropTarget;
+    /** Unregisters drag-and-drop and releases the owned COM reference. */
+    struct WindowDropTargetDeleter
+    {
+        void operator()(WindowDropTarget* pDropTarget) const noexcept;
+    };
+
+    /** The drag-and-drop implementation interface (owns the initial COM reference) */
+    std::unique_ptr<WindowDropTarget, WindowDropTargetDeleter> m_pWindowDropTarget;
 
     /** The UI scale of the window
     */

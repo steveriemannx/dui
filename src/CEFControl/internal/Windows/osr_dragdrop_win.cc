@@ -551,7 +551,7 @@ HRESULT DragEnumFormatEtc::Clone(IEnumFORMATETC** ppEnumFormatEtc) {
   HRESULT hResult;
 
   // make a duplicate enumerator
-  hResult = CreateEnumFormatEtc(m_nNumFormats, m_pFormatEtc, ppEnumFormatEtc);
+  hResult = CreateEnumFormatEtc(m_nNumFormats, m_pFormatEtc.get(), ppEnumFormatEtc);
 
   if (hResult == S_OK) {
     // manually set the index state
@@ -566,15 +566,14 @@ DragEnumFormatEtc::DragEnumFormatEtc(FORMATETC* pFormatEtc, int nNumFormats) {
 
   m_nIndex = 0;
   m_nNumFormats = nNumFormats;
-  // The member stays a raw pointer for header compatibility; allocate through
-  // unique_ptr before transferring ownership to m_pFormatEtc.
+  // Allocate into a local owner first so a failed allocation cannot leak the array.
   std::unique_ptr<FORMATETC[]> formatEtc = std::make_unique<FORMATETC[]>(nNumFormats);
 
   // make a new copy of each FORMATETC structure
   for (int i = 0; i < nNumFormats; i++) {
     DeepCopyFormatEtc(&formatEtc[i], &pFormatEtc[i]);
   }
-  m_pFormatEtc = formatEtc.release();
+  m_pFormatEtc = std::move(formatEtc);
 }
 DragEnumFormatEtc::~DragEnumFormatEtc() {
   // first free any DVTARGETDEVICE structures
@@ -583,10 +582,6 @@ DragEnumFormatEtc::~DragEnumFormatEtc() {
       CoTaskMemFree(m_pFormatEtc[i].ptd);
     }
   }
-
-  // now free the main array
-  std::unique_ptr<FORMATETC[]> formatEtc(m_pFormatEtc);
-  m_pFormatEtc = nullptr;
 }
 
 void DragEnumFormatEtc::DeepCopyFormatEtc(FORMATETC* dest, FORMATETC* source) {
@@ -644,7 +639,7 @@ HRESULT DataObjectWin::EnumDAdvise(IEnumSTATDATA **/*ppEnumAdvise*/) {
 
 HRESULT DataObjectWin::EnumFormatEtc(DWORD /*dwDirection*/,
                                      IEnumFORMATETC** ppEnumFormatEtc) {
-  return DragEnumFormatEtc::CreateEnumFormatEtc(m_nNumFormats, m_pFormatEtc,
+  return DragEnumFormatEtc::CreateEnumFormatEtc(m_nNumFormats, m_pFormatEtc.get(),
       ppEnumFormatEtc);
 }
 
@@ -701,8 +696,7 @@ DataObjectWin::DataObjectWin(FORMATETC* fmtetc, STGMEDIUM* stgmed, int count)
     : ref_count_(0) {
   m_nNumFormats = count;
 
-  // The members stay raw pointers for header compatibility; allocate and
-  // populate through unique_ptr arrays before transferring ownership.
+  // Allocate into local owners first so a failed allocation cannot leak the other array.
   std::unique_ptr<FORMATETC[]> formatEtc = std::make_unique<FORMATETC[]>(count);
   std::unique_ptr<STGMEDIUM[]> stgMedium = std::make_unique<STGMEDIUM[]>(count);
 
@@ -710,20 +704,15 @@ DataObjectWin::DataObjectWin(FORMATETC* fmtetc, STGMEDIUM* stgmed, int count)
     formatEtc[i] = fmtetc[i];
     stgMedium[i] = stgmed[i];
   }
-  m_pFormatEtc = formatEtc.release();
-  m_pStgMedium = stgMedium.release();
+  m_pFormatEtc = std::move(formatEtc);
+  m_pStgMedium = std::move(stgMedium);
 }
 
 DataObjectWin::~DataObjectWin() {
-  // Release the data stored in STGMEDIUM (such as HGLOBAL) and free the arrays to avoid memory leaks
+  // Release the data stored in STGMEDIUM (such as HGLOBAL); the arrays are freed by their owners
   for (int i = 0; i < m_nNumFormats; ++i) {
     ReleaseStgMedium(&m_pStgMedium[i]);
   }
-  std::unique_ptr<FORMATETC[]> formatEtc(m_pFormatEtc);
-  m_pFormatEtc = nullptr;
-
-  std::unique_ptr<STGMEDIUM[]> stgMedium(m_pStgMedium);
-  m_pStgMedium = nullptr;
 }
 
 }  // namespace client
