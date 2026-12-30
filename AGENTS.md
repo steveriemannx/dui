@@ -18,6 +18,10 @@ generated C++ or handwritten C++.
   intentional native behavior from accidental differences.
 - Fix a shared defect in the layer responsible for it. Avoid compensating for it
   separately in controls, themes, examples or platform backends.
+- PolluxOS uses dui as its official GUI framework and is a priority integration
+  target. Keep dui and the proposed PolluxKit system APIs independent peers.
+  Neither depends on the other. Applications own the bindings; do not require
+  a PolluxUI layer. Follow the [PolluxOS profile](docs/platforms/PolluxOS.md).
 - Keep optional features optional. Assess the cost to users of the base framework
   before adding dependencies, build requirements or runtime services.
 - Treat accessibility, input methods, keyboard navigation, high DPI and multilingual
@@ -35,6 +39,7 @@ unrelated governance documents by default.
 | Contribution, branch, commit, issue, PR, review and merge process | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | C++ style, module boundaries, lifetime, threading and compatibility rules | [docs/standards/Cpp.md](docs/standards/Cpp.md) |
 | CMake conventions, options and build structure | [docs/standards/CMake.md](docs/standards/CMake.md) |
+| Native integration and product boundaries | [Platform integration](docs/PlatformIntegration.md), [PolluxOS profile](docs/platforms/PolluxOS.md) |
 | Test layers, evidence and coverage | [docs/Testing.md](docs/Testing.md) |
 | Performance baselines, stress tests and non-regression | [docs/Performance.md](docs/Performance.md) |
 | CI/CD gates, platform matrix and release automation plan | [docs/CiCd.md](docs/CiCd.md) |

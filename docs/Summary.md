@@ -4,6 +4,8 @@
 * [Build and Quick Start](Build.md)
 * [Maturity Roadmap](Roadmap.md)
 * [Platform Support Matrix](PlatformSupport.md)
+* [Platform Integration Rules](PlatformIntegration.md)
+* [PolluxOS Integration Profile](platforms/PolluxOS.md)
 * [Accessibility Foundation](Accessibility.md)
 * [Example Programs](Examples.md)
 * [Three Development Modes](ThreeModes.md)
