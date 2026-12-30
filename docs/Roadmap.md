@@ -204,8 +204,8 @@ placeholders and require explicit reporting.
       tooltips, monitor/DPI handling and window positioning on each backend.
 - [ ] **macOS:** connect automatic system light/dark appearance detection and
       change notifications; currently themes must be selected explicitly.
-- [ ] **macOS/Linux/FreeBSD:** provide system notification implementations (only
-      Windows exists today) or document the omission explicitly.
+- [x] **macOS/Linux/FreeBSD:** document the [system notification limitation](SystemNotification.md)
+      and expose explicit unsupported results on non-native-Windows backends.
 - [ ] Publish a verified supported feature matrix in user documentation, marking
       platform limits next to each capability.
 

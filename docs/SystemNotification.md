@@ -30,13 +30,11 @@ for displaying and dismissing the notification. This class does not provide noti
 
 | Build / platform | Implementation | Notes |
 | :--- | :--- | :--- |
-| SDL builds (Windows / macOS / Linux / FreeBSD) | SDL system notification API (`SDL_ShowNotification`) | Requires SDL 3.6.0 or later; the SDL source used by this repository already contains the API |
+| macOS / Linux / FreeBSD | Unsupported | `IsSupported`, `RequestPermission` and `Remove` return false, `Show` returns zero and `RemoveAll` does nothing. Use an in-app toast instead. |
 | Windows builds without SDL | `Shell_NotifyIcon` tray balloon | Supports Windows 7 and later; a temporary tray icon is created while the notification is shown, and is cleaned up on timeout or click |
 
 Platform limitations:
 
-* macOS: the application must run inside a `.app` bundle, otherwise notifications cannot be shown;
-* Linux / FreeBSD: an `org.freedesktop.Notifications` notification daemon (D-Bus) is required; desktop environments normally provide one;
 * Windows 10 and later: notifications may be folded into the notification center; timing and appearance are controlled by system policy;
 * Focus Assist / Do Not Disturb may suppress notifications; this class cannot bypass it.
 
@@ -55,7 +53,7 @@ Platform limitations:
 | :--- | :--- |
 | `title` | Notification title; must not be empty |
 | `content` | Notification body; may be empty |
-| `priority` | Notification priority, defaults to `kNormal`; only effective in the SDL implementation |
+| `priority` | Reserved for future backends; defaults to `kNormal` |
 | `timeoutMs` | Display duration in milliseconds, defaults to 5000; the Windows native implementation uses it to clean up the temporary tray icon, while actual display time is decided by the system |
 
 ### 3. Notification Priority (SystemNotificationPriority)
@@ -65,7 +63,7 @@ Platform limitations:
 | `kLow` | Low priority |
 | `kNormal` | Normal priority (default) |
 | `kHigh` | High priority |
-| `kCritical` | Highest priority; may override the system's Do Not Disturb mode depending on the platform |
+| `kCritical` | Highest priority |
 
 ### 4. Basic Usage
 
@@ -75,7 +73,7 @@ Platform limitations:
 void ShowNativeNotification(ui::Window* pWindow)
 {
     if (!ui::SystemNotification::IsSupported()) {
-        // The current platform (or SDL version) does not support system notifications.
+        // The current backend does not support system notifications.
         ui::ToastWnd::Show(pWindow, _T("System notifications are not supported on this platform"));
         return;
     }
@@ -105,6 +103,6 @@ ui::SystemNotification::Remove(notificationId);
 ### 5. Notes
 
 1. **The Windows native implementation must be called on the UI thread**: it relies on a hidden window's message loop, and timeout cleanup is performed in `WM_TIMER`;
-2. **Notification ID lifetime**: the Windows native implementation can only remove notifications created by this process that are still shown; the behavior of `Remove` in the SDL implementation depends on the platform notification center;
+2. **Notification ID lifetime**: Windows can only remove notifications created by this process that are still shown;
 3. **No click callback**: this class does not register notification click events; if interaction is needed, ask the user to return to the application in the notification text;
 4. **Choosing between ToastWnd and SystemNotification**: use ToastWnd for short in-app hints; use SystemNotification for messages that must remain visible after the user switches away (download completion, background task results, new IM messages, and so on).

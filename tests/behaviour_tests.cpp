@@ -11,6 +11,8 @@
 // group cannot hide the results of the others.
 
 #include "dui/Core/Box.h"
+#include "dui/Control/ListCtrlIconView.h"
+#include "dui/Control/ListCtrlListView.h"
 #include "dui/Core/Control.h"
 #include "dui/Core/ControlFinder.h"
 #include "dui/Core/ControlPtrT.h"
@@ -24,6 +26,7 @@
 #include "dui/Layout/HLayout.h"
 #include "dui/Layout/VLayout.h"
 #include "dui/Utils/FilePathUtil.h"
+#include "dui/Utils/SystemNotification.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
@@ -539,6 +542,24 @@ void TestHandleFollowsBoxRemoval()
 // ---------------------------------------------------------------------------
 // Box / control tree
 // ---------------------------------------------------------------------------
+
+template<typename View>
+void TestRepeatedViewLayoutChanges()
+{
+    View view(nullptr);
+    view.GetLayout()->SetChildMarginX(7);
+    for (int i = 0; i < 32; ++i) {
+        const bool horizontal = (i % 2 == 0);
+        view.SetHorizontalLayout(horizontal);
+        CHECK(view.IsHorizontalLayout() == horizontal);
+        auto* layout = view.GetLayout();
+        REQUIRE(layout != nullptr);
+        CHECK(layout->GetOwner() == &view);
+        CHECK(layout->GetChildMarginX() == 7);
+        view.SetHorizontalLayout(horizontal);
+        CHECK(view.GetLayout() == layout);
+    }
+}
 
 void TestBoxLayoutTransfer()
 {
@@ -1116,11 +1137,24 @@ TEST_CASE("Weak references", "[weak-references]")
     TestHandleFollowsBoxRemoval();
 }
 
+#if !defined(DUI_BUILD_FOR_WIN) || defined(DUI_BUILD_FOR_SDL)
+TEST_CASE("Unsupported notification backends report failure", "[notifications]")
+{
+    CHECK_FALSE(ui::SystemNotification::IsSupported());
+    CHECK_FALSE(ui::SystemNotification::RequestPermission());
+    CHECK(ui::SystemNotification::Show("Title", "Body") == 0);
+    CHECK_FALSE(ui::SystemNotification::Remove(1));
+    ui::SystemNotification::RemoveAll();
+}
+#endif
+
 TEST_CASE("Control tree", "[control-tree]")
 {
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestBoxLayoutTransfer();
+    TestRepeatedViewLayoutChanges<ui::ListCtrlIconView>();
+    TestRepeatedViewLayoutChanges<ui::ListCtrlListView>();
     TestBoxItemOrdering();
     TestAutoDestroyChild();
 }

@@ -204,4 +204,19 @@ void SystemNotification::RemoveAll()
 
 } //namespace ui
 
+#else
+
+namespace ui
+{
+bool SystemNotification::IsSupported() { return false; }
+bool SystemNotification::RequestPermission() { return false; }
+uint32_t SystemNotification::Show(const std::string&, const std::string&,
+                                  SystemNotificationPriority, uint32_t)
+{
+    return 0;
+}
+bool SystemNotification::Remove(uint32_t) { return false; }
+void SystemNotification::RemoveAll() {}
+} //namespace ui
+
 #endif //DUI_BUILD_FOR_WIN && !DUI_BUILD_FOR_SDL

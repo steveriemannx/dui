@@ -62,10 +62,10 @@ void ListCtrlListView::SetHorizontalLayout(bool bHorizontal)
     if (bHorizontal) {
         //Horizontal layout        
         if (dynamic_cast<VirtualHTileLayout*>(GetLayout()) == nullptr) {
-            Layout* pLayout = GetLayout();
-            VirtualVTileLayout* pOldLayout = dynamic_cast<VirtualVTileLayout*>(pLayout);
-            VirtualHTileLayout* pNewLayout = new VirtualHTileLayout;
-            ResetLayout(pNewLayout);
+            auto replacement = std::make_unique<VirtualHTileLayout>();
+            auto* pNewLayout = replacement.get();
+            std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));
+            auto* pOldLayout = dynamic_cast<VirtualVTileLayout*>(previous.get());
             SetVirtualLayout(pNewLayout);
             if (pOldLayout != nullptr) {
                 //Synchronize attributes
@@ -76,16 +76,15 @@ void ListCtrlListView::SetHorizontalLayout(bool bHorizontal)
                 pNewLayout->SetChildMarginY(pOldLayout->GetChildMarginY());
                 pNewLayout->SetScaleDown(pOldLayout->IsScaleDown());
             }
-            FreeLayout(pLayout);
         }
     }
     else {
         //Vertical layout
         if (dynamic_cast<VirtualVTileLayout*>(GetLayout()) == nullptr) {
-            Layout* pLayout = GetLayout();
-            VirtualHTileLayout* pOldLayout = dynamic_cast<VirtualHTileLayout*>(pLayout);
-            VirtualVTileLayout* pNewLayout = new VirtualVTileLayout;
-            ResetLayout(pNewLayout);
+            auto replacement = std::make_unique<VirtualVTileLayout>();
+            auto* pNewLayout = replacement.get();
+            std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));
+            auto* pOldLayout = dynamic_cast<VirtualHTileLayout*>(previous.get());
             SetVirtualLayout(pNewLayout);
             if (pOldLayout != nullptr) {
                 //Synchronize attributes
@@ -96,7 +95,6 @@ void ListCtrlListView::SetHorizontalLayout(bool bHorizontal)
                 pNewLayout->SetChildMarginY(pOldLayout->GetChildMarginY());
                 pNewLayout->SetScaleDown(pOldLayout->IsScaleDown());
             }
-            FreeLayout(pLayout);
         }
     }
 }

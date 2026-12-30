@@ -132,12 +132,14 @@ void TabCtrl::EnsureLayout()
         return;
     }
     //Rebuild when the layout direction does not match: HLayout for horizontal, VLayout for vertical
-    Layout* pNewLayout = bVertical ? static_cast<Layout*>(new VLayout())
-                                   : static_cast<Layout*>(new HLayout());
-    Layout* pOldLayout = ResetLayout(pNewLayout);
-    if (pOldLayout != nullptr) {
-        FreeLayout(pOldLayout);
+    std::unique_ptr<Layout> replacement;
+    if (bVertical) {
+        replacement = std::make_unique<VLayout>();
     }
+    else {
+        replacement = std::make_unique<HLayout>();
+    }
+    std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));
 }
 
 void TabCtrl::UpdateScrollBarConfig()
