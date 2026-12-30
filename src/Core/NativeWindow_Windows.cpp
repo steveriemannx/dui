@@ -1006,6 +1006,7 @@ void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption, bool bTri
     const bool bOldUseSystemCaption = IsUseSystemCaption();
     m_bUseSystemCaption = bUseSystemCaption;
     const bool bCaptionChanged = (IsUseSystemCaption() != bOldUseSystemCaption);
+    bool bChanged = false;
 
     //使用系统默认标题栏, 需要增加标题栏风格
     if (IsWindow()) {
@@ -1049,7 +1050,7 @@ void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption, bool bTri
     }
 
     //强制窗口重绘（标题栏状态或者分层窗口状态变化时需要）
-    if ((bCaptionChanged || (bOldLayeredWindow != IsLayeredWindow())) && ::IsWindow(m_hWnd)) {
+    if ((bChanged || bCaptionChanged || (bOldLayeredWindow != IsLayeredWindow())) && ::IsWindow(m_hWnd)) {
         m_bContentDirty = true;
         ::SetWindowPos(m_hWnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOACTIVATE);
 
