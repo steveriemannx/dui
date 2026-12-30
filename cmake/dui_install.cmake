@@ -135,6 +135,16 @@ function(dui_install_package)
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/dui/third_party/zlib"
     )
 
+    # Public WebView2 wrapper headers include the SDK header through its
+    # repository-relative path. Install the header alongside the package include
+    # root so installed Windows consumers resolve the same include spelling.
+    if(WIN32)
+        install(FILES
+            "${_dui_source_root}/third_party/Microsoft.Web.WebView2/build/native/include/WebView2.h"
+            DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/third_party/Microsoft.Web.WebView2/build/native/include"
+        )
+    endif()
+
     # ---- Skia ----------------------------------------------------------------------
     # Skia is compiled by this project (gn + ninja, see cmake/dui_deps.cmake) rather than
     # taken from the system, so an installed package has to carry its archives too. dui is

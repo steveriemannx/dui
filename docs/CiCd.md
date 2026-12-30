@@ -29,9 +29,11 @@ remaining work is explicitly marked required/planned.
     artifact. No numeric threshold is enforced yet; a reviewed baseline must be
     established first.
   - `freebsd`: FreeBSD 15.2 x86_64 VM on an Ubuntu runner via
-    `vmactions/freebsd-vm@v1.6.2`; installs FreeBSD packages, configures with
-    CMake/Ninja and the Wayland backend, builds `dui`, `dui_entry` and tests,
-    runs CTest and verifies the installed package with the independent consumer.
+    `vmactions/freebsd-vm@v1.6.2`; installs FreeBSD packages, builds the pinned
+    CMake 4.3.2 from verified source because FreeBSD packages still ship 3.31.x,
+    configures with CMake/Ninja and the Wayland backend, builds `dui`, `dui_entry`
+    and tests, runs CTest and verifies the installed package with the independent
+    consumer.
 - Build jobs configure with CEF, CEF examples and WebView2 examples off.
   Examples are configured but not built. Caches cover dependency archives/Skia
   source and built Skia libraries, keyed on pinned Skia/CEF versions and

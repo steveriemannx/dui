@@ -199,7 +199,7 @@ jobs:
         run: |
           # Extra arguments per platform (configure_args is spliced into the cmake
           # configure command line below).
-          mac='{"name":"macOS (Debug)","os":"macos-14","preset":"debug","cmake":"4.3.2","configure_args":"","build_args":"","ctest_args":""}'
+          mac='{"name":"macOS (Debug)","os":"macos-15","preset":"debug","cmake":"4.3.2","configure_args":"","build_args":"","ctest_args":""}'
           # The declared floor, exercised on purpose. CMakeLists.txt requires 4.0, and a
           # minimum nobody builds with is a claim rather than a requirement: this entry is
           # what catches a 4.1+ API creeping into the CMake files. The runners' own CMake
@@ -500,7 +500,7 @@ jobs:
   sanitizers:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.sanitizers }}
     name: sanitizers / macOS (ASan + UBSan)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       # Mirrors the environment of the "sanitize" test preset in CMakePresets.json. It is
@@ -768,10 +768,30 @@ jobs:
           prepare: |
             set -eu
             env ASSUME_ALWAYS_YES=yes pkg update -f
+            # FreeBSD's packaged CMake is still 3.31.x on both quarterly and
+            # latest; build the pinned CMake 4.3.2 from source during prepare
+            # so the cached VM image carries a CMake 4 toolchain.
             env ASSUME_ALWAYS_YES=yes pkg install -y \
-              cmake ninja pkgconf python3 git unzip \
+              cmake ninja pkgconf python3 git unzip openssl \
               wayland wayland-protocols libxkbcommon mesa-libs libepoll-shim \
               freetype2 fontconfig
+            fetch -q -o /tmp/cmake.tar.gz \
+              https://github.com/Kitware/CMake/releases/download/v4.3.2/cmake-4.3.2.tar.gz
+            actual="$(sha256 -q /tmp/cmake.tar.gz)"
+            if [ "$actual" != "b0231eb39b3c3cabdc568c619df78208a7bd95ea10c9b2236d61218bac1b367d" ]; then
+              echo "error: CMake 4.3.2 source checksum mismatch: $actual" >&2
+              exit 1
+            fi
+            tar -xzf /tmp/cmake.tar.gz -C /tmp
+            cmake -S /tmp/cmake-4.3.2 -B /tmp/cmake-build -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_INSTALL_PREFIX=/usr/local \
+              -DBUILD_TESTING=OFF \
+              -DBUILD_CursesDialog=OFF
+            cmake --build /tmp/cmake-build --parallel 4
+            cmake --install /tmp/cmake-build
+            rm -rf /tmp/cmake-4.3.2 /tmp/cmake-build /tmp/cmake.tar.gz
+            cmake --version
           run: |
             set -eu
             uname -a

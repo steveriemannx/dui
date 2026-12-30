@@ -7,7 +7,7 @@
 #include "dui/WebView2/ComPtr.h"
 
 #include <combaseapi.h>
-#include "dui/third_party/Microsoft.Web.WebView2/build/native/include/WebView2.h"
+#include "third_party/Microsoft.Web.WebView2/build/native/include/WebView2.h"
 
 #include <functional>
 #include <memory>
