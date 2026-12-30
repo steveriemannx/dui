@@ -11,8 +11,12 @@ diagnostics, adapted to dui's C++/CMake/Skia architecture.
   (`-DDUI_BUILD_BENCHMARKS=ON`) that measures XML parsing, control creation and
   teardown, memory archive opening, PNG decoding, layout of 1000 controls,
   owned-child attach/teardown, explicit bulk/repeated removal at 100 and 1000
-  children, and UTF-8/UTF-16 conversion, emitting structured JSON with samples
-  and median/min/max values.
+  children, TreeView and TreeGrid node management (deep/wide add, remove,
+  reorder, reparent, subtree removal and headless initialized-grid rows), and
+  UTF-8/UTF-16 conversion, emitting structured JSON with samples and
+  median/min/max values. When the platform exposes process memory, tree
+  scenarios also report resident-byte deltas with `unit: "bytes"` using the
+  same metric schema.
 - One measured baseline is recorded at
   `performance/baselines/macos-arm64-release.json` (macOS arm64, Release,
   raster renderer, Apple LLVM). It is environment-specific data, not a universal

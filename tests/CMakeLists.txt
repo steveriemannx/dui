@@ -212,7 +212,7 @@ if(DUI_BUILD_BENCHMARKS)
     )
     if(WIN32)
         target_link_libraries(dui_benchmarks PRIVATE
-            Comctl32 Imm32 Opengl32 User32 shlwapi
+            Comctl32 Imm32 Opengl32 Psapi User32 shlwapi
         )
     endif()
 endif()

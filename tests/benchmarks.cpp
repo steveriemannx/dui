@@ -6,6 +6,8 @@
 // fabricates a measurement: a scenario that cannot run is omitted from metrics.
 
 #include "dui/Box/VBox.h"
+#include "dui/Control/TreeGrid.h"
+#include "dui/Control/TreeView.h"
 #include "dui/Core/Control.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/MemoryResourceManager.h"
@@ -23,6 +25,19 @@
 #include "dui/Utils/FileUtil.h"
 #include "dui/Utils/StringConvert.h"
 
+#if defined(DUI_BUILD_FOR_MACOS)
+#include <mach/mach.h>
+#elif defined(DUI_BUILD_FOR_LINUX)
+#include <unistd.h>
+#elif defined(DUI_BUILD_FOR_FREEBSD)
+#include <sys/sysctl.h>
+#include <sys/user.h>
+#include <unistd.h>
+#elif defined(DUI_BUILD_FOR_WIN)
+#include <windows.h>
+#include <psapi.h>
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -30,6 +45,7 @@
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -40,6 +56,11 @@
 namespace {
 
 using Clock = std::chrono::steady_clock;
+
+constexpr size_t kTreeBenchmarkNodes = 1000;
+constexpr size_t kTreeGridInitializedNodes = 100;
+constexpr int kTreeMemoryWarmup = 3;
+constexpr int kTreeMemorySamples = 5;
 
 struct Sample
 {
@@ -200,6 +221,109 @@ std::string BuildPlatformName()
 #else
     return "unknown";
 #endif
+}
+
+bool QueryResidentMemoryBytes(uint64_t& bytes)
+{
+#if defined(DUI_BUILD_FOR_MACOS)
+    mach_task_basic_info_data_t info{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO,
+            reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) {
+        return false;
+    }
+    bytes = static_cast<uint64_t>(info.resident_size);
+    return true;
+#elif defined(DUI_BUILD_FOR_LINUX)
+    std::ifstream statm("/proc/self/statm");
+    uint64_t sizePages = 0;
+    uint64_t residentPages = 0;
+    if (!(statm >> sizePages >> residentPages)) {
+        return false;
+    }
+    const long pageSize = sysconf(_SC_PAGESIZE);
+    if (pageSize <= 0) {
+        return false;
+    }
+    bytes = residentPages * static_cast<uint64_t>(pageSize);
+    return true;
+#elif defined(DUI_BUILD_FOR_FREEBSD)
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() };
+    struct kinfo_proc info{};
+    size_t infoSize = sizeof(info);
+    if (sysctl(mib, 4, &info, &infoSize, nullptr, 0) != 0) {
+        return false;
+    }
+    const long pageSize = sysconf(_SC_PAGESIZE);
+    if (pageSize <= 0) {
+        return false;
+    }
+    bytes = static_cast<uint64_t>(info.ki_rssize) * static_cast<uint64_t>(pageSize);
+    return true;
+#elif defined(DUI_BUILD_FOR_WIN)
+    PROCESS_MEMORY_COUNTERS counters{};
+    if (!GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) {
+        return false;
+    }
+    bytes = static_cast<uint64_t>(counters.WorkingSetSize);
+    return true;
+#else
+    (void)bytes;
+    return false;
+#endif
+}
+
+// Keeps every built tree alive until the whole memory-measurement scope ends so
+// the allocator cannot satisfy later samples from pages freed by earlier
+// samples. The metric records the resident-byte delta for each live tree.
+template <typename Tree, typename Factory>
+bool MeasureResidentTreeMemory(int warmup, int samples, Factory factory,
+                               std::vector<std::unique_ptr<Tree>>& live,
+                               Sample& sample)
+{
+    sample.microseconds.clear();
+    uint64_t probe = 0;
+    if (!QueryResidentMemoryBytes(probe)) {
+        return false;
+    }
+    for (int i = 0; i < warmup; ++i) {
+        std::unique_ptr<Tree> tree = factory();
+        if (!tree) {
+            return false;
+        }
+        live.push_back(std::move(tree));
+    }
+    sample.microseconds.reserve(static_cast<size_t>(samples));
+    for (int i = 0; i < samples; ++i) {
+        uint64_t before = 0;
+        uint64_t after = 0;
+        if (!QueryResidentMemoryBytes(before)) {
+            return false;
+        }
+        std::unique_ptr<Tree> tree = factory();
+        if (!tree) {
+            return false;
+        }
+        live.push_back(std::move(tree));
+        if (!QueryResidentMemoryBytes(after)) {
+            return false;
+        }
+        const uint64_t delta = (after > before) ? (after - before) : 0;
+        sample.microseconds.push_back(static_cast<double>(delta));
+    }
+    return !sample.microseconds.empty();
+}
+
+// Memory metrics reuse EmitMetric and the existing _us field names so
+// scripts/ci/compare_benchmarks.py can read them; the unit field identifies
+// the values as bytes.
+bool EmitMemoryMetric(std::ostream& out, const std::string& name, const Sample& sample)
+{
+    if (sample.microseconds.empty() || (Median(sample.microseconds) <= 0.0)) {
+        return false;
+    }
+    EmitMetric(out, name, "bytes", sample, false);
+    return true;
 }
 
 } // namespace
@@ -417,6 +541,363 @@ int main(int argc, char** argv)
                     context.root.reset();
                 });
             EmitMetric(metrics, "xml_teardown_500_labels", "us", teardown, false);
+        }
+    }
+    {
+        struct TreeAddContext
+        {
+            std::unique_ptr<ui::TreeView> tree;
+            std::vector<ui::TreeNode*> nodes;
+        };
+        struct TreeReorderContext
+        {
+            std::unique_ptr<ui::TreeView> tree;
+            std::vector<ui::TreeNode*> order;
+        };
+
+        Sample addDeep = MeasureCycle(
+            12, 2,
+            []() {
+                TreeAddContext context;
+                context.tree = std::make_unique<ui::TreeView>(nullptr);
+                context.nodes.reserve(kTreeBenchmarkNodes);
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    context.nodes.push_back(new ui::TreeNode(nullptr));
+                }
+                return context;
+            },
+            [](TreeAddContext& context) {
+                ui::TreeNode* parent = context.tree->GetRootNode();
+                for (ui::TreeNode* node : context.nodes) {
+                    parent->AddChildNode(node);
+                    parent = node;
+                }
+            });
+        EmitMetric(metrics, "treeview_add_deep_1000", "us", addDeep, false);
+
+        Sample removeDeep = MeasureCycle(
+            12, 2,
+            []() {
+                TreeAddContext context;
+                context.tree = std::make_unique<ui::TreeView>(nullptr);
+                context.nodes.reserve(kTreeBenchmarkNodes);
+                ui::TreeNode* parent = context.tree->GetRootNode();
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    auto* node = new ui::TreeNode(nullptr);
+                    parent->AddChildNode(node);
+                    context.nodes.push_back(node);
+                    parent = node;
+                }
+                return context;
+            },
+            [](TreeAddContext& context) {
+                context.tree->RemoveAllNodes();
+            });
+        EmitMetric(metrics, "treeview_remove_deep_1000", "us", removeDeep, false);
+
+        Sample addWide = MeasureCycle(
+            12, 2,
+            []() {
+                TreeAddContext context;
+                context.tree = std::make_unique<ui::TreeView>(nullptr);
+                context.nodes.reserve(kTreeBenchmarkNodes);
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    context.nodes.push_back(new ui::TreeNode(nullptr));
+                }
+                return context;
+            },
+            [](TreeAddContext& context) {
+                ui::TreeNode* root = context.tree->GetRootNode();
+                for (ui::TreeNode* node : context.nodes) {
+                    root->AddChildNode(node);
+                }
+            });
+        EmitMetric(metrics, "treeview_add_wide_1000", "us", addWide, false);
+
+        Sample removeWide = MeasureCycle(
+            12, 2,
+            []() {
+                TreeAddContext context;
+                context.tree = std::make_unique<ui::TreeView>(nullptr);
+                context.nodes.reserve(kTreeBenchmarkNodes);
+                ui::TreeNode* root = context.tree->GetRootNode();
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    auto* node = new ui::TreeNode(nullptr);
+                    root->AddChildNode(node);
+                    context.nodes.push_back(node);
+                }
+                return context;
+            },
+            [](TreeAddContext& context) {
+                context.tree->RemoveAllNodes();
+            });
+        EmitMetric(metrics, "treeview_remove_wide_1000", "us", removeWide, false);
+
+        Sample reorderWide = MeasureCycle(
+            10, 2,
+            []() {
+                TreeReorderContext context;
+                context.tree = std::make_unique<ui::TreeView>(nullptr);
+                ui::TreeNode* root = context.tree->GetRootNode();
+                std::vector<ui::TreeNode*> inserted;
+                inserted.reserve(kTreeBenchmarkNodes);
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    auto* node = new ui::TreeNode(nullptr);
+                    root->AddChildNode(node);
+                    inserted.push_back(node);
+                }
+                context.order.reserve(kTreeBenchmarkNodes);
+                for (size_t i = kTreeBenchmarkNodes; i > 0; --i) {
+                    context.order.push_back(inserted[i - 1]);
+                }
+                return context;
+            },
+            [](TreeReorderContext& context) {
+                context.tree->GetRootNode()->ReorderChildNodes(context.order);
+            });
+        EmitMetric(metrics, "treeview_reorder_wide_1000", "us", reorderWide, false);
+
+        ui::Window treeWindow;
+        treeWindow.SetResourcePath(global.GetResourcePath());
+
+        struct GridContext
+        {
+            std::unique_ptr<ui::TreeGrid> grid;
+            ui::TreeGridNode* first = nullptr;
+            ui::TreeGridNode* victim = nullptr;
+            ui::TreeGridNode* moved = nullptr;
+            ui::TreeGridNode* target = nullptr;
+        };
+        const ui::TreeGridColumn column = []() {
+            ui::TreeGridColumn item;
+            item.nColumnId = 1;
+            item.strTitle = "Name";
+            item.nWidth = 120;
+            return item;
+        }();
+
+        Sample gridAddDeep = MeasureCycle(
+            12, 2,
+            [&treeWindow]() {
+                GridContext context;
+                context.grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                return context;
+            },
+            [](GridContext& context) {
+                ui::TreeGridNode* parent = context.grid->GetRootNode();
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    parent = context.grid->AddNode(parent);
+                }
+            });
+        EmitMetric(metrics, "treegrid_add_deep_1000", "us", gridAddDeep, false);
+
+        Sample gridAddWide = MeasureCycle(
+            12, 2,
+            [&treeWindow]() {
+                GridContext context;
+                context.grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                return context;
+            },
+            [](GridContext& context) {
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    context.grid->AddNode(nullptr);
+                }
+            });
+        EmitMetric(metrics, "treegrid_add_wide_1000", "us", gridAddWide, false);
+
+        Sample gridRemoveWide = MeasureCycle(
+            12, 2,
+            [&treeWindow]() {
+                GridContext context;
+                context.grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    context.grid->AddNode(nullptr);
+                }
+                return context;
+            },
+            [](GridContext& context) {
+                context.grid->RemoveAllNodes();
+            });
+        EmitMetric(metrics, "treegrid_remove_wide_1000", "us", gridRemoveWide, false);
+
+        Sample gridRemoveSubtreeDeep = MeasureCycle(
+            12, 2,
+            [&treeWindow]() {
+                GridContext context;
+                context.grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                ui::TreeGridNode* parent = context.grid->GetRootNode();
+                for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                    ui::TreeGridNode* node = context.grid->AddNode(parent);
+                    if (i == 0) {
+                        context.first = node;
+                    }
+                    parent = node;
+                }
+                return context;
+            },
+            [](GridContext& context) {
+                context.grid->RemoveNode(context.first);
+            });
+        EmitMetric(metrics, "treegrid_remove_subtree_deep_1000", "us", gridRemoveSubtreeDeep, false);
+
+        Sample gridReparent = MeasureCycle(
+            12, 2,
+            [&treeWindow]() {
+                GridContext context;
+                context.grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                context.moved = context.grid->AddNode(nullptr);
+                ui::TreeGridNode* chainParent = context.moved;
+                for (size_t i = 1; i < (kTreeBenchmarkNodes / 2); ++i) {
+                    chainParent = context.grid->AddNode(chainParent);
+                }
+                context.target = context.grid->AddNode(nullptr);
+                for (size_t i = 1; i < (kTreeBenchmarkNodes / 2); ++i) {
+                    context.grid->AddNode(context.target);
+                }
+                return context;
+            },
+            [](GridContext& context) {
+                (void)context.target->AddChildNode(context.moved);
+            });
+        EmitMetric(metrics, "treegrid_reparent_subtree_1000", "us", gridReparent, false);
+
+        auto prepareInitializedGrid = [&treeWindow, &column](size_t nodeCount) {
+            GridContext context;
+            context.grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+            context.grid->AddColumn(column);
+            for (size_t i = 0; i < nodeCount; ++i) {
+                ui::TreeGridNode* node = context.grid->AddNode(nullptr);
+                context.victim = node;
+            }
+            return context;
+        };
+
+        Sample gridInit = MeasureCycle(
+            15, 2,
+            [&prepareInitializedGrid]() {
+                return prepareInitializedGrid(kTreeGridInitializedNodes);
+            },
+            [](GridContext& context) {
+                context.grid->Init();
+            });
+        EmitMetric(metrics, "treegrid_init_100", "us", gridInit, false);
+
+        Sample gridAddInitialized = MeasureCycle(
+            12, 2,
+            [&prepareInitializedGrid]() {
+                GridContext context = prepareInitializedGrid(kTreeGridInitializedNodes);
+                context.grid->Init();
+                return context;
+            },
+            [](GridContext& context) {
+                context.grid->AddNode(nullptr);
+            });
+        EmitMetric(metrics, "treegrid_add_initialized_100", "us", gridAddInitialized, false);
+
+        Sample gridRemoveInitialized = MeasureCycle(
+            12, 2,
+            [&prepareInitializedGrid]() {
+                GridContext context = prepareInitializedGrid(kTreeGridInitializedNodes);
+                context.grid->Init();
+                return context;
+            },
+            [](GridContext& context) {
+                context.grid->RemoveNode(context.victim);
+            });
+        EmitMetric(metrics, "treegrid_remove_initialized_100", "us", gridRemoveInitialized, false);
+
+        {
+            std::vector<std::unique_ptr<ui::TreeView>> liveTrees;
+            std::vector<std::unique_ptr<ui::TreeGrid>> liveGrids;
+
+            Sample deepTreeMemory;
+            if (!(MeasureResidentTreeMemory<ui::TreeView>(
+                      kTreeMemoryWarmup, kTreeMemorySamples,
+                      []() {
+                          auto tree = std::make_unique<ui::TreeView>(nullptr);
+                          ui::TreeNode* parent = tree->GetRootNode();
+                          for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                              auto* node = new ui::TreeNode(nullptr);
+                              if (!parent->AddChildNode(node)) {
+                                  delete node;
+                                  break;
+                              }
+                              parent = node;
+                          }
+                          return tree;
+                      },
+                      liveTrees, deepTreeMemory) &&
+                  EmitMemoryMetric(metrics, "treeview_memory_deep_1000_bytes", deepTreeMemory))) {
+                std::cerr << "warning: treeview_memory_deep_1000_bytes omitted; resident memory unavailable or unobservable\n";
+            }
+
+            Sample wideTreeMemory;
+            if (!(MeasureResidentTreeMemory<ui::TreeView>(
+                      kTreeMemoryWarmup, kTreeMemorySamples,
+                      []() {
+                          auto tree = std::make_unique<ui::TreeView>(nullptr);
+                          ui::TreeNode* root = tree->GetRootNode();
+                          for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                              auto* node = new ui::TreeNode(nullptr);
+                              if (!root->AddChildNode(node)) {
+                                  delete node;
+                                  break;
+                              }
+                          }
+                          return tree;
+                      },
+                      liveTrees, wideTreeMemory) &&
+                  EmitMemoryMetric(metrics, "treeview_memory_wide_1000_bytes", wideTreeMemory))) {
+                std::cerr << "warning: treeview_memory_wide_1000_bytes omitted; resident memory unavailable or unobservable\n";
+            }
+
+            Sample deepGridMemory;
+            if (!(MeasureResidentTreeMemory<ui::TreeGrid>(
+                      kTreeMemoryWarmup, kTreeMemorySamples,
+                      [&treeWindow]() {
+                          auto grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                          ui::TreeGridNode* parent = grid->GetRootNode();
+                          for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                              parent = grid->AddNode(parent);
+                          }
+                          return grid;
+                      },
+                      liveGrids, deepGridMemory) &&
+                  EmitMemoryMetric(metrics, "treegrid_memory_deep_1000_bytes", deepGridMemory))) {
+                std::cerr << "warning: treegrid_memory_deep_1000_bytes omitted; resident memory unavailable or unobservable\n";
+            }
+
+            Sample wideGridMemory;
+            if (!(MeasureResidentTreeMemory<ui::TreeGrid>(
+                      kTreeMemoryWarmup, kTreeMemorySamples,
+                      [&treeWindow]() {
+                          auto grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                          for (size_t i = 0; i < kTreeBenchmarkNodes; ++i) {
+                              grid->AddNode(nullptr);
+                          }
+                          return grid;
+                      },
+                      liveGrids, wideGridMemory) &&
+                  EmitMemoryMetric(metrics, "treegrid_memory_wide_1000_bytes", wideGridMemory))) {
+                std::cerr << "warning: treegrid_memory_wide_1000_bytes omitted; resident memory unavailable or unobservable\n";
+            }
+
+            Sample initializedGridMemory;
+            if (!(MeasureResidentTreeMemory<ui::TreeGrid>(
+                      kTreeMemoryWarmup, kTreeMemorySamples,
+                      [&treeWindow, &column]() {
+                          auto grid = std::make_unique<ui::TreeGrid>(&treeWindow);
+                          grid->AddColumn(column);
+                          for (size_t i = 0; i < kTreeGridInitializedNodes; ++i) {
+                              grid->AddNode(nullptr);
+                          }
+                          grid->Init();
+                          return grid;
+                      },
+                      liveGrids, initializedGridMemory) &&
+                  EmitMemoryMetric(metrics, "treegrid_memory_initialized_100_bytes", initializedGridMemory))) {
+                std::cerr << "warning: treegrid_memory_initialized_100_bytes omitted; resident memory unavailable or unobservable\n";
+            }
         }
     }
     {
