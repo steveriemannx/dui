@@ -280,7 +280,12 @@ bool CefJSBridge::ExecuteCppCallbackFunc(int cpp_callback_id, const CefString& j
     if (it != m_browserCallbackMap.cend()) {
         auto callback = it->second;
         if (callback) {
-            ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [=]() { callback(json_string); });
+            std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
+            ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [callback, json_string, weakFlag]() {
+                if (!weakFlag.expired()) {
+                    callback(json_string);
+                }
+            });
         }
         
         // Remove from the cache after execution completes
@@ -315,8 +320,15 @@ bool CefJSBridge::ExecuteCppFunc(const CefString& function_name, const CefString
         function = m_browserRegisteredFunctions.FindCppFunction(function_name, -1);// Global function
     }
     if (function != nullptr) {
-        ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [=]() {
-            function(params, [=](bool has_error, const std::string& json_result) {
+        std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
+        ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [function, params, weakFlag, args, frame, message, js_callback_id]() {
+            if (weakFlag.expired()) {
+                return;
+            }
+            function(params, [weakFlag, args, frame, message, js_callback_id](bool has_error, const std::string& json_result) {
+                if (weakFlag.expired()) {
+                    return;
+                }
                 args->SetInt(0, js_callback_id);
                 args->SetBool(1, has_error);
                 args->SetString(2, json_result);

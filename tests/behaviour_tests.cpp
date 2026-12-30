@@ -595,6 +595,31 @@ void TestUiBindCarriesTheOwnerLifetime()
     CHECK(deferredCalls == 1);
 }
 
+/// A weak flag copied out before the owner dies guards a task that captures the
+/// owner's raw pointer, matching cross-thread completion callbacks that cannot
+/// ask the owner for its flag when they run.
+void TestDetachedWeakFlagSkipsDestroyedOwner()
+{
+    int calls = 0;
+    ui::StdClosure task;
+    std::weak_ptr<ui::WeakFlag> weakFlag;
+    {
+        BoundTarget target;
+        weakFlag = target.GetWeakFlag();
+        task = ui::WeakCallback<ui::StdClosure>(weakFlag, [&target, &calls]() {
+            ++target.m_nCalls;
+            ++calls;
+        });
+        CHECK(!weakFlag.expired());
+        task();
+        CHECK(calls == 1);
+        CHECK(target.m_nCalls == 1);
+    }
+    CHECK(weakFlag.expired());
+    task();
+    CHECK(calls == 1);
+}
+
 /// A box that owns a control destroys it on removal, and the weak handle notices.
 void TestHandleFollowsBoxRemoval()
 {
@@ -3680,6 +3705,7 @@ TEST_CASE("Weak references", "[weak-references]")
     TestHandleCapturedByCallback();
     TestWeakCallbackFlag();
     TestUiBindCarriesTheOwnerLifetime();
+    TestDetachedWeakFlagSkipsDestroyedOwner();
     TestHandleFollowsBoxRemoval();
 }
 

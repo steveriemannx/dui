@@ -2,6 +2,7 @@
 #define UI_CEF_CONTROL_CEF_JS_BRIDGE_H_
 
 #include "dui/CEFControl/internal/CefRegisteredFunctions.h"
+#include "dui/Core/Callback.h"
 
 #ifdef DUI_BUILD_FOR_CEF
 
@@ -18,7 +19,7 @@ typedef std::map<int/* cpp_callback_id*/, CallJsFunctionCallback/* callback*/> B
 *   In the Render process it manages JS callback functions and registered C++ functions;
 *   in the Browser process it manages C++ callback functions and registered JS functions.
 */
-class CefJSBridge
+class CefJSBridge : public SupportWeakCallback
 {
 public:
     CefJSBridge();

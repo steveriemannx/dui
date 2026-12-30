@@ -441,10 +441,14 @@ void WebView2Control::Impl::InitializeFocusChanged()
     if (m_spWebView2Controller == nullptr) {
         return;
     }
+    std::shared_ptr<bool> bAlive = m_bAlive;
     HRESULT hr = m_spWebView2Controller->add_GotFocus(
         ui::ComCallback<ICoreWebView2FocusChangedEventHandler,
         IID_ICoreWebView2FocusChangedEventHandler>(
-            [this](ICoreWebView2Controller* sender, IUnknown* /*args*/) -> HRESULT {
+            [this, bAlive](ICoreWebView2Controller* sender, IUnknown* /*args*/) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    return S_OK;
+                }
                 ASSERT_UNUSED_VARIABLE(sender == m_spWebView2Controller.Get());
                 ASSERT(GlobalManager::Instance().IsInUIThread());
                 //When the page gains focus, synchronize focus to the associated control
@@ -461,10 +465,14 @@ void WebView2Control::Impl::InitializeAcceleratorKeyPressed()
     if (m_spWebView2Controller == nullptr) {
         return;
     }
+    std::shared_ptr<bool> bAlive = m_bAlive;
     HRESULT hr = m_spWebView2Controller->add_AcceleratorKeyPressed(
         ui::ComCallback<ICoreWebView2AcceleratorKeyPressedEventHandler,
         IID_ICoreWebView2AcceleratorKeyPressedEventHandler>(
-            [this](ICoreWebView2Controller* sender, ICoreWebView2AcceleratorKeyPressedEventArgs* args) -> HRESULT {
+            [this, bAlive](ICoreWebView2Controller* sender, ICoreWebView2AcceleratorKeyPressedEventArgs* args) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    return S_OK;
+                }
                 ASSERT_UNUSED_VARIABLE(sender == m_spWebView2Controller.Get());
                 ASSERT(GlobalManager::Instance().IsInUIThread());
                 if ((args == nullptr) || (m_pControl == nullptr)) {
@@ -589,11 +597,15 @@ HRESULT WebView2Control::Impl::ExecuteScript(const std::string& script,
     }
 
     std::stringW scriptW = StringConvert::TToWString(script);
+    std::shared_ptr<bool> bAlive = m_bAlive;
     return m_spWebView2->ExecuteScript(
         scriptW.c_str(),
         ui::ComCallback<ICoreWebView2ExecuteScriptCompletedHandler,
                         IID_ICoreWebView2ExecuteScriptCompletedHandler>(
-            [callback](HRESULT errorCode, PCWSTR resultObjectAsJson) -> HRESULT {
+            [callback, bAlive](HRESULT errorCode, PCWSTR resultObjectAsJson) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    return S_OK;
+                }
                 if (callback) {
                     std::wstring result = resultObjectAsJson ? resultObjectAsJson : L"";
                     std::string resultT = StringConvert::WStringToT(result);
@@ -851,10 +863,14 @@ HRESULT WebView2Control::Impl::SetWebMessageReceivedCallback(WebMessageReceivedC
     }
     m_webMessageReceivedCallback = callback;
     if (callback && m_spWebView2) {
+        std::shared_ptr<bool> bAlive = m_bAlive;
         HRESULT hr = m_spWebView2->add_WebMessageReceived(
             ui::ComCallback<ICoreWebView2WebMessageReceivedEventHandler,
                             IID_ICoreWebView2WebMessageReceivedEventHandler>(
-                [this](ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT {
+                [this, bAlive](ICoreWebView2* sender, ICoreWebView2WebMessageReceivedEventArgs* args) -> HRESULT {
+                    if ((bAlive == nullptr) || !(*bAlive)) {
+                        return S_OK;
+                    }
                     ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                     ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -917,10 +933,14 @@ void WebView2Control::Impl::AddNavigationStateChangedCallback()
         m_navigationCompletedToken.value = 0;
     }
     //Register the navigation starting event
+    std::shared_ptr<bool> bAlive = m_bAlive;
     HRESULT hr = m_spWebView2->add_NavigationStarting(
         ui::ComCallback<ICoreWebView2NavigationStartingEventHandler,
                         IID_ICoreWebView2NavigationStartingEventHandler>(
-            [this](ICoreWebView2* sender, ICoreWebView2NavigationStartingEventArgs* /*args*/) -> HRESULT {
+            [this, bAlive](ICoreWebView2* sender, ICoreWebView2NavigationStartingEventArgs* /*args*/) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    return S_OK;
+                }
                 ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                 ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -936,7 +956,10 @@ void WebView2Control::Impl::AddNavigationStateChangedCallback()
     hr = m_spWebView2->add_NavigationCompleted(
         ui::ComCallback<ICoreWebView2NavigationCompletedEventHandler,
                         IID_ICoreWebView2NavigationCompletedEventHandler>(
-            [this](ICoreWebView2* sender, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT {
+            [this, bAlive](ICoreWebView2* sender, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    return S_OK;
+                }
                 ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                 ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -964,10 +987,14 @@ HRESULT WebView2Control::Impl::SetDocumentTitleChangedCallback(DocumentTitleChan
     }
     m_documentTitleChangedCallback = callback;
     if (callback && m_spWebView2) {
+        std::shared_ptr<bool> bAlive = m_bAlive;
         HRESULT hr = m_spWebView2->add_DocumentTitleChanged(
             ui::ComCallback<ICoreWebView2DocumentTitleChangedEventHandler,
                             IID_ICoreWebView2DocumentTitleChangedEventHandler>(
-                [this](ICoreWebView2* sender, IUnknown* /*args*/) -> HRESULT {
+                [this, bAlive](ICoreWebView2* sender, IUnknown* /*args*/) -> HRESULT {
+                    if ((bAlive == nullptr) || !(*bAlive)) {
+                        return S_OK;
+                    }
                     ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                     ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -998,10 +1025,14 @@ HRESULT WebView2Control::Impl::SetSourceChangedCallback(SourceChangedCallback ca
     }
     m_sourceChangedCallback = callback;
     if (callback && m_spWebView2) {
+        std::shared_ptr<bool> bAlive = m_bAlive;
         HRESULT hr = m_spWebView2->add_SourceChanged(
             ui::ComCallback<ICoreWebView2SourceChangedEventHandler,
                             IID_ICoreWebView2SourceChangedEventHandler>(
-                [this](ICoreWebView2* sender, ICoreWebView2SourceChangedEventArgs* /*args*/) -> HRESULT {
+                [this, bAlive](ICoreWebView2* sender, ICoreWebView2SourceChangedEventArgs* /*args*/) -> HRESULT {
+                    if ((bAlive == nullptr) || !(*bAlive)) {
+                        return S_OK;
+                    }
                     ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                     ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -1031,10 +1062,14 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
         m_newWindowRequestedToken.value = 0;
     }
     if (m_spWebView2 != nullptr) {
+        std::shared_ptr<bool> bAlive = m_bAlive;
         HRESULT hr = m_spWebView2->add_NewWindowRequested(
             ui::ComCallback<ICoreWebView2NewWindowRequestedEventHandler,
                             IID_ICoreWebView2NewWindowRequestedEventHandler>(
-                [this](ICoreWebView2* sender, ICoreWebView2NewWindowRequestedEventArgs* args) -> HRESULT {
+                [this, bAlive](ICoreWebView2* sender, ICoreWebView2NewWindowRequestedEventArgs* args) -> HRESULT {
+                    if ((bAlive == nullptr) || !(*bAlive)) {
+                        return S_OK;
+                    }
                     ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                     ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -1143,10 +1178,14 @@ HRESULT WebView2Control::Impl::SetHistoryChangedCallback(HistoryChangedCallback 
     m_historyChangedCallback = callback;    
     // Register the event if initialized and a callback is provided
     if (callback && m_spWebView2) {
+        std::shared_ptr<bool> bAlive = m_bAlive;
         HRESULT hr = m_spWebView2->add_HistoryChanged(
             ui::ComCallback<ICoreWebView2HistoryChangedEventHandler,
                             IID_ICoreWebView2HistoryChangedEventHandler>(
-                [this](ICoreWebView2* sender, IUnknown* /*args*/) -> HRESULT {
+                [this, bAlive](ICoreWebView2* sender, IUnknown* /*args*/) -> HRESULT {
+                    if ((bAlive == nullptr) || !(*bAlive)) {
+                        return S_OK;
+                    }
                     ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                     ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -1171,10 +1210,14 @@ HRESULT WebView2Control::Impl::SetZoomFactorChangedCallback(ZoomFactorChangedCal
     m_zoomFactorChangedCallback = callback;
     // Register the event if initialized and a callback is provided
     if (callback && m_spWebView2Controller) {
+        std::shared_ptr<bool> bAlive = m_bAlive;
         HRESULT hr = m_spWebView2Controller->add_ZoomFactorChanged(
             ui::ComCallback<ICoreWebView2ZoomFactorChangedEventHandler,
                             IID_ICoreWebView2ZoomFactorChangedEventHandler>(
-                [this](ICoreWebView2Controller* sender, IUnknown* /*args*/) -> HRESULT {
+                [this, bAlive](ICoreWebView2Controller* sender, IUnknown* /*args*/) -> HRESULT {
+                    if ((bAlive == nullptr) || !(*bAlive)) {
+                        return S_OK;
+                    }
                     ASSERT_UNUSED_VARIABLE(sender == m_spWebView2Controller.Get());
                     ASSERT(GlobalManager::Instance().IsInUIThread());
 
@@ -1225,11 +1268,15 @@ HRESULT WebView2Control::Impl::CapturePreview(const std::string& filePath,
     else {
         imageFormat = COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG;
     }
+    std::shared_ptr<bool> bAlive = m_bAlive;
     return m_spWebView2->CapturePreview(imageFormat,
                                        stream.Get(),
                                        ui::ComCallback<ICoreWebView2CapturePreviewCompletedHandler,
                                                        IID_ICoreWebView2CapturePreviewCompletedHandler>(
-                                            [filePath, callback](HRESULT errorCode) -> HRESULT {
+                                            [filePath, callback, bAlive](HRESULT errorCode) -> HRESULT {
+                                                if ((bAlive == nullptr) || !(*bAlive)) {
+                                                    return S_OK;
+                                                }
                                                 if (callback) {
                                                     callback(filePath, errorCode);
                                                 }
@@ -1491,11 +1538,15 @@ void WebView2Control::Impl::SetFavIconChangedCallback(FavIconChangedCallback cal
         ui::ComPtr<ICoreWebView2_15> spWebView2_15;
         HRESULT hr = m_spWebView2->QueryInterface(IID_ICoreWebView2_15, (void**)&spWebView2_15);
         if (SUCCEEDED(hr) && (spWebView2_15 != nullptr)) {
+            std::shared_ptr<bool> bAlive = m_bAlive;
             hr = spWebView2_15->add_FaviconChanged(
                 ui::ComCallback<ICoreWebView2FaviconChangedEventHandler,
                                 IID_ICoreWebView2FaviconChangedEventHandler>(
-                    [this](ICoreWebView2* sender, IUnknown* /*args*/) -> HRESULT
+                    [this, bAlive](ICoreWebView2* sender, IUnknown* /*args*/) -> HRESULT
                     {
+                        if ((bAlive == nullptr) || !(*bAlive)) {
+                            return S_OK;
+                        }
                         ASSERT_UNUSED_VARIABLE(sender == m_spWebView2.Get());
                         ASSERT(GlobalManager::Instance().IsInUIThread());
                         
@@ -1603,51 +1654,44 @@ bool WebView2Control::Impl::DownloadFavIconImage()
     if (GlobalManager::Instance().Thread().HasThread(ui::kThreadNetwork)) {
         nThreadIdentifier = ui::kThreadNetwork;
     }
-    GlobalManager::Instance().Thread().PostTask(nThreadIdentifier, m_pControl->ToWeakCallback([this, strUrl]() {
+
+    // Read UI-thread state before switching threads so the worker callback never
+    // dereferences the control or Impl after the control may have been destroyed.
+    uint32_t nWindowScaleFactor = m_pControl->Dpi().GetDisplayScaleFactor();
+    std::string fileName = StringConvert::WStringToT(strUrl);
+    size_t pos = fileName.rfind("/");
+    if (pos != std::string::npos) {
+        fileName = fileName.substr(pos + 1);
+    }
+    std::weak_ptr<WeakFlag> weakFlag = m_pControl->GetWeakFlag();
+
+    GlobalManager::Instance().Thread().PostTask(nThreadIdentifier,
+        [weakFlag, this, strUrl, fileName, nWindowScaleFactor]() {
+            if (weakFlag.expired()) {
+                return;
+            }
             //Switch to a worker thread to download the icon
             std::vector<uint8_t> iconData;
+            int32_t nWidth = 0;
+            int32_t nHeight = 0;
+            std::vector<uint8_t> imageData;
             if (DownloadFaviconToVector(strUrl.c_str(), iconData)) {
-                uint32_t nWindowScaleFactor = 100;
-                if (m_pControl != nullptr) {
-                    nWindowScaleFactor = m_pControl->Dpi().GetDisplayScaleFactor();
-                }
-                std::string fileName = StringConvert::WStringToT(strUrl);
-                size_t pos = fileName.rfind("/");
-                if (pos != std::string::npos) {
-                    fileName = fileName.substr(pos + 1);
-                }
-
-                int32_t nWidth = 0;
-                int32_t nHeight = 0;
-                std::vector<uint8_t> imageData;
                 if (!ConvertFavIconImageData(iconData, nWindowScaleFactor, fileName, nWidth, nHeight, imageData)) {
                     imageData.clear();
                     nWidth = 0;
                     nHeight = 0;
                 }
-                if ((m_pControl != nullptr) && (m_favIconChangedCallback != nullptr)) {
-                    GlobalManager::Instance().Thread().PostTask(ui::kThreadUI,
-                        m_pControl->ToWeakCallback([this, nWidth, nHeight, imageData]() {
-                                //Switch to the UI thread to execute the callback
-                                if (m_favIconChangedCallback) {
-                                    m_favIconChangedCallback(nWidth, nHeight, imageData);
-                                }
-                            }));
-                }
             }
-            else {
-                //Failed to download the icon; still need to invoke the callback
-                if ((m_pControl != nullptr) && (m_favIconChangedCallback != nullptr)) {
-                    GlobalManager::Instance().Thread().PostTask(ui::kThreadUI,
-                        m_pControl->ToWeakCallback([this]() {
-                                //Switch to the UI thread to execute the callback
-                                if (m_favIconChangedCallback) {
-                                    m_favIconChangedCallback(0, 0, std::vector<uint8_t>());
-                                }
-                            }));
-                }
-            }
-        }));
+            //Switch back to the UI thread to execute the callback; the weak
+            //callback also covers a destroyed control between the two hops.
+            ui::StdClosure uiTask = ui::WeakCallback<ui::StdClosure>(weakFlag,
+                [this, nWidth, nHeight, imageData]() {
+                    if (m_favIconChangedCallback) {
+                        m_favIconChangedCallback(nWidth, nHeight, imageData);
+                    }
+                });
+            GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, uiTask);
+        });
     return true;
 }
 

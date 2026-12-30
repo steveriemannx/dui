@@ -33,6 +33,10 @@ CefControl::CefControl(ui::Window* pWindow):
 
 CefControl::~CefControl(void)
 {
+    if (m_pBrowserHandler.get() != nullptr) {
+        m_pBrowserHandler->SetHandlerDelegate(nullptr);
+        m_pBrowserHandler->SetHostWindow(nullptr);
+    }
 }
 
 std::string CefControl::GetType() const { return DUI_CTR_CEF; }
@@ -433,11 +437,12 @@ public:
         //Post a notification after the window closes
         if (!m_pCefControlFlag.expired() && (m_pCefControl != nullptr)) {
             CefControl* pCefControl = m_pCefControl;
-            ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, pCefControl->ToWeakCallback([pCefControl]() {
+            ui::StdClosure task = ui::WeakCallback<ui::StdClosure>(m_pCefControlFlag, [pCefControl]() {
                 if (pCefControl->IsAttachedDevTools()) {
                     pCefControl->ResetDevToolAttachedState();
                 }
-                }));
+                });
+            ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, task);
         }
     }
 
@@ -656,9 +661,20 @@ public:
 
     void OnDownloadImageFinished(const CefString& image_url, int http_status_code, CefRefPtr<CefImage> image) override
     {
-        if (image && !m_pCefControlFlag.expired() && (m_pCefControl != nullptr)) {
-            m_pCefControl->OnDownloadImageFinished(image_url, http_status_code, image);
+        if (!image || m_pCefControlFlag.expired() || (m_pCefControl == nullptr)) {
+            return;
         }
+        if (GlobalManager::Instance().IsInUIThread()) {
+            m_pCefControl->OnDownloadImageFinished(image_url, http_status_code, image);
+            return;
+        }
+        // CEF invokes this on its UI thread; forward without touching the control there.
+        CefControl* pCefControl = m_pCefControl;
+        ui::StdClosure task = ui::WeakCallback<ui::StdClosure>(m_pCefControlFlag,
+            [pCefControl, image_url, http_status_code, image]() {
+                pCefControl->OnDownloadImageFinished(image_url, http_status_code, image);
+            });
+        ui::GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, task);
     }
 
 private:

@@ -24,6 +24,14 @@ CefControlNative::CefControlNative(ui::Window* pWindow):
 
 CefControlNative::~CefControlNative(void)
 {
+    if (m_bWindowFirstShown) {
+        Window* pWindow = GetWindow();
+        if (pWindow != nullptr) {
+            pWindow->DetachWindowEventCallbackByID(m_windowFirstShownCallbackID);
+        }
+        m_bWindowFirstShown = false;
+        m_windowFirstShownCallbackID = 0;
+    }
     DoCloseAllNativeBrowsers(true);
     if (m_pBrowserHandler.get()) {
         m_pBrowserHandler->SetHostWindow(nullptr);
@@ -85,13 +93,14 @@ void CefControlNative::ReCreateBrowser()
     // If the window has not been shown for the first time yet, wait until first shown to create it and avoid a black flash
     if (!pWindow->IsWindowFirstShown()) {
         if (!m_bWindowFirstShown) {
+            m_windowFirstShownCallbackID = reinterpret_cast<EventCallbackID>(this);
             std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
             pWindow->AttachWindowFirstShown([weakFlag, this](const EventArgs& /*args*/) {
                 if (!weakFlag.expired()) {
                     ReCreateBrowser();
                 }
                 return true;
-                });
+                }, m_windowFirstShownCallbackID);
             m_bWindowFirstShown = true;
         }
         return;
@@ -218,7 +227,8 @@ void CefControlNative::CloseAllBrowsers()
 void CefControlNative::SetWindow(ui::Window* pWindow)
 {
     GlobalManager::Instance().AssertUIThread();
-    if ((pWindow == nullptr) || (BaseClass::GetWindow() == pWindow)) {
+    Window* pOldWindow = BaseClass::GetWindow();
+    if ((pWindow == nullptr) || (pOldWindow == pWindow)) {
         return;
     }
     BaseClass::SetWindow(pWindow);
@@ -226,6 +236,18 @@ void CefControlNative::SetWindow(ui::Window* pWindow)
     if (m_pBrowserHandler) {
         m_pBrowserHandler->SetHostWindow(pWindow);
         m_pBrowserHandler->SetHandlerDelegate(this);
+    }
+
+    if (m_bWindowFirstShown) {
+        // Move the pending first-shown subscription to the new window.
+        if (pOldWindow != nullptr) {
+            pOldWindow->DetachWindowEventCallbackByID(m_windowFirstShownCallbackID);
+        }
+        m_bWindowFirstShown = false;
+        m_windowFirstShownCallbackID = 0;
+        if (m_pBrowserHandler.get() != nullptr) {
+            ReCreateBrowser();
+        }
     }
 
     // Update the parent window of the page child window

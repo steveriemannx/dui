@@ -72,6 +72,10 @@ private:
     */
     bool m_bWindowFirstShown;
 
+    /** Callback ID used to unregister the window first-shown subscription
+    */
+    EventCallbackID m_windowFirstShownCallbackID = 0;
+
     /** Whether the parent-child relationship of the CEF window has been detached
     */
     bool m_bSetCefWindowParentNull;

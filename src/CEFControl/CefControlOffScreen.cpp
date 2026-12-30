@@ -1245,10 +1245,13 @@ void CefControlOffScreen::RegisterImeCaretUpdater()
         return;
     }
 
+    std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
     m_jsBridge->RegisterCppFunc(
         "__duiUpdateImeCaret",
-        [this](const std::string& params, ui::ReportResultFunction callback) {
-            OnUpdateImeCaretFromJS(params);
+        [weakFlag, this](const std::string& params, ui::ReportResultFunction callback) {
+            if (!weakFlag.expired()) {
+                OnUpdateImeCaretFromJS(params);
+            }
             if (callback) {
                 callback(true, "{}");
             }
