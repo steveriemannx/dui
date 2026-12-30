@@ -43,9 +43,12 @@ Platform notes:
   packages. The desktop session normally selects Wayland or X11; override with
   `-DDUI_ENABLE_WAYLAND=ON|OFF`. When no session is available, Linux falls back
   to X11 and FreeBSD falls back to Wayland.
-- **macOS:** install the Xcode command-line tools, Homebrew `cmake` and `ninja`.
-  The default Makefile generator uses the system `make` (GNU Make), which can
-  build the CEF examples; Ninja is also supported.
+- **macOS:** install the Xcode command-line tools, Homebrew `cmake`, `ninja` and
+  `bmake`. The Makefile generators require bmake via
+  `cmake/dui_build_program.cmake`. The CEF examples default to OFF on macOS
+  because bmake cannot handle the space in CEF helper bundle names; build them
+  explicitly with `-DDUI_BUILD_CEF_EXAMPLES=ON` and `-G Ninja` (recommended) or
+  `-DCMAKE_MAKE_PROGRAM=/usr/bin/make`.
 - **FreeBSD/PolluxOS:** bmake is part of the base system; use the native X11 or
   Wayland dependencies. PolluxOS targets opt in with `-DDUI_OS_POLLUXOS=ON`
   (see the option description in `cmake/dui_common.cmake`).
@@ -95,7 +98,7 @@ configuration at build time with `--config Release|Debug`.
 | `DUI_EXAMPLES_MODE` | `ALL` | Examples to configure: `ALL`, `XML`, `GEN` or `CODE` |
 | `DUI_ENABLE_CEF` | `OFF` | Enable CEF browser integration (downloads pinned CEF when missing) |
 | `DUI_CEF_109` | `OFF` | Use the CEF 109 Windows 7-compatible branch where applicable |
-| `DUI_BUILD_CEF_EXAMPLES` | `ON` | Build the CEF examples (large download when CEF is enabled) |
+| `DUI_BUILD_CEF_EXAMPLES` | `ON` (`OFF` on macOS) | Build the CEF examples (large download when CEF is enabled) |
 | `DUI_BUILD_WEBVIEW2_EXAMPLES` | `ON` | Build Windows WebView2 examples |
 | `DUI_ENABLE_WAYLAND` | session-dependent | Select Wayland instead of X11 on Linux/FreeBSD |
 | `DUI_OS_POLLUXOS` | `OFF` | Target the PolluxOS FreeBSD desktop conventions |

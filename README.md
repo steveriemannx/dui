@@ -56,7 +56,7 @@ See [docs/ThreeModes.md](docs/ThreeModes.md) for details.
 
 ## Quick Start
 
-The Skia sources are downloaded and extracted automatically at configure time, so no manual fetching is needed. The `cef`/`CefBrowser`/`WebView2`/`WebView2Browser` examples are included by default in the `ALL`/`XML` example modes and download large binary distributions at configure time (CEF ≈ 200 MB). To build without them (no CEF/WebView2 download):
+The Skia sources are downloaded and extracted automatically at configure time, so no manual fetching is needed. The `cef`/`CefBrowser`/`WebView2`/`WebView2Browser` examples are included by default in the `ALL`/`XML` example modes (except on macOS, where the CEF examples default to OFF) and download large binary distributions at configure time (CEF ≈ 200 MB). To build without them (no CEF/WebView2 download):
 
 ```
 # Build everything except the CEF and WebView2 examples
@@ -66,7 +66,7 @@ cmake --build build
 
 (The `GEN`/`CODE` example modes, `-DDUI_EXAMPLES_MODE=GEN|CODE`, never include the CEF/WebView2 examples.)
 
-On macOS CMake uses the system `make` (GNU Make), and on FreeBSD the make generators run on **bmake**. The CEF examples build with the default generator on both platforms. Ninja is supported on all platforms and is used internally to build Skia. Details: [docs/Build.md](docs/Build.md).
+On macOS and FreeBSD the make generators run on **bmake**. On macOS the CEF examples default to OFF because bmake cannot handle the space in CEF helper bundle names; enable them with `-DDUI_BUILD_CEF_EXAMPLES=ON` and configure with `-G Ninja` (recommended) or `-DCMAKE_MAKE_PROGRAM=/usr/bin/make`. On FreeBSD the CEF examples build with bmake as well; CEF comes from the `www/cef` package there. Ninja is supported on all platforms and is used internally to build Skia. Details: [docs/Build.md](docs/Build.md).
 
 ```
 # Release build (single-config generators: Makefiles/Ninja on Linux/macOS/FreeBSD)

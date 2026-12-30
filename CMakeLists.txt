@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.0)
 
-# Before project(): on FreeBSD the make generators run on bmake rather than GNU
-# make. See the file for why, and for -DCMAKE_MAKE_PROGRAM=<program>.
+# Before project(): on FreeBSD and macOS the make generators run on bmake rather
+# than GNU make. See the file for why, and for -DCMAKE_MAKE_PROGRAM=<program>.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/dui_build_program.cmake)
 
 # Top-level CMake management (following the develop2 branch pattern):
@@ -30,7 +30,16 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/dui_common.cmake")
 
 # CEF examples enable CEF in their own scope, but the shared wrapper is built
 # from the top-level third-party directory before the examples are configured.
-option(DUI_BUILD_CEF_EXAMPLES "Build the cef/CefBrowser examples" ON)
+# On macOS the default make program is bmake, which cannot build the CEF helper
+# app bundles whose names contain a space, so the CEF examples default to OFF
+# there; enable them with -DDUI_BUILD_CEF_EXAMPLES=ON plus Ninja or GNU make.
+if(APPLE)
+    set(_DUI_BUILD_CEF_EXAMPLES_DEFAULT OFF)
+else()
+    set(_DUI_BUILD_CEF_EXAMPLES_DEFAULT ON)
+endif()
+option(DUI_BUILD_CEF_EXAMPLES "Build the cef/CefBrowser examples" ${_DUI_BUILD_CEF_EXAMPLES_DEFAULT})
+unset(_DUI_BUILD_CEF_EXAMPLES_DEFAULT)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 

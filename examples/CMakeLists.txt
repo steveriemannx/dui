@@ -15,7 +15,13 @@ endif()
 # CEF and WebView2 are the only examples that download large binary distributions at
 # configure time (CEF ≈ 200 MB; WebView2 Windows only). They are built by default in the
 # ALL/XML modes; set these OFF to skip them entirely (no download, no CEF/WebView2 code).
-option(DUI_BUILD_CEF_EXAMPLES "Build the cef/CefBrowser examples (downloads the CEF binary distribution)" ON)
+if(APPLE)
+    set(_DUI_BUILD_CEF_EXAMPLES_DEFAULT OFF)
+else()
+    set(_DUI_BUILD_CEF_EXAMPLES_DEFAULT ON)
+endif()
+option(DUI_BUILD_CEF_EXAMPLES "Build the cef/CefBrowser examples (downloads the CEF binary distribution)" ${_DUI_BUILD_CEF_EXAMPLES_DEFAULT})
+unset(_DUI_BUILD_CEF_EXAMPLES_DEFAULT)
 option(DUI_BUILD_WEBVIEW2_EXAMPLES "Build the WebView2/WebView2Browser examples (Windows only)" ON)
 
 # ---- XML mode (original examples) ----
