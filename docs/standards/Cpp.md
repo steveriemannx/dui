@@ -101,20 +101,35 @@ Rules:
 ## Ownership and incremental migration
 
 These rules apply to new code and to ownership paths changed in existing code.
+The migration target is zero unsafe raw pointers: every resource has a defined
+owner and every access stays within its valid lifetime. Safe borrows and
+documented interoperability boundaries are valid end states.
 
 - Prefer values. For one dynamically allocated owner, use `std::unique_ptr`
   and `std::make_unique`. Owning factories return an owner by value. Use
   `std::shared_ptr` only when independent owners must extend the same lifetime;
   explain why, prefer `std::make_shared` and break cycles with weak observers.
   Never create a second owning control block from a borrowed pointer.
+- New public APIs must express ownership in their types. For synchronous
+  access without retention, borrow the object rather than copying its shared
+  owner. Prefer `std::span` for contiguous buffers and `std::string_view` for
+  borrowed text when the source outlives the view. Keep native pointer and
+  `void*` conversions inside adapters unless a public interop contract requires them.
 - Use `T&` for required borrows and `T*` for optional borrows. State what
   invalidates a stored borrow. Use a checked weak handle if the observer can
-  outlive the object. Do not convert observers to owners to hide lifetime bugs.
+  outlive the object. Document the owner and invalidation conditions of each
+  new raw-pointer member at its declaration or in the owning type. Do not
+  convert observers to owners to hide lifetime bugs.
 - Wrap native resources immediately in RAII with the matching deleter and
   required release thread. Use `get()` for a temporary borrow. Use `release()`
   only at a documented ownership-transfer boundary, never for observation.
+  Never retain a `get()` result across owner destruction, replacement or
+  potentially destructive callbacks without revalidating its lifetime.
   If adoption can fail, specify who owns the resource on failure and keep it
   guarded until transfer succeeds.
+- In hot paths, avoid unnecessary allocations, shared-owner copies, weak
+  promotions and extra traversals. Keep required lifetime checks across
+  reentrant calls. Follow the [ownership performance rules](../Performance.md#ownership-migrations).
 - Migrate the affected acquisition, transfer and cleanup paths together.
   Preserve public API/ABI commitments with narrow compatibility adapters;
   keep legacy ownership conventions out of new internals. When migration is

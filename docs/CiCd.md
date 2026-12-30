@@ -103,6 +103,9 @@ The planned gate must:
 1. Record a reviewed baseline of existing ownership findings by rule and
    source location. Exclude generated and third-party code.
 2. Run repository-configured `clang-tidy` on affected translation units.
+   Flag undocumented raw-pointer members and borrows escaping their owner
+   for review. Accept documented safe borrows without requiring heap allocation
+   or reference counting.
    Review newly introduced owning raw pointers, manual `new`/`delete` and
    `release()` calls against the actual transfer contract. Text matches alone
    cannot distinguish ownership from borrowing.

@@ -84,8 +84,11 @@ Follow the linked authorities rather than duplicating them here:
   trace its lifetime through failure and teardown. Apply the
   [ownership and migration rules](docs/standards/Cpp.md#ownership-and-incremental-migration)
   within the affected path. Report any retained manual ownership, its compatibility
-  constraint and the evidence for safe cleanup. Do not expand unrelated edits
-  into a repository-wide pointer conversion.
+  constraint and the evidence for safe cleanup.
+- Target zero unsafe raw pointers while preserving performance. Keep safe
+  borrows; do not optimize for pointer counts. For performance-sensitive
+  ownership changes, provide [before/after evidence](docs/Performance.md#ownership-migrations)
+  and report missing measurements explicitly. Never trade lifetime safety for speed.
 - Target-based CMake, presets, option surface, dependency acquisition and
   install-package checks: [docs/standards/CMake.md](docs/standards/CMake.md).
 - Tests, sanitizers, coverage, GUI automation, visual regression and evidence:

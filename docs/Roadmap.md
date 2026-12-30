@@ -187,8 +187,11 @@ remain. Policies are in [docs/standards/Cpp.md](standards/Cpp.md).
       pointers; document non-owning pointers, callbacks and weak references.
       Start with control factories, owned and borrowed children, and popup
       reparenting. Then cover deferred callbacks, image decoders, rendering
-      resources and native handles. For each migrated path, record compatibility
-      constraints and [lifetime evidence](Testing.md#ownership-regression-evidence).
+      resources and native handles. Classify legacy findings by module as
+      owners, safe borrows, boundary adapters or unresolved lifetimes. Close
+      the audit only when no unsafe or unresolved lifetimes remain. For each
+      migrated path, record compatibility constraints, [lifetime evidence](Testing.md#ownership-regression-evidence)
+      and applicable [performance comparisons](Performance.md#ownership-migrations).
 - [ ] Complete/verify the UTF-8 model across public APIs, XML, paths, logs and
       native boundaries; remove remaining platform-string adapters where safe.
 - [ ] Reduce macro-based control flow and global state; split oversized files

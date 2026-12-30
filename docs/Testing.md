@@ -98,6 +98,9 @@ For changes covered by the [ownership rules](standards/Cpp.md#ownership-and-incr
 exercise the affected cases below. Assert observable lifetime outcomes rather
 than the smart-pointer type used.
 
+- For performance-sensitive paths, pair lifetime checks with separate
+  [Release measurements](Performance.md#ownership-migrations). Do not use
+  instrumented sanitizer timings as the Release baseline.
 - Verify successful transfer, rejected insertion, replacement, detach and
   reattachment. Count destruction exactly once for owned objects and verify
   borrowed objects survive removal and destruction of the borrower.

@@ -67,6 +67,25 @@ Use representative workloads that exercise real framework paths:
   before/after measurements in the pull request, or a documented reason why the
   change cannot affect the measured path.
 
+### Ownership migrations
+
+Compare the same Release workload before and after changing ownership in a
+performance-sensitive path. Keep control count, tree shape, inputs, backend
+and build settings fixed. Measure the affected operation, not just total
+application runtime:
+
+- For factories and control trees, measure creation, attachment, transfer
+  and teardown separately from steady-state layout and traversal.
+- For callbacks and rendering, compare dispatch or frame latency under the
+  same load. Check for added per-event or per-frame allocations and reference
+  counting. Record allocation counts where available and peak memory for
+  changes to object storage or retention.
+
+Apply the non-regression gates below. Investigate reproducible slowdowns or
+memory growth before acceptance. If a representative benchmark is missing,
+record the gap and add a focused scenario before claiming performance parity.
+Neither fewer raw pointers nor a passing sanitizer run proves equal performance.
+
 ## Baselines and non-regression gates
 
 - Commit baseline files with full metadata (scenario, metric, unit, platform,
