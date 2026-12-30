@@ -46,7 +46,6 @@ criteria. Completed work is tracked in git history and
 
 Out of scope for the current desktop roadmap unless a new decision changes it:
 
-- the SDL backend and `_SDL` platform source files;
 - the ZIP resource subsystem (`ZipManager`, `ZipStreamIO`, ZIP resource types).
 
 dui uses native platform backends and local-file or embedded-memory resources.
@@ -210,10 +209,13 @@ resolved a 9.4× regression and are recorded in
 `TreeNode::ReorderChildNodes` without toggling container ownership flags, with
 refusal and ownership-preservation regression coverage.
 An incremental ownership baseline gate (`docs/ownership-baseline.json`,
-`docs/OwnershipBaseline.md`) and `.clang-tidy` configuration are checked in.
-Legacy raw parent contracts, many remaining control/
-render/native resources, macro/global-state cleanup, oversized-file splits and
-the full static-analysis blocking gate remain. Policies are in
+`docs/OwnershipBaseline.md`, `docs/ownership-audit.json`,
+`docs/OwnershipAudit.md`) and `.clang-tidy` configuration are checked in. All
+558 current candidates have a recorded per-file classification (44 `owner`,
+210 `safe-borrow`, 304 `boundary-adapter`, 0 `unresolved`). Legacy raw parent
+contracts, the remaining platform-specific owner candidates, macro/global-state
+cleanup, oversized-file splits and the full static-analysis blocking gate
+remain. Policies are in
 [docs/standards/Cpp.md](standards/Cpp.md).
 
 - [ ] Enforce the modern C++ standard on new/modified code through review and

@@ -12,6 +12,13 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Added
 
+- File-by-file ownership audit ledger (`docs/ownership-audit.json`,
+  `docs/OwnershipAudit.md`, `scripts/ci/ownership_audit.py`) classifying all
+  current baseline candidates; after the ownership cleanup pass the baseline is
+  558 findings across 193 files as 44 `owner`, 210 `safe-borrow`,
+  304 `boundary-adapter` and 0 `unresolved`. The hygiene job validates that
+  every baseline finding stays classified and the generated report stays in
+  sync.
 - Paired owning access/transfer APIs for `Box`: public
   `Box(Window*, std::unique_ptr<Layout>)`, `ResetLayoutOwned` returning the
   previous layout owner, and `DetachOwnedItem` returning the detached child
@@ -77,7 +84,7 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   created host window instead of asserting in Debug builds.
 - Removed duplicated Windows declarations/definitions from the native-window
   merge, restored the shadow state members, fixed the RichEdit library name type,
-  and removed the obsolete SDL drop-target override from the Windows RichEdit.
+  and removed the obsolete drop-target override from the Windows RichEdit.
 - WindowImplBase focus handlers are compiled on all platforms so Linux and
   Windows links resolve the virtual overrides.
 - AddressBar autocomplete prefix matching uses the project's string helper
@@ -88,6 +95,20 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Changed
 
+- Removed the legacy SDL backend and `_SDL` sources/headers, `DUI_BUILD_FOR_SDL`
+  branches, SDL-specific video driver/render/window-context code, drop-target
+  data types and diagnostic UI panel; native Windows/macOS/Linux/FreeBSD
+  backends are now the only desktop backends. Renamed the native backend helper
+  to `dui/Core/VideoDriverUtil.h`.
+- Broad RAII ownership cleanup across 98 files: replaced manual `new`/`delete`
+  with `std::make_unique`/`std::make_shared`/owned container transfers and
+  scoped guards in controls, image decoders, GIF buffers, CEF helpers, Skia
+  render contexts and platform helpers; converted `FastVector`, `InlineHook`
+  trampolines, Skia/Wayland texture/buffer owners and RichEdit drop-target COM
+  data to RAII wrappers; fixed `VirtualListBox` observer unregister on either
+  side's destruction and stopped `ToolBar::RemoveToolAt` from deleting borrowed
+  controls; removed unused legacy native renderer fields from macOS, X11 and
+  Wayland headers. Ownership findings dropped from 771 to 558.
 - Added `TreeNode::ReorderChildNodes` for ownership-preserving in-place child
   reordering with documented refusal semantics and regression coverage in
   `dui_borrowed_children`.

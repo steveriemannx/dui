@@ -33,6 +33,7 @@
 * [AI-Agent Guide](../AGENTS.md)
 * [C++ Engineering Standard](standards/Cpp.md)
 * [Ownership Baseline and Incremental Gate](OwnershipBaseline.md)
+* [Ownership Audit Ledger](OwnershipAudit.md)
 * [CMake and Build Standard](standards/CMake.md)
 * [Testing Governance](Testing.md)
 * [Performance Governance](Performance.md)

@@ -100,9 +100,13 @@ An incremental baseline gate is now checked in: the reviewed findings live in
 classification and retained constraints are recorded in
 [OwnershipBaseline.md](OwnershipBaseline.md), and the hygiene job runs
 `scripts/ci/check_ownership_gate.py`. It blocks new candidate findings without
-allowing unrelated removals to offset them. `clang-tidy` configuration and the
+allowing unrelated removals to offset them. The reviewed per-file classification
+of all current candidates is recorded in
+[docs/ownership-audit.json](ownership-audit.json) and
+[OwnershipAudit.md](OwnershipAudit.md), and validated by
+`scripts/ci/ownership_audit.py`. `clang-tidy` configuration and the
 affected-translation-unit runner are checked in; the blocking static-analysis
-workflow and full human classification of the remaining baseline are still
+workflow and migration of remaining `owner`/`unresolved` findings are still
 planned. Until that lands, reviewers enforce the
 [ownership rules](standards/Cpp.md#ownership-and-incremental-migration) and
 [lifetime test requirements](Testing.md#ownership-regression-evidence).
@@ -160,6 +164,8 @@ Signing, notarization, SBOM/provenance generation and automated publishing are
 - `scripts/ci/check_docs.py` — link and required-governance-file check.
 - `scripts/ci/check_ownership_gate.py` — incremental ownership candidate scan
   against `docs/ownership-baseline.json`.
+- `scripts/ci/ownership_audit.py` — validates and regenerates the reviewed
+  per-file ownership classification ledger.
 - `scripts/ci/run_clang_tidy.py` — run the repository `.clang-tidy`
   configuration on selected translation units using `compile_commands.json`.
 - `scripts/ci/check_english.py` — English-only check for active docs/tooling.

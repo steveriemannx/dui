@@ -32,33 +32,37 @@ classified, migrated or accepted as a documented boundary adapter.
   reviewed static-analysis run and per-rule baseline are still required.
 - A text match is not an ownership verdict. In particular, raw observers and
   documented compatibility adapters are valid end states.
+- The file-by-file classification of all 558 baseline candidates is recorded in
+  [ownership-audit.json](ownership-audit.json) and summarized in
+  [OwnershipAudit.md](OwnershipAudit.md): 44 `owner` candidates, 210
+  `safe-borrow`, 304 `boundary-adapter` and 0 `unresolved`. The hygiene job
+  validates that every current baseline finding stays classified through
+  `scripts/ci/ownership_audit.py`.
 
 ## Baseline snapshot
 
-The baseline records 771 findings at this revision:
+The baseline records 558 findings at this revision:
 
 | Rule | Findings |
 | --- | ---: |
-| `raw-pointer-member` | 259 |
-| `manual-new` | 380 |
-| `manual-delete` | 104 |
-| `release-call` | 24 |
+| `raw-pointer-member` | 239 |
+| `manual-new` | 212 |
+| `manual-delete` | 48 |
+| `release-call` | 55 |
 | `deferred-this-capture` | 4 |
 
 By module:
 
 | Module | Findings | Notes |
 | --- | ---: | --- |
-| `include/dui` | 331 | Public headers: many observers/borrows, legacy raw contracts and checked cache identity tokens |
-| `src/Control` | 266 | Large control surface, still mostly manual control/image ownership |
-| `src/Core` | 42 | Includes legacy raw compatibility adapters, factory and layout boundaries |
-| `src/CEFControl` | 31 | Optional CEF integration and weak-flag guarded deferred captures |
-| `src/RenderSkia` | 32 | Skia/DirectWrite/render factory boundaries |
-| `src/Image` | 30 | Decoder bitmap factories and image caches |
-| `src/Utils` | 27 | Window/notification helpers and Windows handle ownership |
-| `src/Box` | 4 | Layout constructor allocation sites |
-| `src/Binding` | 4 | Binding helper allocations |
-| `src/Animation` | 2 | Animation allocations |
+| `include/dui` | 293 | Public headers: observers/borrows, legacy raw contracts and checked cache identity tokens |
+| `src/Control` | 167 | Remaining control/image ownership is mostly boundary adapters and RAII release points |
+| `src/Core` | 26 | Legacy raw compatibility adapters, factory/platform and layout boundaries |
+| `src/RenderSkia` | 26 | Skia/Objective-C/Wayland render context boundaries |
+| `src/CEFControl` | 23 | Optional CEF integration, COM ownership and weak-flag guarded deferred captures |
+| `src/Utils` | 17 | Window/notification helpers and platform resource boundaries |
+| `src/Image` | 3 | Remaining GIF/Wayland image-buffer boundaries |
+| `src/Animation` | 1 | Animation factory raw-return boundary |
 | `src/WebView2` | 2 | Optional Windows WebView2 integration |
 
 ## Module classification and migrated paths
@@ -72,17 +76,35 @@ By module:
   `ResetLayoutOwned`, `Box::DetachOwnedItem` returning `std::unique_ptr<Control>`,
   popup/Shadow/CheckBox/ComboBox explicit detach/borrow paths,
   `ComboButton` pending controls/drop-down container, `Control` XML/bubbled
-  event maps, `TreeGrid` virtual root node, `ListCtrlData`, and
-  `CefMemoryBlock` pixel storage. Internal layout swaps in `ListCtrlIconView`,
-  `ListCtrlListView` and `TabCtrl`, `ComboButton::DestroyControl`, and
-  `FullscreenBox` control fullscreen enter/switch/restore transfers now use the
-  owning interfaces instead of `release()`/raw re-wrapping. `PropertyGrid`
-  sorting reorders existing tree nodes in place through
+  event maps, `TreeGrid` virtual root and owned `TreeGridNode` child tree,
+  `ListCtrlData`, and `CefMemoryBlock` pixel storage. Internal layout swaps in
+  `ListCtrlIconView`, `ListCtrlListView` and `TabCtrl`,
+  `ComboButton::DestroyControl`, and `FullscreenBox` control fullscreen
+  enter/switch/restore transfers now use the owning interfaces instead of
+  `release()`/raw re-wrapping. `TreeGrid` rejects invalid, cyclic, cross-tree,
+  duplicate and rooted insertion before mutation; `CreateRow` returns an owned
+  row and subtree removal clears row-cache observers before destruction.
+  `TreeView` mounts every node through explicit owned `ListBox` insertion
+  (including when `SetAutoDestroyChild(false)` is set), rejects invalid/cyclic/
+  cross-tree/already-mounted mounts before mutation, unlinks tree observers on
+  `RemoveSelf` and validates `ReorderChildNodes` permutations and contiguous
+  node blocks with best-effort rollback on partial list reorder failure.
+  `PropertyGrid` sorting reorders existing tree nodes in place through
   `TreeNode::ReorderChildNodes` without changing ownership or toggling the
   container auto-destroy flag; invalid permutations and interleaved ordinary
   controls are rejected without modifying order. `TreeView::RemoveControl` now
   removes through its `ListBox` implementation instead of dispatching into the
-  forbidden raw-removal override.
+  forbidden raw-removal override. `Box` treats every `m_ownedItems` entry as
+  explicitly owned regardless of the legacy auto-destroy flag (which now only
+  selects legacy raw `AddItem` adoption versus borrowing), rejects borrowing a
+  child parented to another container, and clears parent/order/index state before
+  destroy callbacks on both fast and general removal paths. `WindowRoot` owns
+  the active root and suspended fullscreen root in separate `unique_ptr` slots;
+  `Shadow` keeps non-owning `ShadowBox`/XML-root observers with owned attach and
+  detach APIs; `FullscreenBox` only borrows the old root and restores controls
+  through virtual owned insertion; `XmlBox` holds preview roots in a
+  `unique_ptr` across shadow/box transfers and destroys its preview subtree
+  before resetting the borrowed Shadow.
 - **Safe borrows:** `Box::m_items` is a non-owning ordered view; borrowed
   children use `ControlPtrT<Control>` observers and never extend lifetime.
   `Box` parallel storage (`m_items`, owner pool, checked observers) is
@@ -98,9 +120,12 @@ By module:
   `DetachOwnedItem`/`ResetLayoutOwned`. `ReleaseItem` is a boundary adapter that
   forwards owned children to `DetachOwnedItem` and keeps its documented borrow
   contract for borrowed children.
-- **Evidence:** `dui_control_factory_ownership`, `dui_borrowed_children`,
-  `dui_combo_button_ownership`, and
-  [control ownership comparison](../performance/comparisons/2026-12-30-control-ownership.md).
+- **Evidence:** `dui_control_factory_ownership`, `dui_borrowed_children`
+  (including `TestBoxOwnedChildLifecycle`, `TestTreeViewChildNodeValidation`,
+  `TestTreeGridNodeOwnership`, `TestShadowAndWindowRootOwnership` and
+  `TestXmlBoxLoadOwnership`), `dui_combo_button_ownership`, and the
+  [control ownership comparison](../performance/comparisons/2026-12-30-control-ownership.md)
+  and [Box bulk-removal comparison](../performance/comparisons/2026-12-30-box-bulk-removal.md).
 
 ### Deferred callbacks
 
@@ -179,6 +204,14 @@ By module:
 - `PropertyGrid` sorting no longer toggles container ownership flags; its
   in-place reorder path and refusal semantics are covered by
   `dui_borrowed_children` (see the ownership evidence above).
+- The previous 11 `unresolved` audit findings are resolved: unused native
+  renderer fields were removed from `NativeWindow_MacOS.h`/`NativeWindow_X11.h`/
+  `NativeWindow_Wayland.h`, `VirtualListBox`/`VirtualListBoxElement` now
+  unregister their observer on destruction, and `ToolBar::RemoveToolAt` no
+  longer deletes borrowed controls. The remaining 44 `owner` findings are
+  platform-specific/manual ownership candidates (notably Windows COM/drag-drop,
+  macOS Objective-C handles, Wayland protocol objects and legacy container
+  ownership members) documented in [OwnershipAudit.md](OwnershipAudit.md).
 - Raw pointer members in headers are not automatically owners: many are
   optional observers (`Window*`, parent/owner back-pointers, image borrows) that
   need comments and lifetime checks at their declarations.

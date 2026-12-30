@@ -6,6 +6,7 @@ import check_docs
 import check_english
 import check_cmake
 import check_ownership_gate
+import ownership_audit
 import check_release_version
 import check_secrets
 import check_supply_chain
@@ -318,3 +319,72 @@ class OwnershipGateTest(unittest.TestCase):
             baseline = root / "baseline.json"
             check_ownership_gate.write_baseline(baseline, root)
             self.assertEqual(check_ownership_gate.check_gate(root, baseline), [])
+
+
+class OwnershipAuditTest(unittest.TestCase):
+    def test_complete_classification_passes(self) -> None:
+        current = [
+            {"file": "src/sample.cpp", "rule": "manual-new", "snippet": "new A()", "occurrence": 1}
+        ]
+        audit = {
+            "files": {
+                "src/sample.cpp": {
+                    "findings": [
+                        {
+                            "rule": "manual-new",
+                            "snippet": "new A()",
+                            "occurrence": 1,
+                            "classification": "owner",
+                            "note": "test",
+                        }
+                    ]
+                }
+            }
+        }
+        self.assertEqual(ownership_audit.validate(audit, current, Path(".")), [])
+
+    def test_missing_and_stale_findings_are_reported(self) -> None:
+        current = [
+            {"file": "src/sample.cpp", "rule": "manual-new", "snippet": "new A()", "occurrence": 1}
+        ]
+        missing = ownership_audit.validate({"files": {}}, current, Path("."))
+        self.assertTrue(any("unclassified" in error for error in missing))
+        stale = ownership_audit.validate(
+            {
+                "files": {
+                    "src/sample.cpp": {
+                        "findings": [
+                            {
+                                "rule": "manual-new",
+                                "snippet": "new A()",
+                                "occurrence": 1,
+                                "classification": "owner",
+                                "note": "test",
+                            }
+                        ]
+                    }
+                }
+            },
+            [],
+            Path("."),
+        )
+        self.assertTrue(any("stale" in error for error in stale))
+
+    def test_invalid_classification_is_reported(self) -> None:
+        audit = {
+            "files": {
+                "src/sample.cpp": {
+                    "findings": [
+                        {
+                            "rule": "manual-new",
+                            "snippet": "new A()",
+                            "occurrence": 1,
+                            "classification": "unknown",
+                            "note": "test",
+                        }
+                    ]
+                }
+            }
+        }
+        errors = ownership_audit.validate(audit, [], Path("."))
+        self.assertTrue(any("invalid classification" in error for error in errors))

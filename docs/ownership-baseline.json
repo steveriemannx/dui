@@ -85,13 +85,6 @@
       "snippet": "IListBoxOwner* m_pOwner;"
     },
     {
-      "file": "include/dui/Box/Panel.h",
-      "line": 1264,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer;"
-    },
-    {
       "file": "include/dui/Box/ScrollBox.h",
       "line": 455,
       "occurrence": 1,
@@ -177,49 +170,49 @@
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 618,
+      "line": 641,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "VirtualListBox(pWindow, new VirtualHLayout)"
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 648,
+      "line": 671,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "VirtualListBox(pWindow, new VirtualHTileLayout)"
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 633,
+      "line": 656,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "VirtualListBox(pWindow, new VirtualVLayout)"
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 663,
+      "line": 686,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "VirtualListBox(pWindow, new VirtualVTileLayout)"
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 597,
+      "line": 601,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VirtualLayout* m_pVirtualLayout;"
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 102,
+      "line": 103,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VirtualListBox* m_pVirtualListBox;"
     },
     {
       "file": "include/dui/Box/VirtualListBox.h",
-      "line": 593,
+      "line": 596,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VirtualListBoxElement* m_pDataProvider;"
@@ -365,90 +358,6 @@
       "snippet": "SpinBox* m_pSecSpin;"
     },
     {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 410,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pCheckBoxImageRect;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 862,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete m_pCheckBoxImageRect;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 406,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pSelectedColorMap;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 402,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pSelectedTextColorMap;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 896,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pCheckBoxImageRect = new UiRect;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 1151,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pSelectedColorMap = new StateColorMap2(this);"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 1164,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "m_pSelectedColorMap = new StateColorMap2(this);"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 1179,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "m_pSelectedColorMap = new StateColorMap2(this);"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 1098,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pSelectedTextColorMap = new StateColorMap(this);"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 338,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "StateColorMap* m_pSelectedTextColorMap;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 341,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "StateColorMap2* m_pSelectedColorMap;"
-    },
-    {
-      "file": "include/dui/Control/CheckBox.h",
-      "line": 376,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "UiRect* m_pCheckBoxImageRect;"
-    },
-    {
       "file": "include/dui/Control/ColorPicker.h",
       "line": 162,
       "occurrence": 1,
@@ -554,13 +463,6 @@
       "snippet": "DirectoryTree* m_pTree;"
     },
     {
-      "file": "include/dui/Control/GroupBox.h",
-      "line": 548,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer;"
-    },
-    {
       "file": "include/dui/Control/IPAddress.h",
       "line": 118,
       "occurrence": 1,
@@ -590,14 +492,14 @@
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1822,
+      "line": 1832,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "DateTime* m_pDateTime;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1944,
+      "line": 1954,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlComboFlyout* m_pComboFlyout;"
@@ -611,28 +513,28 @@
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1724,
+      "line": 1728,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlIconView* m_pIconView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1728,
+      "line": 1734,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlListView* m_pListView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1720,
+      "line": 1722,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlReportView* m_pReportView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1818,
+      "line": 1826,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit* m_pRichEdit;"
@@ -877,112 +779,84 @@
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 919,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pProperty;"
-    },
-    {
-      "file": "include/dui/Control/PropertyGrid.h",
-      "line": 917,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "TProperty* pProperty = new TProperty(GetWindow(), param, std::forward<TArgs>(args)...);"
-    },
-    {
-      "file": "include/dui/Control/PropertyGrid.h",
-      "line": 937,
+      "line": 938,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pHeaderCtrl;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 941,
+      "line": 942,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Label* m_pHeaderLeft;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 945,
+      "line": 946,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Label* m_pHeaderRight;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 962,
+      "line": 963,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichText* m_pDescriptionArea;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 958,
+      "line": 959,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Split* m_pDescriptionAreaSplit;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 949,
+      "line": 950,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Split* m_pHeaderSplit;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 971,
+      "line": 972,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeView* m_pTreeView;"
     },
     {
+      "file": "include/dui/Control/PropertyGrid.h",
+      "line": 923,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "return pProperty.release();"
+    },
+    {
       "file": "include/dui/Control/RichEdit2.h",
-      "line": 1466,
+      "line": 1460,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pClearButton;"
     },
     {
       "file": "include/dui/Control/RichEdit2.h",
-      "line": 1565,
+      "line": 1559,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pMouseSender;"
     },
     {
       "file": "include/dui/Control/RichEdit2.h",
-      "line": 1474,
+      "line": 1468,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pShowPasswordButton;"
     },
     {
       "file": "include/dui/Control/RichEditCtrl_Windows.h",
-      "line": 246,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] pText;"
-    },
-    {
-      "file": "include/dui/Control/RichEditCtrl_Windows.h",
-      "line": 250,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] pText;"
-    },
-    {
-      "file": "include/dui/Control/RichEditCtrl_Windows.h",
-      "line": 240,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::wstring::value_type* pText = new std::wstring::value_type[textLen];"
-    },
-    {
-      "file": "include/dui/Control/RichEditCtrl_Windows.h",
-      "line": 952,
+      "line": 947,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ITextServices* m_pTextServices;"
@@ -1010,14 +884,14 @@
     },
     {
       "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 131,
+      "line": 133,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "FORMATETC* m_pFormatEtc;"
     },
     {
       "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 191,
+      "line": 197,
       "occurrence": 2,
       "rule": "raw-pointer-member",
       "snippet": "FORMATETC* m_pFormatEtc;"
@@ -1031,7 +905,7 @@
     },
     {
       "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 134,
+      "line": 138,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "STGMEDIUM* m_pStgMedium;"
@@ -1045,21 +919,21 @@
     },
     {
       "file": "include/dui/Control/RichEditDropTarget_Windows.h",
-      "line": 88,
+      "line": 133,
+      "occurrence": 1,
+      "rule": "raw-pointer-member",
+      "snippet": "IDataObject* m_pDataObject = nullptr;"
+    },
+    {
+      "file": "include/dui/Control/RichEditDropTarget_Windows.h",
+      "line": 138,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit2* m_pRichEdit;"
     },
     {
-      "file": "include/dui/Control/RichEditDropTarget_Windows.h",
-      "line": 92,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_pDataObj;"
-    },
-    {
       "file": "include/dui/Control/RichEditHost_Windows.h",
-      "line": 415,
+      "line": 416,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ITextServices* m_pTextServices;"
@@ -1115,21 +989,21 @@
     },
     {
       "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1262,
+      "line": 1259,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pClearButton;"
     },
     {
       "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1270,
+      "line": 1267,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pShowPasswordButton;"
     },
     {
       "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1163,
+      "line": 1160,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEditHost* m_pRichHost;"
@@ -1154,20 +1028,6 @@
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit* m_pEdit;"
-    },
-    {
-      "file": "include/dui/Control/Split.h",
-      "line": 1157,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnim = new AnimationPlayer;"
-    },
-    {
-      "file": "include/dui/Control/Split.h",
-      "line": 559,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "pTip = new Label(this->GetWindow());"
     },
     {
       "file": "include/dui/Control/Split.h",
@@ -1213,7 +1073,7 @@
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 237,
+      "line": 238,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pRow = nullptr;"
@@ -1227,7 +1087,7 @@
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 224,
+      "line": 225,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeGrid* m_pTreeGrid = nullptr;"
@@ -1241,35 +1101,35 @@
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 225,
+      "line": 226,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeGridNode* m_pParentNode = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 687,
+      "line": 705,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VListBox* m_pListBox = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 234,
+      "line": 235,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_pUserData = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeView.h",
-      "line": 360,
+      "line": 371,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeNode* m_pParentTreeNode;"
     },
     {
       "file": "include/dui/Control/TreeView.h",
-      "line": 357,
+      "line": 368,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeView* m_pTreeView;"
@@ -1290,56 +1150,35 @@
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 1191,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pDestControl;"
-    },
-    {
-      "file": "include/dui/Core/ControlDragable.h",
-      "line": 895,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Control* pDestControl = new Control(this->GetWindow());"
-    },
-    {
-      "file": "include/dui/Core/ControlDragable.h",
-      "line": 889,
+      "line": 917,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new DragWindow;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 235,
+      "line": 247,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Box* m_pTargetBox;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 239,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pDestControl;"
-    },
-    {
-      "file": "include/dui/Core/ControlDragable.h",
-      "line": 88,
+      "line": 92,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pItem = nullptr;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 243,
+      "line": 956,
       "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "DragWindow* m_pDragWindow;"
+      "rule": "release-call",
+      "snippet": "return pOwnedDestControl.release();"
     },
     {
       "file": "include/dui/Core/ControlDropTargetImpl_Windows.h",
-      "line": 52,
+      "line": 54,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_pDataObj;"
@@ -1423,28 +1262,21 @@
     },
     {
       "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 735,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "IRender* m_pRender;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 744,
+      "line": 742,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NativeWindow_MacOS* m_pParentNativeWindow;"
     },
     {
       "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 841,
+      "line": 840,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_delegate = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 731,
+      "line": 732,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_displayTimer;"
@@ -1465,77 +1297,56 @@
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 871,
+      "line": 878,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "INativeWindow* m_pOwner;"
+      "snippet": "INativeWindow* m_pOwner = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 213,
+      "line": 220,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NativeWindow_Wayland* m_pPopupParent = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 879,
+      "line": 198,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "Wayland_Renderer* m_nativeRenderer;"
+      "snippet": "wl_surface* m_pWaylandSurface = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 875,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Wayland_Window* m_nativeWindow;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 200,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "wl_egl_window* m_pEglWindow;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 197,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "wl_surface* m_pWaylandSurface;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 210,
+      "line": 216,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "xdg_popup* m_pXdgPopup = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 198,
+      "line": 200,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "xdg_surface* m_pXdgSurface;"
+      "snippet": "xdg_surface* m_pXdgSurface = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 199,
+      "line": 202,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "xdg_toplevel* m_pXdgToplevel;"
+      "snippet": "xdg_toplevel* m_pXdgToplevel = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 204,
+      "line": 209,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Windows.h",
-      "line": 960,
+      "line": 964,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "IDataObject* m_pDataObj;"
@@ -1549,59 +1360,24 @@
     },
     {
       "file": "include/dui/Core/NativeWindow_Windows.h",
-      "line": 934,
+      "line": 937,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "WindowDropTarget* m_pWindowDropTarget;"
     },
     {
       "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 836,
+      "line": 820,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Display* m_x11Display;"
     },
     {
       "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 832,
+      "line": 816,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "INativeWindow* m_pOwner;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 842,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_x11Renderer;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 182,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "wl_egl_window* m_pEglWindow;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 179,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "wl_surface* m_pWaylandSurface;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 180,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "xdg_surface* m_pXdgSurface;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_X11.h",
-      "line": 181,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "xdg_toplevel* m_pXdgToplevel;"
     },
     {
       "file": "include/dui/Core/PlaceHolder.h",
@@ -1626,7 +1402,7 @@
     },
     {
       "file": "include/dui/Core/Shadow.h",
-      "line": 343,
+      "line": 358,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Window* m_pWindow;"
@@ -1696,7 +1472,7 @@
     },
     {
       "file": "include/dui/Core/WindowAttributes.h",
-      "line": 434,
+      "line": 411,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "const Window* m_pWindow = nullptr;"
@@ -1717,14 +1493,14 @@
     },
     {
       "file": "include/dui/Core/WindowDropTarget_Windows.h",
-      "line": 79,
+      "line": 81,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "IDataObject* m_pDataObj;"
     },
     {
       "file": "include/dui/Core/WindowDropTarget_Windows.h",
-      "line": 87,
+      "line": 89,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NativeWindow_Windows* m_pNativeWindow;"
@@ -1738,14 +1514,14 @@
     },
     {
       "file": "include/dui/Core/WindowRoot.h",
-      "line": 330,
+      "line": 346,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ControlFinder* m_pControlFinder;"
     },
     {
       "file": "include/dui/Core/WindowRoot.h",
-      "line": 306,
+      "line": 318,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Window* m_pWindow;"
@@ -1815,7 +1591,7 @@
     },
     {
       "file": "include/dui/Render/IRender.h",
-      "line": 2468,
+      "line": 2467,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return CreateOffscreenRender(0, 0, spRenderDpi).release();"
@@ -1849,25 +1625,18 @@
       "snippet": "SkPoint* m_pSkPointOrg;"
     },
     {
-      "file": "include/dui/RenderSkia/FastVector.h",
-      "line": 264,
+      "file": "include/dui/RenderSkia/Font_Skia.h",
+      "line": 104,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "T* m_data;"
+      "snippet": "FontMgr_Skia* m_pSkiaFontMgr = nullptr;"
     },
     {
       "file": "include/dui/RenderSkia/Font_Skia.h",
-      "line": 102,
+      "line": 95,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "FontMgr_Skia* m_pSkiaFontMgr;"
-    },
-    {
-      "file": "include/dui/RenderSkia/Font_Skia.h",
-      "line": 93,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "mutable SkFont* m_skFont;"
+      "snippet": "mutable SkFont* m_skFont = nullptr;"
     },
     {
       "file": "include/dui/RenderSkia/HorizontalDrawText.h",
@@ -1910,13 +1679,6 @@
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_nsView;"
-    },
-    {
-      "file": "include/dui/RenderSkia/Render_Skia_SDL.h",
-      "line": 122,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "SDL_Window* m_sdlWindow;"
     },
     {
       "file": "include/dui/RenderSkia/Render_Skia_Wayland.h",
@@ -1973,34 +1735,6 @@
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_nsView;"
-    },
-    {
-      "file": "include/dui/RenderSkia/SkRasterWindowContext_SDL.h",
-      "line": 177,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "SDL_Surface* m_pSDLWindowSurface;"
-    },
-    {
-      "file": "include/dui/RenderSkia/SkRasterWindowContext_SDL.h",
-      "line": 173,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "SDL_Texture* m_sdlTextrue;"
-    },
-    {
-      "file": "include/dui/RenderSkia/SkRasterWindowContext_SDL.h",
-      "line": 169,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "SDL_Window* m_sdlWindow;"
-    },
-    {
-      "file": "include/dui/RenderSkia/SkRasterWindowContext_SDL.h",
-      "line": 189,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_pDirectSurfacePixels;"
     },
     {
       "file": "include/dui/RenderSkia/SkRasterWindowContext_Wayland.h",
@@ -2102,24 +1836,24 @@
     },
     {
       "file": "include/dui/Utils/InlineHook_Windows.h",
-      "line": 86,
+      "line": 138,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_hook;"
     },
     {
       "file": "include/dui/Utils/InlineHook_Windows.h",
-      "line": 85,
+      "line": 134,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "void* m_target;"
+      "snippet": "void* m_ptr = nullptr;"
     },
     {
       "file": "include/dui/Utils/InlineHook_Windows.h",
-      "line": 87,
+      "line": 137,
       "occurrence": 1,
       "rule": "raw-pointer-member",
-      "snippet": "void* m_trampoline;"
+      "snippet": "void* m_target;"
     },
     {
       "file": "include/dui/Utils/ShadowWnd.h",
@@ -2298,94 +2032,31 @@
     },
     {
       "file": "include/dui/dui_defs.h",
-      "line": 374,
+      "line": 361,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pControl;"
     },
     {
       "file": "include/dui/dui_defs.h",
-      "line": 375,
+      "line": 362,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Image* m_pImage;"
     },
     {
       "file": "include/dui/dui_defs.h",
-      "line": 319,
+      "line": 318,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_pDataObj;"
     },
     {
       "file": "src/Animation/AnimationManager.cpp",
-      "line": 456,
+      "line": 464,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer();"
-    },
-    {
-      "file": "src/Animation/PopupAnimation.cpp",
-      "line": 86,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<AnimationPlayer> pNewPlayer(new AnimationPlayer);"
-    },
-    {
-      "file": "src/Binding/BindingGroup.cpp",
-      "line": 197,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": ": m_impl(new BindingGroupImpl)"
-    },
-    {
-      "file": "src/Binding/BindingGroup.cpp",
-      "line": 319,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<BindingGroupImpl::CommandBinding> pBinding(new BindingGroupImpl::CommandBinding);"
-    },
-    {
-      "file": "src/Binding/BindingGroup.cpp",
-      "line": 237,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<BindingGroupImpl::TargetBinding> pBinding(new BindingGroupImpl::TargetBinding);"
-    },
-    {
-      "file": "src/Binding/BindingGroup.cpp",
-      "line": 267,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<BindingGroupImpl::TargetBinding> pBinding(new BindingGroupImpl::TargetBinding);"
-    },
-    {
-      "file": "src/Box/ScrollBox.cpp",
-      "line": 1057,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pHScrollBar.reset(new ScrollBar(GetWindow()));"
-    },
-    {
-      "file": "src/Box/ScrollBox.cpp",
-      "line": 1046,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pVScrollBar.reset(new ScrollBar(GetWindow()));"
-    },
-    {
-      "file": "src/Box/TabBox.cpp",
-      "line": 462,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer;"
-    },
-    {
-      "file": "src/Box/TabBox.cpp",
-      "line": 555,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer;"
+      "rule": "release-call",
+      "snippet": "return pAnimationPlayer.release();"
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
@@ -2431,28 +2102,14 @@
     },
     {
       "file": "src/CEFControl/CefControlNative.cpp",
-      "line": 76,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_jsBridge.reset(new ui::CefJSBridge);"
-    },
-    {
-      "file": "src/CEFControl/CefControlNative.cpp",
-      "line": 67,
+      "line": 53,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pBrowserHandler = new CefBrowserHandler;"
     },
     {
       "file": "src/CEFControl/CefControlOffScreen.cpp",
-      "line": 118,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_jsBridge.reset(new CefJSBridge);"
-    },
-    {
-      "file": "src/CEFControl/CefControlOffScreen.cpp",
-      "line": 109,
+      "line": 107,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pBrowserHandler = new CefBrowserHandler;"
@@ -2501,276 +2158,108 @@
     },
     {
       "file": "src/CEFControl/internal/CefClientAppRender.cpp",
-      "line": 49,
+      "line": 50,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CefRefPtr<CefJSHandler> handler = new CefJSHandler();"
     },
     {
       "file": "src/CEFControl/internal/CefClientAppRender.cpp",
-      "line": 89,
+      "line": 90,
       "occurrence": 2,
       "rule": "manual-new",
       "snippet": "CefRefPtr<CefJSHandler> handler = new CefJSHandler();"
     },
     {
-      "file": "src/CEFControl/internal/CefClientAppRender.cpp",
-      "line": 17,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_renderJsBridge.reset(new CefJSBridge);"
-    },
-    {
-      "file": "src/CEFControl/internal/CefClientAppRender.cpp",
-      "line": 58,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "m_renderJsBridge.reset(new CefJSBridge);"
-    },
-    {
-      "file": "src/CEFControl/internal/CefClientAppRender.cpp",
-      "line": 87,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "m_renderJsBridge.reset(new CefJSBridge);"
-    },
-    {
       "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 584,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pFormatEtc;"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 713,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pFormatEtc;"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 716,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pStgMedium;"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 516,
+      "line": 517,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "*ppEnumFormatEtc = new DragEnumFormatEtc(afmt, cfmt);"
     },
     {
       "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 287,
+      "line": 288,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CefRefPtr<BytesWriteHandler> handler = new BytesWriteHandler(bufferSize);"
     },
     {
       "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 699,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pFormatEtc = new FORMATETC[count];"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 568,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pFormatEtc = new FORMATETC[nNumFormats];"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 700,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pStgMedium = new STGMEDIUM[count];"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 602,
+      "line": 607,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new DataObjectWin(fmtetc, stgmed, count);"
     },
     {
       "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 488,
+      "line": 489,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new DropSourceWin();"
     },
     {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 780,
+      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
+      "line": 577,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AddressBarEdit* pEdit = new AddressBarEdit(GetWindow());"
+      "rule": "release-call",
+      "snippet": "m_pFormatEtc = formatEtc.release();"
+    },
+    {
+      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
+      "line": 713,
+      "occurrence": 2,
+      "rule": "release-call",
+      "snippet": "m_pFormatEtc = formatEtc.release();"
+    },
+    {
+      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
+      "line": 714,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pStgMedium = stgMedium.release();"
     },
     {
       "file": "src/Control/AddressBar.cpp",
-      "line": 1993,
+      "line": 2073,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "AutoCompleteFlyout* pFlyout = new AutoCompleteFlyout(GetWindow());"
     },
     {
       "file": "src/Control/AddressBar.cpp",
-      "line": 1090,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Button* pArrowBtn = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1043,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Button* pDisplayNameBtn = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1038,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "HBox* pBox = new HBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1728,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Label* pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1788,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "Label* pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1860,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "Label* pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1707,
+      "line": 1754,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* pMenu = new Menu(GetWindow(), m_pCollapseBtn.get());"
     },
     {
       "file": "src/Control/AddressBar.cpp",
-      "line": 1767,
+      "line": 1825,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* pMenu = new Menu(GetWindow(), m_pHistoryBtn.get());"
     },
     {
       "file": "src/Control/AddressBar.cpp",
-      "line": 1823,
+      "line": 1892,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* pMenu = new Menu(GetWindow(), this);"
     },
     {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1724,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "MenuItem* pMenuItem = new MenuItem(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1786,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "MenuItem* pMenuItem = new MenuItem(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 1858,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "MenuItem* pMenuItem = new MenuItem(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 832,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pBarBox = new HBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 852,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pCollapseBtn = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 867,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pHistoryBtn = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/AddressBar.cpp",
-      "line": 817,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pResetBtn = new Button(GetWindow());"
-    },
-    {
       "file": "src/Control/AutoComplete.cpp",
-      "line": 72,
+      "line": 73,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/AutoComplete.cpp",
-      "line": 378,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AutoCompleteEdit* pEdit = new AutoCompleteEdit(GetWindow());"
-    },
-    {
-      "file": "src/Control/AutoComplete.cpp",
-      "line": 617,
+      "line": 623,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "AutoCompleteFlyout* pFlyout = new AutoCompleteFlyout(GetWindow());"
-    },
-    {
-      "file": "src/Control/AutoComplete.cpp",
-      "line": 203,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Label* pMatchLabel = new Label(this);"
-    },
-    {
-      "file": "src/Control/AutoComplete.cpp",
-      "line": 206,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Label* pTextLabel = new Label(this);"
-    },
-    {
-      "file": "src/Control/AutoComplete.cpp",
-      "line": 197,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "ListBoxItemH* pItem = new ListBoxItemH(this);"
     },
     {
       "file": "src/Control/CascadingSelect.cpp",
@@ -2778,13 +2267,6 @@
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Flyout* pFlyout = new Flyout(GetWindow());"
-    },
-    {
-      "file": "src/Control/Chart.cpp",
-      "line": 716,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pAnimPlayer.reset(new AnimationPlayer);"
     },
     {
       "file": "src/Control/ChatMessageList.cpp",
@@ -2802,52 +2284,45 @@
     },
     {
       "file": "src/Control/CheckCombo.cpp",
-      "line": 764,
+      "line": 765,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CheckBox* item = new CheckBox(GetWindow());"
     },
     {
       "file": "src/Control/CheckCombo.cpp",
-      "line": 786,
+      "line": 787,
       "occurrence": 2,
       "rule": "manual-new",
       "snippet": "CheckBox* item = new CheckBox(GetWindow());"
     },
     {
       "file": "src/Control/CheckCombo.cpp",
-      "line": 1022,
+      "line": 1023,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Label* item = new Label(m_pList->GetWindow());"
     },
     {
       "file": "src/Control/CheckCombo.cpp",
-      "line": 839,
+      "line": 840,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pCheckComboWnd = new CCheckComboWnd();"
     },
     {
       "file": "src/Control/CheckCombo.cpp",
-      "line": 548,
+      "line": 549,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pDropList.reset(new ui::ListBox(pWindow, new ui::VLayout));"
+      "rule": "release-call",
+      "snippet": "m_pDropList = std::make_unique<ui::ListBox>(pWindow, std::make_unique<ui::VLayout>().release());"
     },
     {
       "file": "src/Control/CheckCombo.cpp",
-      "line": 551,
+      "line": 552,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pList.reset(new ui::ListBox(pWindow, new ui::VTileLayout));"
-    },
-    {
-      "file": "src/Control/CheckCombo.cpp",
-      "line": 561,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pPrompt.reset(new ui::Label(pWindow));"
+      "rule": "release-call",
+      "snippet": "m_pList = std::make_unique<ui::ListBox>(pWindow, std::make_unique<ui::VTileLayout>().release());"
     },
     {
       "file": "src/Control/ColorPicker.cpp",
@@ -2858,21 +2333,21 @@
     },
     {
       "file": "src/Control/ColorPicker.cpp",
-      "line": 532,
+      "line": 528,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pScreenColorPicker;"
     },
     {
       "file": "src/Control/ColorPicker.cpp",
-      "line": 550,
+      "line": 546,
       "occurrence": 2,
       "rule": "manual-delete",
       "snippet": "delete pScreenColorPicker;"
     },
     {
       "file": "src/Control/ColorPicker.cpp",
-      "line": 530,
+      "line": 526,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ScreenColorPickerWnd* pScreenColorPicker = new ScreenColorPickerWnd;"
@@ -2893,52 +2368,52 @@
     },
     {
       "file": "src/Control/Combo.cpp",
-      "line": 601,
+      "line": 333,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Box* pRoot = new Box(this);"
     },
     {
       "file": "src/Control/Combo.cpp",
-      "line": 971,
+      "line": 699,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "HBox* pBox = new HBox(GetWindow());"
     },
     {
       "file": "src/Control/Combo.cpp",
-      "line": 1306,
+      "line": 1034,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeNode* pNewNode = new TreeNode(GetWindow());"
     },
     {
       "file": "src/Control/Combo.cpp",
-      "line": 890,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pButtonControl = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 873,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pEditControl = new RichEdit(GetWindow());"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 856,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pIconControl = new Control(GetWindow());"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 1677,
+      "line": 1405,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pWindow = new CComboWnd();"
+    },
+    {
+      "file": "src/Control/Combo.cpp",
+      "line": 616,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pButtonControl = pNewControl.release();"
+    },
+    {
+      "file": "src/Control/Combo.cpp",
+      "line": 594,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pEditControl = pNewControl.release();"
+    },
+    {
+      "file": "src/Control/Combo.cpp",
+      "line": 572,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pIconControl = pNewControl.release();"
     },
     {
       "file": "src/Control/ComboButton.cpp",
@@ -2956,38 +2431,24 @@
     },
     {
       "file": "src/Control/DateTime.cpp",
-      "line": 50,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pWnd;"
-    },
-    {
-      "file": "src/Control/DateTime.cpp",
-      "line": 742,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pWnd;"
-    },
-    {
-      "file": "src/Control/DateTime.cpp",
-      "line": 655,
+      "line": 656,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CalendarFlyout* pFlyout = new CalendarFlyout(GetWindow());"
     },
     {
       "file": "src/Control/DateTime.cpp",
-      "line": 465,
+      "line": 468,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pDateWindow = new DateTimeWnd(this);"
+      "rule": "release-call",
+      "snippet": "m_pDateWindow = pWnd.release();"
     },
     {
       "file": "src/Control/DateTime.cpp",
-      "line": 494,
+      "line": 498,
       "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "m_pDateWindow = new DateTimeWnd(this);"
+      "rule": "release-call",
+      "snippet": "m_pDateWindow = pWnd.release();"
     },
     {
       "file": "src/Control/DateTimeWnd.cpp",
@@ -3068,35 +2529,28 @@
     },
     {
       "file": "src/Control/DirectoryTree.cpp",
-      "line": 51,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pFolderStatus;"
-    },
-    {
-      "file": "src/Control/DirectoryTree.cpp",
-      "line": 250,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Control* pLineControl = new Control(GetWindow());"
-    },
-    {
-      "file": "src/Control/DirectoryTree.cpp",
-      "line": 310,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "FolderStatus* pFolder = new FolderStatus;"
-    },
-    {
-      "file": "src/Control/DirectoryTree.cpp",
-      "line": 301,
+      "line": 308,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeNode* node = new TreeNode(GetWindow());"
     },
     {
+      "file": "src/Control/DirectoryTree.cpp",
+      "line": 327,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "spFolder.release();"
+    },
+    {
+      "file": "src/Control/DirectoryTree.cpp",
+      "line": 264,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "spLineControl.release();"
+    },
+    {
       "file": "src/Control/Flyout.cpp",
-      "line": 231,
+      "line": 228,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
@@ -3117,101 +2571,38 @@
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 351,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pDateTime;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 339,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pIconView;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 343,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pListView;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 335,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pReportView;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 347,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pRichEdit;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 72,
+      "line": 74,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 211,
+      "line": 213,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBoxItem* pItem = new ListBoxItem(this);"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 4707,
+      "line": 4749,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlComboFlyout* pFlyout = new ListCtrlComboFlyout(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 4441,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pDateTime = new DateTime(GetWindow());"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 608,
+      "line": 630,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pHeaderCtrl = new ListCtrlHeader(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 964,
+      "line": 335,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pIconView = new ListCtrlIconView(GetWindow());"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 989,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pListView = new ListCtrlListView(GetWindow());"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 324,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pReportView = new ListCtrlReportView(pWindow);"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 4189,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pRichEdit = new RichEdit(GetWindow());"
+      "rule": "release-call",
+      "snippet": "pReportView.release();"
     },
     {
       "file": "src/Control/ListCtrlHeader.cpp",
@@ -3236,245 +2627,203 @@
     },
     {
       "file": "src/Control/ListCtrlIconView.cpp",
-      "line": 207,
+      "line": 208,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlIcon* pItemImage = new ListCtrlIcon(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlIconView.cpp",
-      "line": 204,
+      "line": 205,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlIconViewItem* pItem = new ListCtrlIconViewItem(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlIconView.cpp",
-      "line": 208,
+      "line": 209,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlLabel* pItemLabel = new ListCtrlLabel(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlIconView.cpp",
-      "line": 8,
+      "line": 9,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "ListCtrlView(pWindow, new VirtualVTileLayout),"
+      "rule": "release-call",
+      "snippet": "ListCtrlView(pWindow, std::make_unique<VirtualVTileLayout>().release()),"
     },
     {
       "file": "src/Control/ListCtrlListView.cpp",
-      "line": 207,
+      "line": 209,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlIcon* pItemImage = new ListCtrlIcon(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlListView.cpp",
-      "line": 208,
+      "line": 210,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlLabel* pItemLabel = new ListCtrlLabel(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlListView.cpp",
-      "line": 204,
+      "line": 206,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlListViewItem* pItem = new ListCtrlListViewItem(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlListView.cpp",
-      "line": 8,
+      "line": 10,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "ListCtrlView(pWindow, new VirtualVTileLayout),"
+      "rule": "release-call",
+      "snippet": "ListCtrlView(pWindow, std::make_unique<VirtualVTileLayout>().release()),"
     },
     {
       "file": "src/Control/ListCtrlReportView.cpp",
-      "line": 1430,
+      "line": 1432,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlItem* pItem = new ListCtrlItem(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrlReportView.cpp",
-      "line": 10,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "ListCtrlView(pWindow, new ListCtrlReportLayout),"
-    },
-    {
-      "file": "src/Control/ListCtrlReportView.cpp",
-      "line": 1572,
+      "line": 1574,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pSubItem = new ListCtrlSubItem(GetWindow());"
     },
     {
-      "file": "src/Control/Mask.cpp",
-      "line": 261,
+      "file": "src/Control/ListCtrlReportView.cpp",
+      "line": 12,
       "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pMask;"
-    },
-    {
-      "file": "src/Control/Mask.cpp",
-      "line": 255,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Mask* pMask = new Mask(pWindow);"
+      "rule": "release-call",
+      "snippet": "ListCtrlView(pWindow, std::make_unique<ListCtrlReportLayout>().release()),"
     },
     {
       "file": "src/Control/Menu.cpp",
-      "line": 1869,
+      "line": 1860,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete m_pSubWindow;"
     },
     {
       "file": "src/Control/Menu.cpp",
-      "line": 1811,
+      "line": 1802,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSubWindow = new Menu(pWindow, nullptr);"
     },
     {
       "file": "src/Control/Menu.cpp",
-      "line": 115,
+      "line": 106,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new MenuItem(this);"
     },
     {
       "file": "src/Control/Menu.cpp",
-      "line": 121,
+      "line": 112,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new MenuListBox(this);"
     },
     {
       "file": "src/Control/Menu.cpp",
-      "line": 118,
+      "line": 109,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new SubMenu(this);"
     },
     {
       "file": "src/Control/MenuBar.cpp",
-      "line": 686,
+      "line": 689,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pMenu;"
     },
     {
       "file": "src/Control/MenuBar.cpp",
-      "line": 177,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pNewItem;"
-    },
-    {
-      "file": "src/Control/MenuBar.cpp",
-      "line": 676,
+      "line": 679,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* pMenu = new ui::Menu(pWindow, pButton, this);"
     },
     {
-      "file": "src/Control/MenuBar.cpp",
-      "line": 167,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "MenuBarButton* pNewItem = new MenuBarButton(this);"
-    },
-    {
       "file": "src/Control/NavigationView.cpp",
-      "line": 1042,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pItem;"
-    },
-    {
-      "file": "src/Control/NavigationView.cpp",
-      "line": 1031,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "NavigationViewItem* pItem = new NavigationViewItem(GetWindow());"
-    },
-    {
-      "file": "src/Control/NavigationView.cpp",
-      "line": 723,
+      "line": 724,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pBottomHost = new VBox(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 745,
+      "line": 746,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pContent = new TabBox(GetWindow());"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 729,
+      "line": 730,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pHeader = new Label(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 716,
+      "line": 717,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pItemHost = new VScrollBox(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 657,
+      "line": 658,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pPane = new VBox(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 700,
+      "line": 701,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pPaneTitleLabel = new Label(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 672,
+      "line": 673,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pRight = new VBox(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 663,
+      "line": 664,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSeparator = new Line(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 620,
+      "line": 621,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSettingsNavItem = new NavigationViewItem(GetWindow());"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 684,
+      "line": 685,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pToggleBtn = new Button(pWindow);"
     },
     {
       "file": "src/Control/NavigationView.cpp",
-      "line": 679,
+      "line": 680,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pTopBar = new HBox(pWindow);"
@@ -3527,13 +2876,6 @@
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Flyout* pFlyout = new Flyout(pWindow);"
-    },
-    {
-      "file": "src/Control/Progress.cpp",
-      "line": 826,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pAnimPlayer.reset(new AnimationPlayer);"
     },
     {
       "file": "src/Control/PropertyGrid.cpp",
@@ -3670,171 +3012,115 @@
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3403,
+      "line": 3397,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3368,
+      "line": 3362,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 2974,
+      "line": 2968,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 62,
+      "line": 57,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ScrollBox(pWindow, new Layout),"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 1123,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pLimitChars.reset(new std::wstring::value_type[nLen]);"
-    },
-    {
-      "file": "src/Control/RichEdit2.cpp",
-      "line": 3138,
+      "line": 3132,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3147,
+      "line": 3141,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3141,
+      "line": 3135,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
     },
     {
-      "file": "src/Control/RichEditData.cpp",
-      "line": 1177,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "RichTextLineInfoPtr lineTextInfo(new RichTextLineInfo);"
-    },
-    {
-      "file": "src/Control/RichEditData.cpp",
-      "line": 711,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "RichTextLineInfoPtr spLineInfo(new RichTextLineInfo);"
-    },
-    {
-      "file": "src/Control/RichEditData.cpp",
-      "line": 464,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "RichTextLineInfoPtr spNewTextLineInfo(new RichTextLineInfo);"
-    },
-    {
-      "file": "src/Control/RichEditData.cpp",
-      "line": 840,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "lineText.reset(new RichTextLineInfo);"
-    },
-    {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 55,
+      "line": 53,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 181,
+      "line": 174,
       "occurrence": 2,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 337,
+      "line": 333,
       "occurrence": 3,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 140,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pFormatEtc;"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 306,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pFormatEtc;"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 150,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pStgMedium;"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 280,
+      "line": 273,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "*ppEnumFormatEtc = new RichEditEnumFormatEtc_Windows(afmt, cfmt);"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 114,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pFormatEtc = new FORMATETC[m_nNumFormats];"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 292,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pFormatEtc = new FORMATETC[nNumFormats];"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 115,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pStgMedium = new STGMEDIUM[m_nNumFormats];"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 102,
+      "line": 90,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new RichEditDataObject_Windows(text);"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 19,
+      "line": 17,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new RichEditDragSource_Windows(nullptr);"
+    },
+    {
+      "file": "src/Control/RichEditDragSource_Windows.cpp",
+      "line": 120,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pFormatEtc = pFormatEtc.release();"
+    },
+    {
+      "file": "src/Control/RichEditDragSource_Windows.cpp",
+      "line": 290,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pFormatEtc = pFormatEtcNew.release();"
+    },
+    {
+      "file": "src/Control/RichEditDragSource_Windows.cpp",
+      "line": 121,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "m_pStgMedium = pStgMedium.release();"
     },
     {
       "file": "src/Control/RichEditHost_Windows.cpp",
@@ -3845,168 +3131,119 @@
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2987,
+      "line": 2989,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2966,
+      "line": 2968,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2613,
+      "line": 2615,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 27,
+      "line": 28,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ScrollBox(pWindow, new Layout),"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 975,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pLimitChars.reset(new std::wstring::value_type[nLen]);"
-    },
-    {
-      "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2754,
+      "line": 2756,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 96,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pTextData = std::unique_ptr<RichEditData>(new RichEditData(this));"
-    },
-    {
-      "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2760,
+      "line": 2762,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2757,
+      "line": 2759,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2917,
+      "line": 2918,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2896,
+      "line": 2897,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2543,
+      "line": 2544,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 27,
+      "line": 28,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ScrollBox(pWindow, new Layout),"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 975,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pLimitChars.reset(new std::wstring::value_type[nLen]);"
-    },
-    {
-      "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2684,
+      "line": 2685,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 96,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pTextData = std::unique_ptr<RichEditData>(new RichEditData(this));"
-    },
-    {
-      "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2690,
+      "line": 2691,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2687,
+      "line": 2688,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1309,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] lpText;"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1392,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] lpText;"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1186,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] pText;"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3926,
+      "line": 3911,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3891,
+      "line": 3876,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3501,
+      "line": 3486,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
@@ -4020,27 +3257,6 @@
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1301,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "lpText = new WCHAR[nLen];"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1384,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "lpText = new WCHAR[nMaxLength + 1];"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1158,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pLimitChars.reset(new std::wstring::value_type[nLen]);"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
       "line": 372,
       "occurrence": 1,
       "rule": "manual-new",
@@ -4048,59 +3264,24 @@
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3669,
+      "line": 3654,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3678,
+      "line": 3663,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3672,
+      "line": 3657,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1182,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::wstring::value_type* pText = new std::wstring::value_type[nTextLen];"
-    },
-    {
-      "file": "src/Control/RichTextImpl.cpp",
-      "line": 886,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "currentTextData.m_pFontInfo.reset(new UiFontEx);"
-    },
-    {
-      "file": "src/Control/RichTextImpl.cpp",
-      "line": 919,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "currentTextData.m_pLinkFontInfo.reset(new UiFontEx);"
-    },
-    {
-      "file": "src/Control/RichTextImpl.cpp",
-      "line": 2101,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "lineInfoList.emplace_back(RichTextLineInfoPtr(new RichTextLineInfo));"
-    },
-    {
-      "file": "src/Control/RichTextImpl.cpp",
-      "line": 736,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "parentTextData.m_pFontInfo.reset(new UiFontEx);"
     },
     {
       "file": "src/Control/ScreenColorPicker.cpp",
@@ -4145,396 +3326,88 @@
       "snippet": "SearchBoxEdit* pEdit = new SearchBoxEdit(GetWindow());"
     },
     {
-      "file": "src/Control/Switch.cpp",
-      "line": 608,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pAnimationPlayer.reset(new AnimationPlayer);"
-    },
-    {
       "file": "src/Control/TabCtrl.cpp",
-      "line": 55,
+      "line": 56,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new HLayout),"
     },
     {
-      "file": "src/Control/TabCtrl.cpp",
-      "line": 2146,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pBadge = new Badge(GetWindow());"
-    },
-    {
-      "file": "src/Control/TabCtrl.cpp",
-      "line": 2062,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pCloseBtn = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/TabCtrl.cpp",
-      "line": 1815,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pIcon = new IconControl(GetWindow());"
-    },
-    {
-      "file": "src/Control/TabCtrl.cpp",
-      "line": 1856,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/TabCtrl.cpp",
-      "line": 2107,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pLine = new Control(GetWindow());"
-    },
-    {
       "file": "src/Control/TagInput.cpp",
-      "line": 130,
+      "line": 133,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "BaseClass(pWindow, new TagInputLayout()),"
     },
     {
       "file": "src/Control/TagInput.cpp",
-      "line": 371,
+      "line": 416,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Button* pClose = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/TagInput.cpp",
-      "line": 361,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "HBox* pTag = new HBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/TagInput.cpp",
-      "line": 364,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Label* pText = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/TagInput.cpp",
-      "line": 196,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pEdit = new TagInputEdit(GetWindow());"
+      "rule": "release-call",
+      "snippet": "return pTag.release();"
     },
     {
       "file": "src/Control/ToolBar.cpp",
-      "line": 187,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pButton;"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 729,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pButton;"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 218,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pCheckBox;"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 401,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pControl;"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 238,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pLine;"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 175,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Button* pButton = new Button(pWindow);"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 709,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "Button* pButton = new Button(pWindow);"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 200,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "CheckBox* pCheckBox = new CheckBox(pWindow);"
-    },
-    {
-      "file": "src/Control/ToolBar.cpp",
-      "line": 954,
+      "line": 957,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Flyout* pFlyout = new Flyout(pWindow);"
     },
     {
       "file": "src/Control/ToolBar.cpp",
-      "line": 231,
+      "line": 192,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Line* pLine = new Line(pWindow);"
+      "rule": "release-call",
+      "snippet": "pOwnedButton.release();"
     },
     {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 81,
+      "file": "src/Control/ToolBar.cpp",
+      "line": 225,
       "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pChild;"
+      "rule": "release-call",
+      "snippet": "pOwnedCheckBox.release();"
     },
     {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 666,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pChild;"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 592,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pNode;"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 630,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pNode;"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 813,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "CheckBox* pCheck = new CheckBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 801,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "CheckBox* pExpand = new CheckBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 795,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Control* pIndent = new Control(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 787,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "HBox* pCell = new HBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 511,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Label* pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 827,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "Label* pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 846,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "Label* pLabel = new Label(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
+      "file": "src/Control/ToolBar.cpp",
       "line": 247,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "TreeGridBodyBox* pBody = new TreeGridBodyBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 589,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "TreeGridNode* pNode = new TreeGridNode(this);"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 776,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "TreeGridRow* pRow = new TreeGridRow(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 241,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pHeader = new HBox(GetWindow());"
+      "rule": "release-call",
+      "snippet": "pOwnedLine.release();"
     },
     {
       "file": "src/Control/TreeView.cpp",
-      "line": 1115,
+      "line": 1272,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new VLayout),"
     },
     {
-      "file": "src/Control/TreeView.cpp",
-      "line": 204,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_collapseImage.reset(new StateImage);"
-    },
-    {
-      "file": "src/Control/TreeView.cpp",
-      "line": 183,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_expandImage.reset(new StateImage);"
-    },
-    {
-      "file": "src/Control/TreeView.cpp",
-      "line": 1121,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_rootNode.reset(new TreeNode(pWindow));"
-    },
-    {
       "file": "src/Control/UrlBar.cpp",
-      "line": 706,
+      "line": 721,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "AutoCompleteFlyout* pFlyout = new AutoCompleteFlyout(GetWindow());"
     },
     {
-      "file": "src/Control/UrlBar.cpp",
-      "line": 201,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "UrlBarEdit* pEdit = new UrlBarEdit(GetWindow());"
-    },
-    {
-      "file": "src/Control/UrlBar.cpp",
-      "line": 236,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pFavButton = new CheckBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/UrlBar.cpp",
-      "line": 191,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pIconInsecure = new Button(GetWindow());"
-    },
-    {
-      "file": "src/Control/UrlBar.cpp",
-      "line": 181,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pIconSecure = new Button(GetWindow());"
-    },
-    {
       "file": "src/Core/Box.cpp",
-      "line": 287,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "owned.release();"
-    },
-    {
-      "file": "src/Core/Box.cpp",
-      "line": 339,
-      "occurrence": 2,
-      "rule": "release-call",
-      "snippet": "owned.release();"
-    },
-    {
-      "file": "src/Core/Box.cpp",
-      "line": 925,
-      "occurrence": 3,
-      "rule": "release-call",
-      "snippet": "owned.release();"
-    },
-    {
-      "file": "src/Core/Box.cpp",
-      "line": 984,
-      "occurrence": 4,
-      "rule": "release-call",
-      "snippet": "owned.release();"
-    },
-    {
-      "file": "src/Core/Box.cpp",
-      "line": 1021,
-      "occurrence": 5,
-      "rule": "release-call",
-      "snippet": "owned.release();"
-    },
-    {
-      "file": "src/Core/Box.cpp",
-      "line": 1045,
-      "occurrence": 6,
-      "rule": "release-call",
-      "snippet": "owned.release();"
-    },
-    {
-      "file": "src/Core/Box.cpp",
-      "line": 1140,
+      "line": 1106,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "pNewLayout.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1115,
+      "line": 1081,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return DetachOwnedItem(pControl).release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1156,
+      "line": 1122,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return ResetLayoutOwned(std::unique_ptr<Layout>(pNewLayout)).release();"
-    },
-    {
-      "file": "src/Core/Control.cpp",
-      "line": 1174,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer;"
     },
     {
       "file": "src/Core/Control.cpp",
@@ -4545,31 +3418,10 @@
     },
     {
       "file": "src/Core/DragWindow.cpp",
-      "line": 77,
+      "line": 79,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
-    },
-    {
-      "file": "src/Core/DragWindow.cpp",
-      "line": 136,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "DragWindowBitmap* pBitmapControl = new DragWindowBitmap(this);"
-    },
-    {
-      "file": "src/Core/FullscreenBox.cpp",
-      "line": 31,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pOldRoot;"
-    },
-    {
-      "file": "src/Core/FullscreenBox.cpp",
-      "line": 160,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Core/GlobalManager.cpp",
@@ -4584,20 +3436,6 @@
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return CreateControlOwned(strControlName).release();"
-    },
-    {
-      "file": "src/Core/IconManager.cpp",
-      "line": 314,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] opaque;"
-    },
-    {
-      "file": "src/Core/IconManager.cpp",
-      "line": 281,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "bool* opaque = (new bool[num_pixels]);"
     },
     {
       "file": "src/Core/ImageManager.cpp",
@@ -4629,45 +3467,31 @@
     },
     {
       "file": "src/Core/NativeWindow_Windows.cpp",
-      "line": 2977,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] pInputs;"
-    },
-    {
-      "file": "src/Core/NativeWindow_Windows.cpp",
-      "line": 2983,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] pInputs;"
-    },
-    {
-      "file": "src/Core/NativeWindow_Windows.cpp",
-      "line": 2992,
-      "occurrence": 3,
-      "rule": "manual-delete",
-      "snippet": "delete[] pInputs;"
-    },
-    {
-      "file": "src/Core/NativeWindow_Windows.cpp",
-      "line": 2974,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "TOUCHINPUT* pInputs = new TOUCHINPUT[nNumInputs];"
-    },
-    {
-      "file": "src/Core/NativeWindow_Windows.cpp",
-      "line": 3703,
+      "line": 3700,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pWindowDropTarget = new WindowDropTarget(this);"
     },
     {
       "file": "src/Core/Shadow.cpp",
-      "line": 461,
+      "line": 479,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pShadowBox = new ShadowBox(pXmlRoot->GetWindow(), this);"
+      "rule": "release-call",
+      "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pXmlRoot)).release();"
+    },
+    {
+      "file": "src/Core/Shadow.cpp",
+      "line": 520,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "return pXmlRootOwned.release();"
+    },
+    {
+      "file": "src/Core/Shadow.cpp",
+      "line": 505,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "std::unique_ptr<Box> pXmlRootOwned(static_cast<Box*>(pDetached.release()));"
     },
     {
       "file": "src/Core/ToolTip_MacOS.cpp",
@@ -4699,28 +3523,28 @@
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1410,
+      "line": 1408,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "pControl.release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1444,
+      "line": 1442,
       "occurrence": 2,
       "rule": "release-call",
       "snippet": "pControl.release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1484,
+      "line": 1482,
       "occurrence": 3,
       "rule": "release-call",
       "snippet": "pControl.release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1504,
+      "line": 1502,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "pReturn = pControl.release();"
@@ -4734,241 +3558,38 @@
     },
     {
       "file": "src/Core/WindowRoot.cpp",
-      "line": 519,
+      "line": 102,
       "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pFullscreenBox;"
+      "rule": "release-call",
+      "snippet": "pRoot.release();"
     },
     {
       "file": "src/Core/WindowRoot.cpp",
-      "line": 548,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pFullscreenBox;"
-    },
-    {
-      "file": "src/Core/WindowRoot.cpp",
-      "line": 39,
+      "line": 148,
       "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pRoot;"
-    },
-    {
-      "file": "src/Core/WindowRoot.cpp",
-      "line": 536,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "FullscreenBox* pFullscreenBox = new FullscreenBox(m_pWindow);"
+      "rule": "release-call",
+      "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
     },
     {
       "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 139,
+      "line": 204,
       "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] mPreserveBuffer;"
+      "rule": "release-call",
+      "snippet": "mPreserveBuffer = std::make_unique<Color8888[]>(width * height).release();"
     },
     {
       "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 130,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] mPreservedFrames;"
-    },
-    {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 134,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] mRestoringFrames;"
-    },
-    {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 199,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "mPreserveBuffer = new Color8888[width * height];"
-    },
-    {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 72,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "mPreservedFrames = new bool[mGif->ImageCount];"
-    },
-    {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 73,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "mRestoringFrames = new int[mGif->ImageCount];"
-    },
-    {
-      "file": "src/Image/ImageDecoder_GIF.cpp",
-      "line": 57,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_GIF* pImageGIF = new Image_GIF;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_GIF.cpp",
-      "line": 77,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));"
-    },
-    {
-      "file": "src/Image/ImageDecoder_ICO.cpp",
-      "line": 157,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_ICO* pImageICO = new Image_ICO;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_ICO.cpp",
-      "line": 160,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "pImage.reset(new Image_Animation(pAnimationImage));"
-    },
-    {
-      "file": "src/Image/ImageDecoder_JPEG.cpp",
-      "line": 53,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_JPEG* pImageJPEG = new Image_JPEG;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_LOTTIE.cpp",
-      "line": 60,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_LOTTIE* pImageLOTTIE = new Image_LOTTIE;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_LOTTIE.cpp",
-      "line": 77,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));"
-    },
-    {
-      "file": "src/Image/ImageDecoder_PAG.cpp",
-      "line": 52,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_PAG* pImagePAG = new Image_PAG;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_PAG.cpp",
-      "line": 71,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));"
-    },
-    {
-      "file": "src/Image/ImageDecoder_PNG.cpp",
-      "line": 55,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_PNG* pImagePNG = new Image_PNG;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_PNG.cpp",
       "line": 76,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));"
+      "rule": "release-call",
+      "snippet": "mPreservedFrames = spPreservedFrames.release();"
     },
     {
-      "file": "src/Image/ImageDecoder_SVG.cpp",
-      "line": 540,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "SvgImageImpl* pSvgImageImpl = new SvgImageImpl;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_WEBP.cpp",
-      "line": 56,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_WEBP* pImageWEBP = new Image_WEBP;"
-    },
-    {
-      "file": "src/Image/ImageDecoder_WEBP.cpp",
+      "file": "src/Image/FrameSequence_gif.cpp",
       "line": 77,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 185,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pBitmap;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 190,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "BitmapImageImpl* pImageBitmapImpl = new BitmapImageImpl;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 210,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "BitmapImageImpl* pImageBitmapImpl = new BitmapImageImpl;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 248,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "BitmapImageImpl* pImageBitmapImpl = new BitmapImageImpl;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 188,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_Bitmap* pImageBitmap = new Image_Bitmap;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 208,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "Image_Bitmap* pImageBitmap = new Image_Bitmap;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 229,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "Image_Bitmap* pImageBitmap = new Image_Bitmap;"
-    },
-    {
-      "file": "src/Image/Image_Bitmap.cpp",
-      "line": 246,
-      "occurrence": 4,
-      "rule": "manual-new",
-      "snippet": "Image_Bitmap* pImageBitmap = new Image_Bitmap;"
-    },
-    {
-      "file": "src/Image/Image_DelayBitmap.cpp",
-      "line": 187,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pNewBitmap;"
-    },
-    {
-      "file": "src/Image/Image_Svg.cpp",
-      "line": 19,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "Image_Svg* pImageObj = new Image_Svg;"
+      "rule": "release-call",
+      "snippet": "mRestoringFrames = spRestoringFrames.release();"
     },
     {
       "file": "src/RenderSkia/DrawSkiaImage.cpp",
@@ -4993,91 +3614,84 @@
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 86,
+      "line": 84,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pBitmap;"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 84,
+      "line": 82,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Bitmap_Skia* pBitmap = new Bitmap_Skia;"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 186,
+      "line": 178,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "IRenderWindow* pRender = new Render_Skia_MacOS(platformData, backendType);"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 161,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "IRenderWindow* pRender = new Render_Skia_SDL(sdlWindow, backendType);"
-    },
-    {
-      "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 165,
+      "line": 157,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "IRenderWindow* pRender = new Render_Skia_Wayland(wlSurface, wlShm, backendType);"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 183,
+      "line": 175,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "IRenderWindow* pRender = new Render_Skia_Windows(hWnd, backendType, nMsaaSampleCount, bDisableVsync);"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 179,
+      "line": 171,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "IRenderWindow* pRender = new Render_Skia_X11(display, xWindow, attrs.visual, attrs.depth,"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 79,
+      "line": 77,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new Bitmap_Skia();"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 64,
+      "line": 62,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new Brush_Skia(color);"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 54,
+      "line": 52,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new Font_Skia(m_impl->m_pFontMgr);"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 74,
+      "line": 72,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new Matrix_Skia();"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 69,
+      "line": 67,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new Path_Skia();"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
-      "line": 59,
+      "line": 57,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new Pen_Skia(color, fWidth);"
@@ -5132,48 +3746,6 @@
       "snippet": "Bitmap_Skia* pBitmap = new Bitmap_Skia;"
     },
     {
-      "file": "src/RenderSkia/Render_Skia_MacOS.mm",
-      "line": 51,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<skwindow::WindowContext> ctx(new SkGLWindowContext_MacOS(nsView, std::move(params)));"
-    },
-    {
-      "file": "src/RenderSkia/Render_Skia_MacOS.mm",
-      "line": 37,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<skwindow::WindowContext> ctx(new SkMetalWindowContext_MacOS(nsView, std::move(params)));"
-    },
-    {
-      "file": "src/RenderSkia/Render_Skia_MacOS.mm",
-      "line": 25,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<skwindow::WindowContext> ctx(new SkRasterWindowContext_MacOS(nsView, std::move(params)));"
-    },
-    {
-      "file": "src/RenderSkia/Render_Skia_SDL.cpp",
-      "line": 27,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<skwindow::WindowContext> ctx(new SkRasterWindowContext_SDL(sdlWindow, std::move(params)));"
-    },
-    {
-      "file": "src/RenderSkia/Render_Skia_Windows.cpp",
-      "line": 51,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<skwindow::WindowContext> ctx(new SkGLWindowContext_Windows(hWnd, std::move(params)));"
-    },
-    {
-      "file": "src/RenderSkia/Render_Skia_Windows.cpp",
-      "line": 30,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::unique_ptr<skwindow::WindowContext> ctx(new SkRasterWindowContext_Windows(hWnd, std::move(params)));"
-    },
-    {
       "file": "src/RenderSkia/SkOffscreenGLContext.cpp",
       "line": 33,
       "occurrence": 1,
@@ -5182,87 +3754,45 @@
     },
     {
       "file": "src/RenderSkia/SkRasterWindowContext_Wayland.cpp",
-      "line": 207,
+      "line": 28,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete wlBuf;"
     },
     {
       "file": "src/RenderSkia/SkRasterWindowContext_Wayland.cpp",
-      "line": 183,
+      "line": 218,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "auto* wlBuf = new WaylandBuffer();"
+      "rule": "release-call",
+      "snippet": "return wlBuf.release();"
+    },
+    {
+      "file": "src/RenderSkia/SkRasterWindowContext_Wayland.cpp",
+      "line": 257,
+      "occurrence": 2,
+      "rule": "release-call",
+      "snippet": "return wlBuf.release();"
     },
     {
       "file": "src/Utils/BitmapHepler_MacOS.cpp",
-      "line": 25,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pRender;"
-    },
-    {
-      "file": "src/Utils/BitmapHepler_Windows.cpp",
-      "line": 29,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pRender;"
-    },
-    {
-      "file": "src/Utils/BitmapHepler_Windows.cpp",
-      "line": 44,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pRender;"
-    },
-    {
-      "file": "src/Utils/BitmapHepler_Windows.cpp",
-      "line": 114,
-      "occurrence": 3,
-      "rule": "manual-delete",
-      "snippet": "delete pRender;"
-    },
-    {
-      "file": "src/Utils/BitmapHepler_Windows.cpp",
-      "line": 20,
+      "line": 32,
       "occurrence": 1,
       "rule": "release-call",
-      "snippet": "pRender = pRenderFactory->CreateOffscreenRender(0, 0).release();"
+      "snippet": "return pRender.release();"
     },
     {
       "file": "src/Utils/BitmapHepler_Windows.cpp",
-      "line": 93,
+      "line": 79,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "return pRender.release();"
+    },
+    {
+      "file": "src/Utils/BitmapHepler_Windows.cpp",
+      "line": 104,
       "occurrence": 2,
       "rule": "release-call",
-      "snippet": "pRender = pRenderFactory->CreateOffscreenRender(0, 0).release();"
-    },
-    {
-      "file": "src/Utils/DiskUtils_Windows.cpp",
-      "line": 25,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "std::wstring::value_type* szBuf = new std::wstring::value_type[dwSize + 2];"
-    },
-    {
-      "file": "src/Utils/FilePathUtil.cpp",
-      "line": 203,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] path;"
-    },
-    {
-      "file": "src/Utils/FilePathUtil.cpp",
-      "line": 212,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] path;"
-    },
-    {
-      "file": "src/Utils/FilePathUtil.cpp",
-      "line": 201,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "char* path = new char[len];"
+      "snippet": "return pRender.release();"
     },
     {
       "file": "src/Utils/LogUtil.cpp",
@@ -5273,17 +3803,17 @@
     },
     {
       "file": "src/Utils/MessageBoxWnd.cpp",
-      "line": 68,
+      "line": 47,
       "occurrence": 1,
       "rule": "manual-delete",
-      "snippet": "delete pMsgBox;"
+      "snippet": "auto msgBoxDeleter = [](MessageBoxWnd* pMsgBoxPtr) { delete pMsgBoxPtr; };"
     },
     {
       "file": "src/Utils/MessageBoxWnd.cpp",
-      "line": 45,
+      "line": 48,
       "occurrence": 1,
       "rule": "manual-new",
-      "snippet": "MessageBoxWnd* pMsgBox = new MessageBoxWnd();"
+      "snippet": "std::unique_ptr<MessageBoxWnd, decltype(msgBoxDeleter)> pMsgBox(new MessageBoxWnd(), msgBoxDeleter);"
     },
     {
       "file": "src/Utils/ShadowWnd_MacOS.cpp",
@@ -5305,27 +3835,6 @@
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pToastWnd;"
-    },
-    {
-      "file": "src/Utils/ToastWnd.cpp",
-      "line": 400,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pPlayer = new AnimationPlayer;"
-    },
-    {
-      "file": "src/Utils/ToastWnd.cpp",
-      "line": 440,
-      "occurrence": 2,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pPlayer = new AnimationPlayer;"
-    },
-    {
-      "file": "src/Utils/ToastWnd.cpp",
-      "line": 471,
-      "occurrence": 3,
-      "rule": "manual-new",
-      "snippet": "AnimationPlayer* pPlayer = new AnimationPlayer;"
     },
     {
       "file": "src/Utils/ToastWnd.cpp",
@@ -5412,9 +3921,9 @@
   ],
   "summary": {
     "deferred-this-capture": 4,
-    "manual-delete": 104,
-    "manual-new": 380,
-    "raw-pointer-member": 259,
-    "release-call": 24
+    "manual-delete": 48,
+    "manual-new": 212,
+    "raw-pointer-member": 239,
+    "release-call": 55
   }
 }
