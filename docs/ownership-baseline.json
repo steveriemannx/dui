@@ -1395,10 +1395,17 @@
     },
     {
       "file": "include/dui/Core/ImageManager.h",
-      "line": 275,
+      "line": 286,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Image* m_pImageRaw;"
+    },
+    {
+      "file": "include/dui/Core/ImageManager.h",
+      "line": 212,
+      "occurrence": 1,
+      "rule": "raw-pointer-member",
+      "snippet": "ImageInfo* m_pImageInfoRaw = nullptr;"
     },
     {
       "file": "include/dui/Core/MemoryResourceManager.h",
@@ -2942,7 +2949,7 @@
     },
     {
       "file": "src/Control/ComboButton.cpp",
-      "line": 1006,
+      "line": 1005,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pWindow = new ComboButtonWnd();"
@@ -3256,20 +3263,6 @@
       "snippet": "ListCtrlView(pWindow, new VirtualVTileLayout),"
     },
     {
-      "file": "src/Control/ListCtrlIconView.cpp",
-      "line": 67,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));"
-    },
-    {
-      "file": "src/Control/ListCtrlIconView.cpp",
-      "line": 86,
-      "occurrence": 2,
-      "rule": "release-call",
-      "snippet": "std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));"
-    },
-    {
       "file": "src/Control/ListCtrlListView.cpp",
       "line": 207,
       "occurrence": 1,
@@ -3296,20 +3289,6 @@
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlView(pWindow, new VirtualVTileLayout),"
-    },
-    {
-      "file": "src/Control/ListCtrlListView.cpp",
-      "line": 67,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));"
-    },
-    {
-      "file": "src/Control/ListCtrlListView.cpp",
-      "line": 86,
-      "occurrence": 2,
-      "rule": "release-call",
-      "snippet": "std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));"
     },
     {
       "file": "src/Control/ListCtrlReportView.cpp",
@@ -4215,13 +4194,6 @@
       "snippet": "m_pLine = new Control(GetWindow());"
     },
     {
-      "file": "src/Control/TabCtrl.cpp",
-      "line": 142,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));"
-    },
-    {
       "file": "src/Control/TagInput.cpp",
       "line": 130,
       "occurrence": 1,
@@ -4496,59 +4468,66 @@
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 288,
+      "line": 287,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "owned.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 340,
+      "line": 339,
       "occurrence": 2,
       "rule": "release-call",
       "snippet": "owned.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 926,
+      "line": 925,
       "occurrence": 3,
       "rule": "release-call",
       "snippet": "owned.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 985,
+      "line": 984,
       "occurrence": 4,
       "rule": "release-call",
       "snippet": "owned.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1022,
+      "line": 1021,
       "occurrence": 5,
       "rule": "release-call",
       "snippet": "owned.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1046,
+      "line": 1045,
       "occurrence": 6,
       "rule": "release-call",
       "snippet": "owned.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1098,
+      "line": 1140,
       "occurrence": 1,
       "rule": "release-call",
-      "snippet": "return detachedOwner.release();"
+      "snippet": "pNewLayout.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1117,
+      "line": 1115,
       "occurrence": 1,
       "rule": "release-call",
-      "snippet": "return replacement.release();"
+      "snippet": "return DetachOwnedItem(pControl).release();"
+    },
+    {
+      "file": "src/Core/Box.cpp",
+      "line": 1156,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "return ResetLayoutOwned(std::unique_ptr<Layout>(pNewLayout)).release();"
     },
     {
       "file": "src/Core/Control.cpp",
@@ -4622,14 +4601,14 @@
     },
     {
       "file": "src/Core/ImageManager.cpp",
-      "line": 326,
+      "line": 332,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pImage;"
     },
     {
       "file": "src/Core/ImageManager.cpp",
-      "line": 288,
+      "line": 294,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pImageInfo;"
@@ -5435,7 +5414,7 @@
     "deferred-this-capture": 4,
     "manual-delete": 104,
     "manual-new": 380,
-    "raw-pointer-member": 258,
-    "release-call": 28
+    "raw-pointer-member": 259,
+    "release-call": 24
   }
 }

@@ -139,7 +139,7 @@ void TabCtrl::EnsureLayout()
     else {
         replacement = std::make_unique<HLayout>();
     }
-    std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));
+    std::unique_ptr<Layout> previous = ResetLayoutOwned(std::move(replacement));
 }
 
 void TabCtrl::UpdateScrollBarConfig()

@@ -35,23 +35,23 @@ classified, migrated or accepted as a documented boundary adapter.
 
 ## Baseline snapshot
 
-The baseline records 774 findings at this revision:
+The baseline records 771 findings at this revision:
 
 | Rule | Findings |
 | --- | ---: |
-| `raw-pointer-member` | 258 |
+| `raw-pointer-member` | 259 |
 | `manual-new` | 380 |
 | `manual-delete` | 104 |
-| `release-call` | 28 |
+| `release-call` | 24 |
 | `deferred-this-capture` | 4 |
 
 By module:
 
 | Module | Findings | Notes |
 | --- | ---: | --- |
-| `include/dui` | 330 | Public headers: many observers/borrows and legacy raw contracts |
-| `src/Control` | 271 | Large control surface, still mostly manual control/image ownership |
-| `src/Core` | 41 | Includes legacy raw compatibility adapters and factory boundaries |
+| `include/dui` | 331 | Public headers: many observers/borrows, legacy raw contracts and checked cache identity tokens |
+| `src/Control` | 266 | Large control surface, still mostly manual control/image ownership |
+| `src/Core` | 42 | Includes legacy raw compatibility adapters, factory and layout boundaries |
 | `src/CEFControl` | 31 | Optional CEF integration and weak-flag guarded deferred captures |
 | `src/RenderSkia` | 32 | Skia/DirectWrite/render factory boundaries |
 | `src/Image` | 30 | Decoder bitmap factories and image caches |
@@ -68,10 +68,21 @@ By module:
 - **Owners migrated:** `GlobalManager` owning control factories
   (`CreateControlOwned`, owned callbacks), `WindowBuilder` factory table and XML
   child transfer, `Box` owned child pool with checked borrowed observers,
+  `Box` layout ownership via the public `std::unique_ptr<Layout>` constructor and
+  `ResetLayoutOwned`, `Box::DetachOwnedItem` returning `std::unique_ptr<Control>`,
   popup/Shadow/CheckBox/ComboBox explicit detach/borrow paths,
   `ComboButton` pending controls/drop-down container, `Control` XML/bubbled
   event maps, `TreeGrid` virtual root node, `ListCtrlData`, and
-  `CefMemoryBlock` pixel storage.
+  `CefMemoryBlock` pixel storage. Internal layout swaps in `ListCtrlIconView`,
+  `ListCtrlListView` and `TabCtrl`, `ComboButton::DestroyControl`, and
+  `FullscreenBox` control fullscreen enter/switch/restore transfers now use the
+  owning interfaces instead of `release()`/raw re-wrapping. `PropertyGrid`
+  sorting reorders existing tree nodes in place through
+  `TreeNode::ReorderChildNodes` without changing ownership or toggling the
+  container auto-destroy flag; invalid permutations and interleaved ordinary
+  controls are rejected without modifying order. `TreeView::RemoveControl` now
+  removes through its `ListBox` implementation instead of dispatching into the
+  forbidden raw-removal override.
 - **Safe borrows:** `Box::m_items` is a non-owning ordered view; borrowed
   children use `ControlPtrT<Control>` observers and never extend lifetime.
   `Box` parallel storage (`m_items`, owner pool, checked observers) is
@@ -80,9 +91,13 @@ By module:
   Checked views were added for `ChatMessageList` placeholder, `TreeGrid`
   header, `AddressBar`/`UrlBar` internal controls, `TabCtrlItem` controls,
   `ToastWnd`/`MessageBoxWnd` labels/icons and `WindowImplBase` caption buttons.
-- **Compatibility adapters retained:** legacy raw `AddItem(Control*)`,
-  `WindowBuilder` raw factory callbacks and `Box::SetAutoDestroyChild` preserve
-  public behavior; new internals use `AddOwnedItem`/`AddBorrowedItem`/`ReleaseItem`.
+- **Compatibility adapters retained:** legacy raw `AddItem(Control*)`, raw
+  `Box` layout construction/`ResetLayout`/`FreeLayout`, `ReleaseItem` and
+  `WindowBuilder` raw factory callbacks, and `Box::SetAutoDestroyChild` preserve
+  public behavior; new internals use `AddOwnedItem`/`AddBorrowedItem`/
+  `DetachOwnedItem`/`ResetLayoutOwned`. `ReleaseItem` is a boundary adapter that
+  forwards owned children to `DetachOwnedItem` and keeps its documented borrow
+  contract for borrowed children.
 - **Evidence:** `dui_control_factory_ownership`, `dui_borrowed_children`,
   `dui_combo_button_ownership`, and
   [control ownership comparison](../performance/comparisons/2026-12-30-control-ownership.md).
@@ -109,7 +124,9 @@ By module:
   `RichEdit_Windows` focused image/drag target; `HotKey` internal edit control;
   `TreeView` node expand/collapse rectangles; `UiString` storage; `FontManager`
   font/fallback caches; `FontMgr_Skia`, `RenderFactory_Skia`, `DirectoryTree` /
-  `DirectoryTreeImpl` pImpl handles.
+  `DirectoryTreeImpl` pImpl handles. `ImageManager`'s image-info cache now keeps
+  a non-owning identity token beside its weak observer so destroying a retained
+  owner after eviction cannot erase a newer entry for the same load key.
 - **File seam split:** screen color-picker preview/picker/fullscreen-window
   controls moved out of `ColorPicker.cpp` into
   `src/Control/ScreenColorPicker.{h,cpp}`; the window's picker control pointer
@@ -119,7 +136,10 @@ By module:
   covered `StringUtil`, APNG/GIF decoding and UTF-8/XML validation tests.
 - **Safe borrows reviewed:** `ImagePlayer::m_pImage` observes the owning
   control's image; image decode factories return `std::unique_ptr`/`shared_ptr`
-  owners; Skia objects use Skia ref-counted handles inside RAII wrappers.
+  owners; `ImageManager::TImageInfoCacheEntry::m_pImageInfoRaw` is a non-owning
+  identity token only compared during cleanup (never dereferenced) while the
+  weak observer owns validity; Skia objects use Skia ref-counted handles inside
+  RAII wrappers.
 - **Unresolved:** remaining `Image*`/bitmap/render-resource owners in
   `RenderSkia`, `Image` caches and large controls; Skia and platform handle
   wrappers need per-resource deleter review.
@@ -156,9 +176,9 @@ By module:
 
 - Legacy raw control APIs and container auto-destroy flags remain for public
   compatibility; callers should migrate to owning/borrowing APIs.
-- `PropertyGrid` sorting still toggles container ownership flags; follow-up is
-  to use explicit borrowed/owned operations and verify refusal/reparenting
-  semantics.
+- `PropertyGrid` sorting no longer toggles container ownership flags; its
+  in-place reorder path and refusal semantics are covered by
+  `dui_borrowed_children` (see the ownership evidence above).
 - Raw pointer members in headers are not automatically owners: many are
   optional observers (`Window*`, parent/owner back-pointers, image borrows) that
   need comments and lifetime checks at their declarations.

@@ -12,6 +12,15 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Added
 
+- Paired owning access/transfer APIs for `Box`: public
+  `Box(Window*, std::unique_ptr<Layout>)`, `ResetLayoutOwned` returning the
+  previous layout owner, and `DetachOwnedItem` returning the detached child
+  owner; legacy raw `ResetLayout`/`FreeLayout`/`ReleaseItem` and raw
+  constructors remain compatibility adapters over the same storage.
+- `dui_image_cache` regression coverage for `ImageManager` weak-cache eviction:
+  retained owners survive `RemoveAllImages`, fresh lookups report absence, and
+  destroying a stale evicted owner no longer clears a newer cache entry for the
+  same load key.
 - Repository governance framework: contributor workflow, security policy,
   code ownership, engineering standards, testing, performance, CI/CD planning,
   versioning and documentation governance documents.
@@ -52,6 +61,13 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Fixed
 
+- `PropertyGrid::SortProperties` no longer toggles `TreeView` auto-destroy
+  ownership flags; it reorders existing nodes through the new
+  `TreeNode::ReorderChildNodes`, preserving ownership, parent links and
+  descendant order while rejecting invalid permutations or interleaved controls.
+- `TreeView::RemoveControl` now removes the ordinary control through the
+  `ListBox` implementation instead of hitting the forbidden raw-removal
+  override, fixing removal returning false without removing the control.
 - Installed `DuiConfig.cmake` now resolves `Dui::DuiPng`'s `ZLIB::ZLIB`
   reference from the bundled `Dui::DuiZlib` target when no external zlib target
   exists, keeping the installed package self-contained.
@@ -72,6 +88,16 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Changed
 
+- Added `TreeNode::ReorderChildNodes` for ownership-preserving in-place child
+  reordering with documented refusal semantics and regression coverage in
+  `dui_borrowed_children`.
+- `ListCtrlIconView`/`ListCtrlListView`/`TabCtrl` layout swaps now use
+  `Box::ResetLayoutOwned`, and `ComboButton::DestroyControl` plus
+  `FullscreenBox` fullscreen control transfers use `Box::DetachOwnedItem` /
+  `AddOwnedItem`, removing internal `release()` re-wrapping paths and rejecting
+  borrowed controls instead of adopting them. `ImageManager` keeps a reviewed
+  non-owning identity token beside its weak `ImageInfo` observer for
+  cleanup-safe cache eviction.
 - Native wrapper/pImpl ownership was modernized to `std::unique_ptr` in
   `ThreadMessage`, `CursorManager`, `ToolTip`, `FontMgr_Skia`,
   `RenderFactory_Skia`, `DirectoryTree`/`DirectoryTreeImpl`, and

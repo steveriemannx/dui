@@ -451,12 +451,11 @@ bool ComboButton::DestroyControl(Control* pControl)
     if (pBox == nullptr) {
         return false;
     }
-    Control* pReleased = pBox->ReleaseItem(pControl);
-    if (pReleased == nullptr) {
+    std::unique_ptr<Control> owned = pBox->DetachOwnedItem(pControl);
+    if (!owned) {
         return false;
     }
-    // Ownership came back through ReleaseItem; destroy the detached subtree.
-    std::unique_ptr<Control> owned(pReleased);
+    // Ownership came back through DetachOwnedItem; destroy the detached subtree.
     return true;
 }
 

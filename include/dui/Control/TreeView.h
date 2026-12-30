@@ -112,6 +112,17 @@ public:
      */
     bool RemoveChildNode(TreeNode* pTreeNode);
 
+    /** Reorder existing direct child nodes without changing ownership.
+     * orderedNodes must be a permutation of the current direct children. The
+     * TreeView list items for the affected subtrees must form one contiguous
+     * block (no ordinary control inserted among them); otherwise the call is
+     * rejected and the current order is kept.
+     * @param[in] orderedNodes Desired direct child order
+     * @return Returns true on success or when the order is already equal;
+     *         false when the permutation or layout cannot be applied
+     */
+    bool ReorderChildNodes(const std::vector<TreeNode*>& orderedNodes);
+
     /** Remove all child nodes
      */
     void RemoveAllChildNodes();

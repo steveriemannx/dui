@@ -23,8 +23,10 @@
 #include "dui/Control/ListCtrl.h"
 #include "dui/Control/ListCtrlHeaderItem.h"
 #include "dui/Control/Progress.h"
+#include "dui/Control/PropertyGrid.h"
 #include "dui/Control/RichEdit2.h"
 #include "dui/Control/TreeGrid.h"
+#include "dui/Control/TreeView.h"
 #include "dui/Core/Accessibility.h"
 #include "dui/Core/CursorManager.h"
 #include "dui/Core/ThreadMessage.h"
@@ -35,6 +37,7 @@
 #include "dui/Core/ControlFinder.h"
 #include "dui/Core/ControlPtrT.h"
 #include "dui/Core/EventArgs.h"
+#include "dui/Core/FullscreenBox.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/ResourceParam.h"
 #include "dui/Core/Window.h"
@@ -82,6 +85,30 @@ public:
     ~TrackedControl() override { ++*m_destructions; }
 
     std::string GetType() const override { return "TrackedControl"; }
+
+private:
+    int* m_destructions;
+};
+
+/// A tree node that reports its destruction so reorder tests can prove ownership
+/// stays with the TreeView.
+class TrackedTreeNode final : public ui::TreeNode
+{
+public:
+    explicit TrackedTreeNode(int* destructions)
+        : TreeNode(nullptr), m_destructions(destructions) {}
+    ~TrackedTreeNode() override { ++*m_destructions; }
+
+private:
+    int* m_destructions;
+};
+
+/// A layout that reports its destruction so owner transfer tests can count it.
+class TrackedLayout final : public ui::VLayout
+{
+public:
+    explicit TrackedLayout(int* destructions) : m_destructions(destructions) {}
+    ~TrackedLayout() override { ++*m_destructions; }
 
 private:
     int* m_destructions;
@@ -601,19 +628,68 @@ void TestRepeatedViewLayoutChanges()
 
 void TestBoxLayoutTransfer()
 {
-    std::unique_ptr<ui::Layout> detached;
+    // Smart-pointer construction takes a layout owner and always leaves the
+    // container with an owned layout, including the documented null fallback.
     {
-        ui::Box box(nullptr);
-        auto* original = box.GetLayout();
-        CHECK(box.ResetLayout(original) == nullptr);
-        CHECK(box.GetLayout() == original);
-        auto replacement = std::make_unique<ui::VLayout>();
-        detached.reset(box.ResetLayout(replacement.release()));
-        REQUIRE(detached.get() == original);
-        CHECK(detached->GetOwner() == nullptr);
+        int destroyed = 0;
+        auto layout = std::make_unique<TrackedLayout>(&destroyed);
+        auto* rawLayout = layout.get();
+        ui::Box box(nullptr, std::move(layout));
+        CHECK(!layout);
+        CHECK(box.GetLayout() == rawLayout);
+        CHECK(rawLayout->GetOwner() == &box);
+        CHECK(box.ResetLayoutOwned(nullptr) == nullptr);
+        CHECK(box.GetLayout() == rawLayout);
+        CHECK(box.ResetLayout(nullptr) == nullptr);
+        CHECK(box.GetLayout() == rawLayout);
+        CHECK(box.ResetLayout(rawLayout) == nullptr);
+        CHECK(box.GetLayout() == rawLayout);
+        box.ResetLayoutOwned(std::make_unique<ui::VLayout>());
+        CHECK(destroyed == 1);
+    }
+    {
+        ui::Box box(nullptr, std::unique_ptr<ui::Layout>());
+        REQUIRE(box.GetLayout() != nullptr);
         CHECK(box.GetLayout()->GetOwner() == &box);
     }
-    CHECK(detached->GetOwner() == nullptr);
+
+    // Raw legacy callers and smart-pointer callers reach the same storage and
+    // cleanup logic; rejected transfers never adopt or destroy the layout.
+    {
+        int originalDestroyed = 0;
+        int rawReplacementDestroyed = 0;
+        int smartReplacementDestroyed = 0;
+        std::unique_ptr<ui::Layout> detached;
+        {
+            auto original = std::make_unique<TrackedLayout>(&originalDestroyed);
+            auto* originalRaw = original.get();
+            ui::Box box(nullptr, std::move(original));
+
+            auto* rawReplacement = new TrackedLayout(&rawReplacementDestroyed);
+            ui::Layout* rawOld = box.ResetLayout(rawReplacement);
+            REQUIRE(rawOld == originalRaw);
+            CHECK(rawOld->GetOwner() == nullptr);
+            CHECK(rawReplacement->GetOwner() == &box);
+            detached.reset(rawOld); // caller owns the detached old layout
+            CHECK(originalDestroyed == 0);
+
+            auto smartReplacement = std::make_unique<TrackedLayout>(&smartReplacementDestroyed);
+            auto* smartRaw = smartReplacement.get();
+            auto previous = box.ResetLayoutOwned(std::move(smartReplacement));
+            REQUIRE(previous.get() == rawReplacement);
+            CHECK(previous->GetOwner() == nullptr);
+            CHECK(box.GetLayout() == smartRaw);
+            CHECK(smartRaw->GetOwner() == &box);
+            previous.reset();
+            CHECK(rawReplacementDestroyed == 1);
+            CHECK(smartReplacementDestroyed == 0);
+        }
+        CHECK(smartReplacementDestroyed == 1);
+        CHECK(originalDestroyed == 0);
+        detached.reset();
+        CHECK(originalDestroyed == 1);
+        CHECK(detached == nullptr);
+    }
 }
 
 void TestBoxItemOrdering()
@@ -1515,8 +1591,53 @@ void TestBorrowedChildOwnership()
         delete box;
     }
 
-    // ReleaseItem transfers an owned child back to the caller and preserves
-    // reattachment without intermediate destruction.
+    // DetachOwnedItem returns the owner directly, clears parent/membership, and
+    // rejects borrowed or absent children without changing them.
+    {
+        int destroyed = 0;
+        FactoryTrackedControl* borrowedRaw = nullptr;
+        std::unique_ptr<FactoryTrackedControl> borrowedOwner;
+        {
+            ui::Box first(nullptr, new ui::VLayout());
+            ui::Box second(nullptr, new ui::VLayout());
+            auto child = std::make_unique<FactoryTrackedControl>(&destroyed);
+            FactoryTrackedControl* raw = child.get();
+            borrowedOwner = std::make_unique<FactoryTrackedControl>(&destroyed);
+            borrowedRaw = borrowedOwner.get();
+            CHECK(first.AddOwnedItem(std::move(child)));
+            CHECK(first.AddBorrowedItem(borrowedRaw));
+            CHECK(first.DetachOwnedItem(nullptr) == nullptr);
+            CHECK(first.DetachOwnedItem(borrowedRaw) == nullptr);
+            CHECK(first.GetItemCount() == 2);
+            CHECK(borrowedRaw->GetParent() == &first);
+
+            std::unique_ptr<ui::Control> detached = first.DetachOwnedItem(raw);
+            REQUIRE(detached.get() == raw);
+            CHECK(first.GetItemCount() == 1);
+            CHECK(!first.IsItemOwned(raw));
+            CHECK(raw->GetParent() == nullptr);
+            CHECK(destroyed == 0);
+            CHECK(first.DetachOwnedItem(raw) == nullptr);
+
+            CHECK(second.AddOwnedItem(std::move(detached)));
+            CHECK(second.IsItemOwned(raw));
+            CHECK(raw->GetParent() == &second);
+
+            std::unique_ptr<ui::Control> redetached = second.DetachOwnedItem(raw);
+            REQUIRE(redetached.get() == raw);
+            second.RemoveAllItems();
+            CHECK(destroyed == 0);
+            redetached.reset();
+            CHECK(destroyed == 1);
+            CHECK(first.RemoveItem(borrowedRaw));
+            CHECK(borrowedRaw->GetParent() == nullptr);
+        }
+        borrowedOwner.reset();
+        CHECK(destroyed == 2);
+    }
+
+    // Legacy ReleaseItem transfers an owned child back to the caller and
+    // preserves reattachment without intermediate destruction.
     {
         int destroyed = 0;
         ui::Box first(nullptr, new ui::VLayout());
@@ -1568,6 +1689,25 @@ void TestBorrowedChildOwnership()
         CHECK(listItem->GetOwner() == nullptr);
         CHECK(list.GetItemCount() == 0);
         CHECK(item->GetParent() == nullptr);
+    }
+
+    // DetachOwnedItem preserves ListBox item bookkeeping for owned list items.
+    {
+        auto item = std::make_unique<ui::ListBoxItemV>(nullptr);
+        item->SetName("owned-list-item");
+        ui::ListBox list(nullptr, new ui::VLayout());
+        auto* listItem = dynamic_cast<ui::IListBoxItem*>(item.get());
+        REQUIRE(listItem != nullptr);
+        ui::ListBoxItemV* rawItem = item.get();
+        CHECK(list.AddOwnedItem(std::move(item)));
+        CHECK(listItem->GetOwner() == &list);
+        CHECK(listItem->GetListBoxIndex() == 0);
+        std::unique_ptr<ui::Control> detached = list.DetachOwnedItem(rawItem);
+        REQUIRE(detached.get() == rawItem);
+        CHECK(list.GetItemCount() == 0);
+        CHECK(listItem->GetOwner() == nullptr);
+        CHECK(rawItem->GetParent() == nullptr);
+        CHECK(list.DetachOwnedItem(rawItem) == nullptr);
     }
 
     // Mixed owned/borrowed bulk removal: each owned child is destroyed once,
@@ -1637,6 +1777,169 @@ void TestBorrowedChildOwnership()
         CHECK(box.GetItemCount() == 0);
         CHECK(destroyed == 100);
     }
+}
+
+void TestTreeViewChildNodeOrder()
+{
+    int destroyed = 0;
+    ui::TreeView* pTree = new ui::TreeView(nullptr);
+    ui::TreeNode* pRoot = pTree->GetRootNode();
+    REQUIRE(pRoot != nullptr);
+    auto* pGroup1 = new TrackedTreeNode(&destroyed);
+    auto* pGroup2 = new TrackedTreeNode(&destroyed);
+    auto* pProp1 = new TrackedTreeNode(&destroyed);
+    auto* pProp2 = new TrackedTreeNode(&destroyed);
+    auto* pProp3 = new TrackedTreeNode(&destroyed);
+    CHECK(pRoot->AddChildNode(pGroup1));
+    CHECK(pRoot->AddChildNode(pGroup2));
+    CHECK(pGroup1->AddChildNode(pProp1));
+    CHECK(pGroup1->AddChildNode(pProp2));
+    CHECK(pGroup2->AddChildNode(pProp3));
+    REQUIRE(pTree->GetItemCount() == 5);
+    CHECK(pTree->IsItemOwned(pGroup1));
+    CHECK(pTree->IsItemOwned(pProp1));
+    auto checkFlat = [pTree](std::initializer_list<ui::Control*> expected) {
+        CHECK(pTree->GetItemCount() == expected.size());
+        size_t index = 0;
+        for (ui::Control* pExpected : expected) {
+            CHECK(pTree->GetItemAt(index) == pExpected);
+            ++index;
+        }
+    };
+    checkFlat({ pGroup1, pProp1, pProp2, pGroup2, pProp3 });
+
+    // Reordering groups moves descendant nodes with their parent and never
+    // changes ownership or parent links.
+    CHECK(pRoot->ReorderChildNodes({ pGroup2, pGroup1 }));
+    checkFlat({ pGroup2, pProp3, pGroup1, pProp1, pProp2 });
+    CHECK(pRoot->GetChildNode(0) == pGroup2);
+    CHECK(pRoot->GetChildNode(1) == pGroup1);
+    CHECK(pTree->IsItemOwned(pGroup2));
+    CHECK(pTree->IsItemOwned(pProp3));
+    CHECK(pProp3->GetParentNode() == pGroup2);
+    CHECK(pGroup1->GetParentNode() == pRoot);
+
+    CHECK(pGroup1->ReorderChildNodes({ pProp2, pProp1 }));
+    checkFlat({ pGroup2, pProp3, pGroup1, pProp2, pProp1 });
+    CHECK(pGroup1->GetChildNode(0) == pProp2);
+    CHECK(pGroup1->GetChildNode(1) == pProp1);
+    CHECK(destroyed == 0);
+
+    // Invalid permutations are rejected without changing order.
+    CHECK(!pGroup1->ReorderChildNodes({ pProp1 }));
+    CHECK(!pGroup1->ReorderChildNodes({ pProp1, pProp1 }));
+    CHECK(!pGroup1->ReorderChildNodes({ pProp1, nullptr }));
+    CHECK(!pGroup1->ReorderChildNodes({ static_cast<ui::TreeNode*>(pProp1),
+                                        static_cast<ui::TreeNode*>(pProp3) }));
+    checkFlat({ pGroup2, pProp3, pGroup1, pProp2, pProp1 });
+    CHECK(destroyed == 0);
+
+    // An ordinary control interleaved in the subtree block is detected and the
+    // reorder is refused instead of moving the wrong list items.
+    auto* pSeparator = new ui::Control(nullptr);
+    CHECK(pTree->InsertControlBeforeNode(pProp1, pSeparator));
+    CHECK(!pGroup1->ReorderChildNodes({ pProp1, pProp2 }));
+    checkFlat({ pGroup2, pProp3, pGroup1, pProp2, pSeparator, pProp1 });
+    CHECK(pTree->RemoveControl(pSeparator));
+    checkFlat({ pGroup2, pProp3, pGroup1, pProp2, pProp1 });
+
+    delete pTree;
+    CHECK(destroyed == 5);
+}
+
+void TestPropertyGridSortOwnership()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+
+    ui::PropertyGrid grid(&window);
+    grid.Init();
+    REQUIRE(grid.GetWindow() == &window);
+    ui::PropertyGridGroup* pGroup = grid.AddGroup("Group", "");
+    REQUIRE(pGroup != nullptr);
+    ui::PropertyGridTextProperty* pBeta = grid.AddTextProperty(pGroup, "beta", "2");
+    ui::PropertyGridTextProperty* pAlpha = grid.AddTextProperty(pGroup, "alpha", "1");
+    ui::PropertyGridTextProperty* pGamma = grid.AddTextProperty(pGroup, "gamma", "3");
+    REQUIRE(pBeta != nullptr);
+    REQUIRE(pAlpha != nullptr);
+    REQUIRE(pGamma != nullptr);
+    REQUIRE(pGroup->GetChildNodeCount() == 3);
+    CHECK(pGroup->GetChildNode(0) == pBeta);
+    CHECK(pGroup->GetChildNode(1) == pAlpha);
+    CHECK(pGroup->GetChildNode(2) == pGamma);
+
+    grid.SortProperties(true);
+    CHECK(pGroup->GetChildNode(0) == pAlpha);
+    CHECK(pGroup->GetChildNode(1) == pBeta);
+    CHECK(pGroup->GetChildNode(2) == pGamma);
+    CHECK(pGroup->GetChildNodeCount() == 3);
+
+    grid.SortProperties(false);
+    CHECK(pGroup->GetChildNode(0) == pGamma);
+    CHECK(pGroup->GetChildNode(1) == pBeta);
+    CHECK(pGroup->GetChildNode(2) == pAlpha);
+    CHECK(pGroup->GetChildNodeCount() == 3);
+}
+
+void TestFullscreenBoxOwnership()
+{
+    int destroyed = 0;
+    auto oldRoot = std::make_unique<ui::Box>(nullptr, std::make_unique<ui::VLayout>());
+    auto first = std::make_unique<FactoryTrackedControl>(&destroyed);
+    FactoryTrackedControl* firstRaw = first.get();
+    auto second = std::make_unique<FactoryTrackedControl>(&destroyed);
+    FactoryTrackedControl* secondRaw = second.get();
+    REQUIRE(oldRoot->AddOwnedItem(std::move(first)));
+    oldRoot->AddOwnedItem(std::move(second));
+
+    auto fullscreen = std::make_unique<ui::FullscreenBox>(nullptr);
+    CHECK(fullscreen->EnterControlFullscreen(oldRoot.get(), firstRaw, ""));
+    CHECK(oldRoot->GetItemCount() == 1);
+    CHECK(!oldRoot->IsItemOwned(firstRaw));
+    CHECK(oldRoot->IsItemOwned(secondRaw));
+    CHECK(fullscreen->GetItemCount() == 1);
+    CHECK(fullscreen->IsItemOwned(firstRaw));
+    CHECK(fullscreen->GetFullscreenControl() == firstRaw);
+    CHECK(firstRaw->GetParent() == fullscreen.get());
+    CHECK(fullscreen->GetOldRoot() == oldRoot.get());
+    CHECK(destroyed == 0);
+
+    // Switching the fullscreen control restores the previous owner and adopts
+    // the next one without destroying either control.
+    CHECK(fullscreen->UpdateControlFullscreen(secondRaw, ""));
+    CHECK(fullscreen->GetFullscreenControl() == secondRaw);
+    CHECK(fullscreen->IsItemOwned(secondRaw));
+    CHECK(oldRoot->IsItemOwned(firstRaw));
+    CHECK(!oldRoot->IsItemOwned(secondRaw));
+    CHECK(firstRaw->GetParent() == oldRoot.get());
+    CHECK(secondRaw->GetParent() == fullscreen.get());
+    CHECK(destroyed == 0);
+
+    fullscreen->ExitControlFullscreen();
+    CHECK(fullscreen->GetItemCount() == 0);
+    CHECK(oldRoot->GetItemCount() == 2);
+    CHECK(oldRoot->IsItemOwned(firstRaw));
+    CHECK(oldRoot->IsItemOwned(secondRaw));
+    CHECK(firstRaw->GetParent() == oldRoot.get());
+    CHECK(secondRaw->GetParent() == oldRoot.get());
+    CHECK(destroyed == 0);
+
+    // A borrowed control cannot silently become owned by fullscreen.
+    auto borrowed = std::make_unique<FactoryTrackedControl>(&destroyed);
+    FactoryTrackedControl* borrowedRaw = borrowed.get();
+    CHECK(oldRoot->AddBorrowedItem(borrowedRaw));
+    CHECK(!fullscreen->EnterControlFullscreen(oldRoot.get(), borrowedRaw, ""));
+    CHECK(oldRoot->GetItemCount() == 3);
+    CHECK(oldRoot->IsItemOwned(borrowedRaw) == false);
+    CHECK(oldRoot->IsItemOwned(secondRaw));
+    CHECK(destroyed == 0);
+
+    fullscreen.reset();
+    oldRoot.reset();
+    CHECK(destroyed == 2);
+    borrowed.reset();
+    CHECK(destroyed == 3);
 }
 
 void TestComboButtonOwnership()
@@ -1975,6 +2278,9 @@ TEST_CASE("Borrowed child ownership", "[borrowed-children]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestBorrowedChildOwnership();
+    TestFullscreenBoxOwnership();
+    TestTreeViewChildNodeOrder();
+    TestPropertyGridSortOwnership();
 }
 
 TEST_CASE("ComboButton ownership", "[combo-button-ownership]")

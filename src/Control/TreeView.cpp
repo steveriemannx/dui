@@ -946,6 +946,90 @@ bool TreeNode::RemoveChildNode(TreeNode* pTreeNode)
     return RemoveChildNodeAt(iIndex, true);
 }
     
+bool TreeNode::ReorderChildNodes(const std::vector<TreeNode*>& orderedNodes)
+{
+    if (m_pTreeView == nullptr) {
+        return false;
+    }
+    if (orderedNodes.size() != m_aTreeNodes.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < orderedNodes.size(); ++i) {
+        TreeNode* pNode = orderedNodes[i];
+        if (pNode == nullptr) {
+            return false;
+        }
+        if (std::find(m_aTreeNodes.begin(), m_aTreeNodes.end(), pNode) == m_aTreeNodes.end()) {
+            return false;
+        }
+        if (std::find(orderedNodes.begin(), orderedNodes.begin() + i, pNode) != orderedNodes.begin() + i) {
+            return false;
+        }
+    }
+    if (orderedNodes == m_aTreeNodes) {
+        return true;
+    }
+
+    // Build the desired depth-first display order for every node in the affected
+    // subtrees. Ownership stays untouched; only TreeView list order changes.
+    std::vector<TreeNode*> desiredFlat;
+    desiredFlat.reserve(GetDescendantNodeCount());
+    auto appendSubtree = [&desiredFlat](auto&& self, TreeNode* pNode) -> void {
+        desiredFlat.push_back(pNode);
+        for (TreeNode* pChild : pNode->m_aTreeNodes) {
+            if (pChild != nullptr) {
+                self(self, pChild);
+            }
+        }
+    };
+    for (TreeNode* pNode : orderedNodes) {
+        appendSubtree(appendSubtree, pNode);
+    }
+    if (desiredFlat.empty()) {
+        return false;
+    }
+
+    const size_t nListBoxCount = m_pTreeView->ListBox::GetItemCount();
+    size_t nBaseIndex = Box::InvalidIndex;
+    for (TreeNode* pNode : desiredFlat) {
+        const size_t iIndex = pNode->GetListBoxIndex();
+        if (!Box::IsValidItemIndex(iIndex) || (iIndex >= nListBoxCount) ||
+            (m_pTreeView->ListBox::GetItemAt(iIndex) != pNode)) {
+            return false;
+        }
+        if ((nBaseIndex == Box::InvalidIndex) || (iIndex < nBaseIndex)) {
+            nBaseIndex = iIndex;
+        }
+    }
+    if ((nBaseIndex == Box::InvalidIndex) ||
+        (nListBoxCount < desiredFlat.size()) ||
+        (nBaseIndex > nListBoxCount - desiredFlat.size())) {
+        return false;
+    }
+    for (TreeNode* pNode : desiredFlat) {
+        const size_t iIndex = pNode->GetListBoxIndex();
+        if ((iIndex < nBaseIndex) || (iIndex >= nBaseIndex + desiredFlat.size())) {
+            // An ordinary control or unrelated node is interleaved in the block.
+            return false;
+        }
+    }
+
+    // Move each node into its target slot from left to right. ListBox::SetItemIndex
+    // updates list indices and selection while preserving ownership.
+    for (size_t i = 0; i < desiredFlat.size(); ++i) {
+        TreeNode* pNode = desiredFlat[i];
+        const size_t iTargetIndex = nBaseIndex + i;
+        if (pNode->GetListBoxIndex() == iTargetIndex) {
+            continue;
+        }
+        if (!m_pTreeView->ListBox::SetItemIndex(pNode, iTargetIndex)) {
+            return false;
+        }
+    }
+    m_aTreeNodes = orderedNodes;
+    return true;
+}
+
 void TreeNode::RemoveAllChildNodes()
 {
     while (m_aTreeNodes.size() > 0) {
@@ -1528,7 +1612,12 @@ bool TreeView::RemoveControl(Control* pControl)
         //Removing tree nodes through this interface is not allowed
         return false;
     }
-    bRemoved = ListBox::RemoveItem(pControl);
+    const size_t iIndex = GetItemIndex(pControl);
+    if (Box::IsValidItemIndex(iIndex)) {
+        // Call the ListBox implementation explicitly so TreeView's forbidden
+        // raw removal override is not reached through virtual dispatch.
+        bRemoved = ListBox::RemoveItemAt(iIndex);
+    }
     return bRemoved;
 }
 

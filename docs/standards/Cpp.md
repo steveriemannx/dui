@@ -144,6 +144,48 @@ documented interoperability boundaries are valid end states.
   blocked, document the constraint, current owner and follow-up in the review.
   Do not add new manual ownership to match surrounding legacy code.
 
+### Ownership and access interfaces
+
+Support both raw and smart pointer callers with one implementation per
+operation. Do not add a build switch or a second lifetime manager for raw
+pointer callers. Separate the decision to retain an object from the work
+performed on it.
+
+- For synchronous work that does not retain an object, accept `T&`, `T*`
+  or `std::span<T>` as appropriate, using const access where possible.
+  Smart pointer callers can dereference or use `get()` while retaining the
+  owner. Do not require downstream layout, rendering, painting, hit testing,
+  animation or text code to know how an object is owned.
+- Add convenience overloads only when they improve usability or compatibility.
+  Forward to the same core operation. Do not copy a `shared_ptr` just to
+  invoke a synchronous helper. Keep a strong owner when the call itself
+  could otherwise invalidate the borrow.
+- For shared resources, provide direct borrowed access when a manager or
+  caller guarantees validity for the entire operation. Document the guarantee,
+  including eviction, replacement, thread and reentrancy constraints. If it
+  cannot be made, use an owning result or scoped access instead.
+- For weak observers, acquire a strong guard with `lock()` once per stable
+  scope, handle expiration, and keep the guard alive through the last access.
+  Never return a pointer from a temporary `lock()`. A checked non-owning
+  handle does not pin its target; revalidate after possible invalidation.
+  Deferred work must establish its own lifetime protection.
+- Legacy adopting APIs and smart pointer transfers must converge on the
+  same storage and cleanup logic. Document who owns the object on success
+  and rejection for each entry point. Never adopt a borrow or construct
+  another owner from `get()`.
+
+For new paired APIs, prefer names that identify the contract. These are
+conventions, not a requirement to add every variant or rename existing APIs.
+
+| Intent | Preferred name | Contract |
+| --- | --- | --- |
+| Borrow | `GetXxx`, `FindXxx` | Reference or nullable pointer; no transfer |
+| Create or detach an owner | `CreateXxxOwned`, `DetachOwnedItem` | Return `std::unique_ptr<T>` |
+| Acquire shared lifetime | `AcquireXxx` | Return `std::shared_ptr<T>` when sharing is required |
+| Observe possible expiration | `ObserveXxx` | Return a weak pointer or checked framework handle |
+| Transfer into a container | `AddOwnedItem` | Accept `std::unique_ptr<T>` by value |
+| Register a borrow | `AddBorrowedItem` | Accept a non-owning pointer or reference |
+
 ### Control trees
 
 - A parent exclusively owns its children by default. Represent borrowed

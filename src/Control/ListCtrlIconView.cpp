@@ -64,7 +64,7 @@ void ListCtrlIconView::SetHorizontalLayout(bool bHorizontal)
         if (dynamic_cast<VirtualHTileLayout*>(GetLayout()) == nullptr) {
             auto replacement = std::make_unique<VirtualHTileLayout>();
             auto* pNewLayout = replacement.get();
-            std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));
+            std::unique_ptr<Layout> previous = ResetLayoutOwned(std::move(replacement));
             auto* pOldLayout = dynamic_cast<VirtualVTileLayout*>(previous.get());
             SetVirtualLayout(pNewLayout);
             if (pOldLayout != nullptr) {
@@ -83,7 +83,7 @@ void ListCtrlIconView::SetHorizontalLayout(bool bHorizontal)
         if (dynamic_cast<VirtualVTileLayout*>(GetLayout()) == nullptr) {
             auto replacement = std::make_unique<VirtualVTileLayout>();
             auto* pNewLayout = replacement.get();
-            std::unique_ptr<Layout> previous(ResetLayout(replacement.release()));
+            std::unique_ptr<Layout> previous = ResetLayoutOwned(std::move(replacement));
             auto* pOldLayout = dynamic_cast<VirtualHTileLayout*>(previous.get());
             SetVirtualLayout(pNewLayout);
             if (pOldLayout != nullptr) {

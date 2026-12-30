@@ -15,16 +15,18 @@ green local run is not mistaken for complete verification.
   - `dui_core_tests` (`core_tests.cpp`): core utilities, threading, timers, XML
     attributes, SVG/image failure handling and global startup/rollback.
     Additional CTest entries cover resource archives, embedded-resource images,
-    image formats and corruption, theme switching, repeated teardown,
-    parser robustness (truncated/corrupted XML, archives and images), and the
-    sandboxed global startup/rollback cases.
+    image formats and corruption, image-manager cache eviction/ownership,
+    theme switching, repeated teardown, parser robustness
+    (truncated/corrupted XML, archives and images), and the sandboxed global
+    startup/rollback cases.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
     references, control tree, layout and hit testing, stress/robustness cases
     (large virtual lists, many controls and long text), the platform-neutral
     accessible-object model, control-factory ownership, borrowed-child
-    ownership, ComboButton ownership and native-wrapper/StateImage/resource
-    ownership cases (including `TreeGrid` and `ListCtrl` teardown), selected by
-    Catch2 tags in separate CTest entries.
+    ownership, ComboButton ownership, FullscreenBox ownership transfer,
+    TreeView child-node reordering/PropertyGrid sorting ownership and
+    native-wrapper/StateImage/resource ownership cases (including `TreeGrid`
+    and `ListCtrl` teardown), selected by Catch2 tags in separate CTest entries.
   - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke,
     lifecycle/multi-window, clipboard and focus/keyboard-navigation tests, built
     only with `-DDUI_RUN_GUI_TESTS=ON` (default `OFF`).
@@ -32,10 +34,11 @@ green local run is not mistaken for complete verification.
     regression tests with per-environment bitmap digests, built only with
     `-DDUI_RUN_GOLDEN_TESTS=ON` (default `OFF`); set `DUI_UPDATE_GOLDEN=1` only
     when intentionally regenerating a reviewed baseline.
-- macOS registers 24 regular CTest entries; other platforms register 23 (the
-  timer message-loop entry is macOS-only). Optional GUI tests add four entries
-  and the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled
-  entry. Groups remain independently selectable by Catch2 tag / CTest entry.
+- macOS registers 25 regular CTest entries, Linux/FreeBSD register 24 and
+  Windows registers 23 (the timer message-loop entry is macOS-only and the
+  notification entry is non-Windows). Optional GUI tests add four entries and
+  the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled entry.
+  Groups remain independently selectable by Catch2 tag / CTest entry.
 - `.github/workflows/ci.yml` runs on tag pushes, published GitHub releases
   and manual dispatch. It builds the library plus
   discovered test targets with CEF/WebView2 disabled on macOS, Linux (X11 on
@@ -104,6 +107,11 @@ than the smart-pointer type used.
 - For performance-sensitive paths, pair lifetime checks with separate
   [Release measurements](Performance.md#ownership-migrations). Do not use
   instrumented sanitizer timings as the Release baseline.
+- When changing [paired interfaces](standards/Cpp.md#ownership-and-access-interfaces),
+  exercise raw and smart pointer callers against the same operation. Check
+  equivalent observable results and each entry point's documented rejection
+  semantics. Cover expired observers and resource eviction where applicable;
+  verify a retained owner survives eviction and a fresh lookup reports absence.
 - Verify successful transfer, rejected insertion, replacement, detach and
   reattachment. Count destruction exactly once for owned objects and verify
   borrowed objects survive removal and destruction of the borrower.

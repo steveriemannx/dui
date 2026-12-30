@@ -61,9 +61,9 @@ public:
     bool IsWindowOldFullscreen() const;
 
 private:
-    /** Extract the control from its original container
+    /** Extract an owned control from its original container and return its owner.
     */
-    void RemoveControlFromBox(Control* pFullscreenControl);
+    std::unique_ptr<Control> RemoveControlFromBox(Control* pFullscreenControl);
 
     /** Restore the fullscreen control to its original container
     */

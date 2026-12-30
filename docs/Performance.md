@@ -100,6 +100,10 @@ application runtime:
   and teardown separately from steady-state layout and traversal. When bulk
   removal changes, benchmark explicit removal separately from container
   destruction at increasing child counts to expose changes in complexity.
+- When adding a borrowed hot path, compare equivalent work with the same
+  resource lifetime and cache state. Separate acquisition from repeated
+  access. Check for avoidable owner copies, weak locks and allocations in
+  the inner loop; include required lifetime guards in end-to-end timings.
 - For callbacks and rendering, compare dispatch or frame latency under the
   same load. Check for added per-event or per-frame allocations and reference
   counting. Record allocation counts where available and peak memory for

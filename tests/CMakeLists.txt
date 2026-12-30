@@ -75,6 +75,7 @@ endif()
 
 add_test(NAME dui_core_tests COMMAND dui_core_tests "[core]")
 add_test(NAME dui_image_formats COMMAND dui_core_tests "[image-formats]")
+add_test(NAME dui_image_cache COMMAND dui_core_tests "[image-cache]")
 add_test(NAME dui_memory_resource_archive COMMAND dui_core_tests "[resource-archive]")
 add_test(NAME dui_parser_robustness COMMAND dui_core_tests "[parser-robustness]")
 add_test(NAME dui_embedded_resource_image COMMAND dui_core_tests "[embedded-resource-image]")

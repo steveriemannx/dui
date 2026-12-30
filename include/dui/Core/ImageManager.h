@@ -201,10 +201,21 @@ private:
     */
     bool m_bImageAsyncLoad;
 
+    /** Image resource cache entry: weak observer plus the identity of the
+     * owned ImageInfo it referenced. The raw pointer is only compared during
+     * destruction cleanup so an evicted stale owner cannot erase a newer cache
+     * entry for the same load key.
+     */
+    struct TImageInfoCacheEntry
+    {
+        std::weak_ptr<ImageInfo> m_pImageInfo;
+        ImageInfo* m_pImageInfoRaw = nullptr;
+    };
+
     /** Image resource map (maps image load keys to image UI data)
     *   KEY: obtained from ImageLoadParam::GetLoadKey
     */
-    std::unordered_map<std::string, std::weak_ptr<ImageInfo>> m_imageInfoMap;
+    std::unordered_map<std::string, TImageInfoCacheEntry> m_imageInfoMap;
 
     /** Original image data
     */

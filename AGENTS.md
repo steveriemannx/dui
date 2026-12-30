@@ -90,6 +90,10 @@ Follow the linked authorities rather than duplicating them here:
   [ownership and migration rules](docs/standards/Cpp.md#ownership-and-incremental-migration)
   within the affected path. Report any retained manual ownership, its compatibility
   constraint and the evidence for safe cleanup.
+- Support raw and smart pointer callers through
+  [one ownership implementation](docs/standards/Cpp.md#ownership-and-access-interfaces).
+  Keep synchronous access independent of the owner's pointer type. Preserve
+  legacy transfer contracts and never expose an unprotected borrow.
 - Modernize selectively. State the concrete safety, correctness, performance
   or maintenance benefit. Preserve safe, efficient implementations when the
   only motivation is newer syntax or fewer pointers. Target zero unsafe raw

@@ -4,6 +4,7 @@
 #include "dui/Core/DpiManager.h"
 #include "dui/Core/FrameworkThread.h"
 #include "dui/Core/GlobalManager.h"
+#include "dui/Core/ImageManager.h"
 #include "dui/Core/MemoryResourceManager.h"
 #include "dui/Core/TimerManager.h"
 #include "dui/Core/ThemeGenerator.h"
@@ -18,6 +19,8 @@
 #include "dui/Core/SharePtr.h"
 #include "dui/RenderSkia/SkUtils.h"
 #include "dui/Image/ImageDecoder_PNG.h"
+#include "dui/Image/ImageInfo.h"
+#include "dui/Image/ImageLoadParam.h"
 #include "dui/Image/ImageDecoder_JPEG.h"
 #include "dui/Image/ImageDecoder_WEBP.h"
 #include "dui/Image/ImageDecoder_SVG.h"
@@ -615,6 +618,81 @@ void TestMemoryThemeStartup()
     CHECK(window.OpenColorTheme(ui::FilePath("color_light")));
     CHECK(!window.IsColorThemeDarkMode());
     global.Shutdown();
+}
+
+void TestImageManagerCacheOwnership()
+{
+    const ui::FilePath root(DUI_TEST_SOURCE_ROOT_TEXT(DUI_TEST_SOURCE_ROOT));
+    ui::LocalFilesResParam resources(ui::FilePathUtil::JoinFilePath(
+        root, ui::FilePath("resources")));
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    REQUIRE(global.Startup(resources));
+    struct ShutdownGuard {
+        ~ShutdownGuard() { ui::GlobalManager::Instance().Shutdown(); }
+    } guard;
+
+    ui::ImageManager& imageManager = global.Image();
+    // Keep the test synchronous: do not leave deferred release timers pending
+    // while exercising cache ownership.
+    imageManager.SetReleaseImageCallback(
+        [](const std::shared_ptr<ui::IImage>&, const std::string&) { return false; });
+
+    ui::ImageLoadParam loadParam;
+    ui::ImageLoadPath loadPath;
+    loadPath.m_imageFullPath = ui::FilePathUtil::JoinFilePath(
+        root, ui::FilePath("resources/themes/default/render/autumn.png"));
+    loadPath.m_pathType = ui::ImageLoadPathType::kLocalPath;
+    loadParam.SetImageLoadPath(loadPath);
+    loadParam.SetImageDpiScaleEnabled(false);
+    loadParam.SetLoadDpiScale(100);
+
+    bool fromCache = true;
+    std::shared_ptr<ui::ImageInfo> first = imageManager.GetImage(
+        loadParam, ui::SvgReplaceColorCallbackFunction(), fromCache);
+    REQUIRE(first != nullptr);
+    CHECK(!fromCache);
+    CHECK(first->GetWidth() > 0);
+
+    // A second lookup observes the cached shared owner.
+    fromCache = false;
+    std::shared_ptr<ui::ImageInfo> cached = imageManager.GetImage(
+        loadParam, ui::SvgReplaceColorCallbackFunction(), fromCache);
+    CHECK(cached == first);
+    CHECK(fromCache);
+
+    // Evict all cache entries. A retained owner survives eviction, while a fresh
+    // lookup reports a cache miss and creates a new owner.
+    imageManager.RemoveAllImages();
+    CHECK(first->GetWidth() > 0);
+    fromCache = true;
+    std::shared_ptr<ui::ImageInfo> second = imageManager.GetImage(
+        loadParam, ui::SvgReplaceColorCallbackFunction(), fromCache);
+    REQUIRE(second != nullptr);
+    CHECK(second != first);
+    CHECK(!fromCache);
+
+    // Destroying the stale evicted owner must not erase the replacement cache
+    // entry for the same load key.
+    first.reset();
+    fromCache = false;
+    std::shared_ptr<ui::ImageInfo> third = imageManager.GetImage(
+        loadParam, ui::SvgReplaceColorCallbackFunction(), fromCache);
+    CHECK(third == second);
+    CHECK(fromCache);
+
+    // After the last owner expires and the cache is cleared, lookup is absent
+    // again and decodes a fresh image.
+    second.reset();
+    third.reset();
+    imageManager.RemoveAllImages();
+    fromCache = true;
+    std::shared_ptr<ui::ImageInfo> fourth = imageManager.GetImage(
+        loadParam, ui::SvgReplaceColorCallbackFunction(), fromCache);
+    REQUIRE(fourth != nullptr);
+    CHECK(!fromCache);
+    fourth.reset();
+    imageManager.RemoveAllImages();
+    imageManager.SetReleaseImageCallback(ui::ReleaseImageCallback());
 }
 
 void TestImageFormats()
@@ -1251,6 +1329,10 @@ TEST_CASE("Memory theme startup", "[core]") { TestMemoryThemeStartup(); }
 #if defined(DUI_MVVM)
 TEST_CASE("Binding observable", "[core]") { TestBindingObservable(); }
 #endif
+TEST_CASE("Image manager cache ownership", "[image-cache]")
+{
+    TestImageManagerCacheOwnership();
+}
 TEST_CASE("Image formats and corruption", "[image-formats]")
 {
     // ICO and CUR materialize native bitmaps through the active render factory.

@@ -17,7 +17,14 @@ public:
     using Control::OnLanguageChanged;
     using Control::OnThemeChanged;
     explicit Box(Window* pWindow);
-    /** Takes exclusive ownership of the supplied non-null layout. */
+    /** Takes exclusive ownership of the supplied layout. A null layout creates
+     * a default layout so the container always owns one.
+     */
+    explicit Box(Window* pWindow, std::unique_ptr<Layout> pLayout);
+    /** Legacy compatibility adapter: takes exclusive ownership of the supplied
+     * layout and behaves like the unique_ptr overload. Prefer passing a
+     * std::unique_ptr from new code.
+     */
     explicit Box(Window* pWindow, Layout* pLayout);
     Box(const Box& r) = delete;
     Box& operator=(const Box& r) = delete;
@@ -159,13 +166,20 @@ public:
      */
     virtual void RemoveAllItems();
 
-    /** Detach a control from the container without destroying it
-     * @param[in] pControl The pointer of the control to remove
-     * @return Returns the detached control, whose ownership is handed over to the caller;
-     *         nullptr if the control is not a child of this container
-     * @note This is the ownership-transfer operation: afterwards the control has no parent
-     *       and no container will destroy it. Callers used to hand-roll it by clearing
-     *       IsAutoDestroyChild around RemoveItem and restoring it afterwards.
+    /** Detach an owned control from the container and return its owner.
+     * On success the control has no parent and the caller exclusively owns it;
+     * on rejection (null, not a child, or a borrowed child) it returns nullptr
+     * and leaves membership unchanged. A borrowed child stays owned by its
+     * actual owner and is removed with RemoveItem instead.
+     */
+    std::unique_ptr<Control> DetachOwnedItem(Control* pControl);
+
+    /** Legacy compatibility adapter for DetachOwnedItem.
+     * For an owned child it returns the transferred raw owner; for a borrowed
+     * child it unlinks the borrow and returns the same raw pointer without
+     * taking ownership. New code should use DetachOwnedItem for owned children
+     * or RemoveItem for borrowed children.
+     * @return The detached control or nullptr when it is not a child.
      */
     Control* ReleaseItem(Control* pControl);
 
@@ -218,7 +232,14 @@ public:
      */
     Layout* GetLayout() const { return m_pLayout.get(); }
 
-    /** Re-associate the layout object, and return the previously associated layout object
+    /** Re-associate the layout object and return the previously associated
+     * layout owner. A null replacement leaves the current layout unchanged and
+     * returns nullptr. Passing ownership of the currently attached layout is
+     * rejected without double delete; use GetLayout() for a borrow instead.
+     */
+    std::unique_ptr<Layout> ResetLayoutOwned(std::unique_ptr<Layout> pNewLayout);
+
+    /** Legacy compatibility adapter for ResetLayoutOwned.
       * @param [in] pNewLayout Transfers exclusive ownership of a non-null layout.
       * @return The caller owns the detached layout and can release it with FreeLayout.
       * Passing the current layout changes nothing and returns nullptr.
@@ -348,7 +369,6 @@ protected:
     std::vector<ControlPtrT<Control>> m_borrowedObservers;
 
 private:
-    Box(Window* pWindow, std::unique_ptr<Layout> layout);
     std::unique_ptr<Layout> m_pLayout;
 
     // Legacy container-wide ownership compatibility mode.

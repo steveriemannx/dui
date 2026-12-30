@@ -71,7 +71,7 @@ Box includes the following basic attributes:
 
 ### 3. Layout    
    Layout is the concrete implementation code for the container's layout scheme; it is aggregated into and used by the Box object, and the application layer generally does not use it directly.    
-   Layouts can inherit from the base class and implement customized layout schemes in subclasses; use the `Layout* Box::ResetLayout(Layout* pNewLayout)` function to replace the original layout implementation of the container.    
+   Layouts can inherit from the base class and implement customized layout schemes in subclasses; use `std::unique_ptr<Layout> Box::ResetLayoutOwned(std::unique_ptr<Layout> pNewLayout)` (or pass an owner to the `Box` constructor) to replace the layout and receive ownership of the previous layout. The legacy `Layout* Box::ResetLayout(Layout* pNewLayout)`/`FreeLayout` pair remains available as a raw-pointer compatibility adapter.    
    Depending on the layout scheme, the Layout classes are categorized as follows:    
 | Class Name (Layout) | Base Class | Related Header File | Layout Scheme Description |
 | :--- | :--- |:--- | :--- |

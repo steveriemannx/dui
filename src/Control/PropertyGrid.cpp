@@ -908,7 +908,6 @@ void PropertyGrid::SortProperties(bool bAscending)
     }
     std::vector<PropertyGridGroup*> groups;
     GetGroups(groups);
-    bool bAutoDestroy = m_pTreeView->IsAutoDestroyChild();
     for (PropertyGridGroup* pGroup : groups) {
         if (pGroup == nullptr) {
             continue;
@@ -924,13 +923,14 @@ void PropertyGrid::SortProperties(bool bAscending)
                              std::string name2 = StringUtil::MakeUpperString(pProperty2->GetPropertyName());
                              return bAscending ? (name1 < name2) : (name1 > name2);
                          });
-        //Reorder nodes: temporarily disable "auto-destroy child controls" to avoid destroying nodes when they are removed
-        m_pTreeView->SetAutoDestroyChild(false);
-        pGroup->RemoveAllChildNodes();
-        for (PropertyGridProperty* pProperty : properties) {
-            pGroup->AddChildNode(pProperty);
+        // Reorder existing nodes in place without changing ownership or
+        // toggling the container auto-destroy compatibility flag.
+        std::vector<TreeNode*> orderedNodes(properties.begin(), properties.end());
+        const bool bReordered = pGroup->ReorderChildNodes(orderedNodes);
+        ASSERT(bReordered);
+        if (!bReordered) {
+            continue;
         }
-        m_pTreeView->SetAutoDestroyChild(bAutoDestroy);
     }
     //After reordering nodes, re-adjust the column widths of each property
     OnHeaderColumnResized();

@@ -180,11 +180,15 @@ Status: C++20 is enabled and the UTF-8 `std::string` migration is complete.
 Control factories, builder creation paths and XML root transfers use
 `std::unique_ptr` ownership with narrow raw-pointer compatibility adapters.
 `Box` now stores owned children in a dedicated owning container and borrowed
-children through checked observers (add/remove/release APIs), and popup/Shadow/
-CheckBox/ComboBox call sites were migrated from the legacy auto-destroy flag to
-explicit borrowed/detach operations. `ComboButton` now owns its pending
-controls and drop-down container through `std::unique_ptr`, transfers children
-on init and observes tree-owned controls through checked views. Native/pImpl
+children through checked observers (add/remove/release APIs), exposes paired
+owning layout (`std::unique_ptr` constructor/`ResetLayoutOwned`) and child
+detachment (`DetachOwnedItem`) interfaces over the same legacy storage, and
+popup/Shadow/CheckBox/ComboBox call sites were migrated from the legacy
+auto-destroy flag to explicit borrowed/detach operations. `ComboButton` now
+owns its pending controls and drop-down container through `std::unique_ptr`,
+transfers children on init and observes tree-owned controls through checked
+views. `ImageManager`'s weak image-info cache carries an identity token so stale
+evicted owners cannot clear newer cache entries. Native/pImpl
 wrappers (`ThreadMessage`, `CursorManager`, `ToolTip`, `FontMgr_Skia`,
 `RenderFactory_Skia`, `DirectoryTreeImpl`, `WindowBase::m_pNativeWindow`) and
 `StateImage` resources now use `std::unique_ptr`; `ChatMessageList` deferred
@@ -202,9 +206,12 @@ validation/XML tests were expanded. `Box` parallel storage now has a documented 
 pointer index; increasing-child-count bulk-removal and destruction benchmarks
 resolved a 9.4× regression and are recorded in
 [performance/comparisons/2026-12-30-box-bulk-removal.md](../performance/comparisons/2026-12-30-box-bulk-removal.md).
+`PropertyGrid` sorting now reorders existing `TreeNode` children in place via
+`TreeNode::ReorderChildNodes` without toggling container ownership flags, with
+refusal and ownership-preservation regression coverage.
 An incremental ownership baseline gate (`docs/ownership-baseline.json`,
 `docs/OwnershipBaseline.md`) and `.clang-tidy` configuration are checked in.
-`PropertyGrid` sorting, legacy raw parent contracts, many remaining control/
+Legacy raw parent contracts, many remaining control/
 render/native resources, macro/global-state cleanup, oversized-file splits and
 the full static-analysis blocking gate remain. Policies are in
 [docs/standards/Cpp.md](standards/Cpp.md).
@@ -214,6 +221,9 @@ the full static-analysis blocking gate remain. Policies are in
       `override`/`final`, `const`/`noexcept`, spans/views with valid lifetimes.
 - [ ] Audit ownership and lifetime: replace owning raw pointers with RAII/smart
       pointers; document non-owning pointers, callbacks and weak references.
+      Review [ownership and access interfaces](standards/Cpp.md#ownership-and-access-interfaces)
+      for shared implementation, explicit invalidation rules and safe direct
+      access to shared resources. Record where a guard is required instead.
       Start with control factories, owned and borrowed children, and popup
       reparenting. Then cover deferred callbacks, image decoders, rendering
       resources and native handles. Classify legacy findings by module as

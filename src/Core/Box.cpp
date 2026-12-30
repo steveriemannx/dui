@@ -3,6 +3,7 @@
 #include "dui/Utils/StringUtil.h"
 #include <cstdint>
 #include <functional>
+#include <utility>
 
 namespace ui
 {
@@ -18,7 +19,7 @@ Box::Box(Window* pWindow, Layout* pLayout) :
 
 Box::Box(Window* pWindow, std::unique_ptr<Layout> layout) :
     Control(pWindow),
-    m_pLayout(std::move(layout)),
+    m_pLayout(layout ? std::move(layout) : std::make_unique<Layout>()),
     m_bAutoDestroyChild(true),
     m_bMouseChildEnabled(true),
     m_items(),
@@ -26,9 +27,7 @@ Box::Box(Window* pWindow, std::unique_ptr<Layout> layout) :
     m_nDragOutId(0)
 {
     ASSERT(m_pLayout != nullptr);
-    if (m_pLayout) {
-        m_pLayout->SetOwner(this);
-    }
+    m_pLayout->SetOwner(this);
 }
 
 Control* Box::OwnedIndexTombstone()
@@ -1055,6 +1054,51 @@ void Box::RemoveAllItems()
     }
 }
 
+std::unique_ptr<Control> Box::DetachOwnedItem(Control* pControl)
+{
+    if (pControl == nullptr) {
+        return nullptr;
+    }
+    if (std::find(m_items.begin(), m_items.end(), pControl) == m_items.end()) {
+        //Not one of this container's child controls: nothing to release
+        return nullptr;
+    }
+
+    size_t iSlot = 0;
+    size_t nEntryPos = static_cast<size_t>(-1);
+    if (!FindOwnedIndex(pControl, iSlot, &nEntryPos)) {
+        // Borrowed children are owned elsewhere; never convert a borrow into owner.
+        return nullptr;
+    }
+
+    // Temporarily move ownership out so the virtual RemoveItem path (which
+    // preserves subclass bookkeeping) treats the item as borrowed and does not
+    // destroy it.
+    std::unique_ptr<Control> detachedOwner = DetachOwnedSlot(iSlot, pControl, nEntryPos);
+    if (!detachedOwner) {
+        return nullptr;
+    }
+    RemoveItem(pControl);
+    if (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end()) {
+        DoRemoveItem(pControl);
+    }
+    if (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end()) {
+        try {
+            AppendOwnedSlot(std::move(detachedOwner));
+        }
+        catch (...) {
+            // Reattachment bookkeeping failed; avoid leaking the detached owner.
+            detachedOwner.reset();
+            throw;
+        }
+        return nullptr;
+    }
+
+    //Ownership has been handed over: the control no longer belongs to a container
+    pControl->SetParent(nullptr);
+    return detachedOwner;
+}
+
 Control* Box::ReleaseItem(Control* pControl)
 {
     if (pControl == nullptr) {
@@ -1065,41 +1109,42 @@ Control* Box::ReleaseItem(Control* pControl)
         return nullptr;
     }
 
-    // Temporarily move ownership out so the virtual RemoveItem path (which
-    // preserves subclass bookkeeping) treats the item as borrowed and does not
-    // destroy it.
-    std::unique_ptr<Control> detachedOwner;
     size_t iSlot = 0;
     size_t nEntryPos = static_cast<size_t>(-1);
     if (FindOwnedIndex(pControl, iSlot, &nEntryPos)) {
-        detachedOwner = DetachOwnedSlot(iSlot, pControl, nEntryPos);
-    }
-    bool bRemoved = RemoveItem(pControl);
-    if (!bRemoved || (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end())) {
-        bRemoved = DoRemoveItem(pControl);
-    }
-    if (!bRemoved || (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end())) {
-        if (detachedOwner) {
-            try {
-                AppendOwnedSlot(std::move(detachedOwner));
-            }
-            catch (...) {
-                // Reattachment bookkeeping failed; avoid leaking the detached owner.
-                detachedOwner.reset();
-                throw;
-            }
-        }
-        return nullptr;
+        return DetachOwnedItem(pControl).release();
     }
 
-    //Ownership has been handed over: the control no longer belongs to a container
-    pControl->SetParent(nullptr);
-    if (detachedOwner) {
-        return detachedOwner.release();
+    // Legacy borrowed-item path: unlink without taking ownership.
+    RemoveItem(pControl);
+    if (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end()) {
+        DoRemoveItem(pControl);
     }
+    if (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end()) {
+        return nullptr;
+    }
+    pControl->SetParent(nullptr);
     // A borrowed item remains a non-owning borrow; returning the raw pointer
     // tells the caller to detach/reparent it without destroying it.
     return pControl;
+}
+
+std::unique_ptr<Layout> Box::ResetLayoutOwned(std::unique_ptr<Layout> pNewLayout)
+{
+    if (!pNewLayout) {
+        return nullptr;
+    }
+    if (pNewLayout.get() == GetLayout()) {
+        // The box already owns this layout; never create a second owner.
+        ASSERT(!"Box::ResetLayoutOwned rejects the currently attached layout");
+        pNewLayout.release();
+        return nullptr;
+    }
+    pNewLayout->SetOwner(this);
+    if (m_pLayout) {
+        m_pLayout->SetOwner(nullptr);
+    }
+    return std::exchange(m_pLayout, std::move(pNewLayout));
 }
 
 Layout* Box::ResetLayout(Layout* pNewLayout)
@@ -1108,13 +1153,7 @@ Layout* Box::ResetLayout(Layout* pNewLayout)
     if (pNewLayout == nullptr || pNewLayout == GetLayout()) {
         return nullptr;
     }
-    std::unique_ptr<Layout> replacement(pNewLayout);
-    replacement->SetOwner(this);
-    m_pLayout.swap(replacement);
-    if (replacement) {
-        replacement->SetOwner(nullptr);
-    }
-    return replacement.release();
+    return ResetLayoutOwned(std::unique_ptr<Layout>(pNewLayout)).release();
 }
 
 void Box::FreeLayout(Layout* pLayout)

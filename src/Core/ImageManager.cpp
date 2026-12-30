@@ -37,7 +37,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
     const std::string loadKey = loadParam.GetLoadKey(loadParam.GetLoadDpiScale());
     auto iter = m_imageInfoMap.find(loadKey);
     if (iter != m_imageInfoMap.end()) {
-        std::shared_ptr<ImageInfo> spImageInfo = iter->second.lock();
+        std::shared_ptr<ImageInfo> spImageInfo = iter->second.m_pImageInfo.lock();
         if (spImageInfo != nullptr) {
             //Find a valid image resource in the cache and return it directly
             bImageDataFromCache = true;
@@ -263,7 +263,9 @@ void ImageManager::OnImageInfoCreate(std::shared_ptr<ImageInfo>& pImageInfo)
         std::string loadKey = pImageInfo->GetLoadKey();
         ASSERT(!loadKey.empty());
         if (!loadKey.empty()) {
-            m_imageInfoMap[loadKey] = pImageInfo;
+            TImageInfoCacheEntry& cacheEntry = m_imageInfoMap[loadKey];
+            cacheEntry.m_pImageInfo = pImageInfo;
+            cacheEntry.m_pImageInfoRaw = pImageInfo.get();
 #ifdef OUTPUT_IMAGE_LOG
             std::string log = "Created ImageInfo: " + loadKey + "\n";
             ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
@@ -281,7 +283,11 @@ void ImageManager::OnImageInfoDestroy(ImageInfo* pImageInfo)
         ASSERT(!loadKey.empty());
         if (!loadKey.empty()) {            
             auto iter = m_imageInfoMap.find(loadKey);
-            if (iter != m_imageInfoMap.end()) {
+            // Only remove the cache slot if it still points at this exact
+            // ImageInfo. After RemoveAllImages or cache replacement, destroying
+            // a stale retained owner must not evict the newer live entry.
+            if ((iter != m_imageInfoMap.end()) &&
+                (iter->second.m_pImageInfoRaw == pImageInfo)) {
                 m_imageInfoMap.erase(iter);
             }
         }

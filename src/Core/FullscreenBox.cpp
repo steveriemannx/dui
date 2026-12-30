@@ -51,15 +51,24 @@ bool FullscreenBox::EnterControlFullscreen(Box* pOldRoot, Control* pFullscreenCo
         return false;
     }
 
-    //Extract the control from its original container
-    RemoveControlFromBox(pFullscreenControl);
+    //Extract the control and its owner from the original container
+    std::unique_ptr<Control> ownedControl = RemoveControlFromBox(pFullscreenControl);
+    if (!ownedControl) {
+        return false;
+    }
+
+    //Add it to the fullscreen container before hiding the old root
+    if (!AddOwnedItem(std::move(ownedControl))) {
+        m_pOldParent.reset();
+        m_nOldItemIndex = 0;
+        m_rcOldMargin.Clear();
+        return false;
+    }
 
     //Hide the original control
     pOldRoot->SetVisible(false);
     m_pOldRoot = pOldRoot;
-
-    //Add it to the fullscreen container
-    AddItem(pFullscreenControl);
+    m_pFullscreenControl = pFullscreenControl;
     pFullscreenControl->SetVisible(true);
 
     //Set the "exit fullscreen" button
@@ -75,11 +84,18 @@ bool FullscreenBox::UpdateControlFullscreen(Control* pFullscreenControl, const s
     //Restore the old fullscreen control
     RestoreControlToBox();
 
-    //Extract the control from its original container
-    RemoveControlFromBox(pFullscreenControl);
-
-    //Add it to the fullscreen container
-    AddItem(pFullscreenControl);
+    //Extract the control and its owner from its original container
+    std::unique_ptr<Control> ownedControl = RemoveControlFromBox(pFullscreenControl);
+    if (!ownedControl) {
+        return false;
+    }
+    if (!AddOwnedItem(std::move(ownedControl))) {
+        m_pOldParent.reset();
+        m_nOldItemIndex = 0;
+        m_rcOldMargin.Clear();
+        return false;
+    }
+    m_pFullscreenControl = pFullscreenControl;
     pFullscreenControl->SetVisible(true);
 
     //Set the "exit fullscreen" button
@@ -97,36 +113,47 @@ void FullscreenBox::ExitControlFullscreen()
     m_exitButtonClass.clear();
 }
 
-void FullscreenBox::RemoveControlFromBox(Control* pFullscreenControl)
+std::unique_ptr<Control> FullscreenBox::RemoveControlFromBox(Control* pFullscreenControl)
 {
     if (pFullscreenControl == nullptr) {
-        return;
+        return nullptr;
     }
-    m_pOldParent = pFullscreenControl->GetParent();
-    if (m_pOldParent != nullptr) {
-        //Record the index in the parent container
-        m_nOldItemIndex = m_pOldParent->GetItemIndex(pFullscreenControl);
-
-        //Detach it from the original parent container; the ownership is handed over to us
-        m_pOldParent->ReleaseItem(pFullscreenControl);
-
-        //Save the outer margin
-        m_rcOldMargin = pFullscreenControl->GetMargin();
+    Box* pOldParent = pFullscreenControl->GetParent();
+    if (pOldParent == nullptr) {
+        return nullptr;
     }
-    m_pFullscreenControl = pFullscreenControl;
+    //Record the index in the parent container before detaching
+    const size_t nOldItemIndex = pOldParent->GetItemIndex(pFullscreenControl);
+    if (!Box::IsValidItemIndex(nOldItemIndex)) {
+        return nullptr;
+    }
+    //Detach the owned control from the original parent container
+    std::unique_ptr<Control> ownedControl = pOldParent->DetachOwnedItem(pFullscreenControl);
+    if (!ownedControl) {
+        return nullptr;
+    }
+    m_pOldParent = pOldParent;
+    m_nOldItemIndex = nOldItemIndex;
+    //Save the outer margin
+    m_rcOldMargin = pFullscreenControl->GetMargin();
+    return ownedControl;
 }
 
 void FullscreenBox::RestoreControlToBox()
 {
     if ((m_pOldParent != nullptr) && (m_pFullscreenControl != nullptr)) {
-        //Detach it from the fullscreen container; the ownership is handed back to us
-        ReleaseItem(m_pFullscreenControl.get());
+        //Detach it from the fullscreen container and return ownership to this scope
+        std::unique_ptr<Control> ownedControl = DetachOwnedItem(m_pFullscreenControl.get());
+        if (ownedControl) {
+            //Restore the original outer margin
+            ownedControl->SetMargin(m_rcOldMargin, false);
 
-        //Restore the original outer margin
-        m_pFullscreenControl->SetMargin(m_rcOldMargin, false);
-
-        //Restore it to the original container
-        m_pOldParent->Box::AddItemAt(m_pFullscreenControl.get(), m_nOldItemIndex);
+            //Restore it to the original container; clamp the remembered index if
+            //the original container changed while the control was fullscreen.
+            const size_t nItemCount = m_pOldParent->GetItemCount();
+            const size_t nRestoreIndex = (m_nOldItemIndex <= nItemCount) ? m_nOldItemIndex : nItemCount;
+            m_pOldParent->Box::AddOwnedItemAt(std::move(ownedControl), nRestoreIndex);
+        }
     }
     m_pFullscreenControl.reset();
     m_pOldParent.reset();
