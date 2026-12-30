@@ -2041,7 +2041,7 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
             return false;
         }
 #ifdef DUI_BUILD_FOR_WIN
-        return _tcsnicmp(text.c_str(), prefix.c_str(), prefix.size()) == 0;
+        return StringUtil::IsEqualNoCase(text.substr(0, prefix.size()), prefix);
 #else
         return text.compare(0, prefix.size(), prefix.c_str()) == 0;
 #endif

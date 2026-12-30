@@ -2228,8 +2228,8 @@ bool NativeWindow_Windows::UnregisterHotKey(int32_t id)
 
 /** The property name of the window handle
 */
-static const TCHAR* sPropName  = "DuiLibWindow";     // 属性名称(校验指针)
-static const TCHAR* sPropName2 = "DuiLibWindow2";    // 属性名称(进程ID)
+static const TCHAR* sPropName  = TEXT("DuiLibWindow");     // 属性名称(校验指针)
+static const TCHAR* sPropName2 = TEXT("DuiLibWindow2");    // 属性名称(进程ID)
 
 LRESULT CALLBACK NativeWindow_Windows::__WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {

@@ -52,7 +52,7 @@ std::string Keyboard::GetKeyName(VirtualKeyCode nVirtKey, bool fExtended)
 
     TCHAR szStr[MAX_PATH] = { 0 };
     ::GetKeyNameText((LONG)(nScanCode << 16), szStr, MAX_PATH);
-    return std::string(szStr);
+    return StringConvert::FromWindowText(szStr);
 }
 
 } // namespace ui

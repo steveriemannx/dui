@@ -69,7 +69,7 @@ thread_local bool g_bBackgroundTried = false;
 */
 HWND CreateHiddenWindow()
 {
-    const TCHAR* kClassName = "NimDuilibOffscreenGLWindow";
+    const TCHAR* kClassName = TEXT("NimDuilibOffscreenGLWindow");
     HINSTANCE hInstance = ::GetModuleHandle(nullptr);
     if (hInstance == nullptr) {
         return nullptr;
@@ -84,7 +84,7 @@ HWND CreateHiddenWindow()
             return nullptr;
         }
     }
-    return ::CreateWindowEx(0, kClassName, "", WS_POPUP,
+    return ::CreateWindowEx(0, kClassName, TEXT(""), WS_POPUP,
                             0, 0, 1, 1, nullptr, nullptr, hInstance, nullptr);
 }
 

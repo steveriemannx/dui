@@ -216,7 +216,7 @@ public:
     * 配合不带A/W后缀的Win32接口名使用（如::SetWindowText），
     * 可保证任何编译模式下传给Win32接口的编码与该接口期望的编码完全一致。
     */
-#ifdef DUI_UNICODE
+#if defined(UNICODE) || defined(_UNICODE)
     typedef std::wstring DWindowText;
 #else
     typedef std::string DWindowText;
@@ -230,7 +230,7 @@ public:
 
     /** 窗口相关的Win32接口返回的字符串（如GetWindowText）转换为std::string
     * @param [in] input 源字符串（编码与该接口的A/W版本匹配），可以为nullptr
-    * @return 返回转换后的 std::string（Unicode 模式下为 UTF16 编码，非Unicode模式下为 UTF8 编码）
+    * @return 返回转换后的 UTF-8 std::string
     */
     static std::string FromWindowText(const DWindowText::value_type* input);
 #endif //DUI_BUILD_FOR_WIN

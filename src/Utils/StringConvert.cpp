@@ -615,11 +615,11 @@ std::string StringConvert::TToMBCS(const std::string& input, int32_t code_page)
 
 StringConvert::DWindowText StringConvert::ToWindowText(const std::string& input)
 {
-#ifdef DUI_UNICODE
-    //Unicode编译：Win32接口使用W版，实参为UTF16编码，与std::string编码一致
-    return input;
+#if defined(UNICODE) || defined(_UNICODE)
+    // Unicode builds use the W Win32 APIs, which take UTF-16.
+    return UTF8ToWString(input);
 #else
-    //非Unicode编译：Win32接口使用A版，实参必须是本地Ansi编码
+    // Non-Unicode builds use the A Win32 APIs, which take local ANSI text.
     return TToMBCS(input);
 #endif
 }
@@ -629,11 +629,11 @@ std::string StringConvert::FromWindowText(const DWindowText::value_type* input)
     if (input == nullptr) {
         return std::string();
     }
-#ifdef DUI_UNICODE
-    //Unicode编译：Win32接口返回的是UTF16编码，与std::string编码一致
-    return std::string(input);
+#if defined(UNICODE) || defined(_UNICODE)
+    // Unicode builds receive UTF-16 from the W Win32 APIs; strings stay UTF-8.
+    return WStringToUTF8(input);
 #else
-    //非Unicode编译：Win32接口返回的是本地Ansi编码，转换为std::string使用的UTF8编码
+    // Non-Unicode builds receive local ANSI text; convert it back to UTF-8.
     return MBCSToT(DWindowText(input));
 #endif
 }

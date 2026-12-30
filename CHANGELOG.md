@@ -39,6 +39,11 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   and removed the obsolete SDL drop-target override from the Windows RichEdit.
 - WindowImplBase focus handlers are compiled on all platforms so Linux and
   Windows links resolve the virtual overrides.
+- AddressBar autocomplete prefix matching uses the project's string helper
+  instead of `_tcsnicmp`, fixing the Windows UTF-8 `std::string` type mismatch.
+- Windows window-text conversion now follows the active `UNICODE` build mode,
+  converting UTF-8 `std::string` to UTF-16 for W APIs and back; fixed the
+  corresponding ToolTip, Keyboard, and Windows `TCHAR` literal mismatches.
 
 ### Changed
 
