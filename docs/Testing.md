@@ -22,14 +22,14 @@ green local run is not mistaken for complete verification.
 - macOS registers 11 CTest entries (10 on other platforms); the optional GUI
   target adds one more. Groups remain independently selectable by Catch2 tag /
   CTest entry.
-- `.github/workflows/ci.yml` runs automatically on pull requests, pushes to
-  `main`, merge groups and manual dispatch. It builds the library plus
+- `.github/workflows/ci.yml` runs on tag pushes, published GitHub releases
+  and manual dispatch. It builds the library plus
   discovered test targets with CEF/WebView2 disabled on macOS, Linux (X11 on
   CMake 4.0.0 and Wayland on a current CMake) and Windows, runs a macOS
   ASan/UBSan job, checks the installed package with an independent CMake
-  consumer, and collects an informational lcov coverage report on Linux.
-  Examples are configured but not built. FreeBSD runs in a QEMU VM job on GitHub
-  Actions (Wayland); PolluxOS has no released VM image yet and remains
+  consumer, and offers manual lcov coverage on Linux.
+  Examples are configured but not built. FreeBSD runs in QEMU VMs on GitHub
+  Actions (X11 and Wayland); PolluxOS has no released VM image yet and remains
   manual/local verification. The Windows job has never been executed on a
   Windows host, and coverage thresholds/changed-line reporting are not yet
   enforced.

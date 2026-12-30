@@ -156,12 +156,12 @@ configuration. Release/package rules are in [docs/Versioning.md](Versioning.md).
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pull requests, pushes to `main`, merge
-groups and manual `workflow_dispatch`: it runs repository hygiene checks, builds
+`.github/workflows/ci.yml` runs on tag pushes, published GitHub releases
+and manual dispatch. It runs repository hygiene checks, builds
 the library, `dui_entry` and tests on macOS, Linux (X11 with CMake 4.0.0 and
-Wayland with a current CMake), Windows and a FreeBSD 15.2 QEMU VM (Wayland),
+Wayland with a current CMake), Windows and FreeBSD 15.2 QEMU VMs (X11 and Wayland),
 verifies the installed package with an independent consumer, runs a macOS
-sanitizer job and collects an informational line-coverage report on Linux.
+sanitizer job and offers manual line coverage on Linux.
 CEF/WebView2 are off and examples are configured but not built. PolluxOS is not
 executed in CI until a released VM image exists. See [docs/CiCd.md](CiCd.md) for
 current limitations and the planned gate matrix.

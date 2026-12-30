@@ -1,136 +1,24 @@
-# dui CI — repository hygiene, cross-platform configure/build/test, install-consumer
-# checks, sanitizers and line-coverage collection.
-#
-# Push, pull-request and merge-group runs exercise the full matrix automatically; manual
-# workflow_dispatch runs keep the per-platform checkboxes for focused verification.
-#
-# ---- What each job does -------------------------------------------------------------
-#   hygiene            Markdown link check, governance-file check and English-only check
-#   build / macOS      Debug, configure -> build dui + dui_entry + tests -> ctest -> install consumer
-#   build / Linux      Debug, same; two legs, one per native backend -- Wayland on the
-#                      current CMake, X11 on the 4.0.0 floor (see the matrix)
-#   build / Windows    Debug, same; Visual Studio generator, see the note below
-#   sanitizers         Debug + -DDUI_ENABLE_SANITIZERS=ON (ASan/UBSan), macOS
-#   coverage           Debug with --coverage on Linux, ctest and lcov report artifact
-#   freebsd            FreeBSD 15.2 VM (Wayland), build + ctest + install consumer
-#
-# ---- CEF and WebView2 are both OFF ---------------------------------------------------
-# Neither is needed to build the library or the tests.
-#
-# That was not always true, and the note here used to say the opposite: `src/dui.cpp`
-# included `dui/dui_cef.h` on a platform check alone, while the CEF include root only
-# appears once `cmake/dui_deps.cmake` has fetched the distribution -- so a clean checkout
-# with DUI_ENABLE_CEF=OFF died on `#include "include/cef_app.h"`, and CI turned CEF ON
-# purely to make those headers exist. `src/dui.cpp` now guards that include on
-# DUI_CEF_COMPILED, which `src/CMakeLists.txt` sets on exactly the condition that adds
-# the CEF sources, so CEF off means neither the sources nor the headers are ever
-# reached. (`DUI_BUILD_FOR_CEF` in `include/dui/dui_config.h` is still defined
-# unconditionally; it simply no longer has a consumer that needs CEF headers.)
-#
-# Verified 2026-09-15 on a tree with `third_party/libcef` deleted outright: the whole
-# `dui` target rebuilt from scratch and linked, both on the Wayland branch (which
-# disables CEF anyway) and on -DDUI_ENABLE_CEF=OFF with the X11 backend -- between them
-# the two backends the Linux legs build.
-#
-# This is what makes a cold Linux or Windows runner viable. CEF is a ~250 MB download
-# plus ~700 MB extraction from cef-builds.spotifycdn.com, its only distributor (there is
-# no GitHub mirror), and on Windows it was slow enough to dominate the job and get
-# cancelled by hand.
-#
-# The cost, stated plainly: **CEFControl is no longer compiled anywhere in CI.**
-# `src/CEFControl/` is 9 .cpp files, 336 KB across 36 translation units, and it reaches
-# `libdui.a` through the same "DUI_ENABLE_CEF OR DUI_BUILD_CEF_EXAMPLES" condition that
-# pulls in the headers. With CEF on, all 36 were built on every run and so were at least
-# compile-checked; with it off, none are. This is the deliberate price of not spending
-# the first minutes of a cold job pulling 250-800 MB from a CDN, and it is worth knowing
-# before trusting a green CI run to have covered CEFControl.
-#
-# DUI_BUILD_CEF_EXAMPLES=OFF and DUI_BUILD_WEBVIEW2_EXAMPLES=OFF keep the example
-# executables out; this job builds the library and the tests. WebView2 was never the
-# problem here: its switch is DUI_WEBVIEW2_EXE, only the WebView2 examples set it, and
-# the one header the library includes is tracked in git.
-#
-# ---- Cost, honestly ----------------------------------------------------------------
-# A COLD run (no caches) per platform is dominated by the dependencies. Numbers measured
-# while writing this file, on an 8-core macOS machine shared with other work, so read them
-# as "at -j3", which is roughly what a 3-core runner delivers:
-#   * configure: ~45 s, mostly the 55 example subprojects (the dependencies are already in
-#     place at that point);
-#   * Skia: 70 MB zip download + ~390 MB extraction, then gn (a ~5 MB prebuilt binary from
-#     CIPD, via third_party/skia/bin/fetch-gn) and `gn gen` + `ninja` over the whole Skia
-#     `all` target — 984 edges, ~12 min measured; ~3 min on an idle 8-core box. Budget
-#     about twice that on Windows, where the Visual Studio generator makes
-#     DUI_MULTI_CONFIG true and skia is built twice (a /MT Release copy and an /MTd Debug
-#     copy — see cmake/dui_deps.cmake);
-#   * CEF: ~200-260 MB archive download (per platform) + ~700 MB extraction, which the
-#     library needs only for its headers;
-#   * dui + third-party targets + the test binary: 235 translation units, ~8 min measured.
-# So a cold job is roughly 25-35 min and a warm one about 10 min (the Skia half is what
-# the caches remove; dui's own objects are deliberately NOT cached, because compiling them
-# is the point of the job).
-#
-# ---- Cache strategy ----------------------------------------------------------------
-#   1. deps-<os>-<skia version>-<cef version>   third_party/downloads and
-#      third_party/skia — the two archives (Skia zip, CEF tarball) plus the extracted
-#      Skia source, all of them gitignored and all of them (re)created by
-#      cmake/dui_deps.cmake at configure time. The versions are read out of the script
-#      that pins them, because the .dui_skia_version marker is written by the download
-#      itself and is not in git. Restoring this also restores third_party/skia/bin/gn,
-#      which is what lets configure skip the gn download.
-#      The extracted CEF distribution is deliberately not cached, even though it has to
-#      be re-extracted from the (cached) archive on every run: it is ~700 MB on macOS and
-#      larger on Windows, which ships .pdb files. Extracting is the dependency script's
-#      own code path, and it integrity-checks the archive first, so a restored archive
-#      that is somehow broken is re-downloaded rather than silently believed.
-#   2. skia-lib-<os>-<arch>-<preset>-<version>-<hash of the two dependency cmake files>
-#      build-presets/<preset>/lib, which is where the `dui_skia` custom target runs gn
-#      and ninja (DUI_SKIA_LIB_PATH). When the libraries are already there, cmake's
-#      guard prints "Using prebuilt Skia" and the whole gn+ninja step is skipped (a path
-#      that was exercised locally). The key covers everything that feeds args.gn except
-#      the compiler: build type and target cpu (preset + runner.arch), the Skia version
-#      and the two cmake files that generate the gn args. A runner image that changes
-#      clang/gcc will therefore reuse the previous Skia archives — normally harmless for
-#      a static library, and the fix is to bump the key (or delete the cache) if it ever
-#      is not.
-#
-# Neither cache uses restore-keys on purpose: a partially-matching dependency cache would
-# be silently wrong (a stale Skia would be linked, or — worse, because nothing checks it
-# the way the Skia version marker does — a stale CEF distribution would be used), and it
-# would hide the fact that a pinned version moved.
-#
-# ---- Windows -----------------------------------------------------------------------
-# The Windows job uses the Visual Studio generator (`-G "Visual Studio 17 2022" -A x64`)
-# rather than Ninja, and that is not cosmetic:
-#   * dui's own MSVC runtime is /MTd in Debug (DUI_MD defaults to OFF ->
-#     CMAKE_MSVC_RUNTIME_LIBRARY = MultiThreaded+Debug), and Skia gets /MTd only in
-#     cmake/dui_deps.cmake's DUI_MULTI_CONFIG branch. With a single-config generator the
-#     Debug Skia is built with the plain release /MT and the link fails with LNK2038
-#     ("RuntimeLibrary mismatch"). The VS generator takes the DUI_MULTI_CONFIG path.
-#   * It is also the configuration the project actually ships and documents
-#     (scripts/examples.sln), so it is the one worth being first-class in CI.
-# The MSVC environment (INCLUDE/LIB/PATH) is set up with ilammy/msvc-dev-cmd so that the
-# ninja/cl processes the skia build spawns inherit it.
-#
-# NOTE: the Windows job is written from the dependency script's own requirements
-# (cmake/dui_deps.cmake's WIN32 branches) and still needs verification on a real Windows
-# host; see docs/CiCd.md. Linux/macOS commands follow the project presets. Coverage
-# reports are informational until a reviewed baseline and thresholds exist.
-
+# See docs/CiCd.md for scope, platform requirements and known gaps.
 name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
-  merge_group:
+    tags: ['**']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
+      build_type:
+        description: "Platform build configuration"
+        type: choice
+        options: [Release, Debug, Both]
+        default: Release
       macos:
         description: "macOS build"
         type: boolean
         default: true
       linux:
-        description: "Linux build"
+        description: "Linux builds (X11 and Wayland)"
         type: boolean
         default: true
       windows:
@@ -144,23 +32,23 @@ on:
       coverage:
         description: "Coverage collection (Linux)"
         type: boolean
-        default: true
+        default: false
       freebsd:
-        description: "FreeBSD VM build and tests"
+        description: "FreeBSD VM builds and tests (X11 and Wayland)"
         type: boolean
         default: true
 
 permissions:
   contents: read
 
-# A new run on the same ref cancels the previous one: a cold Skia build (the most
-# expensive thing here) is not worth running twice over.
+# A focused manual run must not cancel full verification of the same tag.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'manual' || 'auto' }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   hygiene:
+    if: github.event.deleted != true
     name: repository hygiene
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -176,83 +64,68 @@ jobs:
       - name: Check English-only documentation and tooling
         run: python3 scripts/ci/check_english.py
 
-  # ------------------------------------------------------------------------------------
-  # Resolve the manual checkboxes into the matrix legs to build. Job-level `if`
-  # cannot see the matrix context, so the selection happens here: each leg is emitted
-  # as JSON and the build job consumes it with fromJSON. Nothing checked = nothing
-  # runs (build skips itself with the same condition; sanitizers has its own).
-  # ------------------------------------------------------------------------------------
+  # Job conditions cannot filter individual matrix legs. Emit only selected builds.
   select:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.macos || inputs.linux || inputs.windows }}
+    if: github.event.deleted != true
     name: select platform(s)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       legs: ${{ steps.pick.outputs.legs }}
+      configs: ${{ steps.pick.outputs.configs }}
     steps:
       - id: pick
         env:
+          BUILD_TYPE: ${{ inputs.build_type || 'Release' }}
           MACOS: ${{ github.event_name != 'workflow_dispatch' || inputs.macos }}
           LINUX: ${{ github.event_name != 'workflow_dispatch' || inputs.linux }}
           WINDOWS: ${{ github.event_name != 'workflow_dispatch' || inputs.windows }}
         shell: bash
         run: |
-          # Extra arguments per platform (configure_args is spliced into the cmake
-          # configure command line below).
-          mac='{"name":"macOS (Debug)","os":"macos-15","preset":"debug","cmake":"4.3.2","configure_args":"","build_args":"","ctest_args":""}'
-          # The declared floor, exercised on purpose. CMakeLists.txt requires 4.0, and a
-          # minimum nobody builds with is a claim rather than a requirement: this entry is
-          # what catches a 4.1+ API creeping into the CMake files. The runners' own CMake
-          # is 3.x, so every entry installs the version it needs (see "Install CMake").
-          # The two Linux legs differ by CMake version *and* by native backend, so that
-          # both backends stay compiled: the Wayland sources (Core/MessageLoop_Wayland.cpp,
-          # Utils/ScreenCapture_Wayland.cpp, the generated wayland protocols, and the
-          # PkgConfig::* link interface) are only built when DUI_ENABLE_WAYLAND is on, and
-          # an uncovered backend is exactly how they rotted before. Wayland is the leg that
-          # carries the working CMake; the floor leg keeps X11, which stays the default for
-          # a Linux configure without a session to read (see cmake/dui_common.cmake).
-          linux_min='{"name":"Linux (Debug, CMake 4.0.0 - the declared minimum, X11 backend)","os":"ubuntu-24.04","preset":"debug","cmake":"4.0.0","configure_args":"","build_args":"","ctest_args":""}'
-          linux='{"name":"Linux (Debug, Wayland backend)","os":"ubuntu-24.04","preset":"debug","cmake":"4.3.2","configure_args":"-DDUI_ENABLE_WAYLAND=ON","build_args":"","ctest_args":""}'
-          win='{"name":"Windows (Debug, MSVC)","os":"windows-2022","preset":"debug","cmake":"4.3.2","configure_args":"-G \"Visual Studio 17 2022\" -A x64","build_args":"--config Debug","ctest_args":"-C Debug"}'
+          release='{"name":"Release","preset":"release"}'
+          debug='{"name":"Debug","preset":"debug"}'
+          case "$BUILD_TYPE" in
+            Release) configs="[$release]" ;;
+            Debug) configs="[$debug]" ;;
+            Both) configs="[$release,$debug]" ;;
+            *) exit 1 ;;
+          esac
+          echo "configs=$configs" >> "$GITHUB_OUTPUT"
+
+          mac='{"name":"macOS","os":"macos-15","cmake":"4.3.2","configure_args":""}'
+          # Exercise the CMake floor on X11 and the current toolchain on Wayland.
+          linux_min='{"name":"Linux (X11, CMake 4.0.0)","os":"ubuntu-24.04","cmake":"4.0.0","configure_args":"-DDUI_ENABLE_WAYLAND=OFF"}'
+          linux='{"name":"Linux (Wayland)","os":"ubuntu-24.04","cmake":"4.3.2","configure_args":"-DDUI_ENABLE_WAYLAND=ON"}'
+          # Multi-config builds match Skia's Debug MSVC runtime (/MTd).
+          win='{"name":"Windows (MSVC)","os":"windows-2022","cmake":"4.3.2","configure_args":"-G \"Visual Studio 17 2022\" -A x64"}'
           parts=()
           [ "$MACOS" = "true" ] && parts+=("$mac")
           [ "$LINUX" = "true" ] && parts+=("$linux_min" "$linux")
           [ "$WINDOWS" = "true" ] && parts+=("$win")
-          if [ ${#parts[@]} -eq 0 ]; then
-            echo "no build platform selected - nothing to build" >&2
-            echo "legs=[]" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           legs="[$(IFS=,; echo "${parts[*]}")]"
           echo "legs=$legs" >> "$GITHUB_OUTPUT"
 
-  # ------------------------------------------------------------------------------------
-  # macOS / Linux / Windows: configure, build the library and the tests, run ctest.
-  # ------------------------------------------------------------------------------------
   build:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.macos || inputs.linux || inputs.windows }}
-    name: build / ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    if: needs.select.outputs.legs != '[]'
+    name: build / ${{ matrix.platform.name }} (${{ matrix.config.name }})
+    runs-on: ${{ matrix.platform.os }}
     needs: select
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.select.outputs.legs) }}
+        platform: ${{ fromJSON(needs.select.outputs.legs) }}
+        config: ${{ fromJSON(needs.select.outputs.configs) }}
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install CMake ${{ matrix.cmake }}
+      - name: Install CMake ${{ matrix.platform.cmake }}
         shell: bash
         env:
-          CMAKE_VERSION: ${{ matrix.cmake }}
+          CMAKE_VERSION: ${{ matrix.platform.cmake }}
         run: |
           set -euo pipefail
-          # The runners ship CMake 3.x; this project requires 4.0 (cmake_minimum_required
-          # in CMakeLists.txt), so the version is installed explicitly rather than
-          # inherited from the image. One matrix entry pins exactly 4.0.0, because a
-          # declared minimum that nothing builds with is a claim, not a requirement.
           if command -v cmake >/dev/null && cmake --version | head -1 | grep -qF "$CMAKE_VERSION"; then
             echo "cmake $CMAKE_VERSION is already on PATH"
             exit 0
@@ -267,52 +140,32 @@ jobs:
           url="https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-${asset}"
           mkdir -p "$RUNNER_TEMP/cmake"
           curl -fsSL -o "$RUNNER_TEMP/$asset" "$url"
-          # Use the OS's own tar, never the one `shell: bash` puts on PATH. On Windows
-          # that shell is Git bash, whose tar is GNU tar -- and GNU tar reads the leading
-          # "D:" of a runner path like D:\a\_temp\... as a remote *host*, so this step
-          # died with "Cannot connect to D: resolve failed" and exit 128 before CMake was
-          # ever installed. Windows' own tar (bsdtar, in System32) takes the path as it
-          # comes, and supports --strip-components (verified against libarchive 3.7).
-          # On Linux and macOS SYSTEMROOT is unset and the PATH tar is already the right
-          # one: POSIX paths never carry a colon, so GNU tar there has nothing to mistake
-          # for a host.
           tar_cmd="tar"
           if [ -n "${SYSTEMROOT:-}" ]; then
             tar_cmd="${SYSTEMROOT}/System32/tar.exe"
           fi
           "$tar_cmd" -xf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/cmake" --strip-components=1
-          # macOS nests the binaries under CMake.app/Contents/bin; Linux and Windows use
-          # bin/ directly. GITHUB_PATH only affects later steps, so nothing here verifies
-          # the version -- the "Check the toolchain" step below does that.
           bindir="$RUNNER_TEMP/cmake/bin"
           if [ -d "$RUNNER_TEMP/cmake/CMake.app/Contents/bin" ]; then
             bindir="$RUNNER_TEMP/cmake/CMake.app/Contents/bin"
           fi
           echo "$bindir" >> "$GITHUB_PATH"
 
-      # The versions cmake/dui_deps.cmake pins, used as cache keys: the Skia zip tag and
-      # the CEF release. They are read out of the script because the marker files they
-      # produce live only on a machine that has already downloaded the dependencies.
-      # A cache key may not contain arbitrary characters, hence the sanitized cef_key.
-      - name: Read the pinned dependency versions
+      - &dependency-versions
+        name: Read the pinned dependency versions
         id: deps
         shell: bash
         run: |
-          # Skia's identity is now "upstream commit + patch revision". Both belong in the
-          # key: a new upstream commit or a new patch must not restore a Skia built from
-          # the old pair. (This used to grep a "skia-dui-X.Y.Z" tag that no longer exists.)
           skia_commit="$(sed -n 's/^[[:space:]]*set(_skia_upstream_commit "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
           skia_rev="$(sed -n 's/^[[:space:]]*set(_skia_patch_revision[[:space:]]*"\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
           skia="${skia_commit}-${skia_rev}"
           cef="$(sed -n 's/^[[:space:]]*set(_cef_ver "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          if [ -z "$skia" ] || [ -z "$cef" ]; then
+          if [ -z "$skia_commit" ] || [ -z "$skia_rev" ] || [ -z "$cef" ]; then
             echo "::error::could not read the pinned Skia/CEF versions out of cmake/dui_deps.cmake"
             exit 1
           fi
           echo "skia=$skia" >> "$GITHUB_OUTPUT"
-          echo "cef=$cef" >> "$GITHUB_OUTPUT"
           echo "cef_key=$(printf '%s' "$cef" | tr -c 'A-Za-z0-9.' '_')" >> "$GITHUB_OUTPUT"
-          echo "pinned: skia $skia, cef $cef"
 
       - name: Cache the dependency archives and the Skia source
         uses: actions/cache@v4
@@ -325,31 +178,9 @@ jobs:
       - name: Cache the built Skia libraries
         uses: actions/cache@v4
         with:
-          path: build-presets/${{ matrix.preset }}/lib
-          key: skia-lib-${{ runner.os }}-${{ runner.arch }}-${{ matrix.preset }}-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
+          path: build-presets/${{ matrix.config.preset }}/lib
+          key: skia-lib-${{ runner.os }}-${{ runner.arch }}-${{ matrix.config.preset }}-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
 
-      # What the library asks for on the Linux backends, both of them, because one leg
-      # builds each. X11: src/CMakeLists.txt does find_package(X11 REQUIRED), Freetype and
-      # Fontconfig, and cmake/dui_bin_linux.cmake links X11/freetype/fontconfig/pthread/dl.
-      # Wayland: cmake/dui_common.cmake's pkg_check_modules calls want wayland-client,
-      # wayland-egl, wayland-cursor, xkbcommon, egl, glesv2 and wayland-protocols, and dui's
-      # own Linux sources additionally want dbus-1 and ibus-1.0. Every Linux leg installs
-      # both sets: apt is cheap next to the Skia build, and keeping which leg needs which out
-      # of this step means the matrix can change without it. unzip is required —
-      # cmake/dui_deps.cmake extracts the Skia zip with it on every non-Windows platform.
-      #
-      # libgl1-mesa-dev is NOT optional, despite what an earlier version of this comment
-      # claimed ("Skia binds GL through its own function tables, no system GL headers").
-      # That is false for the GLX interface: the gn args here leave skia_use_gl=true
-      # (gn/skia.gni:55), and src/gpu/ganesh/gl/glx/GrGLMakeGLXInterface.cpp
-      # opens with `#include <GL/gl.h>`. Without the package the Skia build dies at
-      # [540/1078] with "fatal error: GL/gl.h: No such file or directory" and takes the
-      # whole `dui` target with it. libgl1-mesa-dev pulls libgl-dev + libglvnd-dev, which
-      # is what supplies GL/gl.h and GL/glx.h. The EGL/GLES development packages are here
-      # for the Wayland leg, which links -lEGL and -lGLESv2 through pkg-config even though
-      # the Skia build compiles nothing against them (skia_use_egl is false). Vulkan stays
-      # out: skia_use_vulkan is false and no DUI_ENABLE_WAYLAND pkg_check_modules asks for
-      # it. The package names are the ones docs/Build.md lists for a Wayland session.
       - name: Install build dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -363,32 +194,17 @@ jobs:
             libegl1-mesa-dev libgles2-mesa-dev \
             libdbus-1-dev libibus-1.0-dev
 
-      # MSVC environment for the whole job. The Skia build runs `ninja`, which spawns
-      # cl.exe ~900 times; gn's generated build.ninja carries the include/lib paths
-      # itself (which is why cmake/dui_deps.cmake's Windows .bat only adds CL=/utf-8),
-      # so strictly this may be redundant — but cmake/dui_deps.cmake documents that its
-      # fallback path (building gn from source, build/gen.py + a hand-written
-      # build.ninja that invokes a bare cl.exe) does need vcvarsall, and this makes that
-      # path work too. Third-party action (vswhere + vcvarsall, then exports the env).
       - name: Set up the MSVC environment (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      # On macOS the make generators run on bmake, and cmake/dui_build_program.cmake
-      # requires it rather than falling back to GNU make (see that file for why). The
-      # runner does not ship it -- it is a Homebrew formula -- so the configure stops with
-      # the install hint unless it is installed here first.
       - name: Install bmake (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: brew install bmake
 
-      # Deliberately after the steps above so that the versions printed are the ones the
-      # build will actually use. The cmake floor is not cosmetic: CMakePresets.json is
-      # schema version 6, which cmake refuses to read before 3.23 — and a clear failure
-      # here beats cmake's own parse error three steps later.
       - name: Check the toolchain
         shell: bash
         run: |
@@ -397,119 +213,56 @@ jobs:
           echo "python: $(python3 --version 2>&1 || python --version 2>&1 || echo MISSING)"
           cmake_version="$(cmake --version | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
           cmake_major="${cmake_version%%.*}"
-          cmake_minor="$(echo "$cmake_version" | cut -d. -f2)"
-          # The project's floor is CMake 4.0 (cmake_minimum_required in CMakeLists.txt).
-          # It used to be declared as 3.23 here, which was wrong twice over: CMakePresets
-          # schema version 6 needs 3.25, not 3.23, and the CMake files themselves now
-          # require 4.0 anyway.
           if [ "$cmake_major" -lt 4 ]; then
             echo "::error::cmake $cmake_version is too old: the project requires 4.0 (see cmake_minimum_required in CMakeLists.txt)"
             exit 1
           fi
 
-      # gn has to be reachable at configure time, and this is where it will be: the
-      # source cache restores third_party/skia/bin/gn, so on a warm cache
-      # cmake/dui_deps.cmake's find_program(gn) succeeds and the ~5 MB CIPD download
-      # (skia's bin/fetch-gn, pinned to a specific gn revision) is skipped. On a cold
-      # run the directory does not exist yet, cmake fetches gn into it during configure,
-      # and this same PATH entry is what makes it visible to the build step.
-      #
-      # The build step also gets it on PATH for a second reason: skia's BUILD.gn defines
-      # a `skia.h` action that shells out to a bare `gn`. With the gn args
-      # cmake/dui_deps.cmake writes, that action does not survive into the generated
-      # build.ninja (verified locally: no find_headers.py edge, `phony/skia.h` is only an
-      # alias), so today it is belt-and-braces — and it is what dui_deps.cmake's own
-      # Windows .bat does, for the configuration where it does matter.
       - name: Put Skia's gn on PATH
         shell: bash
         run: echo "${GITHUB_WORKSPACE}/third_party/skia/bin" >> "$GITHUB_PATH"
 
-      # CEF is OFF, and that is what makes a cold runner practical: the library does not
-      # need it, and fetching it is a ~250 MB download from cef-builds.spotifycdn.com --
-      # its only distributor, there is no mirror. See the note at the top of this file
-      # for why this used to be ON and no longer is. The example executables stay out of
-      # the build; this job builds the library and the tests.
       - name: Configure
         shell: bash
         run: |
-          cmake --preset ${{ matrix.preset }} \
+          cmake --preset ${{ matrix.config.preset }} \
             -DDUI_ENABLE_CEF=OFF \
             -DDUI_BUILD_CEF_EXAMPLES=OFF \
             -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF \
-            ${{ matrix.configure_args }}
+            ${{ matrix.platform.configure_args }}
 
-      # The test executables are discovered rather than named: the suite is growing
-      # (dui_behaviour_tests landed while this workflow was being written), and ctest
-      # reports a missing binary as "Unable to find executable ... (Not Run)", which
-      # reads like a test failure. Makefile and Ninja generators list their targets for
-      # `--target help`; the Visual Studio generator instead lays down one .vcxproj per
-      # target. The examples are never part of this, so `all` stays out of reach.
       - name: Build dui and the tests
         shell: bash
-        run: |
-          build_dir="build-presets/${{ matrix.preset }}"
-          test_targets="$({ cmake --build "$build_dir" --target help 2>/dev/null \
-                             | grep -oE 'dui_[a-z0-9_]*tests' || true
-                           ls "$build_dir"/tests/*.vcxproj 2>/dev/null \
-                             | sed 's#.*/##; s#\.vcxproj$##' || true
-                         } | sort -u | tr '\n' ' ')"
-          if [ -z "${test_targets// /}" ]; then
-            echo "::error::no test executable found in $build_dir (expected dui_core_tests)"
-            exit 1
-          fi
-          echo "test executables: $test_targets"
-          cmake --build --preset ${{ matrix.preset }} \
-            --target dui dui_entry $test_targets \
-            ${{ matrix.build_args }}
+        run: sh scripts/ci/build_tests.sh ${{ matrix.config.preset }} --config ${{ matrix.config.name }} --target dui dui_entry
 
-      # --no-tests=error is deliberate: an empty test set would otherwise pass silently,
-      # and this repo has already shipped a release configuration in which the tests
-      # were compiled but vacuous.
       - name: Run the tests
         shell: bash
         run: |
-          ctest --test-dir build-presets/${{ matrix.preset }} \
-            ${{ matrix.ctest_args }} \
+          ctest --test-dir build-presets/${{ matrix.config.preset }} \
+            -C ${{ matrix.config.name }} \
             --output-on-failure \
             --no-tests=error
 
       - name: Verify the installed package with an independent consumer
         shell: bash
         run: |
-          build_dir="build-presets/${{ matrix.preset }}"
-          python3 scripts/ci/check_install_consumer.py --build-dir "$build_dir" --config Debug
+          build_dir="build-presets/${{ matrix.config.preset }}"
+          python3 scripts/ci/check_install_consumer.py --build-dir "$build_dir" --config ${{ matrix.config.name }}
 
       - name: Upload the ctest log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ctest-log-${{ matrix.name }}
-          path: build-presets/${{ matrix.preset }}/Testing/Temporary/LastTest.log
+          name: ctest-log-${{ matrix.platform.name }}-${{ matrix.config.name }}
+          path: build-presets/${{ matrix.config.preset }}/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
 
-  # ------------------------------------------------------------------------------------
-  # ASan + UBSan. Named platform: macOS, so the sanitized run also covers the
-  # Apple-only test (dui_timer_message_loop) and reproduces on the development machine.
-  #
-  # DUI_ENABLE_SANITIZERS is a cache option (default OFF) that adds
-  # -fsanitize=address,undefined to the `dui` target and PUBLICly to its consumers, so
-  # dui_core_tests inherits it. Skia is linked in prebuilt and uninstrumented, so
-  # coverage is dui's own code only (CMakePresets.json's "sanitize" preset says the
-  # same).
-  # ------------------------------------------------------------------------------------
   sanitizers:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.sanitizers }}
+    if: github.event.deleted != true && (github.event_name != 'workflow_dispatch' || inputs.sanitizers)
     name: sanitizers / macOS (ASan + UBSan)
     runs-on: macos-15
     timeout-minutes: 90
     env:
-      # Mirrors the environment of the "sanitize" test preset in CMakePresets.json. It is
-      # repeated here because the tests are invoked with --test-dir rather than with
-      # --preset. Note what is absent: detect_leaks. On macOS the ASan runtime has no
-      # LeakSanitizer and asking for it is fatal rather than ignored — every test process
-      # exits at startup with "detect_leaks is not supported on this platform" — which
-      # would turn this job red for a reason that has nothing to do with dui. Linux's ASan
-      # does have it, and turns it on by default.
       ASAN_OPTIONS: abort_on_error=0
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=0
 
@@ -551,23 +304,7 @@ jobs:
           fi
           echo "$bindir" >> "$GITHUB_PATH"
 
-      - name: Read the pinned dependency versions
-        id: deps
-        shell: bash
-        run: |
-          # Skia's identity is now "upstream commit + patch revision". Both belong in the
-          # key: a new upstream commit or a new patch must not restore a Skia built from
-          # the old pair. (This used to grep a "skia-dui-X.Y.Z" tag that no longer exists.)
-          skia_commit="$(sed -n 's/^[[:space:]]*set(_skia_upstream_commit "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          skia_rev="$(sed -n 's/^[[:space:]]*set(_skia_patch_revision[[:space:]]*"\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          skia="${skia_commit}-${skia_rev}"
-          cef="$(sed -n 's/^[[:space:]]*set(_cef_ver "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          if [ -z "$skia" ] || [ -z "$cef" ]; then
-            echo "::error::could not read the pinned Skia/CEF versions out of cmake/dui_deps.cmake"
-            exit 1
-          fi
-          echo "skia=$skia" >> "$GITHUB_OUTPUT"
-          echo "cef_key=$(printf '%s' "$cef" | tr -c 'A-Za-z0-9.' '_')" >> "$GITHUB_OUTPUT"
+      - *dependency-versions
 
       - name: Cache the dependency archives and the Skia source
         uses: actions/cache@v4
@@ -577,10 +314,6 @@ jobs:
             third_party/skia
           key: deps-${{ runner.os }}-${{ steps.deps.outputs.skia }}-${{ steps.deps.outputs.cef_key }}
 
-      # Same shape as the build job's Skia cache, different build directory (the
-      # "sanitize" preset has its own): nothing is shared between the two jobs, so a
-      # cache hit here can never hand the plain Debug job a sanitized archive or vice
-      # versa.
       - name: Cache the built Skia libraries
         uses: actions/cache@v4
         with:
@@ -591,11 +324,6 @@ jobs:
         shell: bash
         run: echo "${GITHUB_WORKSPACE}/third_party/skia/bin" >> "$GITHUB_PATH"
 
-      # CEF off here too, for the same reason as the build job: the library does not need
-      # it, and this job already builds Skia twice under ASan+UBSan. The verification
-      # behind that claim ran on Linux (see the note at the top of this file); the macOS
-      # path is the same guarded include in `src/dui.cpp`, but it has not been exercised
-      # on macOS specifically.
       - name: Configure (DUI_ENABLE_SANITIZERS=ON)
         shell: bash
         run: |
@@ -604,22 +332,9 @@ jobs:
             -DDUI_BUILD_CEF_EXAMPLES=OFF \
             -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF
 
-      # Same target discovery as the build job (see the comment there).
       - name: Build dui and the tests
         shell: bash
-        run: |
-          build_dir="build-presets/sanitize"
-          test_targets="$({ cmake --build "$build_dir" --target help 2>/dev/null \
-                             | grep -oE 'dui_[a-z0-9_]*tests' || true
-                           ls "$build_dir"/tests/*.vcxproj 2>/dev/null \
-                             | sed 's#.*/##; s#\.vcxproj$##' || true
-                         } | sort -u | tr '\n' ' ')"
-          if [ -z "${test_targets// /}" ]; then
-            echo "::error::no test executable found in $build_dir (expected dui_core_tests)"
-            exit 1
-          fi
-          echo "test executables: $test_targets"
-          cmake --build --preset sanitize --target dui $test_targets
+        run: sh scripts/ci/build_tests.sh sanitize --target dui
 
       - name: Run the tests
         shell: bash
@@ -637,7 +352,7 @@ jobs:
           if-no-files-found: ignore
 
   coverage:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.coverage }}
+    if: github.event_name == 'workflow_dispatch' && inputs.coverage
     name: coverage / Linux (Debug)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -672,20 +387,7 @@ jobs:
             libegl1-mesa-dev libgles2-mesa-dev \
             libdbus-1-dev libibus-1.0-dev
 
-      - name: Read the pinned dependency versions
-        id: deps
-        shell: bash
-        run: |
-          skia_commit="$(sed -n 's/^[[:space:]]*set(_skia_upstream_commit "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          skia_rev="$(sed -n 's/^[[:space:]]*set(_skia_patch_revision[[:space:]]*"\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          skia="${skia_commit}-${skia_rev}"
-          cef="$(sed -n 's/^[[:space:]]*set(_cef_ver "\([^"]*\)").*/\1/p' cmake/dui_deps.cmake | head -1)"
-          if [ -z "$skia" ] || [ -z "$cef" ]; then
-            echo "::error::could not read the pinned Skia/CEF versions out of cmake/dui_deps.cmake"
-            exit 1
-          fi
-          echo "skia=$skia" >> "$GITHUB_OUTPUT"
-          echo "cef_key=$(printf '%s' "$cef" | tr -c 'A-Za-z0-9.' '_')" >> "$GITHUB_OUTPUT"
+      - *dependency-versions
 
       - name: Cache the dependency archives and the Skia source
         uses: actions/cache@v4
@@ -718,16 +420,7 @@ jobs:
 
       - name: Build dui and the tests
         shell: bash
-        run: |
-          build_dir="build-presets/debug"
-          test_targets="$({ cmake --build "$build_dir" --target help 2>/dev/null \
-                             | grep -oE 'dui_[a-z0-9_]*tests' || true
-                         } | sort -u | tr '\n' ' ')"
-          if [ -z "${test_targets// /}" ]; then
-            echo "::error::no test executable found in $build_dir (expected dui_core_tests)"
-            exit 1
-          fi
-          cmake --build --preset debug --target dui $test_targets
+        run: sh scripts/ci/build_tests.sh debug --target dui
 
       - name: Run the tests
         shell: bash
@@ -749,10 +442,16 @@ jobs:
           retention-days: 14
 
   freebsd:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.freebsd }}
-    name: build / FreeBSD (VM, Wayland)
+    needs: select
+    if: github.event.deleted != true && (github.event_name != 'workflow_dispatch' || inputs.freebsd)
+    name: build / FreeBSD (VM, ${{ matrix.backend }}, ${{ matrix.config.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [X11, Wayland]
+        config: ${{ fromJSON(needs.select.outputs.configs) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -764,15 +463,14 @@ jobs:
           mem: 8192
           cpu: 4
           copyback: false
+          # Keep preparation identical so both backends can reuse the VM image.
           cache-after-prepare: true
           prepare: |
             set -eu
             env ASSUME_ALWAYS_YES=yes pkg update -f
-            # FreeBSD's packaged CMake is still 3.31.x on both quarterly and
-            # latest; build the pinned CMake 4.3.2 from source during prepare
-            # so the cached VM image carries a CMake 4 toolchain.
             env ASSUME_ALWAYS_YES=yes pkg install -y \
               cmake ninja pkgconf python3 git unzip openssl \
+              libX11 libXext libXcursor libXi libXrandr \
               wayland wayland-protocols libxkbcommon mesa-libs libepoll-shim \
               freetype2 fontconfig
             fetch -q -o /tmp/cmake.tar.gz \
@@ -797,19 +495,12 @@ jobs:
             uname -a
             freebsd-version
             cmake --version
-            cmake --preset debug -G Ninja \
+            cmake --preset ${{ matrix.config.preset }} -G Ninja \
               -DDUI_ENABLE_CEF=OFF \
               -DDUI_BUILD_CEF_EXAMPLES=OFF \
               -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF \
-              -DDUI_ENABLE_WAYLAND=ON
-            build_dir="build-presets/debug"
-            test_targets="$({ cmake --build "$build_dir" --target help 2>/dev/null \
-                               | grep -oE 'dui_[a-z0-9_]*tests' || true; } \
-                             | sort -u | tr '\n' ' ')"
-            if [ -z "$(printf '%s' "$test_targets" | tr -d ' ')" ]; then
-              echo "::error::no test executable found in $build_dir (expected dui_core_tests)"
-              exit 1
-            fi
-            cmake --build --preset debug --target dui dui_entry $test_targets
+              -DDUI_ENABLE_WAYLAND=${{ matrix.backend == 'Wayland' && 'ON' || 'OFF' }}
+            build_dir="build-presets/${{ matrix.config.preset }}"
+            sh scripts/ci/build_tests.sh ${{ matrix.config.preset }} --target dui dui_entry
             ctest --test-dir "$build_dir" --output-on-failure --no-tests=error
-            python3 scripts/ci/check_install_consumer.py --build-dir "$build_dir" --config Debug
+            python3 scripts/ci/check_install_consumer.py --build-dir "$build_dir" --config ${{ matrix.config.name }}

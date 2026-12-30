@@ -92,8 +92,8 @@ Follow the linked authorities rather than duplicating them here:
 ## 5. Verification expectations
 
 Choose checks by impact. These are review expectations, not a claim that every
-check is automated or available on every host. CI runs automatically on pull
-requests, pushes to `main`, merge groups and manual dispatch, with hygiene,
+check is automated or available on every host. CI runs on tag pushes,
+published GitHub releases and manual dispatch, with hygiene,
 build/test, sanitizer, coverage-report and install-consumer jobs; several items
 below remain manual or planned. See [docs/CiCd.md](docs/CiCd.md).
 

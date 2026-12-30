@@ -18,12 +18,12 @@ criteria. Completed work is tracked in git history and
   an install package exporting `Dui::Dui`/`Dui::DuiEntry`/`Dui::Skia` and
   `Dui::App`.
 - Tests exist for core and behavior paths (CTest entries in
-  `tests/CMakeLists.txt`, plus optional GUI tests). CI runs on pull requests,
-  pushes to `main`, merge groups and manual dispatch: hygiene checks,
-  macOS/Linux/Windows Debug build/test matrix, install-package consumer
-  verification, macOS sanitizer job and a Linux informational line-coverage
+  `tests/CMakeLists.txt`, plus optional GUI tests). CI runs on tag pushes,
+  published GitHub releases and manual dispatch: hygiene checks,
+  macOS/Linux/Windows Release build/test matrix, install-package consumer
+  verification, macOS sanitizer job and an optional manual Linux line-coverage
   report. It disables CEF/WebView2 and does not build/launch examples.
-  FreeBSD is covered by a QEMU VM job on GitHub Actions; PolluxOS has no released
+  FreeBSD X11 and Wayland use QEMU VMs on GitHub Actions; PolluxOS has no released
   VM image yet and remains manual/local verification. Visual/performance
   automation and coverage thresholds do not exist, and the Windows job has never
   been executed on a Windows host.
@@ -119,8 +119,8 @@ Status: automatic macOS/Linux/Windows build matrix, hygiene, install-consumer,
 macOS sanitizer and Linux coverage-report jobs exist; planned gates in
 [docs/CiCd.md](CiCd.md) are partially implemented.
 
-- [x] Trigger appropriate checks automatically on pull requests/merge groups and
-      on `main`, keeping manual dispatch available, and fail on an empty test set.
+- [x] Run CI on tag pushes and published releases, keep manual dispatch
+      available and fail on an empty test set.
 - [x] Add documentation link/English-only checks, install-package consumer
       verification and informational Linux coverage-report collection.
 - [ ] Cover Windows (MSVC, and evaluate MinGW), Linux X11 and Wayland, macOS and
