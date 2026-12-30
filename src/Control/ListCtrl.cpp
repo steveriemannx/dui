@@ -325,42 +325,30 @@ ListCtrl::ListCtrl(Window* pWindow):
 
     // ListCtrl owns the report view until OnInit() transfers it into the control tree;
     // afterwards m_pReportView is a non-owning observer owned by this control's Box.
-    std::unique_ptr<ListCtrlReportView> pReportView = std::make_unique<ListCtrlReportView>(pWindow);
-    m_pReportView = pReportView.get();
+    m_pReportViewOwner = std::make_unique<ListCtrlReportView>(pWindow);
+    m_pReportView = m_pReportViewOwner.get();
     m_pReportView->SetListCtrl(this);
     m_pReportView->SetDataProvider(m_pData.get());
 
     SetDataItemHeight(32, true);
     SetHeaderHeight(32, true);
-    pReportView.release();
 }
 
 ListCtrl::~ListCtrl()
 {
-    if (!IsInited()) {
-        // Destroy pre-init ownership holders in the same order as before while keeping
-        // each cleanup RAII-scoped.
-        if (m_pReportView != nullptr) {
-            std::unique_ptr<ListCtrlReportView> pReportViewOwner(m_pReportView);
-            m_pReportView = nullptr;
-        }
-        if (m_pIconView != nullptr) {
-            std::unique_ptr<ListCtrlIconView> pIconViewOwner(m_pIconView);
-            m_pIconView = nullptr;
-        }
-        if (m_pListView != nullptr) {
-            std::unique_ptr<ListCtrlListView> pListViewOwner(m_pListView);
-            m_pListView = nullptr;
-        }
-        if (m_pRichEdit != nullptr) {
-            std::unique_ptr<RichEdit> pRichEditOwner(m_pRichEdit);
-            m_pRichEdit = nullptr;
-        }
-        if (m_pDateTime != nullptr) {
-            std::unique_ptr<DateTime> pDateTimeOwner(m_pDateTime);
-            m_pDateTime = nullptr;
-        }
-    }
+    // Destroy any still-pending owners in the same order as before; once a
+    // control is mounted in the tree its observer is cleared here and the tree
+    // destroys the control afterwards.
+    m_pReportViewOwner.reset();
+    m_pReportView = nullptr;
+    m_pIconViewOwner.reset();
+    m_pIconView = nullptr;
+    m_pListViewOwner.reset();
+    m_pListView = nullptr;
+    m_pRichEditOwner.reset();
+    m_pRichEdit = nullptr;
+    m_pDateTimeOwner.reset();
+    m_pDateTime = nullptr;
 }
 
 std::string ListCtrl::GetType() const { return DUI_CTR_LISTCTRL; }
@@ -608,18 +596,20 @@ void ListCtrl::OnInit()
     }
     BaseClass::OnInit();
     //Initialize the Body
-    ASSERT(m_pReportView != nullptr);
-    if (m_pReportView == nullptr) {
+    ASSERT(m_pReportViewOwner != nullptr);
+    if (m_pReportViewOwner == nullptr) {
+        m_pReportView = nullptr;
         return;
     }
     {
-        std::unique_ptr<Control> pReportViewOwner(m_pReportView);
-        if (!AddOwnedItem(std::move(pReportViewOwner))) {
+        ListCtrlReportView* pReportView = m_pReportViewOwner.get();
+        if (!AddOwnedItem(std::move(m_pReportViewOwner))) {
             // AddOwnedItem destroys the control on rejection
             m_pReportView = nullptr;
             return;
         }
         // Non-owning observer: the report view is now owned by this control tree.
+        m_pReportView = pReportView;
     }
     m_pReportView->SetClass(GetReportViewClass());
 
@@ -983,10 +973,11 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
     else if (m_listCtrlType == ListCtrlType::Icon) {
         //Switch to the Icon view
         if (m_pIconView == nullptr) {
-            std::unique_ptr<ListCtrlIconView> pIconView = std::make_unique<ListCtrlIconView>(GetWindow());
-            pIconView->SetListCtrl(this);
-            ListCtrlIconView* pIconViewRaw = pIconView.get();
-            if (!AddOwnedItem(std::move(pIconView))) {
+            m_pIconViewOwner = std::make_unique<ListCtrlIconView>(GetWindow());
+            m_pIconViewOwner->SetListCtrl(this);
+            ListCtrlIconView* pIconViewRaw = m_pIconViewOwner.get();
+            if (!AddOwnedItem(std::move(m_pIconViewOwner))) {
+                m_pIconViewOwner.reset();
                 return;
             }
             // Non-owning observer: owned by this control tree after AddOwnedItem.
@@ -1013,10 +1004,11 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
     else if (m_listCtrlType == ListCtrlType::List) {
         //Switch to the List view
         if (m_pListView == nullptr) {
-            std::unique_ptr<ListCtrlListView> pListView = std::make_unique<ListCtrlListView>(GetWindow());
-            pListView->SetListCtrl(this);
-            ListCtrlListView* pListViewRaw = pListView.get();
-            if (!AddOwnedItem(std::move(pListView))) {
+            m_pListViewOwner = std::make_unique<ListCtrlListView>(GetWindow());
+            m_pListViewOwner->SetListCtrl(this);
+            ListCtrlListView* pListViewRaw = m_pListViewOwner.get();
+            if (!AddOwnedItem(std::move(m_pListViewOwner))) {
+                m_pListViewOwner.reset();
                 return;
             }
             // Non-owning observer: owned by this control tree after AddOwnedItem.
@@ -4218,9 +4210,10 @@ void ListCtrl::OnItemEditMode(ListCtrlEditParam editParam)
         return;
     }
     if (m_pRichEdit == nullptr) {
-        std::unique_ptr<RichEdit> pRichEdit = std::make_unique<RichEdit>(GetWindow());
-        RichEdit* pRichEditRaw = pRichEdit.get();
-        if (!AddOwnedItem(std::move(pRichEdit))) {
+        m_pRichEditOwner = std::make_unique<RichEdit>(GetWindow());
+        RichEdit* pRichEditRaw = m_pRichEditOwner.get();
+        if (!AddOwnedItem(std::move(m_pRichEditOwner))) {
+            m_pRichEditOwner.reset();
             return;
         }
         // Non-owning observer: owned by this control tree after AddOwnedItem.
@@ -4475,9 +4468,10 @@ void ListCtrl::EnterDateEditMode(const ListCtrlEditParam& editParam, ListCtrlLab
         return;
     }
     if (m_pDateTime == nullptr) {
-        std::unique_ptr<DateTime> pDateTime = std::make_unique<DateTime>(GetWindow());
-        DateTime* pDateTimeRaw = pDateTime.get();
-        if (!AddOwnedItem(std::move(pDateTime))) {
+        m_pDateTimeOwner = std::make_unique<DateTime>(GetWindow());
+        DateTime* pDateTimeRaw = m_pDateTimeOwner.get();
+        if (!AddOwnedItem(std::move(m_pDateTimeOwner))) {
+            m_pDateTimeOwner.reset();
             return;
         }
         // Non-owning observer: owned by this control tree after AddOwnedItem.

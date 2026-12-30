@@ -11,6 +11,7 @@
 // group cannot hide the results of the others.
 
 #include "dui/Core/Box.h"
+#include "dui/Control/ListCtrlReportView.h"
 #include "dui/Control/ListCtrlIconView.h"
 #include "dui/Control/ListCtrlListView.h"
 #include "dui/Box/ListBox.h"
@@ -18,7 +19,10 @@
 #include "dui/Box/VirtualListBox.h"
 #include "dui/Control/CheckBox.h"
 #include "dui/Control/CircleProgress.h"
+#include "dui/Control/Combo.h"
 #include "dui/Control/ComboButton.h"
+#include "dui/Control/DateTime.h"
+#include "dui/Control/DirectoryTree.h"
 #include "dui/Control/Label.h"
 #include "dui/Control/ListCtrl.h"
 #include "dui/Control/ListCtrlHeaderItem.h"
@@ -3355,6 +3359,163 @@ void TestComboButtonOwnership()
     }
 }
 
+void TestControlPreInitOwnership()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+
+    // Combo owns icon/edit/button controls before OnInit and transfers them into
+    // the internal HBox through explicit owned insertion.
+    ui::ControlPtr iconHandle;
+    ui::ControlPtr editHandle;
+    ui::ControlPtr buttonHandle;
+    {
+        ui::Combo combo(&window);
+        combo.SetAttribute("combo_icon_class", "width='16' height='16'");
+        combo.SetAttribute("combo_edit_class", "width='100' height='24'");
+        combo.SetAttribute("combo_button_class", "width='20' height='24'");
+        ui::Control* pIcon = combo.GetIconControl();
+        ui::RichEdit* pEdit = combo.GetEditControl();
+        ui::Button* pButton = combo.GetButtonContrl();
+        REQUIRE(pIcon != nullptr);
+        REQUIRE(pEdit != nullptr);
+        REQUIRE(pButton != nullptr);
+        iconHandle = pIcon;
+        editHandle = pEdit;
+        buttonHandle = pButton;
+        CHECK(pIcon->GetParent() == nullptr);
+        CHECK(pEdit->GetParent() == nullptr);
+        CHECK(pButton->GetParent() == nullptr);
+
+        combo.Init();
+        REQUIRE(combo.IsInited());
+        auto* pHBox = dynamic_cast<ui::HBox*>(combo.GetItemAt(0));
+        REQUIRE(pHBox != nullptr);
+        CHECK(pHBox->GetItemCount() == 3);
+        CHECK(combo.GetIconControl() == pIcon);
+        CHECK(combo.GetEditControl() == pEdit);
+        CHECK(combo.GetButtonContrl() == pButton);
+        CHECK(pHBox->IsItemOwned(pIcon));
+        CHECK(pHBox->IsItemOwned(pEdit));
+        CHECK(pHBox->IsItemOwned(pButton));
+        CHECK(pIcon->GetParent() == pHBox);
+        CHECK(pEdit->GetParent() == pHBox);
+        CHECK(pButton->GetParent() == pHBox);
+
+        // Clearing a control after init destroys it through the owning HBox and
+        // expires its checked observer.
+        combo.SetAttribute("combo_icon_class", "");
+        CHECK(combo.GetIconControl() == nullptr);
+        CHECK(iconHandle.expired());
+        CHECK(pHBox->GetItemCount() == 2);
+
+        // Recreating a control after init mounts and owns it immediately.
+        combo.SetAttribute("combo_icon_class", "width='16' height='16'");
+        ui::Control* pRecreatedIcon = combo.GetIconControl();
+        REQUIRE(pRecreatedIcon != nullptr);
+        CHECK(pRecreatedIcon != pIcon);
+        CHECK(pRecreatedIcon->GetParent() == pHBox);
+        CHECK(pHBox->IsItemOwned(pRecreatedIcon));
+        CHECK(pHBox->GetItemCount() == 3);
+    }
+    CHECK(iconHandle.expired());
+    CHECK(editHandle.expired());
+    CHECK(buttonHandle.expired());
+
+    // Destroying a Combo before Init releases its pending controls.
+    ui::ControlPtr pendingIconHandle;
+    ui::ControlPtr pendingEditHandle;
+    ui::ControlPtr pendingButtonHandle;
+    {
+        ui::Combo combo(&window);
+        combo.SetAttribute("combo_icon_class", "width='16' height='16'");
+        combo.SetAttribute("combo_edit_class", "width='100' height='24'");
+        combo.SetAttribute("combo_button_class", "width='20' height='24'");
+        REQUIRE(combo.GetIconControl() != nullptr);
+        REQUIRE(combo.GetEditControl() != nullptr);
+        REQUIRE(combo.GetButtonContrl() != nullptr);
+        pendingIconHandle = combo.GetIconControl();
+        pendingEditHandle = combo.GetEditControl();
+        pendingButtonHandle = combo.GetButtonContrl();
+        CHECK(!pendingIconHandle.expired());
+        CHECK(!pendingEditHandle.expired());
+        CHECK(!pendingButtonHandle.expired());
+    }
+    CHECK(pendingIconHandle.expired());
+    CHECK(pendingEditHandle.expired());
+    CHECK(pendingButtonHandle.expired());
+
+    // ListCtrl pre-init report view ownership and post-init view adoption.
+    ui::ControlPtr preInitReportHandle;
+    {
+        ui::ListCtrl uninitialized(&window);
+        ui::ListCtrlReportView* pReportView = uninitialized.GetReportView();
+        REQUIRE(pReportView != nullptr);
+        CHECK(pReportView->GetParent() == nullptr);
+        preInitReportHandle = pReportView;
+    }
+    CHECK(preInitReportHandle.expired());
+    ui::ControlPtr reportHandle;
+    ui::ControlPtr iconViewHandle;
+    ui::ControlPtr listViewHandle;
+    {
+        ui::ListCtrl list(&window);
+        ui::ListCtrlReportView* pReportView = list.GetReportView();
+        REQUIRE(pReportView != nullptr);
+        reportHandle = pReportView;
+        list.Init();
+        REQUIRE(list.IsInited());
+        CHECK(list.GetReportView() == pReportView);
+        CHECK(list.IsItemOwned(pReportView));
+        CHECK(pReportView->GetParent() == &list);
+
+        list.SetListCtrlType(ui::ListCtrlType::Icon);
+        ui::ListCtrlIconView* pIconView = list.GetIconView();
+        REQUIRE(pIconView != nullptr);
+        CHECK(list.IsItemOwned(pIconView));
+        CHECK(pIconView->GetParent() == &list);
+        iconViewHandle = pIconView;
+
+        list.SetListCtrlType(ui::ListCtrlType::List);
+        ui::ListCtrlListView* pListView = list.GetListView();
+        REQUIRE(pListView != nullptr);
+        CHECK(list.IsItemOwned(pListView));
+        CHECK(pListView->GetParent() == &list);
+        listViewHandle = pListView;
+    }
+    CHECK(reportHandle.expired());
+    CHECK(iconViewHandle.expired());
+    CHECK(listViewHandle.expired());
+
+    // DateTime pre-init and initialized teardown cycles are safe.
+    for (int cycle = 0; cycle < 3; ++cycle) {
+        ui::DateTime dateTime(&window);
+        dateTime.SetAttribute("edit_format", "date_up_down");
+        dateTime.Init();
+        CHECK(dateTime.IsInited());
+    }
+
+    // DirectoryTree owns its FolderStatus entries through the map and removes
+    // them together with the node or destructor.
+    {
+        ui::DirectoryTree tree(&window);
+        const ui::FilePath firstPath("/dui_preinit_ownership_dir");
+        ui::TreeNode* pFirst = tree.InsertTreeNode(
+            nullptr, "folder", false, firstPath, true, false, 0, true);
+        REQUIRE(pFirst != nullptr);
+        CHECK(tree.FindPathTreeNode(firstPath) == pFirst);
+        CHECK(tree.RemoveTreeNode(pFirst));
+        CHECK(tree.FindPathTreeNode(firstPath) == nullptr);
+
+        const ui::FilePath secondPath("/dui_preinit_ownership_dir2");
+        ui::TreeNode* pSecond = tree.InsertTreeNode(
+            nullptr, "folder2", false, secondPath, true, false, 0, true);
+        REQUIRE(pSecond != nullptr);
+        CHECK(tree.FindPathTreeNode(secondPath) == pSecond);
+    }
+}
+
 void TestNativeWrapperOwnership()
 {
     // pImpl/native wrappers own their implementation through RAII and survive
@@ -3615,6 +3776,13 @@ TEST_CASE("ComboButton ownership", "[combo-button-ownership]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestComboButtonOwnership();
+}
+
+TEST_CASE("Control pre-init ownership", "[control-preinit-ownership]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestControlPreInitOwnership();
 }
 
 TEST_CASE("Native wrapper ownership", "[native-wrapper-ownership]")

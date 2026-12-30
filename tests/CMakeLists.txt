@@ -141,6 +141,7 @@ add_test(NAME dui_accessibility_model COMMAND dui_behaviour_tests "[accessibilit
 add_test(NAME dui_control_factory_ownership COMMAND dui_behaviour_tests "[control-factory-ownership]")
 add_test(NAME dui_borrowed_children COMMAND dui_behaviour_tests "[borrowed-children]")
 add_test(NAME dui_combo_button_ownership COMMAND dui_behaviour_tests "[combo-button-ownership]")
+add_test(NAME dui_control_preinit_ownership COMMAND dui_behaviour_tests "[control-preinit-ownership]")
 add_test(NAME dui_native_wrapper_ownership COMMAND dui_behaviour_tests "[native-wrapper-ownership]")
 add_test(NAME dui_window_root_ownership COMMAND dui_behaviour_tests "[window-root-ownership]")
 # Two contracts that were failing when these groups were written (a dispatch that

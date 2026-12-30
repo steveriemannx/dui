@@ -5,7 +5,6 @@
 #include "dui/Core/Box.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/DragWindow.h"
-#include "dui/Core/SharePtr.h"
 #include "dui/Box/VBox.h"
 #include "dui/Box/HBox.h"
 #include "dui/Box/ScrollBox.h"
@@ -201,6 +200,26 @@ private:
     */
     void ReleaseDragWindow();
 
+    /** Releases one owned reference to a reference-counted DragWindow
+    */
+    struct DragWindowReleaser
+    {
+        void operator()(DragWindow* pWindow) const
+        {
+            if (pWindow != nullptr) {
+                pWindow->Release();
+            }
+        }
+    };
+
+    /** Owns one reference to the reference-counted drag window
+    */
+    using DragWindowOwner = std::unique_ptr<DragWindow, DragWindowReleaser>;
+
+    /** Adopts the raw owner returned by the legacy CreateDragWindow factory
+    */
+    static DragWindowOwner AdoptDragWindow(DragWindow* pWindow);
+
 private:
     /** @name Member variables related to dragging within the same Box in the same window
     * @{ */
@@ -252,7 +271,7 @@ private:
 
     /** Owns one reference to the reference-counted state window of the drag
     */
-    SharePtr<DragWindow> m_pDragWindow;
+    DragWindowOwner m_pDragWindow;
 
 #ifdef DUI_BUILD_FOR_WAYLAND
     /** The message filter of the drag window
@@ -331,6 +350,18 @@ void ControlDragableT<T>::ReleaseDragWindow()
 #ifdef DUI_BUILD_FOR_WAYLAND
     m_pDragWindowFilter.reset();
 #endif
+}
+
+template<typename T>
+typename ControlDragableT<T>::DragWindowOwner ControlDragableT<T>::AdoptDragWindow(DragWindow* pWindow)
+{
+    if (pWindow == nullptr) {
+        return nullptr;
+    }
+    // DragWindow starts with a zero reference count; add the reference owned by
+    // the ControlDragable before constructing the RAII owner.
+    pWindow->AddRef();
+    return DragWindowOwner(pWindow);
 }
 
 template<typename T>
@@ -1214,13 +1245,11 @@ bool ControlDragableT<T>::DragOutMouseMove(const EventArgs& msg)
     // Drag out of the parent container
     if ((m_pDragWindow == nullptr) || m_pDragWindow->IsClosingWnd()) {
         ReleaseDragWindow();
-        // CreateDragWindow returns a raw owner because DragWindow has a protected destructor;
-        // SharePtr<DragWindow> adopts it immediately and releases the reference via Release().
-        m_pDragWindow.reset(CreateDragWindow());
+        // CreateDragWindow retains its legacy raw-owner signature because DragWindow
+        // has a protected destructor; adopt it into an owning reference immediately.
+        m_pDragWindow = AdoptDragWindow(CreateDragWindow());
         ASSERT(m_pDragWindow != nullptr);
         if (m_pDragWindow != nullptr) {
-            m_pDragWindow->AddRef();
-
             WindowCreateParam createWndParam;
             createWndParam.m_dwStyle = kWS_POPUP;
             createWndParam.m_dwExStyle = kWS_EX_NOACTIVATE | kWS_EX_TRANSPARENT;

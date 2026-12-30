@@ -44,10 +44,10 @@ DateTime::~DateTime()
         m_pCalendarFlyout = nullptr;
     }
     //Release any lingering DateTimeWnd object (for example when the control is destroyed while editing has not finished),
-    //to avoid object leaks and dangling references. m_pDateWindow is a non-owning weak observer, so move ownership into
-    //an RAII guard before clearing it.
-    std::unique_ptr<DateTimeWnd> pWnd(m_pDateWindow.get());
-    m_pDateWindow = nullptr;
+    //to avoid object leaks and dangling references. Clear the checked observer before
+    //the owner guard destroys the window.
+    std::unique_ptr<DateTimeWnd> pWnd = std::move(m_pDateWindowOwner);
+    m_pDateWindow.reset();
 }
 
 std::string DateTime::GetType() const { return DUI_CTR_DATETIME; }
@@ -461,15 +461,7 @@ void DateTime::HandleEvent(const EventArgs& msg)
             }
             else {
                 //Other formats use the unified DateTimeWnd implementation
-                auto pWnd = std::make_unique<DateTimeWnd>(this);
-                if (pWnd->Init(this)) {
-                    pWnd->ShowWindow();
-                    //m_pDateWindow is a non-owning weak observer; this control takes ownership until EndEditDateTime/destruction.
-                    m_pDateWindow = pWnd.release();
-                }
-                else {
-                    m_pDateWindow = nullptr;
-                }
+                OpenEditWindow();
             }
         }
     }
@@ -491,15 +483,7 @@ void DateTime::HandleEvent(const EventArgs& msg)
             }
             else {
                 //Other formats use the unified DateTimeWnd implementation
-                auto pWnd = std::make_unique<DateTimeWnd>(this);
-                if (pWnd->Init(this)) {
-                    pWnd->ShowWindow();
-                    //m_pDateWindow is a non-owning weak observer; this control takes ownership until EndEditDateTime/destruction.
-                    m_pDateWindow = pWnd.release();
-                }
-                else {
-                    m_pDateWindow = nullptr;
-                }
+                OpenEditWindow();
             }
         }
     }
@@ -729,16 +713,32 @@ void DateTime::SendEventMsg(const EventArgs& msg)
     BaseClass::SendEventMsg(msg);
 }
 
+void DateTime::OpenEditWindow()
+{
+    auto pWnd = std::make_unique<DateTimeWnd>(this);
+    if (pWnd->Init(this)) {
+        pWnd->ShowWindow();
+        //m_pDateWindow is a checked observer; this control owns the window
+        //until EndEditDateTime or destruction.
+        m_pDateWindowOwner = std::move(pWnd);
+        m_pDateWindow = m_pDateWindowOwner.get();
+    }
+    else {
+        m_pDateWindow.reset();
+    }
+}
+
 void DateTime::EndEditDateTime()
 {
     //When editing ends, the DateTimeWnd object must be reset and released:
-    //DateTimeWnd is only held via a weak reference in m_pDateWindow; without resetting it, m_pDateWindow stays non-null,
-    //causing subsequent click handling to hit the "m_pDateWindow != nullptr, return directly" branch in HandleEvent,
-    //so editing can never be re-entered (after editing once, clicking can no longer edit the date).
-    //Move ownership into a local guard and clear the non-owning observer before dispatching kEventKillFocus: listeners may destroy this control during the event,
-    //so no members of this may be accessed after dispatch; the guard releases the window after the event returns.
-    std::unique_ptr<DateTimeWnd> pWnd(m_pDateWindow.get());
-    m_pDateWindow = nullptr;
+    //the checked observer must be cleared before dispatching kEventKillFocus,
+    //otherwise subsequent click handling hits the "m_pDateWindow != nullptr, return directly"
+    //branch in HandleEvent and editing can never be re-entered.
+    //Move ownership into a local guard and clear the observer before dispatching kEventKillFocus:
+    //listeners may destroy this control during the event, so no members of this may be accessed
+    //after dispatch; the guard releases the window after the event returns.
+    std::unique_ptr<DateTimeWnd> pWnd = std::move(m_pDateWindowOwner);
+    m_pDateWindow.reset();
     SendEvent(kEventKillFocus);
 }
 

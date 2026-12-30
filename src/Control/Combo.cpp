@@ -444,20 +444,14 @@ Combo::~Combo()
         m_pWindow->CloseComboWndOnOwnerDestroy();
         m_pWindow = nullptr;
     }
-    if (!IsInited()) {
-        if (m_pIconControl != nullptr) {
-            std::unique_ptr<Control> pOldControl(m_pIconControl.get());
-            m_pIconControl = nullptr;
-        }
-        if (m_pEditControl != nullptr) {
-            std::unique_ptr<RichEdit> pOldControl(m_pEditControl.get());
-            m_pEditControl = nullptr;
-        }
-        if (m_pButtonControl != nullptr) {
-            std::unique_ptr<Button> pOldControl(m_pButtonControl.get());
-            m_pButtonControl = nullptr;
-        }
-    }
+    //Pending controls are owned by Combo until OnInit transfers them into the
+    //internal HBox; destroy them in the same order as before.
+    m_pIconControlOwner.reset();
+    m_pIconControl.reset();
+    m_pEditControlOwner.reset();
+    m_pEditControl.reset();
+    m_pButtonControlOwner.reset();
+    m_pButtonControl.reset();
 }
 
 std::string Combo::GetType() const { return DUI_CTR_COMBO; }
@@ -559,17 +553,29 @@ void Combo::SetIconControlClass(const std::string& classValue)
 {
     if (classValue.empty()) {
         RemoveControl(m_pIconControl.get());
-        if (m_pIconControl != nullptr) {
-            std::unique_ptr<Control> pOldControl(m_pIconControl.get());
-            m_pIconControl = nullptr;
-        }
+        m_pIconControlOwner.reset();
+        m_pIconControl.reset();
     }
     else {
         if (m_pIconControl == nullptr) {
-            //Legacy ownership: Combo owns this control until OnInit transfers it to the child HBox.
             std::unique_ptr<Control> pNewControl = std::make_unique<Control>(GetWindow());
             SetAttributeList(pNewControl.get(), classValue);
-            m_pIconControl = pNewControl.release();
+            Control* pNewControlRaw = pNewControl.get();
+            if (IsInited()) {
+                HBox* pBox = GetContentBox();
+                if ((pBox != nullptr) && pBox->AddOwnedItem(std::move(pNewControl))) {
+                    m_pIconControl = pNewControlRaw;
+                    ConfigureIconControl(pNewControlRaw);
+                }
+                else {
+                    m_pIconControl.reset();
+                }
+            }
+            else {
+                //Combo owns this control until OnInit transfers it to the child HBox.
+                m_pIconControlOwner = std::move(pNewControl);
+                m_pIconControl = pNewControlRaw;
+            }
         }
         else {
             SetAttributeList(m_pIconControl.get(), classValue);
@@ -581,17 +587,29 @@ void Combo::SetEditControlClass(const std::string& classValue)
 {
     if (classValue.empty()) {
         RemoveControl(m_pEditControl.get());
-        if (m_pEditControl != nullptr) {
-            std::unique_ptr<RichEdit> pOldControl(m_pEditControl.get());
-            m_pEditControl = nullptr;
-        }
+        m_pEditControlOwner.reset();
+        m_pEditControl.reset();
     }
     else {
         if (m_pEditControl == nullptr) {
-            //Legacy ownership: Combo owns this control until OnInit transfers it to the child HBox.
             std::unique_ptr<RichEdit> pNewControl = std::make_unique<RichEdit>(GetWindow());
             SetAttributeList(pNewControl.get(), classValue);
-            m_pEditControl = pNewControl.release();
+            RichEdit* pNewControlRaw = pNewControl.get();
+            if (IsInited()) {
+                HBox* pBox = GetContentBox();
+                if ((pBox != nullptr) && pBox->AddOwnedItem(std::move(pNewControl))) {
+                    m_pEditControl = pNewControlRaw;
+                    ConfigureEditControl(pNewControlRaw);
+                }
+                else {
+                    m_pEditControl.reset();
+                }
+            }
+            else {
+                //Combo owns this control until OnInit transfers it to the child HBox.
+                m_pEditControlOwner = std::move(pNewControl);
+                m_pEditControl = pNewControlRaw;
+            }
         }
         else {
             SetAttributeList(m_pEditControl.get(), classValue);
@@ -603,17 +621,29 @@ void Combo::SetButtonControlClass(const std::string& classValue)
 {
     if (classValue.empty()) {
         RemoveControl(m_pButtonControl.get());
-        if (m_pButtonControl != nullptr) {
-            std::unique_ptr<Button> pOldControl(m_pButtonControl.get());
-            m_pButtonControl = nullptr;
-        }
+        m_pButtonControlOwner.reset();
+        m_pButtonControl.reset();
     }
     else {
         if (m_pButtonControl == nullptr) {
-            //Legacy ownership: Combo owns this control until OnInit transfers it to the child HBox.
             std::unique_ptr<Button> pNewControl = std::make_unique<Button>(GetWindow());
             SetAttributeList(pNewControl.get(), classValue);
-            m_pButtonControl = pNewControl.release();
+            Button* pNewControlRaw = pNewControl.get();
+            if (IsInited()) {
+                HBox* pBox = GetContentBox();
+                if ((pBox != nullptr) && pBox->AddOwnedItem(std::move(pNewControl))) {
+                    m_pButtonControl = pNewControlRaw;
+                    ConfigureButtonControl(pNewControlRaw);
+                }
+                else {
+                    m_pButtonControl.reset();
+                }
+            }
+            else {
+                //Combo owns this control until OnInit transfers it to the child HBox.
+                m_pButtonControlOwner = std::move(pNewControl);
+                m_pButtonControl = pNewControlRaw;
+            }
         }
         else {
             SetAttributeList(m_pButtonControl.get(), classValue);
@@ -641,14 +671,61 @@ void Combo::SetAttributeList(Control* pControl, const std::string& classValue)
     }
 }
 
-void Combo::RemoveControl(Control* pControl)
+HBox* Combo::GetContentBox() const
 {
     if (IsInited() && (GetItemCount() > 0)) {
-        HBox* pBox = dynamic_cast<HBox*>(GetItemAt(0));
-        if (pBox != nullptr) {
-            pBox->RemoveItem(pControl);
-        }
+        return dynamic_cast<HBox*>(GetItemAt(0));
     }
+    return nullptr;
+}
+
+void Combo::RemoveControl(Control* pControl)
+{
+    if (pControl == nullptr) {
+        return;
+    }
+    HBox* pBox = GetContentBox();
+    if (pBox != nullptr) {
+        pBox->RemoveItem(pControl);
+    }
+}
+
+void Combo::ConfigureIconControl(Control* pControl)
+{
+    if (pControl == nullptr) {
+        return;
+    }
+    AttachMouseEvents(pControl);
+    pControl->SetNoFocus();
+}
+
+void Combo::ConfigureEditControl(RichEdit* pControl)
+{
+    if (pControl == nullptr) {
+        return;
+    }
+    pControl->SetWantReturn(false);
+    pControl->SetWantCtrlReturn(false);
+    pControl->AttachButtonDown(UiBind(&Combo::OnEditButtonDown, this, std::placeholders::_1));
+    pControl->AttachButtonUp(UiBind(&Combo::OnEditButtonUp, this, std::placeholders::_1));
+    pControl->AttachEvent(kEventKeyDown, UiBind(&Combo::OnEditKeyDown, this, std::placeholders::_1), 0);
+    pControl->AttachSetFocus(UiBind(&Combo::OnEditSetFocus, this, std::placeholders::_1));
+    pControl->AttachKillFocus(UiBind(&Combo::OnEditKillFocus, this, std::placeholders::_1));
+    pControl->AttachEvent(kEventWindowKillFocus, UiBind(&Combo::OnWindowKillFocus, this, std::placeholders::_1), 0);
+    pControl->AttachEvent(kEventWindowMove, UiBind(&Combo::OnWindowMove, this, std::placeholders::_1), 0);
+    pControl->AttachEvent(kEventWindowPosChanged, UiBind(&Combo::OnWindowMove, this, std::placeholders::_1), 0);
+    pControl->AttachTextChanged(UiBind(&Combo::OnEditTextChanged, this, std::placeholders::_1));
+}
+
+void Combo::ConfigureButtonControl(Button* pControl)
+{
+    if (pControl == nullptr) {
+        return;
+    }
+    AttachMouseEvents(pControl);
+    pControl->SetNoFocus();
+    pControl->AttachButtonDown(UiBind(&Combo::OnButtonDown, this, std::placeholders::_1));
+    pControl->AttachClick(UiBind(&Combo::OnButtonClicked, this, std::placeholders::_1));
 }
 
 bool Combo::CanPlaceCaptionBar() const
@@ -696,43 +773,43 @@ void Combo::OnInit()
     }
     BaseClass::OnInit();
 
-    HBox* pBox = new HBox(GetWindow());
-    AddItem(pBox);
+    auto pBoxOwned = std::make_unique<HBox>(GetWindow());
+    HBox* pBox = pBoxOwned.get();
+    if (!AddOwnedItem(std::move(pBoxOwned))) {
+        return;
+    }
     pBox->SetNoFocus();
     AttachMouseEvents(pBox);
 
-    if (m_pIconControl != nullptr) {        
-        pBox->AddItem(m_pIconControl.get());
-        AttachMouseEvents(m_pIconControl.get());
+    if (m_pIconControlOwner != nullptr) {
+        Control* pIconControl = m_pIconControlOwner.get();
+        if (pBox->AddOwnedItem(std::move(m_pIconControlOwner))) {
+            m_pIconControl = pIconControl;
+            ConfigureIconControl(pIconControl);
+        }
+        else {
+            m_pIconControl.reset();
+        }
     }
-    if (m_pEditControl != nullptr) {
-        pBox->AddItem(m_pEditControl.get());
+    if (m_pEditControlOwner != nullptr) {
+        RichEdit* pEditControl = m_pEditControlOwner.get();
+        if (pBox->AddOwnedItem(std::move(m_pEditControlOwner))) {
+            m_pEditControl = pEditControl;
+            ConfigureEditControl(pEditControl);
+        }
+        else {
+            m_pEditControl.reset();
+        }
     }
-    if (m_pButtonControl != nullptr) {
-        pBox->AddItem(m_pButtonControl.get());
-        AttachMouseEvents(m_pButtonControl.get());
-    }
-
-    if (m_pIconControl != nullptr) {
-        m_pIconControl->SetNoFocus();
-    }
-    if (m_pButtonControl != nullptr) {
-        m_pButtonControl->SetNoFocus();        
-        m_pButtonControl->AttachButtonDown(UiBind(&Combo::OnButtonDown, this, std::placeholders::_1));
-        m_pButtonControl->AttachClick(UiBind(&Combo::OnButtonClicked, this, std::placeholders::_1));
-    }
-    if (m_pEditControl != nullptr) {
-        m_pEditControl->SetWantReturn(false);
-        m_pEditControl->SetWantCtrlReturn(false);
-        m_pEditControl->AttachButtonDown(UiBind(&Combo::OnEditButtonDown, this, std::placeholders::_1));
-        m_pEditControl->AttachButtonUp(UiBind(&Combo::OnEditButtonUp, this, std::placeholders::_1));
-        m_pEditControl->AttachEvent(kEventKeyDown, UiBind(&Combo::OnEditKeyDown, this, std::placeholders::_1), 0);
-        m_pEditControl->AttachSetFocus(UiBind(&Combo::OnEditSetFocus, this, std::placeholders::_1));
-        m_pEditControl->AttachKillFocus(UiBind(&Combo::OnEditKillFocus, this, std::placeholders::_1));
-        m_pEditControl->AttachEvent(kEventWindowKillFocus, UiBind(&Combo::OnWindowKillFocus, this, std::placeholders::_1), 0);
-        m_pEditControl->AttachEvent(kEventWindowMove, UiBind(&Combo::OnWindowMove, this, std::placeholders::_1), 0);
-        m_pEditControl->AttachEvent(kEventWindowPosChanged, UiBind(&Combo::OnWindowMove, this, std::placeholders::_1), 0);
-        m_pEditControl->AttachTextChanged(UiBind(&Combo::OnEditTextChanged, this, std::placeholders::_1));
+    if (m_pButtonControlOwner != nullptr) {
+        Button* pButtonControl = m_pButtonControlOwner.get();
+        if (pBox->AddOwnedItem(std::move(m_pButtonControlOwner))) {
+            m_pButtonControl = pButtonControl;
+            ConfigureButtonControl(pButtonControl);
+        }
+        else {
+            m_pButtonControl.reset();
+        }
     }
     SetNoFocus();
     SetComboType(GetComboType());

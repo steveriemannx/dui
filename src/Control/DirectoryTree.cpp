@@ -35,19 +35,17 @@ DirectoryTree::~DirectoryTree()
 
     m_impl.reset();
 
-    for (auto iter : m_folderMap) {
-        DeleteFolderStatus(iter.second);
+    m_folderIndex.clear();
+    for (auto& iter : m_folderMap) {
+        DeleteFolderStatus(std::move(iter.second));
     }
     m_folderMap.clear();
-    m_folderIndex.clear();
     m_pLastLoadedTreeNode = nullptr;
 }
 
-void DirectoryTree::DeleteFolderStatus(FolderStatus* pFolderStatus)
+void DirectoryTree::DeleteFolderStatus(std::unique_ptr<FolderStatus> pFolderStatus)
 {
     if (pFolderStatus != nullptr) {
-        // Take ownership immediately so the delete happens on every return path.
-        std::unique_ptr<FolderStatus> spFolderStatus(pFolderStatus);
         if (!pFolderStatus->m_bIconShared) {
             GlobalManager::Instance().Icon().RemoveIcon(pFolderStatus->m_nIconID);
         }
@@ -314,7 +312,8 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
         node->SetText(displayName);
     }
 
-    // Guard the folder data until it is registered in m_folderMap (which still stores raw pointers).
+    // Guard the folder data until it is registered in m_folderMap, which
+    // then exclusively owns it.
     std::unique_ptr<FolderStatus> spFolder = std::make_unique<FolderStatus>();
     FolderStatus* pFolder = spFolder.get();
     pFolder->m_filePath = filePath;
@@ -323,8 +322,7 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
     pFolder->m_pTreeNode = node;
 
     size_t folderKey = ++m_folderKey;
-    m_folderMap[folderKey] = pFolder;
-    spFolder.release();
+    m_folderMap.emplace(folderKey, std::move(spFolder));
     if (!filePath.IsEmpty()) {
         m_folderIndex[NormalizePathKey(filePath)] = pFolder;
     }
@@ -456,15 +454,16 @@ bool DirectoryTree::OnTreeNodeDestroy(const EventArgs& args)
         size_t folderKey = pTreeNode->GetUserDataID();
         auto iter = m_folderMap.find(folderKey);
         if (iter != m_folderMap.end()) {
-            FolderStatus* pFolder = iter->second;
+            std::unique_ptr<FolderStatus> spFolder = std::move(iter->second);
+            FolderStatus* pFolder = spFolder.get();
             if ((pFolder != nullptr) && !pFolder->m_filePath.IsEmpty()) {
                 auto indexIter = m_folderIndex.find(NormalizePathKey(pFolder->m_filePath));
                 if ((indexIter != m_folderIndex.end()) && (indexIter->second == pFolder)) {
                     m_folderIndex.erase(indexIter);
                 }
             }
-            DeleteFolderStatus(pFolder);
             m_folderMap.erase(iter);
+            DeleteFolderStatus(std::move(spFolder));
         }
         if (m_pLastLoadedTreeNode == pTreeNode) {
             m_pLastLoadedTreeNode = nullptr;
@@ -1161,7 +1160,7 @@ DirectoryTree::FolderStatus* DirectoryTree::GetFolderData(TreeNode* pTreeNode) c
         size_t folderKey = pTreeNode->GetUserDataID();
         auto iter = m_folderMap.find(folderKey);
         if (iter != m_folderMap.end()) {
-            pFolder = iter->second;
+            pFolder = iter->second.get();
             ASSERT(pFolder != nullptr);
             ASSERT(pFolder->m_pTreeNode == pTreeNode);
         }

@@ -4,6 +4,7 @@
 #include "dui/Core/Box.h"
 #include "dui/Control/TreeView.h"
 #include "dui/Control/RichEdit.h"
+#include <memory>
 
 namespace ui 
 {
@@ -389,6 +390,22 @@ private:
     */
     void AttachMouseEvents(Control* pControl);
 
+    /** Gets the internal HBox that holds the icon, edit and button controls
+    */
+    HBox* GetContentBox() const;
+
+    /** Applies the combo behavior to an icon control
+    */
+    void ConfigureIconControl(Control* pControl);
+
+    /** Applies the combo behavior to an edit control
+    */
+    void ConfigureEditControl(RichEdit* pControl);
+
+    /** Applies the combo behavior to a button control
+    */
+    void ConfigureButtonControl(Button* pControl);
+
     /** Inserts a text item at the specified index and returns the index of the newly added item
     * @param [in] iIndex Item index
     * @param [in] itemText Item text content
@@ -426,15 +443,27 @@ private:
     UiString m_treeNodeClass;
 
 private:
-    /** Icon control
+    /** Icon control (exclusive owner until OnInit transfers it to the child HBox)
+    */
+    std::unique_ptr<Control> m_pIconControlOwner;
+
+    /** Icon control (checked observer; non-owning once the child HBox owns it)
     */
     ControlPtr m_pIconControl;
 
-    /** Edit box control
+    /** Edit box control (exclusive owner until OnInit transfers it to the child HBox)
+    */
+    std::unique_ptr<RichEdit> m_pEditControlOwner;
+
+    /** Edit box control (checked observer; non-owning once the child HBox owns it)
     */
     ControlPtrT<RichEdit> m_pEditControl;
 
-    /** Button control
+    /** Button control (exclusive owner until OnInit transfers it to the child HBox)
+    */
+    std::unique_ptr<Button> m_pButtonControlOwner;
+
+    /** Button control (checked observer; non-owning once the child HBox owns it)
     */
     ControlPtrT<Button> m_pButtonControl;
 

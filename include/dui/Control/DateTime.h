@@ -5,6 +5,7 @@
 #include "dui/Box/HBox.h"
 #include <dui/Core/ControlPtrT.h>
 #include <ctime>
+#include <memory>
 
 namespace ui
 {
@@ -264,6 +265,10 @@ private:
     */
     void OpenCalendarFlyout();
 
+    /** Creates and shows the edit window for the non-calendar formats
+    */
+    void OpenEditWindow();
+
 private:
     /** The current date time value
     */
@@ -281,9 +286,13 @@ private:
     */
     std::string::value_type m_dateSeparator;
 
-    /** The window interface of the date control
+    /** The window interface of the date control (checked observer)
     */
     ControlPtrT<DateTimeWnd> m_pDateWindow;
+
+    /** Exclusive owner of the edit window until editing ends or the control is destroyed
+    */
+    std::unique_ptr<DateTimeWnd> m_pDateWindowOwner;
 
     /** The calendar flyout (used only by the date_calendar edit format)
     */

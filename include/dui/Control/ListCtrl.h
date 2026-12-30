@@ -1715,21 +1715,33 @@ private:
     */
     ListCtrlHeader* m_pHeaderCtrl;
 
+    /** Exclusive owner of the report view until OnInit transfers it to the
+    *  control tree; null once mounted.
+    */
+    std::unique_ptr<ListCtrlReportView> m_pReportViewOwner;
+
     /** List data display (Report view)
-    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
-    *  the item tree in OnInit(); a non-owning observer afterwards.
+    *  Non-owning observer after OnInit; owned by this control tree.
     */
     ListCtrlReportView* m_pReportView;
 
+    /** Exclusive owner of the icon view until it is mounted in the control tree;
+    *  null once mounted.
+    */
+    std::unique_ptr<ListCtrlIconView> m_pIconViewOwner;
+
     /** List data display (Icon view)
-    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
-    *  the item tree on first use; a non-owning observer afterwards.
+    *  Non-owning observer after it is mounted; owned by this control tree.
     */
     ListCtrlIconView* m_pIconView;
 
+    /** Exclusive owner of the list view until it is mounted in the control tree;
+    *  null once mounted.
+    */
+    std::unique_ptr<ListCtrlListView> m_pListViewOwner;
+
     /** List data display (List view)
-    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
-    *  the item tree on first use; a non-owning observer afterwards.
+    *  Non-owning observer after it is mounted; owned by this control tree.
     */
     ListCtrlListView* m_pListView;
 
@@ -1819,15 +1831,23 @@ private:
     */
     ImageListPtr m_imageList[3];
 
+    /** Exclusive owner of the edit control until it is mounted in the control
+    *  tree; null once mounted.
+    */
+    std::unique_ptr<RichEdit> m_pRichEditOwner;
+
     /** The edit control
-    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
-    *  the item tree on first use; a non-owning observer afterwards.
+    *  Non-owning observer after it is mounted; owned by this control tree.
     */
     RichEdit* m_pRichEdit;
 
+    /** Exclusive owner of the date edit control until it is mounted in the
+    *  control tree; null once mounted.
+    */
+    std::unique_ptr<DateTime> m_pDateTimeOwner;
+
     /** Date edit box control (kEditDate editor)
-    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
-    *  the item tree on first use; a non-owning observer afterwards.
+    *  Non-owning observer after it is mounted; owned by this control tree.
     */
     DateTime* m_pDateTime;
 
