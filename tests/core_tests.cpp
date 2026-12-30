@@ -452,6 +452,10 @@ void TestMemoryThemeStartup()
         "themes/macos26/global.xml",
         "themes/color_light/global.xml",
         "themes/color_dark/global.xml",
+        "fonts/RobotoMono-Regular.ttf",
+        "fonts/RobotoMono-Bold.ttf",
+        "fonts/RobotoMono-Italic.ttf",
+        "fonts/RobotoMono-BoldItalic.ttf",
         "lang/zh_CN.txt",
     };
 

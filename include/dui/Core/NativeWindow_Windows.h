@@ -83,19 +83,6 @@ public:
     */
     bool IsWindow() const;
 
-    /** True when the platform provides OS shadows (Windows: DWM composition on)
-    */
-    bool IsSystemShadowSupported() const;
-
-    /** Enable/disable the OS-provided shadow; returns false when unsupported
-     *  or the native call failed
-    */
-    bool SetSystemShadowType(NativeWindowShadowType nativeShadowType);
-
-    /** Current OS shadow state
-    */
-    NativeWindowShadowType GetSystemShadowType() const;
-
     /** Re-apply the current OS shadow state (e.g. after the window style or
      *  state was restored)
     */
@@ -959,15 +946,13 @@ private:
     */
     bool m_bContentDirty;
 
-    /** 自上次绘制以来，界面内容是否发生了变化
-    *   （用于区分"内容失效需要重绘"与"仅窗口暴露需要重新提交缓冲"）
+    /** Current OS shadow state
     */
-    bool m_bContentDirty;
+    NativeWindowShadowType m_systemShadowType = NativeWindowShadowType::kShadowSystemDisabled;
 
-    /** 自上次绘制以来，界面内容是否发生了变化
-    *   （用于区分"内容失效需要重绘"与"仅窗口暴露需要重新提交缓冲"）
+    /** Whether the window was cloaked while its first frame is being presented
     */
-    bool m_bContentDirty;
+    bool m_bDwmStartupCloaked = false;
 
 private:
     /** The IDataObject associated with the drag operation

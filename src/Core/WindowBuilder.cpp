@@ -880,7 +880,9 @@ namespace
 
 void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node& root) const
 {
-    ASSERT((pWindow != nullptr) && pWindow->IsWindow());
+    ASSERT(pWindow != nullptr);
+    // CreateBox/CreateBoxWithCache may create controls for a Window that has not
+    // been created yet; window attributes are only applied to live native windows.
     if ((pWindow == nullptr) || !pWindow->IsWindow()) {
         return;
     }
@@ -911,7 +913,9 @@ void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node&
 
 void WindowBuilder::ParseWindowShareAttributes(Window* pWindow, const pugi::xml_node& root)
 {
-    ASSERT((pWindow != nullptr) && pWindow->IsWindow());
+    ASSERT(pWindow != nullptr);
+    // Window-scoped resources only apply to a live native window; CreateBox can
+    // parse a Window-rooted template before its host window has been created.
     if ((pWindow == nullptr) || !pWindow->IsWindow()) {
         return;
     }

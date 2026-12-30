@@ -30,6 +30,15 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 - Installed `DuiConfig.cmake` now resolves `Dui::DuiPng`'s `ZLIB::ZLIB`
   reference from the bundled `Dui::DuiZlib` target when no external zlib target
   exists, keeping the installed package self-contained.
+- FontManager loads font files from embedded memory resources, and the memory
+  theme startup test includes the referenced fonts.
+- WindowBuilder skips window attribute parsing when `CreateBox` receives a not-yet
+  created host window instead of asserting in Debug builds.
+- Removed duplicated Windows declarations/definitions from the native-window
+  merge, restored the shadow state members, fixed the RichEdit library name type,
+  and removed the obsolete SDL drop-target override from the Windows RichEdit.
+- WindowImplBase focus handlers are compiled on all platforms so Linux and
+  Windows links resolve the virtual overrides.
 
 ### Changed
 

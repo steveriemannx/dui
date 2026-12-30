@@ -112,7 +112,6 @@ NativeWindow_Windows::NativeWindow_Windows(INativeWindow* pOwner):
     m_bLayeredWindowSetBeforeCreate(false),
     m_nLayeredWindowAlpha(255),
     m_nLayeredWindowOpacity(255),
-    m_systemShadowType(NativeWindowShadowType::kShadowSystemDisabled),
     m_bUseSystemCaption(false),
     m_bCloseing(false),
     m_closeParam(kWindowCloseNormal),
@@ -135,8 +134,7 @@ NativeWindow_Windows::NativeWindow_Windows(INativeWindow* pOwner):
     m_nWindowDpiScaleFactor(100),
     m_bChildWindow(false),
     m_bContentDirty(false),
-    m_pDataObj(nullptr),
-    m_systemShadowType(NativeWindowShadowType::kShadowSystemDisabled)
+    m_pDataObj(nullptr)
 {
     ASSERT(m_pOwner != nullptr);
     m_rcLastWindowPlacement = { sizeof(WINDOWPLACEMENT), };
@@ -145,86 +143,6 @@ NativeWindow_Windows::NativeWindow_Windows(INativeWindow* pOwner):
     /*if (UiIsWindows11OrGreater()) {
         m_bSnapLayoutMenu = true;
     }*/
-}
-
-// ---- OS-provided shadow (Windows DWM) ------------------------------------
-// The DWM draws the drop shadow for windows that keep their frame styles
-// (WS_THICKFRAME is left untouched here: the native resize code relies on it)
-// and have no window region. Enabling a system shadow clears the region so the
-// DWM shadow and the Win11 rounded corners (DWMWA_WINDOW_CORNER_PREFERENCE) are
-// provided by the OS; disabling switches back to a rectangular region, which
-// turns the DWM shadow and the rounding off at once (what the self-drawn
-// shadows need). See Shadow.cpp for the dispatch from ShadowType to here.
-bool NativeWindow_Windows::IsSystemShadowSupported() const
-{
-    BOOL enabled = FALSE;
-    if (::DwmIsCompositionEnabled(&enabled) == S_OK) {
-        return (enabled != FALSE) && !IsChildWindow();
-    }
-    return false;
-}
-
-bool NativeWindow_Windows::SetSystemShadowType(NativeWindowShadowType nativeShadowType)
-{
-    if ((m_hWnd == nullptr) || !::IsWindow(m_hWnd) || IsChildWindow()) {
-        return false;   //Child windows get no DWM shadow / rounding
-    }
-    m_systemShadowType = nativeShadowType;
-
-    DWORD cornerPreference = DWMWCP_DEFAULT;
-    if (nativeShadowType == NativeWindowShadowType::kShadowSystemDisabled) {
-        // The DWM draws the drop shadow for borderless windows only while the
-        // window extends its frame into the client area (Steam-style recipe:
-        // non-zero frame margins = shadow on, zero = shadow off). Disabling
-        // the OS shadow resets the margins to zero.
-        MARGINS margins0;
-        margins0.cxLeftWidth = margins0.cxRightWidth = margins0.cyTopHeight = margins0.cyBottomHeight = 0;
-        ::DwmExtendFrameIntoClientArea(m_hWnd, &margins0);
-        //Immediately set a rectangular region: it disables the DWM shadow and
-        //the Win11 rounding at once (self-drawn shadows need a square window)
-        RECT rcWnd = { 0, 0, 0, 0 };
-        if (::GetWindowRect(m_hWnd, &rcWnd) != FALSE) {
-            ::SetWindowRgn(m_hWnd,
-                ::CreateRectRgn(0, 0, rcWnd.right - rcWnd.left, rcWnd.bottom - rcWnd.top),
-                TRUE);
-            //The region is owned by the system after SetWindowRgn: no DeleteObject here
-        }
-    }
-    else {
-        //Clear the region (a region would clip off both the shadow and the rounding)
-        ::SetWindowRgn(m_hWnd, nullptr, TRUE);
-        //DWM uses the native thick-frame style when calculating the standard
-        //active/inactive shadow. Keep the custom non-client layout, but retain
-        //the style so the shadow matches normal top-level Windows.
-        LONG_PTR style = ::GetWindowLongPtr(m_hWnd, GWL_STYLE);
-        if ((style & WS_THICKFRAME) == 0) {
-            ::SetWindowLongPtr(m_hWnd, GWL_STYLE, style | WS_THICKFRAME);
-        }
-        //Extend the frame into the client area: this is what makes the DWM draw
-        //the drop shadow for a borderless (WM_NCCALCSIZE=0) window on Win 10/11
-        MARGINS margins1;
-        margins1.cxLeftWidth = margins1.cxRightWidth = margins1.cyTopHeight = margins1.cyBottomHeight = 1;
-        ::DwmExtendFrameIntoClientArea(m_hWnd, &margins1);
-        switch (nativeShadowType) {
-        case NativeWindowShadowType::kShadowSystemDoNotRound: cornerPreference = DWMWCP_DONOTROUND; break;
-        case NativeWindowShadowType::kShadowSystemRound:      cornerPreference = DWMWCP_ROUND;      break;
-        case NativeWindowShadowType::kShadowSystemSmallRound: cornerPreference = DWMWCP_SMALLROUND; break;
-        default:                                              cornerPreference = DWMWCP_DEFAULT;     break;
-        }
-    }
-    //Win11: DWM rounded corners (a harmless no-op on older Windows)
-    ::DwmSetWindowAttribute(m_hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &cornerPreference, sizeof(cornerPreference));
-    //Force DWM to re-render the frame so the drop shadow appears immediately
-    //(matches the native backend backend's ModifyDwmStyle: the shadow state is cached by
-    //DWM until the frame is invalidated)
-    ::SetWindowPos(m_hWnd, nullptr, 0, 0, 0, 0,
-                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-    return true;
-}
-
-NativeWindowShadowType NativeWindow_Windows::GetSystemShadowType() const
-{
-    return m_systemShadowType;
 }
 
 void NativeWindow_Windows::RefreshSystemShadow()
@@ -3649,116 +3567,6 @@ HWND NativeWindow_Windows::GetWindowOwner() const
 }
 
 bool NativeWindow_Windows::IsOwnedWindow(HWND hWnd) const
-{
-    if (!::IsWindow(hWnd) || !::IsWindow(m_hWnd)) {
-        return false;
-    }
-    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
-    const int32_t kMaxOwnerDepth = 64;
-    HWND hOwner = hWnd;
-    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
-        hOwner = ::GetWindow(hOwner, GW_OWNER);
-        if (hOwner == nullptr) {
-            return false;
-        }
-        if (hOwner == m_hWnd) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void NativeWindow_Windows::NotifyOwnerChainDeactivated()
-{
-    if (m_pOwner == nullptr) {
-        return;
-    }
-    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
-    const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
-    const HWND hForeground = ::GetForegroundWindow();
-    HWND hOwner = ::GetWindow(m_hWnd, GW_OWNER);
-    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
-    const int32_t kMaxOwnerDepth = 64;
-    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
-        NativeWindow_Windows* pOwnerWindow = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hOwner, GWLP_USERDATA));
-        if ((pOwnerWindow != nullptr) &&
-            (::GetProp(hOwner, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId()) &&
-            ((NativeWindow_Windows*)::GetProp(hOwner, sPropName) == pOwnerWindow) &&
-            (pOwnerWindow->m_hWnd == hOwner) &&
-            (pOwnerWindow->m_pOwner != nullptr)) {
-            //前台窗口属于该Owner(是其自身或被其拥有的窗口)时，该Owner保持激活；
-            //否则该Owner确实已不在前台，需要同步切换为非激活状态
-            if ((hForeground != hOwner) && !pOwnerWindow->IsOwnedWindow(hForeground)) {
-                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
-                const std::weak_ptr<WeakFlag> ownerFlag = pOwnerWindow->m_pOwner->GetWeakFlag();
-                bool bHandled = false;
-                pOwnerWindow->m_pOwner->OnNativeActivateMsg(false, NativeMsg(WM_ACTIVATE, WA_INACTIVE, 0), bHandled);
-                if (selfFlag.expired() || ownerFlag.expired()) {
-                    //回调中窗口被销毁，Owner链已不可靠，停止继续访问
-                    return;
-                }
-            }
-        }
-        hOwner = ::GetWindow(hOwner, GW_OWNER);
-    }
-}
-
-void NativeWindow_Windows::SetEnableSnapLayoutMenu(bool bEnable)
-{
-    if (!::IsWindow(hWnd) || !::IsWindow(m_hWnd)) {
-        return false;
-    }
-    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
-    const int32_t kMaxOwnerDepth = 64;
-    HWND hOwner = hWnd;
-    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
-        hOwner = ::GetWindow(hOwner, GW_OWNER);
-        if (hOwner == nullptr) {
-            return false;
-        }
-        if (hOwner == m_hWnd) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void NativeWindow_Windows::NotifyOwnerChainDeactivated()
-{
-    if (m_pOwner == nullptr) {
-        return;
-    }
-    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
-    const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
-    const HWND hForeground = ::GetForegroundWindow();
-    HWND hOwner = ::GetWindow(m_hWnd, GW_OWNER);
-    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
-    const int32_t kMaxOwnerDepth = 64;
-    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
-        NativeWindow_Windows* pOwnerWindow = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hOwner, GWLP_USERDATA));
-        if ((pOwnerWindow != nullptr) &&
-            (::GetProp(hOwner, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId()) &&
-            ((NativeWindow_Windows*)::GetProp(hOwner, sPropName) == pOwnerWindow) &&
-            (pOwnerWindow->m_hWnd == hOwner) &&
-            (pOwnerWindow->m_pOwner != nullptr)) {
-            //前台窗口属于该Owner(是其自身或被其拥有的窗口)时，该Owner保持激活；
-            //否则该Owner确实已不在前台，需要同步切换为非激活状态
-            if ((hForeground != hOwner) && !pOwnerWindow->IsOwnedWindow(hForeground)) {
-                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
-                const std::weak_ptr<WeakFlag> ownerFlag = pOwnerWindow->m_pOwner->GetWeakFlag();
-                bool bHandled = false;
-                pOwnerWindow->m_pOwner->OnNativeActivateMsg(false, NativeMsg(WM_ACTIVATE, WA_INACTIVE, 0), bHandled);
-                if (selfFlag.expired() || ownerFlag.expired()) {
-                    //回调中窗口被销毁，Owner链已不可靠，停止继续访问
-                    return;
-                }
-            }
-        }
-        hOwner = ::GetWindow(hOwner, GW_OWNER);
-    }
-}
-
-void NativeWindow_Windows::SetEnableSnapLayoutMenu(bool bEnable)
 {
     if (!::IsWindow(hWnd) || !::IsWindow(m_hWnd)) {
         return false;

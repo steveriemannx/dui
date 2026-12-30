@@ -41,7 +41,7 @@ public:
 #endif
     }
 
-    static LPCTSTR GetLibraryName()
+    static const char* GetLibraryName()
     {
 #if (_RICHEDIT_VER >= 0x0500)
         return "MSFTEDIT.DLL";

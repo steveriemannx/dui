@@ -602,11 +602,19 @@ bool FontManager::AddFontFile(const std::string& strFontFile, const std::string&
     std::vector<FilePath> searchDirList;
     searchDirList.push_back(GlobalManager::Instance().GetFontFilePath());
     searchDirList.push_back(GlobalManager::Instance().GetCurrentResourceRootPath());
+    const bool isMemoryArchive = GlobalManager::Instance().MemoryResources().IsOpen();
     bool bRet = false;
     for (const FilePath& searchDir : searchDirList) {
         FilePath fontFilePath = searchDir;
         fontFilePath /= FilePath(strFontFile);
-        if (GlobalManager::Instance().Zip().IsUseZip()) {
+        if (isMemoryArchive) {
+            std::vector<unsigned char> file_data;
+            if (GlobalManager::Instance().MemoryResources().GetData(fontFilePath, file_data)) {
+                // Load the font from the embedded resource archive.
+                bRet = pFontMgr->LoadFontFileData(file_data.data(), file_data.size());
+            }
+        }
+        else if (GlobalManager::Instance().Zip().IsUseZip()) {
             std::vector<unsigned char> file_data;
             if (GlobalManager::Instance().Zip().GetZipData(fontFilePath, file_data)) {
                 //从内存流加载

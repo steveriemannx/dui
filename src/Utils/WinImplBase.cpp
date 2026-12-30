@@ -633,13 +633,16 @@ bool WindowImplBase::OnTrafficLightsClick(const EventArgs& args)
     }
     return true;
 }
+#endif // DUI_BUILD_FOR_MACOS || DUI_BUILD_FOR_FREEBSD
 
 LRESULT WindowImplBase::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnSetFocusMsg(nullptr, nativeMsg, bHandled);
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     if (m_pTrafficLights != nullptr) {
         m_pTrafficLights->SetWindowActive(true);
     }
+#endif
 #if defined(DUI_BUILD_FOR_MACOS)
     SetCaptionTitleActive(true);
 #else
@@ -654,9 +657,11 @@ LRESULT WindowImplBase::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const Na
 LRESULT WindowImplBase::OnKillFocusMsg(WindowBase* /*pSetFocusWindow*/, const NativeMsg& nativeMsg, bool& bHandled)
 {
     LRESULT lResult = BaseClass::OnKillFocusMsg(nullptr, nativeMsg, bHandled);
+#if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     if (m_pTrafficLights != nullptr) {
         m_pTrafficLights->SetWindowActive(false);
     }
+#endif
 #if defined(DUI_BUILD_FOR_MACOS)
     SetCaptionTitleActive(false);
 #else
@@ -683,6 +688,5 @@ void WindowImplBase::SetCaptionTitleActive(bool bActive)
     }
 }
 #endif // DUI_BUILD_FOR_MACOS
-#endif // DUI_BUILD_FOR_MACOS || DUI_BUILD_FOR_POLLUXOS
 
 }

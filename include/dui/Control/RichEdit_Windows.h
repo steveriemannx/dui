@@ -766,11 +766,6 @@ public:
     */
     virtual ControlDropTarget_Windows* GetControlDropTarget() override;
 
-    /** 获取拖放接口（SDL）
-    * @return 返回拖放目标接口，如果返回nullptr表示不支持拖放操作
-    */
-    virtual ControlDropTarget_SDL* GetControlDropTarget_SDL() override;
-
 #ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
 public:
     /** 是否是富文本模式
