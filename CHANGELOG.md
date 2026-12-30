@@ -15,10 +15,20 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 - File-by-file ownership audit ledger (`docs/ownership-audit.json`,
   `docs/OwnershipAudit.md`, `scripts/ci/ownership_audit.py`) classifying all
   current baseline candidates; after the ownership cleanup pass the baseline is
-  554 findings across 195 files as 19 `owner`, 215 `safe-borrow`,
-  320 `boundary-adapter` and 0 `unresolved`. The hygiene job validates that
+  532 findings across 194 files as 0 `owner`, 215 `safe-borrow`,
+  317 `boundary-adapter` and 0 `unresolved`. The hygiene job validates that
   every baseline finding stays classified and the generated report stays in
   sync.
+- RAII migration of Windows COM/drag-drop and CEF resources (`FORMATETC`/`STGMEDIUM`
+  arrays, `ITextServices`, `RichEditHost`, `IDataObject` drop targets,
+  `WindowDropTarget`) and Wayland protocol objects (`wl_surface`, `xdg_surface`,
+  `xdg_toplevel`, `xdg_popup`, `zxdg_toplevel_decoration_v1`).
+- TreeView/TreeGrid management and memory benchmarks in `dui_benchmarks`
+  (deep/wide add/remove/reorder, subtree removal, reparenting and initialized
+  grid rows plus guarded resident-memory deltas), and a benchmark-backed
+  decision to retain the current Box ownership storage.
+- Linux X11/Wayland sanitizer jobs (Clang/libc++, ASan/UBSan/LSan) alongside
+  macOS ASan/UBSan in the CI matrix.
 - Explicit owned window/builder handoff via `WindowBuilder::CreateControlsOwned`,
   `WindowBuilder::ToBoxOwned`, and owned `Window`/`WindowRoot`/`ShadowWnd`
   root transfer paths; legacy raw builder and `AttachBox`/`AttachShadow`
@@ -121,13 +131,18 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   data to RAII wrappers; fixed `VirtualListBox` observer unregister on either
   side's destruction and stopped `ToolBar::RemoveToolAt` from deleting borrowed
   controls; removed unused legacy native renderer fields from macOS, X11 and
-  Wayland headers. Ownership findings dropped from 771 to 554.
+  Wayland headers. Ownership findings dropped from 771 to 532, with zero
+  remaining `owner` or `unresolved` audit findings.
 - `Box` now self-invalidates borrowed children destroyed before their borrower
   through a `Control::~Control` notification, and isolates
   `SetAutoDestroyChild` so it only selects legacy raw `AddItem` adoption versus
   borrowing. `TreeView`/`TreeGrid` reject invalid, cyclic, cross-tree and
   detached operations, preserve caller ownership on rejected insertion and
   keep row/selection bookkeeping consistent across reentrant callbacks.
+- CEF/WebView2 asynchronous callbacks and event subscriptions are now guarded
+  against owner destruction: CEF JS bridge tasks, macOS IME caret updates,
+  devtools/image-download callbacks, native window subscriptions and WebView2
+  COM/event/script/favicon handlers use weak flags or alive checks.
 - Debug and sanitizer failure paths were hardened: Box rejection/`ResetLayout`
   paths, `WindowBuilder` empty XML and non-Box conversion, missing render
   targets in label/rich-edit measurement, image manager operation without a UI

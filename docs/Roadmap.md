@@ -211,11 +211,10 @@ refusal and ownership-preservation regression coverage.
 An incremental ownership baseline gate (`docs/ownership-baseline.json`,
 `docs/OwnershipBaseline.md`, `docs/ownership-audit.json`,
 `docs/OwnershipAudit.md`) and `.clang-tidy` configuration are checked in. All
-554 current candidates have a recorded per-file classification (19 `owner`,
-215 `safe-borrow`, 320 `boundary-adapter`, 0 `unresolved`). Legacy raw parent
-contracts, the remaining platform-specific owner candidates, macro/global-state
-cleanup, oversized-file splits and the full static-analysis blocking gate
-remain. Policies are in
+532 current candidates have a recorded per-file classification (0 `owner`,
+215 `safe-borrow`, 317 `boundary-adapter`, 0 `unresolved`). Legacy raw parent
+contracts, macro/global-state cleanup, oversized-file splits and the full
+static-analysis blocking gate remain. Policies are in
 [docs/standards/Cpp.md](standards/Cpp.md).
 
 - [ ] Enforce the modern C++ standard on new/modified code through review and

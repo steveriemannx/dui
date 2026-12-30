@@ -315,27 +315,6 @@
           "occurrence": 1,
           "rule": "manual-delete",
           "snippet": "delete this; \\"
-        },
-        {
-          "classification": "boundary-adapter",
-          "note": "Native COM enumerator owns deep-copied FORMATETC array freed in destructor.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "FORMATETC* m_pFormatEtc;"
-        },
-        {
-          "classification": "boundary-adapter",
-          "note": "Native COM data object owns FORMATETC array with COM-specific cleanup.",
-          "occurrence": 2,
-          "rule": "raw-pointer-member",
-          "snippet": "FORMATETC* m_pFormatEtc;"
-        },
-        {
-          "classification": "boundary-adapter",
-          "note": "Native COM data object owns STGMEDIUM array released via COM cleanup.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "STGMEDIUM* m_pStgMedium;"
         }
       ]
     },
@@ -1067,32 +1046,11 @@
     "include/dui/Control/RichEditDragSource_Windows.h": {
       "findings": [
         {
-          "classification": "owner",
-          "note": "Raw-owning FORMATETC array allocated new[] and freed delete[]; migrate to RAII array.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "FORMATETC* m_pFormatEtc;"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw-owning cloned FORMATETC array allocated new[] and freed delete[]; migrate to RAII.",
-          "occurrence": 2,
-          "rule": "raw-pointer-member",
-          "snippet": "FORMATETC* m_pFormatEtc;"
-        },
-        {
           "classification": "safe-borrow",
           "note": "Non-owning associated RichEdit2 pointer; drag source only observes during drag.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "RichEdit2* m_pRichEdit;"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw-owning STGMEDIUM array with new[] and GlobalFree cleanup; migrate to RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "STGMEDIUM* m_pStgMedium;"
         }
       ]
     },
@@ -1127,13 +1085,6 @@
     },
     "include/dui/Control/RichEditHost_Windows.h": {
       "findings": [
-        {
-          "classification": "owner",
-          "note": "Owns ITextServices COM reference via QueryInterface/Release; migrate to RAII COM wrapper.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "ITextServices* m_pTextServices;"
-        },
         {
           "classification": "safe-borrow",
           "note": "Non-owning back-pointer to owning RichEdit; host released during control destruction.",
@@ -1208,13 +1159,6 @@
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "Control* m_pShowPasswordButton;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owns new RichEditHost released via COM Release in destructor; wrap in RAII/custom deleter.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "RichEditHost* m_pRichHost;"
         }
       ]
     },
@@ -1422,17 +1366,6 @@
         }
       ]
     },
-    "include/dui/Core/ControlDropTargetImpl_Windows.h": {
-      "findings": [
-        {
-          "classification": "owner",
-          "note": "Owns IDataObject COM reference via AddRef/Release stored as void*; wrap in RAII/ComPtr.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "void* m_pDataObj;"
-        }
-      ]
-    },
     "include/dui/Core/ControlFinder.h": {
       "findings": [
         {
@@ -1617,41 +1550,6 @@
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "NativeWindow_Wayland* m_pPopupParent = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owned Wayland protocol object manually destroyed in NativeWindow_Wayland.cpp.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "wl_surface* m_pWaylandSurface = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owned xdg_popup created and destroyed by NativeWindow_Wayland; candidate for native RAII deleter.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "xdg_popup* m_pXdgPopup = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owned Wayland protocol object manually destroyed in NativeWindow_Wayland.cpp.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "xdg_surface* m_pXdgSurface = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owned Wayland protocol object manually destroyed in NativeWindow_Wayland.cpp.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "xdg_toplevel* m_pXdgToplevel = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owned xdg-decoration object created and destroyed by NativeWindow_Wayland; candidate for native RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;"
         }
       ]
     },
@@ -1670,13 +1568,6 @@
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "INativeWindow* m_pOwner;"
-        },
-        {
-          "classification": "owner",
-          "note": "Manually newed WindowDropTarget held via AddRef/Release; candidate for COM RAII holder.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "WindowDropTarget* m_pWindowDropTarget;"
         }
       ]
     },
@@ -1848,13 +1739,6 @@
     },
     "include/dui/Core/WindowDropTarget_Windows.h": {
       "findings": [
-        {
-          "classification": "owner",
-          "note": "IDataObject retained via AddRef/Release during drag; candidate for COM smart-pointer RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "IDataObject* m_pDataObj;"
-        },
         {
           "classification": "safe-borrow",
           "note": "Non-owning NativeWindow observer; native window owns and outlives COM drop target.",
@@ -2705,27 +2589,6 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "return new DropSourceWin();"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw FORMATETC/STGMEDIUM array member ownership still transferred via release().",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pFormatEtc = formatEtc.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw FORMATETC/STGMEDIUM array member ownership still transferred via release().",
-          "occurrence": 2,
-          "rule": "release-call",
-          "snippet": "m_pFormatEtc = formatEtc.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw FORMATETC/STGMEDIUM array member ownership still transferred via release().",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pStgMedium = stgMedium.release();"
         }
       ]
     },
@@ -3660,27 +3523,6 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "return new RichEditDragSource_Windows(nullptr);"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw FORMATETC/STGMEDIUM array members still own transferred data via release().",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pFormatEtc = pFormatEtc.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw FORMATETC/STGMEDIUM array members still own transferred data via release().",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pFormatEtc = pFormatEtcNew.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Raw FORMATETC/STGMEDIUM array members still own transferred data via release().",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pStgMedium = pStgMedium.release();"
         }
       ]
     },
@@ -3833,10 +3675,10 @@
         },
         {
           "classification": "boundary-adapter",
-          "note": "RichEditHost is COM ITextHost reference-counted object; destructor shuts down and calls Release.",
+          "note": "RichEditHost COM-style refcounted object immediately adopted by the RAII owner with shutdown and Release deleter.",
           "occurrence": 1,
           "rule": "manual-new",
-          "snippet": "m_pRichHost = new RichEditHost(this);"
+          "snippet": "m_pRichHost.reset(new RichEditHost(this));"
         },
         {
           "classification": "boundary-adapter",
@@ -4124,10 +3966,10 @@
       "findings": [
         {
           "classification": "boundary-adapter",
-          "note": "COM IDropTarget allocated new and held with AddRef/Release for Win32 drag-drop interop.",
+          "note": "COM drop target immediately adopted into a unique_ptr with unregister and Release deleter.",
           "occurrence": 1,
           "rule": "manual-new",
-          "snippet": "m_pWindowDropTarget = new WindowDropTarget(this);"
+          "snippet": "m_pWindowDropTarget = std::unique_ptr<WindowDropTarget, WindowDropTargetDeleter>(new WindowDropTarget(this));"
         }
       ]
     },

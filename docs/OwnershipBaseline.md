@@ -32,34 +32,34 @@ classified, migrated or accepted as a documented boundary adapter.
   reviewed static-analysis run and per-rule baseline are still required.
 - A text match is not an ownership verdict. In particular, raw observers and
   documented compatibility adapters are valid end states.
-- The file-by-file classification of all 554 baseline candidates is recorded in
+- The file-by-file classification of all 532 baseline candidates is recorded in
   [ownership-audit.json](ownership-audit.json) and summarized in
-  [OwnershipAudit.md](OwnershipAudit.md): 19 `owner` candidates, 215
-  `safe-borrow`, 320 `boundary-adapter` and 0 `unresolved`. The hygiene job
+  [OwnershipAudit.md](OwnershipAudit.md): 0 `owner` candidates, 215
+  `safe-borrow`, 317 `boundary-adapter` and 0 `unresolved`. The hygiene job
   validates that every current baseline finding stays classified through
   `scripts/ci/ownership_audit.py`.
 
 ## Baseline snapshot
 
-The baseline records 554 findings at this revision:
+The baseline records 532 findings at this revision:
 
 | Rule | Findings |
 | --- | ---: |
-| `raw-pointer-member` | 235 |
+| `raw-pointer-member` | 219 |
 | `manual-new` | 212 |
 | `manual-delete` | 49 |
-| `release-call` | 54 |
+| `release-call` | 48 |
 | `deferred-this-capture` | 4 |
 
 By module:
 
 | Module | Findings | Notes |
 | --- | ---: | --- |
-| `include/dui` | 293 | Public headers: observers/borrows, legacy raw contracts and checked cache identity tokens |
-| `src/Control` | 160 | Remaining control ownership is mostly boundary adapters and RAII release points |
+| `include/dui` | 277 | Public headers: observers/borrows, legacy raw contracts and checked cache identity tokens |
+| `src/Control` | 157 | Remaining control ownership is mostly boundary adapters and RAII release points |
 | `src/Core` | 30 | Legacy raw compatibility adapters, factory/platform and layout boundaries |
 | `src/RenderSkia` | 26 | Skia/Objective-C/Wayland render context boundaries |
-| `src/CEFControl` | 23 | Optional CEF integration, COM ownership and weak-flag guarded deferred captures |
+| `src/CEFControl` | 20 | Optional CEF integration, COM ownership and weak-flag guarded deferred captures |
 | `src/Utils` | 19 | Window/notification helpers and platform resource boundaries |
 | `src/Animation` | 1 | Animation factory raw-return boundary |
 | `src/WebView2` | 2 | Optional Windows WebView2 integration |
@@ -116,7 +116,13 @@ By module:
   row rebuilds. Pre-init `Combo`/`ListCtrl`/`DateTime`/`DirectoryTree` and
   `ControlDragable` resources use explicit `unique_ptr` owners; GIF frame
   buffers, `Font_Skia`, Wayland SHM buffers and macOS Objective-C window,
-  timer, delegate and OpenGL references use RAII wrappers.
+  timer, delegate and OpenGL references use RAII wrappers. Windows RichEdit
+  drag-source/format arrays, `ITextServices`/`RichEditHost` COM ownership,
+  drop-target `IDataObject` references, `WindowDropTarget` and the CEF
+  drag-drop arrays use RAII owners/deleters; Wayland `wl_surface`, xdg surface,
+  toplevel, popup and decoration protocol objects use out-of-line RAII
+  deleters. CEF JS bridge and control callbacks plus WebView2 COM/event/script
+  handlers are guarded by stored weak flags and alive checks.
 - **Safe borrows:** `Box::m_items` is a non-owning ordered view; borrowed
   children use `ControlPtrT<Control>` observers and never extend lifetime.
   `Box` parallel storage (`m_items`, owner pool, checked observers) is
@@ -225,9 +231,10 @@ By module:
   renderer fields were removed from `NativeWindow_MacOS.h`/`NativeWindow_X11.h`/
   `NativeWindow_Wayland.h`, `VirtualListBox`/`VirtualListBoxElement` now
   unregister their observer on destruction, and `ToolBar::RemoveToolAt` no
-  longer deletes borrowed controls. The remaining 19 `owner` findings are
-  Windows COM/drag-drop and Wayland protocol-object ownership candidates
-  documented in [OwnershipAudit.md](OwnershipAudit.md).
+  longer deletes borrowed controls. All reviewed `owner` candidates are now
+  migrated; the remaining candidates are safe borrows and documented compatibility
+  or native-interop boundary adapters in
+  [OwnershipAudit.md](OwnershipAudit.md).
 - Raw pointer members in headers are not automatically owners: many are
   optional observers (`Window*`, parent/owner back-pointers, image borrows) that
   need comments and lifetime checks at their declarations.

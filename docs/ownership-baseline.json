@@ -247,31 +247,10 @@
     },
     {
       "file": "include/dui/CEFControl/internal/Windows/osr_dragdrop_win.h",
-      "line": 48,
+      "line": 49,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this; \\"
-    },
-    {
-      "file": "include/dui/CEFControl/internal/Windows/osr_dragdrop_win.h",
-      "line": 189,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "FORMATETC* m_pFormatEtc;"
-    },
-    {
-      "file": "include/dui/CEFControl/internal/Windows/osr_dragdrop_win.h",
-      "line": 229,
-      "occurrence": 2,
-      "rule": "raw-pointer-member",
-      "snippet": "FORMATETC* m_pFormatEtc;"
-    },
-    {
-      "file": "include/dui/CEFControl/internal/Windows/osr_dragdrop_win.h",
-      "line": 230,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "STGMEDIUM* m_pStgMedium;"
     },
     {
       "file": "include/dui/Control/AddressBar.h",
@@ -884,31 +863,10 @@
     },
     {
       "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 133,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "FORMATETC* m_pFormatEtc;"
-    },
-    {
-      "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 197,
-      "occurrence": 2,
-      "rule": "raw-pointer-member",
-      "snippet": "FORMATETC* m_pFormatEtc;"
-    },
-    {
-      "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 64,
+      "line": 65,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit2* m_pRichEdit;"
-    },
-    {
-      "file": "include/dui/Control/RichEditDragSource_Windows.h",
-      "line": 138,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "STGMEDIUM* m_pStgMedium;"
     },
     {
       "file": "include/dui/Control/RichEditDropTargetHelper.h",
@@ -933,14 +891,7 @@
     },
     {
       "file": "include/dui/Control/RichEditHost_Windows.h",
-      "line": 416,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ITextServices* m_pTextServices;"
-    },
-    {
-      "file": "include/dui/Control/RichEditHost_Windows.h",
-      "line": 412,
+      "line": 413,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit* m_pRichEdit;"
@@ -989,24 +940,17 @@
     },
     {
       "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1259,
+      "line": 1264,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pClearButton;"
     },
     {
       "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1267,
+      "line": 1272,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pShowPasswordButton;"
-    },
-    {
-      "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1160,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "RichEditHost* m_pRichHost;"
     },
     {
       "file": "include/dui/Control/RichTextImpl.h",
@@ -1177,13 +1121,6 @@
       "snippet": "return pOwnedDestControl.release();"
     },
     {
-      "file": "include/dui/Core/ControlDropTargetImpl_Windows.h",
-      "line": 54,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_pDataObj;"
-    },
-    {
       "file": "include/dui/Core/ControlFinder.h",
       "line": 164,
       "occurrence": 1,
@@ -1318,73 +1255,31 @@
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 878,
+      "line": 948,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "INativeWindow* m_pOwner = nullptr;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 220,
+      "line": 290,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NativeWindow_Wayland* m_pPopupParent = nullptr;"
     },
     {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 198,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "wl_surface* m_pWaylandSurface = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 216,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "xdg_popup* m_pXdgPopup = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 200,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "xdg_surface* m_pXdgSurface = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 202,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "xdg_toplevel* m_pXdgToplevel = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Wayland.h",
-      "line": 209,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;"
-    },
-    {
       "file": "include/dui/Core/NativeWindow_Windows.h",
-      "line": 964,
+      "line": 967,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "IDataObject* m_pDataObj;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Windows.h",
-      "line": 807,
+      "line": 808,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "INativeWindow* m_pOwner;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_Windows.h",
-      "line": 937,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "WindowDropTarget* m_pWindowDropTarget;"
     },
     {
       "file": "include/dui/Core/NativeWindow_X11.h",
@@ -1514,14 +1409,7 @@
     },
     {
       "file": "include/dui/Core/WindowDropTarget_Windows.h",
-      "line": 81,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "IDataObject* m_pDataObj;"
-    },
-    {
-      "file": "include/dui/Core/WindowDropTarget_Windows.h",
-      "line": 89,
+      "line": 99,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NativeWindow_Windows* m_pNativeWindow;"
@@ -2060,49 +1948,49 @@
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
-      "line": 1089,
+      "line": 1105,
       "occurrence": 1,
       "rule": "deferred-this-capture",
       "snippet": "GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [this, flag]() {"
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
-      "line": 1111,
+      "line": 1127,
       "occurrence": 2,
       "rule": "deferred-this-capture",
       "snippet": "GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [this, flag]() {"
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
-      "line": 1124,
+      "line": 1140,
       "occurrence": 3,
       "rule": "deferred-this-capture",
       "snippet": "GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, [this, flag]() {"
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
-      "line": 679,
+      "line": 695,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "browser->GetHost()->DownloadImage(iconUrl, true, 32, false, new CefControlDownloadImageCallback(this));"
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
-      "line": 503,
+      "line": 508,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "browser->GetHost()->ShowDevTools(windowInfo, new DevToolBrowserHandler(this), settings, CefPoint());"
     },
     {
       "file": "src/CEFControl/CefControl.cpp",
-      "line": 723,
+      "line": 739,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "browserHost->DownloadImage(m_favIconUrl, true, 32, false, new CefControlDownloadImageCallback(this));"
     },
     {
       "file": "src/CEFControl/CefControlNative.cpp",
-      "line": 53,
+      "line": 61,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pBrowserHandler = new CefBrowserHandler;"
@@ -2186,7 +2074,7 @@
     },
     {
       "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 607,
+      "line": 602,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new DataObjectWin(fmtetc, stgmed, count);"
@@ -2197,27 +2085,6 @@
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new DropSourceWin();"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 577,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pFormatEtc = formatEtc.release();"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 713,
-      "occurrence": 2,
-      "rule": "release-call",
-      "snippet": "m_pFormatEtc = formatEtc.release();"
-    },
-    {
-      "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
-      "line": 714,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pStgMedium = stgMedium.release();"
     },
     {
       "file": "src/Control/AddressBar.cpp",
@@ -3012,21 +2879,21 @@
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 174,
+      "line": 164,
       "occurrence": 2,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 333,
+      "line": 318,
       "occurrence": 3,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 273,
+      "line": 263,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "*ppEnumFormatEtc = new RichEditEnumFormatEtc_Windows(afmt, cfmt);"
@@ -3046,29 +2913,8 @@
       "snippet": "return new RichEditDragSource_Windows(nullptr);"
     },
     {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 120,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pFormatEtc = pFormatEtc.release();"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 290,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pFormatEtc = pFormatEtcNew.release();"
-    },
-    {
-      "file": "src/Control/RichEditDragSource_Windows.cpp",
-      "line": 121,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pStgMedium = pStgMedium.release();"
-    },
-    {
       "file": "src/Control/RichEditHost_Windows.cpp",
-      "line": 197,
+      "line": 198,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
@@ -3173,56 +3019,56 @@
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3911,
+      "line": 3917,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3876,
+      "line": 3882,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3486,
+      "line": 3492,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 327,
+      "line": 335,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ScrollBox(pWindow, new Layout),"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 372,
+      "line": 380,
       "occurrence": 1,
       "rule": "manual-new",
-      "snippet": "m_pRichHost = new RichEditHost(this);"
+      "snippet": "m_pRichHost.reset(new RichEditHost(this));"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3654,
+      "line": 3660,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3663,
+      "line": 3669,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3657,
+      "line": 3663,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
@@ -3432,10 +3278,10 @@
     },
     {
       "file": "src/Core/NativeWindow_Windows.cpp",
-      "line": 3700,
+      "line": 3705,
       "occurrence": 1,
       "rule": "manual-new",
-      "snippet": "m_pWindowDropTarget = new WindowDropTarget(this);"
+      "snippet": "m_pWindowDropTarget = std::unique_ptr<WindowDropTarget, WindowDropTargetDeleter>(new WindowDropTarget(this));"
     },
     {
       "file": "src/Core/Shadow.cpp",
@@ -3530,7 +3376,7 @@
     },
     {
       "file": "src/Core/WindowDropTarget_Windows.cpp",
-      "line": 92,
+      "line": 86,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
@@ -3895,7 +3741,7 @@
     "deferred-this-capture": 4,
     "manual-delete": 49,
     "manual-new": 212,
-    "raw-pointer-member": 235,
-    "release-call": 54
+    "raw-pointer-member": 219,
+    "release-call": 48
   }
 }
