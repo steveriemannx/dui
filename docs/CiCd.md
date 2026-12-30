@@ -6,7 +6,7 @@ remaining work is explicitly marked required/planned.
 
 ## Current state
 
-- `.github/workflows/ci.yml` runs the Release matrix and macOS sanitizers on pushes to any tag and
+- `.github/workflows/ci.yml` runs the Release matrix and macOS/Linux sanitizers on pushes to any tag and
   publication of a GitHub release (including prereleases). Tag deletion skips
   all jobs. Publishing after a tag run finishes starts a fresh run; overlapping
   automatic runs for the same tag supersede one another.
@@ -29,8 +29,17 @@ remaining work is explicitly marked required/planned.
     test executables, runs `ctest --no-tests=error`, then verifies the installed
     package with an independent CMake consumer
     (`scripts/ci/check_install_consumer.py`).
-  - `sanitizers`: macOS Debug with `DUI_ENABLE_SANITIZERS=ON` (ASan + UBSan),
-    Skia built with matching sanitization.
+  - `sanitizers` matrix: Debug with `DUI_ENABLE_SANITIZERS=ON` and the
+    `sanitize` preset on macOS (ASan + UBSan) and Linux X11 and Wayland
+    (ASan + UBSan + LeakSanitizer via the Linux ASan runtime). Each leg builds
+    Skia with matching sanitization. The Linux legs install the same X11/Wayland
+    build dependencies as the build matrix plus Clang, libc++, and the Clang
+    sanitizer runtime because Skia's GN ASan configuration adds Clang-specific
+    flags and `-stdlib=libc++`; dui must use the same C++ runtime. The macOS ASan
+    runtime has no LeakSanitizer, so leak checking is active only on the Linux
+    legs (it stays enabled by default there). Dependency archives/Skia source and
+    built Skia libraries use the existing cache pattern, keyed by OS,
+    architecture and preset.
   - `coverage` (manual only): Linux Debug configured with `--coverage`, runs tests and
     generates an lcov report via `scripts/ci/collect_coverage.sh` as a 14-day
     artifact. No numeric threshold is enforced yet; a reviewed baseline must be
@@ -52,7 +61,14 @@ remaining work is explicitly marked required/planned.
 - GitHub-hosted runners do not provide native FreeBSD or PolluxOS images; the
   FreeBSD jobs run in QEMU VMs. PolluxOS has no released VM image yet,
   so it is intentionally not executed in CI and remains local/manual verification.
-- Known limitations: no PolluxOS VM/image CI test; no CEFControl/WebView2 compile
+- Known limitations: sanitizer automation covers macOS and Linux X11/Wayland
+  only. Windows sanitizer builds are intentionally not enabled: the existing
+  MSVC toolchain offers only `/fsanitize=address` (no UBSan), the Windows build
+  job has never been verified on a real Windows host, and matching Skia
+  sanitizer builds through GN with MSVC are unverified. FreeBSD sanitizer
+  runs and targeted threading/TSan coverage are not implemented. LeakSanitizer
+  is unavailable in the macOS ASan runtime, so leak checks run only on Linux;
+  no PolluxOS VM/image CI test; no CEFControl/WebView2 compile
   check; no example
   build/launch smoke; no clang-format/clang-tidy/CMake lint
   gate; no GUI/window or visual regression job; no performance/stress gate; no
@@ -83,7 +99,7 @@ required by security review.
 | Configure and build | Partial | Windows MSVC, Linux X11/Wayland, macOS, FreeBSD VM (X11/Wayland), CMake 4.0 floor, Debug/Release, optional-off configurations; examples-mode coverage planned; PolluxOS remains manual/outside CI until a released VM image exists |
 | Static analysis | Planned | Warning-clean changed code; repository-controlled `.clang-tidy` and `scripts/ci/run_clang_tidy.py` are checked in, but per-rule baseline review and blocking CI enforcement are still planned |
 | Tests | Partial | Unit/behaviour/CTest with `--no-tests=error`, optional GUI tests; GUI smoke/E2E/visual fixtures planned |
-| Sanitizers | Partial | ASan/UBSan on macOS now; Linux and targeted ownership/threading coverage planned |
+| Sanitizers | Partial | ASan/UBSan on macOS and ASan/UBSan/LSan on Linux X11/Wayland run in CI; Windows and FreeBSD sanitizers, macOS leak checks (no LSan runtime) and targeted ownership/threading coverage planned |
 | Coverage | Partial | Linux lcov report artifact now; reviewed baseline, thresholds requiring both overall and changed-line coverage planned |
 | Install/consumer validation | Implemented | Clean install plus independent `find_package(Dui CONFIG REQUIRED)` consumer on every build job |
 | Performance and visual gates | Planned | Stable baseline comparisons and visual/interaction checks from docs/Performance.md and docs/Testing.md |

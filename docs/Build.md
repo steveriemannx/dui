@@ -128,10 +128,13 @@ directory-scope commands and that every `option()` is documented in this table.
 `DUI_ENABLE_SANITIZERS=ON` adds AddressSanitizer and UndefinedBehaviorSanitizer
 to the `dui` target as PUBLIC compile/link options so tests and examples inherit
 them. On MSVC only address sanitization is available (`/fsanitize=address`); use
-clang-cl for both. Skia is built with matching sanitization by the `sanitize`
-preset. Never install or ship a sanitized or Debug package. See
-[CMakePresets.json](../CMakePresets.json) for the matching test preset and
-environment variables (macOS has no LeakSanitizer in the ASan runtime).
+clang-cl for both. On Linux, Skia's GN sanitizer configuration adds
+Clang-specific flags and `-stdlib=libc++`, so use Clang and libc++ for the
+sanitizer build and install the matching Clang sanitizer runtime. Skia is built
+with matching sanitization by the `sanitize` preset. Never install or ship a
+sanitized or Debug package. See [CMakePresets.json](../CMakePresets.json) for the
+matching test preset and environment variables (macOS has no LeakSanitizer in
+the ASan runtime; Linux enables leak detection by default).
 
 ## Tests and examples
 
@@ -172,8 +175,9 @@ under `share/dui/licenses` and CMake configuration;
 and manual dispatch. It runs repository hygiene checks, builds
 the library, `dui_entry` and tests on macOS, Linux (X11 with CMake 4.0.0 and
 Wayland with a current CMake), Windows and FreeBSD 15.2 QEMU VMs (X11 and Wayland),
-verifies the installed package with an independent consumer, runs a macOS
-sanitizer job and offers manual line coverage on Linux.
+verifies the installed package with an independent consumer, runs sanitizer
+jobs on macOS (ASan/UBSan) and Linux X11/Wayland (ASan/UBSan/LSan) and offers
+manual line coverage on Linux.
 CEF/WebView2 are off and examples are configured but not built. PolluxOS is not
 executed in CI until a released VM image exists. See [docs/CiCd.md](CiCd.md) for
 current limitations and the planned gate matrix.

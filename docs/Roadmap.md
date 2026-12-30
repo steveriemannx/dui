@@ -22,7 +22,7 @@ criteria. Completed work is tracked in git history and
   [docs/Testing.md](Testing.md)). CI runs on tag pushes,
   published GitHub releases and manual dispatch: hygiene checks,
   macOS/Linux/Windows Release build/test matrix, install-package consumer
-  verification, macOS sanitizer job and an optional manual Linux line-coverage
+  verification, macOS and Linux sanitizer jobs and an optional manual Linux line-coverage
   report. It disables CEF/WebView2 and does not build/launch examples.
   FreeBSD X11 and Wayland use QEMU VMs on GitHub Actions; PolluxOS has no released
   VM image yet and remains manual/local verification. Visual/performance
@@ -123,7 +123,7 @@ a failed CTest run means a real defect rather than a missing platform path.
 ### P0.3 CI quality gates and cross-platform validation
 
 Status: automatic macOS/Linux/Windows build matrix, hygiene, install-consumer,
-macOS sanitizer and Linux coverage-report jobs exist; planned gates in
+macOS/Linux sanitizer and Linux coverage-report jobs exist; planned gates in
 [docs/CiCd.md](CiCd.md) are partially implemented.
 
 - [x] Run CI on tag pushes and published releases, keep manual dispatch

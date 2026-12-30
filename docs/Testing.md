@@ -44,9 +44,10 @@ green local run is not mistaken for complete verification.
 - `.github/workflows/ci.yml` runs on tag pushes, published GitHub releases
   and manual dispatch. It builds the library plus
   discovered test targets with CEF/WebView2 disabled on macOS, Linux (X11 on
-  CMake 4.0.0 and Wayland on a current CMake) and Windows, runs a macOS
-  ASan/UBSan job, checks the installed package with an independent CMake
-  consumer, and offers manual lcov coverage on Linux.
+  CMake 4.0.0 and Wayland on a current CMake) and Windows, runs sanitizer
+  jobs on macOS (ASan/UBSan) and Linux X11/Wayland (Clang/libc++, ASan/UBSan
+  with LeakSanitizer enabled by default), checks the installed package with an
+  independent CMake consumer, and offers manual lcov coverage on Linux.
   Examples are configured but not built. FreeBSD runs in QEMU VMs on GitHub
   Actions (X11 and Wayland); PolluxOS has no released VM image yet and remains
   manual/local verification. The Windows job has never been executed on a
@@ -54,6 +55,14 @@ green local run is not mistaken for complete verification.
   enforced. Example launch smoke is available through
   `scripts/ci/smoke_examples.py` on a desktop session but is not yet wired into
   the CI matrix.
+- **Sanitizer coverage is implemented for macOS and Linux X11/Wayland only.**
+  Windows sanitizer coverage is not enabled because the existing MSVC toolchain
+  provides only `/fsanitize=address` (no UBSan), the Windows build leg has never
+  been verified on a real Windows host, and paired Skia sanitizer builds through
+  GN with MSVC are unverified; FreeBSD sanitizer runs and targeted
+  threading/TSan runs remain planned/manual. LeakSanitizer does not exist in the
+  macOS ASan runtime, so automated leak checking runs on Linux; macOS sanitizer
+  runs detect memory/UB errors but not leaks.
 - **Not yet implemented:** coverage baseline/threshold enforcement, GUI
   automation driver, E2E replay and CI-integrated golden/performance gates.
   Offscreen golden tests with a macOS arm64 raster baseline exist under
@@ -165,6 +174,11 @@ ctest --test-dir build-presets/debug --output-on-failure --no-tests=error
 ```
 
 Use `cmake --preset sanitize` for the ASan/UBSan configuration and see
-[docs/Build.md](Build.md) for platform prerequisites and build options. For a
-coverage-instrumented build, configure with `--coverage` and run
+[docs/Build.md](Build.md) for platform prerequisites and build options. On Linux,
+Skia's GN ASan configuration adds Clang-specific flags and `-stdlib=libc++`, so
+configure the sanitizer preset with Clang and libc++ (and install the Clang
+sanitizer runtime) so dui and Skia use the same C++ runtime. LeakSanitizer runs
+by default with the Linux ASan runtime; macOS has no LeakSanitizer in its ASan
+runtime, and Windows MSVC provides only address sanitization and is unverified.
+For a coverage-instrumented build, configure with `--coverage` and run
 `bash scripts/ci/collect_coverage.sh <build-dir> <output-dir>` (requires lcov).

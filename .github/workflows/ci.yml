@@ -26,7 +26,7 @@ on:
         type: boolean
         default: true
       sanitizers:
-        description: "Sanitizers (ASan + UBSan, macOS)"
+        description: "Sanitizers (ASan + UBSan, macOS and Linux)"
         type: boolean
         default: true
       coverage:
@@ -135,7 +135,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install CMake ${{ matrix.platform.cmake }}
+      - &install-cmake
+        name: Install CMake ${{ matrix.platform.cmake }}
         shell: bash
         env:
           CMAKE_VERSION: ${{ matrix.platform.cmake }}
@@ -196,7 +197,8 @@ jobs:
           path: build-presets/${{ matrix.config.preset }}/lib
           key: skia-lib-${{ runner.os }}-${{ runner.arch }}-${{ matrix.config.preset }}-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
 
-      - name: Install build dependencies (Linux)
+      - &install-linux-deps
+        name: Install build dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -219,7 +221,8 @@ jobs:
       # requires it rather than falling back to GNU make (see that file for why). The
       # runner does not ship it -- it is a Homebrew formula -- so the configure stops with
       # the install hint unless it is installed here first.
-      - name: Install bmake (macOS)
+      - &install-bmake
+        name: Install bmake (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: brew install bmake
@@ -241,7 +244,8 @@ jobs:
             exit 1
           fi
 
-      - name: Put Skia's gn on PATH
+      - &put-skia-gn
+        name: Put Skia's gn on PATH
         shell: bash
         run: echo "${GITHUB_WORKSPACE}/third_party/skia/bin" >> "$GITHUB_PATH"
 
@@ -280,11 +284,49 @@ jobs:
           path: build-presets/${{ matrix.config.preset }}/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
 
+  # Windows is intentionally not in this matrix: MSVC provides only
+  # /fsanitize=address (no UBSan), the Windows build leg has not been verified on
+  # a real Windows host, and paired Skia sanitizer builds through GN with MSVC are
+  # unverified. See docs/CiCd.md.
   sanitizers:
     if: github.event.deleted != true && (github.event_name != 'workflow_dispatch' || inputs.sanitizers)
-    name: sanitizers / macOS (ASan + UBSan)
-    runs-on: macos-15
+    name: sanitizers / ${{ matrix.platform.name }}
+    runs-on: ${{ matrix.platform.os }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform:
+              name: macOS (ASan + UBSan)
+              os: macos-15
+              cmake: 4.3.2
+              configure_args: ""
+            preset: sanitize
+          # Skia's Linux ASan configuration adds Clang-specific flags and
+          # -stdlib=libc++, and the instrumented dui must use the same C++ runtime.
+          - platform:
+              name: Linux X11 (ASan + UBSan + LSan)
+              os: ubuntu-24.04
+              cmake: 4.3.2
+              configure_args: >-
+                -DDUI_ENABLE_WAYLAND=OFF
+                -DCMAKE_C_COMPILER=clang
+                -DCMAKE_CXX_COMPILER=clang++
+                -DCMAKE_CXX_FLAGS=-stdlib=libc++
+                -DCMAKE_EXE_LINKER_FLAGS=-stdlib=libc++
+            preset: sanitize
+          - platform:
+              name: Linux Wayland (ASan + UBSan + LSan)
+              os: ubuntu-24.04
+              cmake: 4.3.2
+              configure_args: >-
+                -DDUI_ENABLE_WAYLAND=ON
+                -DCMAKE_C_COMPILER=clang
+                -DCMAKE_CXX_COMPILER=clang++
+                -DCMAKE_CXX_FLAGS=-stdlib=libc++
+                -DCMAKE_EXE_LINKER_FLAGS=-stdlib=libc++
+            preset: sanitize
     env:
       ASAN_OPTIONS: abort_on_error=0
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=0
@@ -292,40 +334,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Same reason as the build job: cmake/dui_build_program.cmake requires bmake on
-      # macOS, and the runner does not ship it (it is a Homebrew formula).
-      - name: Install bmake
-        shell: bash
-        run: brew install bmake
+      - *install-bmake
 
-      - name: Install CMake 4.3.2
-        shell: bash
-        env:
-          CMAKE_VERSION: 4.3.2
+      - *install-linux-deps
+
+      # Skia's GN sanitizer configuration on Linux expects Clang and forces
+      # -stdlib=libc++; install the compiler, libc++ and the matching Clang
+      # sanitizer runtime so dui and Skia share one C++ runtime and ASan/LSan
+      # are available.
+      - name: Install Clang sanitizer toolchain (Linux)
+        if: runner.os == 'Linux'
         run: |
-          set -euo pipefail
-          # Same as the build job: the runner ships 3.x and the project requires 4.0+.
-          # The floor itself is exercised by the Linux entry of the build matrix.
-          if command -v cmake >/dev/null && cmake --version | head -1 | grep -qF "$CMAKE_VERSION"; then
-            echo "cmake $CMAKE_VERSION is already on PATH"
-            exit 0
-          fi
-          case "${RUNNER_OS}-${RUNNER_ARCH}" in
-            Linux-X64)   asset="linux-x86_64.tar.gz" ;;
-            Linux-ARM64) asset="linux-aarch64.tar.gz" ;;
-            macOS-*)     asset="macos-universal.tar.gz" ;;
-            Windows-*)   asset="windows-x86_64.zip" ;;
-            *) echo "::error::no CMake release asset for ${RUNNER_OS}/${RUNNER_ARCH}"; exit 1 ;;
-          esac
-          url="https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-${asset}"
-          mkdir -p "$RUNNER_TEMP/cmake"
-          curl -fsSL -o "$RUNNER_TEMP/$asset" "$url"
-          tar -xf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/cmake" --strip-components=1
-          bindir="$RUNNER_TEMP/cmake/bin"
-          if [ -d "$RUNNER_TEMP/cmake/CMake.app/Contents/bin" ]; then
-            bindir="$RUNNER_TEMP/cmake/CMake.app/Contents/bin"
-          fi
-          echo "$bindir" >> "$GITHUB_PATH"
+          sudo apt-get install -y --no-install-recommends \
+            clang libclang-rt-18-dev libc++-dev libc++abi-dev
+
+      - *install-cmake
 
       - *dependency-versions
 
@@ -340,29 +363,28 @@ jobs:
       - name: Cache the built Skia libraries
         uses: actions/cache@v4
         with:
-          path: build-presets/sanitize/lib
-          key: skia-lib-${{ runner.os }}-${{ runner.arch }}-sanitize-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
+          path: build-presets/${{ matrix.preset }}/lib
+          key: skia-lib-${{ runner.os }}-${{ runner.arch }}-${{ matrix.preset }}-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
 
-      - name: Put Skia's gn on PATH
-        shell: bash
-        run: echo "${GITHUB_WORKSPACE}/third_party/skia/bin" >> "$GITHUB_PATH"
+      - *put-skia-gn
 
       - name: Configure (DUI_ENABLE_SANITIZERS=ON)
         shell: bash
         run: |
-          cmake --preset sanitize \
+          cmake --preset ${{ matrix.preset }} \
             -DDUI_ENABLE_CEF=OFF \
             -DDUI_BUILD_CEF_EXAMPLES=OFF \
-            -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF
+            -DDUI_BUILD_WEBVIEW2_EXAMPLES=OFF \
+            ${{ matrix.platform.configure_args }}
 
       - name: Build dui and the tests
         shell: bash
-        run: sh scripts/ci/build_tests.sh sanitize --target dui
+        run: sh scripts/ci/build_tests.sh ${{ matrix.preset }} --target dui
 
       - name: Run the tests
         shell: bash
         run: |
-          ctest --test-dir build-presets/sanitize \
+          ctest --test-dir build-presets/${{ matrix.preset }} \
             --output-on-failure \
             --no-tests=error
 
@@ -370,8 +392,8 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ctest-log-sanitize
-          path: build-presets/sanitize/Testing/Temporary/LastTest.log
+          name: ctest-log-sanitize-${{ matrix.platform.name }}
+          path: build-presets/${{ matrix.preset }}/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
 
   coverage:
@@ -426,9 +448,7 @@ jobs:
           path: build-presets/debug/lib
           key: skia-lib-${{ runner.os }}-${{ runner.arch }}-coverage-${{ steps.deps.outputs.skia }}-${{ hashFiles('cmake/dui_deps.cmake', 'cmake/dui_common.cmake') }}
 
-      - name: Put Skia's gn on PATH
-        shell: bash
-        run: echo "${GITHUB_WORKSPACE}/third_party/skia/bin" >> "$GITHUB_PATH"
+      - *put-skia-gn
 
       - name: Configure with coverage instrumentation
         shell: bash
