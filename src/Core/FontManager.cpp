@@ -103,8 +103,9 @@ public:
             ASSERT(cacheIter->second.m_fontInfo.m_bUnderline == pFont->IsUnderline());
             ASSERT(cacheIter->second.m_fontInfo.m_bStrikeOut == pFont->IsStrikeOut());
 #endif
-            const std::vector<IFont*>& fallbackFontList = cacheIter->second.m_fallbackFonts;
-            for (IFont* pCacheFont : fallbackFontList) {
+            const std::vector<std::unique_ptr<IFont>>& fallbackFontList = cacheIter->second.m_fallbackFonts;
+            for (const std::unique_ptr<IFont>& pCacheFontHolder : fallbackFontList) {
+                IFont* pCacheFont = pCacheFontHolder.get();
                 if (pCacheFont == nullptr) {
                     continue;
                 }
@@ -143,6 +144,7 @@ public:
         FontManager::FallbackFontCacheEntry& cacheEntry = m_pFontManager->m_fallbackFontMap[fontKey];
         cacheEntry.m_fontInfo = fontInfo;
 
+        std::unique_ptr<IFont> pRetFallbackFontHolder;
         IFont* pRetFallbackFont = nullptr;
         // Fallback order:
         // 1. Fallback font list configured in the theme (dedicated fonts for Emoji, extended CJK, etc.), matched first,
@@ -180,9 +182,10 @@ public:
                     continue;
                 }
 
-                // Stop after finding the first match
-                // Transfer ownership to pRetFallbackFont and null out the RAII releaser
-                pRetFallbackFont = pFallbackFontHolder.release();
+                // Stop after finding the first match and transfer ownership to
+                // the cache holder while keeping a borrowed return pointer.
+                pRetFallbackFont = pFallbackFontHolder.get();
+                pRetFallbackFontHolder = std::move(pFallbackFontHolder);
                 break;
             }
             if (pRetFallbackFont != nullptr) {
@@ -190,9 +193,9 @@ public:
                 break;
             }
         }
-        if (pRetFallbackFont != nullptr) {
+        if (pRetFallbackFontHolder != nullptr) {
             // Add to the cache list to manage its lifetime
-            cacheEntry.m_fallbackFonts.push_back(pRetFallbackFont);
+            cacheEntry.m_fallbackFonts.push_back(std::move(pRetFallbackFontHolder));
         }
         if (unicodeChar != 0) {
             // Record the lookup result for this character (cache nullptr when not found to avoid repeated scans)
@@ -382,7 +385,7 @@ IFont* FontManager::GetIFont(const std::string& fontId, uint32_t nZoomPercent)
         std::string dpiFontId = GetDpiFontId(fontId, nZoomPercent);
         auto iter = m_fontMap.find(dpiFontId);
         if (iter != m_fontMap.end()) {
-            pFont = iter->second;
+            pFont = iter->second.get();
         }
     }
     if (pFont == nullptr) {
@@ -396,7 +399,7 @@ IFont* FontManager::GetIFont(const std::string& fontId, uint32_t nZoomPercent)
             std::string dpiFontId = GetDpiFontId(m_defaultFontId, nZoomPercent);
             auto pos = m_fontMap.find(dpiFontId);
             if (pos != m_fontMap.end()) {
-                pFont = pos->second;
+                pFont = pos->second.get();
             }
         }
     }
@@ -462,14 +465,13 @@ IFont* FontManager::GetIFont(const std::string& fontId, uint32_t nZoomPercent)
     if (pFont == nullptr) {
         return nullptr;
     }
+    std::unique_ptr<IFont> pFontHolder(pFont);
     bool isInitOk = pFont->InitFont(fontInfo);
     ASSERT(isInitOk);
     if (!isInitOk) {
-        delete pFont;
-        pFont = nullptr;
         return nullptr;
     }
-    m_fontMap.insert(std::make_pair(dpiFontId, pFont));
+    m_fontMap.emplace(dpiFontId, std::move(pFontHolder));
     return pFont;
 }
 
@@ -494,8 +496,7 @@ bool FontManager::RemoveFontId(const std::string& fontId)
         if (iter->first.find(zoomFontId) == 0) {
             // Matched font ID
             if (iter->second != nullptr) {
-                OnIFontDataRemoved(iter->second);
-                delete iter->second;// IFont pointer
+                OnIFontDataRemoved(iter->second.get());
                 bFontDeleted = true;
             }
             bDeleted = true;
@@ -526,8 +527,7 @@ bool FontManager::RemoveIFont(const std::string& fontId, uint32_t nZoomPercent)
         if (iter != m_fontMap.end()) {
             // Matched font ID
             if (iter->second != nullptr) {
-                OnIFontDataRemoved(iter->second);
-                delete iter->second;// IFont pointer
+                OnIFontDataRemoved(iter->second.get());
                 // Font data deleted; increment cache version so externally cached IFont* pointers are invalidated
                 ++m_nCacheVersion;
             }
@@ -552,23 +552,9 @@ void FontManager::ClearFontCache()
     ++m_nCacheVersion;
 
     // Clear font cache data for the font ID
-    for (const auto& fontInfo : m_fontMap) {
-        IFont* pFont = fontInfo.second;
-        if (pFont != nullptr) {
-            delete pFont;
-        }
-    }
     m_fontMap.clear();
 
-    // Clear the font fallback cache
-    for (const auto& fallbackFont : m_fallbackFontMap) {
-        const std::vector<IFont*>& fontList = fallbackFont.second.m_fallbackFonts;
-        for (IFont* pFont : fontList) {
-            if (pFont != nullptr) {
-                delete pFont;
-            }
-        }
-    }    
+    // Clear the font fallback cache (unique_ptr entries own the fonts)
     m_fallbackFontMap.clear();
 
     // Clear the font cache inside the font manager
@@ -765,11 +751,6 @@ void FontManager::OnIFontDataRemoved(IFont* pIFont)
     }
     auto iter = m_fallbackFontMap.find(fontKey);
     if (iter != m_fallbackFontMap.end()) {
-        for (IFont* pFont : iter->second.m_fallbackFonts) {
-            if (pFont != nullptr) {
-                delete pFont;
-            }
-        }
         m_fallbackFontMap.erase(iter);
     }
 }

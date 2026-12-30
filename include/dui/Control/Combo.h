@@ -269,6 +269,7 @@ protected:
     /** Refreshes UI text display when the language changes
     * @param [in] bRedraw true means internal repainting is required; otherwise the control does not repaint internally and the caller repaints it
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
 protected:

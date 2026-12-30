@@ -190,7 +190,11 @@ wrappers (`ThreadMessage`, `CursorManager`, `ToolTip`, `FontMgr_Skia`,
 `StateImage` resources now use `std::unique_ptr`; `ChatMessageList` deferred
 tasks use checked weak callbacks. Additional migrations cover `UiString`
 storage, progress/circle/header/rich-edit image resources, `RichEdit2` data and
-drag target, `HotKey` edit ownership and `TreeView` node rectangles. Macro-based
+drag target, `HotKey` edit ownership, `TreeView` node rectangles, `Control`
+event maps, `TreeGrid` root nodes, `ListCtrlData`, `FontManager` caches,
+`CefMemoryBlock` storage, `WindowImplBase` caption buttons, and macOS native
+window ObjC retain/release ownership. Checked borrows now cover
+`AddressBar`/`UrlBar`/`TabCtrl`/`ToastWnd`/`MessageBoxWnd` internal controls. Macro-based
 HSV gradient loops in `ColorConvert` were replaced with typed helpers with
 identical sample regression tests, the screen color-picker controls were split
 out of `ColorPicker.cpp` into a separate internal seam, and UTF-8

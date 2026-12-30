@@ -1243,7 +1243,7 @@ private:
 
     /** Container for Spin functionality
     */
-    VBox* m_pSpinBox;
+    ControlPtrT<VBox> m_pSpinBox;
 
     /** Step size for each adjustment by Spin buttons (and arrow keys in number mode)
     */
@@ -1334,7 +1334,7 @@ private:
 
     /** Interface implementing drag-and-drop; non-null means the feature is enabled
     */
-    ControlDropTarget_Windows* m_pControlDropTarget;
+    std::unique_ptr<ControlDropTarget_Windows> m_pControlDropTarget;
 };
 
 } // namespace ui

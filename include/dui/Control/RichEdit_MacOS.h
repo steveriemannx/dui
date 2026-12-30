@@ -842,7 +842,7 @@ protected:
     virtual bool GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
                                     RichTextDataList& richTextDataList,
                                     size_t nStartLine = (size_t)-1,
-                                    const std::vector<size_t>& modifiedLines = std::vector<size_t>()) const;
+                                    const std::vector<size_t>& modifiedLines = std::vector<size_t>()) const override;
 
     /** Get the text drawing rectangle range (call this interface anytime to get the rectangle range of the drawn text when needed)
     * @return Returns the rectangle range of the current text drawing; this range excludes the padding and the space occupied by the scrollbar
@@ -1222,7 +1222,7 @@ private:
 
     /** Spin function container
     */
-    VBox* m_pSpinBox;
+    ControlPtrT<VBox> m_pSpinBox;
 
     /** The step size adjusted each time by the Spin buttons (and the arrow keys in number mode)
     */

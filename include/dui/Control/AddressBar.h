@@ -307,6 +307,7 @@ protected:
 
     /** Language change: refreshes text such as "This PC"
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** Theme change: fonts and spacing may change; invalidate the layout cache and measure again
@@ -500,23 +501,23 @@ private:
 private:
     /** Address bar edit box control
     */
-    RichEdit* m_pRichEdit;
+    ControlPtrT<RichEdit> m_pRichEdit;
 
     /** Address bar selection interface control
     */
-    HBox* m_pBarBox;
+    ControlPtrT<HBox> m_pBarBox;
 
     /** "Restore current path" button to the right of the edit box
     */
-    Button* m_pResetBtn;
+    ControlPtrT<Button> m_pResetBtn;
 
     /** Middle collapsed segment ("…") button
     */
-    Button* m_pCollapseBtn;
+    ControlPtrT<Button> m_pCollapseBtn;
 
     /** "Recent paths" drop-down button
     */
-    Button* m_pHistoryBtn;
+    ControlPtrT<Button> m_pHistoryBtn;
 
     /** Currently displayed path segment information (one-to-one with the HBoxes in m_pBarBox)
     */

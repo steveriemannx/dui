@@ -86,7 +86,7 @@
     },
     {
       "file": "include/dui/Box/Panel.h",
-      "line": 1263,
+      "line": 1264,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "AnimationPlayer* pAnimationPlayer = new AnimationPlayer;"
@@ -253,13 +253,6 @@
       "snippet": "CefBrowserHandlerDelegate* m_pHandlerDelegate;"
     },
     {
-      "file": "include/dui/CEFControl/internal/CefMemoryBlock.h",
-      "line": 62,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "uint8_t* m_pBits;"
-    },
-    {
       "file": "include/dui/CEFControl/internal/Windows/osr_dragdrop_win.h",
       "line": 48,
       "occurrence": 1,
@@ -289,45 +282,10 @@
     },
     {
       "file": "include/dui/Control/AddressBar.h",
-      "line": 639,
+      "line": 640,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "AutoCompleteFlyout* m_pFlyout;"
-    },
-    {
-      "file": "include/dui/Control/AddressBar.h",
-      "line": 515,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Button* m_pCollapseBtn;"
-    },
-    {
-      "file": "include/dui/Control/AddressBar.h",
-      "line": 519,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Button* m_pHistoryBtn;"
-    },
-    {
-      "file": "include/dui/Control/AddressBar.h",
-      "line": 511,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Button* m_pResetBtn;"
-    },
-    {
-      "file": "include/dui/Control/AddressBar.h",
-      "line": 507,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "HBox* m_pBarBox;"
-    },
-    {
-      "file": "include/dui/Control/AddressBar.h",
-      "line": 503,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "RichEdit* m_pRichEdit;"
     },
     {
       "file": "include/dui/Control/AutoComplete.h",
@@ -405,13 +363,6 @@
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "SpinBox* m_pSecSpin;"
-    },
-    {
-      "file": "include/dui/Control/ChatMessageList.h",
-      "line": 819,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pContentPlaceholder;"
     },
     {
       "file": "include/dui/Control/CheckBox.h",
@@ -555,7 +506,7 @@
     },
     {
       "file": "include/dui/Control/Combo.h",
-      "line": 409,
+      "line": 410,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "CComboWnd* m_pWindow;"
@@ -639,56 +590,49 @@
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1821,
+      "line": 1822,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "DateTime* m_pDateTime;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1943,
+      "line": 1944,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlComboFlyout* m_pComboFlyout;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1731,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ListCtrlData* m_pData;"
-    },
-    {
-      "file": "include/dui/Control/ListCtrl.h",
-      "line": 1715,
+      "line": 1716,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlHeader* m_pHeaderCtrl;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1723,
+      "line": 1724,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlIconView* m_pIconView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1727,
+      "line": 1728,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlListView* m_pListView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1719,
+      "line": 1720,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlReportView* m_pReportView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1817,
+      "line": 1818,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit* m_pRichEdit;"
@@ -842,154 +786,154 @@
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 491,
+      "line": 493,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Button* m_pToggleBtn;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 490,
+      "line": 492,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "HBox* m_pTopBar;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 498,
+      "line": 500,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Label* m_pHeader;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 492,
+      "line": 494,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Label* m_pPaneTitleLabel;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 496,
+      "line": 498,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Line* m_pSeparator;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 176,
+      "line": 177,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NavigationView* m_pOwner;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 507,
+      "line": 509,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NavigationViewItem* m_pSelected;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 495,
+      "line": 497,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NavigationViewItem* m_pSettingsNavItem;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 499,
+      "line": 501,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TabBox* m_pContent;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 494,
+      "line": 496,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VBox* m_pBottomHost;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 489,
+      "line": 491,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VBox* m_pPane;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 497,
+      "line": 499,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VBox* m_pRight;"
     },
     {
       "file": "include/dui/Control/NavigationView.h",
-      "line": 493,
+      "line": 495,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VScrollBox* m_pItemHost;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 918,
+      "line": 919,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pProperty;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 916,
+      "line": 917,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TProperty* pProperty = new TProperty(GetWindow(), param, std::forward<TArgs>(args)...);"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 936,
+      "line": 937,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pHeaderCtrl;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 940,
+      "line": 941,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Label* m_pHeaderLeft;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 944,
+      "line": 945,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Label* m_pHeaderRight;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 961,
+      "line": 962,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichText* m_pDescriptionArea;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 957,
+      "line": 958,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Split* m_pDescriptionAreaSplit;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 948,
+      "line": 949,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Split* m_pHeaderSplit;"
     },
     {
       "file": "include/dui/Control/PropertyGrid.h",
-      "line": 970,
+      "line": 971,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeView* m_pTreeView;"
@@ -1014,13 +958,6 @@
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pShowPasswordButton;"
-    },
-    {
-      "file": "include/dui/Control/RichEdit2.h",
-      "line": 1450,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "VBox* m_pSpinBox;"
     },
     {
       "file": "include/dui/Control/RichEditCtrl_Windows.h",
@@ -1156,13 +1093,6 @@
       "snippet": "Control* m_pShowPasswordButton;"
     },
     {
-      "file": "include/dui/Control/RichEdit_MacOS.h",
-      "line": 1225,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "VBox* m_pSpinBox;"
-    },
-    {
       "file": "include/dui/Control/RichEdit_Native.h",
       "line": 1225,
       "occurrence": 1,
@@ -1184,13 +1114,6 @@
       "snippet": "Control* m_pShowPasswordButton;"
     },
     {
-      "file": "include/dui/Control/RichEdit_Native.h",
-      "line": 1209,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "VBox* m_pSpinBox;"
-    },
-    {
       "file": "include/dui/Control/RichEdit_Windows.h",
       "line": 1262,
       "occurrence": 1,
@@ -1206,24 +1129,10 @@
     },
     {
       "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1337,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ControlDropTarget_Windows* m_pControlDropTarget;"
-    },
-    {
-      "file": "include/dui/Control/RichEdit_Windows.h",
       "line": 1163,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEditHost* m_pRichHost;"
-    },
-    {
-      "file": "include/dui/Control/RichEdit_Windows.h",
-      "line": 1246,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "VBox* m_pSpinBox;"
     },
     {
       "file": "include/dui/Control/RichTextImpl.h",
@@ -1275,41 +1184,6 @@
       "snippet": "Control* m_pRightBottom;"
     },
     {
-      "file": "include/dui/Control/TabCtrl.h",
-      "line": 1146,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Badge* m_pBadge;"
-    },
-    {
-      "file": "include/dui/Control/TabCtrl.h",
-      "line": 1138,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Button* m_pCloseBtn;"
-    },
-    {
-      "file": "include/dui/Control/TabCtrl.h",
-      "line": 1142,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pLine;"
-    },
-    {
-      "file": "include/dui/Control/TabCtrl.h",
-      "line": 1130,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "IconControl* m_pIcon;"
-    },
-    {
-      "file": "include/dui/Control/TabCtrl.h",
-      "line": 1134,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Label* m_pLabel;"
-    },
-    {
       "file": "include/dui/Control/TagInput.h",
       "line": 168,
       "occurrence": 1,
@@ -1318,84 +1192,70 @@
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 684,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Box* m_pHeader = nullptr;"
-    },
-    {
-      "file": "include/dui/Control/TreeGrid.h",
-      "line": 82,
+      "line": 83,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "CheckBox* m_pCheck = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 80,
+      "line": 81,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "CheckBox* m_pExpand = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 78,
+      "line": 79,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pIndent = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 236,
+      "line": 237,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pRow = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 76,
+      "line": 77,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pTreeCell = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 223,
+      "line": 224,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeGrid* m_pTreeGrid = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 74,
+      "line": 75,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeGridNode* m_pNode = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 224,
+      "line": 225,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "TreeGridNode* m_pParentNode = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 688,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "TreeGridNode* m_pRootNode = nullptr;"
-    },
-    {
-      "file": "include/dui/Control/TreeGrid.h",
-      "line": 686,
+      "line": 687,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VListBox* m_pListBox = nullptr;"
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 233,
+      "line": 234,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_pUserData = nullptr;"
@@ -1422,81 +1282,11 @@
       "snippet": "AutoCompleteFlyout* m_pFlyout;"
     },
     {
-      "file": "include/dui/Control/UrlBar.h",
-      "line": 328,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "CheckBox* m_pFavButton;"
-    },
-    {
-      "file": "include/dui/Control/UrlBar.h",
-      "line": 324,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pIconInsecure;"
-    },
-    {
-      "file": "include/dui/Control/UrlBar.h",
-      "line": 320,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pIconSecure;"
-    },
-    {
-      "file": "include/dui/Control/UrlBar.h",
-      "line": 316,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "RichEdit* m_pEdit;"
-    },
-    {
       "file": "include/dui/Core/BoxShadow.h",
       "line": 62,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pControl;"
-    },
-    {
-      "file": "include/dui/Core/Control.h",
-      "line": 1948,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pBubbledEvent;"
-    },
-    {
-      "file": "include/dui/Core/Control.h",
-      "line": 1952,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pXmlBubbledEvent;"
-    },
-    {
-      "file": "include/dui/Core/Control.h",
-      "line": 1944,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pXmlEvent;"
-    },
-    {
-      "file": "include/dui/Core/Control.h",
-      "line": 1930,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "EventMap* m_pBubbledEvent = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/Control.h",
-      "line": 1933,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "EventMap* m_pXmlBubbledEvent = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/Control.h",
-      "line": 1927,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "EventMap* m_pXmlEvent = nullptr;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
@@ -2325,60 +2115,11 @@
       "snippet": "void* m_trampoline;"
     },
     {
-      "file": "include/dui/Utils/MessageBoxWnd.h",
-      "line": 165,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Control* m_pIconControl;"
-    },
-    {
-      "file": "include/dui/Utils/MessageBoxWnd.h",
-      "line": 159,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Label* m_pTextLabel;"
-    },
-    {
-      "file": "include/dui/Utils/MessageBoxWnd.h",
-      "line": 162,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Label* m_pTitleLabel;"
-    },
-    {
       "file": "include/dui/Utils/ShadowWnd.h",
       "line": 42,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ShadowWndBase* m_pShadowWnd;"
-    },
-    {
-      "file": "include/dui/Utils/ToastWnd.h",
-      "line": 219,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Box* m_pActionBox;"
-    },
-    {
-      "file": "include/dui/Utils/ToastWnd.h",
-      "line": 238,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Control* m_pIconControl;"
-    },
-    {
-      "file": "include/dui/Utils/ToastWnd.h",
-      "line": 232,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Control* m_pRootBox;"
-    },
-    {
-      "file": "include/dui/Utils/ToastWnd.h",
-      "line": 235,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "ui::Label* m_pTextLabel;"
     },
     {
       "file": "include/dui/Utils/UiBuilder.h",
@@ -2470,41 +2211,6 @@
       "occurrence": 2,
       "rule": "raw-pointer-member",
       "snippet": "WindowT* m_window = nullptr;"
-    },
-    {
-      "file": "include/dui/Utils/WinImplBase.h",
-      "line": 228,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pCaptionTitleLabel = nullptr;"
-    },
-    {
-      "file": "include/dui/Utils/WinImplBase.h",
-      "line": 195,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pMaxButton;"
-    },
-    {
-      "file": "include/dui/Utils/WinImplBase.h",
-      "line": 200,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pMinButton;"
-    },
-    {
-      "file": "include/dui/Utils/WinImplBase.h",
-      "line": 205,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "Control* m_pRestoreButton;"
-    },
-    {
-      "file": "include/dui/Utils/WinImplBase.h",
-      "line": 221,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "class TrafficLights* m_pTrafficLights = nullptr;"
     },
     {
       "file": "include/dui/WebView2/ComCallback.h",
@@ -2822,27 +2528,6 @@
       "snippet": "m_renderJsBridge.reset(new CefJSBridge);"
     },
     {
-      "file": "src/CEFControl/internal/CefMemoryBlock.cpp",
-      "line": 42,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pBits;"
-    },
-    {
-      "file": "src/CEFControl/internal/CefMemoryBlock.cpp",
-      "line": 80,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete[] m_pBits;"
-    },
-    {
-      "file": "src/CEFControl/internal/CefMemoryBlock.cpp",
-      "line": 46,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pBits = new uint8_t[(size_t)width * height * sizeof(uint32_t)];"
-    },
-    {
       "file": "src/CEFControl/internal/Windows/osr_dragdrop_win.cc",
       "line": 584,
       "occurrence": 1,
@@ -2973,14 +2658,14 @@
       "line": 1707,
       "occurrence": 1,
       "rule": "manual-new",
-      "snippet": "Menu* pMenu = new Menu(GetWindow(), m_pCollapseBtn);"
+      "snippet": "Menu* pMenu = new Menu(GetWindow(), m_pCollapseBtn.get());"
     },
     {
       "file": "src/Control/AddressBar.cpp",
       "line": 1767,
       "occurrence": 1,
       "rule": "manual-new",
-      "snippet": "Menu* pMenu = new Menu(GetWindow(), m_pHistoryBtn);"
+      "snippet": "Menu* pMenu = new Menu(GetWindow(), m_pHistoryBtn.get());"
     },
     {
       "file": "src/Control/AddressBar.cpp",
@@ -3425,42 +3110,35 @@
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 335,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pData;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 355,
+      "line": 351,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete m_pDateTime;"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 343,
+      "line": 339,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete m_pIconView;"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 347,
+      "line": 343,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete m_pListView;"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 339,
+      "line": 335,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete m_pReportView;"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 351,
+      "line": 347,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete m_pRichEdit;"
@@ -3481,42 +3159,35 @@
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 4711,
+      "line": 4707,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlComboFlyout* pFlyout = new ListCtrlComboFlyout(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 321,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pData = new ListCtrlData;"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 4445,
+      "line": 4441,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pDateTime = new DateTime(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 612,
+      "line": 608,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pHeaderCtrl = new ListCtrlHeader(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 968,
+      "line": 964,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pIconView = new ListCtrlIconView(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 993,
+      "line": 989,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pListView = new ListCtrlListView(GetWindow());"
@@ -3530,7 +3201,7 @@
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 4193,
+      "line": 4189,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pRichEdit = new RichEdit(GetWindow());"
@@ -4321,56 +3992,42 @@
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 390,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pControlDropTarget;"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 4166,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete m_pControlDropTarget;"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1313,
+      "line": 1309,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete[] lpText;"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1396,
+      "line": 1392,
       "occurrence": 2,
       "rule": "manual-delete",
       "snippet": "delete[] lpText;"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1190,
+      "line": 1186,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete[] pText;"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3930,
+      "line": 3926,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3895,
+      "line": 3891,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3505,
+      "line": 3501,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
@@ -4384,28 +4041,21 @@
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1305,
+      "line": 1301,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "lpText = new WCHAR[nLen];"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1388,
+      "line": 1384,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "lpText = new WCHAR[nMaxLength + 1];"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 4162,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pControlDropTarget = new RichEditDropTarget(this, m_pRichHost->GetTextServices());"
-    },
-    {
-      "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1162,
+      "line": 1158,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pLimitChars.reset(new std::wstring::value_type[nLen]);"
@@ -4419,28 +4069,28 @@
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3673,
+      "line": 3669,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3682,
+      "line": 3678,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 3676,
+      "line": 3672,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Windows.cpp",
-      "line": 1186,
+      "line": 1182,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "std::wstring::value_type* pText = new std::wstring::value_type[nTextLen];"
@@ -4678,13 +4328,6 @@
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 226,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete m_pRootNode;"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
       "line": 81,
       "occurrence": 1,
       "rule": "manual-delete",
@@ -4692,108 +4335,101 @@
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 669,
+      "line": 666,
       "occurrence": 2,
       "rule": "manual-delete",
       "snippet": "delete pChild;"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 595,
+      "line": 592,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pNode;"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 633,
+      "line": 630,
       "occurrence": 2,
       "rule": "manual-delete",
       "snippet": "delete pNode;"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 816,
+      "line": 813,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CheckBox* pCheck = new CheckBox(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 804,
+      "line": 801,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CheckBox* pExpand = new CheckBox(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 798,
+      "line": 795,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Control* pIndent = new Control(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 790,
+      "line": 787,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "HBox* pCell = new HBox(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 514,
+      "line": 511,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Label* pLabel = new Label(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 830,
+      "line": 827,
       "occurrence": 2,
       "rule": "manual-new",
       "snippet": "Label* pLabel = new Label(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 849,
+      "line": 846,
       "occurrence": 3,
       "rule": "manual-new",
       "snippet": "Label* pLabel = new Label(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 250,
+      "line": 247,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeGridBodyBox* pBody = new TreeGridBodyBox(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 592,
+      "line": 589,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeGridNode* pNode = new TreeGridNode(this);"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 779,
+      "line": 776,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeGridRow* pRow = new TreeGridRow(GetWindow());"
     },
     {
       "file": "src/Control/TreeGrid.cpp",
-      "line": 244,
+      "line": 241,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pHeader = new HBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/TreeGrid.cpp",
-      "line": 215,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pRootNode = new TreeGridNode(this);"
     },
     {
       "file": "src/Control/TreeView.cpp",
@@ -4929,27 +4565,6 @@
       "snippet": "Menu* pMenu = new Menu(pWindow, this);"
     },
     {
-      "file": "src/Core/Control.cpp",
-      "line": 6213,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pEventMapData->m_pBubbledEvent = new EventMap;"
-    },
-    {
-      "file": "src/Core/Control.cpp",
-      "line": 6229,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pEventMapData->m_pXmlBubbledEvent = new EventMap;"
-    },
-    {
-      "file": "src/Core/Control.cpp",
-      "line": 6197,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pEventMapData->m_pXmlEvent = new EventMap;"
-    },
-    {
       "file": "src/Core/DragWindow.cpp",
       "line": 77,
       "occurrence": 1,
@@ -4962,55 +4577,6 @@
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "DragWindowBitmap* pBitmapControl = new DragWindowBitmap(this);"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 498,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete iter->second;"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 530,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete iter->second;"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 468,
-      "occurrence": 1,
-      "rule": "manual-delete",
-      "snippet": "delete pFont;"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 558,
-      "occurrence": 2,
-      "rule": "manual-delete",
-      "snippet": "delete pFont;"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 568,
-      "occurrence": 3,
-      "rule": "manual-delete",
-      "snippet": "delete pFont;"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 770,
-      "occurrence": 4,
-      "rule": "manual-delete",
-      "snippet": "delete pFont;"
-    },
-    {
-      "file": "src/Core/FontManager.cpp",
-      "line": 185,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "pRetFallbackFont = pFallbackFontHolder.release();"
     },
     {
       "file": "src/Core/FullscreenBox.cpp",
@@ -5798,42 +5364,42 @@
     },
     {
       "file": "src/Utils/WinImplBase.cpp",
-      "line": 302,
+      "line": 299,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pTitle;"
     },
     {
       "file": "src/Utils/WinImplBase.cpp",
-      "line": 276,
+      "line": 273,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pTrafficLights;"
     },
     {
       "file": "src/Utils/WinImplBase.cpp",
-      "line": 312,
+      "line": 309,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete pTrailingGutter;"
     },
     {
       "file": "src/Utils/WinImplBase.cpp",
-      "line": 308,
+      "line": 305,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Control* pTrailingGutter = new Control(this);"
     },
     {
       "file": "src/Utils/WinImplBase.cpp",
-      "line": 287,
+      "line": 284,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Label* pTitle = new Label(this);"
     },
     {
       "file": "src/Utils/WinImplBase.cpp",
-      "line": 270,
+      "line": 267,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TrafficLights* pTrafficLights = new TrafficLights(this);"
@@ -5867,9 +5433,9 @@
   ],
   "summary": {
     "deferred-this-capture": 4,
-    "manual-delete": 119,
-    "manual-new": 387,
-    "raw-pointer-member": 297,
-    "release-call": 29
+    "manual-delete": 104,
+    "manual-new": 380,
+    "raw-pointer-member": 258,
+    "release-call": 28
   }
 }

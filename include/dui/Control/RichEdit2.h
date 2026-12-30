@@ -1447,7 +1447,7 @@ private:
 
     /** Container for the Spin feature
     */
-    VBox* m_pSpinBox;
+    ControlPtrT<VBox> m_pSpinBox;
 
     /** Step for each adjustment of Spin buttons (and arrow keys in number mode)
     */

@@ -212,7 +212,7 @@ TreeGrid::TreeGrid(Window* pWindow) :
     m_columns(),
     m_rowNodes()
 {
-    m_pRootNode = new TreeGridNode(this);
+    m_pRootNode = std::make_unique<TreeGridNode>(this);
 }
 
 TreeGrid::~TreeGrid()
@@ -222,10 +222,7 @@ TreeGrid::~TreeGrid()
         m_pHeader = nullptr;
         m_pListBox = nullptr;
     }
-    if (m_pRootNode != nullptr) {
-        delete m_pRootNode;
-        m_pRootNode = nullptr;
-    }
+    m_pRootNode.reset();
 }
 
 std::string TreeGrid::GetType() const
@@ -244,7 +241,7 @@ void TreeGrid::OnInit()
     m_pHeader = new HBox(GetWindow());
     m_pHeader->SetFixedHeight(UiFixedInt(m_nHeaderHeight), true, true);
     m_pHeader->SetVisible(m_bShowHeader);
-    AddItem(m_pHeader);
+    AddItem(m_pHeader.get());
 
     // List body (has its own vertical scroll bar)
     TreeGridBodyBox* pBody = new TreeGridBodyBox(GetWindow());
@@ -590,7 +587,7 @@ bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
 TreeGridNode* TreeGrid::AddNode(TreeGridNode* pParent)
 {
     TreeGridNode* pNode = new TreeGridNode(this);
-    TreeGridNode* pInsertParent = (pParent != nullptr) ? pParent : m_pRootNode;
+    TreeGridNode* pInsertParent = (pParent != nullptr) ? pParent : m_pRootNode.get();
     if (!InsertNode(pInsertParent, pNode)) {
         delete pNode;
         return nullptr;
@@ -600,7 +597,7 @@ TreeGridNode* TreeGrid::AddNode(TreeGridNode* pParent)
 
 bool TreeGrid::RemoveNode(TreeGridNode* pNode)
 {
-    if ((pNode == nullptr) || (pNode == m_pRootNode) || (pNode->m_pParentNode == nullptr)) {
+    if ((pNode == nullptr) || (pNode == m_pRootNode.get()) || (pNode->m_pParentNode == nullptr)) {
         return false;
     }
     std::vector<TreeGridNode*>& siblings = pNode->m_pParentNode->m_childNodes;
@@ -637,7 +634,7 @@ bool TreeGrid::RemoveNode(TreeGridNode* pNode)
 
 void TreeGrid::RemoveAllNodes()
 {
-    RemoveAllNodesOf(m_pRootNode);
+    RemoveAllNodesOf(m_pRootNode.get());
 }
 
 void TreeGrid::RemoveAllNodesOf(TreeGridNode* pParent)
@@ -762,7 +759,7 @@ void TreeGrid::RebuildRows()
                 walk(pChild);
             }
         };
-        walk(m_pRootNode);
+        walk(m_pRootNode.get());
     }
 
     // Restore selection state
@@ -1000,7 +997,7 @@ bool TreeGrid::IsNodeRowVisible(TreeGridNode* pNode) const
         return false;
     }
     TreeGridNode* pParent = pNode->m_pParentNode;
-    while ((pParent != nullptr) && (pParent != m_pRootNode)) {
+    while ((pParent != nullptr) && (pParent != m_pRootNode.get())) {
         if (!pParent->m_bExpand) {
             return false;
         }
@@ -1095,12 +1092,12 @@ bool TreeGrid::IsNodeExpand(TreeGridNode* pNode) const
 
 bool TreeGrid::ExpandNode(TreeGridNode* pNode)
 {
-    if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode)) {
+    if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode.get())) {
         return false;
     }
     // Expand ancestors cascading upward
     TreeGridNode* pParent = pNode->m_pParentNode;
-    while ((pParent != nullptr) && (pParent != m_pRootNode)) {
+    while ((pParent != nullptr) && (pParent != m_pRootNode.get())) {
         SetNodeExpand(pParent, true, true);
         pParent = pParent->m_pParentNode;
     }
@@ -1119,7 +1116,7 @@ bool TreeGrid::EnsureNodeVisible(TreeGridNode* pNode)
     }
     // Expand ancestors first to ensure this row is visible
     TreeGridNode* pParent = pNode->m_pParentNode;
-    while ((pParent != nullptr) && (pParent != m_pRootNode)) {
+    while ((pParent != nullptr) && (pParent != m_pRootNode.get())) {
         if (!pParent->m_bExpand) {
             SetNodeExpand(pParent, true, false);
         }
@@ -1293,7 +1290,7 @@ bool TreeGrid::OnBodyKeyDown(const EventArgs& msg)
         return SetNodeExpand(pNode, false, true);
     }
     TreeGridNode* pParent = pNode->m_pParentNode;
-    if ((pParent != nullptr) && (pParent != m_pRootNode) && pParent->m_bExpand) {
+    if ((pParent != nullptr) && (pParent != m_pRootNode.get()) && pParent->m_bExpand) {
         return SetNodeExpand(pParent, false, true);
     }
     return false;
@@ -1348,7 +1345,7 @@ TreeGridCheck TreeGrid::GetNodeCheckState(TreeGridNode* pNode) const
 
 bool TreeGrid::SetNodeChecked(TreeGridNode* pNode, bool bChecked, bool bTriggerEvent)
 {
-    if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode)) {
+    if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode.get())) {
         return false;
     }
     if (!m_bCheckMode) {
@@ -1391,7 +1388,7 @@ void TreeGrid::SetChildrenCheckState(TreeGridNode* pNode, bool bChecked, bool bT
 
 void TreeGrid::UpdateParentCheckState(TreeGridNode* pNode, bool bTriggerEvent)
 {
-    while ((pNode != nullptr) && (pNode != m_pRootNode)) {
+    while ((pNode != nullptr) && (pNode != m_pRootNode.get())) {
         size_t nChildCount = pNode->m_childNodes.size();
         size_t nAll = 0;
         size_t nPart = 0;
@@ -1486,7 +1483,7 @@ std::vector<TreeGridNode*> TreeGrid::GetCheckedNodes() const
         }
     };
     if (m_pRootNode != nullptr) {
-        walk(m_pRootNode);
+        walk(m_pRootNode.get());
     }
     return nodes;
 }

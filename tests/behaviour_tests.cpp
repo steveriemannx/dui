@@ -20,9 +20,11 @@
 #include "dui/Control/CircleProgress.h"
 #include "dui/Control/ComboButton.h"
 #include "dui/Control/Label.h"
+#include "dui/Control/ListCtrl.h"
 #include "dui/Control/ListCtrlHeaderItem.h"
 #include "dui/Control/Progress.h"
 #include "dui/Control/RichEdit2.h"
+#include "dui/Control/TreeGrid.h"
 #include "dui/Core/Accessibility.h"
 #include "dui/Core/CursorManager.h"
 #include "dui/Core/ThreadMessage.h"
@@ -1818,6 +1820,22 @@ void TestNativeWrapperOwnership()
             CHECK(!edit.GetFocusedImage().empty());
             edit.ClearImageCache();
             edit.SetFocusedImage("");
+        }
+        {
+            ui::TreeGrid grid(&window);
+            ui::TreeGridNode* root = grid.GetRootNode();
+            REQUIRE(root != nullptr);
+            ui::TreeGridNode* child = grid.AddNode(nullptr);
+            REQUIRE(child != nullptr);
+            CHECK(grid.RemoveNode(child));
+            child = grid.AddNode(root);
+            REQUIRE(child != nullptr);
+            grid.RemoveAllNodes();
+            CHECK(grid.GetRootNode() == root);
+        }
+        {
+            ui::ListCtrl list(&window);
+            CHECK(list.GetItemCount() == 0);
         }
     }
 }

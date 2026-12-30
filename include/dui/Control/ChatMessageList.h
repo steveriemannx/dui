@@ -816,7 +816,7 @@ private:
 
     /** Transparent placeholder control carrying the total content height (for ScrollBox to derive the scroll range)
     */
-    Control* m_pContentPlaceholder;
+    ControlPtrT<Control> m_pContentPlaceholder;
 
     /** Cached height of a single message (including status text); -1 means to be calculated
     */

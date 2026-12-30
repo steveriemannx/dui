@@ -91,6 +91,7 @@ public:
 
     /** Refresh the multi-language data bindings when the language changes
     */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged() override;
 
     // Mouse interaction: node click, scroll bar dragging, wheel scrolling

@@ -156,13 +156,13 @@ private:
     ButtonText m_buttonText;
 
     //Message content control
-    ui::Label* m_pTextLabel;
+    ControlPtrT<Label> m_pTextLabel;
 
     //Title bar text control
-    ui::Label* m_pTitleLabel;
+    ControlPtrT<Label> m_pTitleLabel;
 
     //Icon control
-    ui::Control* m_pIconControl;
+    ControlPtrT<Control> m_pIconControl;
 
     //All texts (text, title, pButtonText) are multi-language IDs, supporting language switching
     bool m_bTextId;

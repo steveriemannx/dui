@@ -347,7 +347,7 @@ void ChatMessageList::SetWindow(Window* pWindow)
             m_pContentPlaceholder->SetFixedHeight(ui::UiFixedInt(0), false, false);
             m_pContentPlaceholder->SetBkColor(UiColor(0x00000000));
             m_pContentPlaceholder->SetMouseEnabled(false);
-            AddItem(m_pContentPlaceholder);
+            AddItem(m_pContentPlaceholder.get());
         }
     }
 }

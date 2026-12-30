@@ -3,6 +3,7 @@
 
 #include "dui/dui_defs.h"
 #include "dui/Core/Window.h"
+#include "dui/Core/ControlPtrT.h"
 
 namespace ui
 {
@@ -190,20 +191,14 @@ private:
 #endif
 
 private:
-    /** The interface of the maximize button
-    */
-    Control* m_pMaxButton;
-    std::weak_ptr<WeakFlag> m_maxButtonFlag;
+    /** The checked interface of the maximize button (borrowed from the window tree). */
+    ControlPtrT<Control> m_pMaxButton;
 
-    /** The interface of the minimize button
-    */
-    Control* m_pMinButton;
-    std::weak_ptr<WeakFlag> m_minButtonFlag;
+    /** The checked interface of the minimize button (borrowed from the window tree). */
+    ControlPtrT<Control> m_pMinButton;
 
-    /** The interface of the restore button
-    */
-    Control* m_pRestoreButton;
-    std::weak_ptr<WeakFlag> m_restoreButtonFlag;
+    /** The checked interface of the restore button (borrowed from the window tree). */
+    ControlPtrT<Control> m_pRestoreButton;
 
     /** Whether the caption buttons have been bound
      */
@@ -218,14 +213,14 @@ private:
     /** The self-drawn traffic lights (nullptr when the window does not draw its
      *  own caption bar).
      */
-    class TrafficLights* m_pTrafficLights = nullptr;
+    ControlPtrT<Control> m_pTrafficLights;
 
     /** The self-drawn caption bar window title (nullptr when the window has no
      *  title). Created by BindSelfDrawnCaptionBar; always a ui::Label
      *  (LabelTemplate<Control>), typed as Control* to stay light in the header
      *  (Label is a typedef in dui/Control/Label.h).
      */
-    Control* m_pCaptionTitleLabel = nullptr;
+    ControlPtrT<Control> m_pCaptionTitleLabel;
 
 protected:
     /** Track the window activation state so the self-drawn traffic lights

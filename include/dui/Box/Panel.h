@@ -105,6 +105,7 @@ public:
 
     /** On language change, reloads multi-language text by title text ID and refreshes
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged() override;
 
 public:

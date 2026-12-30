@@ -18,6 +18,50 @@
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 
+// Objective-C ownership helpers that compile correctly with and without ARC.
+// The macOS backend is built without ARC today, so bridge casts alone do not
+// manage retain counts; these helpers make the transfer/release explicit.
+static inline void* DuiAdoptAllocatedObjC(id object)
+{
+#if __has_feature(objc_arc)
+    return (__bridge_retained void*)object;
+#else
+    return (__bridge void*)object;
+#endif
+}
+
+static inline void* DuiRetainObjC(id object)
+{
+#if __has_feature(objc_arc)
+    return (__bridge_retained void*)object;
+#else
+    [object retain];
+    return (__bridge void*)object;
+#endif
+}
+
+static inline void DuiReleaseObjC(id object)
+{
+#if !__has_feature(objc_arc)
+    [object release];
+#else
+    (void)object;
+#endif
+}
+
+static inline void DuiReleaseRetainedObjC(void* pointer)
+{
+    if (pointer == nullptr) {
+        return;
+    }
+#if __has_feature(objc_arc)
+    id object = (__bridge_transfer id)pointer;
+    (void)object;
+#else
+    [(__bridge id)pointer release];
+#endif
+}
+
 /** Actively trigger the window's Hover message (internal user message)
 */
 #define WM_USER_HOVER_MSG (kWM_USER + 4)
@@ -99,6 +143,14 @@ void RestoreWindowShadowAfterFullscreen(void* pNSWindow, NativeWindowShadowType 
     }
     return self;
 }
+
+#if !__has_feature(objc_arc)
+- (void)dealloc
+{
+    [m_markedText release];
+    [super dealloc];
+}
+#endif
 
 - (BOOL)isFlipped
 {
@@ -961,18 +1013,19 @@ bool NativeWindow_MacOS::CreateWindowAndRender(NativeWindow_MacOS* pParentWindow
     DuINativeView* view = [[DuINativeView alloc] initWithFrame:contentRect];
     view->m_pNativeWindow = this;
     [window setContentView:view];
+    // The window retains its content view; release the alloc/init ownership.
+    m_nsView = (__bridge void*)view;
+    DuiReleaseObjC(view);
 
     DuIWindowDelegate* delegate = [[DuIWindowDelegate alloc] init];
     delegate->m_pNativeWindow = this;
     window.delegate = delegate;
-    //NSWindow.delegate is a weak property; keep a strong reference on the C++ side
-    //so windowWillClose/windowDidResize/... keep firing for the whole window lifetime.
-    m_delegate = (__bridge_retained void*)delegate;
+    // NSWindow.delegate is a weak property; keep the +1 delegate ownership on
+    // the C++ side so it lives for the whole native window lifetime.
+    m_delegate = DuiAdoptAllocatedObjC(delegate);
 
-    //The dui object keeps raw (non-owning) pointers; the ObjC objects are owned
-    //by the NSWindow/view hierarchy and released when the window is destroyed.
-    m_nsWindow = (__bridge void*)window;
-    m_nsView = (__bridge void*)view;
+    // m_nsWindow adopts the alloc/init ownership and is released on teardown.
+    m_nsWindow = DuiAdoptAllocatedObjC(window);
 
     if (bIsMenu) {
         // Menus use AppKit's shadow, but their borderless content view must be
@@ -1009,7 +1062,7 @@ bool NativeWindow_MacOS::CreateWindowAndRender(NativeWindow_MacOS* pParentWindow
         }
     }];
     [[NSRunLoop mainRunLoop] addTimer:displayTimer forMode:NSRunLoopCommonModes];
-    m_displayTimer = (__bridge_retained void*)displayTimer;
+    m_displayTimer = DuiRetainObjC(displayTimer);
 
     InitNativeWindow();
     return true;
@@ -1639,8 +1692,9 @@ void NativeWindow_MacOS::ClearNativeWindow()
 {
     //Stop the repaint timer first so no display pass can race the teardown.
     if (m_displayTimer != nullptr) {
-        NSTimer* timer = (__bridge_transfer NSTimer*)m_displayTimer;
+        NSTimer* timer = (__bridge NSTimer*)m_displayTimer;
         [timer invalidate];
+        DuiReleaseRetainedObjC(m_displayTimer);
         m_displayTimer = nullptr;
     }
 
@@ -1650,24 +1704,24 @@ void NativeWindow_MacOS::ClearNativeWindow()
     if (m_nsView != nullptr) {
         DuINativeView* view = (__bridge DuINativeView*)m_nsView;
         view->m_pNativeWindow = nullptr;
+        m_nsView = nullptr;
     }
     if (m_delegate != nullptr) {
         DuIWindowDelegate* delegate = (__bridge DuIWindowDelegate*)m_delegate;
         delegate->m_pNativeWindow = nullptr;
     }
     if (m_nsWindow != nullptr) {
-        NSWindow* window = (__bridge_transfer NSWindow*)m_nsWindow;
+        NSWindow* window = (__bridge NSWindow*)m_nsWindow;
         window.delegate = nil;
         [window orderOut:nil];
+        DuiReleaseRetainedObjC(m_nsWindow);
         m_nsWindow = nullptr;
     }
     //Release the retained delegate (NSWindow.delegate is weak, so it must be held here)
     if (m_delegate != nullptr) {
-        DuIWindowDelegate* delegate = (__bridge_transfer DuIWindowDelegate*)m_delegate;
-        delegate = nil;
+        DuiReleaseRetainedObjC(m_delegate);
         m_delegate = nullptr;
     }
-    m_nsView = nullptr;
     m_pRender = nullptr;
 }
 
@@ -2821,6 +2875,7 @@ bool NativeWindow_MacOS::OnNativeEvent(void* pEvent)
     default:
         break;
     }
+    (void)lResult;
     return bHandled;
 }
 

@@ -48,7 +48,6 @@ int32_t MessageLoop_MacOS::Run(MessageLoopIdleCallback idleCallback)
     CheckInitMacOS();
 
     while (!s_bQuit) {
-        bool bProcessedEvent = false;
         if (idleCallback != nullptr) {
             //The app's idle callback drives continuous drawing (e.g. the
             //child-window paint demo); a long blocking wait here throttles
@@ -56,7 +55,7 @@ int32_t MessageLoop_MacOS::Run(MessageLoopIdleCallback idleCallback)
             //Timers are still serviced because nextEventMatchingMask spins
             //the run loop while it waits - that keeps the window display
             //timers working with this custom pump.
-            bProcessedEvent = RunOneEventLoopIterationWithWait(0.0);
+            RunOneEventLoopIterationWithWait(0.0);
             ProcessUserMessages();
             //Always service continuous idle work; the continuous paint demo
             //needs to run even when native/timer events are being delivered.
@@ -64,7 +63,7 @@ int32_t MessageLoop_MacOS::Run(MessageLoopIdleCallback idleCallback)
         }
         else {
             //No idle work: block longer so nothing is done burns no CPU
-            bProcessedEvent = RunOneEventLoopIterationWithWait(0.01);
+            RunOneEventLoopIterationWithWait(0.01);
             ProcessUserMessages();
         }
     }
@@ -236,6 +235,9 @@ bool MessageLoop_MacOS::CheckInitMacOS()
             ui::Menu::CloseSubmenusOutsidePointer();
             return event;
         }];
+#if !__has_feature(objc_arc)
+        [s_menuMouseMonitor retain];
+#endif
         static id s_menuClickMonitor = nil;
         s_menuClickMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:(NSEventMaskLeftMouseDown |
                                                                               NSEventMaskRightMouseDown |
@@ -248,6 +250,9 @@ bool MessageLoop_MacOS::CheckInitMacOS()
             }
             return event;
         }];
+#if !__has_feature(objc_arc)
+        [s_menuClickMonitor retain];
+#endif
     }
     s_bInitialized = true;
     return true;

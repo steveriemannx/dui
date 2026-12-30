@@ -99,6 +99,7 @@ public:
 
     /** Language change: rebuild the display text for items_id (preserving selection and scroll state)
      */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged(bool bRedraw) override;
 
     /** Left mouse button down: select an item in a column and truncate deep selections

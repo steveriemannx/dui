@@ -87,6 +87,14 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   and container destruction are benchmarked separately at 100/1000 children.
   The new benchmark caught and resolved a 9.4× repeated-removal regression;
   results are in `performance/comparisons/2026-12-30-box-bulk-removal.md`.
+- Further ownership migrations replaced raw owners in `Control` XML event maps,
+  `TreeGrid` root nodes, `ListCtrlData`, `FontManager` font/fallback caches and
+  `CefMemoryBlock` pixel storage with RAII; added checked borrowed-control views
+  for `AddressBar`, `UrlBar`, `TabCtrl`, `ToastWnd`, `MessageBoxWnd`,
+  `ChatMessageList`, `TreeGrid`, `WindowImplBase` and rich-edit spin boxes; and
+  corrected macOS native-window `NSWindow`/view/delegate/timer retain/release
+  ownership with ARC-compatible helpers. Hidden-overload warnings on
+  `OnLanguageChanged` and deleted-move warnings were also fixed.
 - Legacy macro-based HSV gradient generation in `ColorConvert` was replaced
   with typed helpers (identical sample output tests), the screen color-picker
   controls were split into `src/Control/ScreenColorPicker.{h,cpp}`, and unused

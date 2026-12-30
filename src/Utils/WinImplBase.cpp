@@ -67,7 +67,6 @@ void WindowImplBase::BindCaptionButtons_Default()
         pControl->AttachClick(UiBind(&WindowImplBase::OnButtonClick, this, std::placeholders::_1));
 
         m_pMinButton = pControl;
-        m_minButtonFlag = pControl->GetWeakFlag();
         bFoundAny = true;
     }
 
@@ -78,7 +77,6 @@ void WindowImplBase::BindCaptionButtons_Default()
         pControl->AttachClick(UiBind(&WindowImplBase::OnButtonClick, this, std::placeholders::_1));
 
         m_pMaxButton = pControl;
-        m_maxButtonFlag = pControl->GetWeakFlag();
         bFoundAny = true;
     }
 
@@ -89,7 +87,6 @@ void WindowImplBase::BindCaptionButtons_Default()
         pControl->AttachClick(UiBind(&WindowImplBase::OnButtonClick, this, std::placeholders::_1));
 
         m_pRestoreButton = pControl;
-        m_restoreButtonFlag = pControl->GetWeakFlag();
         bFoundAny = true;
     }
 
@@ -319,7 +316,7 @@ void WindowImplBase::BindSelfDrawnCaptionBar()
     for (size_t nItem = 0; nItem < pCaptionBox->GetItemCount(); ++nItem) {
         Control* pChild = pCaptionBox->GetItemAt(nItem);
         if ((pChild == nullptr) || (pChild == pTrafficLights) ||
-            (pChild == pTrailingGutter) || (pChild == m_pCaptionTitleLabel)) {
+            (pChild == pTrailingGutter) || (pChild == m_pCaptionTitleLabel.get())) {
             continue;
         }
 #if defined(DUI_BUILD_FOR_MACOS)
@@ -372,7 +369,7 @@ void WindowImplBase::OnWindowTextChanged(const std::string& strText)
     }
 #elif defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     if (m_pCaptionTitleLabel != nullptr) {
-        static_cast<Label*>(m_pCaptionTitleLabel)->SetText(strText);
+        static_cast<Label*>(m_pCaptionTitleLabel.get())->SetText(strText);
 #if defined(DUI_BUILD_FOR_MACOS)
         m_pCaptionTitleLabel->SetVisible(IsShowCaptionTitle() && !strText.empty());
 #else
@@ -582,10 +579,10 @@ bool WindowImplBase::HasMinMaxBox(bool& bMinimizeBox, bool& bMaximizeBox) const
 {
     bMinimizeBox = false;
     bMaximizeBox = false;
-    if ((m_pMinButton != nullptr) && !m_minButtonFlag.expired()) {
+    if ((m_pMinButton != nullptr)) {
         bMinimizeBox = true;
     }
-    if ((m_pMaxButton != nullptr) && !m_maxButtonFlag.expired()) {
+    if ((m_pMaxButton != nullptr)) {
         bMaximizeBox = true;
     }
     return true;
@@ -594,10 +591,10 @@ bool WindowImplBase::HasMinMaxBox(bool& bMinimizeBox, bool& bMaximizeBox) const
 bool WindowImplBase::IsPtInMaximizeRestoreButton(const UiPoint& pt) const
 {
     bool bInButton = false;
-    if ((m_pMaxButton != nullptr) && !m_maxButtonFlag.expired() && m_pMaxButton->IsVisible()) {
+    if ((m_pMaxButton != nullptr) && m_pMaxButton->IsVisible()) {
         bInButton = m_pMaxButton->GetRect().ContainsPt(pt);
     }
-    else if ((m_pRestoreButton != nullptr) && !m_restoreButtonFlag.expired() && m_pRestoreButton->IsVisible()) {
+    else if ((m_pRestoreButton != nullptr) && m_pRestoreButton->IsVisible()) {
         bInButton = m_pRestoreButton->GetRect().ContainsPt(pt);
     }
     return bInButton;
@@ -640,14 +637,14 @@ LRESULT WindowImplBase::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const Na
     LRESULT lResult = BaseClass::OnSetFocusMsg(nullptr, nativeMsg, bHandled);
 #if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     if (m_pTrafficLights != nullptr) {
-        m_pTrafficLights->SetWindowActive(true);
+        static_cast<TrafficLights*>(m_pTrafficLights.get())->SetWindowActive(true);
     }
 #endif
 #if defined(DUI_BUILD_FOR_MACOS)
     SetCaptionTitleActive(true);
 #else
     if (m_pCaptionTitleLabel != nullptr) {
-        static_cast<Label*>(m_pCaptionTitleLabel)->SetStateTextColor(kControlStateNormal, "#FF2B2F36");
+        static_cast<Label*>(m_pCaptionTitleLabel.get())->SetStateTextColor(kControlStateNormal, "#FF2B2F36");
         m_pCaptionTitleLabel->Invalidate();
     }
 #endif
@@ -659,14 +656,14 @@ LRESULT WindowImplBase::OnKillFocusMsg(WindowBase* /*pSetFocusWindow*/, const Na
     LRESULT lResult = BaseClass::OnKillFocusMsg(nullptr, nativeMsg, bHandled);
 #if defined(DUI_BUILD_FOR_MACOS) || defined(DUI_BUILD_FOR_FREEBSD)
     if (m_pTrafficLights != nullptr) {
-        m_pTrafficLights->SetWindowActive(false);
+        static_cast<TrafficLights*>(m_pTrafficLights.get())->SetWindowActive(false);
     }
 #endif
 #if defined(DUI_BUILD_FOR_MACOS)
     SetCaptionTitleActive(false);
 #else
     if (m_pCaptionTitleLabel != nullptr) {
-        static_cast<Label*>(m_pCaptionTitleLabel)->SetStateTextColor(kControlStateNormal, "#FF7E838D");
+        static_cast<Label*>(m_pCaptionTitleLabel.get())->SetStateTextColor(kControlStateNormal, "#FF7E838D");
         m_pCaptionTitleLabel->Invalidate();
     }
 #endif
@@ -681,7 +678,7 @@ void WindowImplBase::SetCaptionTitleActive(bool bActive)
         //color names come from global.xml (caption_title_color /
         //caption_title_inactive_color) and may be restyled by a theme.
         //m_pCaptionTitleLabel is a ui::Label (set in BindSelfDrawnCaptionBar).
-        ui::Label* pTitle = static_cast<ui::Label*>(m_pCaptionTitleLabel);
+        ui::Label* pTitle = static_cast<ui::Label*>(m_pCaptionTitleLabel.get());
         pTitle->SetStateTextColor(kControlStateNormal,
             bActive ? "caption_title_color" : "caption_title_inactive_color");
         pTitle->Invalidate();

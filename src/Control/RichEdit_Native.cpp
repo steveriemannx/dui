@@ -2682,7 +2682,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
         Button* pDownButton = nullptr;
         if (m_pSpinBox == nullptr) {
             m_pSpinBox = new VBox(GetWindow());
-            AddItem(m_pSpinBox);
+            AddItem(m_pSpinBox.get());
 
             pUpButton = new Button(GetWindow());
             m_pSpinBox->AddItem(pUpButton);
@@ -2696,7 +2696,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
         }
 
         if ((pUpButton == nullptr) || (pDownButton == nullptr)) {
-            RemoveItem(m_pSpinBox);
+            RemoveItem(m_pSpinBox.get());
             m_pSpinBox = nullptr;
             return false;
         }
@@ -2757,7 +2757,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
     }
     else {
         if (m_pSpinBox != nullptr) {
-            RemoveItem(m_pSpinBox);
+            RemoveItem(m_pSpinBox.get());
             m_pSpinBox = nullptr;
         }    
     }

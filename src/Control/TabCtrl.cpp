@@ -1814,7 +1814,7 @@ void TabCtrlItem::SetIconClass(const std::string& iconClass)
         if (m_pIcon == nullptr) {
             m_pIcon = new IconControl(GetWindow());
             m_pIcon->SetClass(iconClass);
-            AddItem(m_pIcon);
+            AddItem(m_pIcon.get());
             if (!m_iconImageString.empty()) {
                 m_pIcon->SetBkImage(m_iconImageString.c_str());
             }
@@ -1830,7 +1830,7 @@ void TabCtrlItem::SetIconClass(const std::string& iconClass)
             if (m_iconImageString.empty()) {
                 m_iconImageString = m_pIcon->GetBkImage();
             }
-            RemoveItem(m_pIcon);
+            RemoveItem(m_pIcon.get());
             m_pIcon = nullptr;
         }
     }
@@ -1855,7 +1855,7 @@ void TabCtrlItem::SetTitleClass(const std::string& titleClass)
         if (m_pLabel == nullptr) {
             m_pLabel = new Label(GetWindow());
             m_pLabel->SetClass(titleClass);
-            AddItem(m_pLabel);
+            AddItem(m_pLabel.get());
             if (!m_title.empty()) {
                 m_pLabel->SetText(m_title.c_str());
                 m_title.clear();
@@ -1888,7 +1888,7 @@ void TabCtrlItem::SetTitleClass(const std::string& titleClass)
             if (m_titleId.empty()) {
                 m_titleId = m_pLabel->GetTextId();
             }
-            RemoveItem(m_pLabel);
+            RemoveItem(m_pLabel.get());
             m_pLabel = nullptr;
         }
         m_defaultTitleColor.clear();
@@ -2073,7 +2073,7 @@ void TabCtrlItem::SetCloseButtonClass(const std::string& closeButtonClass)
                 }
                 return true;
             });
-            AddItem(m_pCloseBtn);
+            AddItem(m_pCloseBtn.get());
             AdjustSubItemIndex();
         }
         else if (bChanged) {
@@ -2082,7 +2082,7 @@ void TabCtrlItem::SetCloseButtonClass(const std::string& closeButtonClass)
     }
     else {
         if (m_pCloseBtn != nullptr) {
-            RemoveItem(m_pCloseBtn);
+            RemoveItem(m_pCloseBtn.get());
             m_pCloseBtn = nullptr;
         }
     }
@@ -2108,7 +2108,7 @@ void TabCtrlItem::SetLineClass(const std::string& lineClass)
             m_pLine->SetClass(lineClass);
             //Apply the cached visibility state to avoid separator flicker after rebuilding
             m_pLine->SetAlpha(m_bLineVisible ? 255 : 0);
-            AddItem(m_pLine);
+            AddItem(m_pLine.get());
             AdjustSubItemIndex();
         }
         else if (bChanged) {
@@ -2119,7 +2119,7 @@ void TabCtrlItem::SetLineClass(const std::string& lineClass)
     }
     else {
         if (m_pLine != nullptr) {
-            RemoveItem(m_pLine);
+            RemoveItem(m_pLine.get());
             m_pLine = nullptr;
         }
         //The separator control has been removed; visibility state restored to default
@@ -2145,7 +2145,7 @@ void TabCtrlItem::SetBadgeClass(const std::string& badgeClass)
         if (m_pBadge == nullptr) {
             m_pBadge = new Badge(GetWindow());
             m_pBadge->SetClass(badgeClass);
-            AddItem(m_pBadge);
+            AddItem(m_pBadge.get());
             //Apply the saved badge data
             m_pBadge->SetMaxCount(m_nBadgeMaxCount);
             m_pBadge->SetDotMode(m_bBadgeDot);
@@ -2159,7 +2159,7 @@ void TabCtrlItem::SetBadgeClass(const std::string& badgeClass)
     }
     else {
         if (m_pBadge != nullptr) {
-            RemoveItem(m_pBadge);
+            RemoveItem(m_pBadge.get());
             m_pBadge = nullptr;
         }
     }
@@ -2253,25 +2253,25 @@ void TabCtrlItem::AdjustSubItemIndex()
 {
     std::vector<Control*> subItems;
     if (m_pIcon != nullptr) {
-        subItems.push_back(m_pIcon);
+        subItems.push_back(m_pIcon.get());
     }
     if (m_pLabel != nullptr) {
-        subItems.push_back(m_pLabel);
+        subItems.push_back(m_pLabel.get());
     }
     if ((m_pBadge != nullptr) && !m_pBadge->IsFloat()) {
-        subItems.push_back(m_pBadge);
+        subItems.push_back(m_pBadge.get());
     }
     if ((m_pCloseBtn != nullptr) && !m_pCloseBtn->IsFloat()) {
-        subItems.push_back(m_pCloseBtn);
+        subItems.push_back(m_pCloseBtn.get());
     }
     if (m_pLine != nullptr) {
-        subItems.push_back(m_pLine);
+        subItems.push_back(m_pLine.get());
     }
     if ((m_pBadge != nullptr) && m_pBadge->IsFloat()) {
-        subItems.push_back(m_pBadge);
+        subItems.push_back(m_pBadge.get());
     }
     if ((m_pCloseBtn != nullptr) && m_pCloseBtn->IsFloat()) {
-        subItems.push_back(m_pCloseBtn);
+        subItems.push_back(m_pCloseBtn.get());
     }
     //Batch reordering: directly generate the child control list in target order, triggering layout only once
     if (subItems.size() > m_items.size()) {

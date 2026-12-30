@@ -85,6 +85,7 @@ public:
 
     /** Refresh the multi-language data bindings when the language changes
     */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged() override;
 
     /** Left mouse button down: jump on a step click

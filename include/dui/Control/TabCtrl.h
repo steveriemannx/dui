@@ -764,23 +764,23 @@ public:
 public:
     /** Gets the icon control
     */
-    IconControl* GetIconControl() const { return m_pIcon; }
+    IconControl* GetIconControl() const { return m_pIcon.get(); }
 
     /** Gets the text control
     */
-    Label* GetTextLabel() const { return m_pLabel; }
+    Label* GetTextLabel() const { return m_pLabel.get(); }
 
     /** Gets the close button
     */
-    Button* GetCloseButton() const { return m_pCloseBtn; }
+    Button* GetCloseButton() const { return m_pCloseBtn.get(); }
 
     /** Gets the separator line control between tabs
     */
-    Control* GetLineControl() const { return m_pLine; }
+    Control* GetLineControl() const { return m_pLine.get(); }
 
     /** Gets the badge control (unread count / red dot; returns nullptr when no badge Class is set)
     */
-    Badge* GetBadgeControl() const { return m_pBadge; }
+    Badge* GetBadgeControl() const { return m_pBadge.get(); }
 
 public:
     /** Sets the badge count: shows the badge when > 0, automatically hides when <= 0
@@ -1127,23 +1127,23 @@ private:
 
     /** Icon control
     */
-    IconControl* m_pIcon;
+    ControlPtrT<IconControl> m_pIcon;
 
     /** Text control
     */
-    Label* m_pLabel;
+    ControlPtrT<Label> m_pLabel;
 
     /** Close button
     */
-    Button* m_pCloseBtn;
+    ControlPtrT<Button> m_pCloseBtn;
 
     /** Separator line between tabs
     */
-    Control* m_pLine;
+    ControlPtrT<Control> m_pLine;
 
     /** Badge control (unread count / red dot)
     */
-    Badge* m_pBadge;
+    ControlPtrT<Badge> m_pBadge;
 
     /** Class of the icon control
     */

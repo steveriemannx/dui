@@ -67,6 +67,7 @@ public:
     virtual bool MouseEnter(const EventArgs& msg) override;
     virtual bool MouseLeave(const EventArgs& msg) override;
     virtual bool ButtonUp(const EventArgs& msg) override;
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged() override;
     virtual uint32_t GetControlFlags() const override;
     virtual void HandleEvent(const EventArgs& msg) override;
@@ -288,6 +289,7 @@ public:
     virtual void OnInit() override;
     virtual void SetAttribute(const std::string& strName, const std::string& strValue) override;
     virtual bool AddItem(Control* pControl) override;
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged() override;
 
 public:

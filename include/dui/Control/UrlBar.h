@@ -313,19 +313,19 @@ private:
 private:
     /** Internal edit box
     */
-    RichEdit* m_pEdit;
+    ControlPtrT<RichEdit> m_pEdit;
 
     /** Security status icon (https)
     */
-    Control* m_pIconSecure;
+    ControlPtrT<Control> m_pIconSecure;
 
     /** Insecure status icon (other schemes)
     */
-    Control* m_pIconInsecure;
+    ControlPtrT<Control> m_pIconInsecure;
 
     /** Favorite button on the right (unfavorited/favorited states)
     */
-    CheckBox* m_pFavButton;
+    ControlPtrT<CheckBox> m_pFavButton;
 
     /** Favorite state (caches the favorite attribute from XML before OnInit)
     */

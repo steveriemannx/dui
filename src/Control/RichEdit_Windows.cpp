@@ -386,10 +386,6 @@ RichEdit::RichEdit(Window* pWindow) :
 RichEdit::~RichEdit()
 {
 #ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
-    if (m_pControlDropTarget != nullptr) {
-        delete m_pControlDropTarget;
-        m_pControlDropTarget = nullptr;
-    }
 #endif
     if( m_pRichHost != nullptr) {
         m_richCtrl.SetTextServices(nullptr);
@@ -3671,7 +3667,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
         Button* pDownButton = nullptr;
         if (m_pSpinBox == nullptr) {
             m_pSpinBox = new VBox(GetWindow());
-            AddItem(m_pSpinBox);
+            AddItem(m_pSpinBox.get());
 
             pUpButton = new Button(GetWindow());
             //Spin buttons do not participate in Tab focus switching and do not take focus (clicking them does not interrupt edit-box input)
@@ -3691,7 +3687,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
 
         ASSERT((pUpButton != nullptr) && (pDownButton != nullptr));
         if ((pUpButton == nullptr) || (pDownButton == nullptr)) {
-            RemoveItem(m_pSpinBox);
+            RemoveItem(m_pSpinBox.get());
             m_pSpinBox = nullptr;
             return false;
         }
@@ -3752,7 +3748,7 @@ bool RichEdit::SetSpinClass(const std::string& spinClass)
     }
     else {
         if (m_pSpinBox != nullptr) {
-            RemoveItem(m_pSpinBox);
+            RemoveItem(m_pSpinBox.get());
             m_pSpinBox = nullptr;
         }    
     }
@@ -4159,13 +4155,10 @@ void RichEdit::SetEnableDragDrop(bool bEnable)
         return;
     }
     if (bEnable) {
-        m_pControlDropTarget = new RichEditDropTarget(this, m_pRichHost->GetTextServices());
+        m_pControlDropTarget = std::make_unique<RichEditDropTarget>(this, m_pRichHost->GetTextServices());
     }
     else {
-        if (m_pControlDropTarget != nullptr) {
-            delete m_pControlDropTarget;
-            m_pControlDropTarget = nullptr;
-        }
+        m_pControlDropTarget.reset();
     }
 }
 
@@ -4180,7 +4173,7 @@ ControlDropTarget_Windows* RichEdit::GetControlDropTarget()
         //Read-only, password, and disabled modes disable drag-and-drop
         return nullptr;
     }
-    return m_pControlDropTarget;
+    return m_pControlDropTarget.get();
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////

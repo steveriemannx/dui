@@ -6194,7 +6194,7 @@ EventMap& Control::GetXmlEventMap()
         m_pEventMapData = std::make_unique<TEventMapData>();
     }
     if (m_pEventMapData->m_pXmlEvent == nullptr) {
-        m_pEventMapData->m_pXmlEvent = new EventMap;
+        m_pEventMapData->m_pXmlEvent = std::make_unique<EventMap>();
     }
     return *m_pEventMapData->m_pXmlEvent;
 }
@@ -6210,7 +6210,7 @@ EventMap& Control::GetBubbledEventMap()
         m_pEventMapData = std::make_unique<TEventMapData>();
     }
     if (m_pEventMapData->m_pBubbledEvent == nullptr) {
-        m_pEventMapData->m_pBubbledEvent = new EventMap;
+        m_pEventMapData->m_pBubbledEvent = std::make_unique<EventMap>();
     }
     return *m_pEventMapData->m_pBubbledEvent;
 }
@@ -6226,7 +6226,7 @@ EventMap& Control::GetXmlBubbledEventMap()
         m_pEventMapData = std::make_unique<TEventMapData>();
     }
     if (m_pEventMapData->m_pXmlBubbledEvent == nullptr) {
-        m_pEventMapData->m_pXmlBubbledEvent = new EventMap;
+        m_pEventMapData->m_pXmlBubbledEvent = std::make_unique<EventMap>();
     }
     return *m_pEventMapData->m_pXmlBubbledEvent;
 }

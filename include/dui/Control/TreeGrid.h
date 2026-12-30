@@ -2,6 +2,7 @@
 #define DUI_TREE_GRID_H_
 
 #include <vector>
+#include <memory>
 #include <map>
 #include "dui/Core/Box.h"
 #include "dui/Box/VBox.h"
@@ -316,7 +317,7 @@ public:
     /** Gets the virtual root node
     * @return Returns the virtual root node pointer
     */
-    TreeGridNode* GetRootNode() const { return m_pRootNode; }
+    TreeGridNode* GetRootNode() const { return m_pRootNode.get(); }
 
     /** Appends a node under the specified parent node
     * @param [in] pParent Parent node (uses the virtual root when nullptr)
@@ -681,11 +682,11 @@ private:
     friend class TreeGridNode;
 
     /** Header control (HBox) */
-    Box* m_pHeader = nullptr;
+    ControlPtrT<Box> m_pHeader;
     /** List body control (VListBox) */
     VListBox* m_pListBox = nullptr;
     /** Virtual root node (invisible) */
-    TreeGridNode* m_pRootNode = nullptr;
+    std::unique_ptr<TreeGridNode> m_pRootNode;
 
     /** Column definitions */
     std::vector<TreeGridColumn> m_columns;

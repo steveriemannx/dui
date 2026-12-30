@@ -26,6 +26,7 @@ public:
     virtual void PaintText(IRender* pRender) override;
     virtual bool HasHoveredState() override;
     virtual std::string GetToolTipText() const override;
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
     virtual void OnThemeChanged(bool bRedraw) override;
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;

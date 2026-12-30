@@ -35,24 +35,24 @@ classified, migrated or accepted as a documented boundary adapter.
 
 ## Baseline snapshot
 
-The baseline records 836 findings at this revision:
+The baseline records 774 findings at this revision:
 
 | Rule | Findings |
 | --- | ---: |
-| `raw-pointer-member` | 297 |
-| `manual-new` | 387 |
-| `manual-delete` | 119 |
-| `release-call` | 29 |
+| `raw-pointer-member` | 258 |
+| `manual-new` | 380 |
+| `manual-delete` | 104 |
+| `release-call` | 28 |
 | `deferred-this-capture` | 4 |
 
 By module:
 
 | Module | Findings | Notes |
 | --- | ---: | --- |
-| `include/dui` | 372 | Public headers: many observers/borrows and legacy raw contracts |
-| `src/Control` | 278 | Large control surface, still mostly manual control/image ownership |
-| `src/Core` | 51 | Includes legacy raw compatibility adapters and factory boundaries |
-| `src/CEFControl` | 34 | Optional CEF integration and weak-flag guarded deferred captures |
+| `include/dui` | 330 | Public headers: many observers/borrows and legacy raw contracts |
+| `src/Control` | 271 | Large control surface, still mostly manual control/image ownership |
+| `src/Core` | 41 | Includes legacy raw compatibility adapters and factory boundaries |
+| `src/CEFControl` | 31 | Optional CEF integration and weak-flag guarded deferred captures |
 | `src/RenderSkia` | 32 | Skia/DirectWrite/render factory boundaries |
 | `src/Image` | 30 | Decoder bitmap factories and image caches |
 | `src/Utils` | 27 | Window/notification helpers and Windows handle ownership |
@@ -68,13 +68,18 @@ By module:
 - **Owners migrated:** `GlobalManager` owning control factories
   (`CreateControlOwned`, owned callbacks), `WindowBuilder` factory table and XML
   child transfer, `Box` owned child pool with checked borrowed observers,
-  popup/Shadow/CheckBox/ComboBox explicit detach/borrow paths, and
-  `ComboButton` pending controls/drop-down container.
+  popup/Shadow/CheckBox/ComboBox explicit detach/borrow paths,
+  `ComboButton` pending controls/drop-down container, `Control` XML/bubbled
+  event maps, `TreeGrid` virtual root node, `ListCtrlData`, and
+  `CefMemoryBlock` pixel storage.
 - **Safe borrows:** `Box::m_items` is a non-owning ordered view; borrowed
   children use `ControlPtrT<Control>` observers and never extend lifetime.
   `Box` parallel storage (`m_items`, owner pool, checked observers) is
   justified in `include/dui/Core/Box.h`; insertion/removal/teardown are kept
   linear with a lazily built flat pointer index and swap-free owner slots.
+  Checked views were added for `ChatMessageList` placeholder, `TreeGrid`
+  header, `AddressBar`/`UrlBar` internal controls, `TabCtrlItem` controls,
+  `ToastWnd`/`MessageBoxWnd` labels/icons and `WindowImplBase` caption buttons.
 - **Compatibility adapters retained:** legacy raw `AddItem(Control*)`,
   `WindowBuilder` raw factory callbacks and `Box::SetAutoDestroyChild` preserve
   public behavior; new internals use `AddOwnedItem`/`AddBorrowedItem`/`ReleaseItem`.
@@ -101,9 +106,10 @@ By module:
 - **Owners migrated:** `StateImage` per-state `Image` map; `Progress`
   progress image; `CircleProgress` indicator image; `ListCtrlHeaderItem` sort
   images; `RichEdit2` focused image, `RichEditData` and drag-drop target;
-  `RichEdit_Windows` focused image; `HotKey` internal edit control; `TreeView`
-  node expand/collapse rectangles; `UiString` storage; `FontMgr_Skia`,
-  `RenderFactory_Skia`, `DirectoryTree` / `DirectoryTreeImpl` pImpl handles.
+  `RichEdit_Windows` focused image/drag target; `HotKey` internal edit control;
+  `TreeView` node expand/collapse rectangles; `UiString` storage; `FontManager`
+  font/fallback caches; `FontMgr_Skia`, `RenderFactory_Skia`, `DirectoryTree` /
+  `DirectoryTreeImpl` pImpl handles.
 - **File seam split:** screen color-picker preview/picker/fullscreen-window
   controls moved out of `ColorPicker.cpp` into
   `src/Control/ScreenColorPicker.{h,cpp}`; the window's picker control pointer
@@ -123,7 +129,11 @@ By module:
 - **Owners migrated:** `ThreadMessage`, `CursorManager`, `ToolTip`,
   `WindowBase::m_pNativeWindow`, and platform-specific pImpl owners to
   `std::unique_ptr`; repeated wrapper teardown is covered by
-  `dui_native_wrapper_ownership`.
+  `dui_native_wrapper_ownership`. macOS native window ownership explicitly
+  adopts/releases the `NSWindow`, content view, delegate, timer and composed
+  text storage with retain-count helpers that work with and without ARC;
+  ObjC bridge-cast warnings were removed. Checked borrows also cover the rich
+  edit spin-box controls.
 - **Boundary adapters retained:** public raw `NativeWnd()` accessors, Win32
   `HWND`/`HBRUSH`/`HFONT`-style handles and platform message hooks remain
   RAII or documented non-owning handles at the platform boundary; remaining raw

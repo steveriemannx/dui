@@ -40,6 +40,7 @@ public:
     /** Called when the language changes; refreshes content related to UI text display
     * @param [in] bRedraw true means redrawing is implemented internally; otherwise the control does not redraw internally and the caller must redraw
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** Called when the theme changes; refreshes content related to UI colors

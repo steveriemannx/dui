@@ -64,6 +64,7 @@ public:
 
     /** Called when the language changes, refreshing the text of the page size selector
     */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged(bool bRedraw) override;
 
 public:

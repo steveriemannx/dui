@@ -164,7 +164,7 @@ private:
 
     /** Custom font information: key is FontId
     */
-    std::unordered_map<std::string, IFont*> m_fontMap;
+    std::unordered_map<std::string, std::unique_ptr<IFont>> m_fontMap;
 
     /** Fallback font manager
     */
@@ -182,7 +182,7 @@ private:
 
         /** Fallback font list (owns their lifetimes)
         */
-        std::vector<IFont*> m_fallbackFonts;
+        std::vector<std::unique_ptr<IFont>> m_fallbackFonts;
 
         /** Fallback font cache for each character: key is the UTF32 code point, value is the corresponding fallback font
             (nullptr means no usable fallback font was found).

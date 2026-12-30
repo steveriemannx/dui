@@ -75,6 +75,7 @@ public:
 
     /** Refresh multi-language data bindings when the language changes
     */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged(bool bRedraw) override;
 
     /** Left mouse button down: click an ancestor item to switch the current item

@@ -49,6 +49,7 @@ public:
 
     /** The language has changed; refresh content related to interface text display
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
 public:

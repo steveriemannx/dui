@@ -60,8 +60,8 @@ public:
     */
     ListCtrlData(const ListCtrlData&) = delete;
     ListCtrlData& operator=(const ListCtrlData&) = delete;
-    ListCtrlData(ListCtrlData&&) = default;
-    ListCtrlData& operator=(ListCtrlData&&) = default;
+    ListCtrlData(ListCtrlData&&) = delete;
+    ListCtrlData& operator=(ListCtrlData&&) = delete;
 
     /** Create a data item
 * @param [in] pVirtualListBox Interface of the associated virtual list box

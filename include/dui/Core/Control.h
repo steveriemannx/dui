@@ -1924,35 +1924,20 @@ private:
         EventMap m_attachEvent;
 
         //Response events added by configuring the <Event tag in XML, the concrete operations are finally handled by the Control::OnApplyAttributeList function
-        EventMap* m_pXmlEvent = nullptr;
+        std::unique_ptr<EventMap> m_pXmlEvent;
 
         //Events added through the AttachBubbledEvent interface
-        EventMap* m_pBubbledEvent = nullptr;
+        std::unique_ptr<EventMap> m_pBubbledEvent;
 
         //Response events added by configuring the <BubbledEvent tag in XML, the concrete operations are finally handled by the Control::OnApplyAttributeList function
-        EventMap* m_pXmlBubbledEvent = nullptr;
+        std::unique_ptr<EventMap> m_pXmlBubbledEvent;
 
         //This data block is exclusively owned via std::unique_ptr and is non-copyable, avoiding double frees when a raw pointer is shallow-copied
         TEventMapData() = default;
         TEventMapData(const TEventMapData&) = delete;
         TEventMapData& operator=(const TEventMapData&) = delete;
 
-        //Release resources in the destructor
-        ~TEventMapData()
-        {
-            if (m_pXmlEvent != nullptr) {
-                delete m_pXmlEvent;
-                m_pXmlEvent = nullptr;
-            }
-            if (m_pBubbledEvent != nullptr) {
-                delete m_pBubbledEvent;
-                m_pBubbledEvent = nullptr;
-            }
-            if (m_pXmlBubbledEvent != nullptr) {
-                delete m_pXmlBubbledEvent;
-                m_pXmlBubbledEvent = nullptr;
-            }
-        }
+        ~TEventMapData() = default;
     };
 
     //Tooltip data

@@ -318,12 +318,12 @@ ListCtrl::ListCtrl(Window* pWindow):
         m_imageList[i] = nullptr;
     }
 
-    m_pData = new ListCtrlData;
+    m_pData = std::make_unique<ListCtrlData>();
     m_pData->SetAutoCheckSelect(IsAutoCheckSelect());
 
     m_pReportView = new ListCtrlReportView(pWindow);
     m_pReportView->SetListCtrl(this);
-    m_pReportView->SetDataProvider(m_pData);
+    m_pReportView->SetDataProvider(m_pData.get());
 
     SetDataItemHeight(32, true);
     SetHeaderHeight(32, true);
@@ -331,10 +331,6 @@ ListCtrl::ListCtrl(Window* pWindow):
 
 ListCtrl::~ListCtrl()
 {
-    if (m_pData != nullptr) {
-        delete m_pData;
-        m_pData = nullptr;
-    }
     if (!IsInited() && (m_pReportView != nullptr)) {
         delete m_pReportView;
         m_pReportView = nullptr;
@@ -630,7 +626,7 @@ void ListCtrl::OnInit()
     }
 
     //Synchronize the single-select and multi-select states
-    m_pReportView->SetDataProvider(m_pData);
+    m_pReportView->SetDataProvider(m_pData.get());
 
     //Update the default text attributes
     SetDataSubItemClass(GetDataSubItemClass());
@@ -945,7 +941,7 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
         //Switch to the Report view
         ASSERT(m_pReportView != nullptr);
         if (m_pReportView != nullptr) {
-            m_pReportView->SetDataProvider(m_pData);
+            m_pReportView->SetDataProvider(m_pData.get());
             m_pData->SetListView(m_pReportView);
             m_pReportView->SetVisible(true);
             if (m_pReportView->IsMultiSelect() != IsMultiSelect()) {
@@ -971,7 +967,7 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
             m_pIconView->SetClass(GetIconViewClass());
             InitIconView();
         }
-        m_pIconView->SetDataProvider(m_pData);
+        m_pIconView->SetDataProvider(m_pData.get());
         m_pData->SetListView(m_pIconView);
         m_pIconView->SetVisible(true);
         if (m_pIconView->IsMultiSelect() != IsMultiSelect()) {
@@ -996,7 +992,7 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
             m_pListView->SetClass(GetListViewClass());
             InitListView();
         }
-        m_pListView->SetDataProvider(m_pData);
+        m_pListView->SetDataProvider(m_pData.get());
         m_pData->SetListView(m_pListView);
         m_pListView->SetVisible(true);
         if (m_pListView->IsMultiSelect() != IsMultiSelect()) {

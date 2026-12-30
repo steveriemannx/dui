@@ -7,7 +7,7 @@
 namespace ui {
 
 CefMemoryBlock::CefMemoryBlock():
-    m_pBits(nullptr),
+    m_pBits(),
     m_nWidth(0),
     m_nHeight(0)
 {
@@ -38,12 +38,9 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
 
     if ((m_nWidth != width) || (m_nHeight != height) || (m_pBits == nullptr)) {
         // Reinitialization is required
-        if (m_pBits != nullptr) {
-            delete[] m_pBits;
-            m_pBits = nullptr;
-        }
+        m_pBits.reset();
         // Note: width * height * sizeof(uint32_t) may overflow in the int32 range (for example, 32768*32768*4 > INT32_MAX), so it must be converted to size_t first
-        m_pBits = new uint8_t[(size_t)width * height * sizeof(uint32_t)];
+        m_pBits = std::make_unique_for_overwrite<uint8_t[]>((size_t)width * height * sizeof(uint32_t));
         m_nWidth = width;
         m_nHeight = height;
         bDirtyRectValid = false;
@@ -53,11 +50,11 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
         if (!bDirtyRectValid || dirtyRectList.empty() || dirtyRectList[0] == UiRect(0, 0, width, height)) {
             // Full paint
             // Note: width * height * sizeof(uint32_t) may overflow in the int32 range, so it must be converted to size_t first
-            memcpy(m_pBits, buffer, (size_t)width * height * sizeof(uint32_t));
+            memcpy(m_pBits.get(), buffer, (size_t)width * height * sizeof(uint32_t));
         }
         else {
             // Incremental paint: paint only the dirty regions
-            uint32_t* pBmpBits = (uint32_t*)m_pBits;
+            uint32_t* pBmpBits = (uint32_t*)m_pBits.get();
             const uint32_t* pSrcBits = (const uint32_t*)buffer;
             size_t offset = 0;
             for (const UiRect& rect : dirtyRectList) {
@@ -76,10 +73,7 @@ bool CefMemoryBlock::Init(const void* buffer, const std::vector<UiRect>& dirtyRe
 void CefMemoryBlock::Clear()
 {
     std::lock_guard<std::mutex> threadGuard(m_memMutex);
-    if (m_pBits != nullptr) {
-        delete[] m_pBits;
-        m_pBits = nullptr;
-    }
+    m_pBits.reset();
     m_nWidth = 0;
     m_nHeight = 0;
 }
@@ -141,7 +135,7 @@ bool CefMemoryBlock::IsValid() const
 
 uint8_t* CefMemoryBlock::GetBits() const
 {
-    return m_pBits;
+    return m_pBits.get();
 }
 
 int32_t CefMemoryBlock::GetWidth() const

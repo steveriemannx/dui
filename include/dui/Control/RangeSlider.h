@@ -223,6 +223,7 @@ public:
 
     /** Called when the language changes (the tooltip_format_id text needs to be refreshed)
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** Listen for the range value change event

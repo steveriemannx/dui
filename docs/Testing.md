@@ -23,7 +23,8 @@ green local run is not mistaken for complete verification.
     (large virtual lists, many controls and long text), the platform-neutral
     accessible-object model, control-factory ownership, borrowed-child
     ownership, ComboButton ownership and native-wrapper/StateImage/resource
-    ownership cases, selected by Catch2 tags in separate CTest entries.
+    ownership cases (including `TreeGrid` and `ListCtrl` teardown), selected by
+    Catch2 tags in separate CTest entries.
   - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke,
     lifecycle/multi-window, clipboard and focus/keyboard-navigation tests, built
     only with `-DDUI_RUN_GUI_TESTS=ON` (default `OFF`).

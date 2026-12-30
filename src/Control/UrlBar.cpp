@@ -186,7 +186,7 @@ void UrlBar::OnInit()
         SendEvent(kEventUrlBarIconClick);
         return true;
         });
-    AddItem(m_pIconSecure);
+    AddItem(m_pIconSecure.get());
 
     m_pIconInsecure = new Button(GetWindow());
     m_pIconInsecure->SetClass("url_bar_icon_insecure");
@@ -195,7 +195,7 @@ void UrlBar::OnInit()
         SendEvent(kEventUrlBarIconClick);
         return true;
         });
-    AddItem(m_pIconInsecure);
+    AddItem(m_pIconInsecure.get());
 
     // Center edit box
     UrlBarEdit* pEdit = new UrlBarEdit(GetWindow());
@@ -230,7 +230,7 @@ void UrlBar::OnInit()
     if (!m_initTextId.empty()) {
         m_pEdit->SetAttribute("text_id", std::string(m_initTextId.c_str()));
     }
-    AddItem(m_pEdit);
+    AddItem(m_pEdit.get());
 
     // Rightmost favorite button (two states: not favorited/favorited; click toggles and fires kEventUrlBarFavoriteClick; does not take focus)
     m_pFavButton = new CheckBox(GetWindow());
@@ -246,7 +246,7 @@ void UrlBar::OnInit()
         OnFavoriteChanged();
         return true;
         });
-    AddItem(m_pFavButton);
+    AddItem(m_pFavButton.get());
 
     // Forward internal edit box events: text changes and Enter submission
     m_pEdit->AttachTextChanged([this](const EventArgs& /*args*/) {
@@ -304,7 +304,7 @@ void UrlBar::SetFocus()
 
 RichEdit* UrlBar::GetEditControl() const
 {
-    return m_pEdit;
+    return m_pEdit.get();
 }
 
 std::string UrlBar::GetUrl() const

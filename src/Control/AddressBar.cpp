@@ -780,7 +780,7 @@ void AddressBar::OnInit()
         AddressBarEdit* pEdit = new AddressBarEdit(GetWindow());
         pEdit->SetOwner(this);
         m_pRichEdit = pEdit;
-        AddItem(m_pRichEdit);
+        AddItem(m_pRichEdit.get());
         m_pRichEdit->SetClass(GetRichEditClass());
         // No longer use RichEdit's built-in "Clear text" button
         m_pRichEdit->SetAttribute("clear_btn_class", "");
@@ -788,7 +788,7 @@ void AddressBar::OnInit()
         m_pRichEdit->SetFixedHeight(UiFixedInt::MakeStretch(), true, false);
 
         m_pRichEdit->AttachSetFocus([this](const EventArgs&) {
-            OnAddressBarSetFocus(m_pRichEdit);
+            OnAddressBarSetFocus(m_pRichEdit.get());
             return true;
             });
         m_pRichEdit->AttachKillFocus([this](const EventArgs& args) {
@@ -815,7 +815,7 @@ void AddressBar::OnInit()
 
     if (m_pResetBtn == nullptr) {
         m_pResetBtn = new Button(GetWindow());
-        AddItem(m_pResetBtn);
+        AddItem(m_pResetBtn.get());
         m_pResetBtn->SetClass(GetResetButtonClass());
         m_pResetBtn->SetFixedWidth(UiFixedInt(24), true, false);
         // The reset button is an accessory of the address bar; it does not participate in TAB focus traversal or receive focus
@@ -830,13 +830,13 @@ void AddressBar::OnInit()
 
     if (m_pBarBox == nullptr) {
         m_pBarBox = new HBox(GetWindow());
-        AddItem(m_pBarBox);
+        AddItem(m_pBarBox.get());
         m_pBarBox->SetFixedWidth(UiFixedInt::MakeStretch(), true, false);
         m_pBarBox->SetPadding(UiPadding(0, 0, m_nRightPadding, 0), true);
 
         m_pBarBox->AttachSetFocus([this](const EventArgs&) {
             ShowAddressEdit(true);
-            OnAddressBarSetFocus(m_pBarBox);
+            OnAddressBarSetFocus(m_pBarBox.get());
             return true;
             });
         m_pBarBox->AttachKillFocus([this](const EventArgs& args) {
@@ -850,7 +850,7 @@ void AddressBar::OnInit()
 
         // Middle collapsed segment ("...") button
         m_pCollapseBtn = new Button(GetWindow());
-        m_pBarBox->AddItem(m_pCollapseBtn);
+        m_pBarBox->AddItem(m_pCollapseBtn.get());
         m_pCollapseBtn->SetClass(GetCollapseBtnClass());
         m_pCollapseBtn->SetNoFocus();
         m_pCollapseBtn->SetVisible(false);
@@ -865,7 +865,7 @@ void AddressBar::OnInit()
     // "Recent paths" dropdown button: click to open the history paths menu
     if (m_pHistoryBtn == nullptr) {
         m_pHistoryBtn = new Button(GetWindow());
-        AddItem(m_pHistoryBtn);
+        AddItem(m_pHistoryBtn.get());
         m_pHistoryBtn->SetClass("address_bar_history_btn");
         m_pHistoryBtn->SetFixedWidth(UiFixedInt(24), true, false);
         m_pHistoryBtn->SetNoFocus();
@@ -1409,7 +1409,7 @@ void AddressBar::UpdateAddressBarControlsStatus()
     std::vector<bool> showFlags(m_pathSegments.size(), false);
     showFlags[nLastIndex] = true;
 
-    Button* pCollapseBtn = m_pCollapseBtn;
+    Button* pCollapseBtn = m_pCollapseBtn.get();
     int32_t nCollapseWidth = 0;
     if (pCollapseBtn != nullptr) {
         nCollapseWidth = pCollapseBtn->EstimateSize(szAvailable).cx.GetInt32();
@@ -1704,7 +1704,7 @@ void AddressBar::ShowCollapsedPathMenu()
     UiRect rcCollapse = m_pCollapseBtn->GetPos();
     GetWindow()->ClientToScreen(rcCollapse);
 
-    Menu* pMenu = new Menu(GetWindow(), m_pCollapseBtn);
+    Menu* pMenu = new Menu(GetWindow(), m_pCollapseBtn.get());
     pMenu->SetSkinFolder(std::string(DUI_PUBLIC_RES_DIR) + std::string("/address_bar/"));
     std::vector<PathSegment> collapsed = m_collapsedSegments;
     pMenu->AttachMenuItemActivated([this, collapsed](const std::string& /*menuName*/, int32_t /*nMenuLevel*/,
@@ -1764,7 +1764,7 @@ void AddressBar::ShowPathHistoryMenu()
         GetWindow()->ClientToScreen(rcBtn);
     }
 
-    Menu* pMenu = new Menu(GetWindow(), m_pHistoryBtn);
+    Menu* pMenu = new Menu(GetWindow(), m_pHistoryBtn.get());
     pMenu->SetSkinFolder(std::string(DUI_PUBLIC_RES_DIR) + std::string("/address_bar/"));
     std::vector<UiString> history = m_pathHistory;
     pMenu->AttachMenuItemActivated([this, history](const std::string& /*menuName*/, int32_t /*nMenuLevel*/,

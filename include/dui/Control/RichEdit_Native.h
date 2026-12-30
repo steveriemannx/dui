@@ -1206,7 +1206,7 @@ private:
 
     /** Spin function container
     */
-    VBox* m_pSpinBox;
+    ControlPtrT<VBox> m_pSpinBox;
 
     /** The step size adjusted each time by the Spin buttons (and the arrow keys in number mode)
     */

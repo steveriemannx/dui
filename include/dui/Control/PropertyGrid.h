@@ -874,6 +874,7 @@ protected:
     /** Called when the language changes; refresh content related to UI text display
     * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** Called when the scroll position of the tree control changes
@@ -1742,6 +1743,7 @@ protected:
     /** Called when the language changes; refresh content related to UI text display
     * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** The old property value has changed
@@ -1938,6 +1940,7 @@ protected:
     /** Called when the language changes; refresh content related to UI text display
     * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** The old property value has changed
@@ -2199,6 +2202,7 @@ protected:
     /** Called when the language changes; refresh content related to UI text display
     * @param [in] bRedraw true means the implementation should redraw internally; false means the control does not need to redraw internally and the caller will trigger redraw
     */
+    using Control::OnLanguageChanged;
     virtual void OnLanguageChanged(bool bRedraw) override;
 
     /** Called when DPI changes; update control size and layout

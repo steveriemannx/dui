@@ -3136,7 +3136,7 @@ bool RichEdit2::SetSpinClass(const std::string& spinClass)
         Button* pDownButton = nullptr;
         if (m_pSpinBox == nullptr) {
             m_pSpinBox = new VBox(GetWindow());
-            AddItem(m_pSpinBox);
+            AddItem(m_pSpinBox.get());
 
             pUpButton = new Button(GetWindow());
             // Spin buttons do not participate in TAB focus traversal and do not take focus (clicking them does not interrupt edit-box input)
@@ -3156,7 +3156,7 @@ bool RichEdit2::SetSpinClass(const std::string& spinClass)
 
         ASSERT((pUpButton != nullptr) && (pDownButton != nullptr));
         if ((pUpButton == nullptr) || (pDownButton == nullptr)) {
-            RemoveItem(m_pSpinBox);
+            RemoveItem(m_pSpinBox.get());
             m_pSpinBox = nullptr;
             return false;
         }
@@ -3217,7 +3217,7 @@ bool RichEdit2::SetSpinClass(const std::string& spinClass)
     }
     else {
         if (m_pSpinBox != nullptr) {
-            RemoveItem(m_pSpinBox);
+            RemoveItem(m_pSpinBox.get());
             m_pSpinBox = nullptr;
         }
     }

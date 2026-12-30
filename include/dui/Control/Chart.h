@@ -165,6 +165,7 @@ public:
 
     /** Refresh the title/axis titles/category labels on a language change (linked through text_id)
     */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged() override;
 
     // Mouse interaction (overrides the base class virtual functions to implement the tooltip/selection/zoom and pan)

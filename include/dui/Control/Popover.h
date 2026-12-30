@@ -117,6 +117,7 @@ public:
 
     /** Language change: close the currently shown card (card content is generated on open)
      */
+    using Control::OnLanguageChanged;
     void OnLanguageChanged(bool bRedraw) override;
 
 public:

@@ -216,7 +216,7 @@ private:
     std::vector<ToastAction> m_actions;
 
     //Action button container (toast_actions in XML)
-    ui::Box* m_pActionBox;
+    ControlPtrT<Box> m_pActionBox;
 
     //ID of the auto-close delay task (0 means no task)
     size_t m_nAutoCloseTaskId;
@@ -229,13 +229,13 @@ private:
 
 private:
     //Root container (used to bind click and hover events)
-    ui::Control* m_pRootBox;
+    ControlPtrT<Control> m_pRootBox;
 
     // Text control
-    ui::Label* m_pTextLabel;
+    ControlPtrT<Label> m_pTextLabel;
 
     // Icon control
-    ui::Control* m_pIconControl;
+    ControlPtrT<Control> m_pIconControl;
 
     //Target window size and position (window coordinates, including shadow)
     int32_t m_nWindowX;

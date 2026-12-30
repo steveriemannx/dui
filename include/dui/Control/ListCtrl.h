@@ -2,6 +2,7 @@
 #define UI_CONTROL_LIST_CTRL_H_
 
 #include "dui/Control/ListCtrlDefs.h"
+#include <memory>
 #include "dui/Control/ListCtrlHeader.h"
 #include "dui/Control/ListCtrlHeaderItem.h"
 #include "dui/Control/ListCtrlItem.h"
@@ -1728,7 +1729,7 @@ private:
 
     /** List data management
     */
-    ListCtrlData* m_pData;
+    std::unique_ptr<ListCtrlData> m_pData;
 
     /** The attribute Class of ListCtrlHeader
     */

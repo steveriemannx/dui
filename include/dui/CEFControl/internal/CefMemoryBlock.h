@@ -5,6 +5,7 @@
 
 #ifdef DUI_BUILD_FOR_CEF
 
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -59,7 +60,7 @@ private:
 private:
     /** The memory data
     */
-    uint8_t* m_pBits;
+    std::unique_ptr<uint8_t[]> m_pBits;
 
     /** The width of the in-memory bitmap
     */
