@@ -20,8 +20,9 @@ green local run is not mistaken for complete verification.
     sandboxed global startup/rollback cases.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
     references, control tree, layout and hit testing, stress/robustness cases
-    (large virtual lists, many controls and long text) and the platform-neutral
-    accessible-object model, selected by Catch2 tags in separate CTest entries.
+    (large virtual lists, many controls and long text), the platform-neutral
+    accessible-object model, control-factory ownership and borrowed-child
+    ownership cases, selected by Catch2 tags in separate CTest entries.
   - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke,
     lifecycle/multi-window, clipboard and focus/keyboard-navigation tests, built
     only with `-DDUI_RUN_GUI_TESTS=ON` (default `OFF`).
@@ -29,7 +30,7 @@ green local run is not mistaken for complete verification.
     regression tests with per-environment bitmap digests, built only with
     `-DDUI_RUN_GOLDEN_TESTS=ON` (default `OFF`); set `DUI_UPDATE_GOLDEN=1` only
     when intentionally regenerating a reviewed baseline.
-- macOS registers 20 regular CTest entries; other platforms register 19 (the
+- macOS registers 22 regular CTest entries; other platforms register 21 (the
   timer message-loop entry is macOS-only). Optional GUI tests add four entries
   and the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled
   entry. Groups remain independently selectable by Catch2 tag / CTest entry.

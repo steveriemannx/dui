@@ -4,6 +4,9 @@
 #include "dui/Core/UiTypes.h"
 #include "dui/Utils/FilePath.h"
 
+#include <functional>
+#include <memory>
+
 namespace pugi
 {
     //XML parser related declarations
@@ -23,8 +26,15 @@ class WindowCreateAttributes;
 class ColorManager;
 
 /** Callback function for creating controls
-*/
+ * Legacy compatibility contract: returns an owning raw pointer which is
+ * adopted immediately by the caller; prefer OwnedCreateControlCallback for new
+ * factories.
+ */
 typedef std::function<Control* (const std::string&)> CreateControlCallback;
+
+/** Owning control factory callback: returns exclusive ownership by value.
+ */
+using OwnedCreateControlCallback = std::function<std::unique_ptr<Control>(const std::string&)>;
 
 /** Attribute lists used to support XML preview; some attributes must be removed from the associated window object after previewing to restore the original state
 */
@@ -219,9 +229,11 @@ private:
     */
     Control* ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Control* pParent = nullptr, Window* pWindow = nullptr);
 
-    /** Create a control (or container) based on its Class name
-    */
-    Control* CreateControlByClass(const std::string& strControlClass, Window* pWindow);
+    /** Create a control (or container) based on its Class name.
+     * Ownership is returned to the caller until the new control is adopted by a
+     * container or tree node.
+     */
+    std::unique_ptr<Control> CreateControlByClass(const std::string& strControlClass, Window* pWindow);
 
     /** Create XML events (XML nodes are <Event> or <BubbledEvent>)
     *   Example:

@@ -9,6 +9,7 @@
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/Window.h"
 #include "dui/Core/Box.h"
+#include <memory>
 
 #if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_LINUX_LIKE)
     #include <SDL3/SDL.h>
@@ -33,18 +34,15 @@
 namespace ui
 {
 //Callback function for creating CEF controls
-static Control* DuiCreateCefControl(const std::string& className)
+static std::unique_ptr<Control> DuiCreateCefControl(const std::string& className)
 {
-    Control* pControl = nullptr;
     if (className == "CefControl") {
         if (ui::CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-            pControl = new CefControlOffScreen(nullptr);
+            return std::make_unique<CefControlOffScreen>(nullptr);
         }
-        else {
-            pControl = new CefControlNative(nullptr);
-        }
+        return std::make_unique<CefControlNative>(nullptr);
     }
-    return pControl;
+    return nullptr;
 }
 
 //Unit: milliseconds
@@ -178,7 +176,7 @@ bool CefManager::Initialize(bool bEnableOffScreenRendering,
     m_bEnableOffScreenRendering = bEnableOffScreenRendering;
 
     //Add the callback function for creating window CEF controls
-    GlobalManager::Instance().AddCreateControlCallback(DuiCreateCefControl);
+    GlobalManager::Instance().AddOwnedCreateControlCallback(DuiCreateCefControl);
     m_bCefInit = true;
     return true;
 }

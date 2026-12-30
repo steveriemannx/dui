@@ -31,12 +31,30 @@ Box::Box(Window* pWindow, std::unique_ptr<Layout> layout) :
 
 Box::~Box()
 {
+    // Borrowed children outlive the borrower; clear their back-pointer only if
+    // the checked observer still proves the child is alive.
+    for (ControlPtrT<Control>& observer : m_borrowedObservers) {
+        Control* pControl = observer.get();
+        if (pControl != nullptr) {
+            pControl->SetParent(nullptr);
+        }
+    }
+    m_borrowedObservers.clear();
+
     if (m_bAutoDestroyChild) {
-        for (Control* pControl : m_items) {
-            if (pControl != nullptr) {
-                delete pControl;
+        for (std::unique_ptr<Control>& owned : m_ownedItems) {
+            if (owned != nullptr) {
+                owned->SetParent(nullptr);
             }
         }
+        m_ownedItems.clear();
+    }
+    else {
+        // Legacy compatibility mode: do not destroy children.
+        for (std::unique_ptr<Control>& owned : m_ownedItems) {
+            owned.release();
+        }
+        m_ownedItems.clear();
     }
     m_items.clear();
 }
@@ -459,22 +477,106 @@ bool Box::AddItemAt(Control* pControl, size_t iIndex)
     return DoAddItemAt(pControl, iIndex);
 }
 
+bool Box::AddOwnedItem(std::unique_ptr<Control> pControl)
+{
+    return InsertOwnedItem(std::move(pControl), m_items.size());
+}
+
+bool Box::AddOwnedItemAt(std::unique_ptr<Control> pControl, size_t iIndex)
+{
+    return InsertOwnedItem(std::move(pControl), iIndex);
+}
+
+bool Box::AddBorrowedItem(Control* pControl)
+{
+    return InsertBorrowedItem(pControl, m_items.size());
+}
+
+bool Box::AddBorrowedItemAt(Control* pControl, size_t iIndex)
+{
+    return InsertBorrowedItem(pControl, iIndex);
+}
+
+bool Box::IsItemOwned(const Control* pControl) const
+{
+    if (pControl == nullptr) {
+        return false;
+    }
+    return std::any_of(m_ownedItems.begin(), m_ownedItems.end(),
+        [pControl](const std::unique_ptr<Control>& owned) { return owned.get() == pControl; });
+}
+
 bool Box::DoAddItemAt(Control* pControl, size_t iIndex)
 {
     if (pControl == nullptr) {
         return false;
     }
-    if(iIndex > m_items.size() ) {
+    if (iIndex > m_items.size()) {
         ASSERT(0);
         return false;
     }
-    //A control can only be adopted by one container at a time. Adding one that is still
-    //attached elsewhere is only legal for a container that does not own its children:
-    //the menu/combo popups borrow controls from their owner (SetAutoDestroyChild(false))
-    //and hand them back when they close. In every other case the control must be
-    //detached first - see ReleaseItem - or two containers would destroy it.
-    ASSERT((pControl->GetParent() == nullptr) || (pControl->GetParent() == this) || !m_bAutoDestroyChild);
+    if (!m_bAutoDestroyChild) {
+        return InsertBorrowedItem(pControl, iIndex);
+    }
+    // Legacy raw AddItem transfers ownership on success only; reject before
+    // creating the guard so a failed legacy call leaves pControl with the caller.
+    if ((pControl->GetParent() != nullptr) && (pControl->GetParent() != this)) {
+        ASSERT(0);
+        return false;
+    }
+    if ((pControl->GetParent() == this) && (GetItemIndex(pControl) != Box::InvalidIndex)) {
+        return false;
+    }
+    return InsertOwnedItem(std::unique_ptr<Control>(pControl), iIndex);
+}
+
+bool Box::InsertOwnedItem(std::unique_ptr<Control> pControl, size_t iIndex)
+{
+    if (!pControl || (iIndex > m_items.size())) {
+        return false;
+    }
+    Control* pRawControl = pControl.get();
+    if ((pRawControl->GetParent() != nullptr) && (pRawControl->GetParent() != this)) {
+        ASSERT(0);
+        return false;
+    }
+    if ((pRawControl->GetParent() == this) && (GetItemIndex(pRawControl) != Box::InvalidIndex)) {
+        return false;
+    }
+    m_items.insert(m_items.begin() + iIndex, pRawControl);
+    try {
+        m_ownedItems.push_back(std::move(pControl));
+    }
+    catch (...) {
+        m_items.erase(m_items.begin() + iIndex);
+        throw;
+    }
+    FinalizeAddedItem(pRawControl);
+    return true;
+}
+
+bool Box::InsertBorrowedItem(Control* pControl, size_t iIndex)
+{
+    if ((pControl == nullptr) || (iIndex > m_items.size())) {
+        return false;
+    }
+    if ((pControl->GetParent() == this) && (GetItemIndex(pControl) != Box::InvalidIndex)) {
+        return false;
+    }
     m_items.insert(m_items.begin() + iIndex, pControl);
+    try {
+        m_borrowedObservers.emplace_back(pControl);
+    }
+    catch (...) {
+        m_items.erase(m_items.begin() + iIndex);
+        throw;
+    }
+    FinalizeAddedItem(pControl);
+    return true;
+}
+
+void Box::FinalizeAddedItem(Control* pControl)
+{
     Window* pWindow = GetWindow();
     if (pWindow != nullptr) {
         pWindow->InitControls(pControl);
@@ -489,8 +591,7 @@ bool Box::DoAddItemAt(Control* pControl, size_t iIndex)
     pControl->Init();
     if (IsVisible()) {
         Arrange();
-    }    
-    return true;
+    }
 }
 
 bool Box::RemoveItem(Control* pControl)
@@ -515,19 +616,31 @@ bool Box::DoRemoveItem(Control* pControl)
     for (auto it = m_items.begin(); it != m_items.end(); ++it) {
         if (*it == pControl) {
             m_items.erase(it);
-            if (m_bAutoDestroyChild) {
-                if (pControl) {
-                    if (pControl->HasDestroyEventCallback()) {
-                        pControl->SendEvent(kEventDestroy);
+            auto ownedIt = std::find_if(m_ownedItems.begin(), m_ownedItems.end(),
+                [pControl](const std::unique_ptr<Control>& owned) { return owned.get() == pControl; });
+            if (ownedIt != m_ownedItems.end()) {
+                if (m_bAutoDestroyChild) {
+                    std::unique_ptr<Control> owned = std::move(*ownedIt);
+                    m_ownedItems.erase(ownedIt);
+                    if (owned->HasDestroyEventCallback()) {
+                        owned->SendEvent(kEventDestroy);
                     }
-                    delete pControl;
+                    owned.reset();
+                }
+                else {
+                    // Legacy compatibility: release ownership without deleting.
+                    ownedIt->release();
+                    m_ownedItems.erase(ownedIt);
+                    pControl->SetParent(nullptr);
                 }
             }
             else {
-                //The control lives on, but it no longer belongs to a container. Keeping
-                //the back-pointer would leave it pointing at a box that can be gone
-                //(PlaceHolder::SetRect, GetScrollOffsetInScrollBox and IsControlRelated
-                //all walk GetParent()).
+                // Borrowed control: unlink without destroying it and clear its back-pointer.
+                auto observerIt = std::find_if(m_borrowedObservers.begin(), m_borrowedObservers.end(),
+                    [pControl](const ControlPtrT<Control>& observer) { return observer == pControl; });
+                if (observerIt != m_borrowedObservers.end()) {
+                    m_borrowedObservers.erase(observerIt);
+                }
                 pControl->SetParent(nullptr);
             }
             Arrange();
@@ -541,23 +654,46 @@ void Box::RemoveAllItems()
 {
     std::vector<Control*> items;
     items.swap(m_items);
-    if (m_bAutoDestroyChild) {
-        for(Control* pControl : items) {
-            if (pControl != nullptr) {
-                // Keep consistent with DoRemoveItem: notify the control before destroying it (already removed from m_items, so reentrancy in callbacks is safe)
-                if (pControl->HasDestroyEventCallback()) {
-                    pControl->SendEvent(kEventDestroy);
+    std::vector<std::unique_ptr<Control>> ownedItems;
+    ownedItems.swap(m_ownedItems);
+    std::vector<ControlPtrT<Control>> borrowedObservers;
+    borrowedObservers.swap(m_borrowedObservers);
+    for (Control* pControl : items) {
+        if (pControl == nullptr) {
+            continue;
+        }
+        auto ownedIt = std::find_if(ownedItems.begin(), ownedItems.end(),
+            [pControl](const std::unique_ptr<Control>& owned) { return owned.get() == pControl; });
+        if (ownedIt != ownedItems.end()) {
+            if (m_bAutoDestroyChild) {
+                std::unique_ptr<Control> owned = std::move(*ownedIt);
+                ownedItems.erase(ownedIt);
+                if (owned->HasDestroyEventCallback()) {
+                    owned->SendEvent(kEventDestroy);
                 }
-                delete pControl;
+                owned.reset();
+            }
+            else {
+                ownedIt->release();
+                ownedItems.erase(ownedIt);
+                pControl->SetParent(nullptr);
+            }
+        }
+        else {
+            auto observerIt = std::find_if(borrowedObservers.begin(), borrowedObservers.end(),
+                [pControl](const ControlPtrT<Control>& observer) { return observer == pControl; });
+            if (observerIt != borrowedObservers.end()) {
+                borrowedObservers.erase(observerIt);
+                pControl->SetParent(nullptr);
             }
         }
     }
-    else {
-        //The controls live on, but they no longer belong to this container
-        for (Control* pControl : items) {
-            if (pControl != nullptr) {
-                pControl->SetParent(nullptr);
-            }
+    for (std::unique_ptr<Control>& owned : ownedItems) {
+        if (m_bAutoDestroyChild) {
+            owned.reset();
+        }
+        else {
+            owned.release();
         }
     }
     if (!items.empty()) {
@@ -575,22 +711,34 @@ Control* Box::ReleaseItem(Control* pControl)
         return nullptr;
     }
 
-    //Detach it without destroying it. This is the flag dance the reparenting call sites
-    //used to hand-roll: clear the flag, remove the item, restore the flag.
-    const bool bOldAutoDestroyChild = m_bAutoDestroyChild;
-    m_bAutoDestroyChild = false;
-    //RemoveItem is virtual so that subclasses keep their own bookkeeping (a ListBox
-    //renumbers the items it keeps, for example). A subclass can forward the removal to
-    //another container though (CheckCombo hands it to its drop list); in that case the
-    //control is still ours and is detached directly.
-    if (!RemoveItem(pControl) ||
-        (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end())) {
-        DoRemoveItem(pControl);
+    // Temporarily move ownership out so the virtual RemoveItem path (which
+    // preserves subclass bookkeeping) treats the item as borrowed and does not
+    // destroy it.
+    std::unique_ptr<Control> detachedOwner;
+    auto ownedIt = std::find_if(m_ownedItems.begin(), m_ownedItems.end(),
+        [pControl](const std::unique_ptr<Control>& owned) { return owned.get() == pControl; });
+    if (ownedIt != m_ownedItems.end()) {
+        detachedOwner = std::move(*ownedIt);
+        m_ownedItems.erase(ownedIt);
     }
-    m_bAutoDestroyChild = bOldAutoDestroyChild;
+    bool bRemoved = RemoveItem(pControl);
+    if (!bRemoved || (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end())) {
+        bRemoved = DoRemoveItem(pControl);
+    }
+    if (!bRemoved || (std::find(m_items.begin(), m_items.end(), pControl) != m_items.end())) {
+        if (detachedOwner) {
+            m_ownedItems.push_back(std::move(detachedOwner));
+        }
+        return nullptr;
+    }
 
     //Ownership has been handed over: the control no longer belongs to a container
     pControl->SetParent(nullptr);
+    if (detachedOwner) {
+        return detachedOwner.release();
+    }
+    // A borrowed item remains a non-owning borrow; returning the raw pointer
+    // tells the caller to detach/reparent it without destroying it.
     return pControl;
 }
 

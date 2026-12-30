@@ -137,6 +137,8 @@ add_test(NAME dui_layout_engine COMMAND dui_behaviour_tests "[layout]")
 add_test(NAME dui_hit_testing COMMAND dui_behaviour_tests "[hit-test]")
 add_test(NAME dui_stress_robustness COMMAND dui_behaviour_tests "[stress]")
 add_test(NAME dui_accessibility_model COMMAND dui_behaviour_tests "[accessibility-model]")
+add_test(NAME dui_control_factory_ownership COMMAND dui_behaviour_tests "[control-factory-ownership]")
+add_test(NAME dui_borrowed_children COMMAND dui_behaviour_tests "[borrowed-children]")
 # Two contracts that were failing when these groups were written (a dispatch that
 # removed a callback which had not run yet, and a detached child keeping its
 # parent). They stay separate entries on purpose: each is a single, independently

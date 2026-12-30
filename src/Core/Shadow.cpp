@@ -486,8 +486,9 @@ Box* Shadow::DettachShadow()
         return nullptr;
     }    
     m_pXmlRootBox.reset();
-    m_pShadowBox->SetAutoDestroyChild(false);
-    m_pShadowBox->RemoveItem(pXmlRoot);
+    if (m_pShadowBox->ReleaseItem(pXmlRoot) != pXmlRoot) {
+        return nullptr;
+    }
     delete m_pShadowBox.get();
     m_pShadowBox = nullptr;
     return pXmlRoot;

@@ -3,6 +3,7 @@
 
 #include "dui/Layout/Layout.h"
 #include "dui/Core/Control.h"
+#include "dui/Core/ControlPtrT.h"
 #include <memory>
 
 namespace ui 
@@ -103,6 +104,9 @@ public:
     virtual bool SetItemIndex(Control* pControl, size_t iIndex);
 
     /** Add a control to the container
+     * Legacy compatibility contract: if auto-destroy-child is enabled the
+     * container adopts the raw owner on success; if disabled it borrows it.
+     * Prefer AddOwnedItem / AddBorrowedItem for new code.
      * @param[in] pControl The control pointer
      * @return Returns true if added successfully, false if failed
      */
@@ -114,6 +118,30 @@ public:
      * @return Returns true if added successfully, false if failed
      */
     virtual bool AddItemAt(Control* pControl, size_t iIndex);
+
+    /** Add an owned control to the container.
+     * On success the container owns pControl; on rejection (null, invalid
+     * index, duplicate or attached to another container) pControl is destroyed.
+     */
+    virtual bool AddOwnedItem(std::unique_ptr<Control> pControl);
+
+    /** Add an owned control at the specified position (same rejection contract
+     * as AddOwnedItem).
+     */
+    virtual bool AddOwnedItemAt(std::unique_ptr<Control> pControl, size_t iIndex);
+
+    /** Add a borrowed control: the container does not own it and will not
+     * destroy it on removal or destruction. The caller guarantees the borrowed
+     * control outlives its membership in this container; removal or container
+     * destruction clears its parent link.
+     */
+    virtual bool AddBorrowedItem(Control* pControl);
+
+    /** Add a borrowed control at the specified position. */
+    virtual bool AddBorrowedItemAt(Control* pControl, size_t iIndex);
+
+    /** Whether pControl is currently owned by this container. */
+    bool IsItemOwned(const Control* pControl) const;
 
     /** Remove a control from the container by control pointer
      * @param[in] pControl The pointer of the control
@@ -162,12 +190,13 @@ public:
      * @brief Whether to destroy automatically
      * @return true to destroy automatically, false not to
      */
+    /** Legacy container-wide ownership compatibility mode. New code should use
+     * AddOwnedItem/AddBorrowedItem/ReleaseItem instead of toggling this flag.
+     */
     bool IsAutoDestroyChild() const { return m_bAutoDestroyChild; }
 
-    /**
-     * @brief Set whether the control is destroyed automatically
-     * @param[in] bAuto true to destroy automatically, false not to
-     * @return none
+    /** Legacy container-wide ownership compatibility mode; affects legacy raw
+     * AddItem/AddItemAt and removal/destruction of already configured children.
      */
     void SetAutoDestroyChild(bool bAuto) { m_bAutoDestroyChild = bAuto; }
 
@@ -240,7 +269,7 @@ protected:
     virtual void OnSetEnabled(bool bChanged) override;
 
 private:
-    /**@brief Add a control at the specified position
+    /**@brief Add a control at the specified position (legacy compatibility path)
      * @param[in] pControl The control pointer
      * @param[in] iIndex Insert the control after this index
      */
@@ -251,16 +280,33 @@ private:
      */
     bool DoRemoveItem(Control* pControl);
 
+    /** Insert an owned child; returns false and destroys the owner on rejection. */
+    bool InsertOwnedItem(std::unique_ptr<Control> pControl, size_t iIndex);
+
+    /** Insert a borrowed child; never destroys pControl on rejection. */
+    bool InsertBorrowedItem(Control* pControl, size_t iIndex);
+
+    /** Initialize a child after it was inserted into the ordered list. */
+    void FinalizeAddedItem(Control* pControl);
+
 protected:
 
-    // List of child controls in the container
+    // Ordered non-owning view of all child controls (owned and borrowed) used by
+    // layout and traversal. Ownership is tracked separately in m_ownedItems.
     std::vector<Control*> m_items;
+
+    // Exclusive owners of owned children; borrowed children appear only in m_items.
+    std::vector<std::unique_ptr<Control>> m_ownedItems;
+
+    // Checked observers for borrowed children so teardown never touches a
+    // borrower whose lifetime already ended.
+    std::vector<ControlPtrT<Control>> m_borrowedObservers;
 
 private:
     Box(Window* pWindow, std::unique_ptr<Layout> layout);
     std::unique_ptr<Layout> m_pLayout;
 
-    // Whether to automatically delete the item objects (if true: the object will be deleted when removed from m_items; if false, it will not be deleted)
+    // Legacy container-wide ownership compatibility mode.
     bool m_bAutoDestroyChild;
 
     // Whether to allow responding to mouse messages of child controls

@@ -624,15 +624,10 @@ bool BrowserForm::DetachBox(BrowserBox* pBrowserBox)
     m_pTabCtrl->ArrangeAncestor();
     OnCloseTabPage(pBrowserBox);
 
-    // Find the browser box in the Tab browser box list on the right and remove it
-    // pBrowserBox cannot be deleted here
-    bool auto_destroy = m_pBorwserBoxTab->IsAutoDestroyChild();
-    m_pBorwserBoxTab->SetAutoDestroyChild(false);
-    if (!m_pBorwserBoxTab->RemoveItem(pBrowserBox)) {
-        m_pBorwserBoxTab->SetAutoDestroyChild(auto_destroy);
+    // Find the browser box in the Tab browser box list on the right and detach it (it cannot be deleted here)
+    if (m_pBorwserBoxTab->ReleaseItem(pBrowserBox) != pBrowserBox) {
         return false;
     }
-    m_pBorwserBoxTab->SetAutoDestroyChild(auto_destroy);
     if (m_pActiveBrowserBox == pBrowserBox) {
         m_pActiveBrowserBox = nullptr;
     }

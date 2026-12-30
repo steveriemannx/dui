@@ -599,8 +599,7 @@ void CComboWnd::OnInitWindow()
     SetShadowBorderColor("border_window");
 
     Box* pRoot = new Box(this);
-    pRoot->SetAutoDestroyChild(false);
-    pRoot->AddItem(pOwner->GetTreeView());
+    pRoot->AddBorrowedItem(pOwner->GetTreeView());
     AttachBox(AttachShadow(pRoot));
 
     //Update the window position

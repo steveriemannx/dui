@@ -8,9 +8,10 @@ diagnostics, adapted to dui's C++/CMake/Skia architecture.
 ## Current state
 
 - `tests/benchmarks.cpp` provides an opt-in `dui_benchmarks` executable
-  (`-DDUI_BUILD_BENCHMARKS=ON`) that measures XML parsing, memory archive
-  opening, PNG decoding, layout of 1000 controls and UTF-8/UTF-16 conversion,
-  emitting structured JSON with samples and median/min/max values.
+  (`-DDUI_BUILD_BENCHMARKS=ON`) that measures XML parsing, control creation and
+  teardown, memory archive opening, PNG decoding, layout of 1000 controls,
+  owned-child attach/teardown and UTF-8/UTF-16 conversion, emitting structured
+  JSON with samples and median/min/max values.
 - One measured baseline is recorded at
   `performance/baselines/macos-arm64-release.json` (macOS arm64, Release,
   raster renderer, Apple LLVM). It is environment-specific data, not a universal
@@ -18,6 +19,9 @@ diagnostics, adapted to dui's C++/CMake/Skia architecture.
 - `scripts/ci/compare_benchmarks.py` compares a current report to a baseline
   (default relative threshold 0.25) and fails on missing metrics, environment
   mismatch or regressions. The gate is not yet wired into required CI.
+- Ownership migration comparisons are recorded under `performance/comparisons/`;
+  see `2026-12-30-control-ownership.md` for the control factory and
+  owned/borrowed-child migration.
 - Existing performance knowledge is historical (see `docs/archive/modern.md` and
   `docs/archive/production.md`) and must not be quoted as current measurements.
 - `DUI_LOG` and ad-hoc timers are not a performance measurement system.

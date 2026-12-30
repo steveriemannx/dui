@@ -393,8 +393,7 @@ void CCheckComboWnd::OnInitWindow()
     SetShadowBorderColor("border_window");
 
     Box* pRoot = new Box(this);
-    pRoot->SetAutoDestroyChild(false);
-    pRoot->AddItem(pOwner->GetListBox());
+    pRoot->AddBorrowedItem(pOwner->GetListBox());
     AttachBox(AttachShadow(pRoot));
 
     //Update window position
@@ -555,7 +554,7 @@ CheckCombo::CheckCombo(Window* pWindow) :
     m_pList->SetMouseChildEnabled(false);//The inner list's child controls also do not respond to mouse messages
     m_pList->EnableScrollBar();
 
-    Box::AddItem(m_pList.get());
+    Box::AddBorrowedItem(m_pList.get());
 
     //Hint text control: shown when no item is selected, telling the user how to operate
     //Uses stretched width/height to cover the whole content area of the control and does not participate in layout size calculation
@@ -567,7 +566,7 @@ CheckCombo::CheckCombo(Window* pWindow) :
     m_pPrompt->SetVisible(false);
     m_pPrompt->SetAttribute("text_color", "text_richedit_prompt");
     m_pPrompt->SetAttribute("text_padding", "4,0,0,0");
-    Box::AddItem(m_pPrompt.get());
+    Box::AddBorrowedItem(m_pPrompt.get());
 }
 
 CheckCombo::~CheckCombo()
@@ -577,12 +576,10 @@ CheckCombo::~CheckCombo()
         m_pCheckComboWnd->CloseComboWndOnOwnerDestroy();
         m_pCheckComboWnd = nullptr;
     }
-    SetAutoDestroyChild(false);
     Box::RemoveItem(m_pList.get());
     if (m_pPrompt != nullptr) {
         Box::RemoveItem(m_pPrompt.get());
     }
-    SetAutoDestroyChild(true);
     m_pList.reset();
     m_pPrompt.reset();
     m_pDropList.reset();

@@ -2,6 +2,7 @@
 #include "dui/Box/ListBoxHelper.h"
 #include "dui/Core/ScrollBar.h"
 #include "dui/Core/Keyboard.h"
+#include <memory>
 
 namespace ui 
 {
@@ -33,17 +34,18 @@ ListBox::ListBox(Window* pWindow, Layout* pLayout) :
 
 ListBox::~ListBox()
 {
-    if (!IsAutoDestroyChild()) {
-        const size_t itemCount = GetItemCount();
-        for (size_t i = 0; i < itemCount; ++i) {
-            Control* p = GetItemAt(i);
-            IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
-            if (pListItem != nullptr) {
-                //Avoid child controls retaining pointers to a destroyed ListBox
-                pListItem->SetOwner(nullptr);
-            }
-            OnListBoxItemRemoved(p);
+    const size_t itemCount = GetItemCount();
+    for (size_t i = 0; i < itemCount; ++i) {
+        Control* p = GetItemAt(i);
+        if ((p == nullptr) || (IsAutoDestroyChild() && IsItemOwned(p))) {
+            continue;
         }
+        IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
+        if (pListItem != nullptr) {
+            //Avoid child controls retaining pointers to a destroyed ListBox
+            pListItem->SetOwner(nullptr);
+        }
+        OnListBoxItemRemoved(p);
     }
 }
 
@@ -2024,6 +2026,118 @@ bool ListBox::AddItem(Control* pControl)
     return bRet;
 }
 
+bool ListBox::AddOwnedItem(std::unique_ptr<Control> pControl)
+{
+    if (!pControl) {
+        return false;
+    }
+    Control* pRawControl = pControl.get();
+    pRawControl->SetTabStop(false);
+    if (!ScrollBox::AddOwnedItem(std::move(pControl))) {
+        return false;
+    }
+    IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pRawControl);
+    if (pListItem != nullptr) {
+        pListItem->SetOwner(this);
+        pListItem->SetListBoxIndex(GetItemCount() - 1);
+        if (!IsMultiSelect()) {
+            pListItem->OptionSelected(false, false);
+        }
+    }
+    OnListBoxItemAdded(pRawControl);
+    return true;
+}
+
+bool ListBox::AddBorrowedItem(Control* pControl)
+{
+    if (pControl == nullptr) {
+        return false;
+    }
+    pControl->SetTabStop(false);
+    if (!ScrollBox::AddBorrowedItem(pControl)) {
+        return false;
+    }
+    IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pControl);
+    if (pListItem != nullptr) {
+        pListItem->SetOwner(this);
+        pListItem->SetListBoxIndex(GetItemCount() - 1);
+        if (!IsMultiSelect()) {
+            pListItem->OptionSelected(false, false);
+        }
+    }
+    OnListBoxItemAdded(pControl);
+    return true;
+}
+
+bool ListBox::AddOwnedItemAt(std::unique_ptr<Control> pControl, size_t iIndex)
+{
+    if (!pControl) {
+        return false;
+    }
+    Control* pRawControl = pControl.get();
+    pRawControl->SetTabStop(false);
+    if (!ScrollBox::AddOwnedItemAt(std::move(pControl), iIndex)) {
+        return false;
+    }
+    IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pRawControl);
+    if (pListItem != nullptr) {
+        pListItem->SetOwner(this);
+        pListItem->SetListBoxIndex(iIndex);
+        if (!IsMultiSelect()) {
+            pListItem->OptionSelected(false, false);
+        }
+    }
+    const size_t itemCount = GetItemCount();
+    for (size_t i = iIndex + 1; i < itemCount; ++i) {
+        pListItem = dynamic_cast<IListBoxItem*>(GetItemAt(i));
+        if (pListItem != nullptr) {
+            pListItem->SetListBoxIndex(i);
+        }
+    }
+    if (Box::IsValidItemIndex(m_iCurSel) && (m_iCurSel >= iIndex)) {
+        m_iCurSel += 1;
+    }
+    if (iIndex <= m_nLastNoShiftItem) {
+        m_nLastNoShiftItem += 1;
+    }
+    OnListBoxItemAdded(pRawControl);
+    return true;
+}
+
+bool ListBox::AddBorrowedItemAt(Control* pControl, size_t iIndex)
+{
+    if (pControl == nullptr) {
+        return false;
+    }
+    pControl->SetTabStop(false);
+    if (!ScrollBox::AddBorrowedItemAt(pControl, iIndex)) {
+        return false;
+    }
+    IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pControl);
+    if (pListItem != nullptr) {
+        pListItem->SetOwner(this);
+        pListItem->SetListBoxIndex(iIndex);
+        if (!IsMultiSelect()) {
+            pListItem->OptionSelected(false, false);
+        }
+    }
+    const size_t itemCount = GetItemCount();
+    for (size_t i = iIndex + 1; i < itemCount; ++i) {
+        pListItem = dynamic_cast<IListBoxItem*>(GetItemAt(i));
+        if (pListItem != nullptr) {
+            pListItem->SetListBoxIndex(i);
+        }
+    }
+    if (Box::IsValidItemIndex(m_iCurSel) && (m_iCurSel >= iIndex)) {
+        m_iCurSel += 1;
+    }
+    if (iIndex <= m_nLastNoShiftItem) {
+        m_nLastNoShiftItem += 1;
+    }
+    OnListBoxItemAdded(pControl);
+    return true;
+}
+
 bool ListBox::AddItemAt(Control* pControl, size_t iIndex)
 {
     if (pControl != nullptr) {
@@ -2076,13 +2190,13 @@ bool ListBox::RemoveItemAt(size_t iIndex)
     if (!Box::IsValidItemIndex(iIndex) || (iIndex >= GetItemCount())) {
         return false;
     }
-    if (!IsAutoDestroyChild()) {
-        Control* p = GetItemAt(iIndex);
-        IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
+    Control* pRemovedItem = GetItemAt(iIndex);
+    if ((pRemovedItem != nullptr) && (!IsAutoDestroyChild() || !IsItemOwned(pRemovedItem))) {
+        IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pRemovedItem);
         if (pListItem != nullptr) {
             pListItem->SetOwner(nullptr);
         }
-        OnListBoxItemRemoved(p);
+        OnListBoxItemRemoved(pRemovedItem);
     }
     if (!ScrollBox::RemoveItemAt(iIndex)) {
         return false;
@@ -2121,16 +2235,17 @@ bool ListBox::RemoveItemAt(size_t iIndex)
 
 void ListBox::RemoveAllItems()
 {
-    if (!IsAutoDestroyChild()) {
-        const size_t itemCount = GetItemCount();
-        for (size_t i = 0; i < itemCount; ++i) {
-            Control* p = GetItemAt(i);
-            IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
-            if (pListItem != nullptr) {
-                pListItem->SetOwner(nullptr);
-            }
-            OnListBoxItemRemoved(p);
+    const size_t itemCount = GetItemCount();
+    for (size_t i = 0; i < itemCount; ++i) {
+        Control* p = GetItemAt(i);
+        if ((p == nullptr) || (IsAutoDestroyChild() && IsItemOwned(p))) {
+            continue;
         }
+        IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
+        if (pListItem != nullptr) {
+            pListItem->SetOwner(nullptr);
+        }
+        OnListBoxItemRemoved(p);
     }
     m_iCurSel = Box::InvalidIndex;
     m_nLastNoShiftItem = 0;

@@ -387,8 +387,8 @@ bool ToolBar::RemoveToolAt(size_t nIndex)
     if (pControl == nullptr) {
         return false;
     }
-    //RemoveItem destroys the control when AutoDestroyChild is true, so it must not be deleted again
-    const bool bAutoDestroyChild = IsAutoDestroyChild();
+    //RemoveItem destroys owned controls; borrowed controls remain caller-owned.
+    const bool bWasOwned = IsItemOwned(pControl);
     ForgetHiddenItem(pControl);
     auto iter = std::find(m_boundToolItems.begin(), m_boundToolItems.end(), pControl);
     if (iter != m_boundToolItems.end()) {
@@ -397,7 +397,7 @@ bool ToolBar::RemoveToolAt(size_t nIndex)
     if (!RemoveItem(pControl)) {
         return false;
     }
-    if (!bAutoDestroyChild) {
+    if (!bWasOwned) {
         delete pControl;
     }
     Invalidate();

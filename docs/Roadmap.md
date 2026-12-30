@@ -176,9 +176,15 @@ source paths.
 
 ### P0.5 C++ modernization foundation
 
-Status: C++20 is enabled and the UTF-8 `std::string` migration is complete, but
-legacy patterns (manual ownership, macros, global state, large monolithic files)
-remain. Policies are in [docs/standards/Cpp.md](standards/Cpp.md).
+Status: C++20 is enabled and the UTF-8 `std::string` migration is complete.
+Control factories, builder creation paths and XML root transfers use
+`std::unique_ptr` ownership with narrow raw-pointer compatibility adapters.
+`Box` now stores owned children in a dedicated owning container and borrowed
+children through checked observers (add/remove/release APIs), and popup/Shadow/
+CheckBox/ComboBox call sites were migrated from the legacy auto-destroy flag to
+explicit borrowed/detach operations. Child-tree legacy contracts, deferred
+callbacks, image/rendering resources and native handles remain. Policies are in
+[docs/standards/Cpp.md](standards/Cpp.md).
 
 - [ ] Enforce the modern C++ standard on new/modified code through review and
       eventually static analysis: RAII, explicit ownership, `enum class`,

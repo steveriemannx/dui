@@ -9,6 +9,7 @@
 #include "dui/Render/IRender.h"
 #include "dui/Utils/StringUtil.h"
 #include <ctime>
+#include <memory>
 
 namespace ui
 {
@@ -16,13 +17,13 @@ namespace ui
 namespace
 {
 /** Control factory callback: creates the calendar-specific custom controls by class name.
- *  Note: WindowBuilder calls pControl->SetWindow(pWindow) after GlobalManager::CreateControl returns,
+ *  Note: WindowBuilder calls pControl->SetWindow(pWindow) after GlobalManager::CreateControlOwned returns,
  *        so constructing a Window with nullptr here is safe (the same approach as registered controls such as CefControl).
  */
-Control* CreateCalendarCustomControl(const std::string& strControlName)
+std::unique_ptr<Control> CreateCalendarCustomControl(const std::string& strControlName)
 {
     if (strControlName == "CalendarNavButton") {
-        return new CalendarNavButton(nullptr);
+        return std::make_unique<CalendarNavButton>(nullptr);
     }
     return nullptr;
 }
@@ -34,7 +35,7 @@ void EnsureCalendarControlClassesRegistered()
     static bool s_registered = false;
     if (!s_registered) {
         s_registered = true;
-        GlobalManager::Instance().AddCreateControlCallback(CreateCalendarCustomControl);
+        GlobalManager::Instance().AddOwnedCreateControlCallback(CreateCalendarCustomControl);
     }
 }
 

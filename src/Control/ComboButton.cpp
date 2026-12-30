@@ -305,8 +305,7 @@ void ComboButtonWnd::OnInitWindow()
     SetShadowType(pOwner->GetComboWndShadowType());
 
     Box* pRoot = new Box(this);
-    pRoot->SetAutoDestroyChild(false);
-    pRoot->AddItem(pOwner->GetComboBox());
+    pRoot->AddBorrowedItem(pOwner->GetComboBox());
     AttachBox(AttachShadow(pRoot));
 
     //Update the window position

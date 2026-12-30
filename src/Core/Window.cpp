@@ -760,14 +760,15 @@ void Window::PreInitWindow()
             ASSERT(!"Window::PreInitWindow: failed to create controls from XML");
             return;
         }
-        pRoot = m_windowBuilder->ToBox(pControl);
+        std::unique_ptr<Control> pOwnedControl(pControl);
+        pRoot = m_windowBuilder->ToBox(pOwnedControl.get());
         ASSERT(pRoot != nullptr);
         if (pRoot == nullptr) {
             // The root control is not a Box type (the XML top level must be a Box)
             ASSERT(!"Window::PreInitWindow: root control is not a Box type");
-            delete pControl;
             return;
         }
+        pOwnedControl.release();
     }
 
     if (pRoot != nullptr) {

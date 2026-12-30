@@ -1196,15 +1196,12 @@ void Menu::PreInitWindow()
         if (m_pListBox == nullptr) {
             return;
         }
-        // Do not let the Child object auto-destroy (it is copied from the owner; resources are shared and the Owner manages its lifetime)
-        m_pListBox->SetAutoDestroyChild(false);
-
-        // Get the control to be drawn for the submenu item and add it to the Layout
+        // Borrow the child controls from the owner (the owner manages their lifetime).
         std::vector<Control*> submenuControls;
         MenuItem::GetAllSubMenuControls(m_pOwner, submenuControls);
         for (auto pControl : submenuControls) {
             if (pControl != nullptr) {
-                m_pListBox->AddItem(pControl);
+                m_pListBox->AddBorrowedItem(pControl);
                 continue;
             }
         }

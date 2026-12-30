@@ -13,6 +13,7 @@
 #include "dui/Core/Box.h"
 #include "dui/Control/ListCtrlIconView.h"
 #include "dui/Control/ListCtrlListView.h"
+#include "dui/Box/ListBox.h"
 #include "dui/Box/ListBoxItem.h"
 #include "dui/Box/VirtualListBox.h"
 #include "dui/Control/CheckBox.h"
@@ -24,6 +25,8 @@
 #include "dui/Core/EventArgs.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/ResourceParam.h"
+#include "dui/Core/Window.h"
+#include "dui/Core/WindowBuilder.h"
 #include "dui/Core/UiPoint.h"
 #include "dui/Core/UiRect.h"
 #include "dui/Core/UiSize.h"
@@ -1187,6 +1190,151 @@ void TestManyControlsAndLongText()
     CHECK(label.GetText().size() == longText.size());
 }
 
+class FactoryTrackedControl final : public ui::Control
+{
+public:
+    explicit FactoryTrackedControl(int* destructions)
+        : Control(nullptr), m_destructions(destructions) {}
+
+    ~FactoryTrackedControl() override { ++*m_destructions; }
+
+    std::string GetType() const override { return "FactoryTrackedControl"; }
+
+private:
+    int* m_destructions;
+};
+
+void TestControlFactoryOwnership()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+
+    // Owning callbacks transfer exclusive ownership directly to the caller.
+    int ownedDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&ownedDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "TrackedOwned") {
+                return std::make_unique<FactoryTrackedControl>(&ownedDestroyed);
+            }
+            return nullptr;
+        });
+    {
+        std::unique_ptr<ui::Control> owned = global.CreateControlOwned("TrackedOwned");
+        REQUIRE(owned != nullptr);
+        CHECK(ownedDestroyed == 0);
+        owned.reset();
+        CHECK(ownedDestroyed == 1);
+    }
+    CHECK(global.CreateControlOwned("Unknown") == nullptr);
+
+    // Legacy raw-pointer factories remain source compatible and are adopted by
+    // the framework immediately.
+    int legacyDestroyed = 0;
+    global.AddCreateControlCallback(
+        [&legacyDestroyed](const std::string& name) -> ui::Control* {
+            if (name == "TrackedLegacy") {
+                return new FactoryTrackedControl(&legacyDestroyed);
+            }
+            return nullptr;
+        });
+    {
+        std::unique_ptr<ui::Control> owned = global.CreateControlOwned("TrackedLegacy");
+        REQUIRE(owned != nullptr);
+        CHECK(legacyDestroyed == 0);
+        owned.reset();
+        CHECK(legacyDestroyed == 1);
+
+        ui::Control* raw = global.CreateControl("TrackedLegacy");
+        REQUIRE(raw != nullptr);
+        CHECK(legacyDestroyed == 1);
+        delete raw;
+        CHECK(legacyDestroyed == 2);
+    }
+
+    // WindowBuilder adopts created controls; destroying the returned root must
+    // destroy its factory-created child exactly once.
+    int xmlOwnedDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&xmlOwnedDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "TrackedFactoryNode") {
+                return std::make_unique<FactoryTrackedControl>(&xmlOwnedDestroyed);
+            }
+            return nullptr;
+        });
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window><VBox><TrackedFactoryNode/><Label text='xml'/></VBox></Window>"));
+        std::unique_ptr<ui::Control> root(builder.CreateControls(&window));
+        REQUIRE(root != nullptr);
+        ui::Box* box = builder.ToBox(root.get());
+        REQUIRE(box != nullptr);
+        CHECK(box->GetItemCount() == 2);
+        CHECK(xmlOwnedDestroyed == 0);
+    }
+    CHECK(xmlOwnedDestroyed == 1);
+
+    // Per-window legacy CreateControlCallback raw pointers are also adopted and
+    // released on failure rather than leaked.
+    int localLegacyDestroyed = 0;
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window><VBox><TrackedLocalNode/></VBox></Window>"));
+        std::unique_ptr<ui::Control> root(builder.CreateControls(
+            &window,
+            [&localLegacyDestroyed](const std::string& name) -> ui::Control* {
+                if (name == "TrackedLocalNode") {
+                    return new FactoryTrackedControl(&localLegacyDestroyed);
+                }
+                return nullptr;
+            }));
+        REQUIRE(root != nullptr);
+        CHECK(localLegacyDestroyed == 0);
+    }
+    CHECK(localLegacyDestroyed == 1);
+
+    // Rejected adoption: a non-Box root makes CreateBoxForXmlPreview fail and
+    // the guarded control is destroyed exactly once, not leaked.
+    int rejectedDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&rejectedDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "TrackedRejectedRoot") {
+                return std::make_unique<FactoryTrackedControl>(&rejectedDestroyed);
+            }
+            return nullptr;
+        });
+    const std::string rejectedXml = "<Window><TrackedRejectedRoot/></Window>";
+    const std::vector<unsigned char> rejectedData(rejectedXml.begin(), rejectedXml.end());
+    ui::XmlPreviewAttributes previewAttributes;
+    ui::Box* rejectedBox = global.CreateBoxForXmlPreview(
+        &window, rejectedData, previewAttributes);
+    CHECK(rejectedBox == nullptr);
+    CHECK(rejectedDestroyed == 1);
+
+    // Multiple unattached top-level nodes: only the returned first node is owned
+    // by the caller; the unreachable sibling is released exactly once.
+    int siblingDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&siblingDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "TrackedSibling") {
+                return std::make_unique<FactoryTrackedControl>(&siblingDestroyed);
+            }
+            return nullptr;
+        });
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window><TrackedSibling name='first'/><TrackedSibling name='second'/></Window>"));
+        std::unique_ptr<ui::Control> first(builder.CreateControls(&window));
+        REQUIRE(first != nullptr);
+        CHECK(first->GetName() == "first");
+        CHECK(siblingDestroyed == 1);
+    }
+    CHECK(siblingDestroyed == 2);
+}
+
 void TestAccessibleObjectModel()
 {
     ui::VBox root(nullptr);
@@ -1243,6 +1391,154 @@ void TestAccessibleObjectModel()
     CHECK((disabledOk->stateFlags & ui::kAccessibleStateEnabled) == 0);
     CHECK(ui::FindAccessibleNode(updated, "missing") == nullptr);
     CHECK(std::string(ui::AccessibleRoleName(ui::AccessibleRole::kRadioButton)) == "radiobutton");
+}
+
+void TestBorrowedChildOwnership()
+{
+    // Explicit owned insertion transfers ownership on success and destroys
+    // exactly once when removed.
+    {
+        int destroyed = 0;
+        ui::Box box(nullptr, new ui::VLayout());
+        auto child = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = child.get();
+        CHECK(box.AddOwnedItem(std::move(child)));
+        CHECK(box.IsItemOwned(raw));
+        CHECK(raw->GetParent() == &box);
+        CHECK(box.GetItemIndex(raw) == 0);
+        CHECK(destroyed == 0);
+        CHECK(box.RemoveItem(raw));
+        CHECK(destroyed == 1);
+    }
+
+    // Rejected owned insertion destroys the supplied owner once.
+    {
+        int destroyed = 0;
+        ui::Box box(nullptr, new ui::VLayout());
+        CHECK(!box.AddOwnedItem(nullptr));
+        auto child = std::make_unique<FactoryTrackedControl>(&destroyed);
+        CHECK(!box.AddOwnedItemAt(std::move(child), 3));
+        CHECK(destroyed == 1);
+        CHECK(box.GetItemCount() == 0);
+
+        auto duplicate = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = duplicate.get();
+        CHECK(box.AddOwnedItem(std::move(duplicate)));
+        CHECK(!box.AddBorrowedItem(raw));
+        CHECK(box.GetItemCount() == 1);
+        CHECK(destroyed == 1);
+    }
+
+    // Ownership conflict: inserting an owned pointer that is borrowed elsewhere
+    // is rejected and the rejected unique_ptr is destroyed; the other borrower's
+    // checked observer expires safely.
+    {
+        int destroyed = 0;
+        ui::Box borrower(nullptr, new ui::VLayout());
+        ui::Box target(nullptr, new ui::VLayout());
+        auto owner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = owner.get();
+        CHECK(borrower.AddBorrowedItem(raw));
+        CHECK(!target.AddOwnedItem(std::move(owner)));
+        CHECK(destroyed == 1);
+        CHECK(target.GetItemCount() == 0);
+        borrower.RemoveAllItems();
+        CHECK(borrower.GetItemCount() == 0);
+    }
+
+    // Borrowed insertion never destroys the child on removal or container
+    // destruction and clears the parent link while the child is alive.
+    {
+        int destroyed = 0;
+        auto owner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = owner.get();
+        {
+            ui::Box box(nullptr, new ui::VLayout());
+            CHECK(box.AddBorrowedItem(raw));
+            CHECK(!box.IsItemOwned(raw));
+            CHECK(raw->GetParent() == &box);
+            CHECK(box.RemoveItem(raw));
+            CHECK(destroyed == 0);
+            CHECK(raw->GetParent() == nullptr);
+            CHECK(box.GetItemCount() == 0);
+
+            CHECK(box.AddBorrowedItemAt(raw, 0));
+            CHECK(raw->GetParent() == &box);
+            CHECK(box.GetItemCount() == 1);
+        }
+        CHECK(destroyed == 0);
+        CHECK(raw->GetParent() == nullptr);
+        owner.reset();
+        CHECK(destroyed == 1);
+    }
+
+    // Legacy mode: a borrowed child may be destroyed before the borrower (old
+    // raw-pointer contract); the borrower teardown must not dereference it.
+    {
+        int destroyed = 0;
+        ui::Box* box = new ui::Box(nullptr, new ui::VLayout());
+        box->SetAutoDestroyChild(false);
+        FactoryTrackedControl* raw = new FactoryTrackedControl(&destroyed);
+        CHECK(box->AddItem(raw));
+        delete raw;
+        CHECK(destroyed == 1);
+        delete box;
+    }
+
+    // ReleaseItem transfers an owned child back to the caller and preserves
+    // reattachment without intermediate destruction.
+    {
+        int destroyed = 0;
+        ui::Box first(nullptr, new ui::VLayout());
+        ui::Box second(nullptr, new ui::VLayout());
+        auto child = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = child.get();
+        CHECK(first.AddOwnedItem(std::move(child)));
+        ui::Control* released = first.ReleaseItem(raw);
+        CHECK(released == raw);
+        CHECK(first.GetItemCount() == 0);
+        CHECK(raw->GetParent() == nullptr);
+        CHECK(destroyed == 0);
+        std::unique_ptr<ui::Control> reowned(released);
+        CHECK(second.AddOwnedItem(std::move(reowned)));
+        CHECK(second.IsItemOwned(raw));
+        CHECK(raw->GetParent() == &second);
+        second.RemoveAllItems();
+        CHECK(destroyed == 1);
+    }
+
+    // ReleaseItem on a borrowed child returns the same borrow without taking
+    // ownership.
+    {
+        int destroyed = 0;
+        auto ownerChild = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = ownerChild.get();
+        ui::Box box(nullptr, new ui::VLayout());
+        CHECK(box.AddBorrowedItem(raw));
+        CHECK(box.ReleaseItem(raw) == raw);
+        CHECK(raw->GetParent() == nullptr);
+        CHECK(destroyed == 0);
+        ownerChild.reset();
+        CHECK(destroyed == 1);
+    }
+
+    // ListBox maintains its list-item owner/index bookkeeping for explicit
+    // borrowed children without claiming ownership.
+    {
+        auto item = std::make_unique<ui::ListBoxItemV>(nullptr);
+        item->SetName("borrowed-list-item");
+        ui::ListBox list(nullptr, new ui::VLayout());
+        auto* listItem = dynamic_cast<ui::IListBoxItem*>(item.get());
+        REQUIRE(listItem != nullptr);
+        CHECK(list.AddBorrowedItem(item.get()));
+        CHECK(listItem->GetOwner() == &list);
+        CHECK(listItem->GetListBoxIndex() == 0);
+        CHECK(!list.IsItemOwned(item.get()));
+        CHECK(list.RemoveItem(item.get()));
+        CHECK(listItem->GetOwner() == nullptr);
+        CHECK(list.GetItemCount() == 0);
+        CHECK(item->GetParent() == nullptr);
+    }
 }
 
 } // namespace
@@ -1366,4 +1662,18 @@ TEST_CASE("Accessible object model", "[accessibility-model]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestAccessibleObjectModel();
+}
+
+TEST_CASE("Control factory ownership", "[control-factory-ownership]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestControlFactoryOwnership();
+}
+
+TEST_CASE("Borrowed child ownership", "[borrowed-children]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestBorrowedChildOwnership();
 }

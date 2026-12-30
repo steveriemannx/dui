@@ -241,9 +241,13 @@ bool GlobalManager::Startup(const ResourceParam& resParam,
         return false;
     }
 
-    //Save the callback function
+    //Save the callback function. Legacy callbacks return an owning raw pointer
+    //which is adopted immediately into an owning callback adapter.
     if (callback != nullptr) {
-        m_pfnCreateControlCallbackList.push_back(callback);
+        m_pfnCreateControlCallbackList.push_back(
+            [callback](const std::string& strControlName) -> std::unique_ptr<Control> {
+                return std::unique_ptr<Control>(callback(strControlName));
+            });
     }
 
     //Initialize the thread pool
@@ -1004,24 +1008,34 @@ WindowManager& GlobalManager::Windows()
     return m_windowManager;
 }
 
+static Box* TakeOwnedBoxFromBuilder(WindowBuilder& builder, Window* pWindow, CreateControlCallback callback)
+{
+    // CreateControls returns an owning raw pointer when no parent container is
+    // given. Keep it guarded until ToBox succeeds, then release raw ownership to
+    // the caller (the public API compatibility contract).
+    std::unique_ptr<Control> pControl(builder.CreateControls(pWindow, callback));
+    if (pControl == nullptr) {
+        return nullptr;
+    }
+    Box* pBox = builder.ToBox(pControl.get());
+    if (pBox == nullptr) {
+        return nullptr;
+    }
+    pControl.release();
+    return pBox;
+}
+
 Box* GlobalManager::CreateBox(Window* pWindow, const FilePath& strXmlPath, CreateControlCallback callback)
 {
     if (pWindow == nullptr) {
         return nullptr;
     }
-    Box* pBox = nullptr;
     WindowBuilder builder;
-    if (builder.ParseXmlFile(strXmlPath, pWindow->GetResourcePath())) {
-        Control* pControl = builder.CreateControls(pWindow, callback);
-        ASSERT(pControl != nullptr);
-        if (pControl != nullptr) {
-            pBox = builder.ToBox(pControl);
-            if (pBox == nullptr) {
-                delete pControl;
-                pControl = nullptr;
-            }
-        }
+    if (!builder.ParseXmlFile(strXmlPath, pWindow->GetResourcePath())) {
+        return nullptr;
     }
+    Box* pBox = TakeOwnedBoxFromBuilder(builder, pWindow, callback);
+    ASSERT(pBox != nullptr);
     return pBox;
 }
 
@@ -1030,41 +1044,25 @@ Box* GlobalManager::CreateBoxWithCache(Window* pWindow, const FilePath& strXmlPa
     if (pWindow == nullptr) {
         return nullptr;
     }
-    Box* pBox = nullptr;
     auto it = m_builderMap.find(strXmlPath);
-    if (it == m_builderMap.end()) {
-        WindowBuilder* builder = new WindowBuilder();
-        if (builder->ParseXmlFile(strXmlPath, pWindow->GetResourcePath())) {
-            Control* pControl = builder->CreateControls(pWindow, callback);
-            ASSERT(pControl != nullptr);
-            if (pControl != nullptr) {
-                pBox = builder->ToBox(pControl);
-                if (pBox == nullptr) {
-                    delete pControl;
-                    pControl = nullptr;
-                }
-            }            
-        }        
-        if (pBox != nullptr) {
-            m_builderMap[strXmlPath].reset(builder);
+    const bool bNewBuilder = (it == m_builderMap.end());
+    std::unique_ptr<WindowBuilder> newBuilder;
+    WindowBuilder* pBuilder = nullptr;
+    if (bNewBuilder) {
+        newBuilder = std::make_unique<WindowBuilder>();
+        if (!newBuilder->ParseXmlFile(strXmlPath, pWindow->GetResourcePath())) {
+            return nullptr;
         }
-        else {
-            delete builder;
-            builder = nullptr;
-        }
+        pBuilder = newBuilder.get();
     }
     else {
-        Control* pControl = it->second->CreateControls(pWindow, callback);
-        ASSERT(pControl != nullptr);
-        if (pControl != nullptr) {
-            pBox = it->second->ToBox(pControl);
-            if (pBox == nullptr) {
-                delete pControl;
-                pControl = nullptr;
-            }
-        }
+        pBuilder = it->second.get();
     }
+    Box* pBox = TakeOwnedBoxFromBuilder(*pBuilder, pWindow, callback);
     ASSERT(pBox != nullptr);
+    if ((pBox != nullptr) && bNewBuilder) {
+        m_builderMap.emplace(strXmlPath, std::move(newBuilder));
+    }
     return pBox;
 }
 
@@ -1096,60 +1094,70 @@ bool GlobalManager::FillBoxWithCache(Box* pUserDefinedBox, const FilePath& strXm
     ASSERT(pWindow != nullptr); //The DPI awareness feature requires the window to be associated first
     if (pWindow == nullptr) {
         return false;
-    }    
-    Box* pBox = nullptr;
+    }
+    auto fillWithBuilder = [&](WindowBuilder& builder) -> bool {
+        // With pUserDefinedBox set, CreateControls returns the caller-owned
+        // container pointer (borrowed here), so it must not be deleted on failure.
+        Control* pControl = builder.CreateControls(pWindow, callback, nullptr, pUserDefinedBox);
+        ASSERT(pControl != nullptr);
+        if (pControl == nullptr) {
+            return false;
+        }
+        Box* pBox = builder.ToBox(pControl);
+        ASSERT(pUserDefinedBox == pBox);
+        return pBox != nullptr;
+    };
+
     auto it = m_builderMap.find(strXmlPath);
-    if (it == m_builderMap.end()) {
-        WindowBuilder* winBuilder = new WindowBuilder();
-        if (winBuilder->ParseXmlFile(strXmlPath, pWindow->GetResourcePath())) {
-            Control* pControl = winBuilder->CreateControls(pWindow, callback, nullptr, pUserDefinedBox);
-            ASSERT(pControl != nullptr);
-            if (pControl != nullptr) {
-                pBox = winBuilder->ToBox(pControl);
-                if (pBox == nullptr) {
-                    delete pControl;
-                    pControl = nullptr;
-                }
-            }
-        }        
-        if (pBox != nullptr) {
-            m_builderMap[strXmlPath].reset(winBuilder);
+    const bool bNewBuilder = (it == m_builderMap.end());
+    std::unique_ptr<WindowBuilder> newBuilder;
+    WindowBuilder* pBuilder = nullptr;
+    if (bNewBuilder) {
+        newBuilder = std::make_unique<WindowBuilder>();
+        if (!newBuilder->ParseXmlFile(strXmlPath, pWindow->GetResourcePath())) {
+            return false;
         }
-        else {
-            delete winBuilder;
-            winBuilder = nullptr;
-        }
+        pBuilder = newBuilder.get();
     }
     else {
-        Control* pControl = it->second->CreateControls(pWindow, callback, nullptr, pUserDefinedBox);
-        ASSERT(pControl != nullptr);
-        if (pControl != nullptr) {
-            pBox = it->second->ToBox(pControl);
-            if (pBox == nullptr) {
-                delete pControl;
-                pControl = nullptr;
-            }
-        }        
+        pBuilder = it->second.get();
     }
-    ASSERT(pUserDefinedBox == pBox);
-    return (pBox != nullptr);
+    const bool bFilled = fillWithBuilder(*pBuilder);
+    if (bFilled && bNewBuilder) {
+        m_builderMap.emplace(strXmlPath, std::move(newBuilder));
+    }
+    return bFilled;
 }
 
 Control* GlobalManager::CreateControl(const std::string& strControlName)
 {
-    Control* pControl = nullptr;
-    for (CreateControlCallback pfnCreateControlCallback : m_pfnCreateControlCallbackList) {
-        if (pfnCreateControlCallback != nullptr) {
-            pControl = pfnCreateControlCallback(strControlName);
+    return CreateControlOwned(strControlName).release();
+}
+
+std::unique_ptr<Control> GlobalManager::CreateControlOwned(const std::string& strControlName)
+{
+    for (const OwnedCreateControlCallback& callback : m_pfnCreateControlCallbackList) {
+        if (callback != nullptr) {
+            std::unique_ptr<Control> pControl = callback(strControlName);
             if (pControl != nullptr) {
-                break;
+                return pControl;
             }
         }
     }
-    return pControl;
+    return nullptr;
 }
 
 void GlobalManager::AddCreateControlCallback(const CreateControlCallback& pfnCreateControlCallback)
+{
+    if (pfnCreateControlCallback != nullptr) {
+        m_pfnCreateControlCallbackList.push_back(
+            [pfnCreateControlCallback](const std::string& strControlName) -> std::unique_ptr<Control> {
+                return std::unique_ptr<Control>(pfnCreateControlCallback(strControlName));
+            });
+    }
+}
+
+void GlobalManager::AddOwnedCreateControlCallback(const OwnedCreateControlCallback& pfnCreateControlCallback)
 {
     if (pfnCreateControlCallback != nullptr) {
         m_pfnCreateControlCallbackList.push_back(pfnCreateControlCallback);
@@ -1189,15 +1197,7 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
         m_lastXmlPreviewError = "XML data is empty and XML file path is empty";
     }
     if (bParseXmlResult) {
-        Control* pControl = builder.CreateControls(pWindow, nullptr);
-        ASSERT(pControl != nullptr);
-        if (pControl != nullptr) {
-            pBox = builder.ToBox(pControl);
-            if (pBox == nullptr) {
-                delete pControl;
-                pControl = nullptr;
-            }
-        }
+        pBox = TakeOwnedBoxFromBuilder(builder, pWindow, CreateControlCallback());
         if (pBox != nullptr) {
             xmlPreviewAttributes.m_windowAttributes.clear();
             builder.ParseWindowAttributes(xmlPreviewAttributes.m_windowAttributes);

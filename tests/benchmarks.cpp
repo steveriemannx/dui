@@ -10,6 +10,7 @@
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/MemoryResourceManager.h"
 #include "dui/Core/ResourceParam.h"
+#include "dui/Core/Window.h"
 #include "dui/Core/WindowBuilder.h"
 #include "dui/Image/ImageDecoderFactory.h"
 #include "dui/Image/ImageDecoder_PNG.h"
@@ -96,6 +97,26 @@ Sample Measure(int iterations, int warmup, const std::function<void()>& body)
     for (int i = 0; i < iterations; ++i) {
         const auto start = Clock::now();
         body();
+        const auto end = Clock::now();
+        sample.microseconds.push_back(
+            std::chrono::duration<double, std::micro>(end - start).count());
+    }
+    return sample;
+}
+
+template <typename Prepare, typename Action>
+Sample MeasureCycle(int iterations, int warmup, Prepare prepare, Action action)
+{
+    for (int i = 0; i < warmup; ++i) {
+        auto context = prepare();
+        action(context);
+    }
+    Sample sample;
+    sample.microseconds.reserve(static_cast<size_t>(iterations));
+    for (int i = 0; i < iterations; ++i) {
+        auto context = prepare();
+        const auto start = Clock::now();
+        action(context);
         const auto end = Clock::now();
         sample.microseconds.push_back(
             std::chrono::duration<double, std::micro>(end - start).count());
@@ -267,6 +288,91 @@ int main(int argc, char** argv)
             size = (size == 400) ? 401 : 400;
         });
         EmitMetric(metrics, "layout_1000_controls", "us", sample, false);
+    }
+    {
+        struct BoxContext
+        {
+            std::unique_ptr<ui::Box> box;
+            std::vector<ui::Control*> controls;
+        };
+        Sample attach = MeasureCycle(
+            30, 3,
+            []() {
+                BoxContext context;
+                context.box = std::make_unique<ui::VBox>(nullptr);
+                context.controls.reserve(100);
+                for (int i = 0; i < 100; ++i) {
+                    context.controls.push_back(new ui::Control(nullptr));
+                }
+                return context;
+            },
+            [](BoxContext& context) {
+                for (ui::Control* control : context.controls) {
+                    context.box->AddItem(control);
+                }
+            });
+        EmitMetric(metrics, "box_attach_owned_100", "us", attach, false);
+
+        Sample teardown = MeasureCycle(
+            30, 3,
+            []() {
+                BoxContext context;
+                context.box = std::make_unique<ui::VBox>(nullptr);
+                context.controls.reserve(100);
+                for (int i = 0; i < 100; ++i) {
+                    ui::Control* control = new ui::Control(nullptr);
+                    context.box->AddItem(control);
+                    context.controls.push_back(control);
+                }
+                return context;
+            },
+            [](BoxContext& context) {
+                context.box.reset();
+            });
+        EmitMetric(metrics, "box_teardown_owned_100", "us", teardown, false);
+    }
+    {
+        std::string xml = "<Window caption='bench' width='800' height='600'><VBox>";
+        for (int i = 0; i < 500; ++i) {
+            xml += "<Label text='row " + std::to_string(i) + "'/>";
+        }
+        xml += "</VBox></Window>";
+        ui::WindowBuilder builder;
+        if (!builder.ParseXmlData(xml)) {
+            std::cerr << "warning: benchmark XML fixture failed; create/teardown metrics omitted\\n";
+        } else {
+            struct XmlContext
+            {
+                std::unique_ptr<ui::Window> window;
+                std::unique_ptr<ui::Control> root;
+            };
+            Sample create = MeasureCycle(
+                20, 2,
+                [&]() {
+                    XmlContext context;
+                    context.window = std::make_unique<ui::Window>();
+                    context.window->SetResourcePath(global.GetResourcePath());
+                    return context;
+                },
+                [&](XmlContext& context) {
+                    context.root.reset(builder.CreateControls(context.window.get()));
+                });
+            EmitMetric(metrics, "xml_create_500_labels", "us", create, false);
+
+            Sample teardown = MeasureCycle(
+                20, 2,
+                [&]() {
+                    XmlContext context;
+                    context.window = std::make_unique<ui::Window>();
+                    context.window->SetResourcePath(global.GetResourcePath());
+                    context.root.reset(builder.CreateControls(context.window.get()));
+                    return context;
+                },
+                [&](XmlContext& context) {
+                    context.root.reset();
+                });
+            EmitMetric(metrics, "xml_teardown_500_labels", "us", teardown, false);
+        }
     }
     {
         std::string text(4096, 'x');

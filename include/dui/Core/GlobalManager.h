@@ -525,15 +525,27 @@ public:
      */
     bool FillBoxWithCache(Box* pUserDefinedBox, const FilePath& strXmlPath, CreateControlCallback callback = CreateControlCallback());
 
-    /** The global callback function after a custom control is created
+    /** Create the global callback function after a custom control is created
      * @param [in] strControlName The name of the custom control
-     * @return Returns the object pointer of a custom control
+     * @return Returns the object pointer of a custom control (legacy compatibility
+     *         adapter: ownership is transferred to the caller; prefer
+     *         CreateControlOwned for new code)
      */
     Control* CreateControl(const std::string& strControlName);
 
-    /** Add a control creation function for creating user custom controls
+    /** Create a custom control and return exclusive ownership to the caller
+     * @param [in] strControlName The name of the custom control
+     */
+    std::unique_ptr<Control> CreateControlOwned(const std::string& strControlName);
+
+    /** Add a legacy control creation function for creating user custom controls;
+     * the returned raw pointer is adopted by the framework.
     */
     void AddCreateControlCallback(const CreateControlCallback& pfnCreateControlCallback);
+
+    /** Add an owning control creation function for creating user custom controls.
+     */
+    void AddOwnedCreateControlCallback(const OwnedCreateControlCallback& pfnCreateControlCallback);
 
     /** Create a Box according to the XML path (creates the container corresponding to the second-level node, and returns the container corresponding to the second-level node), used to generate a preview of the XML effect
      * @param [in] pWindow The associated window, must not be nullptr, because DPI adaptation requires DPI scaling of the control sizes etc.
@@ -650,7 +662,8 @@ private:
 
     /** The control creation functions, used for creating user custom controls
     */
-    std::vector<CreateControlCallback> m_pfnCreateControlCallbackList;
+    /** Factory callbacks for custom controls; legacy callbacks are wrapped at registration. */
+    std::vector<OwnedCreateControlCallback> m_pfnCreateControlCallbackList;
 
     /** Error message from the most recent XML preview parse failure (empty string means the last parse succeeded)
     */

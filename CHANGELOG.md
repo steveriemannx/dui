@@ -67,6 +67,23 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 
 ### Changed
 
+- `Box` child ownership was split into explicit owned storage and checked
+  borrowed-child observers with new `AddOwnedItem`/`AddOwnedItemAt`,
+  `AddBorrowedItem`/`AddBorrowedItemAt`, `IsItemOwned` and reworked
+  `ReleaseItem`; `ListBox` maintains bookkeeping for explicit borrowed items.
+  Popup, Shadow, CheckBox, ComboBox, ComboButton, ToolBar and browser example
+  detach paths were migrated to borrowed/detach APIs instead of temporary
+  auto-destroy flag toggles. `dui_borrowed_children` covers transfer, rejection,
+  duplicate prevention, borrowed survival, checked teardown and reattachment;
+  Release comparisons are recorded in
+  `performance/comparisons/2026-12-30-control-ownership.md`.
+- Control factories and XML creation now use owning `std::unique_ptr` paths:
+  `GlobalManager::CreateControlOwned`/`AddOwnedCreateControlCallback`,
+  `WindowBuilder` internal factory tables and guarded root transfers preserve
+  legacy raw-pointer APIs as compatibility adapters. Calendar/WebView2/CEF
+  internal factories were migrated to owned callbacks; a new
+  `dui_control_factory_ownership` test covers success, legacy adoption,
+  rejection, unattached siblings and teardown counts.
 - C++ tests migrated from `assert`/custom `main` dispatch to Catch2
   `TEST_CASE`/`CHECK`/`REQUIRE` while keeping the existing CTest entries and
   group coverage.

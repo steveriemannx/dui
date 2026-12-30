@@ -5,18 +5,18 @@
 #include "dui/WebView2/WebView2Control.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Utils/FilePathUtil.h"
+#include <memory>
 #include <objbase.h>
 
 namespace ui {
 
 // Callback function for creating the WebView control
-static Control* DuilibCreateWebView2Control(const std::string& className)
+static std::unique_ptr<Control> DuilibCreateWebView2Control(const std::string& className)
 {
-    Control* pControl = nullptr;
     if (className == "WebView2Control") {
-        pControl = new WebView2Control(nullptr);
+        return std::make_unique<WebView2Control>(nullptr);
     }
-    return pControl;
+    return nullptr;
 }
 
 WebView2Manager::WebView2Manager():
@@ -54,7 +54,7 @@ bool WebView2Manager::Initialize(const std::string& userDataFolder,
     m_browserExecutableFolder = browserExecutableFolder;
 
     // Add the callback function for creating the window's WebView2 control
-    GlobalManager::Instance().AddCreateControlCallback(DuilibCreateWebView2Control);
+    GlobalManager::Instance().AddOwnedCreateControlCallback(DuilibCreateWebView2Control);
     return true;
 }
 

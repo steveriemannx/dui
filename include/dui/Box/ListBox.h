@@ -209,6 +209,14 @@ public:
      */
     virtual bool AddItemAt(Control* pControl, size_t  iIndex) override;
 
+    /** Appends/inserts an owned control with list-item bookkeeping. */
+    virtual bool AddOwnedItem(std::unique_ptr<Control> pControl) override;
+    virtual bool AddOwnedItemAt(std::unique_ptr<Control> pControl, size_t iIndex) override;
+
+    /** Appends/inserts a borrowed control with list-item bookkeeping. */
+    virtual bool AddBorrowedItem(Control* pControl) override;
+    virtual bool AddBorrowedItemAt(Control* pControl, size_t iIndex) override;
+
     /** Removes a child item by its pointer
      * @param [in] pControl Child item pointer
      */

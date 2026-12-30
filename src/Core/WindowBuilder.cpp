@@ -167,157 +167,157 @@ WindowBuilder::~WindowBuilder()
     m_xml.reset();
 }
 
-Control* WindowBuilder::CreateControlByClass(const std::string& strControlClass, Window* pWindow)
+std::unique_ptr<Control> WindowBuilder::CreateControlByClass(const std::string& strControlClass, Window* pWindow)
 {
-    typedef std::function<Control* (Window* pWindow)> CreateControlFunction;
+    typedef std::function<std::unique_ptr<Control> (Window* pWindow)> CreateControlFunction;
     static std::map<std::string, CreateControlFunction> createControlMap =
     {
-        {DUI_CTR_BOX,  [](Window* pWindow) { return new Box(pWindow); }},
-        {DUI_CTR_HBOX, [](Window* pWindow) { return new HBox(pWindow); }},
-        {DUI_CTR_VBOX, [](Window* pWindow) { return new VBox(pWindow); }},
-        {DUI_CTR_HFLOWBOX, [](Window* pWindow) { return new HFlowBox(pWindow); }},
-        {DUI_CTR_VFLOWBOX, [](Window* pWindow) { return new VFlowBox(pWindow); }},
-        {DUI_CTR_XMLBOX,  [](Window* pWindow) { return new XmlBox(pWindow); }},
-        {DUI_CTR_VTILE_BOX, [](Window* pWindow) { return new VTileBox(pWindow); }},
-        {DUI_CTR_HTILE_BOX, [](Window* pWindow) { return new HTileBox(pWindow); }},
-        {DUI_CTR_TABBOX, [](Window* pWindow) { return new TabBox(pWindow); }},
-        {DUI_CTR_GRIDBOX, [](Window* pWindow) { return new GridBox(pWindow); }},
-        {DUI_CTR_GRID_SCROLLBOX, [](Window* pWindow) { return new GridScrollBox(pWindow); }},
+        {DUI_CTR_BOX,  [](Window* pWindow) { return std::make_unique<Box>(pWindow); }},
+        {DUI_CTR_HBOX, [](Window* pWindow) { return std::make_unique<HBox>(pWindow); }},
+        {DUI_CTR_VBOX, [](Window* pWindow) { return std::make_unique<VBox>(pWindow); }},
+        {DUI_CTR_HFLOWBOX, [](Window* pWindow) { return std::make_unique<HFlowBox>(pWindow); }},
+        {DUI_CTR_VFLOWBOX, [](Window* pWindow) { return std::make_unique<VFlowBox>(pWindow); }},
+        {DUI_CTR_XMLBOX,  [](Window* pWindow) { return std::make_unique<XmlBox>(pWindow); }},
+        {DUI_CTR_VTILE_BOX, [](Window* pWindow) { return std::make_unique<VTileBox>(pWindow); }},
+        {DUI_CTR_HTILE_BOX, [](Window* pWindow) { return std::make_unique<HTileBox>(pWindow); }},
+        {DUI_CTR_TABBOX, [](Window* pWindow) { return std::make_unique<TabBox>(pWindow); }},
+        {DUI_CTR_GRIDBOX, [](Window* pWindow) { return std::make_unique<GridBox>(pWindow); }},
+        {DUI_CTR_GRID_SCROLLBOX, [](Window* pWindow) { return std::make_unique<GridScrollBox>(pWindow); }},
 
-        {DUI_CTR_SCROLLBOX, [](Window* pWindow) { return new ScrollBox(pWindow); }},
-        {DUI_CTR_HSCROLLBOX, [](Window* pWindow) { return new HScrollBox(pWindow); }},
-        {DUI_CTR_VSCROLLBOX, [](Window* pWindow) { return new VScrollBox(pWindow); }},
-        {DUI_CTR_HFLOW_SCROLLBOX, [](Window* pWindow) { return new HFlowScrollBox(pWindow); }},
-        {DUI_CTR_VFLOW_SCROLLBOX, [](Window* pWindow) { return new VFlowScrollBox(pWindow); }},
-        {DUI_CTR_HTILE_SCROLLBOX, [](Window* pWindow) { return new HTileScrollBox(pWindow); }},
-        {DUI_CTR_VTILE_SCROLLBOX, [](Window* pWindow) { return new VTileScrollBox(pWindow); }},
+        {DUI_CTR_SCROLLBOX, [](Window* pWindow) { return std::make_unique<ScrollBox>(pWindow); }},
+        {DUI_CTR_HSCROLLBOX, [](Window* pWindow) { return std::make_unique<HScrollBox>(pWindow); }},
+        {DUI_CTR_VSCROLLBOX, [](Window* pWindow) { return std::make_unique<VScrollBox>(pWindow); }},
+        {DUI_CTR_HFLOW_SCROLLBOX, [](Window* pWindow) { return std::make_unique<HFlowScrollBox>(pWindow); }},
+        {DUI_CTR_VFLOW_SCROLLBOX, [](Window* pWindow) { return std::make_unique<VFlowScrollBox>(pWindow); }},
+        {DUI_CTR_HTILE_SCROLLBOX, [](Window* pWindow) { return std::make_unique<HTileScrollBox>(pWindow); }},
+        {DUI_CTR_VTILE_SCROLLBOX, [](Window* pWindow) { return std::make_unique<VTileScrollBox>(pWindow); }},
 
-        {DUI_CTR_LISTBOX_ITEM, [](Window* pWindow) { return new ListBoxItem(pWindow); }},
-        {DUI_CTR_LISTBOX_ITEM_HBOX, [](Window* pWindow) { return new ListBoxItemH(pWindow); }},
-        {DUI_CTR_LISTBOX_ITEM_VBOX, [](Window* pWindow) { return new ListBoxItemV(pWindow); }},
-        {DUI_CTR_HLISTBOX, [](Window* pWindow) { return new HListBox(pWindow); }},
-        {DUI_CTR_VLISTBOX, [](Window* pWindow) { return new VListBox(pWindow); }},
-        {DUI_CTR_HTILE_LISTBOX, [](Window* pWindow) { return new HTileListBox(pWindow); }},
-        {DUI_CTR_VTILE_LISTBOX, [](Window* pWindow) { return new VTileListBox(pWindow); }},
-        {DUI_CTR_LISTCTRL, [](Window* pWindow) { return new ListCtrl(pWindow); }},
-        {DUI_CTR_PROPERTY_GRID, [](Window* pWindow) { return new PropertyGrid(pWindow); }},
+        {DUI_CTR_LISTBOX_ITEM, [](Window* pWindow) { return std::make_unique<ListBoxItem>(pWindow); }},
+        {DUI_CTR_LISTBOX_ITEM_HBOX, [](Window* pWindow) { return std::make_unique<ListBoxItemH>(pWindow); }},
+        {DUI_CTR_LISTBOX_ITEM_VBOX, [](Window* pWindow) { return std::make_unique<ListBoxItemV>(pWindow); }},
+        {DUI_CTR_HLISTBOX, [](Window* pWindow) { return std::make_unique<HListBox>(pWindow); }},
+        {DUI_CTR_VLISTBOX, [](Window* pWindow) { return std::make_unique<VListBox>(pWindow); }},
+        {DUI_CTR_HTILE_LISTBOX, [](Window* pWindow) { return std::make_unique<HTileListBox>(pWindow); }},
+        {DUI_CTR_VTILE_LISTBOX, [](Window* pWindow) { return std::make_unique<VTileListBox>(pWindow); }},
+        {DUI_CTR_LISTCTRL, [](Window* pWindow) { return std::make_unique<ListCtrl>(pWindow); }},
+        {DUI_CTR_PROPERTY_GRID, [](Window* pWindow) { return std::make_unique<PropertyGrid>(pWindow); }},
 
-        {DUI_CTR_VIRTUAL_HTILE_LISTBOX, [](Window * pWindow) { return new VirtualHTileListBox(pWindow); }},
-        {DUI_CTR_VIRTUAL_VTILE_LISTBOX, [](Window* pWindow) { return new VirtualVTileListBox(pWindow); }},
-        {DUI_CTR_VIRTUAL_VLISTBOX, [](Window* pWindow) { return new VirtualVListBox(pWindow); }},
-        {DUI_CTR_VIRTUAL_HLISTBOX, [](Window* pWindow) { return new VirtualHListBox(pWindow); }},
+        {DUI_CTR_VIRTUAL_HTILE_LISTBOX, [](Window* pWindow) { return std::make_unique<VirtualHTileListBox>(pWindow); }},
+        {DUI_CTR_VIRTUAL_VTILE_LISTBOX, [](Window* pWindow) { return std::make_unique<VirtualVTileListBox>(pWindow); }},
+        {DUI_CTR_VIRTUAL_VLISTBOX, [](Window* pWindow) { return std::make_unique<VirtualVListBox>(pWindow); }},
+        {DUI_CTR_VIRTUAL_HLISTBOX, [](Window* pWindow) { return std::make_unique<VirtualHListBox>(pWindow); }},
 
-        {DUI_CTR_CONTROL, [](Window* pWindow) { return new Control(pWindow); }},
-        {DUI_CTR_CONTROL_DRAGABLE, [](Window* pWindow) { return new ControlDragable(pWindow); }},
-        {DUI_CTR_CONTROL_MOVABLE, [](Window* pWindow) { return new ControlMovable(pWindow); }},
-        {DUI_CTR_CONTROL_RESIZABLE, [](Window* pWindow) { return new ControlResizable(pWindow); }},
-        {DUI_CTR_SCROLLBAR, [](Window* pWindow) { return new ScrollBar(pWindow); }},
-        {DUI_CTR_LABEL, [](Window* pWindow) { return new Label(pWindow); }},
-        {DUI_CTR_LABELBOX, [](Window* pWindow) { return new LabelBox(pWindow); }},
-        {DUI_CTR_LABELHBOX, [](Window* pWindow) { return new LabelHBox(pWindow); } },
-        {DUI_CTR_LABELVBOX, [](Window* pWindow) { return new LabelVBox(pWindow); }},
-        {DUI_CTR_BUTTON, [](Window* pWindow) { return new Button(pWindow); }},
-        {DUI_CTR_BUTTONBOX, [](Window* pWindow) { return new ButtonBox(pWindow); }},
-        {DUI_CTR_BUTTONHBOX, [](Window* pWindow) { return new ButtonHBox(pWindow); }},
-        {DUI_CTR_BUTTONVBOX, [](Window* pWindow) { return new ButtonVBox(pWindow); }},
-        {DUI_CTR_OPTION, [](Window* pWindow) { return new Option(pWindow); }},
-        {DUI_CTR_OPTIONBOX, [](Window* pWindow) { return new OptionBox(pWindow); }},
-        {DUI_CTR_OPTIONHBOX, [](Window* pWindow) { return new OptionHBox(pWindow); }},
-        {DUI_CTR_OPTIONVBOX, [](Window* pWindow) { return new OptionVBox(pWindow); }},
-        {DUI_CTR_RADIOBUTTON, [](Window* pWindow) { return new RadioButton(pWindow); }},
-        {DUI_CTR_RADIOBUTTONBOX, [](Window* pWindow) { return new RadioButtonBox(pWindow); }},
-        {DUI_CTR_RADIOBUTTONHBOX, [](Window* pWindow) { return new RadioButtonHBox(pWindow); }},
-        {DUI_CTR_RADIOBUTTONVBOX, [](Window* pWindow) { return new RadioButtonVBox(pWindow); }},
-        {DUI_CTR_CHECKBOX, [](Window* pWindow) { return new CheckBox(pWindow); }},
-        {DUI_CTR_CHECKBOXBOX, [](Window* pWindow) { return new CheckBoxBox(pWindow); }},
-        {DUI_CTR_CHECKBOXHBOX, [](Window* pWindow) { return new CheckBoxHBox(pWindow); }},
-        {DUI_CTR_CHECKBOXVBOX, [](Window* pWindow) { return new CheckBoxVBox(pWindow); }},
-        {DUI_CTR_TREEVIEW, [](Window* pWindow) { return new TreeView(pWindow); }},
-        {DUI_CTR_DIRECTORY_TREE, [](Window* pWindow) { return new DirectoryTree(pWindow); }},
-        {DUI_CTR_TREENODE, [](Window* pWindow) { return new TreeNode(pWindow); }},
-        {DUI_CTR_COMBO, [](Window* pWindow) { return new Combo(pWindow); }},
-        {DUI_CTR_COMBO_BUTTON, [](Window* pWindow) { return new ComboButton(pWindow); }},
-        {DUI_CTR_FILTER_COMBO, [](Window* pWindow) { return new FilterCombo(pWindow); }},
-        {DUI_CTR_CHECK_COMBO, [](Window* pWindow) { return new CheckCombo(pWindow); }},
-        {DUI_CTR_SLIDER, [](Window* pWindow) { return new Slider(pWindow); }},
-        {DUI_CTR_RANGE_SLIDER, [](Window* pWindow) { return new RangeSlider(pWindow); }},
-        {DUI_CTR_PROGRESS, [](Window* pWindow) { return new Progress(pWindow); }},
-        {DUI_CTR_CIRCLEPROGRESS, [](Window* pWindow) { return new CircleProgress(pWindow); }},
-        {DUI_CTR_RICHTEXT, [](Window* pWindow) { return new RichText(pWindow); }},
-        {DUI_CTR_RICHTEXT_BOX, [](Window* pWindow) { return new RichTextBox(pWindow); }},
-        {DUI_CTR_RICHTEXT_HBOX, [](Window* pWindow) { return new RichTextHBox(pWindow); }},
-        {DUI_CTR_RICHTEXT_VBOX, [](Window* pWindow) { return new RichTextVBox(pWindow); }},
-        {DUI_CTR_RICHEDIT, [](Window* pWindow) { return new RichEdit(pWindow); }},
-        {DUI_CTR_RICHEDIT2, [](Window* pWindow) { return new RichEdit2(pWindow); }},
-        {DUI_CTR_SPIN_BOX, [](Window* pWindow) { return new SpinBox(pWindow); }},
-        {DUI_CTR_SEARCH_BOX, [](Window* pWindow) { return new SearchBox(pWindow); }},
-        {DUI_CTR_URL_BAR, [](Window* pWindow) { return new UrlBar(pWindow); }},
-        {DUI_CTR_SWITCH, [](Window* pWindow) { return new Switch(pWindow); }},
-        {DUI_CTR_BADGE, [](Window* pWindow) { return new Badge(pWindow); }},
-        {DUI_CTR_AVATAR, [](Window* pWindow) { return new Avatar(pWindow); }},
-        {DUI_CTR_TAG_INPUT, [](Window* pWindow) { return new TagInput(pWindow); }},
-        {DUI_CTR_AUTO_COMPLETE, [](Window* pWindow) { return new AutoComplete(pWindow); }},
-        {DUI_CTR_MASK, [](Window* pWindow) { return new Mask(pWindow); }},
-        {DUI_CTR_DATETIME, [](Window* pWindow) { return new DateTime(pWindow); }},
-        {DUI_CTR_CALENDAR, [](Window* pWindow) { return new Calendar(pWindow); }},
-        {DUI_CTR_NAVIGATIONVIEW, [](Window* pWindow) { return new NavigationView(pWindow); }},
-        {DUI_CTR_NAVIGATION_VIEW_ITEM, [](Window* pWindow) { return new NavigationViewItem(pWindow); }},
-        {DUI_CTR_CHART, [](Window* pWindow) { return new Chart(pWindow); }},
-        {DUI_CTR_MARQUEE, [](Window* pWindow) { return new Marquee(pWindow); }},
-        {DUI_CTR_TIMELINE, [](Window* pWindow) { return new Timeline(pWindow); }},
-        {DUI_CTR_CHATMESSAGELIST, [](Window* pWindow) { return new ChatMessageList(pWindow); }},
-        {DUI_CTR_STEPPER, [](Window* pWindow) { return new Stepper(pWindow); }},
-        {DUI_CTR_RATING, [](Window* pWindow) { return new Rating(pWindow); }},
-        {DUI_CTR_CAROUSEL, [](Window* pWindow) { return new Carousel(pWindow); }},
-        {DUI_CTR_PAGINATION, [](Window* pWindow) { return new Pagination(pWindow); }},
-        {DUI_CTR_BREADCRUMB, [](Window* pWindow) { return new Breadcrumb(pWindow); }},
-        {DUI_CTR_CASCADING_SELECT, [](Window* pWindow) { return new CascadingSelect(pWindow); }},
-        {DUI_CTR_POPOVER, [](Window* pWindow) { return new Popover(pWindow); }},
-        {DUI_CTR_POPCONFIRM, [](Window* pWindow) { return new Popconfirm(pWindow); }},
-        {DUI_CTR_TREE_GRID, [](Window* pWindow) { return new TreeGrid(pWindow); }},
-        {DUI_CTR_COLOR_CONTROL, [](Window* pWindow) { return new ColorControl(pWindow); }},
-        {DUI_CTR_COLOR_SLIDER, [](Window* pWindow) { return new ColorSlider(pWindow); }},
-        {DUI_CTR_COLOR_PICKER_REGULAR, [](Window* pWindow) { return new ColorPickerRegular(pWindow); }},
-        {DUI_CTR_COLOR_PICKER_STANDARD, [](Window* pWindow) { return new ColorPickerStandard(pWindow); }},
-        {DUI_CTR_COLOR_PICKER_STANDARD_GRAY, [](Window* pWindow) { return new ColorPickerStandardGray(pWindow); }},
-        {DUI_CTR_COLOR_PICKER_CUSTOM, [](Window* pWindow) { return new ColorPickerCustom(pWindow); }},
-        {DUI_CTR_LINE, [](Window* pWindow) { return new Line(pWindow); }},
-        {DUI_CTR_IPADDRESS, [](Window* pWindow) { return new IPAddress(pWindow); }},
-        {DUI_CTR_HOTKEY, [](Window* pWindow) { return new HotKey(pWindow); }},
-        {DUI_CTR_HYPER_LINK, [](Window* pWindow) { return new HyperLink(pWindow); }},
-        {DUI_CTR_TAB_CTRL, [](Window* pWindow) { return new TabCtrl(pWindow); }},
-        {DUI_CTR_TAB_CTRL_ITEM, [](Window* pWindow) { return new TabCtrlItem(pWindow); }},
-        {DUI_CTR_ICON_CONTROL, [](Window* pWindow) { return new IconControl(pWindow); }},
-        {DUI_CTR_BITMAP_CONTROL, [](Window* pWindow) { return new BitmapControl(pWindow); }},
-        {DUI_CTR_ADDRESS_BAR, [](Window* pWindow) { return new AddressBar(pWindow); }},
-        {DUI_CTR_MENU_BAR, [](Window* pWindow) { return new MenuBar(pWindow); }},
-        {DUI_CTR_STATUS_BAR, [](Window* pWindow) { return new StatusBar(pWindow); }},
-        {DUI_CTR_TOOL_BAR, [](Window* pWindow) { return new ToolBar(pWindow); }},
-        {DUI_CTR_CHILD_WINDOW, [](Window* pWindow) { return new ChildWindow(pWindow); }},
+        {DUI_CTR_CONTROL, [](Window* pWindow) { return std::make_unique<Control>(pWindow); }},
+        {DUI_CTR_CONTROL_DRAGABLE, [](Window* pWindow) { return std::make_unique<ControlDragable>(pWindow); }},
+        {DUI_CTR_CONTROL_MOVABLE, [](Window* pWindow) { return std::make_unique<ControlMovable>(pWindow); }},
+        {DUI_CTR_CONTROL_RESIZABLE, [](Window* pWindow) { return std::make_unique<ControlResizable>(pWindow); }},
+        {DUI_CTR_SCROLLBAR, [](Window* pWindow) { return std::make_unique<ScrollBar>(pWindow); }},
+        {DUI_CTR_LABEL, [](Window* pWindow) { return std::make_unique<Label>(pWindow); }},
+        {DUI_CTR_LABELBOX, [](Window* pWindow) { return std::make_unique<LabelBox>(pWindow); }},
+        {DUI_CTR_LABELHBOX, [](Window* pWindow) { return std::make_unique<LabelHBox>(pWindow); } },
+        {DUI_CTR_LABELVBOX, [](Window* pWindow) { return std::make_unique<LabelVBox>(pWindow); }},
+        {DUI_CTR_BUTTON, [](Window* pWindow) { return std::make_unique<Button>(pWindow); }},
+        {DUI_CTR_BUTTONBOX, [](Window* pWindow) { return std::make_unique<ButtonBox>(pWindow); }},
+        {DUI_CTR_BUTTONHBOX, [](Window* pWindow) { return std::make_unique<ButtonHBox>(pWindow); }},
+        {DUI_CTR_BUTTONVBOX, [](Window* pWindow) { return std::make_unique<ButtonVBox>(pWindow); }},
+        {DUI_CTR_OPTION, [](Window* pWindow) { return std::make_unique<Option>(pWindow); }},
+        {DUI_CTR_OPTIONBOX, [](Window* pWindow) { return std::make_unique<OptionBox>(pWindow); }},
+        {DUI_CTR_OPTIONHBOX, [](Window* pWindow) { return std::make_unique<OptionHBox>(pWindow); }},
+        {DUI_CTR_OPTIONVBOX, [](Window* pWindow) { return std::make_unique<OptionVBox>(pWindow); }},
+        {DUI_CTR_RADIOBUTTON, [](Window* pWindow) { return std::make_unique<RadioButton>(pWindow); }},
+        {DUI_CTR_RADIOBUTTONBOX, [](Window* pWindow) { return std::make_unique<RadioButtonBox>(pWindow); }},
+        {DUI_CTR_RADIOBUTTONHBOX, [](Window* pWindow) { return std::make_unique<RadioButtonHBox>(pWindow); }},
+        {DUI_CTR_RADIOBUTTONVBOX, [](Window* pWindow) { return std::make_unique<RadioButtonVBox>(pWindow); }},
+        {DUI_CTR_CHECKBOX, [](Window* pWindow) { return std::make_unique<CheckBox>(pWindow); }},
+        {DUI_CTR_CHECKBOXBOX, [](Window* pWindow) { return std::make_unique<CheckBoxBox>(pWindow); }},
+        {DUI_CTR_CHECKBOXHBOX, [](Window* pWindow) { return std::make_unique<CheckBoxHBox>(pWindow); }},
+        {DUI_CTR_CHECKBOXVBOX, [](Window* pWindow) { return std::make_unique<CheckBoxVBox>(pWindow); }},
+        {DUI_CTR_TREEVIEW, [](Window* pWindow) { return std::make_unique<TreeView>(pWindow); }},
+        {DUI_CTR_DIRECTORY_TREE, [](Window* pWindow) { return std::make_unique<DirectoryTree>(pWindow); }},
+        {DUI_CTR_TREENODE, [](Window* pWindow) { return std::make_unique<TreeNode>(pWindow); }},
+        {DUI_CTR_COMBO, [](Window* pWindow) { return std::make_unique<Combo>(pWindow); }},
+        {DUI_CTR_COMBO_BUTTON, [](Window* pWindow) { return std::make_unique<ComboButton>(pWindow); }},
+        {DUI_CTR_FILTER_COMBO, [](Window* pWindow) { return std::make_unique<FilterCombo>(pWindow); }},
+        {DUI_CTR_CHECK_COMBO, [](Window* pWindow) { return std::make_unique<CheckCombo>(pWindow); }},
+        {DUI_CTR_SLIDER, [](Window* pWindow) { return std::make_unique<Slider>(pWindow); }},
+        {DUI_CTR_RANGE_SLIDER, [](Window* pWindow) { return std::make_unique<RangeSlider>(pWindow); }},
+        {DUI_CTR_PROGRESS, [](Window* pWindow) { return std::make_unique<Progress>(pWindow); }},
+        {DUI_CTR_CIRCLEPROGRESS, [](Window* pWindow) { return std::make_unique<CircleProgress>(pWindow); }},
+        {DUI_CTR_RICHTEXT, [](Window* pWindow) { return std::make_unique<RichText>(pWindow); }},
+        {DUI_CTR_RICHTEXT_BOX, [](Window* pWindow) { return std::make_unique<RichTextBox>(pWindow); }},
+        {DUI_CTR_RICHTEXT_HBOX, [](Window* pWindow) { return std::make_unique<RichTextHBox>(pWindow); }},
+        {DUI_CTR_RICHTEXT_VBOX, [](Window* pWindow) { return std::make_unique<RichTextVBox>(pWindow); }},
+        {DUI_CTR_RICHEDIT, [](Window* pWindow) { return std::make_unique<RichEdit>(pWindow); }},
+        {DUI_CTR_RICHEDIT2, [](Window* pWindow) { return std::make_unique<RichEdit2>(pWindow); }},
+        {DUI_CTR_SPIN_BOX, [](Window* pWindow) { return std::make_unique<SpinBox>(pWindow); }},
+        {DUI_CTR_SEARCH_BOX, [](Window* pWindow) { return std::make_unique<SearchBox>(pWindow); }},
+        {DUI_CTR_URL_BAR, [](Window* pWindow) { return std::make_unique<UrlBar>(pWindow); }},
+        {DUI_CTR_SWITCH, [](Window* pWindow) { return std::make_unique<Switch>(pWindow); }},
+        {DUI_CTR_BADGE, [](Window* pWindow) { return std::make_unique<Badge>(pWindow); }},
+        {DUI_CTR_AVATAR, [](Window* pWindow) { return std::make_unique<Avatar>(pWindow); }},
+        {DUI_CTR_TAG_INPUT, [](Window* pWindow) { return std::make_unique<TagInput>(pWindow); }},
+        {DUI_CTR_AUTO_COMPLETE, [](Window* pWindow) { return std::make_unique<AutoComplete>(pWindow); }},
+        {DUI_CTR_MASK, [](Window* pWindow) { return std::make_unique<Mask>(pWindow); }},
+        {DUI_CTR_DATETIME, [](Window* pWindow) { return std::make_unique<DateTime>(pWindow); }},
+        {DUI_CTR_CALENDAR, [](Window* pWindow) { return std::make_unique<Calendar>(pWindow); }},
+        {DUI_CTR_NAVIGATIONVIEW, [](Window* pWindow) { return std::make_unique<NavigationView>(pWindow); }},
+        {DUI_CTR_NAVIGATION_VIEW_ITEM, [](Window* pWindow) { return std::make_unique<NavigationViewItem>(pWindow); }},
+        {DUI_CTR_CHART, [](Window* pWindow) { return std::make_unique<Chart>(pWindow); }},
+        {DUI_CTR_MARQUEE, [](Window* pWindow) { return std::make_unique<Marquee>(pWindow); }},
+        {DUI_CTR_TIMELINE, [](Window* pWindow) { return std::make_unique<Timeline>(pWindow); }},
+        {DUI_CTR_CHATMESSAGELIST, [](Window* pWindow) { return std::make_unique<ChatMessageList>(pWindow); }},
+        {DUI_CTR_STEPPER, [](Window* pWindow) { return std::make_unique<Stepper>(pWindow); }},
+        {DUI_CTR_RATING, [](Window* pWindow) { return std::make_unique<Rating>(pWindow); }},
+        {DUI_CTR_CAROUSEL, [](Window* pWindow) { return std::make_unique<Carousel>(pWindow); }},
+        {DUI_CTR_PAGINATION, [](Window* pWindow) { return std::make_unique<Pagination>(pWindow); }},
+        {DUI_CTR_BREADCRUMB, [](Window* pWindow) { return std::make_unique<Breadcrumb>(pWindow); }},
+        {DUI_CTR_CASCADING_SELECT, [](Window* pWindow) { return std::make_unique<CascadingSelect>(pWindow); }},
+        {DUI_CTR_POPOVER, [](Window* pWindow) { return std::make_unique<Popover>(pWindow); }},
+        {DUI_CTR_POPCONFIRM, [](Window* pWindow) { return std::make_unique<Popconfirm>(pWindow); }},
+        {DUI_CTR_TREE_GRID, [](Window* pWindow) { return std::make_unique<TreeGrid>(pWindow); }},
+        {DUI_CTR_COLOR_CONTROL, [](Window* pWindow) { return std::make_unique<ColorControl>(pWindow); }},
+        {DUI_CTR_COLOR_SLIDER, [](Window* pWindow) { return std::make_unique<ColorSlider>(pWindow); }},
+        {DUI_CTR_COLOR_PICKER_REGULAR, [](Window* pWindow) { return std::make_unique<ColorPickerRegular>(pWindow); }},
+        {DUI_CTR_COLOR_PICKER_STANDARD, [](Window* pWindow) { return std::make_unique<ColorPickerStandard>(pWindow); }},
+        {DUI_CTR_COLOR_PICKER_STANDARD_GRAY, [](Window* pWindow) { return std::make_unique<ColorPickerStandardGray>(pWindow); }},
+        {DUI_CTR_COLOR_PICKER_CUSTOM, [](Window* pWindow) { return std::make_unique<ColorPickerCustom>(pWindow); }},
+        {DUI_CTR_LINE, [](Window* pWindow) { return std::make_unique<Line>(pWindow); }},
+        {DUI_CTR_IPADDRESS, [](Window* pWindow) { return std::make_unique<IPAddress>(pWindow); }},
+        {DUI_CTR_HOTKEY, [](Window* pWindow) { return std::make_unique<HotKey>(pWindow); }},
+        {DUI_CTR_HYPER_LINK, [](Window* pWindow) { return std::make_unique<HyperLink>(pWindow); }},
+        {DUI_CTR_TAB_CTRL, [](Window* pWindow) { return std::make_unique<TabCtrl>(pWindow); }},
+        {DUI_CTR_TAB_CTRL_ITEM, [](Window* pWindow) { return std::make_unique<TabCtrlItem>(pWindow); }},
+        {DUI_CTR_ICON_CONTROL, [](Window* pWindow) { return std::make_unique<IconControl>(pWindow); }},
+        {DUI_CTR_BITMAP_CONTROL, [](Window* pWindow) { return std::make_unique<BitmapControl>(pWindow); }},
+        {DUI_CTR_ADDRESS_BAR, [](Window* pWindow) { return std::make_unique<AddressBar>(pWindow); }},
+        {DUI_CTR_MENU_BAR, [](Window* pWindow) { return std::make_unique<MenuBar>(pWindow); }},
+        {DUI_CTR_STATUS_BAR, [](Window* pWindow) { return std::make_unique<StatusBar>(pWindow); }},
+        {DUI_CTR_TOOL_BAR, [](Window* pWindow) { return std::make_unique<ToolBar>(pWindow); }},
+        {DUI_CTR_CHILD_WINDOW, [](Window* pWindow) { return std::make_unique<ChildWindow>(pWindow); }},
 
-        {DUI_CTR_SPLIT, [](Window* pWindow) { return new Split(pWindow); }},
-        {DUI_CTR_SPLITBOX, [](Window* pWindow) { return new SplitBox(pWindow); }},
-        {DUI_CTR_GROUP_BOX, [](Window* pWindow) { return new GroupBox(pWindow); }},
-        {DUI_CTR_GROUP_HBOX, [](Window* pWindow) { return new GroupHBox(pWindow); }},
-        {DUI_CTR_GROUP_VBOX, [](Window* pWindow) { return new GroupVBox(pWindow); }},
+        {DUI_CTR_SPLIT, [](Window* pWindow) { return std::make_unique<Split>(pWindow); }},
+        {DUI_CTR_SPLITBOX, [](Window* pWindow) { return std::make_unique<SplitBox>(pWindow); }},
+        {DUI_CTR_GROUP_BOX, [](Window* pWindow) { return std::make_unique<GroupBox>(pWindow); }},
+        {DUI_CTR_GROUP_HBOX, [](Window* pWindow) { return std::make_unique<GroupHBox>(pWindow); }},
+        {DUI_CTR_GROUP_VBOX, [](Window* pWindow) { return std::make_unique<GroupVBox>(pWindow); }},
 
-        {DUI_CTR_PANEL, [](Window* pWindow) { return new Panel(pWindow); }},
-        {DUI_CTR_PANEL_HBOX, [](Window* pWindow) { return new PanelHBox(pWindow); }},
-        {DUI_CTR_PANEL_VBOX, [](Window* pWindow) { return new PanelVBox(pWindow); }},
+        {DUI_CTR_PANEL, [](Window* pWindow) { return std::make_unique<Panel>(pWindow); }},
+        {DUI_CTR_PANEL_HBOX, [](Window* pWindow) { return std::make_unique<PanelHBox>(pWindow); }},
+        {DUI_CTR_PANEL_VBOX, [](Window* pWindow) { return std::make_unique<PanelVBox>(pWindow); }},
 
-        {DUI_CTR_BOX_DRAGABLE, [](Window* pWindow) { return new BoxDragable(pWindow); }},
-        {DUI_CTR_HBOX_DRAGABLE, [](Window* pWindow) { return new HBoxDragable(pWindow); }},
-        {DUI_CTR_VBOX_DRAGABLE, [](Window* pWindow) { return new VBoxDragable(pWindow); }},
+        {DUI_CTR_BOX_DRAGABLE, [](Window* pWindow) { return std::make_unique<BoxDragable>(pWindow); }},
+        {DUI_CTR_HBOX_DRAGABLE, [](Window* pWindow) { return std::make_unique<HBoxDragable>(pWindow); }},
+        {DUI_CTR_VBOX_DRAGABLE, [](Window* pWindow) { return std::make_unique<VBoxDragable>(pWindow); }},
 
-        {DUI_CTR_BOX_MOVABLE, [](Window* pWindow) { return new BoxMovable(pWindow); }},
-        {DUI_CTR_HBOX_MOVABLE, [](Window* pWindow) { return new HBoxMovable(pWindow); }},
-        {DUI_CTR_VBOX_MOVABLE, [](Window* pWindow) { return new VBoxMovable(pWindow); }},
+        {DUI_CTR_BOX_MOVABLE, [](Window* pWindow) { return std::make_unique<BoxMovable>(pWindow); }},
+        {DUI_CTR_HBOX_MOVABLE, [](Window* pWindow) { return std::make_unique<HBoxMovable>(pWindow); }},
+        {DUI_CTR_VBOX_MOVABLE, [](Window* pWindow) { return std::make_unique<VBoxMovable>(pWindow); }},
 
-        {DUI_CTR_BOX_RESIZABLE, [](Window* pWindow) { return new BoxResizable(pWindow); }},
-        {DUI_CTR_HBOX_RESIZABLE, [](Window* pWindow) { return new HBoxResizable(pWindow); }},
-        {DUI_CTR_VBOX_RESIZABLE, [](Window* pWindow) { return new VBoxResizable(pWindow); }},
+        {DUI_CTR_BOX_RESIZABLE, [](Window* pWindow) { return std::make_unique<BoxResizable>(pWindow); }},
+        {DUI_CTR_HBOX_RESIZABLE, [](Window* pWindow) { return std::make_unique<HBoxResizable>(pWindow); }},
+        {DUI_CTR_VBOX_RESIZABLE, [](Window* pWindow) { return std::make_unique<VBoxResizable>(pWindow); }},
     };
-    Control* pControl = nullptr;
+    std::unique_ptr<Control> pControl;
     auto iter = createControlMap.find(strControlClass);
     if (iter != createControlMap.end()) {
         pControl = iter->second(pWindow);
@@ -1359,8 +1359,10 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
             continue;
         }
 
-        // Create standard window controls directly by class name
-        Control* pControl = CreateControlByClass(strClass, pWindow);
+        // Create standard window controls directly by class name.
+        // Ownership stays in pControl until a container or tree node adopts it,
+        // or until an unattached root control is returned to the caller.
+        std::unique_ptr<Control> pControl = CreateControlByClass(strClass, pWindow);
         if (pControl == nullptr) {
             if ((strClass == ("Event")) ||
                 (strClass == ("BubbledEvent"))) {
@@ -1370,17 +1372,18 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
                 continue;
             }
         }
-        if( pControl == nullptr) {
-            // Create the control through a registered control function
-            pControl = GlobalManager::Instance().CreateControl(strClass);
+        if (pControl == nullptr) {
+            // Create the control through a registered control factory
+            pControl = GlobalManager::Instance().CreateControlOwned(strClass);
             if (pControl != nullptr) {
                 pControl->SetWindow(pWindow);
             }
         }
 
-        if( pControl == nullptr && m_createControlCallback ) {
-            // Create the control through an external callback function
-            pControl = m_createControlCallback(strClass);
+        if ((pControl == nullptr) && m_createControlCallback) {
+            // Create the control through an external legacy callback; adopt the
+            // returned owning raw pointer immediately.
+            pControl.reset(m_createControlCallback(strClass));
             if (pControl != nullptr) {
                 pControl->SetWindow(pWindow);
             }
@@ -1388,40 +1391,45 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
 
         if ((pControl == nullptr) && (strClass == DUI_CTR_MENU)) {
             // Menu container
-            pControl = new MenuListBox(pWindow);
+            pControl = std::make_unique<MenuListBox>(pWindow);
         }
 
-        if(pControl == nullptr) {
+        if (pControl == nullptr) {
             std::string nodeName = strClass;
             ASSERT(!"Found unknown node name, can't create control!");
             continue;
         }
 
+        Control* pRawControl = pControl.get();
+
         // TreeView-related controls must be added to the container before parsing child nodes
         bool bAddedToParentBox = false;
+        auto adoptTreeChild = [&pControl, &bAddedToParentBox](bool added) {
+            bAddedToParentBox = added;
+            if (added) {
+                pControl.release();
+            }
+        };
         if (strClass == DUI_CTR_TREENODE) {
-            TreeNode* pNode = dynamic_cast<TreeNode*>(pControl);
+            TreeNode* pNode = dynamic_cast<TreeNode*>(pRawControl);
             ASSERT(pNode != nullptr);
             TreeView* pTreeView = dynamic_cast<TreeView*>(pParent);
             if (pTreeView != nullptr) {
                 // First-level child node
-                pTreeView->GetRootNode()->AddChildNode(pNode);
-                bAddedToParentBox = true;
+                adoptTreeChild(pTreeView->GetRootNode()->AddChildNode(pNode));
             }
             else {
                 // Nested child node
                 TreeNode* pTreeNode = dynamic_cast<TreeNode*>(pParent);
                 if (pTreeNode != nullptr) {
-                    pTreeNode->AddChildNode(pNode);
-                    bAddedToParentBox = true;
+                    adoptTreeChild(pTreeNode->AddChildNode(pNode));
                 }
             }
             if (!bAddedToParentBox) {
                 // Try Combo control
                 Combo* pCombo = dynamic_cast<Combo*>(pParent);
                 if (pCombo != nullptr) {
-                    pCombo->GetTreeView()->GetRootNode()->AddChildNode(pNode);
-                    bAddedToParentBox = true;
+                    adoptTreeChild(pCombo->GetTreeView()->GetRootNode()->AddChildNode(pNode));
                 }
             }
             ASSERT(bAddedToParentBox);
@@ -1431,15 +1439,16 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
             if (pParent != nullptr) {
                 Box* pContainer = dynamic_cast<Box*>(pParent);
                 ASSERT(pContainer != nullptr);
-                if (pContainer != nullptr) {
-                    bAddedToParentBox = pContainer->AddItem(pControl);
+                if ((pContainer != nullptr) && pContainer->AddItem(pRawControl)) {
+                    bAddedToParentBox = true;
+                    pControl.release();
                 }
             }
         }
-        pControl->SetWindow(pWindow);
+        pRawControl->SetWindow(pWindow);
 
         // Process attributes
-        if(!node.attributes().empty()) {
+        if (!node.attributes().empty()) {
             // Read node attributes and set control attributes
 #ifdef _DEBUG
             int32_t i = 0;
@@ -1453,48 +1462,54 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
                 }
                 ++i;
 #endif
-                pControl->SetAttribute(attr.name(), attr.value());
+                pRawControl->SetAttribute(attr.name(), attr.value());
             }
         }
         if (strClass == DUI_CTR_RICHTEXT) {
             // Node is <RichText></RichText>; parse its child nodes as RichText content
-            ParseRichTextXmlNode(node, pControl);
+            ParseRichTextXmlNode(node, pRawControl);
         }
         else if (!node.children().empty()) {
             // Recursively parse all child nodes of this node and continue adding
-            ParseXmlNodeChildren(node, pControl, pWindow);
+            ParseXmlNodeChildren(node, pRawControl, pWindow);
         }
         // Ordinary controls or containers must be added to the container at the end (they cannot be added first, otherwise some controls' implementations have issues, such as containers with select functionality like TabBox)
         if ((pParent != nullptr) && !bAddedToParentBox) {
             Box* pContainer = dynamic_cast<Box*>(pParent);
             ASSERT(pContainer != nullptr);
-            if (pContainer != nullptr) {
-                if (!pContainer->AddItem(pControl)) {
-                    ASSERT(0);
-                    delete pControl;
-                    pControl = nullptr;
-                    continue;
-                }
-                else if ((strClass == DUI_CTR_LISTBOX_ITEM) ||
-                         (strClass == DUI_CTR_LISTBOX_ITEM_HBOX) ||
-                         (strClass == DUI_CTR_LISTBOX_ITEM_VBOX)) {
-                    // Check ListBoxItem
-                    if (!node.attributes().empty() && StringUtil::IsValueTrue(node.attribute(("selected")).as_string())) {
-                        // This list item has the selected attribute set
-                        ListBox* pListBox = dynamic_cast<ListBox*>(pContainer);
-                        if (pListBox != nullptr) {
-                            size_t nItemIndex = pListBox->GetItemIndex(pControl);
-                            if (nItemIndex != Box::InvalidIndex) {
-                                pListBox->SelectItem(nItemIndex, false, false);
-                            }
+            if ((pContainer == nullptr) || !pContainer->AddItem(pRawControl)) {
+                ASSERT(0);
+                continue;
+            }
+            pControl.release();
+            if ((strClass == DUI_CTR_LISTBOX_ITEM) ||
+                (strClass == DUI_CTR_LISTBOX_ITEM_HBOX) ||
+                (strClass == DUI_CTR_LISTBOX_ITEM_VBOX)) {
+                // Check ListBoxItem
+                if (!node.attributes().empty() && StringUtil::IsValueTrue(node.attribute(("selected")).as_string())) {
+                    // This list item has the selected attribute set
+                    ListBox* pListBox = dynamic_cast<ListBox*>(pContainer);
+                    if (pListBox != nullptr) {
+                        size_t nItemIndex = pListBox->GetItemIndex(pRawControl);
+                        if (nItemIndex != Box::InvalidIndex) {
+                            pListBox->SelectItem(nItemIndex, false, false);
                         }
                     }
-                 }
+                }
             }
         }
         if (pReturn == nullptr) {
-            pReturn = pControl;
+            if (pParent == nullptr) {
+                // Top-level node: hand ownership to the caller.
+                pReturn = pControl.release();
+            }
+            else {
+                // The node has been adopted by a container or tree node.
+                pReturn = pRawControl;
+            }
         }
+        // When pParent == nullptr and pReturn is already set, any additional
+        // top-level node is unreachable to the caller and is released by pControl.
     }
     return pReturn;
 }
