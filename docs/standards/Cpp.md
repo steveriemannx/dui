@@ -98,6 +98,40 @@ Rules:
   Split oversized files/classes only when a clear seam and testable boundary
   exists.
 
+## Ownership and incremental migration
+
+These rules apply to new code and to ownership paths changed in existing code.
+
+- Prefer values. For one dynamically allocated owner, use `std::unique_ptr`
+  and `std::make_unique`. Owning factories return an owner by value. Use
+  `std::shared_ptr` only when independent owners must extend the same lifetime;
+  explain why, prefer `std::make_shared` and break cycles with weak observers.
+  Never create a second owning control block from a borrowed pointer.
+- Use `T&` for required borrows and `T*` for optional borrows. State what
+  invalidates a stored borrow. Use a checked weak handle if the observer can
+  outlive the object. Do not convert observers to owners to hide lifetime bugs.
+- Wrap native resources immediately in RAII with the matching deleter and
+  required release thread. Use `get()` for a temporary borrow. Use `release()`
+  only at a documented ownership-transfer boundary, never for observation.
+  If adoption can fail, specify who owns the resource on failure and keep it
+  guarded until transfer succeeds.
+- Migrate the affected acquisition, transfer and cleanup paths together.
+  Preserve public API/ABI commitments with narrow compatibility adapters;
+  keep legacy ownership conventions out of new internals. When migration is
+  blocked, document the constraint, current owner and follow-up in the review.
+  Do not add new manual ownership to match surrounding legacy code.
+
+### Control trees
+
+- A parent exclusively owns its children by default. Represent borrowed
+  children separately from owned children in new designs. A popup borrowing
+  an existing child must not destroy it or leave a stale parent or observer.
+  Do not introduce runtime deletion flags to encode ownership.
+- For new APIs, insertion transfers an owner on success, removal destroys
+  an owned child, and detachment returns the owner and clears the parent link.
+  Removing a borrow only unlinks it. Document rejection and reparenting
+  semantics. Preserve existing raw-pointer contracts until callers migrate.
+
 ## Lifetime, callbacks and teardown
 
 - Make object ownership and destruction order explicit. Window and control trees
@@ -108,6 +142,11 @@ Rules:
   Validate weak references and cancellation before dispatch; be careful when a
   handler removes another callback or destroys the dispatching object during
   dispatch.
+- Do not capture an unguarded `this` in deferred work. Use a checked weak
+  callback or guarantee cancellation and completion before destruction.
+  Scope subscriptions to the subscriber's lifetime and make disconnection
+  safe during dispatch. Revalidate before accessing state after a callback
+  that can destroy the owner.
 - Cancellation and shutdown must be idempotent and safe to repeat. Stop and join
   worker threads, cancel timers and release resources in a defined order; do not
   detach a thread that can outlive its owner.

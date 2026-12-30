@@ -80,6 +80,12 @@ Follow the linked authorities rather than duplicating them here:
 
 - C++ correctness, style, ownership, callback lifetime, UI-thread affinity,
   platform boundaries and public compatibility: [docs/standards/Cpp.md](docs/standards/Cpp.md).
+- When changing a resource's creation, transfer, observation or destruction,
+  trace its lifetime through failure and teardown. Apply the
+  [ownership and migration rules](docs/standards/Cpp.md#ownership-and-incremental-migration)
+  within the affected path. Report any retained manual ownership, its compatibility
+  constraint and the evidence for safe cleanup. Do not expand unrelated edits
+  into a repository-wide pointer conversion.
 - Target-based CMake, presets, option surface, dependency acquisition and
   install-package checks: [docs/standards/CMake.md](docs/standards/CMake.md).
 - Tests, sanitizers, coverage, GUI automation, visual regression and evidence:
