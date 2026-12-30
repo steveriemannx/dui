@@ -102,7 +102,7 @@ bool ThemeManager::InitTheme(const FilePath& themeRootFullPath,
         m_defaultThemeInfo.m_themeStyle = GetThemeStyleValue(themeStyle);
         m_defaultThemeInfo.m_themeType = GetThemeTypeValue(themeType);
 
-        globalbuilder.CreateControls(&tempWnd);
+        (void)globalbuilder.CreateControlsOwned(&tempWnd);
         return true;
     }
     return false;
@@ -216,7 +216,7 @@ bool ThemeManager::SwitchTheme(const FilePath& themePath, ThemeType destThemeTyp
         return false;
     }
     m_bSwitchingTheme = true;
-    globalbuilder.CreateControls(&tempWnd);
+    (void)globalbuilder.CreateControlsOwned(&tempWnd);
     m_bSwitchingTheme = false;
 
     //Update the UI display after the theme changes

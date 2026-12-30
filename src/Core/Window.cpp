@@ -748,35 +748,33 @@ void Window::PreInitWindow()
         ParseWindowXml();
     }
 
-    Box* pRoot = nullptr;
+    std::unique_ptr<Box> pRoot;
     if (m_windowBuilder != nullptr) {
         auto callback = UiBind(&Window::CreateControl, this, std::placeholders::_1);
         //Delay shadow-related state refresh during initialization to avoid repeatedly processing RGN/layered window
         m_bDeferShadowUpdate = true;
-        Control* pControl = m_windowBuilder->CreateControls(this, callback);
+        std::unique_ptr<Control> pControlOwned = m_windowBuilder->CreateControlsOwned(this, callback);
         m_bDeferShadowUpdate = false;
-        if (pControl == nullptr) {
+        if (pControlOwned == nullptr) {
             // XML parsing or control creation failed; log it and abort initialization
             ASSERT(!"Window::PreInitWindow: failed to create controls from XML");
             return;
         }
-        std::unique_ptr<Control> pOwnedControl(pControl);
-        pRoot = m_windowBuilder->ToBox(pOwnedControl.get());
+        pRoot = m_windowBuilder->ToBoxOwned(std::move(pControlOwned));
         ASSERT(pRoot != nullptr);
         if (pRoot == nullptr) {
             // The root control is not a Box type (the XML top level must be a Box)
             ASSERT(!"Window::PreInitWindow: root control is not a Box type");
             return;
         }
-        pOwnedControl.release();
     }
 
     if (pRoot != nullptr) {
         //Attach shadow to the associated window
-        pRoot = AttachShadow(pRoot);
+        pRoot = AttachShadowOwned(std::move(pRoot));
 
         //Associate the Root object
-        AttachBox(pRoot);
+        AttachBoxOwned(std::move(pRoot));
 
         //Update self-drawn title bar state (when using the system title bar, shadow is uniformly disabled in OnUseSystemCaptionBarChanged)
         OnUseSystemCaptionBarChanged();
@@ -885,7 +883,7 @@ void Window::ClearWindow()
     m_bApplyingResolvedAttributes = false;
 }
 
-bool Window::AttachBox(Box* pRoot)
+bool Window::AttachBoxOwned(std::unique_ptr<Box> pRoot)
 {
     ASSERT(IsWindow());
     SetFocusControl(nullptr); //Set m_pFocus-related state
@@ -893,12 +891,17 @@ bool Window::AttachBox(Box* pRoot)
     m_pEventHover = nullptr;
     m_pEventToolTip = nullptr;
     m_pEventClick = nullptr;
-    m_windowRoot->AttachBox(pRoot);
+    m_windowRoot->AttachBoxOwned(std::move(pRoot));
     m_controlFinder.SetRoot(m_windowRoot->GetRoot());
     m_bIsArranged = true;
     m_bFirstLayout = false;
     m_bInitLayout = false;
     return InitControls(m_windowRoot->GetRoot());
+}
+
+bool Window::AttachBox(Box* pRoot)
+{
+    return AttachBoxOwned(std::unique_ptr<Box>(pRoot));
 }
 
 Box* Window::GetRoot() const
@@ -1471,9 +1474,14 @@ void Window::UpdateLayeredWindowStyleEx(bool bRedraw)
 #endif
 }
 
+std::unique_ptr<Box> Window::AttachShadowOwned(std::unique_ptr<Box> pXmlRoot)
+{
+    return m_windowRoot->AttachShadowOwned(std::move(pXmlRoot));
+}
+
 Box* Window::AttachShadow(Box* pRoot)
 {
-    return m_windowRoot->AttachShadow(pRoot);
+    return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();
 }
 
 void Window::SetShadowAttached(bool bShadowAttached)

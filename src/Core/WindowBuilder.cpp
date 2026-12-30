@@ -565,8 +565,43 @@ std::string WindowBuilder::ReadXmlFileData(const FilePath& xmlFilePath, const Fi
     return xmlFileString;
 }
 
+namespace
+{
+    OwnedCreateControlCallback MakeOwnedControlCallback(CreateControlCallback pCallback)
+    {
+        if (pCallback == nullptr) {
+            return OwnedCreateControlCallback();
+        }
+        return [pCallback = std::move(pCallback)](const std::string& strClass) -> std::unique_ptr<Control> {
+            return std::unique_ptr<Control>(pCallback(strClass));
+        };
+    }
+}
+
 Control* WindowBuilder::CreateControls(Window* pWindow, CreateControlCallback pCallback, Box* pParent, Box* pUserDefinedBox)
 {
+    return CreateControlsImpl(pWindow, MakeOwnedControlCallback(std::move(pCallback)), pParent, pUserDefinedBox, nullptr);
+}
+
+std::unique_ptr<Control> WindowBuilder::CreateControlsOwned(Window* pWindow, CreateControlCallback pCallback)
+{
+    return CreateControlsOwned(pWindow, MakeOwnedControlCallback(std::move(pCallback)));
+}
+
+std::unique_ptr<Control> WindowBuilder::CreateControlsOwned(Window* pWindow, OwnedCreateControlCallback pCallback)
+{
+    std::unique_ptr<Control> pOwnedControl;
+    CreateControlsImpl(pWindow, std::move(pCallback), nullptr, nullptr, &pOwnedControl);
+    return pOwnedControl;
+}
+
+Control* WindowBuilder::CreateControlsImpl(Window* pWindow,
+                                           OwnedCreateControlCallback pCallback,
+                                           Box* pParent,
+                                           Box* pUserDefinedBox,
+                                           std::unique_ptr<Control>* pOwnedReturn)
+{
+    ASSERT((pOwnedReturn == nullptr) || ((pParent == nullptr) && (pUserDefinedBox == nullptr)));
     // Validate the window: it must exist, otherwise DPI scaling and other features fail and the UI layout becomes incorrect
     ASSERT(pWindow != nullptr);
     if (pWindow == nullptr) {
@@ -579,7 +614,7 @@ Control* WindowBuilder::CreateControls(Window* pWindow, CreateControlCallback pC
         pUserDefinedBox->SetWindow(pWindow);
     }
 
-    m_createControlCallback = pCallback;
+    m_createControlCallback = std::move(pCallback);
     pugi::xml_node root = m_xml->root().first_child();
     ASSERT(!root.empty());
     if (root.empty()) {
@@ -615,7 +650,7 @@ Control* WindowBuilder::CreateControls(Window* pWindow, CreateControlCallback pC
         }
         else {
             if (pUserDefinedBox == nullptr) {
-                return ParseXmlNodeChildren(root, pParent, pWindow);
+                return ParseXmlNodeChildren(root, pParent, pWindow, pOwnedReturn);
             }
             else {
                 ParseXmlNodeChildren(node, pUserDefinedBox, pWindow);
@@ -1316,7 +1351,8 @@ void WindowBuilder::ParseFontXmlNode(const pugi::xml_node& xmlNode)
     }
 }
 
-Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Control* pParent, Window* pWindow)
+Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Control* pParent, Window* pWindow,
+                                             std::unique_ptr<Control>* pOwnedReturn)
 {
     if (xmlNode.empty()) {
         return nullptr;
@@ -1330,7 +1366,7 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
         }
         else if (strClass == ("Include")) {
             // Include node
-            Control* pNewControl = ParseIncludeXmlNode(node, pParent, pWindow);
+            Control* pNewControl = ParseIncludeXmlNode(node, pParent, pWindow, pOwnedReturn);
             if ((pNewControl != nullptr) && (pReturn == nullptr)) {
                 pReturn = pNewControl;
             }
@@ -1379,9 +1415,9 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
         }
 
         if ((pControl == nullptr) && m_createControlCallback) {
-            // Create the control through an external legacy callback; adopt the
-            // returned owning raw pointer immediately.
-            pControl.reset(m_createControlCallback(strClass));
+            // Create the control through an external callback; the callback
+            // returns exclusive ownership by value.
+            pControl = m_createControlCallback(strClass);
             if (pControl != nullptr) {
                 pControl->SetWindow(pWindow);
             }
@@ -1498,8 +1534,15 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
         }
         if (pReturn == nullptr) {
             if (pParent == nullptr) {
-                // Top-level node: hand ownership to the caller.
-                pReturn = pControl.release();
+                if (pOwnedReturn != nullptr) {
+                    // Top-level node: hand the owner to the owning caller.
+                    pReturn = pControl.get();
+                    *pOwnedReturn = std::move(pControl);
+                }
+                else {
+                    // Top-level node: hand ownership to a legacy raw caller.
+                    pReturn = pControl.release();
+                }
             }
             else {
                 // The node has been adopted by a container or tree node.
@@ -1512,7 +1555,8 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
     return pReturn;
 }
 
-Control* WindowBuilder::ParseIncludeXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const
+Control* WindowBuilder::ParseIncludeXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow,
+                                             std::unique_ptr<Control>* pOwnedReturn) const
 {
     if (node.attributes().empty()) {
         return nullptr;
@@ -1558,12 +1602,32 @@ Control* WindowBuilder::ParseIncludeXmlNode(const pugi::xml_node& node, Control*
     for (int32_t i = 0; i < nCount; i++) {
         WindowBuilder builder;
         if (builder.ParseXmlFile(sourceXmlFilePath, windowResPath)) {
-            Control* pControl = builder.CreateControls(pWindow, m_createControlCallback, pParentBox, nullptr);
-            if ((pParentBox != nullptr) && (pControl != nullptr)) {
-                ASSERT(pParentBox->GetItemIndex(pControl) != Box::InvalidIndex);
+            if (pParentBox != nullptr) {
+                Control* pControl = builder.CreateControlsImpl(pWindow, m_createControlCallback, pParentBox, nullptr, nullptr);
+                if (pControl != nullptr) {
+                    ASSERT(pParentBox->GetItemIndex(pControl) != Box::InvalidIndex);
+                }
+                if (pReturn == nullptr) {
+                    pReturn = pControl;
+                }
             }
-            if (pReturn == nullptr) {
-                pReturn = pControl;
+            else {
+                std::unique_ptr<Control> pControlOwned;
+                Control* pControl = builder.CreateControlsImpl(pWindow, m_createControlCallback, nullptr, nullptr, &pControlOwned);
+                if ((pControl != nullptr) && (pReturn == nullptr)) {
+                    if (pOwnedReturn != nullptr) {
+                        if (*pOwnedReturn == nullptr) {
+                            pReturn = pControl;
+                            *pOwnedReturn = std::move(pControlOwned);
+                        }
+                    }
+                    else {
+                        pReturn = pControl;
+                        pControlOwned.release();
+                    }
+                }
+                // Additional included roots are unreachable to the caller and
+                // are released by pControlOwned at the end of this iteration.
             }
         }
         else {
@@ -2105,6 +2169,19 @@ Box* WindowBuilder::ToBox(Control* pControl) const
     Box* pBox = dynamic_cast<Box*>(pControl);
     ASSERT(pBox != nullptr);
     return pBox;
+}
+
+std::unique_ptr<Box> WindowBuilder::ToBoxOwned(std::unique_ptr<Control> pControl) const
+{
+    if (pControl == nullptr) {
+        return nullptr;
+    }
+    Box* pBox = dynamic_cast<Box*>(pControl.get());
+    if (pBox == nullptr) {
+        return nullptr;
+    }
+    pControl.release();
+    return std::unique_ptr<Box>(pBox);
 }
 
 bool WindowBuilder::ParseWindowAttributes(std::map<std::string, std::string>& windowAttributes) const

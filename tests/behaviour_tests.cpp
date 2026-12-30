@@ -2404,6 +2404,174 @@ void TestShadowAndWindowRootOwnership()
     }
 }
 
+void TestOwnedWindowRootHandoff()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+
+    int trackedDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&trackedDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "OwnedRootTracked") {
+                return std::make_unique<FactoryTrackedControl>(&trackedDestroyed);
+            }
+            return nullptr;
+        });
+
+    // The owning builder path transfers the detached root directly into a Box
+    // owner with no raw release handoff, and WindowRoot takes exclusive ownership.
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window shadow_attached='false'><VBox name='owned_root'>"
+            "<OwnedRootTracked name='tracked'/></VBox></Window>"));
+        std::unique_ptr<ui::Control> pControl = builder.CreateControlsOwned(&window);
+        REQUIRE(pControl != nullptr);
+        CHECK(trackedDestroyed == 0);
+        std::unique_ptr<ui::Box> pRoot = builder.ToBoxOwned(std::move(pControl));
+        REQUIRE(pRoot != nullptr);
+        ui::Box* pRootRaw = pRoot.get();
+        CHECK(pRootRaw->GetName() == "owned_root");
+        CHECK(pRootRaw->GetItemCount() == 1);
+        CHECK(trackedDestroyed == 0);
+
+        ui::WindowRoot root(&window);
+        ui::ControlFinder finder;
+        root.SetControlFinder(&finder);
+        CHECK(root.AttachBoxOwned(std::move(pRoot)));
+        CHECK(root.GetRoot() == pRootRaw);
+        CHECK(root.GetXmlRoot() == pRootRaw);
+        CHECK(finder.GetRoot() == pRootRaw);
+        CHECK(trackedDestroyed == 0);
+        CHECK(root.AttachBoxOwned(nullptr));
+        CHECK(root.GetRoot() == nullptr);
+        CHECK(finder.GetRoot() == nullptr);
+        CHECK(trackedDestroyed == 1);
+    }
+
+    // Owning callback factories are adopted without an intermediate raw owner.
+    int ownedCallbackDestroyed = 0;
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window><VBox><OwnedCallbackNode/></VBox></Window>"));
+        std::unique_ptr<ui::Control> pControl = builder.CreateControlsOwned(
+            &window,
+            [&ownedCallbackDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+                if (name == "OwnedCallbackNode") {
+                    return std::make_unique<FactoryTrackedControl>(&ownedCallbackDestroyed);
+                }
+                return nullptr;
+            });
+        std::unique_ptr<ui::Box> pRoot = builder.ToBoxOwned(std::move(pControl));
+        REQUIRE(pRoot != nullptr);
+        CHECK(ownedCallbackDestroyed == 0);
+        pRoot.reset();
+        CHECK(ownedCallbackDestroyed == 1);
+    }
+
+    // Legacy raw callbacks are still adopted immediately by the owning path.
+    int legacyCallbackDestroyed = 0;
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window><VBox><LegacyOwnedNode/></VBox></Window>"));
+        std::unique_ptr<ui::Control> pControl = builder.CreateControlsOwned(
+            &window,
+            [&legacyCallbackDestroyed](const std::string& name) -> ui::Control* {
+                if (name == "LegacyOwnedNode") {
+                    return new FactoryTrackedControl(&legacyCallbackDestroyed);
+                }
+                return nullptr;
+            });
+        std::unique_ptr<ui::Box> pRoot = builder.ToBoxOwned(std::move(pControl));
+        REQUIRE(pRoot != nullptr);
+        CHECK(legacyCallbackDestroyed == 0);
+        pRoot.reset();
+        CHECK(legacyCallbackDestroyed == 1);
+    }
+
+    // Additional unattached top-level nodes are released by the owned path.
+    int siblingDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&siblingDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "OwnedSiblingNode") {
+                return std::make_unique<FactoryTrackedControl>(&siblingDestroyed);
+            }
+            return nullptr;
+        });
+    {
+        ui::WindowBuilder builder;
+        REQUIRE(builder.ParseXmlData(
+            "<Window><VBox name='first'><OwnedSiblingNode/></VBox>"
+            "<VBox name='second'><OwnedSiblingNode/></VBox></Window>"));
+        std::unique_ptr<ui::Control> pControl = builder.CreateControlsOwned(&window);
+        std::unique_ptr<ui::Box> pRoot = builder.ToBoxOwned(std::move(pControl));
+        REQUIRE(pRoot != nullptr);
+        CHECK(pRoot->GetName() == "first");
+        CHECK(siblingDestroyed == 1);
+        pRoot.reset();
+        CHECK(siblingDestroyed == 2);
+    }
+
+    // Null and non-Box roots are rejected and destroyed exactly once.
+    int rejectedDestroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&rejectedDestroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "RejectedOwnedRoot") {
+                return std::make_unique<FactoryTrackedControl>(&rejectedDestroyed);
+            }
+            return nullptr;
+        });
+    {
+        ui::WindowBuilder builder;
+        std::unique_ptr<ui::Control> emptyControl;
+        CHECK(builder.ToBoxOwned(std::move(emptyControl)) == nullptr);
+
+        REQUIRE(builder.ParseXmlData(
+            "<Window><RejectedOwnedRoot name='not_box'/></Window>"));
+        std::unique_ptr<ui::Control> pControl = builder.CreateControlsOwned(&window);
+        REQUIRE(pControl != nullptr);
+        CHECK(dynamic_cast<ui::Box*>(pControl.get()) == nullptr);
+        CHECK(builder.ToBoxOwned(std::move(pControl)) == nullptr);
+        CHECK(rejectedDestroyed == 1);
+
+        ui::WindowBuilder emptyBuilder;
+        REQUIRE(emptyBuilder.ParseXmlData("<Window/>"));
+        CHECK(emptyBuilder.CreateControlsOwned(&window) == nullptr);
+    }
+
+    // WindowRoot passes the XML root through the shadow container with a single
+    // owner and updates the control finder root on each transition.
+    int shadowChildDestroyed = 0;
+    {
+        ui::WindowRoot root(&window);
+        ui::ControlFinder finder;
+        root.SetControlFinder(&finder);
+        root.CreateShadow(true);
+        ui::Shadow* pShadow = root.GetShadow();
+        REQUIRE(pShadow != nullptr);
+
+        auto xmlRoot = std::make_unique<ui::Box>(&window, new ui::VLayout());
+        ui::Box* xmlRootRaw = xmlRoot.get();
+        xmlRoot->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&shadowChildDestroyed));
+
+        std::unique_ptr<ui::Box> shadowRoot = root.AttachShadowOwned(std::move(xmlRoot));
+        REQUIRE(shadowRoot != nullptr);
+        CHECK(shadowRoot.get() != xmlRootRaw);
+        CHECK(pShadow->HasShadowBox());
+        CHECK(pShadow->GetAttachedXmlRoot() == xmlRootRaw);
+        ui::Box* shadowRootRaw = shadowRoot.get();
+        CHECK(root.AttachBoxOwned(std::move(shadowRoot)));
+        CHECK(root.GetRoot() == shadowRootRaw);
+        CHECK(root.GetXmlRoot() == xmlRootRaw);
+        CHECK(finder.GetRoot() == shadowRootRaw);
+        CHECK(shadowChildDestroyed == 0);
+    }
+    CHECK(shadowChildDestroyed == 1);
+}
+
 void TestXmlBoxLoadOwnership()
 {
     ui::GlobalManager& global = ui::GlobalManager::Instance();
@@ -2987,4 +3155,11 @@ TEST_CASE("Native wrapper ownership", "[native-wrapper-ownership]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestNativeWrapperOwnership();
+}
+
+TEST_CASE("Window root ownership", "[window-root-ownership]")
+{
+    GlobalManagerGuard global;
+    REQUIRE(global.m_started);
+    TestOwnedWindowRootHandoff();
 }

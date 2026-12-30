@@ -96,9 +96,31 @@ public:
                             Box* pParent = nullptr,
                             Box* pUserDefinedBox = nullptr);
 
+    /** Owning variant of CreateControls for a detached top-level control.
+    * @param [in] pWindow The associated window; must not be nullptr
+    * @param [in] pCallback Legacy control factory callback; returned raw pointers are adopted immediately
+    * @return Exclusive owner of the first top-level control, or nullptr on failure
+    */
+    std::unique_ptr<Control> CreateControlsOwned(Window* pWindow,
+                                                 CreateControlCallback pCallback = CreateControlCallback());
+
+    /** Owning variant of CreateControls for a detached top-level control using an owning factory callback.
+    * @param [in] pWindow The associated window; must not be nullptr
+    * @param [in] pCallback Control factory callback returning exclusive ownership
+    * @return Exclusive owner of the first top-level control, or nullptr on failure
+    */
+    std::unique_ptr<Control> CreateControlsOwned(Window* pWindow,
+                                                 OwnedCreateControlCallback pCallback);
+
     /** Convert a control into a container; performs internal assertions so that a failed conversion reports an error
     */
     Box* ToBox(Control* pControl) const;
+
+    /** Convert an owned control into an owned container.
+    * @param [in] pControl Control owner to convert
+    * @return Owner of the converted container, or nullptr when pControl is null or is not a Box (the rejected control is destroyed)
+    */
+    std::unique_ptr<Box> ToBoxOwned(std::unique_ptr<Control> pControl) const;
 
     /** Parse window attributes
     *   (Only parses the subset of attributes required to create the window; some window attributes can only be specified at creation time and cannot be modified after the window is created, so they must be read first and passed in when creating the window)
@@ -173,7 +195,8 @@ private:
     * @param [in] pWindow The associated window
     * @return Returns the first created node, which may be a regular control or a container
     */
-    Control* ParseIncludeXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow) const;
+    Control* ParseIncludeXmlNode(const pugi::xml_node& node, Control* pParent, Window* pWindow,
+                                 std::unique_ptr<Control>* pOwnedReturn = nullptr) const;
 
     /** Parse a MenuBarItem node
     * @param [in] xmlNode XML node
@@ -227,7 +250,19 @@ private:
     * @param [in] pWindow The associated window
     * @return Returns the first created node, which may be a regular control or a container
     */
-    Control* ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Control* pParent = nullptr, Window* pWindow = nullptr);
+    Control* ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Control* pParent = nullptr, Window* pWindow = nullptr,
+                                  std::unique_ptr<Control>* pOwnedReturn = nullptr);
+
+    /** Shared implementation for the raw and owning CreateControls entry points.
+     * When pOwnedReturn is non-null, pParent and pUserDefinedBox must be null and
+     * the detached top-level control is stored there instead of being released
+     * to a raw caller.
+     */
+    Control* CreateControlsImpl(Window* pWindow,
+                                OwnedCreateControlCallback pCallback,
+                                Box* pParent,
+                                Box* pUserDefinedBox,
+                                std::unique_ptr<Control>* pOwnedReturn);
 
     /** Create a control (or container) based on its Class name.
      * Ownership is returned to the caller until the new control is adopted by a
@@ -261,9 +296,9 @@ private:
     */
     std::unique_ptr<pugi::xml_document> m_xml;
 
-    /** Callback interface for creating Controls
+    /** Owning callback interface for creating Controls
     */
-    CreateControlCallback m_createControlCallback;
+    OwnedCreateControlCallback m_createControlCallback;
 
     /** Path of the XML file currently being parsed
     */

@@ -57,8 +57,14 @@ public:
     */
     const FilePath& GetXmlPath() const;
 
+    /** Binds the top-level container of the window, taking exclusive ownership.
+    * @param [in] pRoot Container owner, usually the outermost container configured in XML
+    */
+    bool AttachBoxOwned(std::unique_ptr<Box> pRoot);
+
     /** Binds the top-level container of the window
-    * @param [in] pRoot Container pointer, usually the outermost container configured in XML
+    * @param [in] pRoot Container pointer, usually the outermost container configured in XML; ownership is transferred to the window
+    * @note Legacy ownership-transfer adapter for AttachBoxOwned
     */
     bool AttachBox(Box* pRoot);
 
@@ -125,9 +131,16 @@ public:
     /** @name Window shadow related interfaces
     * @{
     */
-    /** Attaches window shadow
+    /** Attaches window shadow, taking exclusive ownership of the XML root
     * @param pXmlRoot Top-level container configured in the XML file
+    * @return Owner of the shadow container if IsShadowAttached() is true; otherwise owner of pXmlRoot
+    */
+    virtual std::unique_ptr<Box> AttachShadowOwned(std::unique_ptr<Box> pXmlRoot);
+
+    /** Attaches window shadow
+    * @param pXmlRoot Top-level container configured in the XML file; ownership is transferred
     * @return If IsShadowAttached() is true, returns the shadow container pointer; if IsShadowAttached() is false, returns pXmlRoot
+    * @note Legacy ownership-transfer adapter for AttachShadowOwned
     */
     virtual Box* AttachShadow(Box* pXmlRoot);
 

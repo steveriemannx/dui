@@ -24,7 +24,11 @@ public:
     virtual ~ShadowWnd() override;
 
 protected:
-    /** Attach the window shadow
+    /** Attach the window shadow, taking exclusive ownership of the XML root
+    */
+    virtual std::unique_ptr<Box> AttachShadowOwned(std::unique_ptr<Box> pRoot) override;
+
+    /** Legacy ownership-transfer adapter for AttachShadowOwned
     */
     virtual Box* AttachShadow(Box* pRoot) override;
 

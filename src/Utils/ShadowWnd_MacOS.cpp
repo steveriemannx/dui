@@ -91,6 +91,11 @@ ShadowWnd::~ShadowWnd()
 
 Box* ShadowWnd::AttachShadow(Box* pRoot)
 {
+    return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();
+}
+
+std::unique_ptr<Box> ShadowWnd::AttachShadowOwned(std::unique_ptr<Box> pRoot)
+{
     if (pRoot == nullptr) {
         return nullptr;
     }
@@ -105,7 +110,7 @@ Box* ShadowWnd::AttachShadow(Box* pRoot)
     bool needCreateShadowWnd = NeedCreateShadowWnd();
     if (!needCreateShadowWnd) {
         //The conditions for attaching a transparent window shadow are not met, so fall back to the original logic
-        return BaseClass::AttachShadow(pRoot);
+        return BaseClass::AttachShadowOwned(std::move(pRoot));
     }
     else {
         //Do not attach the default shadow; instead, create our own transparent window to serve as the shadow
@@ -113,10 +118,11 @@ Box* ShadowWnd::AttachShadow(Box* pRoot)
         AddMessageFilter(m_pShadowWnd);
 
         //With an external shadow window, the original window needs rounded corners to avoid a black background at the rounded corners
-        ASSERT(pRoot->GetWindow() == this);
+        Box* pRootRaw = pRoot.get();
+        ASSERT(pRootRaw->GetWindow() == this);
         UiSize borderRound = GetShadowBorderRound();
         SetRoundCorner(borderRound.cx, borderRound.cy, true);
-        pRoot->SetBorderRound(borderRound);
+        pRootRaw->SetBorderRound(borderRound);
         InitShadow();
         return pRoot;
     }
