@@ -402,6 +402,10 @@ bool TreeNode::AddChildNodeAt(TreeNode* pTreeNode, const size_t iIndex)
         ASSERT(iIndex <= m_aTreeNodes.size());
         return false;
     }
+    if ((this != pTreeView->GetRootNode()) &&
+        ((m_pTreeView != pTreeView) || !pTreeView->IsValidTreeNode(const_cast<TreeNode*>(this)))) {
+        return false;
+    }
     if (pTreeNode == this) {
         return false;
     }
@@ -415,6 +419,10 @@ bool TreeNode::AddChildNodeAt(TreeNode* pTreeNode, const size_t iIndex)
         return false;
     }
     if (pTreeNode->GetParent() != nullptr) {
+        return false;
+    }
+    if ((pTreeView->ListBox::GetItemIndex(pTreeNode) != Box::InvalidIndex) ||
+        pTreeView->ListBox::IsItemOwned(pTreeNode)) {
         return false;
     }
     if (std::find(m_aTreeNodes.begin(), m_aTreeNodes.end(), pTreeNode) != m_aTreeNodes.end()) {
@@ -445,18 +453,21 @@ bool TreeNode::AddChildNodeAt(TreeNode* pTreeNode, const size_t iIndex)
         return false;
     }
 
-    m_aTreeNodes.insert(m_aTreeNodes.begin() + iIndex, pTreeNode);
-    // Tree nodes are always explicitly owned by the TreeView list, even when
-    // the legacy auto-destroy flag is disabled. AddOwnedItemAt takes ownership
-    // on success and rejects without modifying the tree on failure.
-    bool bAdded = pTreeView->ListBox::AddOwnedItemAt(std::unique_ptr<Control>(pTreeNode), nInsertIndex);
-    if (!bAdded) {
-        auto iter = std::find(m_aTreeNodes.begin(), m_aTreeNodes.end(), pTreeNode);
-        if (iter != m_aTreeNodes.end()) {
-            m_aTreeNodes.erase(iter);
-        }
+    // Reserve the logical slot before adopting ownership so a rejected
+    // insertion never deletes or mutates the caller's node.
+    try {
+        m_aTreeNodes.reserve(m_aTreeNodes.size() + 1);
+    }
+    catch (...) {
         return false;
     }
+    // Tree nodes are always explicitly owned by the TreeView list, even when
+    // the legacy auto-destroy flag is disabled. AdoptItemAt validates without
+    // taking ownership on rejection.
+    if (!pTreeView->ListBox::AdoptItemAt(pTreeNode, nInsertIndex)) {
+        return false;
+    }
+    m_aTreeNodes.insert(m_aTreeNodes.begin() + iIndex, pTreeNode);
 
     // The ListBox now owns pTreeNode; complete the logical tree relationship.
     pTreeNode->m_uDepth = static_cast<uint16_t>(m_uDepth + 1);
@@ -959,6 +970,16 @@ bool TreeNode::RemoveChildNodeAt(size_t iIndex, bool bUpdateCheckStatus)
         // RemoveSelf unlinks the node from m_aTreeNodes before ListBox removal
         // destroys it, so the parent list is never left dangling.
         bRemoved = pTreeNode->RemoveSelf();
+        // Defensive cleanup for an inconsistent logical link: do not leave a
+        // stale entry in the child vector after the node is gone.
+        auto iter = std::find(m_aTreeNodes.begin(), m_aTreeNodes.end(), pTreeNode);
+        if (iter != m_aTreeNodes.end()) {
+            m_aTreeNodes.erase(iter);
+            bRemoved = true;
+        }
+    }
+    else {
+        m_aTreeNodes.erase(m_aTreeNodes.begin() + iIndex);
     }
     if (bUpdateCheckStatus && SupportCheckMode()) {
         //Update the check status of the node
@@ -1059,6 +1080,10 @@ bool TreeNode::ReorderChildNodes(const std::vector<TreeNode*>& orderedNodes)
         originalBlock.push_back(m_pTreeView->ListBox::GetItemAt(nBaseIndex + i));
     }
 
+    // Copy the new logical order before touching the ListBox so the final
+    // commit cannot throw after list items have already moved.
+    std::vector<TreeNode*> newOrder = orderedNodes;
+
     // Move each node into its target slot from left to right. ListBox::SetItemIndex
     // updates list indices and selection while preserving ownership.
     for (size_t i = 0; i < desiredFlat.size(); ++i) {
@@ -1079,14 +1104,22 @@ bool TreeNode::ReorderChildNodes(const std::vector<TreeNode*>& orderedNodes)
             return false;
         }
     }
-    m_aTreeNodes = orderedNodes;
+    m_aTreeNodes.swap(newOrder);
     return true;
 }
 
 void TreeNode::RemoveAllChildNodes()
 {
-    while (m_aTreeNodes.size() > 0) {
-        RemoveChildNodeAt(0, false);
+    const bool bHadChildren = !m_aTreeNodes.empty();
+    while (!m_aTreeNodes.empty()) {
+        if (!RemoveChildNodeAt(0, false) && !m_aTreeNodes.empty() && (m_aTreeNodes[0] == nullptr)) {
+            // Defensive progress for a corrupted null entry.
+            m_aTreeNodes.erase(m_aTreeNodes.begin());
+        }
+    }
+    if (bHadChildren && SupportCheckMode()) {
+        UpdateSelfCheckStatus();
+        UpdateParentCheckStatus(false);
     }
 }
 
@@ -1100,6 +1133,9 @@ bool TreeNode::RemoveSelf()
         siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
         m_pParentTreeNode = nullptr;
     }
+    // The node is no longer mountable from this point: reject reentrant
+    // AddChildNode calls while descendants are being removed.
+    m_pTreeView = nullptr;
     std::vector<TreeNode*> childNodes = std::move(m_aTreeNodes);
     m_aTreeNodes.clear();
     for (TreeNode* pChild : childNodes) {
@@ -1115,7 +1151,7 @@ bool TreeNode::RemoveSelf()
     // nodes). A surviving borrowed node must clear its TreeView back-pointer.
     bool bRemoved = false;
     if (pTreeView != nullptr) {
-        size_t nListBoxIndex = GetListBoxIndex();
+        size_t nListBoxIndex = pTreeView->ListBox::GetItemIndex(this);
         if (Box::IsValidItemIndex(nListBoxIndex) &&
             (nListBoxIndex < pTreeView->ListBox::GetItemCount()) &&
             (pTreeView->ListBox::GetItemAt(nListBoxIndex) == this)) {
@@ -1663,16 +1699,21 @@ bool TreeView::InsertControlBeforeNode(TreeNode* pTreeNode, Control* pControl)
     if ((pTreeNode == nullptr) || (pControl == nullptr)) {
         return false;
     }
-    bool bAdded = false;
     if (dynamic_cast<TreeNode*>(pControl) != nullptr) {
         //Adding tree nodes through this interface is not allowed
         return false;
     }
-    size_t iIndex = pTreeNode->GetListBoxIndex();
-    if (Box::IsValidItemIndex(iIndex)) {
-        bAdded = ListBox::AddItemAt(pControl, iIndex);
+    if ((pTreeNode == m_rootNode.get()) || (pTreeNode->GetTreeView() != this) || !IsValidTreeNode(pTreeNode)) {
+        return false;
     }
-    return bAdded;
+    if ((pControl->GetParent() != nullptr) || (GetItemIndex(pControl) != Box::InvalidIndex) || IsItemOwned(pControl)) {
+        return false;
+    }
+    const size_t iIndex = GetItemIndex(pTreeNode);
+    if (!Box::IsValidItemIndex(iIndex) || (iIndex >= GetItemCount()) || (GetItemAt(iIndex) != pTreeNode)) {
+        return false;
+    }
+    return ListBox::AddItemAt(pControl, iIndex);
 }
 
 bool TreeView::RemoveControl(Control* pControl)
@@ -1696,12 +1737,18 @@ bool TreeView::RemoveControl(Control* pControl)
 
 bool TreeView::RemoveTreeNode(TreeNode* pTreeNode)
 {
-    if (m_rootNode.get() == pTreeNode) {
+    if ((pTreeNode == nullptr) || (m_rootNode.get() == pTreeNode)) {
         //The root node is not allowed to be deleted
         return false;
     }
+    if ((pTreeNode->GetTreeView() != this) || !IsValidTreeNode(pTreeNode)) {
+        return false;
+    }
     TreeNode* pParentTreeNode = pTreeNode->GetParentNode();
-    if (pParentTreeNode == nullptr) {
+    if ((pParentTreeNode == nullptr) || (pParentTreeNode->GetTreeView() != this)) {
+        return false;
+    }
+    if (pParentTreeNode->GetChildNodeIndex(pTreeNode) == Box::InvalidIndex) {
         return false;
     }
     return pParentTreeNode->RemoveChildNode(pTreeNode);

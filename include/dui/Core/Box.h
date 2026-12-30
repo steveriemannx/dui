@@ -147,6 +147,12 @@ public:
     /** Add a borrowed control at the specified position. */
     virtual bool AddBorrowedItemAt(Control* pControl, size_t iIndex);
 
+    /** Adopt an already allocated control at the specified position.
+     * Unlike AddOwnedItemAt, rejection or allocation failure leaves pControl
+     * owned by the caller and does not delete or mutate it.
+     */
+    bool AdoptItemAt(Control* pControl, size_t iIndex);
+
     /** Whether pControl is currently owned by this container. */
     bool IsItemOwned(const Control* pControl) const;
 

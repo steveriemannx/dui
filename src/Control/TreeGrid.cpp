@@ -99,7 +99,7 @@ TreeGridNode* TreeGridNode::AddChildNode(TreeGridNode* pNode)
 
 bool TreeGridNode::RemoveChildNode(TreeGridNode* pNode)
 {
-    if ((m_pTreeGrid == nullptr) || (pNode == nullptr)) {
+    if ((m_pTreeGrid == nullptr) || (pNode == nullptr) || (pNode->GetParentNode() != this)) {
         return false;
     }
     return m_pTreeGrid->RemoveNode(pNode);
@@ -620,24 +620,75 @@ bool TreeGrid::CanInsertNode(const TreeGridNode* pParent, const TreeGridNode* pN
     return true;
 }
 
-bool TreeGrid::AttachNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode)
+bool TreeGrid::IsNodeAttached(const TreeGridNode* pNode) const
 {
-    if ((pParent == nullptr) || (pNode == nullptr)) {
+    if ((pNode == nullptr) || (m_pRootNode == nullptr)) {
+        return false;
+    }
+    if (pNode == m_pRootNode.get()) {
+        return true;
+    }
+    std::vector<const TreeGridNode*> pending;
+    pending.push_back(m_pRootNode.get());
+    while (!pending.empty()) {
+        const TreeGridNode* pCurrent = pending.back();
+        pending.pop_back();
+        if (pCurrent == nullptr) {
+            continue;
+        }
+        for (const std::unique_ptr<TreeGridNode>& pChildOwned : pCurrent->m_childNodes) {
+            const TreeGridNode* pChild = pChildOwned.get();
+            if (pChild == nullptr) {
+                continue;
+            }
+            if (pChild == pNode) {
+                return true;
+            }
+            pending.push_back(pChild);
+        }
+    }
+    return false;
+}
+
+bool TreeGrid::IsDirectChild(const TreeGridNode* pParent, const TreeGridNode* pChild) const
+{
+    if ((pParent == nullptr) || (pChild == nullptr)) {
+        return false;
+    }
+    for (const std::unique_ptr<TreeGridNode>& pChildOwned : pParent->m_childNodes) {
+        if (pChildOwned.get() == pChild) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool TreeGrid::AttachNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode>& pNode)
+{
+    if ((pParent == nullptr) || (pNode == nullptr) || !CanInsertNode(pParent, pNode.get())) {
+        return false;
+    }
+    // Reserve before linking so allocation failure leaves ownership and the
+    // logical tree untouched.
+    try {
+        pParent->m_childNodes.reserve(pParent->m_childNodes.size() + 1);
+    }
+    catch (...) {
         return false;
     }
     TreeGridNode* pRawNode = pNode.get();
     pNode->m_pParentNode = pParent;
     pParent->m_childNodes.push_back(std::move(pNode));
-    // Recursively update depth
-    std::function<void(TreeGridNode*, size_t)> updateDepth = [&updateDepth](TreeGridNode* pNode, size_t nDepth) {
-        pNode->m_nDepth = nDepth;
-        for (const std::unique_ptr<TreeGridNode>& pChild : pNode->m_childNodes) {
+    auto updateDepth = [](auto&& self, TreeGridNode* pCurrent, size_t nDepth) -> void {
+        pCurrent->m_nDepth = nDepth;
+        for (const std::unique_ptr<TreeGridNode>& pChild : pCurrent->m_childNodes) {
             if (pChild != nullptr) {
-                updateDepth(pChild.get(), nDepth + 1);
+                self(self, pChild.get(), nDepth + 1);
             }
         }
     };
-    updateDepth(pRawNode, pParent->m_nDepth + 1);
+    updateDepth(updateDepth, pRawNode, pParent->m_nDepth + 1);
+    ++m_nStructureVersion;
     OnNodeStructureChanged();
     return true;
 }
@@ -647,14 +698,23 @@ bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
     if (!CanInsertNode(pParent, pNode)) {
         return false;
     }
+    try {
+        pParent->m_childNodes.reserve(pParent->m_childNodes.size() + 1);
+    }
+    catch (...) {
+        return false;
+    }
+    TreeGridNode* pOldParent = pNode->m_pParentNode;
+    size_t nOldIndex = TreeGridNode::npos;
     std::unique_ptr<TreeGridNode> ownedNode;
-    if (pNode->m_pParentNode != nullptr) {
-        std::vector<std::unique_ptr<TreeGridNode>>& siblings = pNode->m_pParentNode->m_childNodes;
+    if (pOldParent != nullptr) {
+        std::vector<std::unique_ptr<TreeGridNode>>& siblings = pOldParent->m_childNodes;
         auto iter = std::find_if(siblings.begin(), siblings.end(),
             [pNode](const std::unique_ptr<TreeGridNode>& pSibling) { return pSibling.get() == pNode; });
         if (iter == siblings.end()) {
             return false;
         }
+        nOldIndex = static_cast<size_t>(iter - siblings.begin());
         ownedNode = std::move(*iter);
         siblings.erase(iter);
         ownedNode->m_pParentNode = nullptr;
@@ -663,17 +723,35 @@ bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
         // Validate first: a rejected external node is never destroyed or modified.
         ownedNode.reset(pNode);
     }
-    return AttachNode(pParent, std::move(ownedNode));
+    if (!AttachNode(pParent, ownedNode)) {
+        if (pOldParent != nullptr) {
+            ownedNode->m_pParentNode = pOldParent;
+            std::vector<std::unique_ptr<TreeGridNode>>& siblings = pOldParent->m_childNodes;
+            const size_t nRestoreIndex = std::min(nOldIndex, siblings.size());
+            siblings.insert(siblings.begin() + nRestoreIndex, std::move(ownedNode));
+        }
+        else {
+            ownedNode.release();
+        }
+        return false;
+    }
+    return true;
 }
 
-bool TreeGrid::InsertNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode)
+bool TreeGrid::InsertNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode>& pNode)
 {
     // A caller-supplied owner must be detached; an already-attached node is
     // owned by its parent and can only be moved through the raw reparenting path.
     if (!pNode || (pNode->m_pParentNode != nullptr) || !CanInsertNode(pParent, pNode.get())) {
         return false;
     }
-    return AttachNode(pParent, std::move(pNode));
+    try {
+        pParent->m_childNodes.reserve(pParent->m_childNodes.size() + 1);
+    }
+    catch (...) {
+        return false;
+    }
+    return AttachNode(pParent, pNode);
 }
 
 TreeGridNode* TreeGrid::AddNode(TreeGridNode* pParent)
@@ -681,10 +759,37 @@ TreeGridNode* TreeGrid::AddNode(TreeGridNode* pParent)
     auto pNodeOwned = std::make_unique<TreeGridNode>(this);
     TreeGridNode* pNode = pNodeOwned.get();
     TreeGridNode* pInsertParent = (pParent != nullptr) ? pParent : m_pRootNode.get();
-    if (!InsertNode(pInsertParent, std::move(pNodeOwned))) {
+    if (!InsertNode(pInsertParent, pNodeOwned)) {
         return nullptr;
     }
     return pNode;
+}
+
+void TreeGrid::MarkSubtreeRowState(TreeGridNode* pNode)
+{
+    if (pNode == nullptr) {
+        return;
+    }
+    pNode->m_pRow = nullptr;
+    pNode->m_nRowIndex = 0;
+    for (const std::unique_ptr<TreeGridNode>& pChild : pNode->m_childNodes) {
+        if (pChild != nullptr) {
+            MarkSubtreeRowState(pChild.get());
+        }
+    }
+}
+
+void TreeGrid::PruneDetachedRowNodes()
+{
+    m_rowNodes.erase(std::remove_if(m_rowNodes.begin(), m_rowNodes.end(),
+        [](TreeGridNode* pRowNode) {
+            return (pRowNode == nullptr) || (pRowNode->m_pRow == nullptr);
+        }), m_rowNodes.end());
+    for (size_t i = 0; i < m_rowNodes.size(); ++i) {
+        if (m_rowNodes[i] != nullptr) {
+            m_rowNodes[i]->m_nRowIndex = i;
+        }
+    }
 }
 
 void TreeGrid::ClearSubtreeRowState(TreeGridNode* pNode)
@@ -692,23 +797,8 @@ void TreeGrid::ClearSubtreeRowState(TreeGridNode* pNode)
     if (pNode == nullptr) {
         return;
     }
-    std::vector<TreeGridNode*> subtreeNodes;
-    std::function<void(TreeGridNode*)> collect = [&collect, &subtreeNodes](TreeGridNode* pCurrent) {
-        if (pCurrent == nullptr) {
-            return;
-        }
-        subtreeNodes.push_back(pCurrent);
-        pCurrent->m_pRow = nullptr;
-        pCurrent->m_nRowIndex = 0;
-        for (const std::unique_ptr<TreeGridNode>& pChild : pCurrent->m_childNodes) {
-            collect(pChild.get());
-        }
-    };
-    collect(pNode);
-    m_rowNodes.erase(std::remove_if(m_rowNodes.begin(), m_rowNodes.end(),
-        [&subtreeNodes](TreeGridNode* pRowNode) {
-            return std::find(subtreeNodes.begin(), subtreeNodes.end(), pRowNode) != subtreeNodes.end();
-        }), m_rowNodes.end());
+    MarkSubtreeRowState(pNode);
+    PruneDetachedRowNodes();
 }
 
 bool TreeGrid::RemoveNode(TreeGridNode* pNode)
@@ -718,7 +808,8 @@ bool TreeGrid::RemoveNode(TreeGridNode* pNode)
         return false;
     }
     TreeGridNode* pParent = pNode->m_pParentNode;
-    if (pParent->m_pTreeGrid != this) {
+    if ((pParent->m_pTreeGrid != this) ||
+        ((pParent != m_pRootNode.get()) && !IsNodeAttached(pParent))) {
         return false;
     }
     std::vector<std::unique_ptr<TreeGridNode>>& siblings = pParent->m_childNodes;
@@ -730,10 +821,14 @@ bool TreeGrid::RemoveNode(TreeGridNode* pNode)
     std::unique_ptr<TreeGridNode> ownedNode = std::move(*iter);
     siblings.erase(iter);
     pNode->m_pParentNode = nullptr;
+    ++m_nStructureVersion;
     // Remove the node and its descendants from the row index cache and clear
     // their row observers before destruction.
     ClearSubtreeRowState(pNode);
     ownedNode.reset();
+    if (m_bCheckMode && m_bCheckCascade) {
+        UpdateParentCheckState(pParent, false);
+    }
     OnNodeStructureChanged();
     return true;
 }
@@ -745,19 +840,30 @@ void TreeGrid::RemoveAllNodes()
 
 void TreeGrid::RemoveAllNodesOf(TreeGridNode* pParent)
 {
-    if (pParent == nullptr) {
+    if ((pParent == nullptr) || (pParent->m_pTreeGrid != this)) {
+        return;
+    }
+    if ((pParent != m_pRootNode.get()) && !IsNodeAttached(pParent)) {
         return;
     }
     std::vector<std::unique_ptr<TreeGridNode>> children = std::move(pParent->m_childNodes);
     pParent->m_childNodes.clear();
+    const bool bHadChildren = !children.empty();
     for (std::unique_ptr<TreeGridNode>& pChild : children) {
         if (pChild == nullptr) {
             continue;
         }
         pChild->m_pParentNode = nullptr;
-        ClearSubtreeRowState(pChild.get());
+        MarkSubtreeRowState(pChild.get());
+    }
+    if (bHadChildren) {
+        ++m_nStructureVersion;
+        PruneDetachedRowNodes();
     }
     children.clear();
+    if (bHadChildren && m_bCheckMode && m_bCheckCascade) {
+        UpdateParentCheckState(pParent, false);
+    }
     OnNodeStructureChanged();
 }
 
@@ -825,6 +931,10 @@ void TreeGrid::RebuildRows()
     if (m_pListBox == nullptr) {
         return;
     }
+    const size_t nExpectedRows = (m_pRootNode != nullptr) ? m_pRootNode->GetDescendantNodeCount() : 0;
+    // Reserve before invalidating the current rows so allocation failure keeps
+    // the previous row cache consistent.
+    m_rowNodes.reserve(nExpectedRows);
     for (TreeGridNode* pNode : m_rowNodes) {
         if (pNode != nullptr) {
             pNode->m_pRow = nullptr;
@@ -834,40 +944,47 @@ void TreeGrid::RebuildRows()
     m_rowNodes.clear();
     m_pListBox->RemoveAllItems();
 
-    if (m_pRootNode != nullptr) {
-        std::function<void(TreeGridNode*)> walk = [&walk, this](TreeGridNode* pParent) {
-            for (const std::unique_ptr<TreeGridNode>& pChildOwned : pParent->m_childNodes) {
-                TreeGridNode* pChild = pChildOwned.get();
-                if (pChild == nullptr) {
-                    continue;
-                }
-                std::unique_ptr<TreeGridRow> pRowOwned = CreateRow(pChild);
-                TreeGridRow* pRow = pRowOwned.get();
-                if (pRow != nullptr) {
-                    // m_pRow and m_rowNodes are non-owning observers: rows are owned by the list body, nodes by the root tree
-                    pChild->m_pRow = pRow;
-                    pChild->m_nRowIndex = m_rowNodes.size();
-                    if (m_pListBox->AddOwnedItem(std::move(pRowOwned))) {
+    try {
+        if (m_pRootNode != nullptr) {
+            auto walk = [this](auto&& self, TreeGridNode* pParent) -> void {
+                for (const std::unique_ptr<TreeGridNode>& pChildOwned : pParent->m_childNodes) {
+                    TreeGridNode* pChild = pChildOwned.get();
+                    if (pChild == nullptr) {
+                        continue;
+                    }
+                    std::unique_ptr<TreeGridRow> pRowOwned = CreateRow(pChild);
+                    TreeGridRow* pRow = pRowOwned.get();
+                    if (pRow != nullptr && m_pListBox->AddOwnedItem(std::move(pRowOwned))) {
+                        // m_pRow and m_rowNodes are non-owning observers: rows are owned by the list body, nodes by the root tree
+                        pChild->m_pRow = pRow;
+                        pChild->m_nRowIndex = m_rowNodes.size();
                         m_rowNodes.push_back(pChild);
                         UpdateRow(pChild);
                     }
-                    else {
-                        pChild->m_pRow = nullptr;
-                        pChild->m_nRowIndex = 0;
-                    }
+                    self(self, pChild);
                 }
-                walk(pChild);
-            }
-        };
-        walk(m_pRootNode.get());
-    }
-
-    // Restore selection state
-    for (size_t i = 0; i < m_rowNodes.size(); ++i) {
-        TreeGridNode* pNode = m_rowNodes[i];
-        if ((pNode != nullptr) && pNode->m_bSelected) {
-            m_pListBox->SelectItem(i, false, false);
+            };
+            walk(walk, m_pRootNode.get());
         }
+
+        // Restore selection state
+        for (size_t i = 0; i < m_rowNodes.size(); ++i) {
+            TreeGridNode* pNode = m_rowNodes[i];
+            if ((pNode != nullptr) && pNode->m_bSelected) {
+                m_pListBox->SelectItem(i, false, false);
+            }
+        }
+    }
+    catch (...) {
+        for (TreeGridNode* pNode : m_rowNodes) {
+            if (pNode != nullptr) {
+                pNode->m_pRow = nullptr;
+                pNode->m_nRowIndex = 0;
+            }
+        }
+        m_rowNodes.clear();
+        m_pListBox->RemoveAllItems();
+        throw;
     }
 }
 
@@ -1213,14 +1330,35 @@ bool TreeGrid::IsNodeExpand(TreeGridNode* pNode) const
 
 bool TreeGrid::ExpandNode(TreeGridNode* pNode)
 {
-    if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode.get())) {
+    if ((pNode == nullptr) || (pNode->m_pTreeGrid != this) || (pNode == m_pRootNode.get()) ||
+        !IsNodeAttached(pNode)) {
         return false;
     }
-    // Expand ancestors cascading upward
-    TreeGridNode* pParent = pNode->m_pParentNode;
-    while ((pParent != nullptr) && (pParent != m_pRootNode.get())) {
-        SetNodeExpand(pParent, true, true);
-        pParent = pParent->m_pParentNode;
+    // Collect ancestors first so expand callbacks cannot invalidate the chain.
+    std::vector<TreeGridNode*> ancestors;
+    for (TreeGridNode* pParent = pNode->m_pParentNode;
+         (pParent != nullptr) && (pParent != m_pRootNode.get());
+         pParent = pParent->m_pParentNode) {
+        ancestors.push_back(pParent);
+    }
+    bool bNeedLivenessCheck = false;
+    for (auto iter = ancestors.rbegin(); iter != ancestors.rend(); ++iter) {
+        TreeGridNode* pParent = *iter;
+        if (bNeedLivenessCheck && !IsNodeAttached(pParent)) {
+            return false;
+        }
+        bNeedLivenessCheck = false;
+        if (!pParent->m_bExpand) {
+            const size_t nVersion = m_nStructureVersion;
+            SetNodeExpand(pParent, true, true);
+            bNeedLivenessCheck = (m_nStructureVersion != nVersion);
+        }
+        if (bNeedLivenessCheck && !IsNodeAttached(pNode)) {
+            return false;
+        }
+    }
+    if (bNeedLivenessCheck && !IsNodeAttached(pNode)) {
+        return false;
     }
     SetNodeExpand(pNode, true, true);
     return true;
@@ -1228,7 +1366,8 @@ bool TreeGrid::ExpandNode(TreeGridNode* pNode)
 
 bool TreeGrid::EnsureNodeVisible(TreeGridNode* pNode)
 {
-    if ((pNode == nullptr) || (m_pListBox == nullptr)) {
+    if ((pNode == nullptr) || (m_pListBox == nullptr) || (pNode->m_pTreeGrid != this) ||
+        !IsNodeAttached(pNode)) {
         return false;
     }
     size_t nIndex = GetRowIndex(pNode);
@@ -1472,16 +1611,24 @@ bool TreeGrid::SetNodeChecked(TreeGridNode* pNode, bool bChecked, bool bTriggerE
     if (!m_bCheckMode) {
         return false;
     }
+    const bool bTrackLiveness = IsNodeAttached(pNode);
+    const size_t nInitialVersion = m_nStructureVersion;
     const bool bChanged = (pNode->m_bChecked != bChecked) || pNode->m_bPartChecked;
     pNode->m_bChecked = bChecked;
     pNode->m_bPartChecked = false;
     UpdateCheckBoxDisplay(pNode);
     if (bTriggerEvent && bChanged) {
         FireCheckEvent(pNode);
+        if (bTrackLiveness && (m_nStructureVersion != nInitialVersion) && !IsNodeAttached(pNode)) {
+            return true;
+        }
     }
 
     if (m_bCheckCascade) {
         SetChildrenCheckState(pNode, bChecked, bTriggerEvent);
+        if (bTrackLiveness && (m_nStructureVersion != nInitialVersion) && !IsNodeAttached(pNode)) {
+            return true;
+        }
         UpdateParentCheckState(pNode->m_pParentNode, bTriggerEvent);
     }
     return true;
@@ -1492,19 +1639,61 @@ void TreeGrid::SetChildrenCheckState(TreeGridNode* pNode, bool bChecked, bool bT
     if (pNode == nullptr) {
         return;
     }
+    const bool bTrackLiveness = IsNodeAttached(pNode);
+    // Snapshot the direct children so reentrant callbacks cannot invalidate the
+    // iteration; every snapshot entry is revalidated after structural changes.
+    std::vector<TreeGridNode*> children;
+    children.reserve(pNode->m_childNodes.size());
     for (const std::unique_ptr<TreeGridNode>& pChildOwned : pNode->m_childNodes) {
-        TreeGridNode* pChild = pChildOwned.get();
+        if (pChildOwned != nullptr) {
+            children.push_back(pChildOwned.get());
+        }
+    }
+    size_t nKnownVersion = m_nStructureVersion;
+    bool bValidateEachChild = false;
+    for (TreeGridNode* pChild : children) {
         if (pChild == nullptr) {
             continue;
+        }
+        if (m_nStructureVersion != nKnownVersion) {
+            nKnownVersion = m_nStructureVersion;
+            bValidateEachChild = true;
+        }
+        if (bValidateEachChild) {
+            if (bTrackLiveness && !IsNodeAttached(pNode)) {
+                return;
+            }
+            if (!IsDirectChild(pNode, pChild)) {
+                continue;
+            }
         }
         const bool bChanged = (pChild->m_bChecked != bChecked) || pChild->m_bPartChecked;
         pChild->m_bChecked = bChecked;
         pChild->m_bPartChecked = false;
         UpdateCheckBoxDisplay(pChild);
         if (bTriggerEvent && bChanged) {
+            const size_t nVersion = m_nStructureVersion;
             FireCheckEvent(pChild);
+            if (m_nStructureVersion != nVersion) {
+                nKnownVersion = m_nStructureVersion;
+                bValidateEachChild = true;
+                if (bTrackLiveness && !IsNodeAttached(pNode)) {
+                    return;
+                }
+                if (!IsDirectChild(pNode, pChild)) {
+                    continue;
+                }
+            }
         }
+        const size_t nVersion = m_nStructureVersion;
         SetChildrenCheckState(pChild, bChecked, bTriggerEvent);
+        if (m_nStructureVersion != nVersion) {
+            nKnownVersion = m_nStructureVersion;
+            bValidateEachChild = true;
+            if (bTrackLiveness && !IsNodeAttached(pNode)) {
+                return;
+            }
+        }
     }
 }
 
@@ -1532,10 +1721,18 @@ void TreeGrid::UpdateParentCheckState(TreeGridNode* pNode, bool bTriggerEvent)
         pNode->m_bChecked = bAllChecked;
         pNode->m_bPartChecked = bPartChecked;
         UpdateCheckBoxDisplay(pNode);
+        TreeGridNode* pNext = pNode->m_pParentNode;
         if (bTriggerEvent && bChanged) {
+            const size_t nVersion = m_nStructureVersion;
             FireCheckEvent(pNode);
+            if (m_nStructureVersion != nVersion) {
+                if (!IsNodeAttached(pNode)) {
+                    return;
+                }
+                pNext = pNode->m_pParentNode;
+            }
         }
-        pNode = pNode->m_pParentNode;
+        pNode = pNext;
     }
 }
 

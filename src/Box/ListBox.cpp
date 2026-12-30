@@ -2138,6 +2138,40 @@ bool ListBox::AddBorrowedItemAt(Control* pControl, size_t iIndex)
     return true;
 }
 
+bool ListBox::AdoptItemAt(Control* pControl, size_t iIndex)
+{
+    if (pControl == nullptr) {
+        return false;
+    }
+    if (!Box::AdoptItemAt(pControl, iIndex)) {
+        return false;
+    }
+    pControl->SetTabStop(false);
+    IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pControl);
+    if (pListItem != nullptr) {
+        pListItem->SetOwner(this);
+        pListItem->SetListBoxIndex(iIndex);
+        if (!IsMultiSelect()) {
+            pListItem->OptionSelected(false, false);
+        }
+    }
+    const size_t itemCount = GetItemCount();
+    for (size_t i = iIndex + 1; i < itemCount; ++i) {
+        pListItem = dynamic_cast<IListBoxItem*>(GetItemAt(i));
+        if (pListItem != nullptr) {
+            pListItem->SetListBoxIndex(i);
+        }
+    }
+    if (Box::IsValidItemIndex(m_iCurSel) && (m_iCurSel >= iIndex)) {
+        m_iCurSel += 1;
+    }
+    if (iIndex <= m_nLastNoShiftItem) {
+        m_nLastNoShiftItem += 1;
+    }
+    OnListBoxItemAdded(pControl);
+    return true;
+}
+
 bool ListBox::AddItemAt(Control* pControl, size_t iIndex)
 {
     if (pControl != nullptr) {

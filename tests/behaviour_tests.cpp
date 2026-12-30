@@ -2699,6 +2699,470 @@ void TestTreeViewChildNodeOrder()
     CHECK(destroyed == 5);
 }
 
+void TestTreeViewOwnershipHardening()
+{
+    int destroyed = 0;
+    auto* pTree = new ui::TreeView(nullptr);
+    ui::TreeNode* pRoot = pTree->GetRootNode();
+    REQUIRE(pRoot != nullptr);
+    auto* pA = new TrackedTreeNode(&destroyed);
+    auto* pB = new TrackedTreeNode(&destroyed);
+    auto* pChild = new TrackedTreeNode(&destroyed);
+    auto* pOrphan = new TrackedTreeNode(&destroyed);
+    auto* pFake = new TrackedTreeNode(&destroyed);
+    auto* pNew = new TrackedTreeNode(&destroyed);
+    REQUIRE(pRoot->AddChildNode(pA));
+    REQUIRE(pRoot->AddChildNode(pB));
+    REQUIRE(pA->AddChildNode(pChild));
+    REQUIRE(pTree->GetItemCount() == 3);
+
+    auto* pOtherTree = new ui::TreeView(nullptr);
+    auto* pForeign = new TrackedTreeNode(&destroyed);
+    REQUIRE(pOtherTree->GetRootNode()->AddChildNode(pForeign));
+
+    // RemoveTreeNode rejects null, root, detached and cross-tree nodes without
+    // touching the other tree.
+    CHECK(!pTree->RemoveTreeNode(nullptr));
+    CHECK(!pTree->RemoveTreeNode(pRoot));
+    CHECK(!pTree->RemoveTreeNode(pForeign));
+    CHECK(!pTree->RemoveTreeNode(pOrphan));
+    CHECK(pOtherTree->GetRootNode()->GetChildNodeCount() == 1);
+    CHECK(pOtherTree->GetItemCount() == 1);
+    CHECK(pForeign->GetTreeView() == pOtherTree);
+    CHECK(pForeign->GetParentNode() == pOtherTree->GetRootNode());
+    CHECK(pTree->GetItemCount() == 3);
+
+    // InsertControlBeforeNode only accepts nodes that belong to this TreeView.
+    int controlDestroyed = 0;
+    auto* pSeparator = new TrackedControl(&controlDestroyed);
+    CHECK(!pTree->InsertControlBeforeNode(nullptr, pSeparator));
+    CHECK(!pTree->InsertControlBeforeNode(pRoot, pSeparator));
+    CHECK(!pTree->InsertControlBeforeNode(pForeign, pSeparator));
+    CHECK(!pTree->InsertControlBeforeNode(pOrphan, pSeparator));
+    CHECK(pOtherTree->GetItemCount() == 1);
+    CHECK(pTree->GetItemCount() == 3);
+    CHECK(pSeparator->GetParent() == nullptr);
+    CHECK(pTree->InsertControlBeforeNode(pChild, pSeparator));
+    REQUIRE(pTree->GetItemCount() == 4);
+    CHECK(pTree->GetItemAt(0) == pA);
+    CHECK(pTree->GetItemAt(1) == pSeparator);
+    CHECK(pTree->GetItemAt(2) == pChild);
+    CHECK(pTree->GetItemAt(3) == pB);
+    CHECK(pSeparator->GetParent() == pTree);
+    CHECK(!pTree->InsertControlBeforeNode(pB, pSeparator));
+    CHECK(pTree->GetItemCount() == 4);
+    CHECK(pTree->RemoveControl(pSeparator));
+    CHECK(controlDestroyed == 1);
+    REQUIRE(pTree->GetItemCount() == 3);
+    CHECK(pTree->GetItemAt(0) == pA);
+    CHECK(pTree->GetItemAt(1) == pChild);
+    CHECK(pTree->GetItemAt(2) == pB);
+
+    // Rejected raw insertions leave the caller's node untouched and alive.
+    CHECK(!pRoot->AddChildNodeAt(pOrphan, pRoot->GetChildNodeCount() + 5));
+    CHECK(!pRoot->AddChildNodeAt(pForeign, 0));
+    CHECK(!pA->AddChildNodeAt(pOrphan, 3));
+    CHECK(destroyed == 0);
+    CHECK(pOrphan->GetTreeView() == nullptr);
+    CHECK(pOrphan->GetParentNode() == nullptr);
+    CHECK(pOrphan->GetParent() == nullptr);
+    CHECK(pForeign->GetTreeView() == pOtherTree);
+    CHECK(pForeign->GetParentNode() == pOtherTree->GetRootNode());
+    CHECK(pTree->GetItemCount() == 3);
+
+    // A detached node bound to a TreeView is not a valid mount point.
+    pFake->SetTreeView(pTree);
+    CHECK(!pFake->AddChildNode(pOrphan));
+    CHECK(pOrphan->GetTreeView() == nullptr);
+    CHECK(pOrphan->GetParentNode() == nullptr);
+    CHECK(pFake->GetChildNodeCount() == 0);
+
+    REQUIRE(pA->AddChildNodeAt(pOrphan, 0));
+    REQUIRE(pTree->GetItemCount() == 4);
+    CHECK(pTree->GetItemAt(0) == pA);
+    CHECK(pTree->GetItemAt(1) == pOrphan);
+    CHECK(pTree->GetItemAt(2) == pChild);
+    CHECK(!pRoot->AddChildNodeAt(pOrphan, 0));
+    CHECK(!pRoot->AddChildNodeAt(pA, 0));
+    CHECK(destroyed == 0);
+
+    // Removing a subtree clears the whole logical and flat hierarchy.
+    pA->RemoveAllChildNodes();
+    CHECK(pA->GetChildNodeCount() == 0);
+    CHECK(pTree->GetItemCount() == 2);
+    CHECK(pTree->GetItemAt(0) == pA);
+    CHECK(pTree->GetItemAt(1) == pB);
+    CHECK(destroyed == 2);
+
+    CHECK(pRoot->ReorderChildNodes({ pB, pA }));
+    CHECK(pTree->GetItemAt(0) == pB);
+    CHECK(pTree->GetItemAt(1) == pA);
+
+    // Reentrant insertion from a destroy callback is rejected.
+    bool destroySeen = false;
+    bool reentrantAdded = true;
+    pA->AttachDestroy([&](const ui::EventArgs&) {
+        destroySeen = true;
+        reentrantAdded = pA->AddChildNode(pNew);
+        return true;
+    });
+    CHECK(pRoot->RemoveChildNode(pA));
+    CHECK(destroySeen);
+    CHECK(!reentrantAdded);
+    CHECK(pTree->GetItemCount() == 1);
+    CHECK(pNew->GetTreeView() == nullptr);
+    CHECK(pNew->GetParentNode() == nullptr);
+    CHECK(pNew->GetParent() == nullptr);
+    delete pNew;
+    CHECK(destroyed == 4);
+
+    delete pFake;
+    CHECK(destroyed == 5);
+    CHECK(pRoot->RemoveChildNode(pB));
+    CHECK(destroyed == 6);
+    delete pTree;
+    delete pOtherTree;
+    CHECK(destroyed == 7);
+}
+
+void TestTreeGridOwnershipHardening()
+{
+    ui::Window window;
+    window.SetResourcePath(ui::GlobalManager::Instance().GetResourcePath());
+    ui::TreeGridColumn column;
+    column.nColumnId = 1;
+    column.strTitle = "Name";
+    column.nWidth = 120;
+
+    {
+        ui::TreeGrid grid(&window);
+        grid.AddColumn(column);
+        grid.Init();
+        REQUIRE(grid.IsInited());
+        ui::TreeGridNode* pRoot = grid.GetRootNode();
+        ui::TreeGridNode* pA = grid.AddNode(nullptr);
+        ui::TreeGridNode* pB = grid.AddNode(nullptr);
+        ui::TreeGridNode* pA1 = grid.AddNode(pA);
+        ui::TreeGridNode* pA2 = grid.AddNode(pA);
+        ui::TreeGridNode* pB1 = grid.AddNode(pB);
+        REQUIRE((pA != nullptr && pB != nullptr && pA1 != nullptr && pA2 != nullptr && pB1 != nullptr));
+
+        // Wrong-parent and invalid removals are rejected without mutation.
+        CHECK(!pB->RemoveChildNode(pA1));
+        CHECK(pA1->GetParentNode() == pA);
+        CHECK(pA->GetChildNodeCount() == 2);
+        CHECK(!grid.RemoveNode(nullptr));
+        CHECK(!grid.RemoveNode(pRoot));
+
+        ui::TreeGrid other(&window);
+        other.AddColumn(column);
+        other.Init();
+        ui::TreeGridNode* pForeign = other.AddNode(nullptr);
+        REQUIRE(pForeign != nullptr);
+        CHECK(!grid.RemoveNode(pForeign));
+        CHECK(pForeign->GetParentNode() == other.GetRootNode());
+        CHECK(pForeign->AddChildNode(pA) == nullptr);
+        CHECK(grid.AddNode(pForeign) == nullptr);
+        CHECK(other.GetRootNode()->GetChildNodeCount() == 1);
+        auto detached = std::make_unique<ui::TreeGridNode>(&grid);
+        CHECK(grid.AddNode(detached.get()) == nullptr);
+        CHECK(detached->GetChildNodeCount() == 0);
+
+        // Cycle and duplicate mounts are rejected.
+        CHECK(pA1->AddChildNode(pA) == nullptr);
+        CHECK(pA->AddChildNode(pA1) == nullptr);
+        CHECK(pA->GetChildNodeCount() == 2);
+        CHECK(pA1->GetParentNode() == pA);
+
+        // Reparenting updates parent links and keeps depths consistent.
+        CHECK(pB->AddChildNode(pA1) == pA1);
+        CHECK(pA1->GetParentNode() == pB);
+        CHECK(pA1->GetDepth() == 2);
+        CHECK(pA->GetChildNodeCount() == 1);
+        CHECK(pB->GetChildNodeCount() == 2);
+
+        // Row/selection cache stays consistent after subtree removal.
+        CHECK(grid.SetNodeExpand(pA, true));
+        CHECK(grid.SetNodeExpand(pB, true));
+        CHECK(grid.SelectNode(pB1, true, false));
+        CHECK(grid.GetSelectNodeCount() == 1);
+        CHECK(grid.GetSelectNodeAt(0) == pB1);
+        CHECK(grid.IsNodeSelected(pB1));
+        CHECK(grid.RemoveNode(pA));
+        CHECK(grid.GetSelectNodeCount() == 1);
+        CHECK(grid.GetSelectNodeAt(0) == pB1);
+        CHECK(grid.IsNodeSelected(pB1));
+        CHECK(grid.RemoveNode(pB1));
+        CHECK(grid.GetSelectNodeCount() == 0);
+
+        pB->RemoveAllChildNodes();
+        CHECK(pB->GetChildNodeCount() == 0);
+        ui::TreeGridNode* pBChild = grid.AddNode(pB);
+        REQUIRE(pBChild != nullptr);
+        CHECK(grid.SelectNode(pB, true, false));
+        CHECK(grid.IsNodeSelected(pB));
+        pB->RemoveAllChildNodes();
+        CHECK(pB->GetChildNodeCount() == 0);
+        CHECK(grid.IsNodeSelected(pB));
+        CHECK(grid.GetSelectNodeCount() == 1);
+        CHECK(grid.GetSelectNodeAt(0) == pB);
+
+        // Removing checked children refreshes the parent check state.
+        grid.SetCheckMode(true);
+        grid.SetCheckCascade(true);
+        ui::TreeGridNode* pC = grid.AddNode(nullptr);
+        ui::TreeGridNode* pC1 = grid.AddNode(pC);
+        ui::TreeGridNode* pC2 = grid.AddNode(pC);
+        REQUIRE((pC != nullptr && pC1 != nullptr && pC2 != nullptr));
+        CHECK(grid.SetNodeChecked(pC, true, false));
+        CHECK(grid.GetNodeCheckState(pC) == ui::TreeGridCheck::CheckedAll);
+        CHECK(grid.RemoveNode(pC1));
+        CHECK(grid.GetNodeCheckState(pC) == ui::TreeGridCheck::CheckedAll);
+        CHECK(grid.RemoveNode(pC2));
+        CHECK(grid.GetNodeCheckState(pC) == ui::TreeGridCheck::UnCheck);
+    }
+
+    // Callback-driven removals during check, expand and selection events.
+    {
+        ui::TreeGrid grid(&window);
+        grid.AddColumn(column);
+        grid.Init();
+        REQUIRE(grid.IsInited());
+        ui::TreeGridNode* pRoot = grid.GetRootNode();
+        ui::TreeGridNode* pD = grid.AddNode(nullptr);
+        ui::TreeGridNode* pD1 = grid.AddNode(pD);
+        ui::TreeGridNode* pD2 = grid.AddNode(pD);
+        REQUIRE((pD != nullptr && pD1 != nullptr && pD2 != nullptr));
+        grid.SetCheckMode(true);
+        grid.SetCheckCascade(true);
+        bool childRemoved = false;
+        grid.AttachCheckChanged([&](const ui::EventArgs& msg) {
+            auto* pValue = static_cast<ui::TreeGridCheckValue*>(msg.pEventData);
+            if (!childRemoved && (pValue != nullptr) && (pValue->pNode == pD1)) {
+                childRemoved = grid.RemoveNode(pD1);
+            }
+            return true;
+        });
+        CHECK(grid.SetNodeChecked(pD, true, true));
+        CHECK(childRemoved);
+        CHECK(pD->GetChildNodeCount() == 1);
+        CHECK(pD2->GetParentNode() == pD);
+        CHECK(grid.IsNodeChecked(pD2));
+
+        ui::TreeGridNode* pE = grid.AddNode(nullptr);
+        ui::TreeGridNode* pE1 = grid.AddNode(pE);
+        REQUIRE((pE != nullptr && pE1 != nullptr));
+        bool parentRemoved = false;
+        grid.AttachCheckChanged([&](const ui::EventArgs& msg) {
+            auto* pValue = static_cast<ui::TreeGridCheckValue*>(msg.pEventData);
+            if (!parentRemoved && (pValue != nullptr) && (pValue->pNode == pE)) {
+                parentRemoved = grid.RemoveNode(pE);
+            }
+            return true;
+        });
+        CHECK(grid.SetNodeChecked(pE, true, true));
+        CHECK(parentRemoved);
+        CHECK(pRoot->GetChildNodeCount() == 1);
+
+        ui::TreeGridNode* pExpandParent = grid.AddNode(nullptr);
+        ui::TreeGridNode* pExpandChild = grid.AddNode(pExpandParent);
+        REQUIRE((pExpandParent != nullptr && pExpandChild != nullptr));
+        CHECK(!pExpandParent->IsExpand());
+        bool expandRemoved = false;
+        grid.AttachNodeExpanded([&](const ui::EventArgs& msg) {
+            if (!expandRemoved && (msg.pEventData == pExpandParent)) {
+                expandRemoved = grid.RemoveNode(pExpandParent);
+            }
+            return true;
+        });
+        CHECK(!grid.ExpandNode(pExpandChild));
+        CHECK(expandRemoved);
+        CHECK(pRoot->GetChildNodeCount() == 1);
+
+        ui::TreeGridNode* pSelected = grid.AddNode(nullptr);
+        REQUIRE(pSelected != nullptr);
+        bool selectRemoved = false;
+        grid.AttachNodeSelect([&](const ui::EventArgs& msg) {
+            if (!selectRemoved && (msg.pEventData == pSelected)) {
+                selectRemoved = grid.RemoveNode(pSelected);
+            }
+            return true;
+        });
+        CHECK(grid.SelectNode(pSelected, true, true));
+        CHECK(selectRemoved);
+        CHECK(grid.GetSelectNodeCount() == 0);
+        CHECK(grid.GetSelectNodeAt(0) == nullptr);
+    }
+}
+
+void TestTreeStress()
+{
+    // Deep TreeView chain.
+    int destroyed = 0;
+    auto* pTree = new ui::TreeView(nullptr);
+    ui::TreeNode* pRoot = pTree->GetRootNode();
+    const size_t nDeep = 1500;
+    std::vector<ui::TreeNode*> chain;
+    chain.reserve(nDeep);
+    ui::TreeNode* pParent = pRoot;
+    for (size_t i = 0; i < nDeep; ++i) {
+        auto* pNode = new TrackedTreeNode(&destroyed);
+        REQUIRE(pParent->AddChildNode(pNode));
+        chain.push_back(pNode);
+        pParent = pNode;
+    }
+    REQUIRE(chain.back()->GetDepth() == nDeep);
+    REQUIRE(pRoot->GetDescendantNodeCount() == nDeep);
+    REQUIRE(pTree->GetItemCount() == nDeep);
+    CHECK(!chain.back()->AddChildNode(chain[0]));
+    CHECK(pTree->RemoveTreeNode(chain[700]));
+    CHECK(destroyed == 800);
+    CHECK(pRoot->GetDescendantNodeCount() == 700);
+    CHECK(pTree->GetItemCount() == 700);
+    pRoot->RemoveAllChildNodes();
+    CHECK(pRoot->GetDescendantNodeCount() == 0);
+    CHECK(pTree->GetItemCount() == 0);
+    CHECK(destroyed == static_cast<int>(nDeep));
+    delete pTree;
+
+    // Wide TreeView siblings with repeated reorder and removal.
+    auto* pWideTree = new ui::TreeView(nullptr);
+    ui::TreeNode* pWideRoot = pWideTree->GetRootNode();
+    const size_t nWide = 2000;
+    std::vector<ui::TreeNode*> wide;
+    wide.reserve(nWide);
+    int wideDestroyed = 0;
+    for (size_t i = 0; i < nWide; ++i) {
+        auto* pNode = new TrackedTreeNode(&wideDestroyed);
+        REQUIRE(pWideRoot->AddChildNode(pNode));
+        wide.push_back(pNode);
+    }
+    REQUIRE(pWideTree->GetItemCount() == nWide);
+    std::vector<ui::TreeNode*> reversed;
+    reversed.reserve(nWide);
+    for (size_t i = nWide; i > 0; --i) {
+        reversed.push_back(wide[i - 1]);
+    }
+    CHECK(pWideRoot->ReorderChildNodes(reversed));
+    CHECK(pWideTree->GetItemAt(0) == wide.back());
+    CHECK(pWideTree->GetItemAt(nWide - 1) == wide.front());
+    CHECK(!pWideRoot->ReorderChildNodes({ wide.front() }));
+    for (size_t i = 0; i < nWide; i += 2) {
+        REQUIRE(pWideTree->RemoveTreeNode(wide[i]));
+    }
+    CHECK(wideDestroyed == static_cast<int>(nWide / 2));
+    CHECK(pWideRoot->GetChildNodeCount() == nWide / 2);
+    size_t flatIndex = 0;
+    for (size_t i = 0; i < pWideRoot->GetChildNodeCount(); ++i) {
+        ui::TreeNode* pChild = pWideRoot->GetChildNode(i);
+        REQUIRE(pChild != nullptr);
+        REQUIRE(flatIndex < pWideTree->GetItemCount());
+        CHECK(pWideTree->GetItemAt(flatIndex) == pChild);
+        CHECK(pChild->GetListBoxIndex() == flatIndex);
+        ++flatIndex;
+    }
+    CHECK(flatIndex == pWideTree->GetItemCount());
+    pWideRoot->RemoveAllChildNodes();
+    CHECK(pWideTree->GetItemCount() == 0);
+    CHECK(wideDestroyed == static_cast<int>(nWide));
+    delete pWideTree;
+
+    ui::Window window;
+    window.SetResourcePath(ui::GlobalManager::Instance().GetResourcePath());
+    ui::TreeGridColumn column;
+    column.nColumnId = 1;
+    column.strTitle = "Name";
+    column.nWidth = 120;
+
+    // Deep and wide TreeGrid topology without row controls.
+    {
+        ui::TreeGrid grid(&window);
+        ui::TreeGridNode* pGridRoot = grid.GetRootNode();
+        ui::TreeGridNode* pGridParent = pGridRoot;
+        std::vector<ui::TreeGridNode*> deep;
+        deep.reserve(nDeep);
+        for (size_t i = 0; i < nDeep; ++i) {
+            ui::TreeGridNode* pNode = grid.AddNode(pGridParent);
+            REQUIRE(pNode != nullptr);
+            deep.push_back(pNode);
+            pGridParent = pNode;
+        }
+        REQUIRE(deep.back()->GetDepth() == nDeep);
+        REQUIRE(pGridRoot->GetDescendantNodeCount() == nDeep);
+        CHECK(deep.back()->AddChildNode(deep[0]) == nullptr);
+        REQUIRE(pGridRoot->AddChildNode(deep[500]) != nullptr);
+        CHECK(deep[500]->GetDepth() == 1);
+        CHECK(deep[501]->GetDepth() == 2);
+        CHECK(deep.back()->GetDepth() == nDeep - 500);
+        CHECK(grid.RemoveNode(deep[500]));
+        CHECK(pGridRoot->GetDescendantNodeCount() == 500);
+        CHECK(grid.RemoveNode(deep[0]));
+        CHECK(pGridRoot->GetDescendantNodeCount() == 0);
+
+        std::vector<ui::TreeGridNode*> wideNodes;
+        wideNodes.reserve(nWide);
+        for (size_t i = 0; i < nWide; ++i) {
+            ui::TreeGridNode* pNode = grid.AddNode(nullptr);
+            REQUIRE(pNode != nullptr);
+            wideNodes.push_back(pNode);
+        }
+        REQUIRE(pGridRoot->GetChildNodeCount() == nWide);
+        CHECK(grid.RemoveNode(wideNodes[0]));
+        CHECK(pGridRoot->GetChildNodeCount() == nWide - 1);
+        CHECK(!wideNodes[1]->RemoveChildNode(wideNodes[2]));
+        CHECK(wideNodes[2]->GetParentNode() == pGridRoot);
+        grid.RemoveAllNodes();
+        CHECK(pGridRoot->GetChildNodeCount() == 0);
+    }
+
+    // Initialized TreeGrid row/selection consistency across removals.
+    {
+        ui::TreeGrid grid(&window);
+        grid.AddColumn(column);
+        ui::TreeGridNode* pGridRoot = grid.GetRootNode();
+        const size_t nParents = 2;
+        const size_t nChildren = 40;
+        std::vector<ui::TreeGridNode*> parents;
+        std::vector<ui::TreeGridNode*> children;
+        for (size_t p = 0; p < nParents; ++p) {
+            ui::TreeGridNode* pParent = grid.AddNode(nullptr);
+            REQUIRE(pParent != nullptr);
+            parents.push_back(pParent);
+            for (size_t c = 0; c < nChildren; ++c) {
+                ui::TreeGridNode* pChild = grid.AddNode(pParent);
+                REQUIRE(pChild != nullptr);
+                children.push_back(pChild);
+            }
+        }
+        grid.Init();
+        REQUIRE(grid.IsInited());
+        REQUIRE(pGridRoot->GetDescendantNodeCount() == nParents * (nChildren + 1));
+        for (ui::TreeGridNode* pParent : parents) {
+            REQUIRE(grid.SetNodeExpand(pParent, true, false));
+        }
+        ui::TreeGridNode* pKeepSelected = children.back();
+        REQUIRE(grid.SelectNode(pKeepSelected, true, false));
+        REQUIRE(grid.GetSelectNodeCount() == 1);
+        CHECK(grid.RemoveNode(parents[0]));
+        CHECK(grid.IsNodeSelected(pKeepSelected));
+        CHECK(grid.GetSelectNodeCount() == 1);
+        CHECK(grid.GetSelectNodeAt(0) == pKeepSelected);
+
+        for (size_t i = 0; i < 10; ++i) {
+            ui::TreeGridNode* pTemporary = grid.AddNode(parents[1]);
+            REQUIRE(pTemporary != nullptr);
+            CHECK(grid.RemoveNode(pTemporary));
+        }
+        CHECK(grid.IsNodeSelected(pKeepSelected));
+        CHECK(grid.GetSelectNodeCount() == 1);
+        CHECK(grid.GetSelectNodeAt(0) == pKeepSelected);
+        CHECK(grid.RemoveNode(parents[1]));
+        CHECK(grid.GetSelectNodeCount() == 0);
+        CHECK(grid.GetSelectNodeAt(0) == nullptr);
+        CHECK(pGridRoot->GetChildNodeCount() == 0);
+    }
+}
+
 void TestPropertyGridSortOwnership()
 {
     ui::GlobalManager& global = ui::GlobalManager::Instance();
@@ -3109,6 +3573,7 @@ TEST_CASE("Stress robustness", "[stress]")
     REQUIRE(global.m_started);
     TestLargeVirtualList();
     TestManyControlsAndLongText();
+    TestTreeStress();
 }
 
 TEST_CASE("Accessible object model", "[accessibility-model]")
@@ -3137,7 +3602,9 @@ TEST_CASE("Borrowed child ownership", "[borrowed-children]")
     TestFullscreenBoxOwnership();
     TestTreeViewChildNodeOrder();
     TestTreeViewChildNodeValidation();
+    TestTreeViewOwnershipHardening();
     TestTreeGridNodeOwnership();
+    TestTreeGridOwnershipHardening();
     TestShadowAndWindowRootOwnership();
     TestXmlBoxLoadOwnership();
     TestPropertyGridSortOwnership();

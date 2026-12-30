@@ -772,6 +772,56 @@ bool Box::IsItemOwned(const Control* pControl) const
     return FindOwnedIndex(pControl, iIndex);
 }
 
+bool Box::AdoptItemAt(Control* pControl, size_t iIndex)
+{
+    if ((pControl == nullptr) || (iIndex > m_items.size())) {
+        return false;
+    }
+    if ((pControl->GetParent() != nullptr) && (pControl->GetParent() != this)) {
+        ASSERT(0);
+        return false;
+    }
+    if (GetItemIndex(pControl) != Box::InvalidIndex) {
+        return false;
+    }
+    size_t nExistingSlot = 0;
+    if (FindOwnedIndex(pControl, nExistingSlot)) {
+        return false;
+    }
+    m_items.insert(m_items.begin() + iIndex, pControl);
+    bool bPoppedFreeSlot = false;
+    bool bAppendedSlot = false;
+    size_t nSlot = 0;
+    try {
+        if (!m_ownedFreeSlots.empty()) {
+            nSlot = m_ownedFreeSlots.back();
+            m_ownedFreeSlots.pop_back();
+            bPoppedFreeSlot = true;
+        }
+        else {
+            nSlot = m_ownedItems.size();
+            m_ownedItems.push_back(nullptr);
+            bAppendedSlot = true;
+        }
+        if (m_bOwnedIndexBuilt) {
+            InsertOwnedIndex(pControl, nSlot);
+        }
+    }
+    catch (...) {
+        if (bAppendedSlot) {
+            m_ownedItems.pop_back();
+        }
+        else if (bPoppedFreeSlot) {
+            m_ownedFreeSlots.push_back(nSlot);
+        }
+        m_items.erase(m_items.begin() + iIndex);
+        throw;
+    }
+    m_ownedItems[nSlot].reset(pControl);
+    FinalizeAddedItem(pControl);
+    return true;
+}
+
 bool Box::DoAddItemAt(Control* pControl, size_t iIndex)
 {
     if (pControl == nullptr) {

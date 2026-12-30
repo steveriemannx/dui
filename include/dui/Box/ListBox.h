@@ -217,6 +217,11 @@ public:
     virtual bool AddBorrowedItem(Control* pControl) override;
     virtual bool AddBorrowedItemAt(Control* pControl, size_t iIndex) override;
 
+    /** Adopts an already allocated control with list-item bookkeeping.
+     * Rejection leaves pControl owned by the caller without deleting it.
+     */
+    bool AdoptItemAt(Control* pControl, size_t iIndex);
+
     /** Removes a child item by its pointer
      * @param [in] pControl Child item pointer
      */

@@ -542,16 +542,34 @@ private:
     bool InsertNode(TreeGridNode* pParent, TreeGridNode* pNode);
 
     /** Internal: validates insertion of a node owned by the caller and adopts it on success.
+    * The owner reference stays with the caller when insertion is rejected.
     */
-    bool InsertNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode);
+    bool InsertNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode>& pNode);
 
     /** Internal: validates parent/node relationship before any ownership transfer.
     */
     bool CanInsertNode(const TreeGridNode* pParent, const TreeGridNode* pNode) const;
 
     /** Internal: adopts a validated node under pParent and updates depths/rows.
+    * The owner reference stays with the caller when validation fails.
     */
-    bool AttachNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode);
+    bool AttachNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode>& pNode);
+
+    /** Internal: whether pNode is currently reachable from the virtual root.
+    */
+    bool IsNodeAttached(const TreeGridNode* pNode) const;
+
+    /** Internal: whether pChild is a direct child of pParent.
+    */
+    bool IsDirectChild(const TreeGridNode* pParent, const TreeGridNode* pChild) const;
+
+    /** Internal: marks row observers of a subtree as detached without pruning.
+    */
+    void MarkSubtreeRowState(TreeGridNode* pNode);
+
+    /** Internal: drops detached row observers and refreshes remaining row indices.
+    */
+    void PruneDetachedRowNodes();
 
     /** Internal: removes row observer state for a subtree before destruction.
     */
@@ -710,6 +728,8 @@ private:
     std::vector<TreeGridColumn> m_columns;
     /** Nodes corresponding to data rows (indices match list body item indices) */
     std::vector<TreeGridNode*> m_rowNodes;
+    /** Monotonic counter bumped when nodes are attached or removed */
+    size_t m_nStructureVersion = 0;
 
     /** Default column width (raw pixels) */
     int32_t m_nDefaultColumnWidth = 120;
