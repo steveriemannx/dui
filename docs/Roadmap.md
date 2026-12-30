@@ -211,8 +211,8 @@ refusal and ownership-preservation regression coverage.
 An incremental ownership baseline gate (`docs/ownership-baseline.json`,
 `docs/OwnershipBaseline.md`, `docs/ownership-audit.json`,
 `docs/OwnershipAudit.md`) and `.clang-tidy` configuration are checked in. All
-558 current candidates have a recorded per-file classification (44 `owner`,
-210 `safe-borrow`, 304 `boundary-adapter`, 0 `unresolved`). Legacy raw parent
+554 current candidates have a recorded per-file classification (19 `owner`,
+215 `safe-borrow`, 320 `boundary-adapter`, 0 `unresolved`). Legacy raw parent
 contracts, the remaining platform-specific owner candidates, macro/global-state
 cleanup, oversized-file splits and the full static-analysis blocking gate
 remain. Policies are in

@@ -15,10 +15,23 @@ version tag is created, using the version declared in `CMakeLists.txt`.
 - File-by-file ownership audit ledger (`docs/ownership-audit.json`,
   `docs/OwnershipAudit.md`, `scripts/ci/ownership_audit.py`) classifying all
   current baseline candidates; after the ownership cleanup pass the baseline is
-  558 findings across 193 files as 44 `owner`, 210 `safe-borrow`,
-  304 `boundary-adapter` and 0 `unresolved`. The hygiene job validates that
+  554 findings across 195 files as 19 `owner`, 215 `safe-borrow`,
+  320 `boundary-adapter` and 0 `unresolved`. The hygiene job validates that
   every baseline finding stays classified and the generated report stays in
   sync.
+- Explicit owned window/builder handoff via `WindowBuilder::CreateControlsOwned`,
+  `WindowBuilder::ToBoxOwned`, and owned `Window`/`WindowRoot`/`ShadowWnd`
+  root transfer paths; legacy raw builder and `AttachBox`/`AttachShadow`
+  entry points remain compatibility adapters.
+- RAII ownership for remaining platform resources: GIF frame-sequence buffers,
+  lazy `Font_Skia` handles, Wayland SHM buffer pools, macOS Objective-C
+  `NSWindow`/delegate/`NSTimer` wrappers and OpenGL context/pixel-format
+  wrappers; pre-init `Combo`/`ListCtrl`/`DateTime`/`DirectoryTree` and
+  `ControlDragable` controls also use explicit `unique_ptr` owners.
+- Regression coverage for borrowed-child invalidation and reentrant Box
+  removal, explicit auto-destroy isolation, control pre-init ownership, owned
+  window root handoff, GIF frame-sequence ownership and deep/wide TreeView/
+  TreeGrid validation and stress paths.
 - Paired owning access/transfer APIs for `Box`: public
   `Box(Window*, std::unique_ptr<Layout>)`, `ResetLayoutOwned` returning the
   previous layout owner, and `DetachOwnedItem` returning the detached child
@@ -108,7 +121,18 @@ version tag is created, using the version declared in `CMakeLists.txt`.
   data to RAII wrappers; fixed `VirtualListBox` observer unregister on either
   side's destruction and stopped `ToolBar::RemoveToolAt` from deleting borrowed
   controls; removed unused legacy native renderer fields from macOS, X11 and
-  Wayland headers. Ownership findings dropped from 771 to 558.
+  Wayland headers. Ownership findings dropped from 771 to 554.
+- `Box` now self-invalidates borrowed children destroyed before their borrower
+  through a `Control::~Control` notification, and isolates
+  `SetAutoDestroyChild` so it only selects legacy raw `AddItem` adoption versus
+  borrowing. `TreeView`/`TreeGrid` reject invalid, cyclic, cross-tree and
+  detached operations, preserve caller ownership on rejected insertion and
+  keep row/selection bookkeeping consistent across reentrant callbacks.
+- Debug and sanitizer failure paths were hardened: Box rejection/`ResetLayout`
+  paths, `WindowBuilder` empty XML and non-Box conversion, missing render
+  targets in label/rich-edit measurement, image manager operation without a UI
+  thread, truncated ICO directory validation, and missing default TreeGrid skin
+  classes no longer abort or mis-handle malformed inputs.
 - Added `TreeNode::ReorderChildNodes` for ownership-preserving in-place child
   reordering with documented refusal semantics and regression coverage in
   `dui_borrowed_children`.

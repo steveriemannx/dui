@@ -603,8 +603,8 @@
     "include/dui/Control/ListCtrl.h": {
       "findings": [
         {
-          "classification": "owner",
-          "note": "Raw DateTime editor with conditional manual delete before init, then AddItem transfer.",
+          "classification": "safe-borrow",
+          "note": "Non-owning observer after mount; exclusive owner is m_pDateTimeOwner until tree adoption.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "DateTime* m_pDateTime;"
@@ -624,29 +624,29 @@
           "snippet": "ListCtrlHeader* m_pHeaderCtrl;"
         },
         {
-          "classification": "owner",
-          "note": "Raw IconView with conditional manual delete pre-init, then AddItem ownership transfer.",
+          "classification": "safe-borrow",
+          "note": "Non-owning observer after mount; exclusive owner is m_pIconViewOwner until tree adoption.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "ListCtrlIconView* m_pIconView;"
         },
         {
-          "classification": "owner",
-          "note": "Raw ListView with conditional manual delete pre-init, then AddItem ownership transfer.",
+          "classification": "safe-borrow",
+          "note": "Non-owning observer after mount; exclusive owner is m_pListViewOwner until tree adoption.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "ListCtrlListView* m_pListView;"
         },
         {
-          "classification": "owner",
-          "note": "Raw ReportView with conditional manual delete pre-init, then AddItem ownership transfer.",
+          "classification": "safe-borrow",
+          "note": "Non-owning observer after mount; exclusive owner is m_pReportViewOwner until tree adoption.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "ListCtrlReportView* m_pReportView;"
         },
         {
-          "classification": "owner",
-          "note": "Raw RichEdit editor with conditional manual delete pre-init, then AddItem ownership transfer.",
+          "classification": "safe-borrow",
+          "note": "Non-owning observer after mount; exclusive owner is m_pRichEditOwner until tree adoption.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "RichEdit* m_pRichEdit;"
@@ -1393,8 +1393,8 @@
     "include/dui/Core/ControlDragable.h": {
       "findings": [
         {
-          "classification": "owner",
-          "note": "Returns new DragWindow stored in m_pDragWindow; needs RAII reference-count wrapper.",
+          "classification": "boundary-adapter",
+          "note": "Legacy raw factory return adopted immediately into DragWindowOwner unique_ptr with custom deleter.",
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "return new DragWindow;"
@@ -1520,6 +1520,52 @@
         }
       ]
     },
+    "include/dui/Core/MacOSObjCRef.h": {
+      "findings": [
+        {
+          "classification": "boundary-adapter",
+          "note": "Opaque Objective-C +1 reference inside RAII MacOSObjCRef wrapper; released by destructor.",
+          "occurrence": 1,
+          "rule": "raw-pointer-member",
+          "snippet": "void* m_object = nullptr;"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Opaque Objective-C +1 NSTimer reference inside RAII MacOSObjCTimerRef wrapper; invalidated and released by destructor.",
+          "occurrence": 2,
+          "rule": "raw-pointer-member",
+          "snippet": "void* m_object = nullptr;"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Internal ownership transfer in MacOSObjCRef move constructor.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "MacOSObjCRef(MacOSObjCRef&& other) noexcept : m_object(other.release()) {}"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Internal ownership transfer in MacOSObjCTimerRef move constructor.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "MacOSObjCTimerRef(MacOSObjCTimerRef&& other) noexcept : m_object(other.release()) {}"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Internal ownership transfer in MacOSObjCRef move assignment.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "reset(other.release());"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Internal ownership transfer in MacOSObjCTimerRef move assignment.",
+          "occurrence": 2,
+          "rule": "release-call",
+          "snippet": "reset(other.release());"
+        }
+      ]
+    },
     "include/dui/Core/MemoryResourceManager.h": {
       "findings": [
         {
@@ -1548,32 +1594,11 @@
           "snippet": "NativeWindow_MacOS* m_pParentNativeWindow;"
         },
         {
-          "classification": "owner",
-          "note": "Retained NSWindowDelegate stored as void*; manually released in ClearNativeWindow; wrap in ObjC RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "void* m_delegate = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Retained NSTimer stored as void*; manually invalidated and released; candidate for ObjC RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "void* m_displayTimer;"
-        },
-        {
           "classification": "safe-borrow",
           "note": "Borrowed NSView retained by NSWindow contentView; pointer cleared before window teardown.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "void* m_nsView;"
-        },
-        {
-          "classification": "owner",
-          "note": "Owned NSWindow adopted from alloc/init; manually released in ClearNativeWindow; wrap in ObjC RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "void* m_nsWindow;"
         }
       ]
     },
@@ -2010,13 +2035,6 @@
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "FontMgr_Skia* m_pSkiaFontMgr = nullptr;"
-        },
-        {
-          "classification": "owner",
-          "note": "Lazily created SkFont manually released through FontMgr in Font_Skia.cpp.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "mutable SkFont* m_skFont = nullptr;"
         }
       ]
     },
@@ -2110,25 +2128,11 @@
     "include/dui/RenderSkia/SkGLWindowContext_MacOS.h": {
       "findings": [
         {
-          "classification": "owner",
-          "note": "Retained NSOpenGLContext stored void*; bridge-transfer released in onDestroyContext; wrap in ObjC RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "void* m_glContext;"
-        },
-        {
           "classification": "safe-borrow",
           "note": "Borrowed NSView pointer owned by native window; used for GL drawable.",
           "occurrence": 1,
           "rule": "raw-pointer-member",
           "snippet": "void* m_nsView;"
-        },
-        {
-          "classification": "owner",
-          "note": "Retained NSOpenGLPixelFormat stored void*; bridge-transfer released in onDestroyContext; wrap in ObjC RAII.",
-          "occurrence": 1,
-          "rule": "raw-pointer-member",
-          "snippet": "void* m_pixelFormat;"
         }
       ]
     },
@@ -2911,13 +2915,6 @@
         },
         {
           "classification": "boundary-adapter",
-          "note": "HBox added via AddItem; Box container owns it thereafter.",
-          "occurrence": 1,
-          "rule": "manual-new",
-          "snippet": "HBox* pBox = new HBox(GetWindow());"
-        },
-        {
-          "classification": "boundary-adapter",
           "note": "CreateTreeNode returns raw owning TreeNode; caller transfers it into TreeView.",
           "occurrence": 1,
           "rule": "manual-new",
@@ -2929,27 +2926,6 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "m_pWindow = new CComboWnd();"
-        },
-        {
-          "classification": "owner",
-          "note": "Pre-init child control still manually owned through checked observer pending OnInit transfer.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pButtonControl = pNewControl.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Pre-init child control still manually owned through checked observer pending OnInit transfer.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pEditControl = pNewControl.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Pre-init child control still manually owned through checked observer pending OnInit transfer.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pIconControl = pNewControl.release();"
         }
       ]
     },
@@ -2979,20 +2955,6 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "CalendarFlyout* pFlyout = new CalendarFlyout(GetWindow());"
-        },
-        {
-          "classification": "owner",
-          "note": "DateTimeWnd manually transferred into weak observer ownership; explicit owner member pending.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "m_pDateWindow = pWnd.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "DateTimeWnd manually transferred into weak observer ownership; explicit owner member pending.",
-          "occurrence": 2,
-          "rule": "release-call",
-          "snippet": "m_pDateWindow = pWnd.release();"
         }
       ]
     },
@@ -3087,13 +3049,6 @@
           "snippet": "TreeNode* node = new TreeNode(GetWindow());"
         },
         {
-          "classification": "owner",
-          "note": "FolderStatus map still stores raw owning pointers transferred via release().",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "spFolder.release();"
-        },
-        {
           "classification": "boundary-adapter",
           "note": "Legacy InsertControlBeforeNode raw adoption transfers the control on success.",
           "occurrence": 1,
@@ -3160,13 +3115,6 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "m_pHeaderCtrl = new ListCtrlHeader(GetWindow());"
-        },
-        {
-          "classification": "owner",
-          "note": "Pre-init report view manually owned through raw member until OnInit tree transfer.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "pReportView.release();"
         }
       ]
     },
@@ -4028,6 +3976,17 @@
         }
       ]
     },
+    "src/Control/TreeGrid.cpp": {
+      "findings": [
+        {
+          "classification": "boundary-adapter",
+          "note": "Rejected legacy raw TreeGridNode adoption returns the external node to the caller without deleting it.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "ownedNode.release();"
+        }
+      ]
+    },
     "src/Control/TreeView.cpp": {
       "findings": [
         {
@@ -4101,17 +4060,31 @@
       "findings": [
         {
           "classification": "boundary-adapter",
-          "note": "Public CreateBox raw-return contract; guarded unique_ptr released to caller after ToBox.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "pControl.release();"
-        },
-        {
-          "classification": "boundary-adapter",
           "note": "Public CreateControl raw compatibility adapter releasing CreateControlOwned owner to caller.",
           "occurrence": 1,
           "rule": "release-call",
           "snippet": "return CreateControlOwned(strControlName).release();"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Public CreateBox raw-return compatibility adapter releasing the owning builder result to the caller.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "return pBox.release();"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Public CreateBoxWithCache raw-return compatibility adapter releasing the owning builder result to the caller.",
+          "occurrence": 2,
+          "rule": "release-call",
+          "snippet": "return pBox.release();"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Public CreateBoxForXmlPreview raw-return compatibility adapter releasing the owning builder result to the caller.",
+          "occurrence": 3,
+          "rule": "release-call",
+          "snippet": "return pBox.release();"
         }
       ]
     },
@@ -4216,10 +4189,10 @@
         },
         {
           "classification": "boundary-adapter",
-          "note": "Transfers XML root owner from guard to legacy WindowRoot/Shadow raw root contract.",
+          "note": "Legacy raw Window::AttachShadow adapter forwarding to AttachShadowOwned.",
           "occurrence": 1,
           "rule": "release-call",
-          "snippet": "pOwnedControl.release();"
+          "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
         }
       ]
     },
@@ -4245,6 +4218,20 @@
           "occurrence": 3,
           "rule": "release-call",
           "snippet": "pControl.release();"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Tree node ownership transferred through legacy TreeView/ListBox raw AddChildNode contract.",
+          "occurrence": 4,
+          "rule": "release-call",
+          "snippet": "pControl.release();"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Include root ownership returned to a legacy raw CreateControls caller by contract.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "pControlOwned.release();"
         },
         {
           "classification": "boundary-adapter",
@@ -4284,31 +4271,6 @@
         }
       ]
     },
-    "src/Image/FrameSequence_gif.cpp": {
-      "findings": [
-        {
-          "classification": "owner",
-          "note": "GIF frame buffers still use raw array members; source released into legacy header members.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "mPreserveBuffer = std::make_unique<Color8888[]>(width * height).release();"
-        },
-        {
-          "classification": "owner",
-          "note": "GIF frame buffers still use raw array members; source released into legacy header members.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "mPreservedFrames = spPreservedFrames.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "GIF frame buffers still use raw array members; source released into legacy header members.",
-          "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "mRestoringFrames = spRestoringFrames.release();"
-        }
-      ]
-    },
     "src/RenderSkia/DrawSkiaImage.cpp": {
       "findings": [
         {
@@ -4335,6 +4297,17 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "SkFont* skFont = new SkFont();"
+        }
+      ]
+    },
+    "src/RenderSkia/Font_Skia.cpp": {
+      "findings": [
+        {
+          "classification": "boundary-adapter",
+          "note": "SkFont deletion inside SkFontDeleter custom deleter for unique_ptr member.",
+          "occurrence": 1,
+          "rule": "manual-delete",
+          "snippet": "delete pSkFont;"
         }
       ]
     },
@@ -4493,25 +4466,18 @@
     "src/RenderSkia/SkRasterWindowContext_Wayland.cpp": {
       "findings": [
         {
-          "classification": "owner",
-          "note": "Wayland buffer manually destroyed and deleted from raw pointer vector; adopt custom-deleter unique_ptr.",
+          "classification": "boundary-adapter",
+          "note": "Destruction inside WaylandBufferDeleter custom deleter for OwnedWaylandBuffer.",
           "occurrence": 1,
           "rule": "manual-delete",
           "snippet": "delete wlBuf;"
         },
         {
-          "classification": "owner",
-          "note": "Wayland buffer pool still stores raw pointers; ownership released into pool vector pending RAII header.",
+          "classification": "boundary-adapter",
+          "note": "Wayland buffer allocated directly into OwnedWaylandBuffer unique_ptr with custom deleter.",
           "occurrence": 1,
-          "rule": "release-call",
-          "snippet": "return wlBuf.release();"
-        },
-        {
-          "classification": "owner",
-          "note": "Wayland buffer pool still stores raw pointers; ownership released into pool vector pending RAII header.",
-          "occurrence": 2,
-          "rule": "release-call",
-          "snippet": "return wlBuf.release();"
+          "rule": "manual-new",
+          "snippet": "OwnedWaylandBuffer wlBuf(new WaylandBuffer());"
         }
       ]
     },
@@ -4581,6 +4547,13 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "m_pShadowWnd = new ShadowWndBase;"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Legacy raw ShadowWnd::AttachShadow adapter forwarding to AttachShadowOwned.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
         }
       ]
     },
@@ -4592,6 +4565,13 @@
           "occurrence": 1,
           "rule": "manual-new",
           "snippet": "m_pShadowWnd = new ShadowWndBase;"
+        },
+        {
+          "classification": "boundary-adapter",
+          "note": "Legacy raw ShadowWnd::AttachShadow adapter forwarding to AttachShadowOwned.",
+          "occurrence": 1,
+          "rule": "release-call",
+          "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
         }
       ]
     },

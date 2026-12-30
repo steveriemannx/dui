@@ -21,12 +21,14 @@ green local run is not mistaken for complete verification.
     sandboxed global startup/rollback cases.
   - `dui_behaviour_tests` (`behaviour_tests.cpp`): event dispatch, weak
     references, control tree, layout and hit testing, stress/robustness cases
-    (large virtual lists, many controls and long text), the platform-neutral
-    accessible-object model, control-factory ownership, borrowed-child
-    ownership, ComboButton ownership, FullscreenBox ownership transfer,
-    TreeView child-node reordering/PropertyGrid sorting ownership and
-    native-wrapper/StateImage/resource ownership cases (including `TreeGrid`
-    and `ListCtrl` teardown), selected by Catch2 tags in separate CTest entries.
+    (large virtual lists, many controls and long text, deep/wide trees), the
+    platform-neutral accessible-object model, control-factory ownership,
+    borrowed-child invalidation and reentrancy, explicit auto-destroy isolation,
+    control pre-init ownership, window/root owned handoff, ComboButton
+    ownership, FullscreenBox ownership transfer, TreeView/TreeGrid hardening
+    and PropertyGrid sorting ownership, and native-wrapper/StateImage/resource
+    ownership cases (including `TreeGrid` and `ListCtrl` teardown), selected by
+    Catch2 tags in separate CTest entries.
   - `dui_gui_tests` (`gui_tests.cpp`): optional window/GUI smoke,
     lifecycle/multi-window, clipboard and focus/keyboard-navigation tests, built
     only with `-DDUI_RUN_GUI_TESTS=ON` (default `OFF`).
@@ -34,8 +36,8 @@ green local run is not mistaken for complete verification.
     regression tests with per-environment bitmap digests, built only with
     `-DDUI_RUN_GOLDEN_TESTS=ON` (default `OFF`); set `DUI_UPDATE_GOLDEN=1` only
     when intentionally regenerating a reviewed baseline.
-- macOS registers 26 regular CTest entries, Linux/FreeBSD register 25 and
-  Windows registers 24 (the timer message-loop entry is macOS-only and the
+- macOS registers 28 regular CTest entries, Linux/FreeBSD register 27 and
+  Windows register 26 (the timer message-loop entry is macOS-only and the
   notification entry is non-Windows). Optional GUI tests add four entries and
   the `gui` label; `DUI_RUN_GOLDEN_TESTS=ON` adds the `golden` labeled entry.
   Groups remain independently selectable by Catch2 tag / CTest entry.

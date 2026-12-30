@@ -30,35 +30,35 @@
     },
     {
       "file": "include/dui/Box/ListBox.h",
-      "line": 733,
+      "line": 745,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new HLayout)"
     },
     {
       "file": "include/dui/Box/ListBox.h",
-      "line": 759,
+      "line": 771,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new HTileLayout)"
     },
     {
       "file": "include/dui/Box/ListBox.h",
-      "line": 746,
+      "line": 758,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new VLayout)"
     },
     {
       "file": "include/dui/Box/ListBox.h",
-      "line": 772,
+      "line": 784,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new VTileLayout)"
     },
     {
       "file": "include/dui/Box/ListBox.h",
-      "line": 698,
+      "line": 710,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_pCompareContext;"
@@ -415,7 +415,7 @@
     },
     {
       "file": "include/dui/Control/Combo.h",
-      "line": 410,
+      "line": 427,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "CComboWnd* m_pWindow;"
@@ -492,14 +492,14 @@
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1832,
+      "line": 1852,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "DateTime* m_pDateTime;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1954,
+      "line": 1974,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlComboFlyout* m_pComboFlyout;"
@@ -513,28 +513,28 @@
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1728,
+      "line": 1736,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlIconView* m_pIconView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1734,
+      "line": 1746,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlListView* m_pListView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1722,
+      "line": 1726,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ListCtrlReportView* m_pReportView;"
     },
     {
       "file": "include/dui/Control/ListCtrl.h",
-      "line": 1826,
+      "line": 1842,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "RichEdit* m_pRichEdit;"
@@ -1108,7 +1108,7 @@
     },
     {
       "file": "include/dui/Control/TreeGrid.h",
-      "line": 705,
+      "line": 723,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "VListBox* m_pListBox = nullptr;"
@@ -1150,28 +1150,28 @@
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 917,
+      "line": 948,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "return new DragWindow;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 247,
+      "line": 266,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Box* m_pTargetBox;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 92,
+      "line": 91,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "Control* m_pItem = nullptr;"
     },
     {
       "file": "include/dui/Core/ControlDragable.h",
-      "line": 956,
+      "line": 987,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return pOwnedDestControl.release();"
@@ -1247,6 +1247,48 @@
       "snippet": "ImageInfo* m_pImageInfoRaw = nullptr;"
     },
     {
+      "file": "include/dui/Core/MacOSObjCRef.h",
+      "line": 49,
+      "occurrence": 1,
+      "rule": "raw-pointer-member",
+      "snippet": "void* m_object = nullptr;"
+    },
+    {
+      "file": "include/dui/Core/MacOSObjCRef.h",
+      "line": 88,
+      "occurrence": 2,
+      "rule": "raw-pointer-member",
+      "snippet": "void* m_object = nullptr;"
+    },
+    {
+      "file": "include/dui/Core/MacOSObjCRef.h",
+      "line": 24,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "MacOSObjCRef(MacOSObjCRef&& other) noexcept : m_object(other.release()) {}"
+    },
+    {
+      "file": "include/dui/Core/MacOSObjCRef.h",
+      "line": 63,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "MacOSObjCTimerRef(MacOSObjCTimerRef&& other) noexcept : m_object(other.release()) {}"
+    },
+    {
+      "file": "include/dui/Core/MacOSObjCRef.h",
+      "line": 28,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "reset(other.release());"
+    },
+    {
+      "file": "include/dui/Core/MacOSObjCRef.h",
+      "line": 67,
+      "occurrence": 2,
+      "rule": "release-call",
+      "snippet": "reset(other.release());"
+    },
+    {
       "file": "include/dui/Core/MemoryResourceManager.h",
       "line": 81,
       "occurrence": 1,
@@ -1255,45 +1297,24 @@
     },
     {
       "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 717,
+      "line": 718,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "INativeWindow* m_pOwner;"
     },
     {
       "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 742,
+      "line": 743,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "NativeWindow_MacOS* m_pParentNativeWindow;"
     },
     {
       "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 840,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_delegate = nullptr;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 732,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_displayTimer;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 725,
+      "line": 726,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_nsView;"
-    },
-    {
-      "file": "include/dui/Core/NativeWindow_MacOS.h",
-      "line": 721,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_nsWindow;"
     },
     {
       "file": "include/dui/Core/NativeWindow_Wayland.h",
@@ -1626,17 +1647,10 @@
     },
     {
       "file": "include/dui/RenderSkia/Font_Skia.h",
-      "line": 104,
+      "line": 109,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "FontMgr_Skia* m_pSkiaFontMgr = nullptr;"
-    },
-    {
-      "file": "include/dui/RenderSkia/Font_Skia.h",
-      "line": 95,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "mutable SkFont* m_skFont = nullptr;"
     },
     {
       "file": "include/dui/RenderSkia/HorizontalDrawText.h",
@@ -1703,24 +1717,10 @@
     },
     {
       "file": "include/dui/RenderSkia/SkGLWindowContext_MacOS.h",
-      "line": 65,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_glContext;"
-    },
-    {
-      "file": "include/dui/RenderSkia/SkGLWindowContext_MacOS.h",
-      "line": 61,
+      "line": 62,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "void* m_nsView;"
-    },
-    {
-      "file": "include/dui/RenderSkia/SkGLWindowContext_MacOS.h",
-      "line": 69,
-      "occurrence": 1,
-      "rule": "raw-pointer-member",
-      "snippet": "void* m_pixelFormat;"
     },
     {
       "file": "include/dui/RenderSkia/SkMetalWindowContext_MacOS.h",
@@ -1738,21 +1738,21 @@
     },
     {
       "file": "include/dui/RenderSkia/SkRasterWindowContext_Wayland.h",
-      "line": 123,
+      "line": 130,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "wl_display* m_display;"
     },
     {
       "file": "include/dui/RenderSkia/SkRasterWindowContext_Wayland.h",
-      "line": 119,
+      "line": 126,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "wl_shm* m_shm;"
     },
     {
       "file": "include/dui/RenderSkia/SkRasterWindowContext_Wayland.h",
-      "line": 115,
+      "line": 122,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "wl_surface* m_wlSurface;"
@@ -1857,7 +1857,7 @@
     },
     {
       "file": "include/dui/Utils/ShadowWnd.h",
-      "line": 42,
+      "line": 46,
       "occurrence": 1,
       "rule": "raw-pointer-member",
       "snippet": "ShadowWndBase* m_pShadowWnd;"
@@ -2375,45 +2375,17 @@
     },
     {
       "file": "src/Control/Combo.cpp",
-      "line": 699,
-      "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "HBox* pBox = new HBox(GetWindow());"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 1034,
+      "line": 1111,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeNode* pNewNode = new TreeNode(GetWindow());"
     },
     {
       "file": "src/Control/Combo.cpp",
-      "line": 1405,
+      "line": 1482,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pWindow = new CComboWnd();"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 616,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pButtonControl = pNewControl.release();"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 594,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pEditControl = pNewControl.release();"
-    },
-    {
-      "file": "src/Control/Combo.cpp",
-      "line": 572,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pIconControl = pNewControl.release();"
     },
     {
       "file": "src/Control/ComboButton.cpp",
@@ -2431,24 +2403,10 @@
     },
     {
       "file": "src/Control/DateTime.cpp",
-      "line": 656,
+      "line": 640,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "CalendarFlyout* pFlyout = new CalendarFlyout(GetWindow());"
-    },
-    {
-      "file": "src/Control/DateTime.cpp",
-      "line": 468,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "m_pDateWindow = pWnd.release();"
-    },
-    {
-      "file": "src/Control/DateTime.cpp",
-      "line": 498,
-      "occurrence": 2,
-      "rule": "release-call",
-      "snippet": "m_pDateWindow = pWnd.release();"
     },
     {
       "file": "src/Control/DateTimeWnd.cpp",
@@ -2529,21 +2487,14 @@
     },
     {
       "file": "src/Control/DirectoryTree.cpp",
-      "line": 308,
+      "line": 306,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "TreeNode* node = new TreeNode(GetWindow());"
     },
     {
       "file": "src/Control/DirectoryTree.cpp",
-      "line": 327,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "spFolder.release();"
-    },
-    {
-      "file": "src/Control/DirectoryTree.cpp",
-      "line": 264,
+      "line": 262,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "spLineControl.release();"
@@ -2585,24 +2536,17 @@
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 4749,
+      "line": 4743,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListCtrlComboFlyout* pFlyout = new ListCtrlComboFlyout(GetWindow());"
     },
     {
       "file": "src/Control/ListCtrl.cpp",
-      "line": 630,
+      "line": 620,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pHeaderCtrl = new ListCtrlHeader(GetWindow());"
-    },
-    {
-      "file": "src/Control/ListCtrl.cpp",
-      "line": 335,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "pReportView.release();"
     },
     {
       "file": "src/Control/ListCtrlHeader.cpp",
@@ -3012,21 +2956,21 @@
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3397,
+      "line": 3395,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3362,
+      "line": 3360,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 2968,
+      "line": 2966,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
@@ -3040,21 +2984,21 @@
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3132,
+      "line": 3130,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3141,
+      "line": 3139,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit2.cpp",
-      "line": 3135,
+      "line": 3133,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
@@ -3131,21 +3075,21 @@
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2989,
+      "line": 2987,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2968,
+      "line": 2966,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2615,
+      "line": 2613,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
@@ -3159,42 +3103,42 @@
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2756,
+      "line": 2754,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2762,
+      "line": 2760,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_MacOS.cpp",
-      "line": 2759,
+      "line": 2757,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2918,
+      "line": 2916,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2897,
+      "line": 2895,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Button* pClearButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2544,
+      "line": 2542,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* menu = new Menu(GetWindow());"
@@ -3208,21 +3152,21 @@
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2685,
+      "line": 2683,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pSpinBox = new VBox(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2691,
+      "line": 2689,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pDownButton = new Button(GetWindow());"
     },
     {
       "file": "src/Control/RichEdit_Native.cpp",
-      "line": 2688,
+      "line": 2686,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "pUpButton = new Button(GetWindow());"
@@ -3375,8 +3319,15 @@
       "snippet": "pOwnedLine.release();"
     },
     {
+      "file": "src/Control/TreeGrid.cpp",
+      "line": 734,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "ownedNode.release();"
+    },
+    {
       "file": "src/Control/TreeView.cpp",
-      "line": 1272,
+      "line": 1307,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "ListBox(pWindow, new VLayout),"
@@ -3390,28 +3341,28 @@
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1106,
+      "line": 1198,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "pNewLayout.release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1081,
+      "line": 1173,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return DetachOwnedItem(pControl).release();"
     },
     {
       "file": "src/Core/Box.cpp",
-      "line": 1122,
+      "line": 1213,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return ResetLayoutOwned(std::unique_ptr<Layout>(pNewLayout)).release();"
     },
     {
       "file": "src/Core/Control.cpp",
-      "line": 2417,
+      "line": 2425,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "Menu* pMenu = new Menu(pWindow, this);"
@@ -3425,17 +3376,31 @@
     },
     {
       "file": "src/Core/GlobalManager.cpp",
-      "line": 1024,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "pControl.release();"
-    },
-    {
-      "file": "src/Core/GlobalManager.cpp",
-      "line": 1134,
+      "line": 1128,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "return CreateControlOwned(strControlName).release();"
+    },
+    {
+      "file": "src/Core/GlobalManager.cpp",
+      "line": 1033,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "return pBox.release();"
+    },
+    {
+      "file": "src/Core/GlobalManager.cpp",
+      "line": 1060,
+      "occurrence": 2,
+      "rule": "release-call",
+      "snippet": "return pBox.release();"
+    },
+    {
+      "file": "src/Core/GlobalManager.cpp",
+      "line": 1212,
+      "occurrence": 3,
+      "rule": "release-call",
+      "snippet": "return pBox.release();"
     },
     {
       "file": "src/Core/ImageManager.cpp",
@@ -3509,42 +3474,56 @@
     },
     {
       "file": "src/Core/Window.cpp",
-      "line": 864,
+      "line": 862,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete this;"
     },
     {
       "file": "src/Core/Window.cpp",
-      "line": 771,
+      "line": 1484,
       "occurrence": 1,
       "rule": "release-call",
-      "snippet": "pOwnedControl.release();"
+      "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1408,
+      "line": 1442,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "pControl.release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1442,
+      "line": 1476,
       "occurrence": 2,
       "rule": "release-call",
       "snippet": "pControl.release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1482,
+      "line": 1516,
       "occurrence": 3,
       "rule": "release-call",
       "snippet": "pControl.release();"
     },
     {
       "file": "src/Core/WindowBuilder.cpp",
-      "line": 1502,
+      "line": 2179,
+      "occurrence": 4,
+      "rule": "release-call",
+      "snippet": "pControl.release();"
+    },
+    {
+      "file": "src/Core/WindowBuilder.cpp",
+      "line": 1624,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "pControlOwned.release();"
+    },
+    {
+      "file": "src/Core/WindowBuilder.cpp",
+      "line": 1542,
       "occurrence": 1,
       "rule": "release-call",
       "snippet": "pReturn = pControl.release();"
@@ -3571,27 +3550,6 @@
       "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
     },
     {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 204,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "mPreserveBuffer = std::make_unique<Color8888[]>(width * height).release();"
-    },
-    {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 76,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "mPreservedFrames = spPreservedFrames.release();"
-    },
-    {
-      "file": "src/Image/FrameSequence_gif.cpp",
-      "line": 77,
-      "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "mRestoringFrames = spRestoringFrames.release();"
-    },
-    {
       "file": "src/RenderSkia/DrawSkiaImage.cpp",
       "line": 178,
       "occurrence": 1,
@@ -3611,6 +3569,13 @@
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "SkFont* skFont = new SkFont();"
+    },
+    {
+      "file": "src/RenderSkia/Font_Skia.cpp",
+      "line": 51,
+      "occurrence": 1,
+      "rule": "manual-delete",
+      "snippet": "delete pSkFont;"
     },
     {
       "file": "src/RenderSkia/RenderFactory_Skia.cpp",
@@ -3754,24 +3719,17 @@
     },
     {
       "file": "src/RenderSkia/SkRasterWindowContext_Wayland.cpp",
-      "line": 28,
+      "line": 23,
       "occurrence": 1,
       "rule": "manual-delete",
       "snippet": "delete wlBuf;"
     },
     {
       "file": "src/RenderSkia/SkRasterWindowContext_Wayland.cpp",
-      "line": 218,
+      "line": 160,
       "occurrence": 1,
-      "rule": "release-call",
-      "snippet": "return wlBuf.release();"
-    },
-    {
-      "file": "src/RenderSkia/SkRasterWindowContext_Wayland.cpp",
-      "line": 257,
-      "occurrence": 2,
-      "rule": "release-call",
-      "snippet": "return wlBuf.release();"
+      "rule": "manual-new",
+      "snippet": "OwnedWaylandBuffer wlBuf(new WaylandBuffer());"
     },
     {
       "file": "src/Utils/BitmapHepler_MacOS.cpp",
@@ -3817,17 +3775,31 @@
     },
     {
       "file": "src/Utils/ShadowWnd_MacOS.cpp",
-      "line": 112,
+      "line": 117,
+      "occurrence": 1,
+      "rule": "manual-new",
+      "snippet": "m_pShadowWnd = new ShadowWndBase;"
+    },
+    {
+      "file": "src/Utils/ShadowWnd_MacOS.cpp",
+      "line": 94,
+      "occurrence": 1,
+      "rule": "release-call",
+      "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
+    },
+    {
+      "file": "src/Utils/ShadowWnd_Windows.cpp",
+      "line": 168,
       "occurrence": 1,
       "rule": "manual-new",
       "snippet": "m_pShadowWnd = new ShadowWndBase;"
     },
     {
       "file": "src/Utils/ShadowWnd_Windows.cpp",
-      "line": 163,
+      "line": 145,
       "occurrence": 1,
-      "rule": "manual-new",
-      "snippet": "m_pShadowWnd = new ShadowWndBase;"
+      "rule": "release-call",
+      "snippet": "return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();"
     },
     {
       "file": "src/Utils/ToastWnd.cpp",
@@ -3921,9 +3893,9 @@
   ],
   "summary": {
     "deferred-this-capture": 4,
-    "manual-delete": 48,
+    "manual-delete": 49,
     "manual-new": 212,
-    "raw-pointer-member": 239,
-    "release-call": 55
+    "raw-pointer-member": 235,
+    "release-call": 54
   }
 }
