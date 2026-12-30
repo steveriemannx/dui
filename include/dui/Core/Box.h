@@ -360,7 +360,8 @@ protected:
     // plus one indexed pool entry per owned child (or one observer per borrowed
     // child). Insert, single removal, and bulk removal stay linear on average;
     // explicit removal and destruction are benchmarked separately at increasing
-    // child counts in tests/benchmarks.cpp.
+    // child counts in tests/benchmarks.cpp. See docs/Performance.md for the
+    // measured decision to retain this layout over a map or aligned owner vector.
     std::vector<Control*> m_items;
 
     // Exclusive owners of owned children; borrowed children appear only in m_items.

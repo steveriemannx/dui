@@ -118,6 +118,79 @@ memory growth before acceptance. If a representative benchmark is missing,
 record the gap and add a focused scenario before claiming performance parity.
 Neither fewer raw pointers nor a passing sanitizer run proves equal performance.
 
+#### Box ownership storage decision (2026-12-30)
+
+The parallel child containers in `Box` (`m_items`, the `m_ownedItems` owner pool,
+the lazy open-addressed `m_ownedIndex`, the `m_ownedFreeSlots` stack, the checked
+`m_borrowedObservers` and the public legacy `m_bAutoDestroyChild` flag) were
+reviewed for simplification against the existing benchmark scenarios. The
+review retained the current layout rather than introducing a risky rewrite.
+
+Baseline on revision `1e565ce7` (macOS arm64, Release, raster renderer, Apple
+Clang 21, in-process wall clock, single thread; `build/tests/dui_benchmarks
+--output <report.json>` run three times, warm-up excluded by the harness):
+
+| Metric (median us) | Run 1 | Run 2 | Run 3 | Median of medians |
+| --- | ---: | ---: | ---: | ---: |
+| `box_attach_owned_100` | 3.166 | 2.958 | 2.833 | 2.958 |
+| `box_teardown_owned_100` | 2.709 | 2.625 | 2.562 | 2.625 |
+| `box_remove_all_owned_100` | 2.916 | 2.625 | 2.625 | 2.625 |
+| `box_remove_each_owned_100` | 5.833 | 5.542 | 5.375 | 5.542 |
+| `box_remove_all_owned_1000` | 28.958 | 27.104 | 29.604 | 28.958 |
+| `box_remove_each_owned_1000` | 118.604 | 99.750 | 100.625 | 100.625 |
+| `box_teardown_owned_1000` | 28.687 | 25.791 | 26.646 | 26.646 |
+
+The surrounding scenarios were unchanged within run noise
+(`layout_1000_controls` 74.396–79.854 us, `xml_parse_500_labels` 6.208–6.625
+us, `xml_create_500_labels` 158.666–164.834 us, `xml_teardown_500_labels`
+20.895–22.396 us, `utf8_utf16_roundtrip_4k` 20.292–21.750 us). The existing
+before/after comparison in
+`performance/comparisons/2026-12-30-box-bulk-removal.md` shows the retained
+design is within 1.03–1.25× of the original ordered owner container across
+these Box scenarios, with constant (not growing) repeated-removal overhead:
+1.248× at 100 children and 1.086× at 1000 children.
+
+Alternatives evaluated and why they were rejected:
+
+- **Single `std::unordered_map<Control*, std::unique_ptr<Control>>` plus
+  `m_items`.** This removes the custom index and free-slot bookkeeping, but
+  requires one heap node allocation and hash operation per owned child on
+  attach and corresponding deallocation/lookup on teardown. At the measured
+  ~26–30 ns per child for the common 100-child attach/teardown workload, the
+  allocation cost is expected to exceed the 25% comparison gate; it also loses
+  the owned-only ordered fast path unless every destruction walks `m_items` and
+  hashes each child. This alternative was rejected on that cost analysis rather
+  than implemented and retained, because it trades the primary hot paths for a
+  small reduction in private bookkeeping.
+- **A parallel `std::vector<std::unique_ptr<Control>>` aligned with `m_items`.**
+  Ownership lookup would be O(1) without the index, but removing an item shifts
+  all following owner slots. Repeated `RemoveItemAt(0)` at 1000 children would
+  add about 500,000 `unique_ptr` moves on top of the existing raw-pointer
+  shifts, recreating the O(n²) removal cost that produced the documented 9.4×
+  `box_remove_each_owned_1000` regression (88.666 us before vs 833.354 us) for
+  the earlier shifting/linear-search implementation.
+- **Linear ownership lookup instead of `m_ownedIndex`.** Already measured as
+  the 9.4× regression above; the lazy index threshold (8 children) avoids its
+  setup cost for small and append-only containers while keeping removal O(1)
+  on average for larger containers.
+- **Swap-and-pop free slots instead of `m_ownedFreeSlots`.** This only removes
+  one small bookkeeping vector while still requiring a move and index update
+  for the swapped owner, and it breaks stable pool slots and the ordered
+  owned-only teardown/bulk-removal fast path. The remaining code is not simpler
+  enough to justify the extra hash updates and reordering risk.
+- **Removing `m_borrowedObservers` or `m_bAutoDestroyChild`.** The checked
+  observers are required so container teardown and removal never dereference a
+  borrowed child that was destroyed earlier, and the legacy flag is part of the
+  public `IsAutoDestroyChild`/`SetAutoDestroyChild` contract. Neither can be
+  removed without changing behavior or safety.
+
+The one-time lazy index build still explains the small constant overhead at
+100 children (`box_remove_each_owned_100` 1.248×); it is amortized by larger
+containers (1.086× at 1000) and is retained as a documented trade-off. Revisit
+the structure only if a simpler representation is measured on the same
+scenarios without regressing attach, teardown, bulk removal or repeated
+removal.
+
 ## Baselines and non-regression gates
 
 - Commit baseline files with full metadata (scenario, metric, unit, platform,
