@@ -73,8 +73,8 @@ void ControlForm::BindEvents()
     ui::Label* pTitle = ui::Find<ui::Label>(this, DUI_CTR_CAPTION_TITLE);
     if (pTitle != nullptr) {
         std::string title = pTitle->GetText();
-        std::string driverName = GetVideoDriverName();
-        std::string renderName = GetWindowRenderName();
+        std::string driverName = NativeWnd()->GetVideoDriverName();
+        std::string renderName = NativeWnd()->GetWindowRenderName();
         std::string newTitle = ui::StringUtil::Printf("%s[native backend: VideoDriver:\"%s\", RenderName:\"%s\"]", title.c_str(), driverName.c_str(), renderName.c_str());
         pTitle->SetText(newTitle);
     }
