@@ -231,6 +231,11 @@ function(dui_install_package)
 
     set(_dui_package_dir "${CMAKE_CURRENT_BINARY_DIR}/dui-package")
     file(MAKE_DIRECTORY "${_dui_package_dir}")
+    if(DUI_ENABLE_WAYLAND)
+        set(DUI_INSTALL_ENABLE_WAYLAND ON)
+    else()
+        set(DUI_INSTALL_ENABLE_WAYLAND OFF)
+    endif()
     configure_package_config_file(
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/DuiConfig.cmake.in"
         "${_dui_package_dir}/DuiConfig.cmake"
