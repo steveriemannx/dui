@@ -38,6 +38,11 @@ reformatting as part of a focused change.
 
 ## Modern C++ rules for new and modified code
 
+- Prefer the simplest abstraction that enforces the required invariants
+  without extra runtime work. Keep changes local to the problem being solved.
+  A traditional implementation that is safe, clear and efficient does not
+  need rewriting merely because adjacent code changes. Known lifetime
+  defects still require correction.
 - Prefer RAII and value semantics. Use `std::unique_ptr`/`std::shared_ptr` (or the
   project's existing smart-pointer and weak-reference types) for ownership.
   New owning raw pointers, raw `new`/`delete` and manual resource cleanup are not
@@ -128,8 +133,11 @@ documented interoperability boundaries are valid end states.
   If adoption can fail, specify who owns the resource on failure and keep it
   guarded until transfer succeeds.
 - In hot paths, avoid unnecessary allocations, shared-owner copies, weak
-  promotions and extra traversals. Keep required lifetime checks across
-  reentrant calls. Follow the [ownership performance rules](../Performance.md#ownership-migrations).
+  promotions, indirection and extra traversals. Before adding parallel
+  containers, explain why a single representation is insufficient and assess
+  synchronization, storage and bulk-operation costs. Keep required lifetime
+  checks across reentrant calls. Follow the
+  [ownership performance rules](../Performance.md#ownership-migrations).
 - Migrate the affected acquisition, transfer and cleanup paths together.
   Preserve public API/ABI commitments with narrow compatibility adapters;
   keep legacy ownership conventions out of new internals. When migration is

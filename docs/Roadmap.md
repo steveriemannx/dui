@@ -207,7 +207,10 @@ callbacks, image/rendering resources and native handles remain. Policies are in
       Establish the [ownership baseline and incremental gate](CiCd.md#ownership-gate-planned)
       before enforcing it; raw-pointer counts are not an acceptance metric.
 - [ ] Modernize incrementally, test-first, with no big-bang rewrite, keeping the
-      public API/build stable where compatibility requires it.
+      public API/build stable where compatibility requires it. Prioritize
+      demonstrated lifetime defects and measured bottlenecks. Record the
+      benefit of each migration and apply the
+      [performance decision criteria](Performance.md#modernization-decisions).
 
 Acceptance: new/modified code satisfies the standard; ownership and string
 ownership are coherent; a strict build is clean for the current scope; large

@@ -71,6 +71,20 @@ Use representative workloads that exercise real framework paths:
   before/after measurements in the pull request, or a documented reason why the
   change cannot affect the measured path.
 
+### Modernization decisions
+
+Compare the existing implementation with the simplest safe alternative on
+the affected workload. Report absolute and relative changes and repeat
+comparable runs to distinguish a reproducible cost from measurement noise.
+Passing a regression threshold does not establish performance parity.
+
+If a slowdown or memory increase persists, identify the cost and optimize
+or redesign the change. Drop an optional refactor if its only benefit is
+style. If a necessary change still costs more, document the measured impact,
+alternatives tried and concrete benefit for review under the
+[non-regression gates](#baselines-and-non-regression-gates). Never restore a
+known safety defect to recover benchmark results.
+
 ### Ownership migrations
 
 Compare the same Release workload before and after changing ownership in a
@@ -79,7 +93,9 @@ and build settings fixed. Measure the affected operation, not just total
 application runtime:
 
 - For factories and control trees, measure creation, attachment, transfer
-  and teardown separately from steady-state layout and traversal.
+  and teardown separately from steady-state layout and traversal. When bulk
+  removal changes, benchmark explicit removal separately from container
+  destruction at increasing child counts to expose changes in complexity.
 - For callbacks and rendering, compare dispatch or frame latency under the
   same load. Check for added per-event or per-frame allocations and reference
   counting. Record allocation counts where available and peak memory for
