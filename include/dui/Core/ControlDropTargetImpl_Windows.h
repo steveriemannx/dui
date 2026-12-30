@@ -47,8 +47,10 @@ private:
     */
     ControlPtr m_pControl;
 
-    /** The associated IDataObject object
-    */
+    /** The associated IDataObject object.
+     *  Owned COM reference retained via AddRef/Release; migrating it to an
+     *  RAII COM pointer requires updating ControlDropTargetImpl_Windows.cpp.
+     */
     void* m_pDataObj;
 
     /** The associated text data

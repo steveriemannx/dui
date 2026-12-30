@@ -16,6 +16,7 @@
 #include "dui/Control/IPAddress.h"
 #include "dui/Control/HotKey.h"
 #include "dui/Utils/FileDialog.h"
+#include <memory>
 #include <utility>
 #include <functional>
 
@@ -914,12 +915,12 @@ private:
     template<typename TProperty, typename... TArgs>
     TProperty* AddPropertyImpl(PropertyGridGroup* pGroup, const PropertyGridParam& param, TArgs&&... args)
     {
-        TProperty* pProperty = new TProperty(GetWindow(), param, std::forward<TArgs>(args)...);
-        if (!AddProperty(pGroup, pProperty)) {
-            delete pProperty;
-            pProperty = nullptr;
+        // Keep ownership until the property tree adopts the new node; on rejection the unique_ptr destroys it
+        std::unique_ptr<TProperty> pProperty = std::make_unique<TProperty>(GetWindow(), param, std::forward<TArgs>(args)...);
+        if (!AddProperty(pGroup, pProperty.get())) {
+            return nullptr;
         }
-        return pProperty;
+        return pProperty.release();
     }
 
 private:
@@ -932,19 +933,19 @@ private:
     */
     bool m_bHeaderCtrl;
 
-    /** Header interface
+    /** Header interface (non-owning; owned by the PropertyGrid XML child tree)
     */
     Control* m_pHeaderCtrl;
 
-    /** Left column in the Header
+    /** Left column in the Header (non-owning; owned by the PropertyGrid XML child tree)
     */
     Label* m_pHeaderLeft;
 
-    /** Right column in the Header
+    /** Right column in the Header (non-owning; owned by the PropertyGrid XML child tree)
     */
     Label* m_pHeaderRight;
 
-    /** Splitter bar in the Header
+    /** Splitter bar in the Header (non-owning; owned by the PropertyGrid XML child tree)
     */
     Split* m_pHeaderSplit;
 
@@ -953,11 +954,11 @@ private:
     int32_t m_nLeftColumnWidth;
 
 private:
-    /** Splitter bar of the description control
+    /** Splitter bar of the description control (non-owning; owned by the PropertyGrid XML child tree)
     */
     Split* m_pDescriptionAreaSplit;
 
-    /** Description control
+    /** Description control (non-owning; owned by the PropertyGrid XML child tree)
     */
     RichText* m_pDescriptionArea;
 
@@ -966,7 +967,7 @@ private:
     bool m_bDescriptionArea;
 
 private:
-    /** Tree control interface of the property grid
+    /** Tree control interface of the property grid (non-owning; owned by the PropertyGrid XML child tree)
     */
     TreeView* m_pTreeView;
 

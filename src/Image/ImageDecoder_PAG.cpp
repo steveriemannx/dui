@@ -4,6 +4,7 @@
 #include "dui/Image/Image_PAG.h"
 #include "dui/Image/Image_Animation.h"
 #include "dui/Utils/FilePathUtil.h"
+#include <memory>
 
 #ifdef DUI_IMAGE_SUPPORT_LIB_PAG
 
@@ -49,8 +50,8 @@ std::unique_ptr<IImage> ImageDecoder_PAG::LoadImageData(const ImageDecodeParam& 
     std::vector<uint8_t>& fileData = (decodeParam.m_pFileData != nullptr) ? *decodeParam.m_pFileData : emptyFileData;
     const FilePath& imageFilePath = decodeParam.m_imageFilePath;
 
-    Image_PAG* pImagePAG = new Image_PAG;
-    std::shared_ptr<IAnimationImage> pAnimationImage(pImagePAG);
+    std::shared_ptr<Image_PAG> pImagePAG = std::make_shared<Image_PAG>();
+    std::shared_ptr<IAnimationImage> pAnimationImage = pImagePAG;
 
     if (!pImagePAG->LoadImageFile(fileData,
                                   imageFilePath,
@@ -68,8 +69,7 @@ std::unique_ptr<IImage> ImageDecoder_PAG::LoadImageData(const ImageDecodeParam& 
     }
     else {
         //Multi-frame image
-        std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
-        return pImage;
+        return std::make_unique<Image_Animation>(pAnimationImage);
     }
 }
 

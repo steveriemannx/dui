@@ -2,6 +2,7 @@
 #include "dui/Control/DirectoryTreeImpl.h"
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Core/GlobalManager.h"
+#include <memory>
 #include <set>
 
 /** Identifier string for the computer virtual node
@@ -45,10 +46,11 @@ DirectoryTree::~DirectoryTree()
 void DirectoryTree::DeleteFolderStatus(FolderStatus* pFolderStatus)
 {
     if (pFolderStatus != nullptr) {
+        // Take ownership immediately so the delete happens on every return path.
+        std::unique_ptr<FolderStatus> spFolderStatus(pFolderStatus);
         if (!pFolderStatus->m_bIconShared) {
             GlobalManager::Instance().Icon().RemoveIcon(pFolderStatus->m_nIconID);
         }
-        delete pFolderStatus;
     }
 }
 
@@ -247,7 +249,9 @@ bool DirectoryTree::InsertLineBeforeNode(TreeNode* pNode, const std::string& lin
 {
     bool bRet = false;
     if (pNode != nullptr) {
-        Control* pLineControl = new Control(GetWindow());
+        // Guard the new control until InsertControlBeforeNode adopts it.
+        std::unique_ptr<Control> spLineControl = std::make_unique<Control>(GetWindow());
+        Control* pLineControl = spLineControl.get();
         if (!lineClassName.empty()) {
             pLineControl->SetClass(lineClassName);
         }
@@ -256,6 +260,9 @@ bool DirectoryTree::InsertLineBeforeNode(TreeNode* pNode, const std::string& lin
             pLineControl->SetMargin(UiMargin(12, 8, 12, 8), true);
         }
         bRet = InsertControlBeforeNode(pNode, pLineControl);
+        if (bRet) {
+            spLineControl.release();
+        }
     }
     return bRet;
 }
@@ -307,7 +314,9 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
         node->SetText(displayName);
     }
 
-    FolderStatus* pFolder = new FolderStatus;
+    // Guard the folder data until it is registered in m_folderMap (which still stores raw pointers).
+    std::unique_ptr<FolderStatus> spFolder = std::make_unique<FolderStatus>();
+    FolderStatus* pFolder = spFolder.get();
     pFolder->m_filePath = filePath;
     pFolder->m_nIconID = nIconID;
     pFolder->m_bIconShared = bIconShared;
@@ -315,6 +324,7 @@ TreeNode* DirectoryTree::InsertTreeNode(TreeNode* pParentTreeNode,
 
     size_t folderKey = ++m_folderKey;
     m_folderMap[folderKey] = pFolder;
+    spFolder.release();
     if (!filePath.IsEmpty()) {
         m_folderIndex[NormalizePathKey(filePath)] = pFolder;
     }

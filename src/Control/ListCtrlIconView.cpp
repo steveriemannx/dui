@@ -5,7 +5,8 @@
 namespace ui
 {
 ListCtrlIconView::ListCtrlIconView(Window* pWindow):
-    ListCtrlView(pWindow, new VirtualVTileLayout),
+    // Legacy ListCtrlView constructor takes ownership of the layout pointer.
+    ListCtrlView(pWindow, std::make_unique<VirtualVTileLayout>().release()),
     m_pListCtrl(nullptr),
     m_pData(nullptr),
     m_bSingleLine(false),

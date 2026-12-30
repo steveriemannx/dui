@@ -16,10 +16,9 @@ std::unique_ptr<IImage> Image_Svg::MakeImage(const std::shared_ptr<ISvgImage>& p
     if (pSvgImage == nullptr) {
         return nullptr;
     }
-    Image_Svg* pImageObj = new Image_Svg;
-    std::unique_ptr<IImage> pImage(pImageObj);
+    auto pImageObj = std::make_unique<Image_Svg>();
     pImageObj->m_pSvgImage = pSvgImage;
-    return pImage;
+    return pImageObj;
 }
 
 int32_t Image_Svg::GetWidth() const

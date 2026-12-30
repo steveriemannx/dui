@@ -4,6 +4,7 @@
 #include "dui/Image/Image_LOTTIE.h"
 #include "dui/Image/Image_Animation.h"
 #include "dui/Utils/FilePathUtil.h"
+#include <memory>
 
 namespace ui
 {
@@ -57,8 +58,8 @@ std::unique_ptr<IImage> ImageDecoder_LOTTIE::LoadImageData(const ImageDecodePara
     std::vector<uint8_t>& fileData = (decodeParam.m_pFileData != nullptr) ? *decodeParam.m_pFileData : emptyFileData;
     const FilePath& imageFilePath = decodeParam.m_imageFilePath;
 
-    Image_LOTTIE* pImageLOTTIE = new Image_LOTTIE;
-    std::shared_ptr<IAnimationImage> pAnimationImage(pImageLOTTIE);
+    std::shared_ptr<Image_LOTTIE> pImageLOTTIE = std::make_shared<Image_LOTTIE>();
+    std::shared_ptr<IAnimationImage> pAnimationImage = pImageLOTTIE;
 
     if (!pImageLOTTIE->LoadImageFile(fileData,
                                      imageFilePath,
@@ -74,8 +75,7 @@ std::unique_ptr<IImage> ImageDecoder_LOTTIE::LoadImageData(const ImageDecodePara
     }
     else {
         // Multi-frame image
-        std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
-        return pImage;
+        return std::make_unique<Image_Animation>(pAnimationImage);
     }
 }
 

@@ -176,21 +176,19 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(uint32_t nWidth, uint32_t nHeigh
     if (pRenderFactory == nullptr) {
         return nullptr;
     }
-    IBitmap* pBitmap = pRenderFactory->CreateBitmap();
+    std::unique_ptr<IBitmap> pBitmap(pRenderFactory->CreateBitmap());
     ASSERT(pBitmap != nullptr);
     if (pBitmap == nullptr) {
         return nullptr;
     }
     if (!pBitmap->Init(nWidth, nHeight, pPixelBits, fImageSizeScale, alphaType)) {
-        delete pBitmap;
         return nullptr;
     }
-    Image_Bitmap* pImageBitmap = new Image_Bitmap;
-    std::unique_ptr<IImage> pImage(pImageBitmap);
-    BitmapImageImpl* pImageBitmapImpl = new BitmapImageImpl;
-    pImageBitmap->m_pBitmapImage.reset(pImageBitmapImpl);
+    std::unique_ptr<Image_Bitmap> pImage = std::make_unique<Image_Bitmap>();
+    std::shared_ptr<BitmapImageImpl> pImageBitmapImpl = std::make_shared<BitmapImageImpl>();
+    pImage->m_pBitmapImage = pImageBitmapImpl;
 
-    pImageBitmapImpl->m_pBitmap.reset(pBitmap);
+    pImageBitmapImpl->m_pBitmap = std::move(pBitmap);
     pImageBitmapImpl->m_fImageSizeScale = fImageSizeScale;
     return pImage;
 }
@@ -205,10 +203,9 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IBitmap>& 
     if ((pBitmap->GetWidth() == 0) || (pBitmap->GetHeight() == 0)) {
         return nullptr;
     }
-    Image_Bitmap* pImageBitmap = new Image_Bitmap;
-    std::unique_ptr<IImage> pImage(pImageBitmap);
-    BitmapImageImpl* pImageBitmapImpl = new BitmapImageImpl;
-    pImageBitmap->m_pBitmapImage.reset(pImageBitmapImpl);
+    std::unique_ptr<Image_Bitmap> pImage = std::make_unique<Image_Bitmap>();
+    std::shared_ptr<BitmapImageImpl> pImageBitmapImpl = std::make_shared<BitmapImageImpl>();
+    pImage->m_pBitmapImage = pImageBitmapImpl;
 
     pImageBitmapImpl->m_pBitmap = pBitmap;
     pImageBitmapImpl->m_fImageSizeScale = fImageSizeScale;
@@ -226,9 +223,8 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IBitmapIma
         return nullptr;
     }
 
-    Image_Bitmap* pImageBitmap = new Image_Bitmap;
-    std::unique_ptr<IImage> pImage(pImageBitmap);
-    pImageBitmap->m_pBitmapImage = pBitmap;
+    std::unique_ptr<Image_Bitmap> pImage = std::make_unique<Image_Bitmap>();
+    pImage->m_pBitmapImage = pBitmap;
     return pImage;
 }
 
@@ -243,10 +239,9 @@ std::unique_ptr<IImage> Image_Bitmap::MakeImage(const std::shared_ptr<IAnimation
         return nullptr;
     }
 
-    Image_Bitmap* pImageBitmap = new Image_Bitmap;
-    std::unique_ptr<IImage> pImage(pImageBitmap);
-    BitmapImageImpl* pImageBitmapImpl = new BitmapImageImpl;
-    pImageBitmap->m_pBitmapImage.reset(pImageBitmapImpl);
+    std::unique_ptr<Image_Bitmap> pImage = std::make_unique<Image_Bitmap>();
+    std::shared_ptr<BitmapImageImpl> pImageBitmapImpl = std::make_shared<BitmapImageImpl>();
+    pImage->m_pBitmapImage = pImageBitmapImpl;
 
     pImageBitmapImpl->m_pAnimationImage = pAnimationImage;
     pImageBitmapImpl->m_fImageSizeScale = pAnimationImage->GetImageSizeScale();

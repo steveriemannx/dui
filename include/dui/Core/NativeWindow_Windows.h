@@ -278,7 +278,7 @@ public:
     *        Fullscreen capability differs from maximizing; see IsWindowFullscreenSupported().
     *  Note: the Windows backend does not block ShowWindow(kSW_SHOW_MAXIMIZED/kSW_RESTORE) based on capability:
     *        SW_MAXIMIZE does not depend on WS_MAXIMIZEBOX, and the maximized state matches the actual state,
-    *        so this interface is mainly for querying capability and upper-layer (button state) decisions, differing from the SDL backend behavior;
+    *        so this interface is mainly for querying capability and upper-layer (button state) decisions,
     *        additionally, dui adds WS_MAXIMIZEBOX according to "whether a maximize button exists",
     *        so windows with a maximize button usually return true.
     */
@@ -787,7 +787,7 @@ private:
     */
     bool SetWindowIconByIcoFile(const FilePath& iconFilePath);
 
-private:    
+private:
     /** @name Drag-related interfaces
     * @{ */
     friend class WindowDropTarget;
@@ -802,7 +802,7 @@ private:
 
     /** @} */
 private:
-    /** The interface receiving window events
+    /** The interface receiving window events (non-owning observer; lifetime governed by INativeWindow)
     */
     INativeWindow* m_pOwner;
 
@@ -929,7 +929,10 @@ private:
     */
     HIMC m_hImc;
 
-    /** The drag-and-drop implementation interface
+    /** The drag-and-drop implementation interface.
+    *   Owning COM reference created with new + AddRef and released with Release in
+    *   NativeWindow_Windows.cpp; migration to a COM RAII holder requires updating
+    *   those call sites in the .cpp.
     */
     WindowDropTarget* m_pWindowDropTarget;
 
@@ -955,7 +958,8 @@ private:
     bool m_bDwmStartupCloaked = false;
 
 private:
-    /** The IDataObject associated with the drag operation
+    /** The IDataObject associated with the drag operation (non-owning drag-session borrow;
+    *   OLE and WindowDropTarget own the data object reference)
     */
     IDataObject* m_pDataObj;
 

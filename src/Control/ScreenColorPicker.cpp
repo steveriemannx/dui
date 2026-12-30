@@ -300,10 +300,10 @@ private:
                 uint32_t colorValue = pPixelBits[colorXY];
                 selColor = UiColor(colorValue);
 #ifdef DUI_BUILD_FOR_WIN
-                //SDL_PIXELFORMAT_BGRA32
+                //BGRA32 layout
                 selColor = UiColor(selColor.GetR(), selColor.GetG(), selColor.GetB());
 #else
-                //SDL_PIXELFORMAT_RGBA32
+                //RGBA32 layout
                 selColor = UiColor(selColor.GetB(), selColor.GetG(), selColor.GetR());
 #endif
             }

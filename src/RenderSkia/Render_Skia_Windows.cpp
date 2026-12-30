@@ -27,7 +27,8 @@ namespace ui {
 */
 std::unique_ptr<skwindow::WindowContext> MakeRasterForWin(HWND hWnd, std::unique_ptr<const skwindow::DisplayParams> params)
 {
-    std::unique_ptr<skwindow::WindowContext> ctx(new SkRasterWindowContext_Windows(hWnd, std::move(params)));
+    std::unique_ptr<skwindow::WindowContext> ctx =
+        std::make_unique<SkRasterWindowContext_Windows>(hWnd, std::move(params));
     return ctx;
 }
 
@@ -48,7 +49,8 @@ std::unique_ptr<skwindow::WindowContext> MakeGLForWin(HWND hWnd, std::unique_ptr
         LogUtil::OutputLine("MakeGLForWin: hWnd is not a valid window");
         return nullptr;
     }
-    std::unique_ptr<skwindow::WindowContext> ctx(new SkGLWindowContext_Windows(hWnd, std::move(params)));
+    std::unique_ptr<skwindow::WindowContext> ctx =
+        std::make_unique<SkGLWindowContext_Windows>(hWnd, std::move(params));
     if (!ctx->isValid()) {
         LogUtil::OutputLine("MakeGLForWin: ctx is not valid (WGL context creation failed or directContext is null)");
         return nullptr;

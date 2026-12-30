@@ -58,7 +58,7 @@ public:
 
     /** Set the window DPI scale and initialize the DPI manager
     * @param [in] fDisplayScale UI scale factor; 1.0f means no scaling
-    * @param [in] fPixelDensity Window pixel density; 1.0f means no scaling (only effective in the SDL implementation)
+    * @param [in] fPixelDensity Window pixel density; 1.0f means no scaling
     */
     void SetDisplayScale(float fDisplayScale, float fPixelDensity);
 

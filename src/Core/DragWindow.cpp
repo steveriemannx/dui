@@ -1,3 +1,5 @@
+#include <memory>
+
 #include "dui/Core/DragWindow.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/WindowCreateAttributes.h"
@@ -133,12 +135,12 @@ void DragWindow::SetDragImage(const std::shared_ptr<IBitmap>& pBitmap)
     const int32_t nImageWidth = pBitmap->GetWidth();
     const int32_t nImageHeight = pBitmap->GetHeight();
 
-    DragWindowBitmap* pBitmapControl = new DragWindowBitmap(this);
+    auto pBitmapControl = std::make_unique<DragWindowBitmap>(this);
     pBitmapControl->SetBitmap(pBitmap);
     pBitmapControl->SetAttribute("width", "100%");
     pBitmapControl->SetAttribute("height", "100%");
     pBitmapControl->SetAttribute("bkcolor", "white");
-    pBox->AddItem(pBitmapControl);
+    pBox->AddOwnedItem(std::move(pBitmapControl));
 
     //Adjust the window size according to the size of the bitmap
     int32_t cx = nImageWidth;

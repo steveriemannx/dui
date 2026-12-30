@@ -1,13 +1,15 @@
 #include "dui/Control/ListCtrlReportView.h" 
 #include "dui/Control/ListCtrl.h"
 #include "dui/Render/AutoClip.h"
+#include <memory>
 
 //Contains classes: ListCtrlReportView / ListCtrlReportLayout
 
 namespace ui
 {
 ListCtrlReportView::ListCtrlReportView(Window* pWindow) :
-    ListCtrlView(pWindow, new ListCtrlReportLayout),
+    //Legacy Layout* constructor owns the transferred layout; wrap in make_unique at the transfer boundary.
+    ListCtrlView(pWindow, std::make_unique<ListCtrlReportLayout>().release()),
     m_pListCtrl(nullptr),
     m_pData(nullptr),
     m_nTopElementIndex(0),

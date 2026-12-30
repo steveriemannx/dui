@@ -152,13 +152,13 @@ public:
 
     /** Handle the system notification message for DPI changes (WM_DPICHANGED) for internal processing
     * @param [in] fNewDisplayScale New window display scale value; 1.0f means no scaling
-    * @param [in] fNewPixelDensity New window pixel density value (used only in the SDL implementation)
+    * @param [in] fNewPixelDensity New window pixel density value (1.0f means no scaling)
     */
     virtual void OnNativeProcessDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) = 0;
 
     /** Handle the system notification message for DPI changes (WM_DPICHANGED) to notify the application layer
     * @param [in] fNewDisplayScale New window display scale value; 1.0f means no scaling
-    * @param [in] fNewPixelDensity New window pixel density value (used only in the SDL implementation)
+    * @param [in] fNewPixelDensity New window pixel density value (1.0f means no scaling)
     */
     virtual void OnNativeDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) = 0;
 
@@ -206,10 +206,9 @@ public:
     */
     virtual LRESULT OnNativeShowWindowMsg(bool bShow, const NativeMsg& nativeMsg, bool& bHandled) = 0;
 
-    /** Window drawing (SDL_EVENT_WINDOW_EXPOSED/WM_PAINT)
+    /** Window drawing (WM_PAINT on Windows)
     * @param [in] rcPaint Rectangle region that needs to be updated for this drawing
     * @param [in] nativeMsg Raw message content received from the system
-    *             SDL implementation: nativeMsg.uMsg is SDL_EVENT_WINDOW_EXPOSED, and nativeMsg.wParam is an SDL_Window* pointer
     *             Windows implementation: nativeMsg.uMsg is WM_PAINT, and nativeMsg.wParam is the window's HWND handle
     * @param [out] bHandled Whether the message has been handled; return true to indicate it was handled successfully and should not be passed to the window procedure; return false to continue passing it to the window procedure
     * @return Returns the message handling result; if the application handles this message, it should return zero
@@ -238,7 +237,7 @@ public:
     */
     virtual bool IsWindowActive() const = 0;
 
-    /** Window active state changed (WM_ACTIVATE / SDL focus event)
+    /** Window active state changed (WM_ACTIVATE)
     * @param [in] bActive true means the window became active, false means it lost activation
     * @param [in] nativeMsg Raw message content received from the system
     * @param [out] bHandled Whether the message has been handled; return true to indicate it was handled successfully and should not be passed to the window procedure; return false to continue passing it to the window procedure
@@ -470,7 +469,6 @@ public:
     * @param [in] dropType Source type of the drag-and-drop operation
     * @param [in,out] pDropData The concrete type depends on dropType:
     *                 When dropType is kControlDropTypeWindows (Windows platform SDK implementation), pDropData is of type ControlDropData_Windows*
-    *                 When dropType is kControlDropTypeSDL (SDL implementation), pDropData is of type ControlDropData_SDL*
     *                 pDropData->m_bHandled is the message-handled flag; if true, the event has been handled and is no longer forwarded to other UI controls, effectively intercepting the message
     *                 pDropData->m_hResult is the return value after handling the message, ultimately returned to the OS; on Windows, success returns S_OK
     */

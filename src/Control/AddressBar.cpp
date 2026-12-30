@@ -5,6 +5,7 @@
 #include "dui/Control/Label.h"
 #include "dui/Control/Menu.h"
 #include "dui/Control/AutoComplete.h"
+#include "dui/Box/ListBox.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/Keycode.h"
 #include "dui/Core/ControlDropTarget.h"
@@ -17,7 +18,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
-#ifdef DUI_BUILD_FOR_WIN
+#include <memory>
+#if defined(DUI_BUILD_FOR_WIN)
     #include "dui/Utils/DiskUtils_Windows.h"
     #include <shellapi.h>
 #endif
@@ -34,6 +36,23 @@ const uint32_t kPathHistorySaveDelayMs = 1000;
 /** Maximum number of entries scanned when enumerating directories for autocomplete (avoids blocking input on the first scan of huge directories)
 */
 const size_t kMaxAutoCompleteScanCount = 2000;
+
+/** Returns the layout ListBox owned by a top-level Menu.
+*   Mirrors Menu's own root lookup for legacy menus; the returned pointer is a
+*   non-owning borrow valid while pMenu is alive.
+*/
+ListBox* GetMenuLayoutListBox(Menu* pMenu)
+{
+    if (pMenu == nullptr) {
+        return nullptr;
+    }
+    Box* pRoot = pMenu->GetRoot();
+    ListBox* pListBox = dynamic_cast<ListBox*>(pRoot);
+    if ((pListBox == nullptr) && (pRoot != nullptr) && (pRoot->GetItemCount() > 0)) {
+        pListBox = dynamic_cast<ListBox*>(pRoot->GetItemAt(0));
+    }
+    return pListBox;
+}
 }//namespace
 
 /** Single-line edit control used internally by AddressBar: intercepts Up/Down, Enter, and Esc while the suggestion popup is open
@@ -777,10 +796,13 @@ void AddressBar::OnInit()
     //</AddressBar>
 
     if (m_pRichEdit == nullptr) {
-        AddressBarEdit* pEdit = new AddressBarEdit(GetWindow());
+        auto pEdit = std::make_unique<AddressBarEdit>(GetWindow());
         pEdit->SetOwner(this);
-        m_pRichEdit = pEdit;
-        AddItem(m_pRichEdit.get());
+        m_pRichEdit = pEdit.get();
+        if (!AddOwnedItem(std::move(pEdit))) {
+            m_pRichEdit = nullptr;
+            return;
+        }
         m_pRichEdit->SetClass(GetRichEditClass());
         // No longer use RichEdit's built-in "Clear text" button
         m_pRichEdit->SetAttribute("clear_btn_class", "");
@@ -814,8 +836,12 @@ void AddressBar::OnInit()
     }
 
     if (m_pResetBtn == nullptr) {
-        m_pResetBtn = new Button(GetWindow());
-        AddItem(m_pResetBtn.get());
+        auto pResetBtn = std::make_unique<Button>(GetWindow());
+        m_pResetBtn = pResetBtn.get();
+        if (!AddOwnedItem(std::move(pResetBtn))) {
+            m_pResetBtn = nullptr;
+            return;
+        }
         m_pResetBtn->SetClass(GetResetButtonClass());
         m_pResetBtn->SetFixedWidth(UiFixedInt(24), true, false);
         // The reset button is an accessory of the address bar; it does not participate in TAB focus traversal or receive focus
@@ -829,8 +855,12 @@ void AddressBar::OnInit()
     }
 
     if (m_pBarBox == nullptr) {
-        m_pBarBox = new HBox(GetWindow());
-        AddItem(m_pBarBox.get());
+        auto pBarBox = std::make_unique<HBox>(GetWindow());
+        m_pBarBox = pBarBox.get();
+        if (!AddOwnedItem(std::move(pBarBox))) {
+            m_pBarBox = nullptr;
+            return;
+        }
         m_pBarBox->SetFixedWidth(UiFixedInt::MakeStretch(), true, false);
         m_pBarBox->SetPadding(UiPadding(0, 0, m_nRightPadding, 0), true);
 
@@ -849,8 +879,12 @@ void AddressBar::OnInit()
             });
 
         // Middle collapsed segment ("...") button
-        m_pCollapseBtn = new Button(GetWindow());
-        m_pBarBox->AddItem(m_pCollapseBtn.get());
+        auto pCollapseBtn = std::make_unique<Button>(GetWindow());
+        m_pCollapseBtn = pCollapseBtn.get();
+        if (!m_pBarBox->AddOwnedItem(std::move(pCollapseBtn))) {
+            m_pCollapseBtn = nullptr;
+            return;
+        }
         m_pCollapseBtn->SetClass(GetCollapseBtnClass());
         m_pCollapseBtn->SetNoFocus();
         m_pCollapseBtn->SetVisible(false);
@@ -864,8 +898,12 @@ void AddressBar::OnInit()
 
     // "Recent paths" dropdown button: click to open the history paths menu
     if (m_pHistoryBtn == nullptr) {
-        m_pHistoryBtn = new Button(GetWindow());
-        AddItem(m_pHistoryBtn.get());
+        auto pHistoryBtn = std::make_unique<Button>(GetWindow());
+        m_pHistoryBtn = pHistoryBtn.get();
+        if (!AddOwnedItem(std::move(pHistoryBtn))) {
+            m_pHistoryBtn = nullptr;
+            return;
+        }
         m_pHistoryBtn->SetClass("address_bar_history_btn");
         m_pHistoryBtn->SetFixedWidth(UiFixedInt(24), true, false);
         m_pHistoryBtn->SetNoFocus();
@@ -1035,13 +1073,19 @@ void AddressBar::EnsureSubPathControls(size_t nIndex)
         return;
     }
     while (m_subPathBoxes.size() <= nIndex) {
-        HBox* pBox = new HBox(GetWindow());
-        m_pBarBox->AddItem(pBox);
+        auto pBoxOwned = std::make_unique<HBox>(GetWindow());
+        HBox* pBox = pBoxOwned.get();
+        if (!m_pBarBox->AddOwnedItem(std::move(pBoxOwned))) {
+            return;
+        }
         pBox->SetClass(GetSubPathHBoxClass());
         pBox->SetNoFocus();
 
-        Button* pDisplayNameBtn = new Button(GetWindow());
-        pBox->AddItem(pDisplayNameBtn);
+        auto pDisplayNameBtnOwned = std::make_unique<Button>(GetWindow());
+        Button* pDisplayNameBtn = pDisplayNameBtnOwned.get();
+        if (!pBox->AddOwnedItem(std::move(pDisplayNameBtnOwned))) {
+            return;
+        }
         pDisplayNameBtn->SetClass(GetSubPathBtnClass());
         pDisplayNameBtn->SetTabStop(true);
 
@@ -1087,12 +1131,15 @@ void AddressBar::EnsureSubPathControls(size_t nIndex)
             return false;
             }, 0);
 
-        Button* pArrowBtn = new Button(GetWindow());
-        pBox->AddItem(pArrowBtn);
+        auto pArrowBtn = std::make_unique<Button>(GetWindow());
         pArrowBtn->SetClass(GetPathSeparatorClass());
         pArrowBtn->SetNoFocus();
         pArrowBtn->SetMouseEnabled(false);
+        if (!pBox->AddOwnedItem(std::move(pArrowBtn))) {
+            return;
+        }
 
+        // Non-owning view: m_pBarBox owns pBox through AddOwnedItem.
         m_subPathBoxes.push_back(pBox);
     }
 }
@@ -1716,21 +1763,30 @@ void AddressBar::ShowCollapsedPathMenu()
     pMenu->ShowMenu("address_bar_menu.xml",
                     UiPoint(rcCollapse.left, rcCollapse.bottom),
                     MenuPopupPosType::LEFT_TOP_N);
+    // Menu exposes only legacy raw AddMenuItem; add through its owned layout ListBox instead.
+    ListBox* pMenuListBox = GetMenuLayoutListBox(pMenu);
+    if (pMenuListBox == nullptr) {
+        return;
+    }
     std::vector<MenuItem*> menuItems;
     int32_t nMaxItemWidth = 0;
     // Minimum width of menu items (DIP, converted by DPI to layout units)
     const int32_t nMinItemWidth = Dpi().GetScaleInt(120);
     for (const PathSegment& segment : collapsed) {
-        MenuItem* pMenuItem = new MenuItem(GetWindow());
+        auto pMenuItemOwned = std::make_unique<MenuItem>(GetWindow());
+        MenuItem* pMenuItem = pMenuItemOwned.get();
         pMenuItem->SetClass("menu_element");
 
         // Text in menu items must be displayed by a Label control (with direct SetText the item has no child control and width becomes 0)
-        Label* pLabel = new Label(GetWindow());
+        auto pLabelOwned = std::make_unique<Label>(GetWindow());
+        Label* pLabel = pLabelOwned.get();
         pLabel->SetClass("menu_text");
         pLabel->SetText(segment.m_displayName);
         pLabel->SetMouseEnabled(false);
         pLabel->SetKeyboardEnabled(false);
-        pMenuItem->AddItem(pLabel);
+        if (!pMenuItem->AddOwnedItem(std::move(pLabelOwned))) {
+            continue;
+        }
 
         // Compute menu item width from the actual text width, avoiding truncated long directory names from a fixed width
         // ("menu_element" width is auto; when created dynamically the width cannot be computed and the menu width becomes 0, so it must be set explicitly)
@@ -1742,8 +1798,10 @@ void AddressBar::ShowCollapsedPathMenu()
         pMenuItem->SetFixedWidth(UiFixedInt(nItemWidth), true, false);
         nMaxItemWidth = std::max(nMaxItemWidth, nItemWidth);
 
+        if (!pMenuListBox->AddOwnedItem(std::move(pMenuItemOwned))) {
+            continue;
+        }
         menuItems.push_back(pMenuItem);
-        pMenu->AddMenuItem(pMenuItem);
     }
     // All menu items use the maximum width uniformly so widths are consistent and text is aligned
     for (MenuItem* pMenuItem : menuItems) {
@@ -1777,20 +1835,29 @@ void AddressBar::ShowPathHistoryMenu()
                     UiPoint(rcBtn.left, rcBtn.bottom),
                     MenuPopupPosType::RIGHT_TOP);
 
+    // Menu exposes only legacy raw AddMenuItem; add through its owned layout ListBox instead.
+    ListBox* pMenuListBox = GetMenuLayoutListBox(pMenu);
+    if (pMenuListBox == nullptr) {
+        return;
+    }
     // Show at most the 10 most recently used history paths
     const int32_t nMaxCount = 10;
     const int32_t nMinItemWidth = Dpi().GetScaleInt(120);
     int32_t nMaxItemWidth = 0;
     std::vector<MenuItem*> menuItems;
     for (size_t i = 0; (i < m_pathHistory.size()) && ((int32_t)i < nMaxCount); ++i) {
-        MenuItem* pMenuItem = new MenuItem(GetWindow());
+        auto pMenuItemOwned = std::make_unique<MenuItem>(GetWindow());
+        MenuItem* pMenuItem = pMenuItemOwned.get();
         pMenuItem->SetClass("menu_element");
-        Label* pLabel = new Label(GetWindow());
+        auto pLabelOwned = std::make_unique<Label>(GetWindow());
+        Label* pLabel = pLabelOwned.get();
         pLabel->SetClass("menu_text");
         pLabel->SetText(m_pathHistory[i].c_str());
         pLabel->SetMouseEnabled(false);
         pLabel->SetKeyboardEnabled(false);
-        pMenuItem->AddItem(pLabel);
+        if (!pMenuItem->AddOwnedItem(std::move(pLabelOwned))) {
+            continue;
+        }
 
         const UiSize szText = pLabel->EstimateText(UiSize(INT32_MAX, INT32_MAX));
         const UiPadding rcItemPadding = pMenuItem->GetControlPadding();
@@ -1798,8 +1865,10 @@ void AddressBar::ShowPathHistoryMenu()
         pMenuItem->SetFixedWidth(UiFixedInt(nItemWidth), true, false);
         nMaxItemWidth = std::max(nMaxItemWidth, nItemWidth);
 
+        if (!pMenuListBox->AddOwnedItem(std::move(pMenuItemOwned))) {
+            continue;
+        }
         menuItems.push_back(pMenuItem);
-        pMenu->AddMenuItem(pMenuItem);
     }
     for (MenuItem* pMenuItem : menuItems) {
         pMenuItem->SetFixedWidth(UiFixedInt(nMaxItemWidth), true, false);
@@ -1830,7 +1899,7 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
         }
         else if (nItemIndex == 1) {
             // Show in File Explorer (Windows platform)
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
             std::string params = "/select,\"";
             params += clickedPath;
             params += "\"";
@@ -1848,6 +1917,11 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
     });
     pMenu->ShowMenu("address_bar_menu.xml", ptScreen, MenuPopupPosType::LEFT_TOP_N);
 
+    // Menu exposes only legacy raw AddMenuItem; add through its owned layout ListBox instead.
+    ListBox* pMenuListBox = GetMenuLayoutListBox(pMenu);
+    if (pMenuListBox == nullptr) {
+        return;
+    }
     const int32_t nMinItemWidth = Dpi().GetScaleInt(120);
     const std::string itemTexts[] = { "STRID_ADDRESS_BAR_COPY_PATH",
                                   "STRID_ADDRESS_BAR_REVEAL",
@@ -1855,14 +1929,18 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
     int32_t nMaxItemWidth = 0;
     std::vector<MenuItem*> menuItems;
     for (const std::string& textId : itemTexts) {
-        MenuItem* pMenuItem = new MenuItem(GetWindow());
+        auto pMenuItemOwned = std::make_unique<MenuItem>(GetWindow());
+        MenuItem* pMenuItem = pMenuItemOwned.get();
         pMenuItem->SetClass("menu_element");
-        Label* pLabel = new Label(GetWindow());
+        auto pLabelOwned = std::make_unique<Label>(GetWindow());
+        Label* pLabel = pLabelOwned.get();
         pLabel->SetClass("menu_text");
         pLabel->SetTextId(textId);
         pLabel->SetMouseEnabled(false);
         pLabel->SetKeyboardEnabled(false);
-        pMenuItem->AddItem(pLabel);
+        if (!pMenuItem->AddOwnedItem(std::move(pLabelOwned))) {
+            continue;
+        }
 
         const UiSize szText = pLabel->EstimateText(UiSize(INT32_MAX, INT32_MAX));
         const UiPadding rcItemPadding = pMenuItem->GetControlPadding();
@@ -1870,8 +1948,10 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
         pMenuItem->SetFixedWidth(UiFixedInt(nItemWidth), true, false);
         nMaxItemWidth = std::max(nMaxItemWidth, nItemWidth);
 
+        if (!pMenuListBox->AddOwnedItem(std::move(pMenuItemOwned))) {
+            continue;
+        }
         menuItems.push_back(pMenuItem);
-        pMenu->AddMenuItem(pMenuItem);
     }
     for (MenuItem* pMenuItem : menuItems) {
         pMenuItem->SetFixedWidth(UiFixedInt(nMaxItemWidth), true, false);
@@ -2040,7 +2120,7 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
         if (text.size() < prefix.size()) {
             return false;
         }
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
         return StringUtil::IsEqualNoCase(text.substr(0, prefix.size()), prefix);
 #else
         return text.compare(0, prefix.size(), prefix.c_str()) == 0;
@@ -2077,7 +2157,7 @@ void AddressBar::BuildAutoCompleteCandidates(const std::string& input)
     std::string dirPart;
     std::string namePart;
     if (nSep == std::string::npos) {
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
         // Drive letter only (e.g. "C:"): use the drive root as the directory part and complete items under the root directory
         if ((input.size() >= 2) && (input[1] == ':')) {
             dirPart = input.substr(0, 2) + "\\";
@@ -2144,7 +2224,7 @@ bool AddressBar::ScanDirectoryNames(const std::string& dirPath, std::vector<std:
             break;
         }
         ++nScanned;
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
         std::string name = StringConvert::WStringToT(it->path().filename().native());
 #else
         std::string name = it->path().filename().native();
@@ -2177,17 +2257,9 @@ bool AddressBar::OnDropData(const EventArgs& msg)
         return false;
     }
     std::vector<std::string> fileList;
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     if (msg.wParam == kControlDropTypeWindows) {
         const ControlDropData_Windows* pData = (const ControlDropData_Windows*)msg.lParam;
-        if (pData != nullptr) {
-            fileList = pData->m_fileList;
-        }
-    }
-#endif
-#ifdef DUI_BUILD_FOR_SDL
-    if (fileList.empty() && (msg.wParam == kControlDropTypeSDL)) {
-        const ControlDropData_SDL* pData = (const ControlDropData_SDL*)msg.lParam;
         if (pData != nullptr) {
             fileList = pData->m_fileList;
         }

@@ -92,31 +92,6 @@
                             <Label name="content_size" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
                         </HBox>
 
-                        <!-- SDL platform-specific API return value (hidden on non-SDL builds) -->
-                        <VBox name="SDL" width="stretch" height="auto" visible="true" margin="0,6,0,0">
-                            <Control width="stretch" height="1" bkcolor="border_split_level1" mouse_enabled="false"/>
-                            <Control width="stretch" height="10" mouse_enabled="false"/>
-                            <HBox width="stretch" height="26">
-                                <Label text="SDL_GetWindowSize" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
-                                <Label name="SDL_GetWindowSize" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
-                            </HBox>
-                            <HBox width="stretch" height="26">
-                                <Label text="SDL_GetWindowSizeInPixels" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
-                                <Label name="SDL_GetWindowSizeInPixels" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
-                            </HBox>
-                            <HBox width="stretch" height="26">
-                                <Label text="SDL_GetDisplayContentScale" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
-                                <Label name="SDL_GetDisplayContentScale" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
-                            </HBox>
-                            <HBox width="stretch" height="26">
-                                <Label text="SDL_GetWindowDisplayScale" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
-                                <Label name="SDL_GetWindowDisplayScale" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
-                            </HBox>
-                            <HBox width="stretch" height="26">
-                                <Label text="SDL_GetWindowPixelDensity" width="200" height="100%" text_align="left,vcenter" text_color="color_gray"/>
-                                <Label name="SDL_GetWindowPixelDensity" text="-" width="stretch" height="100%" text_align="left,vcenter"/>
-                            </HBox>
-                        </VBox>
                     </VBox>
 
                     <!-- Card: rich text scaling -->

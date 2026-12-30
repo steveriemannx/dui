@@ -3,7 +3,7 @@
 #include "dui/Core/WindowCreateAttributes.h"
 #include "dui/Utils/StringConvert.h"
 #include "dui/Utils/MonitorUtil.h"
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 #include <random>
 
 namespace ui
@@ -574,12 +574,11 @@ bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nS
     if (!IsWindow() || rcWindow.IsEmpty()) {
         return false;
     }
-#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+#if defined(DUI_BUILD_FOR_LINUX_LIKE)
     if (IsWindowVisible() && (NativeWnd() != nullptr) && VideoDriverUtil::IsWayland()) {
         // Under Wayland, popup windows (xdg_popup) lock their size when shown; resizing after showing has no effect
-        // (see the explanation in ToolTip_SDL.cpp).
-        // When the window size needs to change (for example, FilterCombo changes height after filtering the list, or AutoComplete changes its number of candidates),
-        // hide the window first (SDL destroys xdg_popup on hide), update the position and size, then show it again,
+                // When the window size needs to change (for example, FilterCombo changes height after filtering the list, or AutoComplete changes its number of candidates),
+        // hide the window first, update the position and size, then show it again,
         // so the compositor recreates the popup with the new size.
         UiRect rcClient;
         GetClientRect(rcClient);
@@ -1074,17 +1073,6 @@ void* WindowBase::GetWindowHandle() const
     return m_pNativeWindow->GetWindowHandle();
 }
 
-#ifdef DUI_BUILD_FOR_SDL
-std::string WindowBase::GetVideoDriverName() const
-{
-    return m_pNativeWindow->GetVideoDriverName();
-}
-
-std::string WindowBase::GetWindowRenderName() const
-{
-    return m_pNativeWindow->GetWindowRenderName();
-}
-#endif
 
 void WindowBase::OnNativeWindowEnterFullscreen()
 {
@@ -1114,7 +1102,7 @@ void WindowBase::OnNativeGetShadowCorner(UiPadding& rcShadow) const
 
 void WindowBase::OnNativeUpdateShadowInputRegion(bool bEnableClickThrough)
 {
-#if defined (DUI_BUILD_FOR_LINUX_LIKE)
+#if defined(DUI_BUILD_FOR_LINUX_LIKE)
     NativeWindow* pNativeWnd = NativeWnd();
     if (pNativeWnd != nullptr) {
         pNativeWnd->UpdateShadowInputRegion(bEnableClickThrough);
@@ -1718,12 +1706,6 @@ static bool IsDragDropMsgHandled(ControlDropType dropType, void* pDropData)
     bool bHandled = false;
     if (dropType == ui::kControlDropTypeWindows) {
         const ui::ControlDropData_Windows* dropData = (const ui::ControlDropData_Windows*)pDropData;
-        if (dropData != nullptr) {
-            bHandled = dropData->m_bHandled;
-        }
-    }
-    else if (dropType == ui::kControlDropTypeSDL) {
-        const ui::ControlDropData_SDL* dropData = (const ui::ControlDropData_SDL*)pDropData;
         if (dropData != nullptr) {
             bHandled = dropData->m_bHandled;
         }

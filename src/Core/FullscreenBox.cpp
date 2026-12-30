@@ -1,6 +1,7 @@
 #include "dui/Core/FullscreenBox.h"
 #include "dui/Core/Window.h"
 #include "dui/Control/Button.h"
+#include <memory>
 
 namespace ui 
 {
@@ -25,12 +26,9 @@ FullscreenBox::FullscreenBox(Window* pWindow) :
 
 FullscreenBox::~FullscreenBox()
 {
-    //When exiting the window directly from fullscreen, the original root needs to be released manually
-    Box* pOldRoot = m_pOldRoot.get();
-    if (pOldRoot != nullptr) {
-        delete pOldRoot;
-        pOldRoot = nullptr;
-    }
+    // WindowRoot (or the direct caller) owns the original root; this container
+    // only borrows it while control fullscreen is active.
+    m_pOldRoot.reset();
 }
 
 std::string FullscreenBox::GetType() const { return "FullscreenBox"; }
@@ -65,7 +63,7 @@ bool FullscreenBox::EnterControlFullscreen(Box* pOldRoot, Control* pFullscreenCo
         return false;
     }
 
-    //Hide the original control
+    //Hide the original control; pOldRoot remains owned by the caller
     pOldRoot->SetVisible(false);
     m_pOldRoot = pOldRoot;
     m_pFullscreenControl = pFullscreenControl;
@@ -152,7 +150,7 @@ void FullscreenBox::RestoreControlToBox()
             //the original container changed while the control was fullscreen.
             const size_t nItemCount = m_pOldParent->GetItemCount();
             const size_t nRestoreIndex = (m_nOldItemIndex <= nItemCount) ? m_nOldItemIndex : nItemCount;
-            m_pOldParent->Box::AddOwnedItemAt(std::move(ownedControl), nRestoreIndex);
+            m_pOldParent->AddOwnedItemAt(std::move(ownedControl), nRestoreIndex);
         }
     }
     m_pFullscreenControl.reset();
@@ -184,12 +182,15 @@ void FullscreenBox::UpdateExitFullscreenBtn(const std::string& exitButtonClass)
 
     m_exitButtonClass = exitButtonClass;
     if (!exitButtonClass.empty()) {
-        Button* pButton = new Button(GetWindow());
-        m_pExitFullscreenBtn = pButton;
-        AddItem(pButton);
-        pButton->SetClass(exitButtonClass);
+        std::unique_ptr<Button> pButton = std::make_unique<Button>(GetWindow());
+        Button* pButtonRaw = pButton.get();
+        if (!AddOwnedItem(std::move(pButton))) {
+            return;
+        }
+        m_pExitFullscreenBtn = pButtonRaw;
+        pButtonRaw->SetClass(exitButtonClass);
 
-        pButton->AttachClick([this](const EventArgs&) {
+        pButtonRaw->AttachClick([this](const EventArgs&) {
             //Exit fullscreen
             if (GetWindow()) {
                 GetWindow()->ExitControlFullscreen();

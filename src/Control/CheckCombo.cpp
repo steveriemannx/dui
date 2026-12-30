@@ -6,7 +6,7 @@
 #include "dui/Utils/StringUtil.h"
 #include "dui/Utils/AttributeUtil.h"
 #include "dui/Core/WindowAnchorFollower.h"
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 
 namespace ui
 {
@@ -545,10 +545,11 @@ CheckCombo::CheckCombo(Window* pWindow) :
     SetMaxHeight(m_iOrgHeight * 3, true);
     SetMinHeight(m_iOrgHeight, true);
 
-    m_pDropList.reset(new ui::ListBox(pWindow, new ui::VLayout));
+    // ListBox's legacy constructor takes ownership of the raw Layout*; wrap both allocations in make_unique.
+    m_pDropList = std::make_unique<ui::ListBox>(pWindow, std::make_unique<ui::VLayout>().release());
     m_pDropList->EnableScrollBar();
     
-    m_pList.reset(new ui::ListBox(pWindow, new ui::VTileLayout));
+    m_pList = std::make_unique<ui::ListBox>(pWindow, std::make_unique<ui::VTileLayout>().release());
     m_pList->SetNoFocus();//The inner list does not take focus; focus is managed by CheckCombo itself
     m_pList->SetMouseEnabled(false); //The inner list does not respond to mouse messages
     m_pList->SetMouseChildEnabled(false);//The inner list's child controls also do not respond to mouse messages
@@ -558,7 +559,7 @@ CheckCombo::CheckCombo(Window* pWindow) :
 
     //Hint text control: shown when no item is selected, telling the user how to operate
     //Uses stretched width/height to cover the whole content area of the control and does not participate in layout size calculation
-    m_pPrompt.reset(new ui::Label(pWindow));
+    m_pPrompt = std::make_unique<ui::Label>(pWindow);
     m_pPrompt->SetFixedWidth(ui::UiFixedInt::MakeStretch(), false, false);
     m_pPrompt->SetFixedHeight(ui::UiFixedInt::MakeStretch(), false, false);
     m_pPrompt->SetMouseEnabled(false);

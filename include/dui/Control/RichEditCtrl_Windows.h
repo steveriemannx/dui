@@ -1,15 +1,16 @@
-#ifndef UI_CONTROL_RICHEDIT_CTRL_WINDOWS_H_
+#if !defined(UI_CONTROL_RICHEDIT_CTRL_WINDOWS_H_)
 #define UI_CONTROL_RICHEDIT_CTRL_WINDOWS_H_
 
 #include "dui/Core/UiTypes.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 #include <Richedit.h>
 #include <TextServ.h>
 #include <RichOle.h>
 #include <commdlg.h>
 #include <string>
+#include <vector>
 
 namespace ui
 {
@@ -237,17 +238,11 @@ public:
             return TRUE;
         }
         textLen += 1;
-        std::wstring::value_type* pText = new std::wstring::value_type[textLen];
-        if (pText == nullptr) {
+        std::vector<std::wstring::value_type> pText(textLen, L'\0');
+        if (TxSendMessage(EM_GETSELTEXT, 0, (LPARAM)pText.data()) == 0) {
             return FALSE;
         }
-        memset(pText, 0, sizeof(std::wstring::value_type) * textLen);
-        if (TxSendMessage(EM_GETSELTEXT, 0, (LPARAM)pText) == 0) {
-            delete[] pText;
-            return FALSE;
-        }
-        text = pText;
-        delete[] pText;
+        text = pText.data();
         return TRUE;
     }
 
@@ -666,7 +661,7 @@ public:
     LONG FindTextW(DWORD dwFlags, FINDTEXTW& ft) const
     {
         ASSERT(m_pTextServices != nullptr);
-#ifdef _UNICODE
+#if defined(_UNICODE)
         return (LONG)TxSendMessage(EM_FINDTEXTW, dwFlags, (LPARAM)&ft);
 #else
         return (LONG)TxSendMessage(EM_FINDTEXT, dwFlags, (LPARAM)&ft);
@@ -676,7 +671,7 @@ public:
     LONG FindTextW(DWORD dwFlags, FINDTEXTEXW& ft) const
     {
         ASSERT(m_pTextServices != nullptr);
-#ifdef _UNICODE
+#if defined(_UNICODE)
         return (LONG)TxSendMessage(EM_FINDTEXTEXW, dwFlags, (LPARAM)&ft);
 #else
         return (LONG)TxSendMessage(EM_FINDTEXTEX, dwFlags, (LPARAM)&ft);
@@ -944,16 +939,16 @@ public:
         ASSERT(m_pTextServices != nullptr);
         return (BOOL)TxSendMessage(EM_SETUIANAME, 0, (LPARAM)lpstrName);
     }
-#endif // (_RICHEDIT_VER >= 0x0800)
+#endif
 
 private:
-    /** TextServices interface
+    /** TextServices interface (non-owning borrow; the RichEdit host owns the COM reference)
     */
     ITextServices* m_pTextServices;
 };
 
 }//namespace ui
 
-#endif // DUI_BUILD_FOR_WIN
+#endif
 
-#endif //UI_CONTROL_RICHEDIT_CTRL_WINDOWS_H_
+#endif

@@ -1,4 +1,4 @@
-#ifndef UI_CONTROL_FLYOUT_H_
+#if !defined(UI_CONTROL_FLYOUT_H_)
 #define UI_CONTROL_FLYOUT_H_
 
 #include "dui/Utils/WinImplBase.h"
@@ -231,10 +231,10 @@ public:
     */
     static void DismissActive();
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     /** Parent window message filter callback (framework internal use; application code should not call it)
     *   Installed on the parent window while the flyout is open to synchronously detect outside clicks and focus changes
-    *   Note: this mechanism relies on Win32 window messages and is not used by the SDL implementation (non-Windows platforms)
+    *   Note: this mechanism relies on Win32 window messages and is not used on non-Windows platforms
     */
     void OnParentWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);
 #endif
@@ -263,7 +263,7 @@ public:
 
 protected:
     /** The window shadow area does not receive mouse messages: hits on the shadow area pass through to the underlying window
-    *   Equivalent to the shadow hit-test filtering on the Windows platform (implemented on SDL platforms through mouse message forwarding)
+    *   Equivalent to the shadow hit-test filtering on the Windows platform
     */
     virtual bool IsHitTestTransparent(const UiPoint& pt) const override;
 
@@ -413,4 +413,4 @@ private:
 
 } // namespace ui
 
-#endif // UI_CONTROL_FLYOUT_H_
+#endif

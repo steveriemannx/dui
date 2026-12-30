@@ -9,6 +9,7 @@
 #include "dui/Core/Window.h"
 #include <algorithm>
 #include <functional>
+#include <memory>
 
 namespace ui
 {
@@ -41,7 +42,7 @@ public:
     }
 
 private:
-    /** Owner control
+    /** Non-owning back-pointer to the owning AutoComplete control, which owns this edit control
     */
     AutoComplete* m_pOwner;
 };
@@ -104,6 +105,7 @@ void AutoCompleteFlyout::InitControls()
     if (m_pList != nullptr) {
         return;
     }
+    // m_pList and m_pContent are non-owning observers of controls owned by the flyout's control tree.
     m_pList = dynamic_cast<VListBox*>(FindControl("auto_complete_list"));
     ASSERT(m_pList != nullptr);
     if (m_pList == nullptr) {
@@ -194,26 +196,26 @@ void AutoCompleteFlyout::RebuildList()
     m_pList->RemoveAllItems();
     const size_t nHighlightChars = (m_nHighlightChars > 0) ? static_cast<size_t>(m_nHighlightChars) : 0;
     for (const UiString& text : m_items) {
-        ListBoxItemH* pItem = new ListBoxItemH(this);
+        std::unique_ptr<ListBoxItemH> pItem = std::make_unique<ListBoxItemH>(this);
         pItem->SetClass("auto_complete_item");
         pItem->SetFixedHeight(UiFixedInt(GetItemHeight()), true, true);
         const std::string strText = text.c_str();
         if ((nHighlightChars > 0) && (nHighlightChars < strText.size())) {
             // Split the matched prefix and the remaining text; the matched prefix is displayed in the accent color
-            Label* pMatchLabel = new Label(this);
+            std::unique_ptr<Label> pMatchLabel = std::make_unique<Label>(this);
             pMatchLabel->SetClass("auto_complete_item_match");
             pMatchLabel->SetText(strText.substr(0, nHighlightChars));
-            Label* pTextLabel = new Label(this);
+            std::unique_ptr<Label> pTextLabel = std::make_unique<Label>(this);
             pTextLabel->SetClass("auto_complete_item_text");
             pTextLabel->SetText(strText.substr(nHighlightChars));
             pTextLabel->SetFixedWidth(UiFixedInt::MakeStretch(), false, false);
-            pItem->AddItem(pMatchLabel);
-            pItem->AddItem(pTextLabel);
+            pItem->AddOwnedItem(std::move(pMatchLabel));
+            pItem->AddOwnedItem(std::move(pTextLabel));
         }
         else {
             pItem->SetText(text.c_str());
         }
-        m_pList->AddItem(pItem);
+        m_pList->AddOwnedItem(std::move(pItem));
     }
     if (m_nSelectedIndex < m_items.size()) {
         m_pList->SelectItem(m_nSelectedIndex, false, false);
@@ -375,24 +377,28 @@ void AutoComplete::OnInit()
 
     ASSERT(m_pEdit == nullptr);
     if (m_pEdit == nullptr) {
-        AutoCompleteEdit* pEdit = new AutoCompleteEdit(GetWindow());
-        pEdit->SetOwner(this);
-        pEdit->SetClass("auto_complete_edit");
-        pEdit->SetAttribute("single_line", "true");
-        pEdit->SetAttribute("want_tab", "false");
-        pEdit->SetAttribute("want_return", "false");
-        pEdit->SetAttribute("prompt_mode", "true");
+        auto pEdit = std::make_unique<AutoCompleteEdit>(GetWindow());
+        AutoCompleteEdit* pEditControl = pEdit.get();
+        pEditControl->SetOwner(this);
+        pEditControl->SetClass("auto_complete_edit");
+        pEditControl->SetAttribute("single_line", "true");
+        pEditControl->SetAttribute("want_tab", "false");
+        pEditControl->SetAttribute("want_return", "false");
+        pEditControl->SetAttribute("prompt_mode", "true");
         if (!m_promptText.empty()) {
-            pEdit->SetAttribute("prompt_text", m_promptText.c_str());
+            pEditControl->SetAttribute("prompt_text", m_promptText.c_str());
         }
         if (!m_promptTextId.empty()) {
-            pEdit->SetAttribute("prompt_text_id", m_promptTextId.c_str());
+            pEditControl->SetAttribute("prompt_text_id", m_promptTextId.c_str());
         }
         if (!m_promptColor.empty()) {
-            pEdit->SetAttribute("prompt_color", m_promptColor.c_str());
+            pEditControl->SetAttribute("prompt_color", m_promptColor.c_str());
         }
-        Box::AddItem(pEdit);
-        m_pEdit = pEdit;
+        if (!Box::AddOwnedItem(std::move(pEdit))) {
+            return;
+        }
+        // m_pEdit is a non-owning observer; the Box owns the edit control.
+        m_pEdit = pEditControl;
 
         //Text changed: forward the event and refresh the suggestion flyout
         m_pEdit->AttachTextChanged(UiBind(this, [this](const EventArgs& /*msg*/) {
@@ -625,6 +631,7 @@ void AutoComplete::OpenPopup()
 
     //When ShowAt fails the object has already been destroyed by the framework and the callbacks no longer fire
     if (pFlyout->ShowAt(this, m_candidates, 0, nWidth, Flyout::Placement::Bottom)) {
+        // m_pFlyout is a non-owning observer; the framework owns the flyout and clears this pointer on close.
         m_pFlyout = pFlyout;
     }
 }

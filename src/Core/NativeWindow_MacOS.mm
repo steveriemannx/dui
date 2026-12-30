@@ -752,7 +752,6 @@ NativeWindow_MacOS::NativeWindow_MacOS(INativeWindow* pOwner):
     m_nsWindow(nullptr),
     m_nsView(nullptr),
     m_displayTimer(nullptr),
-    m_pRender(nullptr),
     m_bChildWindow(false),
     m_pParentNativeWindow(nullptr),
     m_bCloseing(false),
@@ -1722,7 +1721,6 @@ void NativeWindow_MacOS::ClearNativeWindow()
         DuiReleaseRetainedObjC(m_delegate);
         m_delegate = nullptr;
     }
-    m_pRender = nullptr;
 }
 
 // ---------------------------------------------------------------------------

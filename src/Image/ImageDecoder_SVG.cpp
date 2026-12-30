@@ -537,8 +537,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
     // Clamp the SVG intrinsic size to the load limits (scale down proportionally when over the limit rather than rejecting)
     ScaleImageSizeToLimit(decodeParam.m_loadLimits, nImageWidth, nImageHeight);
 
-    SvgImageImpl* pSvgImageImpl = new SvgImageImpl;
-    std::shared_ptr<ISvgImage> pSvgImage(pSvgImageImpl);
+    std::shared_ptr<SvgImageImpl> pSvgImageImpl = std::make_shared<SvgImageImpl>();
     pSvgImageImpl->m_nImageWidth = nImageWidth;
     pSvgImageImpl->m_nImageHeight = nImageHeight;
     pSvgImageImpl->m_fImageSizeScale = fImageSizeScale;
@@ -553,7 +552,7 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
         pSvgImageImpl->m_svgText.swap(svgText);
     }
 
-    std::unique_ptr<IImage> pImage = Image_Svg::MakeImage(pSvgImage);
+    std::unique_ptr<IImage> pImage = Image_Svg::MakeImage(pSvgImageImpl);
     return pImage;
 }
 

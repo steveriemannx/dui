@@ -24,7 +24,7 @@ class DUI_API VirtualListBoxElement : public SupportWeakCallback
 {
 public:
     VirtualListBoxElement();
-    virtual ~VirtualListBoxElement() = default;
+    virtual ~VirtualListBoxElement();
 
     /** Create a data item
     * @param [in] pVirtualListBox Interface of the associated virtual list
@@ -97,7 +97,8 @@ protected:
     void EmitCountChanged();
 
 private:
-    /** VirtualListBox object associated with the callback
+    /** VirtualListBox object associated with the callback.
+    * Non-owning observer; cleared by UnRegNotifys() and by the destructors of either side.
     */
     VirtualListBox* m_pVirtualListBox;
 
@@ -121,6 +122,7 @@ class DUI_API VirtualListBox : public ListBox
     friend class VirtualVTileLayout;
 public:
     VirtualListBox(Window* pWindow, Layout* pLayout);
+    virtual ~VirtualListBox() override;
 
     /** Set the data provider object
     * @param[in] pProvider Developers need to override the VirtualListBoxElement interface to act as the data provider object
@@ -588,11 +590,13 @@ private:
     void VFireMouseEnterLeaveEvent(const EventArgs& msg);
 
 private:
-    /** Data provider object interface supplying display data
+    /** Data provider object interface supplying display data.
+    * Non-owning pointer to an externally owned provider; unregistered when replaced or when either side is destroyed.
     */
     VirtualListBoxElement* m_pDataProvider;
 
-    /** Virtual list layout interface
+    /** Virtual list layout interface.
+    * Non-owning observer of the layout owned by Box; lifetime matches GetLayout().
     */
     VirtualLayout* m_pVirtualLayout;
 
@@ -608,6 +612,25 @@ private:
     */
     bool m_bEnableRefresh;
 };
+
+inline VirtualListBox::~VirtualListBox()
+{
+    if (m_pDataProvider != nullptr) {
+        m_pDataProvider->UnRegNotifys(this);
+        m_pDataProvider = nullptr;
+    }
+}
+
+inline VirtualListBoxElement::~VirtualListBoxElement()
+{
+    VirtualListBox* pVirtualListBox = m_pVirtualListBox;
+    m_pVirtualListBox = nullptr;
+    m_pfnDataChangedNotify = nullptr;
+    m_pfnCountChangedNotify = nullptr;
+    if ((pVirtualListBox != nullptr) && (pVirtualListBox->GetDataProvider() == this)) {
+        pVirtualListBox->SetDataProvider(nullptr);
+    }
+}
 
 /** Virtual-list ListBox with horizontal layout
 */

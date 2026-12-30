@@ -4,6 +4,7 @@
 #include "dui/Utils/FilePathUtil.h"
 #include "dui/Utils/StringUtil.h"
 #include <cstring>
+#include <memory>
 
 #ifdef DUI_IMAGE_SUPPORT_JPEG_TURBO
 
@@ -50,8 +51,7 @@ std::unique_ptr<IImage> ImageDecoder_JPEG::LoadImageData(const ImageDecodeParam&
     std::vector<uint8_t>& fileData = (decodeParam.m_pFileData != nullptr) ? *decodeParam.m_pFileData : emptyFileData;
     const FilePath& imageFilePath = decodeParam.m_imageFilePath;
 
-    Image_JPEG* pImageJPEG = new Image_JPEG;
-    std::shared_ptr<IBitmapImage> pImage(pImageJPEG);
+    auto pImageJPEG = std::make_shared<Image_JPEG>();
 
     if (pImageJPEG->LoadImageFile(fileData,
                                   imageFilePath,
@@ -61,7 +61,7 @@ std::unique_ptr<IImage> ImageDecoder_JPEG::LoadImageData(const ImageDecodeParam&
                                   bAssertEnabled,
                                   decodeParam.m_loadLimits,
                                   &decodeParam.m_bLoadLimitExceeded)) {
-        return Image_Bitmap::MakeImage(pImage);
+        return Image_Bitmap::MakeImage(pImageJPEG);
     }
     return nullptr;
 }

@@ -1,5 +1,5 @@
-#ifndef UI_CONTROL_RICHEDIT_SDL_H_
-#define UI_CONTROL_RICHEDIT_SDL_H_
+#if !defined(UI_CONTROL_RICHEDIT2_H_)
+#define UI_CONTROL_RICHEDIT2_H_
 
 #include "dui/Control/RichEditDefs.h"
 #include "dui/Control/RichEditData.h"
@@ -894,11 +894,7 @@ protected:
     *            1. When implemented with Windows API:
     *               ASSERT((msg.eventData == WM_CHAR) || (msg.eventData == WM_SYSCHAR) || (msg.eventData == WM_UNICHAR));
     *               wParam and lParam values are the wParam and lParam values of the corresponding OS message
-    *            2. When implemented with SDL, text is obtained as follows (wParam is a std::wstring::value_type* pointer, lParam is the string length):
-    *               std::wstring text;
-    *               if((msg.eventData == SDL_EVENT_TEXT_INPUT) && (msg.wParam != 0) && (msg.lParam > 0)) {
-    *                   text = (std::wstring::value_type*)msg.wParam;
-    *               }
+    *            2. On other platforms, text is delivered through the platform input event path.
     */
     virtual bool OnChar(const EventArgs& msg) override;
     virtual bool OnKeyDown(const EventArgs& msg) override;
@@ -1170,7 +1166,7 @@ private:
 
 private:
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     /** Get the associated window
     */
     HWND GetWindowHWND() const;
@@ -1305,11 +1301,9 @@ private:
     */
     void CheckSelAllOnFocus();
 
-#ifndef DUI_BUILD_FOR_SDL
     /** Get the input characters (Windows API implementation part)
     */
     std::wstring GetInputTextW(UINT uMsg, WPARAM wParam);
-#endif
 
     /** Check whether a drag-and-drop operation can start
     * @param [in] ptMouse Current mouse position, client coordinates
@@ -1346,13 +1340,13 @@ private:
     bool m_bIsComposition;      //Whether the IME composition window is visible
     std::wstring m_strCompositionText; //Composition text during IME composition input (for inline display)
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-    #ifdef DUI_UNICODE
+#if defined(DUI_BUILD_FOR_WIN)
+#if defined(DUI_UNICODE)
         WCHAR m_chHighSurrogate;          //First part of a text input character
-    #else
+#else
         std::vector<BYTE> m_pendingChars; //Input characters in MBCS mode
         DWORD m_dwLastCharTime;           //Time of the last input
-    #endif
+#endif
 #endif
 
     bool m_bReadOnly;           //Whether in read-only mode
@@ -1601,4 +1595,4 @@ private:
 
 } // namespace ui
 
-#endif // UI_CONTROL_RICHEDIT_SDL_H_
+#endif

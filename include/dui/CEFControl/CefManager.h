@@ -106,7 +106,7 @@ public:
     *             - true: off-screen rendering mode (control class is CefControlOffScreen). CEF renders web pages into bitmaps and hands them to dui for painting,
     *                      supporting layered windows, rounded corners/shadows/transparency, clipping, and complex z-order, suitable for scenarios like multi-tab browsers,
     *                      but rendering and input event forwarding are handled by dui, with slightly lower performance than native window mode.
-    *             Note: In a Linux + SDL environment, if SDL uses the Wayland video driver, native window mode cannot be embedded (CEF only supports
+    *             Note: On Linux/Wayland, native window mode cannot be embedded (CEF only supports
     *                  embedding X11 windows), so even if false is passed it automatically switches to off-screen rendering; the effective mode can be obtained via
     *                  IsEnableOffScreenRendering().
     * @param [in] appName Product name identifier (required, must not be empty; used to generate the CEF cache path and enforce process uniqueness)

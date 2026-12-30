@@ -1,11 +1,13 @@
 #include "dui/Control/ListCtrlListView.h" 
 #include "dui/Control/ListCtrl.h"
 #include "dui/Control/ListCtrlData.h"
+#include <memory>
 
 namespace ui
 {
 ListCtrlListView::ListCtrlListView(Window* pWindow):
-    ListCtrlView(pWindow, new VirtualVTileLayout),
+    // ListCtrlView only exposes the legacy Layout* adapter; the base Box adopts the layout immediately
+    ListCtrlView(pWindow, std::make_unique<VirtualVTileLayout>().release()),
     m_pListCtrl(nullptr),
     m_pData(nullptr),
     m_bSingleLine(false),

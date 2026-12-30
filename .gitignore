@@ -403,4 +403,3 @@ third_party/Microsoft.Web.WebView2/
 
 # local working copies / vendored build dependencies (not part of the repo)
 .worktrees/
-third_party/SDL3/

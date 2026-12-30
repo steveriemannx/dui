@@ -9,9 +9,6 @@
 #include "dui/Animation/PopupAnimation.h"
 #include "dui/Animation/AnimationPlayer.h"
 
-#if defined (DUI_BUILD_FOR_SDL)
-    #include <SDL3/SDL.h>
-#endif
 
 namespace ui {
 
@@ -47,7 +44,7 @@ namespace
 
     /** Synchronously hides the entire menu tree (without destroying windows)
     *   Note: menu item click callbacks may pop up native modal dialogs (such as MessageBox);
-    *   with the SDL implementation, no window-focus-lost event is dispatched while a dialog blocks, so the menu remains visible below the dialog;
+    *   some platforms do not dispatch a window-focus-lost event while a dialog blocks, so the menu remains visible below the dialog;
     *   therefore, when a leaf menu item is clicked, synchronously hide the menu tree first to match the native Windows behavior.
     */
     void HideMenuWindowTree(Menu* pMenu)
@@ -80,19 +77,13 @@ namespace
     }
 
     /** Determines whether any mouse button is pressed (for polling, cross-platform)
-    *   SDL mode requires global mouse state: the menu window may not have focus, and a click may land on a window outside the menu,
-    *   in which case SDL_GetMouseState cannot reflect button state
+    *   The menu window may not have focus, and a click may land on a window outside the menu; global mouse state is polled
     */
     bool IsMouseButtonDownAny()
     {
-#if defined (DUI_BUILD_FOR_SDL)
-        const SDL_MouseButtonFlags nButtonState = SDL_GetGlobalMouseState(nullptr, nullptr);
-        return (nButtonState & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK | SDL_BUTTON_MMASK)) != 0;
-#else
         return Keyboard::IsKeyDown(kVK_LBUTTON) ||
                Keyboard::IsKeyDown(kVK_RBUTTON) ||
                Keyboard::IsKeyDown(kVK_MBUTTON);
-#endif
     }
 }
 
@@ -1294,7 +1285,7 @@ void Menu::OnFinalMessage()
 void Menu::OnPreCloseWindow()
 {
     // The window is about to close: before destroying the native handle, detach all submenu windows from menu items and close them,
-    // ensuring submenu windows do not outlive this menu's control tree (under SDL window closing is asynchronous and destruction order is uncontrolled)
+    // ensuring submenu windows do not outlive this menu's control tree (window closing may be asynchronous with uncontrolled destruction order)
     DetachSubMenuWnds();
     BaseClass::OnPreCloseWindow();
 }
@@ -1877,7 +1868,7 @@ void MenuItem::Activate(const EventArgs* pMsg)
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
     ControlPtrT<Menu> pMenu(dynamic_cast<Menu*>(GetWindow()));
     if (!HasSubMenuItem()) {
-        // Hide the menu tree first: if the callback pops up a native modal dialog, the SDL implementation does not dispatch focus-loss events,
+        // Hide the menu tree first: if the callback pops up a native modal dialog, focus-loss events may not be dispatched,
         // and the menu would remain visible below the dialog
         if (pMenu != nullptr) {
             HideMenuWindowTree(pMenu.get());

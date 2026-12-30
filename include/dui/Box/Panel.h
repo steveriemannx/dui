@@ -7,6 +7,7 @@
 #include "dui/Animation/AnimationPlayer.h"
 #include "dui/Core/ControlPtrT.h"
 #include "dui/Core/GlobalManager.h"
+#include <memory>
 
 namespace ui
 {
@@ -1261,8 +1262,8 @@ void PanelTemplate<InheritType>::StartCollapseAnim(bool bCollapse, int32_t nFrom
     m_nAnimHeight = nFromHeight;
     this->ArrangeAncestor();
 
-    AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
-    m_pAnimationPlayer.reset(pAnimationPlayer);
+    m_pAnimationPlayer = std::make_unique<AnimationPlayer>();
+    AnimationPlayer* pAnimationPlayer = m_pAnimationPlayer.get();
     pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
     //Ease-in for collapse (faster as it closes) and ease-out for expand (slower as it opens), matching common motion feel
     pAnimationPlayer->SetEasingFunctionType(bCollapse ? EaseInCubic : EaseOutCubic);

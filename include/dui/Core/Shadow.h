@@ -203,8 +203,15 @@ public:
     const std::string& GetShadowBorderColor() const;
 
 public:
-    /** Attach the shadow to the window's top-level container
+    /** Attach the shadow to the window's top-level container, taking exclusive ownership.
      * @param[in] pXmlRoot The window's top-level container, i.e. the top-level container in the XML configuration
+     * @return Owner of the shadow container when a shadow is attached, otherwise the supplied root;
+     *         null when the supplied root was null or the shadow container could not adopt it
+     */
+    std::unique_ptr<Box> AttachShadowOwned(std::unique_ptr<Box> pXmlRoot);
+
+    /** Legacy ownership-transfer adapter for AttachShadowOwned.
+     * @param[in] pXmlRoot The window's top-level container; ownership is transferred
      */
     Box* AttachShadow(Box* pXmlRoot);
 
@@ -220,7 +227,15 @@ public:
      */
     Box* GetAttachedXmlRoot() const;
 
-    /** Detach the top-level container from the shadow and release the shadow container
+    /** Detach the top-level container from the shadow.
+     * The shadow container itself remains alive and is released by its external owner.
+     * @return Owner of the detached top-level container, or null on failure
+     */
+    std::unique_ptr<Box> DetachShadowOwned();
+
+    /** Legacy ownership-transfer adapter for DetachShadowOwned.
+     * Destroys the shadow container and returns the detached top-level container with
+     * ownership transferred to the caller.
      */
     Box* DettachShadow();
 

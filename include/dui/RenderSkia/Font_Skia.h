@@ -89,17 +89,19 @@ private:
     // Font information
     UiFont m_uiFont;
 
-    // Font handle (lazy load; may be created in const methods, so declared mutable)
-    mutable SkFont* m_skFont;
+    /** Owned SkFont created and cleared through FontMgr_Skia::CreateSkFont/DeleteSkFont
+     *  in Font_Skia.cpp. Kept as a raw handle for that legacy manager-owned lifetime.
+     */
+    mutable SkFont* m_skFont = nullptr;
 
-    // Font manager
+    // Font manager (shared owner of the font manager; keeps m_pSkiaFontMgr alive)
     std::shared_ptr<IFontMgr> m_spFontMgr;
 
     // Font key (used for font-related caching to avoid recomputation)
     uint64_t m_fontKey;
 
-    // Skia font manager (cached to avoid repeated dynamic_cast)
-    FontMgr_Skia* m_pSkiaFontMgr;
+    // Non-owning cached downcast of m_spFontMgr; valid while m_spFontMgr is alive
+    FontMgr_Skia* m_pSkiaFontMgr = nullptr;
 };
 
 } // namespace ui

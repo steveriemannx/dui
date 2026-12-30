@@ -22,8 +22,8 @@ bool DiskUtils::GetLogicalDriveList(std::vector<std::string>& driveList)
     // The array must be managed by unique_ptr<T[]>; otherwise delete (not delete[]) is called on destruction, which is undefined behavior
     std::unique_ptr<std::wstring::value_type[]> spBuf;
     if (dwSize > maxBufLen) {
-        std::wstring::value_type* szBuf = new std::wstring::value_type[dwSize + 2];
-        spBuf.reset(szBuf);
+        spBuf = std::make_unique<std::wstring::value_type[]>(dwSize + 2);
+        std::wstring::value_type* szBuf = spBuf.get();
         DWORD dwRetSize = ::GetLogicalDriveStringsW(dwSize, szBuf);
         if ( (dwRetSize == 0) || (dwRetSize > dwSize) )
         {

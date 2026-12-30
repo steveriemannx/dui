@@ -10,6 +10,7 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <memory>
 #include <string>
 
 #include "include/dui/CEFControl/internal/Windows/bytes_write_handler.h"
@@ -565,12 +566,15 @@ DragEnumFormatEtc::DragEnumFormatEtc(FORMATETC* pFormatEtc, int nNumFormats) {
 
   m_nIndex = 0;
   m_nNumFormats = nNumFormats;
-  m_pFormatEtc = new FORMATETC[nNumFormats];
+  // The member stays a raw pointer for header compatibility; allocate through
+  // unique_ptr before transferring ownership to m_pFormatEtc.
+  std::unique_ptr<FORMATETC[]> formatEtc = std::make_unique<FORMATETC[]>(nNumFormats);
 
   // make a new copy of each FORMATETC structure
   for (int i = 0; i < nNumFormats; i++) {
-    DeepCopyFormatEtc(&m_pFormatEtc[i], &pFormatEtc[i]);
+    DeepCopyFormatEtc(&formatEtc[i], &pFormatEtc[i]);
   }
+  m_pFormatEtc = formatEtc.release();
 }
 DragEnumFormatEtc::~DragEnumFormatEtc() {
   // first free any DVTARGETDEVICE structures
@@ -581,7 +585,8 @@ DragEnumFormatEtc::~DragEnumFormatEtc() {
   }
 
   // now free the main array
-  delete[] m_pFormatEtc;
+  std::unique_ptr<FORMATETC[]> formatEtc(m_pFormatEtc);
+  m_pFormatEtc = nullptr;
 }
 
 void DragEnumFormatEtc::DeepCopyFormatEtc(FORMATETC* dest, FORMATETC* source) {
@@ -696,13 +701,17 @@ DataObjectWin::DataObjectWin(FORMATETC* fmtetc, STGMEDIUM* stgmed, int count)
     : ref_count_(0) {
   m_nNumFormats = count;
 
-  m_pFormatEtc = new FORMATETC[count];
-  m_pStgMedium = new STGMEDIUM[count];
+  // The members stay raw pointers for header compatibility; allocate and
+  // populate through unique_ptr arrays before transferring ownership.
+  std::unique_ptr<FORMATETC[]> formatEtc = std::make_unique<FORMATETC[]>(count);
+  std::unique_ptr<STGMEDIUM[]> stgMedium = std::make_unique<STGMEDIUM[]>(count);
 
   for (int i = 0; i < count; i++) {
-    m_pFormatEtc[i] = fmtetc[i];
-    m_pStgMedium[i] = stgmed[i];
+    formatEtc[i] = fmtetc[i];
+    stgMedium[i] = stgmed[i];
   }
+  m_pFormatEtc = formatEtc.release();
+  m_pStgMedium = stgMedium.release();
 }
 
 DataObjectWin::~DataObjectWin() {
@@ -710,10 +719,10 @@ DataObjectWin::~DataObjectWin() {
   for (int i = 0; i < m_nNumFormats; ++i) {
     ReleaseStgMedium(&m_pStgMedium[i]);
   }
-  delete[] m_pFormatEtc;
+  std::unique_ptr<FORMATETC[]> formatEtc(m_pFormatEtc);
   m_pFormatEtc = nullptr;
 
-  delete[] m_pStgMedium;
+  std::unique_ptr<STGMEDIUM[]> stgMedium(m_pStgMedium);
   m_pStgMedium = nullptr;
 }
 

@@ -20,6 +20,12 @@ XmlBox::~XmlBox()
 {
     size_t callbackId = (size_t)this;
     GlobalManager::Instance().RemoveResNotFoundCallback(callbackId);
+    // Destroy the owned preview subtree before the Shadow it borrows a
+    // back-pointer to, so ShadowBox never outlives Shadow during teardown.
+    if (m_pSubBox != nullptr) {
+        RemoveItem(m_pSubBox);
+        m_pSubBox = nullptr;
+    }
     m_pShadow.reset();
 }
 
@@ -159,6 +165,7 @@ bool XmlBox::LoadXmlData(const FilePath& xmlPath)
     XmlPreviewAttributes xmlPreviewAttributes;
     Box* pSubBox = ui::GlobalManager::Instance().CreateBoxForXmlPreview(GetWindow(), xmlFileData, xmlPreviewAttributes, xmlOutputPath);
     if (pSubBox != nullptr) {
+        std::unique_ptr<Box> pSubBoxOwned(pSubBox);
         ClearLoadedXmlData(xmlPreviewAttributes);
 
         //Check whether a shadow is present
@@ -192,15 +199,28 @@ bool XmlBox::LoadXmlData(const FilePath& xmlPath)
                 nShadowType = supportedType;
             }
             m_pShadow->SetShadowType(nShadowType);
-            pSubBox = m_pShadow->AttachShadow(pSubBox);
+            pSubBoxOwned = m_pShadow->AttachShadowOwned(std::move(pSubBoxOwned));
+            if (!pSubBoxOwned) {
+                m_pShadow.reset();
+                m_lastError = StringUtil::Printf("Load XML failed: unable to attach shadow, file: %s", xmlPath.ToString().c_str());
+                m_xmlResPath.Swap(oldXmlResPath);
+                return false;
+            }
+            pSubBox = pSubBoxOwned.get();
             // System shadow types require a non-layered window (OS draws the shadow)
             if (Shadow::IsSystemShadowType(nShadowType)) {
                 GetWindow()->SetLayeredWindow(false, false);
             }
         }
 
-        AddItem(pSubBox);
-        m_pSubBox = pSubBox;
+        Box* pAddedRoot = pSubBoxOwned.get();
+        if (!AddOwnedItem(std::move(pSubBoxOwned))) {
+            m_pShadow.reset();
+            m_lastError = StringUtil::Printf("Load XML failed: unable to add preview root, file: %s", xmlPath.ToString().c_str());
+            m_xmlResPath.Swap(oldXmlResPath);
+            return false;
+        }
+        m_pSubBox = pAddedRoot;
         *m_pXmlPreviewAttributes = xmlPreviewAttributes;
         m_xmlFileFullPath = xmlOutputPath;
         bRet = true;

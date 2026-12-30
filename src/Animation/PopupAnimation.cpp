@@ -83,7 +83,7 @@ void PopupAnimation::PlayFadeIn(WindowBase* pWindow, std::unique_ptr<AnimationPl
     pWindow->SetLayeredWindowAlpha(0);
 
     std::weak_ptr<WeakFlag> weakFlag = pWindow->GetWeakFlag();
-    std::unique_ptr<AnimationPlayer> pNewPlayer(new AnimationPlayer);
+    std::unique_ptr<AnimationPlayer> pNewPlayer = std::make_unique<AnimationPlayer>();
     pNewPlayer->SetAnimationType(AnimationType::kAnimationNone);
     pNewPlayer->SetStartValue(0);
     pNewPlayer->SetEndValue(nTargetAlpha);

@@ -50,7 +50,7 @@ public:
 
     /** Whether the Ctrl key was held when the drag ended (mouse released)
      * @return Returns true if Ctrl was held
-     * @note On the SDL platform, the drop target always returns DROPEFFECT_COPY to OLE,
+     * @note On some platforms the drop target always returns DROPEFFECT_COPY to OLE,
      *       so the drag source needs this state to distinguish "copy" from "move"
      */
     bool IsCtrlPressedAtDrop() const;
@@ -60,7 +60,7 @@ private:
     virtual ~RichEditDragSource_Windows() = default;
 
 private:
-    /** Associated RichEdit2 control pointer */
+    /** Associated RichEdit2 control pointer (non-owning; observed during the drag only) */
     RichEdit2* m_pRichEdit;
 
     /** Whether the Ctrl key was held when the drag ended (mouse released) */
@@ -127,10 +127,14 @@ private:
     /** Number of formats */
     int m_nNumFormats;
 
-    /** Format array */
+    /** Format array (owned raw array; allocated new[] and manually released in the destructor.
+     *  Migrate to an RAII array together with the matching destructor in RichEditDragSource_Windows.cpp)
+     */
     FORMATETC* m_pFormatEtc;
 
-    /** Storage medium array */
+    /** Storage medium array (owned raw array; allocated new[] and manually released in the destructor.
+     *  Migrate to an RAII array together with the matching destructor in RichEditDragSource_Windows.cpp)
+     */
     STGMEDIUM* m_pStgMedium;
 };
 
@@ -187,7 +191,9 @@ private:
     /** Number of formats */
     ULONG m_nNumFormats;
 
-    /** Format array */
+    /** Format array (owned raw array; allocated new[] and manually released in the destructor.
+     *  Migrate to an RAII array together with the matching destructor in RichEditDragSource_Windows.cpp)
+     */
     FORMATETC* m_pFormatEtc;
 };
 

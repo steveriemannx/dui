@@ -397,8 +397,8 @@ namespace ui
         if (m_pEnterPlayer != nullptr) {
             m_pEnterPlayer->Stop();
         }
-        AnimationPlayer* pPlayer = new AnimationPlayer;
-        m_pEnterPlayer.reset(pPlayer);
+        m_pEnterPlayer = std::make_unique<AnimationPlayer>();
+        AnimationPlayer* pPlayer = m_pEnterPlayer.get();
         pPlayer->SetAnimationType(AnimationType::kAnimationNone);
         pPlayer->SetStartValue(0);
         pPlayer->SetEndValue(100);
@@ -437,8 +437,8 @@ namespace ui
         if (m_pExitPlayer != nullptr) {
             m_pExitPlayer->Stop();
         }
-        AnimationPlayer* pPlayer = new AnimationPlayer;
-        m_pExitPlayer.reset(pPlayer);
+        m_pExitPlayer = std::make_unique<AnimationPlayer>();
+        AnimationPlayer* pPlayer = m_pExitPlayer.get();
         pPlayer->SetAnimationType(AnimationType::kAnimationNone);
         pPlayer->SetStartValue(0);
         pPlayer->SetEndValue(100);
@@ -468,8 +468,8 @@ namespace ui
         if (m_pMovePlayer != nullptr) {
             m_pMovePlayer->Stop();
         }
-        AnimationPlayer* pPlayer = new AnimationPlayer;
-        m_pMovePlayer.reset(pPlayer);
+        m_pMovePlayer = std::make_unique<AnimationPlayer>();
+        AnimationPlayer* pPlayer = m_pMovePlayer.get();
         pPlayer->SetAnimationType(AnimationType::kAnimationNone);
         pPlayer->SetStartValue(0);
         pPlayer->SetEndValue(100);

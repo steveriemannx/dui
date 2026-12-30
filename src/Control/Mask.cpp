@@ -7,6 +7,7 @@
 #include "dui/Utils/StringUtil.h"
 
 #include <algorithm>
+#include <memory>
 
 namespace ui
 {
@@ -252,16 +253,16 @@ Mask* Mask::ShowOverWindow(Window* pWindow)
     if (pRoot == nullptr) {
         return nullptr;
     }
-    Mask* pMask = new Mask(pWindow);
+    auto pMask = std::make_unique<Mask>(pWindow);
     pMask->SetFloat(true);
     pMask->SetFixedWidth(UiFixedInt::MakeStretch(), true, false);
     pMask->SetFixedHeight(UiFixedInt::MakeStretch(), true, false);
     pMask->SetPaintOrder(255);
-    if (!pRoot->AddItem(pMask)) {
-        delete pMask;
+    Mask* pMaskRaw = pMask.get();
+    if (!pRoot->AddOwnedItem(std::move(pMask))) {
         return nullptr;
     }
-    return pMask;
+    return pMaskRaw;
 }
 
 void Mask::Remove()

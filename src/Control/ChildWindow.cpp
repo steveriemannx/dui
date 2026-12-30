@@ -2,16 +2,16 @@
 #include "dui/Control/ChildWindowImpl.h"
 #include "dui/Core/Window.h"
 #include "dui/Core/Control.h"
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 #include "dui/Utils/AttributeUtil.h"
 
-#if defined (DUI_BUILD_FOR_WAYLAND)
+#if defined(DUI_BUILD_FOR_WAYLAND)
 #include "dui/Core/NativeWindow_Wayland.h"
-#elif defined (DUI_BUILD_FOR_X11)
+#elif defined(DUI_BUILD_FOR_X11)
 #include "dui/Core/NativeWindow_X11.h"
-#elif defined (DUI_BUILD_FOR_WIN)
+#elif defined(DUI_BUILD_FOR_WIN)
 #include "dui/Core/NativeWindow_Windows.h"
-#elif defined (DUI_BUILD_FOR_MACOS)
+#elif defined(DUI_BUILD_FOR_MACOS)
 #include "dui/Core/NativeWindow_MacOS.h"
 #endif
 
@@ -130,21 +130,6 @@ void ChildWindow::AdjustChildWindowPos()
         UiPoint pt;
         pt.x = rc.left;
         pt.y = rc.top;
-#if defined (DUI_BUILD_FOR_SDL) && !defined (DUI_BUILD_FOR_WIN)
-        //SDL uses screen coordinates, while the Windows SDK uses client-area coordinates
-        //Under Wayland, child windows are xdg_popup; positions must use coordinates relative to the parent window and must not add the parent window's screen coordinates
-        //(Under Wayland, the window's global position cannot be obtained, and xdg_popup only supports positioning relative to the parent window)
-        const bool bWayland = VideoDriverUtil::IsWayland();
-        UiRect rcWindow;
-        if (!bWayland && (GetWindow() != nullptr)) {
-            GetWindow()->GetWindowRect(rcWindow);
-        }
-        Dpi().ClientSizeToWindowSize(pt);
-        if (!bWayland) {
-            pt.x += rcWindow.left;
-            pt.y += rcWindow.top;
-        }
-#endif
         int32_t nWidth = rc.Width();
         int32_t nHeight = rc.Height();
         Dpi().ClientSizeToWindowSize(nWidth);
@@ -184,7 +169,7 @@ void ChildWindow::RegisterWindowCallbacks(Window* pWindow)
     if ((pWindow == nullptr) || !pWindow->IsWindow()) {
         return;
     }
-#if !defined (DUI_BUILD_FOR_MACOS)
+#if !defined(DUI_BUILD_FOR_MACOS)
     pWindow->AttachWindowMoveMsg([this, pWindow](const EventArgs&) {
         if (GetWindow() == pWindow) {
             AdjustChildWindowPos();
@@ -231,7 +216,7 @@ void ChildWindow::InvalidateChildWindowRect(const UiRect& rect)
 {
     if (m_pChildWnd != nullptr) {
         m_pChildWnd->Invalidate(rect);
-#if defined (DUI_BUILD_FOR_MACOS)
+#if defined(DUI_BUILD_FOR_MACOS)
         //The ChildWindow demo drives continuous painting from the idle loop; run
         //the render pass directly instead of waiting for the vsync-bound
         //display timer so the FPS counter can reach Windows-like rates.
@@ -246,7 +231,7 @@ void ChildWindow::InvalidateChildWindow()
         UiRect rect;
         m_pChildWnd->GetClientRect(rect);
         m_pChildWnd->Invalidate(rect);
-#if defined (DUI_BUILD_FOR_MACOS)
+#if defined(DUI_BUILD_FOR_MACOS)
         m_pChildWnd->NativeWnd()->PaintWindow(false);
 #endif
     }

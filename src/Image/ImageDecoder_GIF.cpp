@@ -5,6 +5,7 @@
 #include "dui/Image/Image_Animation.h"
 #include "dui/Utils/FilePathUtil.h"
 #include <cstring>
+#include <memory>
 
 namespace ui
 {
@@ -54,8 +55,7 @@ std::unique_ptr<IImage> ImageDecoder_GIF::LoadImageData(const ImageDecodeParam& 
     std::vector<uint8_t>& fileData = (decodeParam.m_pFileData != nullptr) ? *decodeParam.m_pFileData : emptyFileData;
     const FilePath& imageFilePath = decodeParam.m_imageFilePath;
 
-    Image_GIF* pImageGIF = new Image_GIF;
-    std::shared_ptr<IAnimationImage> pAnimationImage(pImageGIF);
+    std::shared_ptr<Image_GIF> pImageGIF = std::make_shared<Image_GIF>();
 
     if (!pImageGIF->LoadImageFile(fileData,
                                   imageFilePath,
@@ -70,12 +70,11 @@ std::unique_ptr<IImage> ImageDecoder_GIF::LoadImageData(const ImageDecodeParam& 
     }    
     if (!bLoadAllFrames || (pImageGIF->GetFrameCount() == 1)) {
         //Single frame: load as a bitmap image
-        return Image_Bitmap::MakeImage(pAnimationImage);
+        return Image_Bitmap::MakeImage(pImageGIF);
     }
     else {
         //Multi-frame image
-        std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
-        return pImage;
+        return std::make_unique<Image_Animation>(pImageGIF);
     }
 }
 

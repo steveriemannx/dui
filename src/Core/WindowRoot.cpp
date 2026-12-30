@@ -5,6 +5,7 @@
 #include "dui/Core/Control.h"
 #include "dui/Core/ControlFinder.h"
 #include "dui/Core/DpiManager.h"
+#include <memory>
 
 #ifdef DUI_BUILD_FOR_WIN
     #include "dui/Utils/ApiWrapper_Windows.h"
@@ -27,18 +28,16 @@ WindowRoot::~WindowRoot()
 
 void WindowRoot::Clear()
 {
-    ClearShadow();
+    // Destroy the root hierarchy before the Shadow it may point back to.
     ClearRoot();
+    ClearShadow();
 }
 
 void WindowRoot::ClearRoot()
 {
-    Box* pRoot = m_pRoot.get();
     m_pRoot.reset();
-    if (pRoot != nullptr) {
-        delete pRoot;
-        pRoot = nullptr;
-    }
+    m_pSuspendedRoot.reset();
+    m_bControlFullscreen = false;
 }
 
 void WindowRoot::ClearShadow()
@@ -95,19 +94,37 @@ void WindowRoot::SetControlFinder(ControlFinder* pControlFinder)
     m_pControlFinder = pControlFinder;
 }
 
-bool WindowRoot::AttachBox(Box* pRoot)
+bool WindowRoot::AttachBoxOwned(std::unique_ptr<Box> pRoot)
 {
-    if ((m_pRoot != nullptr) && (pRoot != m_pRoot)) {
-        ClearRoot();
+    if ((pRoot != nullptr) && (pRoot.get() == m_pRoot.get())) {
+        // The active root is already owned here; keep the single owner and
+        // release the duplicate raw handle supplied by the caller.
+        pRoot.release();
+        if (m_pControlFinder != nullptr) {
+            m_pControlFinder->SetRoot(m_pRoot.get());
+        }
+        return true;
     }
-    m_pRoot = pRoot;
+    ClearRoot();
+    m_pRoot = std::move(pRoot);
     if (m_pControlFinder != nullptr) {
-        m_pControlFinder->SetRoot(pRoot);
-    }   
+        m_pControlFinder->SetRoot(m_pRoot.get());
+    }
     return true;
 }
 
-Box* WindowRoot::AttachShadow(Box* pRoot)
+bool WindowRoot::AttachBox(Box* pRoot)
+{
+    if ((pRoot != nullptr) && (pRoot == m_pRoot.get())) {
+        if (m_pControlFinder != nullptr) {
+            m_pControlFinder->SetRoot(m_pRoot.get());
+        }
+        return true;
+    }
+    return AttachBoxOwned(std::unique_ptr<Box>(pRoot));
+}
+
+std::unique_ptr<Box> WindowRoot::AttachShadowOwned(std::unique_ptr<Box> pRoot)
 {
     if (pRoot != nullptr) {
         // Save its Margin value
@@ -121,11 +138,14 @@ Box* WindowRoot::AttachShadow(Box* pRoot)
     Shadow* pShadow = GetShadow();
     ASSERT(pShadow != nullptr);
     if (pShadow != nullptr) {
-        return pShadow->AttachShadow(pRoot);
+        return pShadow->AttachShadowOwned(std::move(pRoot));
     }
-    else {
-        return pRoot;
-    }
+    return pRoot;
+}
+
+Box* WindowRoot::AttachShadow(Box* pRoot)
+{
+    return AttachShadowOwned(std::unique_ptr<Box>(pRoot)).release();
 }
 
 void WindowRoot::ProcessWindowShadowTypeChanged()
@@ -149,10 +169,10 @@ void WindowRoot::ProcessWindowShadowTypeChanged()
     if (pShadow->IsShadowAttached() && !pShadow->IsSystemShadowEnabled()) {
         // Binding is needed
         if (!pShadow->HasShadowBox()) {
-            Box* pNewRoot = pShadow->AttachShadow(m_pRoot.get());
-            if (pNewRoot != nullptr) {
-                m_pRoot.reset(); // Clear first to avoid it being released
-                AttachBox(pNewRoot);
+            std::unique_ptr<Box> pNewRoot = pShadow->AttachShadowOwned(std::move(m_pRoot));
+            m_pRoot = std::move(pNewRoot);
+            if (m_pControlFinder != nullptr) {
+                m_pControlFinder->SetRoot(m_pRoot.get());
             }
         }
     }
@@ -161,10 +181,14 @@ void WindowRoot::ProcessWindowShadowTypeChanged()
         if ( pShadow->HasShadowBox() &&
              (pShadow->GetShadowBox() == m_pRoot.get()) &&
              (pShadow->GetAttachedXmlRoot() != nullptr)) {
-            Box* pNewRoot = pShadow->DettachShadow();
+            std::unique_ptr<Box> pNewRoot = pShadow->DetachShadowOwned();
             if (pNewRoot != nullptr) {
-                m_pRoot.reset(); // Clear first to avoid it being released
-                AttachBox(pNewRoot);
+                // Destroy the now-empty shadow container owned by this root slot.
+                m_pRoot.reset();
+                m_pRoot = std::move(pNewRoot);
+                if (m_pControlFinder != nullptr) {
+                    m_pControlFinder->SetRoot(m_pRoot.get());
+                }
             }
         }
     }
@@ -506,18 +530,19 @@ void WindowRoot::ProcessWindowExitFullscreen()
 {
     FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
     if (pFullscreenBox != nullptr) {
-        // Exit control fullscreen state
-        m_pRoot = pFullscreenBox->GetOldRoot();
-        ASSERT(m_pRoot != nullptr);
-        if (m_pControlFinder != nullptr) {
-            m_pControlFinder->SetRoot(m_pRoot.get());
-        }
+        // Restore the fullscreen control into the suspended root while both
+        // containers are still alive, then destroy FullscreenBox and resume
+        // ownership of the original root.
         pFullscreenBox->ExitControlFullscreen();
+        m_pRoot.reset();
+        m_pRoot = std::move(m_pSuspendedRoot);
+        ASSERT(m_pRoot != nullptr);
         if (m_pRoot != nullptr) {
             m_pRoot->SetVisible(true);
         }
-        delete pFullscreenBox;
-        pFullscreenBox = nullptr;
+        if (m_pControlFinder != nullptr) {
+            m_pControlFinder->SetRoot(m_pRoot.get());
+        }
     }
     m_bControlFullscreen = false;
     ProcessWindowResized();
@@ -533,20 +558,21 @@ void WindowRoot::ProcessFullscreenButtonMouseMove(const UiPoint& pt)
 
 bool WindowRoot::EnterControlFullscreen(Control* pFullscreenControl, const std::string& exitButtonClass)
 {
-    FullscreenBox* pFullscreenBox = new FullscreenBox(m_pWindow);
+    ASSERT(m_pSuspendedRoot == nullptr);
+    std::unique_ptr<FullscreenBox> pFullscreenBox = std::make_unique<FullscreenBox>(m_pWindow);
     if (pFullscreenBox->EnterControlFullscreen(m_pRoot.get(), pFullscreenControl, exitButtonClass)) {
-        // Successfully entered control fullscreen state
+        // Successfully entered control fullscreen state; keep the original root
+        // alive and owned while FullscreenBox borrows it.
+        m_pSuspendedRoot = std::move(m_pRoot);
+        m_pRoot = std::move(pFullscreenBox);
         if (m_pControlFinder != nullptr) {
-            m_pControlFinder->SetRoot(pFullscreenBox);
+            m_pControlFinder->SetRoot(m_pRoot.get());
         }
-        m_pRoot = pFullscreenBox;
         m_bControlFullscreen = true;
         return true;
     }
     else {
         m_bControlFullscreen = false;
-        delete pFullscreenBox;
-        pFullscreenBox = nullptr;
         return false;
     }
 }
@@ -575,10 +601,10 @@ bool WindowRoot::SetFullscreenControl(Control* pFullscreenControl, const std::st
         }
         ASSERT(m_bControlFullscreen);
         ASSERT(m_pWindow->IsWindowFullscreen());
-        ASSERT(m_pRoot == pFullscreenBox);
+        ASSERT(m_pRoot.get() == pFullscreenBox);
         ASSERT((m_pControlFinder != nullptr) && (m_pControlFinder->GetRoot() == pFullscreenBox));
         if (m_bControlFullscreen && m_pWindow->IsWindowFullscreen() &&
-            (m_pRoot == pFullscreenBox) &&
+            (m_pRoot.get() == pFullscreenBox) &&
             (m_pControlFinder != nullptr) && (m_pControlFinder->GetRoot() == pFullscreenBox)) {
             // Only switch the fullscreen control without changing the fullscreen state
             if (pFullscreenBox->UpdateControlFullscreen(pFullscreenControl, exitButtonClass)) {

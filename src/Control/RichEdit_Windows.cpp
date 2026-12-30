@@ -18,7 +18,7 @@
 #include "dui/Box/VBox.h"
 #include "dui/Control/Button.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 #include "dui/Core/ControlDropTargetImpl_Windows.h"
 #include "dui/Core/ControlDropTargetUtils.h"
@@ -300,11 +300,11 @@ public:
     }
 
 private:
-    /** RichEdit interface
+    /** RichEdit interface (non-owning; the RichEdit owns this drop target)
     */
     RichEdit* m_pRichEdit;
 
-    /** Text service interface
+    /** Text service interface (non-owning; lifetime is managed by RichEditHost)
     */
     ITextServices* m_pTextServices;
 
@@ -353,7 +353,7 @@ RichEdit::RichEdit(Window* pWindow) :
     m_bUseControlCursor(false),
     m_bEnableWheelZoom(false),
     m_bEnableDefaultContextMenu(false),
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
     m_pControlDropTarget(nullptr),
 #endif
     m_bDisableTextChangeEvent(false),
@@ -385,7 +385,7 @@ RichEdit::RichEdit(Window* pWindow) :
 
 RichEdit::~RichEdit()
 {
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
 #endif
     if( m_pRichHost != nullptr) {
         m_richCtrl.SetTextServices(nullptr);
@@ -611,7 +611,7 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
         SetReplaceNewline(StringUtil::IsValueTrue(strValue));
     }
 
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
     else if (strName == "zoom") {
         //Zoom level:
         //Set the zoom level: wParam is the zoom numerator, lParam is the zoom denominator,
@@ -699,7 +699,7 @@ void RichEdit::SetAttribute(const std::string& strName, const std::string& strVa
     }
 #endif
 
-    //Attributes supported by some SDL versions but not by this version; skip them
+    //Legacy attributes supported by other renderer versions; skip them
     else if (strName == "selection_bkcolor") {
     }
     else if (strName == "inactive_selection_bkcolor") {
@@ -1155,7 +1155,7 @@ void RichEdit::SetLimitChars(const std::string& limitChars)
     std::wstring limitCharsW = StringConvert::TToWString(limitChars);
     if (!limitCharsW.empty()) {
         size_t nLen = limitCharsW.size() + 1;
-        m_pLimitChars.reset(new std::wstring::value_type[nLen]);
+        m_pLimitChars = std::make_unique<std::wstring::value_type[]>(nLen);
         memset(m_pLimitChars.get(), 0, nLen * sizeof(std::wstring::value_type));
         StringUtil::StringCopy(m_pLimitChars.get(), nLen, limitCharsW.c_str());
     }
@@ -1179,13 +1179,10 @@ std::string RichEdit::GetText() const
         return std::string();
     }
     nTextLen += 1;
-    std::wstring::value_type* pText = new std::wstring::value_type[nTextLen];
-    memset(pText, 0, sizeof(std::wstring::value_type) * nTextLen);
-    m_richCtrl.GetTextEx(pText, nTextLen, GTL_DEFAULT, uCodePage);
-    std::wstring sText(pText);
-    delete[] pText;
-    pText = nullptr;
-#ifdef DUI_UNICODE
+    std::vector<std::wstring::value_type> textBuffer(static_cast<size_t>(nTextLen), 0);
+    m_richCtrl.GetTextEx(textBuffer.data(), nTextLen, GTL_DEFAULT, uCodePage);
+    std::wstring sText(textBuffer.data());
+#if defined(DUI_UNICODE)
     return sText;
 #else
     return StringConvert::WStringToT(sText);
@@ -1197,7 +1194,7 @@ void RichEdit::SetText(const std::wstring& strText)
     m_bDisableTextChangeEvent = false;
     SetSel(0, -1);
 
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     ReplaceSel(strText, FALSE);
 #else
     std::string text = StringConvert::WStringToT(strText);
@@ -1209,7 +1206,7 @@ void RichEdit::SetText(const std::string& strText)
 {
     m_bDisableTextChangeEvent = false;
     SetSel(0, -1);
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     std::string text = StringConvert::UTF8ToT(strText);
     ReplaceSel(text, FALSE);
 #else
@@ -1257,7 +1254,7 @@ int32_t RichEdit::SetSel(int32_t nStartChar, int32_t nEndChar)
 
 void RichEdit::ReplaceSel(const std::string& lpszNewText, bool bCanUndo)
 {
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     m_richCtrl.ReplaceSel(lpszNewText.c_str(), bCanUndo);
 #else
     std::wstring newText = StringConvert::TToWString(lpszNewText);
@@ -1268,7 +1265,7 @@ void RichEdit::ReplaceSel(const std::string& lpszNewText, bool bCanUndo)
 std::string RichEdit::GetSelText() const
 {
     std::string text;
-#ifdef DUI_UNICODE    
+#if defined(DUI_UNICODE)
     m_richCtrl.GetSelText(text);
 #else
     std::wstring textW;
@@ -1293,21 +1290,15 @@ std::string RichEdit::GetTextRange(int32_t nStartChar, int32_t nEndChar) const
     TEXTRANGEW tr = { {0, 0}, nullptr };
     tr.chrg.cpMin = nStartChar;
     tr.chrg.cpMax = nEndChar;
-    LPWSTR lpText = nullptr;
     const int32_t nLen = nEndChar - nStartChar + 1;
     if (nLen < 1) {
         return std::string();
     }
-    lpText = new WCHAR[nLen];
-    if (lpText == nullptr) {
-        return std::string();
-    }
-    ::ZeroMemory(lpText, nLen * sizeof(WCHAR));
-    tr.lpstrText = lpText;
+    std::vector<WCHAR> textBuffer(static_cast<size_t>(nLen), 0);
+    tr.lpstrText = textBuffer.data();
     m_richCtrl.GetTextRange(&tr);
-    std::wstring sText = (LPCWSTR)lpText;
-    delete[] lpText;
-#ifdef DUI_UNICODE
+    std::wstring sText(textBuffer.data());
+#if defined(DUI_UNICODE)
     return sText;
 #else
     return StringConvert::WStringToT(sText);
@@ -1377,20 +1368,14 @@ int32_t RichEdit::GetLineCount() const
 
 std::string RichEdit::GetLine(int32_t nIndex, int32_t nMaxLength) const
 {
-    LPWSTR lpText = nullptr;
     if (nMaxLength < 1) {
         return std::string();
     }
-    lpText = new WCHAR[nMaxLength + 1];
-    if (lpText == nullptr) {
-        return std::string();
-    }
-    ::ZeroMemory(lpText, (nMaxLength + 1) * sizeof(WCHAR));
-    *(LPWORD)lpText = (WORD)nMaxLength;
-    m_richCtrl.GetLine(nIndex, lpText);
-    std::wstring sText = lpText;
-    delete[] lpText;
-#ifdef DUI_UNICODE
+    std::vector<WCHAR> textBuffer(static_cast<size_t>(nMaxLength) + 1, 0);
+    *(LPWORD)textBuffer.data() = (WORD)nMaxLength;
+    m_richCtrl.GetLine(nIndex, textBuffer.data());
+    std::wstring sText(textBuffer.data());
+#if defined(DUI_UNICODE)
     return sText;
 #else
     return StringConvert::WStringToUTF8(sText);
@@ -1445,7 +1430,7 @@ void RichEdit::OnTxNotify(DWORD iNotify, void *pv)
     { 
     case EN_LINK:   
         {
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
             NMHDR* hdr = (NMHDR*) pv;
             ENLINK* link = (ENLINK*)hdr;
 
@@ -1607,7 +1592,7 @@ bool RichEdit::ClientToScreen(UiPoint& pt)
 // iPos was introduced to fix this bug
 void RichEdit::SetScrollPos(UiSize64 szPos)
 {
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
     bool bRichText = IsRichText();
 #else
     bool bRichText = false;
@@ -1652,7 +1637,7 @@ void RichEdit::LineUp(int32_t /*deltaValue*/)
 
 void RichEdit::LineDown(int32_t /*deltaValue*/)
 {
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
     bool bRichText = IsRichText();
 #else
     bool bRichText = false;
@@ -2159,7 +2144,7 @@ bool RichEdit::OnChar(const EventArgs& msg)
         return true;
     }
     
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     if (IsInvalidInputChar((std::wstring::value_type)msg.wParam)) {
         return true;
     }
@@ -2206,7 +2191,7 @@ bool RichEdit::OnChar(const EventArgs& msg)
     if (!bHandled && !IsInvalidInputChar((std::wstring::value_type)msg.wParam)) {
         m_richCtrl.TxSendMessage(WM_CHAR, msg.wParam, msg.lParam);
     }    
-#endif    
+#endif
     return true;
 }
 
@@ -2371,7 +2356,7 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
         PerformanceUtilHelper::Instance().AddStat(statName);
     }
     PerformanceUtilFast statPerformance(statNameHash);
-#endif //  DUI_PERFORMANCE_STAT_ENABLED
+#endif
 
     if (pRender == nullptr) {
         return;
@@ -2402,7 +2387,7 @@ void RichEdit::Paint(IRender* pRender, const UiRect& rcPaint)
     m_pRichHost->GetControlRect(&rc);
 
     if (bNeedPaint) {
-#if !defined (DUI_RICH_EDIT_DRAW_OPT) 
+#if !defined(DUI_RICH_EDIT_DRAW_OPT)
         //Get the window render interface for the current render object (offscreen render objects lack this interface and use bitmap drawing instead)
         IRenderWindow* pRenderWindow = dynamic_cast<IRenderWindow*>(pRender);
         HDC hdc = nullptr;
@@ -4178,7 +4163,7 @@ ControlDropTarget_Windows* RichEdit::GetControlDropTarget()
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
 void RichEdit::SetSaveSelection(bool fSaveSelection)
 {
     if (m_pRichHost != nullptr) {
@@ -4278,7 +4263,7 @@ void RichEdit::SetRichText(bool bRichText)
         SetTextNoEvent(text);
         SetSel(0, 0);
     }
-#ifdef _DEBUG
+#if defined(_DEBUG)
     TEXTMODE newTextMode2 = m_richCtrl.GetTextMode();
     ASSERT((uint32_t)textMode & (uint32_t)newTextMode2);
 #endif
@@ -4423,7 +4408,7 @@ void RichEdit::ScrollCaret()
 
 int32_t RichEdit::InsertText(int32_t nInsertAfterChar, const std::string& text, bool bCanUndo)
 {
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     return m_richCtrl.InsertText(nInsertAfterChar, text.c_str(), bCanUndo);
 #else
     return m_richCtrl.InsertText(nInsertAfterChar, StringConvert::TToWString(text).c_str(), bCanUndo);
@@ -4433,7 +4418,7 @@ int32_t RichEdit::InsertText(int32_t nInsertAfterChar, const std::string& text, 
 int32_t RichEdit::AppendText(const std::string& text, bool bCanUndo, bool bScrollBottom)
 {
     int32_t nRet = -1;
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     nRet = m_richCtrl.AppendText(text.c_str(), bCanUndo);
 #else
     nRet = m_richCtrl.AppendText(StringConvert::TToWString(text).c_str(), bCanUndo);
@@ -4522,8 +4507,8 @@ void RichEdit::PasteSpecial(UINT uClipFormat, DWORD dwAspect/* = 0*/, HMETAFILE 
     return m_richCtrl.PasteSpecial(uClipFormat, dwAspect, hMF);
 }
 
-#endif //DUI_RICHEDIT_SUPPORT_RICHTEXT
+#endif
 
 } // namespace ui
 
-#endif //DUI_BUILD_FOR_WIN
+#endif

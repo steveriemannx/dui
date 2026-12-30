@@ -4,7 +4,7 @@
 #include "dui/Core/Window.h"
 #include "dui/Utils/StringConvert.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 #include "dui/Utils/DllManager_Windows.h"
 #include <TextServ.h>
@@ -26,7 +26,7 @@
 #define UI_WS_HSCROLL           0x4000L
 #define UI_WS_VSCROLL           0x8000L
 
-#if defined (DUI_COMPILER_MINGW)
+#if defined(DUI_COMPILER_MINGW)
     typedef HRESULT(STDAPICALLTYPE* PShutdownTextServices)(IUnknown* pTextServices);
     #define TXTBIT_SHOWPASSWORD		        0x800000	// Show password string
     #define TXTBIT_FLASHLASTPASSWORDCHAR    0x10000000	// Show last password char momentarily
@@ -34,11 +34,11 @@
 
 namespace ui
 {
-#ifndef LY_PER_INCH
+#if !defined(LY_PER_INCH)
     #define LY_PER_INCH 1440
 #endif
 
-#ifndef HIMETRIC_PER_INCH
+#if !defined(HIMETRIC_PER_INCH)
     #define HIMETRIC_PER_INCH 2540
 #endif
 
@@ -513,9 +513,9 @@ HRESULT RichEditHost::TxGetPasswordChar(_Out_ TCHAR* pch)
     if (pch == nullptr) {
         return NOERROR;
     }
-#ifndef DUI_UNICODE
+#if !defined(DUI_UNICODE)
     ASSERT(m_chPasswordChar <= CHAR_MAX);
-#endif // !DUI_UNICODE
+#endif
     *pch = (TCHAR)m_chPasswordChar;
     if (!IsPassword()) {
         // Password mode is not enabled
@@ -1101,4 +1101,4 @@ LONG RichEditHost::DYtoHimetricY(LONG dy, LONG yPerInch)
 
 }//name space ui
 
-#endif //DUI_BUILD_FOR_WIN
+#endif

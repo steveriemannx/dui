@@ -278,7 +278,7 @@ static bool IconToBitmap(HICON hIcon, IconBitmapData& bitmapData)
     memset(bits, 0, num_pixels * 4);
     ::DrawIconEx(dibDC, 0, 0, hIcon, nWidth, nHeight, 0, nullptr, DI_MASK);
 
-    bool* opaque = (new bool[num_pixels]);
+    std::vector<uint8_t> opaque(num_pixels, 0);
     for (size_t i = 0; i < num_pixels; ++i)    {
         opaque[i] = !bits[i];
     }
@@ -311,7 +311,6 @@ static bool IconToBitmap(HICON hIcon, IconBitmapData& bitmapData)
     ::SelectObject(dibDC, oldObj);
     ::DeleteObject(dib);
     ::DeleteDC(dibDC);
-    delete[] opaque;
 
     bitmapData.m_nBitmapWidth = nWidth;
     bitmapData.m_nBitmapHeight = nHeight;

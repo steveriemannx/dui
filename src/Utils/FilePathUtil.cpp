@@ -2,6 +2,7 @@
 #include "dui/Utils/StringConvert.h"
 #include "dui/Utils/StringUtil.h"
 #include <filesystem>
+#include <vector>
 
 #ifdef DUI_BUILD_FOR_LINUX
     #include <unistd.h>
@@ -198,9 +199,8 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
         return filePath;
     }
     // Allocate the buffer and get the actual path
-    char* path = new char[len];
-    if (sysctl(mib, 4, path, &len, nullptr, 0) == -1) {
-        delete[] path;
+    std::vector<char> path(len, '\0');
+    if (sysctl(mib, 4, path.data(), &len, nullptr, 0) == -1) {
         std::string dirPath = std::filesystem::current_path().native();
         FilePath filePath(dirPath);
         filePath.NormalizeDirectoryPath();
@@ -208,8 +208,7 @@ FilePath FilePathUtil::GetCurrentModuleDirectory()
     }
 
     // Process the obtained path
-    std::filesystem::path exeFullPath(path);
-    delete[] path;
+    std::filesystem::path exeFullPath(path.data());
 
     std::string dirPath = exeFullPath.parent_path().native();
     if (dirPath.empty()) {

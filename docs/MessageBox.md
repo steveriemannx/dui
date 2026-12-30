@@ -176,14 +176,14 @@ system may affect later modal dialogs:
 void MyModalWnd::OnInitWindow()
 {
     BaseClass::OnInitWindow();
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
+#if defined (DUILIB_BUILD_FOR_WIN)
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), true);
 #endif
 }
 
 void MyModalWnd::OnPreCloseWindow()
 {
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
+#if defined (DUILIB_BUILD_FOR_WIN)
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), false);
 #endif
     BaseClass::OnPreCloseWindow();

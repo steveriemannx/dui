@@ -18,8 +18,7 @@ namespace ui
 *  1. A GL context is thread-private; GPU off-screen rendering objects must be used and destroyed on the thread that created them;
 *  2. When a window GL context already exists on the same thread, reuse one window's GrDirectContext (multiple windows supported; later-registered windows take priority);
 *  3. Otherwise lazily create a hidden-window-backed background GL context (1x1, not shown);
-*  4. Supported only on Windows platforms with non-ARM64 and non-SDL builds (Windows ARM64 has no WGL implementation;
-*     SDL builds have no corresponding GL WindowContext implementation, so GPU off-screen rendering is never supported).
+*  4. Supported only on Windows platforms with non-ARM64 (Windows ARM64 has no WGL implementation).
 */
 class OffscreenGLContext
 {

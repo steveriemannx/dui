@@ -54,7 +54,7 @@ namespace ui
 * Background: Skia's drawImageRect resamples on every draw, which is expensive when a large image is scaled down to its display size
 *       (a large home page image scaled to 100~200 px measured about 0.05 ms/image/frame). Since the display size of the same image usually
 *       stays constant across frames, we can cache the SkImage "already scaled to the target size" and copy it 1:1 when drawing.
-*       This optimization works for the Raster/GL/SDL backends (the GL backend also avoids repeated rasterization sampling before upload).
+*       This optimization works for the Raster/GL backends (the GL backend also avoids repeated rasterization sampling before upload).
 *
 * Invalidation strategy: the cache key includes the source SkImage's uniqueID (content changes create a new SkImage with a new uniqueID),
 *           the target width/height (changes with control size/DPI), and sampling parameters, so no explicit invalidation logic is needed;

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <memory>
 
 namespace ui
 {
@@ -713,7 +714,7 @@ void Chart::StartDataAnimation()
         m_pAnimPlayer->Stop();
     }
     m_nAnimProgress = 0;
-    m_pAnimPlayer.reset(new AnimationPlayer);
+    m_pAnimPlayer = std::make_unique<AnimationPlayer>();
     m_pAnimPlayer->SetAnimationType(AnimationType::kAnimationNone);
     m_pAnimPlayer->SetTotalMillSeconds(m_nAnimationDuration);
     m_pAnimPlayer->SetFrameIntervalMillSeconds(16);

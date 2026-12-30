@@ -22,7 +22,7 @@ namespace ui {
 */
 static std::unique_ptr<skwindow::WindowContext> MakeRasterForMac(void* nsView, std::unique_ptr<const skwindow::DisplayParams> params)
 {
-    std::unique_ptr<skwindow::WindowContext> ctx(new SkRasterWindowContext_MacOS(nsView, std::move(params)));
+    std::unique_ptr<skwindow::WindowContext> ctx = std::make_unique<SkRasterWindowContext_MacOS>(nsView, std::move(params));
     return ctx;
 }
 
@@ -34,7 +34,7 @@ static std::unique_ptr<skwindow::WindowContext> MakeRasterForMac(void* nsView, s
 */
 static std::unique_ptr<skwindow::WindowContext> MakeMetalForMac(void* nsView, std::unique_ptr<const skwindow::DisplayParams> params)
 {
-    std::unique_ptr<skwindow::WindowContext> ctx(new SkMetalWindowContext_MacOS(nsView, std::move(params)));
+    std::unique_ptr<skwindow::WindowContext> ctx = std::make_unique<SkMetalWindowContext_MacOS>(nsView, std::move(params));
     if (!ctx->isValid()) {
         return nullptr;
     }
@@ -48,7 +48,7 @@ static std::unique_ptr<skwindow::WindowContext> MakeMetalForMac(void* nsView, st
 */
 static std::unique_ptr<skwindow::WindowContext> MakeGLForMac(void* nsView, std::unique_ptr<const skwindow::DisplayParams> params)
 {
-    std::unique_ptr<skwindow::WindowContext> ctx(new SkGLWindowContext_MacOS(nsView, std::move(params)));
+    std::unique_ptr<skwindow::WindowContext> ctx = std::make_unique<SkGLWindowContext_MacOS>(nsView, std::move(params));
     if (!ctx->isValid()) {
         return nullptr;
     }

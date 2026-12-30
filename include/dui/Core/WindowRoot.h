@@ -65,10 +65,16 @@ public:
     */
     Box* GetXmlRoot() const;
 
-    /** Binds the window's root container
-    * @param [in] pRoot Root container pointer to bind
+    /** Binds the window's root container, taking exclusive ownership.
+    * @param [in] pRoot Root container owner to bind; may be null
     * @return true on success, false otherwise
     * @note Clears the old root container first, then sets the new root container and updates the control finder
+    */
+    bool AttachBoxOwned(std::unique_ptr<Box> pRoot);
+
+    /** Legacy ownership-transfer adapter for AttachBoxOwned.
+    * @param [in] pRoot Root container pointer; ownership is transferred to the window
+    * @return true on success, false otherwise
     */
     bool AttachBox(Box* pRoot);
 
@@ -140,8 +146,14 @@ public:
     void ProcessFullscreenButtonMouseMove(const UiPoint& pt);
 
 public:
-    /** Attaches the shadow to the window's root container
+    /** Attaches the shadow to the window's root container, taking exclusive ownership.
     * @param [in] pXmlRoot Original root container configured in XML
+    * @return Owner of the shadow Box if attached, otherwise the original root container
+    */
+    std::unique_ptr<Box> AttachShadowOwned(std::unique_ptr<Box> pXmlRoot);
+
+    /** Legacy ownership-transfer adapter for AttachShadowOwned.
+    * @param [in] pXmlRoot Original root container configured in XML; ownership is transferred
     * @return The shadow Box if attached, otherwise the original root container
     */
     Box* AttachShadow(Box* pXmlRoot);
@@ -305,10 +317,14 @@ private:
     */
     Window* m_pWindow;
 
-    /** Window root container pointer
-    *  May be the original Box configured in XML, or wrapped by a shadow Box
+    /** Active root container owner
+    *  May be the original Box configured in XML, wrapped by a shadow Box, or a FullscreenBox
     */
-    BoxPtr m_pRoot;
+    std::unique_ptr<Box> m_pRoot;
+
+    /** Original root container owner while a control is displayed fullscreen
+    */
+    std::unique_ptr<Box> m_pSuspendedRoot;
 
     /** Window shadow object
     *  Manages the window's shadow effect

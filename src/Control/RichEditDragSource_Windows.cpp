@@ -3,10 +3,8 @@
 #if defined(DUI_BUILD_FOR_WIN)
 
 #include <shellapi.h>
+#include <memory>
 
-#if defined (DUI_BUILD_FOR_SDL)
-    #include "dui/Core/MessageLoop_SDL.h"
-#endif
 
 namespace ui
 {
@@ -60,21 +58,11 @@ ULONG RichEditDragSource_Windows::Release()
 
 HRESULT RichEditDragSource_Windows::GiveFeedback(DWORD /*dwEffect*/)
 {
-#if defined (DUI_BUILD_FOR_SDL)
-    //SDL platform: DoDragDrop is a blocking call; during it the application message loop cannot run,
-    //and SDL puts drag-and-drop events into the message queue; here we actively dispatch queued drag-and-drop events
-    //so the drop position (such as the RichEdit caret) updates in real time during the drag
-    MessageLoop_SDL::DispatchDropEvents();
-#endif
     return DRAGDROP_S_USEDEFAULTCURSORS;
 }
 
 HRESULT RichEditDragSource_Windows::QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState)
 {
-#if defined (DUI_BUILD_FOR_SDL)
-    //SDL platform: this function is called frequently during mouse movement; dispatch queued drag-and-drop events promptly here
-    MessageLoop_SDL::DispatchDropEvents();
-#endif
     //Record key state: the state at the last call before the mouse is released is the state at the end of the drag
     m_bCtrlPressedAtDrop = (grfKeyState & MK_CONTROL) != 0;
 
@@ -111,12 +99,13 @@ RichEditDataObject_Windows::RichEditDataObject_Windows(const std::wstring& text)
     AddRef();
 
     m_nNumFormats = 1;
-    m_pFormatEtc = new FORMATETC[m_nNumFormats];
-    m_pStgMedium = new STGMEDIUM[m_nNumFormats];
+    // Allocate into local owners first so a failed allocation cannot leak the other array.
+    std::unique_ptr<FORMATETC[]> pFormatEtc = std::make_unique<FORMATETC[]>(m_nNumFormats);
+    std::unique_ptr<STGMEDIUM[]> pStgMedium = std::make_unique<STGMEDIUM[]>(m_nNumFormats);
 
     FORMATETC fmtetc = { 0, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
     fmtetc.cfFormat = CF_UNICODETEXT;
-    m_pFormatEtc[0] = fmtetc;
+    pFormatEtc[0] = fmtetc;
 
     SIZE_T bytes = (text.size() + 1) * sizeof(wchar_t);
     HGLOBAL handle = GlobalAlloc(GPTR, static_cast<SIZE_T>(bytes));
@@ -124,31 +113,35 @@ RichEditDataObject_Windows::RichEditDataObject_Windows(const std::wstring& text)
         memcpy(handle, text.c_str(), bytes);
     }
 
-    m_pStgMedium[0].hGlobal = handle;
-    m_pStgMedium[0].tymed = TYMED_HGLOBAL;
-    m_pStgMedium[0].pUnkForRelease = nullptr;
+    pStgMedium[0].hGlobal = handle;
+    pStgMedium[0].tymed = TYMED_HGLOBAL;
+    pStgMedium[0].pUnkForRelease = nullptr;
+
+    m_pFormatEtc = pFormatEtc.release();
+    m_pStgMedium = pStgMedium.release();
 }
 
 RichEditDataObject_Windows::~RichEditDataObject_Windows()
 {
-    if (m_pFormatEtc != nullptr) {
+    // Take temporary RAII ownership of the legacy raw member before releasing its contents.
+    std::unique_ptr<FORMATETC[]> pFormatEtc(m_pFormatEtc);
+    m_pFormatEtc = nullptr;
+    if (pFormatEtc != nullptr) {
         for (int i = 0; i < m_nNumFormats; i++) {
-            if (m_pFormatEtc[i].ptd != nullptr) {
-                CoTaskMemFree(m_pFormatEtc[i].ptd);
+            if (pFormatEtc[i].ptd != nullptr) {
+                CoTaskMemFree(pFormatEtc[i].ptd);
             }
         }
-        delete[] m_pFormatEtc;
-        m_pFormatEtc = nullptr;
     }
 
-    if (m_pStgMedium != nullptr) {
+    std::unique_ptr<STGMEDIUM[]> pStgMedium(m_pStgMedium);
+    m_pStgMedium = nullptr;
+    if (pStgMedium != nullptr) {
         for (int i = 0; i < m_nNumFormats; i++) {
-            if (m_pStgMedium[i].hGlobal != nullptr) {
-                GlobalFree(m_pStgMedium[i].hGlobal);
+            if (pStgMedium[i].hGlobal != nullptr) {
+                GlobalFree(pStgMedium[i].hGlobal);
             }
         }
-        delete[] m_pStgMedium;
-        m_pStgMedium = nullptr;
     }
 }
 
@@ -289,22 +282,25 @@ RichEditEnumFormatEtc_Windows::RichEditEnumFormatEtc_Windows(FORMATETC* pFormatE
 {
     AddRef();
 
-    m_pFormatEtc = new FORMATETC[nNumFormats];
+    // Deep-copy into a local owner first; the legacy raw member takes the array on success only.
+    std::unique_ptr<FORMATETC[]> pFormatEtcNew = std::make_unique<FORMATETC[]>(nNumFormats);
     for (int i = 0; i < nNumFormats; i++) {
-        DeepCopyFormatEtc(&m_pFormatEtc[i], &pFormatEtc[i]);
+        DeepCopyFormatEtc(&pFormatEtcNew[i], &pFormatEtc[i]);
     }
+    m_pFormatEtc = pFormatEtcNew.release();
 }
 
 RichEditEnumFormatEtc_Windows::~RichEditEnumFormatEtc_Windows()
 {
-    if (m_pFormatEtc != nullptr) {
+    // Take temporary RAII ownership of the legacy raw member before releasing its contents.
+    std::unique_ptr<FORMATETC[]> pFormatEtc(m_pFormatEtc);
+    m_pFormatEtc = nullptr;
+    if (pFormatEtc != nullptr) {
         for (ULONG i = 0; i < m_nNumFormats; i++) {
-            if (m_pFormatEtc[i].ptd != nullptr) {
-                CoTaskMemFree(m_pFormatEtc[i].ptd);
+            if (pFormatEtc[i].ptd != nullptr) {
+                CoTaskMemFree(pFormatEtc[i].ptd);
             }
         }
-        delete[] m_pFormatEtc;
-        m_pFormatEtc = nullptr;
     }
 }
 
@@ -391,4 +387,4 @@ void RichEditEnumFormatEtc_Windows::DeepCopyFormatEtc(FORMATETC* dest, FORMATETC
 
 } // namespace ui
 
-#endif // DUI_BUILD_FOR_WIN
+#endif

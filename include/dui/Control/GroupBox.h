@@ -545,8 +545,8 @@ void GroupBoxTemplate<InheritType>::StartCollapseAnim(bool bCollapse)
     m_nAnimHeight = nFromHeight;
     this->ArrangeAncestor();
 
-    AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
-    m_pCollapseAnimPlayer.reset(pAnimationPlayer);
+    m_pCollapseAnimPlayer = std::make_unique<AnimationPlayer>();
+    AnimationPlayer* pAnimationPlayer = m_pCollapseAnimPlayer.get();
     pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
     //Use ease-in for collapsing (faster as it closes) and ease-out for expanding (slower as it opens), matching common motion feel
     pAnimationPlayer->SetEasingFunctionType(bCollapse ? EaseInCubic : EaseOutCubic);

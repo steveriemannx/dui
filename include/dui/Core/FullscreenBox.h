@@ -3,6 +3,7 @@
 
 #include "dui/Core/Box.h"
 #include "dui/Core/ControlPtrT.h"
+#include <memory>
 
 namespace ui 
 {
@@ -22,7 +23,7 @@ public:
 
 public:
     /** Enter control fullscreen
-    * @param [in] pOldRoot The original root container interface
+    * @param [in] pOldRoot The original root container interface (borrowed; caller keeps ownership)
     * @param [in] pFullscreenControl The interface of the control to be fullscreen
     * @param [in] exitButtonClass The Class name of the exit fullscreen button; if empty, the exit fullscreen button is not shown
     */
@@ -48,7 +49,7 @@ public:
     */
     Control* GetFullscreenControl() const;
 
-    /** Get the original Root container
+    /** Get the original Root container (non-owning observer)
     */
     Box* GetOldRoot() const;
 
@@ -74,7 +75,8 @@ private:
     void UpdateExitFullscreenBtn(const std::string& exitButtonClass);
 
 private:
-    /** The original Root container
+    /** Non-owning observer for the original root container; WindowRoot (or the
+     *  direct caller) keeps the old root alive for the fullscreen lifetime.
     */
     BoxPtr m_pOldRoot;
 

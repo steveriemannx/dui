@@ -6,6 +6,7 @@
 #include "dui/CEFControl/internal/CefIPCStringDefs.h"
 #include "dui/CEFControl/internal/CefJSBridge.h"
 #include "dui/Utils/StringUtil.h"
+#include <memory>
 
 namespace ui
 {
@@ -14,7 +15,7 @@ namespace ui
 void CefClientApp::OnWebKitInitialized() 
 {
     if (!m_renderJsBridge.get()) {
-        m_renderJsBridge.reset(new CefJSBridge);
+        m_renderJsBridge = std::make_shared<CefJSBridge>();
     }
 #if CEF_VERSION_MAJOR <= 109
     /**
@@ -55,7 +56,7 @@ void CefClientApp::OnWebKitInitialized()
 void CefClientApp::OnBrowserCreated(CefRefPtr<CefBrowser> /*browser*/, CefRefPtr<CefDictionaryValue> /*extra_info*/)
 {
     if (!m_renderJsBridge.get()) {
-        m_renderJsBridge.reset(new CefJSBridge);
+        m_renderJsBridge = std::make_shared<CefJSBridge>();
     }
 }
 
@@ -84,7 +85,7 @@ void CefClientApp::OnContextCreated(CefRefPtr<CefBrowser> /*browser*/,
         return;
     }
     if (!m_renderJsBridge.get()) {
-        m_renderJsBridge.reset(new CefJSBridge);
+        m_renderJsBridge = std::make_shared<CefJSBridge>();
     }
     CefRefPtr<CefJSHandler> handler = new CefJSHandler();
     handler->AttachJSBridge(m_renderJsBridge);

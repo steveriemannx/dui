@@ -5,6 +5,7 @@
 #include "dui/Layout/Layout.h"
 #include "dui/Utils/StringUtil.h"
 #include <algorithm>
+#include <memory>
 
 namespace ui
 {
@@ -172,7 +173,9 @@ Button* ToolBar::AddToolButton(const std::string& strName, const std::string& st
     if (pWindow == nullptr) {
         return nullptr;
     }
-    Button* pButton = new Button(pWindow);
+    // Guard until AddTool transfers ownership to the container.
+    auto pOwnedButton = std::make_unique<Button>(pWindow);
+    Button* pButton = pOwnedButton.get();
     const std::string strFinalClass = strClass.empty() ? std::string(m_toolClass.c_str()) : strClass;
     if (!strFinalClass.empty()) {
         pButton->SetClass(strFinalClass);
@@ -184,9 +187,9 @@ Button* ToolBar::AddToolButton(const std::string& strName, const std::string& st
         pButton->SetText(strText);
     }
     if (!AddTool(pButton, strName)) {
-        delete pButton;
         return nullptr;
     }
+    pOwnedButton.release();
     return pButton;
 }
 
@@ -197,7 +200,9 @@ CheckBox* ToolBar::AddToolCheckBox(const std::string& strName, const std::string
     if (pWindow == nullptr) {
         return nullptr;
     }
-    CheckBox* pCheckBox = new CheckBox(pWindow);
+    // Guard until AddTool transfers ownership to the container.
+    auto pOwnedCheckBox = std::make_unique<CheckBox>(pWindow);
+    CheckBox* pCheckBox = pOwnedCheckBox.get();
     std::string strFinalClass = strClass;
     if (strFinalClass.empty()) {
         strFinalClass = m_toolCheckBoxClass.c_str();
@@ -215,9 +220,9 @@ CheckBox* ToolBar::AddToolCheckBox(const std::string& strName, const std::string
         pCheckBox->SetText(strText);
     }
     if (!AddTool(pCheckBox, strName)) {
-        delete pCheckBox;
         return nullptr;
     }
+    pOwnedCheckBox.release();
     pCheckBox->Selected(bChecked, false);
     return pCheckBox;
 }
@@ -228,16 +233,18 @@ Line* ToolBar::AddToolSeparator(const std::string& strName, const std::string& s
     if (pWindow == nullptr) {
         return nullptr;
     }
-    Line* pLine = new Line(pWindow);
+    // Guard until AddTool transfers ownership to the container.
+    auto pOwnedLine = std::make_unique<Line>(pWindow);
+    Line* pLine = pOwnedLine.get();
     pLine->SetLineVertical(true);
     const std::string strFinalClass = strClass.empty() ? std::string(m_toolSeparatorClass.c_str()) : strClass;
     if (!strFinalClass.empty()) {
         pLine->SetClass(strFinalClass);
     }
     if (!AddTool(pLine, strName)) {
-        delete pLine;
         return nullptr;
     }
+    pOwnedLine.release();
     return pLine;
 }
 
@@ -387,8 +394,7 @@ bool ToolBar::RemoveToolAt(size_t nIndex)
     if (pControl == nullptr) {
         return false;
     }
-    //RemoveItem destroys owned controls; borrowed controls remain caller-owned.
-    const bool bWasOwned = IsItemOwned(pControl);
+    // RemoveItem destroys owned controls; borrowed controls remain caller-owned and are only unlinked.
     ForgetHiddenItem(pControl);
     auto iter = std::find(m_boundToolItems.begin(), m_boundToolItems.end(), pControl);
     if (iter != m_boundToolItems.end()) {
@@ -396,9 +402,6 @@ bool ToolBar::RemoveToolAt(size_t nIndex)
     }
     if (!RemoveItem(pControl)) {
         return false;
-    }
-    if (!bWasOwned) {
-        delete pControl;
     }
     Invalidate();
     return true;
@@ -706,7 +709,8 @@ void ToolBar::CreateOverflowButton()
     if (pWindow == nullptr) {
         return;
     }
-    Button* pButton = new Button(pWindow);
+    auto pOwnedButton = std::make_unique<Button>(pWindow);
+    Button* pButton = pOwnedButton.get();
     pButton->SetText(m_overflowButtonText.c_str());
     if (!m_overflowButtonClass.empty()) {
         pButton->SetClass(m_overflowButtonClass.c_str());
@@ -722,11 +726,10 @@ void ToolBar::CreateOverflowButton()
         ShowOverflowFlyout();
         return true;
         });
-    if (BaseClass::AddItem(pButton)) {
-        m_pOverflowButton = pButton;
-    }
-    else {
-        delete pButton;
+    // AddOwnedItem takes ownership on success and destroys the button on rejection.
+    Button* pRawButton = pOwnedButton.get();
+    if (BaseClass::AddOwnedItem(std::move(pOwnedButton))) {
+        m_pOverflowButton = pRawButton;
     }
 }
 

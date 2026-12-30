@@ -1,4 +1,4 @@
-#ifndef UI_CORE_WINDOW_BASE_H_
+#if !defined(UI_CORE_WINDOW_BASE_H_)
 #define UI_CORE_WINDOW_BASE_H_
 
 #include "dui/Core/INativeWindow.h"
@@ -253,14 +253,14 @@ public:
 
     /** Whether the window supports maximizing
     *  Statically determines window attributes and type without changing any window state;
-    *  See NativeWindow_SDL::IsWindowMaximizable / NativeWindow_Windows::IsWindowMaximizable for the exact rules
+    *  See NativeWindow_Windows::IsWindowMaximizable for the exact rules
     *  Note: fullscreen and maximization do not share this determination — fixed-size windows on macOS/Wayland can still go fullscreen; on X11 the two are consistent
     */
     bool IsWindowMaximizable() const;
 
     /** Whether the window supports fullscreen
     *  Statically determines window attributes and type without changing any window state;
-    *  See NativeWindow_SDL::IsWindowFullscreenSupported / NativeWindow_Windows::IsWindowFullscreenSupported for the exact rules
+    *  See NativeWindow_Windows::IsWindowFullscreenSupported for the exact rules
     *  Note: fullscreen and maximization do not share this determination — fixed-size windows on macOS/Wayland/Windows can still go fullscreen, but not on X11
     */
     bool IsWindowFullscreenSupported() const;
@@ -308,8 +308,8 @@ public:
     /** Set the position and size of a popup window (Popup window)
     *   Non-Wayland platforms: equivalent to calling SetWindowPos to adjust position and size;
     *   Wayland platforms: popup windows (xdg_popup) lock their size while shown, so resizing after showing has no effect
-    *   (see the note in ToolTip_SDL.cpp). Therefore, when the window is already shown and the target size differs from the current client size,
-    *   hide the window first (SDL destroys xdg_popup on hide), update position and size, then show it again,
+    *   Therefore, when the window is already shown and the target size differs from the current client size,
+    *   hide the window first, update position and size, then show it again,
     *   so the compositor recreates the popup at the new size.
     * @param [in] rcWindow Target position and size (window coordinates, including the shadow area)
     * @param [in] nShowCmd Command used when showing the window again (must match the command used when it was first shown)
@@ -638,19 +638,10 @@ public:
     */
     void SetLastMousePos(const UiPoint& pt);
 
-    /** Get the window handle (on Windows this is HWND; with SDL it is SDL_Window*)
+    /** Get the window handle (on Windows this is HWND; on other backends it is the native handle)
     */
     void* GetWindowHandle() const;
 
-#ifdef DUI_BUILD_FOR_SDL
-    /** Get the driver name of the current window implementation
-    */
-    std::string GetVideoDriverName() const;
-
-    /** Get the name of the current Render drawing engine
-    */
-    std::string GetWindowRenderName() const;
-#endif
 
     /** Whether the UI has completed its first display
     */
@@ -1428,7 +1419,6 @@ protected:
     * @param [in] dropType Source type of the drag-and-drop operation
     * @param [in,out] pDropData Concrete type depends on dropType:
     *                 When dropType is kControlDropTypeWindows (Windows platform SDK implementation), pDropData is ControlDropData_Windows*
-    *                 When dropType is kControlDropTypeSDL (SDL implementation), pDropData is ControlDropData_SDL*
     *                 pDropData->m_bHandled is the message handling flag; if true, the event has been handled and is not forwarded to other UI controls in the interface, effectively intercepting the message
     *                 pDropData->m_hResult is the return value after handling, ultimately returned to the operating system; on Windows success returns S_OK
     */
@@ -1446,7 +1436,7 @@ protected:
 
     /** Handle the system notification message for DPI changes (WM_DPICHANGED)
     * @param [in] fNewDisplayScale New window UI display scale value; 1.0f means no scaling
-    * @param [in] fNewPixelDensity New window pixel density value (used only by the SDL implementation)
+    * @param [in] fNewPixelDensity New window pixel density value
     */
     virtual void OnDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) = 0;
 
@@ -1466,7 +1456,7 @@ protected:
 
     /** Handle the system notification message for DPI changes
     * @param [in] fNewDisplayScale New window UI display scale value; 1.0f means no scaling
-    * @param [in] fNewPixelDensity New window pixel density value (used only by the SDL implementation)
+    * @param [in] fNewPixelDensity New window pixel density value
     */
     void OnProcessDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity);
 
@@ -1667,4 +1657,4 @@ private:
 
 } // namespace ui
 
-#endif // UI_CORE_WINDOW_BASE_H_
+#endif

@@ -8,8 +8,30 @@
 #include <sys/mman.h>
 #include <unistd.h>
 #include <cstring>
+#include <memory>
 
 namespace ui {
+
+namespace {
+
+/** Deleter for Wayland SHM buffers: destroys the wl_buffer and unmaps its memory before deleting the bookkeeping struct.
+*/
+struct WaylandBufferDeleter {
+    void operator()(WaylandBuffer* wlBuf) const noexcept {
+        if (!wlBuf) return;
+        if (wlBuf->buffer) {
+            wl_buffer_destroy(wlBuf->buffer);
+        }
+        if (wlBuf->data) {
+            munmap(wlBuf->data, wlBuf->size);
+        }
+        delete wlBuf;
+    }
+};
+
+using OwnedWaylandBuffer = std::unique_ptr<WaylandBuffer, WaylandBufferDeleter>;
+
+} // namespace
 
 // Buffer release listener
 static void wl_buffer_release_handler(void* data, struct wl_buffer* /*buffer*/) {
@@ -148,6 +170,8 @@ WaylandBuffer* SkRasterWindowContext_Wayland::CreateWaylandBuffer(int32_t width,
 {
     if (!m_shm || width <= 0 || height <= 0) return nullptr;
 
+    auto wlBuf = std::make_unique<WaylandBuffer>();
+
     int32_t stride = width * 4;
     int32_t size = stride * height;
 
@@ -180,7 +204,6 @@ WaylandBuffer* SkRasterWindowContext_Wayland::CreateWaylandBuffer(int32_t width,
         return nullptr;
     }
 
-    auto* wlBuf = new WaylandBuffer();
     wlBuf->buffer = buffer;
     wlBuf->data = data;
     wlBuf->width = width;
@@ -189,22 +212,15 @@ WaylandBuffer* SkRasterWindowContext_Wayland::CreateWaylandBuffer(int32_t width,
     wlBuf->size = size;
     wlBuf->released = true;
 
-    // Set up buffer release listener
-    wl_buffer_add_listener(buffer, &wl_buffer_release_listener, wlBuf);
+    // Set up buffer release listener with a stable address; ownership transfers to the buffer pool below.
+    wl_buffer_add_listener(buffer, &wl_buffer_release_listener, wlBuf.get());
 
-    return wlBuf;
+    return wlBuf.release();
 }
 
 void SkRasterWindowContext_Wayland::DestroyWaylandBuffer(WaylandBuffer* wlBuf)
 {
-    if (!wlBuf) return;
-    if (wlBuf->buffer) {
-        wl_buffer_destroy(wlBuf->buffer);
-    }
-    if (wlBuf->data) {
-        munmap(wlBuf->data, wlBuf->size);
-    }
-    delete wlBuf;
+    OwnedWaylandBuffer ownedBuffer(wlBuf);
 }
 
 WaylandBuffer* SkRasterWindowContext_Wayland::GetFreeBuffer(int32_t width, int32_t height)
@@ -231,13 +247,16 @@ WaylandBuffer* SkRasterWindowContext_Wayland::GetFreeBuffer(int32_t width, int32
         }
     }
 
-    // Create a new buffer
-    WaylandBuffer* wlBuf = CreateWaylandBuffer(width, height);
-    if (wlBuf) {
+    // Create a new buffer. Keep temporary RAII ownership until the pool slot is recorded so an
+    // allocation failure during push_back cannot leak the buffer or leave a dangling listener target.
+    WaylandBuffer* pRawBuffer = CreateWaylandBuffer(width, height);
+    if (pRawBuffer) {
+        OwnedWaylandBuffer wlBuf(pRawBuffer);
         wlBuf->released = false;
-        m_buffers.push_back(wlBuf);
+        m_buffers.push_back(wlBuf.get());
+        return wlBuf.release();
     }
-    return wlBuf;
+    return nullptr;
 }
 
 bool SkRasterWindowContext_Wayland::PaintAndSwapBuffers(IRender* pRender, IRenderPaint* pRenderPaint)

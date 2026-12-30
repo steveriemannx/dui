@@ -1,5 +1,6 @@
 #include "dui/Utils/MessageBoxWnd.h"
 #include "dui/Core/GlobalManager.h"
+#include <memory>
 
 namespace ui
 {
@@ -41,8 +42,10 @@ int32_t MessageBoxWnd::Show(ui::Window* pParentWindow,
         buttonFlags = kButtonsOK;
     }
 
-    //DoModal does not delete the object when the window closes; the caller must manage its lifetime
-    MessageBoxWnd* pMsgBox = new MessageBoxWnd();
+    //DoModal does not delete the object when the window closes; the caller must manage its lifetime.
+    //The constructor/destructor are private, so use a local deleter with a unique_ptr guard.
+    auto msgBoxDeleter = [](MessageBoxWnd* pMsgBoxPtr) { delete pMsgBoxPtr; };
+    std::unique_ptr<MessageBoxWnd, decltype(msgBoxDeleter)> pMsgBox(new MessageBoxWnd(), msgBoxDeleter);
     pMsgBox->m_text = text;
     pMsgBox->m_title = title;
     pMsgBox->m_buttonFlags = buttonFlags;
@@ -65,7 +68,7 @@ int32_t MessageBoxWnd::Show(ui::Window* pParentWindow,
     //bCloseByEnter=true: Enter closes the window, DoModal returns kWindowCloseOK(1), then normalizes according to the button combination
     //Title bar close button: the framework's CloseWnd() passes kWindowCloseNormal(0) by default, normalized uniformly in NormalizeResult
     int32_t nResult = pMsgBox->DoModal(pParentWindow, createParam, true, true);
-    delete pMsgBox;
+    pMsgBox.reset();
 
     if (nResult < 0) {
         return nResult;
@@ -132,7 +135,7 @@ void MessageBoxWnd::OnInitWindow()
 
     InitButtons();
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     //Register in NativeWindow_Windows's Enter key passthrough list so IsDialogMessageDuiLib allows VK_RETURN for this window
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), true);
 #endif
@@ -140,7 +143,7 @@ void MessageBoxWnd::OnInitWindow()
 
 void MessageBoxWnd::OnPreCloseWindow()
 {
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     //Unregister Enter key passthrough to avoid affecting other modal dialogs when the window handle is reused
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), false);
 #endif

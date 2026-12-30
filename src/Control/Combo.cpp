@@ -1,5 +1,6 @@
 #include "dui/Control/Combo.h"
 #include "dui/Core/Window.h"
+#include <memory>
 #include "dui/Core/Keyboard.h"
 #include "dui/Box/ListBox.h"
 #include "dui/Box/HBox.h"
@@ -8,10 +9,6 @@
 #include "dui/Animation/AnimationPlayer.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/WindowAnchorFollower.h"
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    #include <SDL3/SDL.h>
-    #include "dui/Utils/StringConvert.h"
-#endif
 
 namespace ui
 {
@@ -44,16 +41,6 @@ public:
     virtual LRESULT OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override;
     virtual LRESULT OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    virtual LRESULT OnSetFocusMsg(WindowBase* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override;
-
-    /** Keyboard message filter callback in SDL mode: forwards text input and editable keys to the host Combo's edit box
-    *   After the drop-down window is activated (SDL + Windows), keyboard focus is on the drop-down window and the edit box receives no keyboard messages;
-    *   here, keyboard messages other than arrow keys and special function keys are forwarded to the edit box so text can be entered and edited while the drop-down list is expanded
-    * @return true indicates the message was forwarded to the edit box and is no longer dispatched to the drop-down window's focused control
-    */
-    bool OnKeyboardFilterMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);
-#endif
 
     /** Close the drop-down box
     * @param [in] bCanceled true indicates cancel; otherwise indicates normal close
@@ -70,25 +57,9 @@ private:
     */
     UiRect GetComboWndRect() const;
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    /** Start forwarding keyboard input: install the message filter and enable text input for the drop-down window */
-    void StartKeyboardForward();
-
-    /** Stop forwarding keyboard input: remove the message filter and disable text input for the drop-down window */
-    void StopKeyboardForward();
-
-    /** Update the IME candidate window positioning area: convert from the edit box caret position to the drop-down window client area coordinates */
-    void UpdateTextInputArea();
-
-    //Keyboard input filter (used in SDL mode when the drop-down window is active)
-    std::unique_ptr<IUIMessageFilter> m_pKeyboardFilter;
-
-    //Whether keyboard input is currently being forwarded to the edit box
-    bool m_bKeyboardForwarding = false;
-#endif
 
 private:
-    //Associated Combo interface
+    //Non-owning observer of the host Combo; the guard expires when the host is destroyed
     ControlPtrT<Combo> m_pOwner;
 
     //Index of the previous selected item
@@ -110,111 +81,6 @@ private:
     WindowAnchorFollower m_anchorFollower;
 };
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-/** Convert SDL modifier key flags to dui ModifierKey flags
-*/
-uint32_t SDLKeyModToModifierKey(SDL_Keymod keymod)
-{
-    uint32_t modifierKey = 0;
-    if (keymod & SDL_KMOD_CTRL) {
-        modifierKey |= ModifierKey::kControl;
-    }
-    if (keymod & SDL_KMOD_SHIFT) {
-        modifierKey |= ModifierKey::kShift;
-    }
-    if (keymod & SDL_KMOD_ALT) {
-        modifierKey |= ModifierKey::kAlt;
-    }
-    if (keymod & SDL_KMOD_GUI) {
-        modifierKey |= ModifierKey::kWin;
-    }
-    return modifierKey;
-}
-
-/** Determine whether a key needs to be forwarded to the edit box: arrow keys and special function keys are handled by the drop-down window itself; the rest are forwarded to the edit box
-*/
-bool IsEditForwardKey(VirtualKeyCode vkCode)
-{
-    if ((vkCode >= kVK_F1) && (vkCode <= kVK_F24)) {
-        //Function keys
-        return false;
-    }
-    if ((vkCode >= kVK_BROWSER_BACK) && (vkCode <= kVK_LAUNCH_APP2)) {
-        //Browser keys, media keys, launch keys
-        return false;
-    }
-    switch (vkCode) {
-    //case kVK_LEFT:
-    case kVK_UP:
-    //case kVK_RIGHT:
-    case kVK_DOWN:
-        //Arrow keys: used for drop-down list navigation
-        return false;
-    case kVK_HOME:
-    case kVK_END:
-    case kVK_PRIOR:
-    case kVK_NEXT:
-        //Home/End keys, page keys: used for drop-down list navigation
-        return false;
-    case kVK_ESCAPE:
-    case kVK_RETURN:
-    case kVK_TAB:
-        //Window control keys
-        return false;
-    case kVK_SHIFT:
-    case kVK_LSHIFT:
-    case kVK_RSHIFT:
-    case kVK_CONTROL:
-    case kVK_LCONTROL:
-    case kVK_RCONTROL:
-    case kVK_MENU:
-    case kVK_LMENU:
-    case kVK_RMENU:
-    case kVK_LWIN:
-    case kVK_RWIN:
-    case kVK_APPS:
-    case kVK_CAPITAL:
-    case kVK_NUMLOCK:
-    case kVK_SCROLL:
-    case kVK_SNAPSHOT:
-    case kVK_PAUSE:
-    case kVK_SLEEP:
-        //Modifier keys, lock keys and system keys
-        return false;
-    case kVK_PROCESSKEY:
-    case kVK_PACKET:
-        //IME processing keys
-        return false;
-    default:
-        break;
-    }
-    return true;
-}
-
-/** Keyboard input filter for the drop-down window (SDL mode)
-*   In SDL mode, the drop-down window must be activated to drag the list scrollbar normally; at that point keyboard focus is on the drop-down window,
-*   and IME/text input events do not reach the Combo edit box, making it impossible to type and edit text.
-*   This filter forwards keys other than arrow keys and special function keys, along with text input, to the edit box,
-*   keeping editing behavior consistent with when the edit box has focus while the drop-down list is expanded.
-*/
-class ComboKeyboardFilter : public IUIMessageFilter
-{
-public:
-    explicit ComboKeyboardFilter(CComboWnd* pComboWnd) : m_pComboWnd(pComboWnd) { }
-
-    virtual LRESULT FilterMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled) override
-    {
-        if (m_pComboWnd != nullptr) {
-            bHandled = m_pComboWnd->OnKeyboardFilterMessage(uMsg, wParam, lParam);
-        }
-        return 0;
-    }
-
-private:
-    //Drop-down window (lifetime is guaranteed by the drop-down window: this filter is removed before closing)
-    CComboWnd* m_pComboWnd;
-};
-#endif
 
 void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
 {
@@ -231,9 +97,6 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
     UiRect rcWnd = GetComboWndRect();
     WindowCreateParam createWndParam;
     createWndParam.m_dwStyle = kWS_POPUP;
-#if defined (DUI_BUILD_FOR_SDL) && !defined (DUI_BUILD_FOR_WIN)
-    createWndParam.m_dwExStyle |= kWS_EX_NOACTIVATE;
-#endif
     createWndParam.m_nX = rcWnd.left;
     createWndParam.m_nY = rcWnd.top;
     createWndParam.m_nWidth = rcWnd.Width();
@@ -243,10 +106,6 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
     //Drop-down window fade-in animation: set Alpha to 0 before showing, then animate to fully opaque when shown
     PopupAnimation::PlayFadeIn(this, m_pFadeInPlayer);
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    //SDL mode requires an activated window; otherwise scrollbars in the list do not work (clicking the scrollbar with the mouse cannot scroll)
-    bActivated = true;
-#endif
     UpdateComboWnd();
     if (bActivated) {
         m_nShowWindowCmd = kSW_SHOW_NORMAL;
@@ -255,10 +114,6 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
         KeepParentActive();
         pOwner->GetTreeView()->SetFocus();
         pOwner->SetState(kControlStateHovered);
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-        //After the drop-down window is activated, keyboard focus is on the drop-down window: forward text input to the edit box
-        StartKeyboardForward();
-#endif
     }
     else {
         m_nShowWindowCmd = kSW_SHOW_NA;
@@ -300,123 +155,6 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
     pOwner->SendEvent(kEventWindowCreate);
 }
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-bool CComboWnd::OnKeyboardFilterMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-    Combo* pOwner = m_pOwner.get();
-    if ((pOwner == nullptr) || m_bIsClosed || (pOwner->GetComboType() != Combo::kCombo_DropDown)) {
-        return false;
-    }
-    RichEdit* pEditControl = pOwner->GetEditControl();
-    if ((pEditControl == nullptr) || !pEditControl->IsVisible() ||
-        !pEditControl->IsEnabled() || pEditControl->IsReadOnly()) {
-        return false;
-    }
-
-    if (uMsg == SDL_EVENT_TEXT_INPUT) {
-        //Text input event (including text committed by the IME): dispatch to the edit box to insert text (consistent with the native window text input dispatch convention)
-        const SDL_Event* pEvent = (const SDL_Event*)wParam;
-        if ((pEvent == nullptr) || (pEvent->text.text == nullptr)) {
-            return false;
-        }
-        std::wstring textW = StringConvert::UTF8ToWString(pEvent->text.text);
-        if (textW.empty()) {
-            return false;
-        }
-        EventArgs msg;
-        msg.eventType = kEventChar;
-        msg.eventData = SDL_EVENT_TEXT_INPUT;
-        msg.vkCode = kVK_None;
-        msg.modifierKey = SDLKeyModToModifierKey(SDL_GetModState());
-        msg.wParam = (WPARAM)textW.c_str();
-        msg.lParam = (LPARAM)textW.size();
-        pEditControl->SendEvent(kEventChar, msg);
-
-        //Caret position changes after text insertion: update the IME candidate window positioning area for the next composition input
-        UpdateTextInputArea();
-        return true;
-    }
-
-    if ((uMsg == SDL_EVENT_KEY_DOWN) || (uMsg == SDL_EVENT_KEY_UP)) {
-        //Key messages (other than arrow keys and special function keys): dispatch to the edit box, e.g. Backspace, Delete, Ctrl+C/V/X, etc.
-        const SDL_Event* pEvent = (const SDL_Event*)wParam;
-        if (pEvent == nullptr) {
-            return false;
-        }
-        if ((uMsg == SDL_EVENT_KEY_DOWN) && (NativeWnd() != nullptr)) {
-            //Focus changes and similar scenarios disable the IME: ensure subsequent key presses still produce text input events
-            NativeWnd()->SetImeOpenStatus(true);
-            //Update the IME candidate window positioning area to avoid the candidate window appearing in the upper-left corner of the screen
-            UpdateTextInputArea();
-        }
-        VirtualKeyCode vkCode = Keycode::GetVirtualKeyCode(pEvent->key.key);
-        if (!IsEditForwardKey(vkCode)) {
-            return false;
-        }
-        EventArgs msg;
-        msg.eventType = (uMsg == SDL_EVENT_KEY_DOWN) ? kEventKeyDown : kEventKeyUp;
-        msg.eventData = (int32_t)uMsg;
-        msg.vkCode = vkCode;
-        msg.modifierKey = SDLKeyModToModifierKey(pEvent->key.mod);
-        msg.wParam = wParam;
-        msg.lParam = lParam;
-        pEditControl->SendEvent(msg.eventType, msg);
-        return true;
-    }
-    return false;
-}
-
-void CComboWnd::StartKeyboardForward()
-{
-    if (m_pKeyboardFilter == nullptr) {
-        m_pKeyboardFilter = std::make_unique<ComboKeyboardFilter>(this);
-    }
-    AddMessageFilter(m_pKeyboardFilter.get());
-    m_bKeyboardForwarding = true;
-
-    //After the drop-down window is activated, enable text input for that window; otherwise SDL does not generate text input events
-    if (NativeWnd() != nullptr) {
-        NativeWnd()->SetImeOpenStatus(true);
-    }
-    //Text input is owned by this window, so the IME candidate window positioning area must be set in this window's coordinates
-    UpdateTextInputArea();
-}
-
-void CComboWnd::UpdateTextInputArea()
-{
-    Combo* pOwner = m_pOwner.get();
-    if (pOwner == nullptr) {
-        return;
-    }
-    RichEdit* pEditControl = pOwner->GetEditControl();
-    Window* pOwnerWindow = pOwner->GetWindow();
-    if ((pEditControl == nullptr) || (pOwnerWindow == nullptr) || (NativeWnd() == nullptr)) {
-        return;
-    }
-    //Get the edit box caret position (layout coordinates, including the control position and subtracting internal control scroll offsets)
-    UiRect rcCaret = pEditControl->GetCaretRect();
-    UiPoint scrollOffset = pEditControl->GetScrollOffsetInScrollBox();
-    rcCaret.Offset(-scrollOffset.x, -scrollOffset.y);
-
-    //Convert to screen coordinates, then to this window's (drop-down window's) client area coordinates:
-    //The edit box belongs to the host window, while text input is owned by this window, so the candidate window can only be positioned in this window's coordinates
-    pOwnerWindow->ClientToScreen(rcCaret);
-    ScreenToClient(rcCaret);
-    NativeWnd()->SetTextInputArea(&rcCaret, Dpi().GetScaleInt(1));
-}
-
-void CComboWnd::StopKeyboardForward()
-{
-    m_bKeyboardForwarding = false;
-    if (m_pKeyboardFilter != nullptr) {
-        RemoveMessageFilter(m_pKeyboardFilter.get());
-    }
-    //Disable text input for the drop-down window to avoid affecting the host window's IME state after window destruction
-    if (NativeWnd() != nullptr) {
-        NativeWnd()->SetImeOpenStatus(false);
-    }
-}
-#endif
 
 UiRect CComboWnd::GetComboWndRect() const
 {
@@ -520,9 +258,6 @@ void CComboWnd::UpdateComboWnd()
 void CComboWnd::OnFinalMessage()
 {
     m_anchorFollower.Stop();
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    StopKeyboardForward();
-#endif
     if (m_pOwner != nullptr) {
         if (m_pOwner->GetTreeView()->GetWindow() == this) {
             m_pOwner->GetTreeView()->SetWindow(nullptr);
@@ -551,9 +286,6 @@ void CComboWnd::CloseComboWnd(bool bCanceled, bool needUpdateSelItem)
     }
     m_bIsClosed = true;
     m_anchorFollower.Stop();
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    StopKeyboardForward();
-#endif
     Box* pRootBox = GetRoot();
     if ((m_pOwner != nullptr) && (pRootBox != nullptr) && (pRootBox->GetItemCount() > 0)) {
         m_pOwner->GetTreeView()->SetWindow(nullptr);
@@ -613,9 +345,6 @@ void CComboWnd::CloseComboWndOnOwnerDestroy()
     }
     m_bIsClosed = true;
     m_anchorFollower.Stop();
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    StopKeyboardForward();
-#endif
     Box* pRootBox = GetRoot();
     if (pRootBox != nullptr) {
         if (m_pOwner != nullptr) {
@@ -632,9 +361,6 @@ void CComboWnd::CloseComboWndOnOwnerDestroy()
 void CComboWnd::OnCloseWindow()
 {
     m_anchorFollower.Stop();
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-    StopKeyboardForward();
-#endif
     Box* pRootBox = GetRoot();
     if ((m_pOwner != nullptr) && (pRootBox != nullptr) && (pRootBox->GetItemCount() > 0)) {
         m_pOwner->GetTreeView()->SetWindow(nullptr);
@@ -676,7 +402,7 @@ LRESULT CComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& 
 {
     LRESULT lResult = BaseClass::OnKillFocusMsg(pSetFocusWindow, nativeMsg, bHandled);
     //Focus lost; close the window normally
-    //Note: a "does not steal focus" drop-down window does not hold keyboard focus: in SDL, when the mouse clicks this window (or the window is shown),
+    //Note: a "does not steal focus" drop-down window does not hold keyboard focus when the mouse clicks it (or the window is shown),
     //the system briefly moves keyboard focus to this window and then returns it to the host window; the focus loss produced at this point
     //is not a real focus transfer. If the drop-down window were closed here, clicking list items would not respond and
     //in DropList mode the drop-down list would close immediately after a click.
@@ -688,19 +414,6 @@ LRESULT CComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const NativeMsg& 
     return lResult;
 }
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_WIN)
-LRESULT CComboWnd::OnSetFocusMsg(WindowBase* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled)
-{
-    LRESULT lResult = BaseClass::OnSetFocusMsg(pLostFocusWindow, nativeMsg, bHandled);
-    //When the drop-down window gains focus, the focused control's event handling disables the IME, so SDL no longer generates text input events;
-    //here text input is re-enabled to ensure keyboard input can be forwarded to the edit box through the message filter
-    if (m_bKeyboardForwarding && (NativeWnd() != nullptr)) {
-        NativeWnd()->SetImeOpenStatus(true);
-        UpdateTextInputArea();
-    }
-    return lResult;
-}
-#endif
 
 ////////////////////////////////////////////////////////
 
@@ -733,15 +446,15 @@ Combo::~Combo()
     }
     if (!IsInited()) {
         if (m_pIconControl != nullptr) {
-            delete m_pIconControl.get();
+            std::unique_ptr<Control> pOldControl(m_pIconControl.get());
             m_pIconControl = nullptr;
         }
         if (m_pEditControl != nullptr) {
-            delete m_pEditControl.get();
+            std::unique_ptr<RichEdit> pOldControl(m_pEditControl.get());
             m_pEditControl = nullptr;
         }
         if (m_pButtonControl != nullptr) {
-            delete m_pButtonControl.get();
+            std::unique_ptr<Button> pOldControl(m_pButtonControl.get());
             m_pButtonControl = nullptr;
         }
     }
@@ -847,15 +560,20 @@ void Combo::SetIconControlClass(const std::string& classValue)
     if (classValue.empty()) {
         RemoveControl(m_pIconControl.get());
         if (m_pIconControl != nullptr) {
-            delete m_pIconControl.get();
+            std::unique_ptr<Control> pOldControl(m_pIconControl.get());
             m_pIconControl = nullptr;
         }
     }
     else {
         if (m_pIconControl == nullptr) {
-            m_pIconControl = new Control(GetWindow());
+            //Legacy ownership: Combo owns this control until OnInit transfers it to the child HBox.
+            std::unique_ptr<Control> pNewControl = std::make_unique<Control>(GetWindow());
+            SetAttributeList(pNewControl.get(), classValue);
+            m_pIconControl = pNewControl.release();
         }
-        SetAttributeList(m_pIconControl.get(), classValue);
+        else {
+            SetAttributeList(m_pIconControl.get(), classValue);
+        }
     }
 }
 
@@ -864,15 +582,20 @@ void Combo::SetEditControlClass(const std::string& classValue)
     if (classValue.empty()) {
         RemoveControl(m_pEditControl.get());
         if (m_pEditControl != nullptr) {
-            delete m_pEditControl.get();
+            std::unique_ptr<RichEdit> pOldControl(m_pEditControl.get());
             m_pEditControl = nullptr;
         }
     }
     else {
         if (m_pEditControl == nullptr) {
-            m_pEditControl = new RichEdit(GetWindow());
+            //Legacy ownership: Combo owns this control until OnInit transfers it to the child HBox.
+            std::unique_ptr<RichEdit> pNewControl = std::make_unique<RichEdit>(GetWindow());
+            SetAttributeList(pNewControl.get(), classValue);
+            m_pEditControl = pNewControl.release();
         }
-        SetAttributeList(m_pEditControl.get(), classValue);
+        else {
+            SetAttributeList(m_pEditControl.get(), classValue);
+        }
     }    
 }
 
@@ -881,15 +604,20 @@ void Combo::SetButtonControlClass(const std::string& classValue)
     if (classValue.empty()) {
         RemoveControl(m_pButtonControl.get());
         if (m_pButtonControl != nullptr) {
-            delete m_pButtonControl.get();
+            std::unique_ptr<Button> pOldControl(m_pButtonControl.get());
             m_pButtonControl = nullptr;
         }
     }
     else {
         if (m_pButtonControl == nullptr) {
-            m_pButtonControl = new Button(GetWindow());
+            //Legacy ownership: Combo owns this control until OnInit transfers it to the child HBox.
+            std::unique_ptr<Button> pNewControl = std::make_unique<Button>(GetWindow());
+            SetAttributeList(pNewControl.get(), classValue);
+            m_pButtonControl = pNewControl.release();
         }
-        SetAttributeList(m_pButtonControl.get(), classValue);
+        else {
+            SetAttributeList(m_pButtonControl.get(), classValue);
+        }
     }
 }
 

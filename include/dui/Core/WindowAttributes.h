@@ -1,4 +1,4 @@
-#ifndef UI_CORE_WINDOW_ATTRIBUTES_H_
+#if !defined(UI_CORE_WINDOW_ATTRIBUTES_H_)
 #define UI_CORE_WINDOW_ATTRIBUTES_H_
 
 #include "dui/Core/UiTypes.h"
@@ -159,11 +159,6 @@ struct DUI_API WindowAttributeValues
     int32_t m_nMsaaSampleCount = 0;
     bool m_bMsaaDefined = false;
 
-    /** Desired SDL Render name (optional parameter)
-    */
-    std::string m_sdlRenderName;
-    bool m_bSdlRenderNameDefined = false;
-
     /** Initial window size
     *   m_bSizeScaledCX/CY indicates whether the width/height of m_szSize have been DPI-scaled;
     *   m_bSizePercentCX/CY indicates whether the width/height of m_szSize are calculated as screen percentages.
@@ -219,25 +214,9 @@ struct DUI_API ShadowResolveParam
     */
     bool m_bGlBackendActive = false;
 
-    /** Whether this is an SDL build (under SDL, layered_window means SDL_WINDOW_TRANSPARENT and does not use OS layered windows)
+    /** Whether self-drawn shadows must use a layered window
     */
-#if defined (DUI_BUILD_FOR_SDL)
-    bool m_bSdlTransparent = true;
-#else
-    bool m_bSdlTransparent = false;
-#endif
-
-    /** Whether SDL transparent windows are supported by the platform/Render (ignored in non-SDL builds)
-    */
-    bool m_bSdlTransparentSupported = true;
-
-    /** Whether self-drawn shadows must use a layered window (true for Windows non-SDL, false for SDL)
-    */
-#if defined (DUI_BUILD_FOR_SDL)
-    bool m_bLayeredRequiredForSelfDrawnShadow = false;
-#else
     bool m_bLayeredRequiredForSelfDrawnShadow = true;
-#endif
 };
 
 /** Resolution result of shadow attributes
@@ -264,7 +243,7 @@ struct DUI_API ShadowAttributes
 *   2. When the system title bar is used, the effective shadow is disabled (requested value is preserved and a warning is recorded);
 *   3. When shadow_type is undefined or configured as "default", use the system shadow if the system supports it; otherwise use the default self-drawn shadow;
 *   4. When GL is active, self-drawn shadows switch to system shadows (if supported) or None (requested value preserved and a warning recorded);
-*   5. On Windows non-SDL, when the layered window is disabled, self-drawn shadows cannot work and the effective shadow is disabled (requested value preserved and a warning recorded);
+*   5. When the layered window is disabled, self-drawn shadows cannot work and the effective shadow is disabled (requested value preserved and a warning recorded);
 *   6. When shadow_corner is undefined or the parse result is empty, use the default nine-slice attribute corresponding to the shadow type.
 * @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
 */
@@ -298,13 +277,11 @@ struct DUI_API LayeredWindowAttributes
 /** Resolve window layered-window and transparency attributes (pure function, does not depend on the window object)
 *   Rules (consistent with the resolution during window creation):
 *   1. Explicitly configured layered_window takes precedence; an explicit false will not be re-enabled by opacity/alpha;
-*   2. When unconfigured (Windows non-SDL): layered window is enabled by default when opacity < 255 or alpha < 255;
-*   3. When unconfigured (Windows non-SDL): layered window is disabled by default when the system title bar or GL backend is active;
-*   4. When unconfigured (Windows non-SDL): if shadows are enabled and the shadow type requires a layered window, layered window is enabled by default;
-*   5. On Windows non-SDL, system title bar, GL backend, and layered window are mutually exclusive; if configured together, the layered window is disabled (a warning is recorded);
-*   6. In SDL builds, when layered_window is not explicitly configured, transparent windows are enabled by default; the system title bar does not force transparent windows off;
-*   7. Under SDL, opacity does not depend on transparent windows, while alpha does;
-*   8. Non-layered windows do not support transparency/opacity (except opacity under SDL); on conflict, only effective values are disabled and a warning is emitted.
+*   2. When unconfigured on Windows: layered window is enabled by default when opacity < 255 or alpha < 255;
+*   3. When unconfigured on Windows: layered window is disabled by default when the system title bar or GL backend is active;
+*   4. When unconfigured on Windows: if shadows are enabled and the shadow type requires a layered window, layered window is enabled by default;
+*   5. On Windows, system title bar, GL backend, and layered window are mutually exclusive; if configured together, the layered window is disabled (a warning is recorded);
+*   6. Non-layered windows do not support transparency or opacity; on conflict, only affected effective values are disabled and a warning is emitted.
 * @param [out] pWarnings Warning messages for configuration conflicts; may be nullptr
 */
 LayeredWindowAttributes DUI_API ResolveLayeredWindowAttributes(const WindowAttributeValues& values,
@@ -327,9 +304,9 @@ struct DUI_API RenderBackendResolveParam
     */
     bool m_bDefaultDisableVsync = kDefaultDisableVsync;
 
-    /** Whether the platform/build supports the GL backend (true for Windows non-SDL; false for SDL and other platforms)
+    /** Whether the platform/build supports the GL backend (true for Windows; false for other platforms)
     */
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     bool m_bGlSupported = true;
 #else
     bool m_bGlSupported = false;
@@ -450,4 +427,4 @@ UiSize DUI_API ResolveWindowInitSize(const WindowAttributeValues& values,
 
 } // namespace ui
 
-#endif // UI_CORE_WINDOW_ATTRIBUTES_H_
+#endif

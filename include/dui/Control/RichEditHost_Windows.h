@@ -1,9 +1,9 @@
-#ifndef UI_CONTROL_RICHEDIT_HOST_WINDOWS_H_
+#if !defined(UI_CONTROL_RICHEDIT_HOST_WINDOWS_H_)
 #define UI_CONTROL_RICHEDIT_HOST_WINDOWS_H_
 
 #include "dui/Core/UiTypes.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 // Uses the Windows ITextHost implementation
 #include <Richedit.h>
@@ -408,10 +408,11 @@ private:
     // Reference count
     ULONG m_cRefs;
 
-    // UI-layer interface of the RichEdit control
+    // Non-owning back-pointer to the owning RichEdit control.
     RichEdit* m_pRichEdit;
 
-    // Pointer to the text services object
+    // Owns the COM ITextServices reference obtained in Init() and released in ShutdownTextServices()
+    // (RichEditHost_Windows.cpp). Migrating to an RAII wrapper requires updating that implementation.
     ITextServices* m_pTextServices;
 
     uint16_t m_dwStyle;         // style bits
@@ -434,6 +435,6 @@ private:
 
 }//name space ui
 
-#endif // DUI_BUILD_FOR_WIN
+#endif
 
-#endif // UI_CONTROL_RICHEDIT_HOST_WINDOWS_H_
+#endif

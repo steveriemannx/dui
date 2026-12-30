@@ -19,18 +19,13 @@
 #include "dui/Box/VBox.h"
 #include <chrono>
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     #include "dui/Control/RichEditDropTarget_Windows.h"
     #include "dui/Control/RichEditDragSource_Windows.h"
-#elif defined (DUI_BUILD_FOR_WIN)
+#elif defined(DUI_BUILD_FOR_WIN)
     #include "dui/Control/RichEditDragSource_Windows.h"
 #endif
 
-#ifdef DUI_BUILD_FOR_SDL
-    #include "RichEditDropTarget_SDL.h"
-    #include "dui/Core/MessageLoop_SDL.h"
-    #include <SDL3/SDL.h>
-#endif //DUI_BUILD_FOR_SDL
 
 // Maximum zoom percentage
 #define MAX_ZOOM_PERCENT 800
@@ -68,12 +63,12 @@ RichEdit2::RichEdit2(Window* pWindow) :
     m_bSelAllOnFocus(false),
     m_bIsComposition(false),
     m_strCompositionText(),
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-    #ifdef DUI_UNICODE
+#if defined(DUI_BUILD_FOR_WIN)
+#if defined(DUI_UNICODE)
         m_chHighSurrogate(L'\0'),
-    #else
+#else
         m_dwLastCharTime(0),
-    #endif
+#endif
 #endif
     m_bReadOnly(false),
     m_bPasswordMode(false),
@@ -731,7 +726,7 @@ int64_t RichEdit2::GetMinNumber() const
 void RichEdit2::SetNumberFormat64(const std::string& numberFormat)
 {
     std::string format = numberFormat;
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
     StringUtil::ReplaceAll(("lld"), ("I64d"), format);
 #else
     StringUtil::ReplaceAll(("I64d"), ("lld"), format);
@@ -803,7 +798,7 @@ std::string RichEdit2::GetFontId() const
 
 std::string RichEdit2::GetInternalFontId() const
 {
-    return StringUtil::Printf(("RichEdit_SDL(0x%p)"), this);
+    return StringUtil::Printf(("RichEdit(0x%p)"), this);
 }
 
 std::string RichEdit2::GetCurrentFontId() const
@@ -1120,8 +1115,7 @@ void RichEdit2::SetLimitChars(const std::string& limitChars)
     std::wstring limitCharsW = StringConvert::TToWString(limitChars);
     if (!limitCharsW.empty()) {
         size_t nLen = limitCharsW.size() + 1;
-        m_pLimitChars.reset(new std::wstring::value_type[nLen]);
-        memset(m_pLimitChars.get(), 0, nLen * sizeof(std::wstring::value_type));
+        m_pLimitChars = std::make_unique<std::wstring::value_type[]>(nLen);
         StringUtil::StringCopy(m_pLimitChars.get(), nLen, limitCharsW.c_str());
     }
 }
@@ -1161,7 +1155,7 @@ bool RichEdit2::IsEmpty() const
 std::string RichEdit2::GetText() const
 {
 
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     return m_pTextData->GetText();
 #else
     return StringConvert::WStringToUTF8(m_pTextData->GetText());
@@ -1479,7 +1473,7 @@ std::string RichEdit2::GetSelText() const
     int32_t nEndChar = -1;
     GetSel(nStartChar, nEndChar);
     std::wstring text = m_pTextData->GetTextRange(nStartChar, nEndChar);
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     return text;
 #else
     return StringConvert::WStringToUTF8(text);
@@ -1776,7 +1770,7 @@ void RichEdit2::SetUndoLimit(uint32_t nLimit)
     m_pTextData->SetUndoLimit(nLimit);
 }
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 HWND RichEdit2::GetWindowHWND() const
 {
     auto window = GetWindow();
@@ -1986,7 +1980,7 @@ void RichEdit2::Paint(IRender* pRender, const UiRect& rcPaint)
         PerformanceUtilHelper::Instance().AddStat(statName);
     }
     PerformanceUtilFast statPerformance(statNameHash);
-#endif //  DUI_PERFORMANCE_STAT_ENABLED
+#endif
 
     if (pRender == nullptr) {
         return;
@@ -2507,7 +2501,7 @@ void RichEdit2::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
         return;
     }
     // Do not draw the text caret during composition, to avoid overlapping the IME candidate window text.
-    // Behavior is the same on all four platforms (on SDL, this flag is maintained by kEventImeStartComposition / kEventImeEndComposition).
+    // Behavior is the same on all platforms.
     if (m_bIsCaretVisible && !m_bIsComposition) {
         int32_t xPos = 0;
         int32_t yPos = 0;
@@ -3965,7 +3959,7 @@ bool RichEdit2::OnKillFocus(const EventArgs& msg)
         SetSelNone();
     }
     m_bTextInputMode = false;
-    // Always clear composition state on focus loss: SDL does not guarantee an "empty composition text" event on focus loss;
+    // Always clear composition state on focus loss: platforms do not guarantee an "empty composition text" event on focus loss;
     // if composition state remains, after regaining focus PaintCaret will not draw the caret because m_bIsComposition is true.
     m_bIsComposition = false;
     m_strCompositionText.clear();
@@ -3997,16 +3991,7 @@ void RichEdit2::CheckSelAllOnFocus()
 
 void RichEdit2::UpdateCompositionText(const EventArgs& msg)
 {
-#if defined (DUI_BUILD_FOR_SDL)
-    // SDL: composition text is passed via event parameters (wParam is text address, lParam is character count)
-    if ((msg.wParam != 0) && (msg.lParam > 0)) {
-        const wchar_t* pCompositionText = (const wchar_t*)(uintptr_t)msg.wParam;
-        m_strCompositionText.assign(pCompositionText, (size_t)msg.lParam);
-    }
-    else {
-        m_strCompositionText.clear();
-    }
-#elif defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
     // Windows: read the current composition string from the IME context
     UNUSED_VARIABLE(msg);
     m_strCompositionText.clear();
@@ -4034,7 +4019,7 @@ bool RichEdit2::OnImeStartComposition(const EventArgs& msg)
     ClearFocusFromTab();
 
     UpdateCompositionText(msg);
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     HWND hWnd = GetWindowHWND();
     if (hWnd == nullptr) {
         return true;
@@ -4071,13 +4056,6 @@ bool RichEdit2::OnImeStartComposition(const EventArgs& msg)
     ::ImmSetCompositionWindow(hImc, &cfs);
     ::ImmReleaseContext(hWnd, hImc);
     m_bIsComposition = true;
-#elif defined (DUI_BUILD_FOR_SDL)
-    // SDL lets the system IME draw the candidate box itself; the framework only needs to sync the candidate box position to the caret.
-    // Position calculation is handled uniformly by ShowCaret() (it sets the input area when m_bTextInputMode is true).
-    m_bIsComposition = true;
-    // During composition, hide the text cursor (PaintCaret does not draw when m_bIsComposition is true),
-    // but ShowCaret still needs to run so the candidate box position updates to the current caret.
-    ShowCaret(false);
 #endif
     return true;
 }
@@ -4086,13 +4064,6 @@ bool RichEdit2::OnImeComposition(const EventArgs& msg)
 {
     // Update the inline composition text display
     UpdateCompositionText(msg);
-#if defined (DUI_BUILD_FOR_SDL)
-    // When composition content changes (pinyin candidates grow or are replaced, etc.), the candidate box position must be recalculated.
-    // Pass false here to avoid restarting the caret blink timer — the caret should not blink during composition.
-    if (m_bIsComposition) {
-        ShowCaret(false);
-    }
-#endif
     return true;
 }
 
@@ -4101,18 +4072,8 @@ bool RichEdit2::OnImeEndComposition(const EventArgs& /*msg*/)
     // Composition ended; clear the inline composition text display
     m_strCompositionText.clear();
     Invalidate();
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     m_bIsComposition = false;
-#elif defined (DUI_BUILD_FOR_SDL)
-    m_bIsComposition = false;
-    // During composition the text caret was hidden with ShowCaret(false); restore blinking here.
-    // Note: do not call SetTextInputArea(nullptr, 0) to clear the input area here —
-    // submitting composition is immediately followed by SDL_EVENT_TEXT_INPUT; after inserting text the caret moves and sets the input area again,
-    // so clearing is redundant; cancelling composition does not insert text and the caret does not move, so after clearing the input area stays at a zero rectangle,
-    // anchoring the first candidate box of the next composition to the window origin. Input area cleanup is handled by SetImeOpenStatus(false).
-    if (m_bActive && !HasSelText()) {
-        ShowCaret(true);
-    }
 #endif
     return true;
 }
@@ -5328,7 +5289,7 @@ void RichEdit2::UpdateScrollRange()
     SetPos(GetPos());
 }
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 /** Gets an input character (Windows API implementation part)
 */
 std::wstring RichEdit2::GetInputTextW(UINT uMsg, WPARAM wParam)
@@ -5340,7 +5301,7 @@ std::wstring RichEdit2::GetInputTextW(UINT uMsg, WPARAM wParam)
     }
     // Filter: all other 0~31 control characters + DEL
     if (wParam <= 0x1F || wParam == 0x7F) {
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
         m_chHighSurrogate = L'\0';
 #else
         m_pendingChars.clear();
@@ -5354,7 +5315,7 @@ std::wstring RichEdit2::GetInputTextW(UINT uMsg, WPARAM wParam)
         return text;
     }
 
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
     // Windows API mode: one character at a time
     if (IS_HIGH_SURROGATE(wParam)) {
         m_chHighSurrogate = (WCHAR)wParam;
@@ -5401,7 +5362,7 @@ std::wstring RichEdit2::GetInputTextW(UINT uMsg, WPARAM wParam)
             text = chWideChar;// Got the text content
         }
     }
-#endif // DUI_UNICODE
+#endif
     return text;
 }
 #endif
@@ -5428,12 +5389,7 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
         if (msg.eventType != ui::kEventChar) {
             return;
         }
-#ifdef DUI_BUILD_FOR_SDL
-        ASSERT(msg.eventData == SDL_EVENT_TEXT_INPUT);
-        if (msg.eventData != SDL_EVENT_TEXT_INPUT) {
-            return;
-        }
-#elif defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
         ASSERT((msg.eventData == WM_CHAR) || (msg.eventData == WM_SYSCHAR) || (msg.eventData == WM_UNICHAR));
         if (msg.eventData == WM_SYSCHAR) {
             // Do not handle this message
@@ -5494,7 +5450,7 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
     if (msg.eventType == ui::kEventKeyDown) {
         if (msg.vkCode == kVK_RETURN) {
             // Enter: convert to a line break: "\r\n" or "\n"
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
             text = L"\r\n";
 #else
             text = L"\n";
@@ -5522,14 +5478,7 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
             return;
         }
         text.clear();
-#if defined (DUI_BUILD_FOR_SDL)
-        ASSERT(msg.eventData == SDL_EVENT_TEXT_INPUT);
-        ASSERT(msg.vkCode == kVK_None);
-        if ((msg.eventData == SDL_EVENT_TEXT_INPUT) && (msg.wParam != 0) && (msg.lParam > 0)) {
-            // The currently entered character or string (e.g. Chinese input commits candidate words at once, unlike Windows SDK's per-character input)
-            text = (std::wstring::value_type*)msg.wParam;
-        }
-#elif defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
         // Windows API implementation
         text = GetInputTextW((UINT)msg.eventData, msg.wParam);
 #else
@@ -5537,7 +5486,7 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
         if ((msg.wParam != 0) && (msg.lParam > 0)) {
             text = (std::wstring::value_type*)msg.wParam;
         }
-#endif  //DUI_BUILD_FOR_SDL
+#endif
         if (text.empty()) {
             // No valid text input
             return;
@@ -5684,10 +5633,8 @@ void RichEdit2::SetEnableDragDrop(bool bEnable)
     BaseClass::SetEnableDragDrop(bEnable);
     if (bEnable) {
         if (m_pControlDropTarget == nullptr) {
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
             m_pControlDropTarget = std::make_unique<RichEditDropTarget_Windows>(this);
-#elif defined (DUI_BUILD_FOR_SDL)
-            m_pControlDropTarget = std::make_unique<RichEditDropTarget_SDL>(this);
 #endif
         }
     }
@@ -5707,7 +5654,7 @@ ControlDropTarget_Windows* RichEdit2::GetControlDropTarget()
         // In read-only, password, or disabled modes, disable drag-and-drop
         return nullptr;
     }
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     return m_pControlDropTarget.get();
 #else
     return nullptr;
@@ -5827,7 +5774,7 @@ void RichEdit2::CheckDoDragDrop(const UiPoint& ptMouse)
         m_bDraggingOut = true;
 
         // Get the selected text
-#ifdef DUI_UNICODE
+#if defined(DUI_UNICODE)
         std::wstring selectedText = GetSelText();
 #else
         std::wstring selectedText = StringConvert::UTF8ToWString(GetSelText());
@@ -5836,24 +5783,8 @@ void RichEdit2::CheckDoDragDrop(const UiPoint& ptMouse)
         if (!selectedText.empty()) {
             // Perform drag-and-drop
             m_nDropTextPos = -1;
-#if defined(DUI_BUILD_FOR_SDL)
-            // SDL platform: the drop target side is implemented inside SDL and always returns DROPEFFECT_COPY to OLE,
-            // so we must record ourselves whether "this dragged text was accepted by a RichEdit2 in this application"
-            RichEditDropTarget_SDL::ResetDropTextAccepted();
-#endif
             bool bCtrlPressedAtDrop = false;
             uint32_t effect = DoDragDrop(selectedText, bCtrlPressedAtDrop);
-#if defined(DUI_BUILD_FOR_SDL)
-            // SDL platform: when DoDragDrop returns, queued drop events (such as DROP_TEXT/DROP_COMPLETE) may still be undispatched;
-            // dispatch them first to ensure the target control has finished inserting text (m_nDropTextPos and similar state are also updated)
-            MessageLoop_SDL::DispatchDropEvents();
-
-            // Match Windows RichEdit behavior: dragging with Ctrl held copies; otherwise moves;
-            // treat as move only when the text was accepted by a RichEdit2 in this application, avoiding deleting original text when an external application only copies
-            if ((effect == DROPEFFECT_COPY) && !bCtrlPressedAtDrop && RichEditDropTarget_SDL::IsDropTextAccepted()) {
-                effect = DROPEFFECT_MOVE;
-            }
-#endif
             // Handle according to drag-and-drop result
             if ((effect == DROPEFFECT_MOVE) && !IsReadOnly()) {
                 // Move operation: delete the original text
@@ -5928,7 +5859,7 @@ uint32_t RichEdit2::DoDragDrop(const std::wstring& text, bool& bCtrlPressedAtDro
     DWORD dwEffect = DROPEFFECT_COPY;
     HRESULT hr = ::DoDragDrop(pDataObject, pDropSource, DROPEFFECT_COPY | DROPEFFECT_MOVE, &dwEffect);
 
-    // Whether Ctrl was held when drag-and-drop ended (mouse release) (used on SDL to distinguish move from copy)
+    // Whether Ctrl was held when drag-and-drop ended (mouse release)
     bCtrlPressedAtDrop = pDropSource->IsCtrlPressedAtDrop();
 
     pDropSource->Release();

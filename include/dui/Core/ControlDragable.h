@@ -5,11 +5,13 @@
 #include "dui/Core/Box.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/DragWindow.h"
+#include "dui/Core/SharePtr.h"
 #include "dui/Box/VBox.h"
 #include "dui/Box/HBox.h"
 #include "dui/Box/ScrollBox.h"
 #include "dui/Utils/StringUtil.h"
 #include "dui/Core/WindowCreateParam.h"
+#include <memory>
 
 #ifdef DUI_BUILD_FOR_WAYLAND
 #include "dui/Core/DragWindowFilter_Wayland.h"
@@ -85,6 +87,8 @@ protected:
     */
     struct ItemStatus
     {
+        /** Non-owning snapshot pointer to a sibling control; valid only while the drag operation is active
+        */
         Control* m_pItem = nullptr;
         UiRect m_rcPos;
         uint8_t m_nPaintOrder = 0;
@@ -189,6 +193,14 @@ private:
     */
     void DragOrderMouseUp(const EventArgs& msg);
 
+    /** Detach and destroy the owned drop-position indicator control
+    */
+    void ReleaseDestControl();
+
+    /** Detach, close, and release the owned drag window reference
+    */
+    void ReleaseDragWindow();
+
 private:
     /** @name Member variables related to dragging within the same Box in the same window
     * @{ */
@@ -230,17 +242,17 @@ private:
     /** @name Member variables related to dragging between different Boxes in the same window
     * @{ */
 
-    /** The target Box
+    /** Non-owning observer of the target Box; cleared when the drag operation ends
     */
     Box* m_pTargetBox;
 
-    /** The target position indicator control
+    /** Owns the transient target position indicator control; borrowed by its target Box while shown
     */
-    Control* m_pDestControl;
+    std::unique_ptr<Control> m_pDestControl;
 
-    /** The state window of the drag
+    /** Owns one reference to the reference-counted state window of the drag
     */
-    DragWindow* m_pDragWindow;
+    SharePtr<DragWindow> m_pDragWindow;
 
 #ifdef DUI_BUILD_FOR_WAYLAND
     /** The message filter of the drag window
@@ -282,6 +294,43 @@ ControlDragableT<T>::ControlDragableT(Window* pWindow):
 template<typename T>
 ControlDragableT<T>::~ControlDragableT()
 {
+    ReleaseDestControl();
+    ReleaseDragWindow();
+}
+
+template<typename T>
+void ControlDragableT<T>::ReleaseDestControl()
+{
+    if (m_pDestControl == nullptr) {
+        return;
+    }
+    // The indicator is borrowed by its container; unlink it before deleting it
+    Box* pParent = m_pDestControl->GetParent();
+    if (pParent != nullptr) {
+        pParent->RemoveItem(m_pDestControl.get());
+    }
+    m_pDestControl.reset();
+}
+
+template<typename T>
+void ControlDragableT<T>::ReleaseDragWindow()
+{
+    if (m_pDragWindow == nullptr) {
+        return;
+    }
+#ifdef DUI_BUILD_FOR_WAYLAND
+    if (m_pDragWindowFilter != nullptr) {
+        m_pDragWindow->RemoveMessageFilter(m_pDragWindowFilter.get());
+    }
+#endif
+    if (!m_pDragWindow->IsClosingWnd()) {
+        m_pDragWindow->SetDragImage(nullptr);
+        m_pDragWindow->CloseWnd();
+    }
+    m_pDragWindow.reset();
+#ifdef DUI_BUILD_FOR_WAYLAND
+    m_pDragWindowFilter.reset();
+#endif
 }
 
 template<typename T>
@@ -638,28 +687,8 @@ template<typename T>
 void ControlDragableT<T>::ClearDragStatus()
 {
     // Restore the state of the drag-out operation
-    if ((m_pDestControl != nullptr) && (m_pTargetBox != nullptr)) {
-        if (m_pTargetBox->RemoveItem(m_pDestControl)) {
-            m_pDestControl = nullptr;
-        }
-    }
-    if (m_pDragWindow != nullptr) {
-#ifdef DUI_BUILD_FOR_WAYLAND
-        if (m_pDragWindowFilter != nullptr) {
-            m_pDragWindow->RemoveMessageFilter(m_pDragWindowFilter.get());
-        }
-#endif
-        if (!m_pDragWindow->IsClosingWnd()) {
-            m_pDragWindow->SetDragImage(nullptr);
-            m_pDragWindow->CloseWnd();
-        }
-        m_pDragWindow->Release();
-        m_pDragWindow = nullptr;
-
-#ifdef DUI_BUILD_FOR_WAYLAND
-        m_pDragWindowFilter.reset();
-#endif
-    }
+    ReleaseDestControl();
+    ReleaseDragWindow();
 
     const bool bInDraggingOut = IsInDraggingOut();
     m_pDragImage.reset();
@@ -711,7 +740,7 @@ bool ControlDragableT<T>::DragOutMouseUp(const EventArgs& msg)
     }
     size_t nIndex = Box::InvalidIndex;
     if (m_pDestControl != nullptr) {
-        nIndex = m_pTargetBox->GetItemIndex(m_pDestControl);
+        nIndex = m_pTargetBox->GetItemIndex(m_pDestControl.get());
     }
     if (nIndex == Box::InvalidIndex) {
         const size_t nCount = m_pTargetBox->GetItemCount();
@@ -727,10 +756,7 @@ bool ControlDragableT<T>::DragOutMouseUp(const EventArgs& msg)
         }
     }
     if (nIndex < m_pTargetBox->GetItemCount()) {
-        if (m_pDestControl != nullptr) {
-            m_pTargetBox->RemoveItem(m_pDestControl);
-            m_pDestControl = nullptr;
-        }
+        ReleaseDestControl();
 
         Box* pOldBox = pParent;
         size_t nOldItemIndex = pParent->GetItemIndex(this);
@@ -801,10 +827,10 @@ bool ControlDragableT<T>::OnDragOutMouseOver(Box* pTargetBox, Box* pOldTargetBox
     }
     if ((pOldTargetBox != nullptr) && (pOldTargetBox != pTargetBox) && (m_pDestControl != nullptr)) {
         // Remove from the old one
-        size_t nIndex = pOldTargetBox->GetItemIndex(m_pDestControl);
+        size_t nIndex = pOldTargetBox->GetItemIndex(m_pDestControl.get());
         if (nIndex != Box::InvalidIndex) {
-            if (pOldTargetBox->RemoveItem(m_pDestControl)) {
-                m_pDestControl = nullptr;
+            if (pOldTargetBox->RemoveItem(m_pDestControl.get())) {
+                m_pDestControl.reset();
             }
         }
     }
@@ -817,7 +843,7 @@ bool ControlDragableT<T>::OnDragOutMouseOver(Box* pTargetBox, Box* pOldTargetBox
         if ((pControl == nullptr) || !pControl->IsVisible() || pControl->IsFloat()) {
             continue;
         }
-        if ((pControl == m_pDestControl) && (IsPtInControlRect(pControl, pt))) {
+        if ((pControl == m_pDestControl.get()) && (IsPtInControlRect(pControl, pt))) {
             // The mouse is on the indicator control
             bDropped = true;
             break;
@@ -825,14 +851,14 @@ bool ControlDragableT<T>::OnDragOutMouseOver(Box* pTargetBox, Box* pOldTargetBox
         if (IsPtInControlRect(pControl, pt)) {
             bDropped = true;
             if (m_pDestControl == nullptr) {
-                m_pDestControl = CreateDestControl(pTargetBox);
+                m_pDestControl.reset(CreateDestControl(pTargetBox));
             }
             if (m_pDestControl == nullptr) {
                 break;
             }
-            size_t nOldIndex = pTargetBox->GetItemIndex(m_pDestControl);
+            size_t nOldIndex = pTargetBox->GetItemIndex(m_pDestControl.get());
             if (nOldIndex == Box::InvalidIndex) {
-                pTargetBox->AddItem(m_pDestControl);
+                pTargetBox->AddBorrowedItem(m_pDestControl.get());
             }
             UiRect rc = pControl->GetRect();
             if (pTargetBox->GetLayout()->IsHLayout()) {
@@ -842,12 +868,12 @@ bool ControlDragableT<T>::OnDragOutMouseOver(Box* pTargetBox, Box* pOldTargetBox
                         nNewIndex += 1;
                     }
                     if (nOldIndex != nNewIndex) {
-                        pTargetBox->SetItemIndex(m_pDestControl, nNewIndex);
+                        pTargetBox->SetItemIndex(m_pDestControl.get(), nNewIndex);
                     }
                 }
                 else {
                     if (nOldIndex != (nNewIndex - 1)) {
-                        pTargetBox->SetItemIndex(m_pDestControl, nNewIndex);
+                        pTargetBox->SetItemIndex(m_pDestControl.get(), nNewIndex);
                     }
                 }
             }
@@ -858,12 +884,12 @@ bool ControlDragableT<T>::OnDragOutMouseOver(Box* pTargetBox, Box* pOldTargetBox
                         nNewIndex += 1;
                     }
                     if (nOldIndex != nNewIndex) {
-                        pTargetBox->SetItemIndex(m_pDestControl, nNewIndex);
+                        pTargetBox->SetItemIndex(m_pDestControl.get(), nNewIndex);
                     }
                 }
                 else {
                     if (nOldIndex != (nNewIndex - 1)) {
-                        pTargetBox->SetItemIndex(m_pDestControl, nNewIndex);
+                        pTargetBox->SetItemIndex(m_pDestControl.get(), nNewIndex);
                     }
                 }
             }
@@ -873,11 +899,13 @@ bool ControlDragableT<T>::OnDragOutMouseOver(Box* pTargetBox, Box* pOldTargetBox
     if (!bDropped && pTargetBox->GetRect().ContainsPt(pt)) {
         bDropped = true;
         if (m_pDestControl == nullptr) {
-            m_pDestControl = CreateDestControl(pTargetBox);
+            m_pDestControl.reset(CreateDestControl(pTargetBox));
         }
-        size_t nOldIndex = pTargetBox->GetItemIndex(m_pDestControl);
-        if (nOldIndex == Box::InvalidIndex) {
-            pTargetBox->AddItem(m_pDestControl);
+        if (m_pDestControl != nullptr) {
+            size_t nOldIndex = pTargetBox->GetItemIndex(m_pDestControl.get());
+            if (nOldIndex == Box::InvalidIndex) {
+                pTargetBox->AddBorrowedItem(m_pDestControl.get());
+            }
         }
     }
     return bDropped;
@@ -892,7 +920,9 @@ DragWindow* ControlDragableT<T>::CreateDragWindow()
 template<typename T>
 Control* ControlDragableT<T>::CreateDestControl(Box* pTargetBox)
 {
-    Control* pDestControl = new Control(this->GetWindow());
+    // Returns a raw owner for legacy override compatibility; callers adopt it immediately into RAII storage
+    std::unique_ptr<Control> pOwnedDestControl = std::make_unique<Control>(this->GetWindow());
+    Control* pDestControl = pOwnedDestControl.get();
     pDestControl->SetAttribute("bkcolor", "#FF5D6B99");
     pDestControl->SetAttribute("valign", "center");
     pDestControl->SetAttribute("halign", "center");
@@ -923,7 +953,7 @@ Control* ControlDragableT<T>::CreateDestControl(Box* pTargetBox)
             pDestControl->SetAttribute("height", "80%");
         }
     }
-    return pDestControl;
+    return pOwnedDestControl.release();
 }
 
 template<typename T>
@@ -1177,41 +1207,16 @@ bool ControlDragableT<T>::DragOutMouseMove(const EventArgs& msg)
         bDropped = OnDragOutMouseOver(m_pTargetBox, pOldTargetBox, msg.ptMouse);
     }
     if (!bDropped) {
-        if ((m_pDestControl != nullptr) && (m_pTargetBox != nullptr)) {
-            if (m_pTargetBox->RemoveItem(m_pDestControl)) {
-                m_pDestControl = nullptr;
-            }
-        }
-        if ((m_pDestControl != nullptr) && (pOldTargetBox != nullptr)) {
-            if (pOldTargetBox->RemoveItem(m_pDestControl)) {
-                m_pDestControl = nullptr;
-            }
-        }
-        if (m_pDestControl != nullptr) {
-            delete m_pDestControl;
-            m_pDestControl = nullptr;
-        }
-    }
-    if (!bDropped) {
+        ReleaseDestControl();
         m_pTargetBox = nullptr;
     }
 
     // Drag out of the parent container
     if ((m_pDragWindow == nullptr) || m_pDragWindow->IsClosingWnd()) {
-        if (m_pDragWindow != nullptr) {
-#ifdef DUI_BUILD_FOR_WAYLAND
-            if (m_pDragWindowFilter != nullptr) {
-                m_pDragWindow->RemoveMessageFilter(m_pDragWindowFilter.get());
-            }
-#endif
-            m_pDragWindow->Release();
-            m_pDragWindow = nullptr;
-
-#ifdef DUI_BUILD_FOR_WAYLAND
-            m_pDragWindowFilter.reset();
-#endif
-        }
-        m_pDragWindow = CreateDragWindow();
+        ReleaseDragWindow();
+        // CreateDragWindow returns a raw owner because DragWindow has a protected destructor;
+        // SharePtr<DragWindow> adopts it immediately and releases the reference via Release().
+        m_pDragWindow.reset(CreateDragWindow());
         ASSERT(m_pDragWindow != nullptr);
         if (m_pDragWindow != nullptr) {
             m_pDragWindow->AddRef();
@@ -1243,7 +1248,7 @@ bool ControlDragableT<T>::DragOutMouseMove(const EventArgs& msg)
             m_pDragWindow->ShowWindow(kSW_SHOW_NA);
 
 #ifdef DUI_BUILD_FOR_WAYLAND
-            m_pDragWindowFilter = std::make_unique<DragWindowFilter>(this->GetWindow(), m_pDragWindow);
+            m_pDragWindowFilter = std::make_unique<DragWindowFilter>(this->GetWindow(), m_pDragWindow.get());
             m_pDragWindow->AddMessageFilter(m_pDragWindowFilter.get());
             // Alleviate the black screen phenomenon during display
             m_pDragWindow->InvalidateAll();

@@ -12,6 +12,7 @@
 #include "dui/Core/Window.h"
 
 #include <utility>
+#include <memory>
 #include <algorithm>
 #include <cmath>
 
@@ -733,7 +734,7 @@ bool RichTextImpl::ParseText(std::vector<RichTextDataEx>& outTextData) const
     //Default text color (record as default so modifying it at runtime requires no re-parsing)
     parentTextData.m_textColor = GetDefaultTextColor();
     parentTextData.m_bDefaultTextColor = true;
-    parentTextData.m_pFontInfo.reset(new UiFontEx);
+    parentTextData.m_pFontInfo = make_share_ptr<UiFontEx>();
     parentTextData.m_pFontInfo->m_fontName = pFont->FontName();
     parentTextData.m_pFontInfo->m_fontSize = pFont->FontSize();
     parentTextData.m_pFontInfo->m_bBold = pFont->IsBold();
@@ -883,7 +884,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
         currentTextData.m_pFontInfo = parentTextData.m_pFontInfo;
     }
     else {
-        currentTextData.m_pFontInfo.reset(new UiFontEx);
+        currentTextData.m_pFontInfo = make_share_ptr<UiFontEx>();
         if (parentTextData.m_pFontInfo != nullptr) {
             currentTextData.m_pFontInfo->CopyFrom(*parentTextData.m_pFontInfo);
         }
@@ -916,7 +917,7 @@ bool RichTextImpl::ParseTextSlice(const RichTextSlice& textSlice,
     if (!currentTextData.m_linkUrl.empty() && m_bLinkUnderlineFont &&
         ((currentTextData.m_pFontInfo == nullptr) || !currentTextData.m_pFontInfo->m_bUnderline)) {
         //Links needing underline: generate font object during parsing and share when drawing, avoiding per-frame creation
-        currentTextData.m_pLinkFontInfo.reset(new UiFontEx);
+        currentTextData.m_pLinkFontInfo = make_share_ptr<UiFontEx>();
         if (currentTextData.m_pFontInfo != nullptr) {
             currentTextData.m_pLinkFontInfo->CopyFrom(*currentTextData.m_pFontInfo);
         }
@@ -2098,7 +2099,7 @@ bool RichTextImpl::UpdateTextSelectLayout(IRender* pRender)
     RichTextLineInfoList lineInfoList;
     lineInfoList.reserve(nLineCount);
     for (uint32_t nLine = 0; nLine < nLineCount; ++nLine) {
-        lineInfoList.emplace_back(RichTextLineInfoPtr(new RichTextLineInfo));
+        lineInfoList.emplace_back(make_share_ptr<RichTextLineInfo>());
     }
     RichTextLineInfoParam lineInfoParam;
     lineInfoParam.m_pLineInfoList = &lineInfoList;

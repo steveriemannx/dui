@@ -99,8 +99,8 @@ static uint8_t GetHotKeyModifiers(const EventArgs& msg)
     if (msg.modifierKey & ModifierKey::kAlt) {
         wModifiers |= HOTKEYF_ALT;
     }
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-    // Extended key flag: only Windows native messages include this in lParam (not available under SDL; ignored)
+#if defined(DUI_BUILD_FOR_WIN)
+    // Extended key flag: only Windows native messages include this in lParam; ignored elsewhere
     if ((msg.lParam >> 16) & kKF_EXTENDED) {
         wModifiers |= HOTKEYF_EXT;
     }

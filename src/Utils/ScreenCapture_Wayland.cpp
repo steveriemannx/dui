@@ -4,7 +4,7 @@
 #if defined (DUI_BUILD_FOR_LINUX_LIKE)
 //Linux/FreeBSD OS
 
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 
 namespace ui
 {

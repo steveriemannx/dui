@@ -214,16 +214,17 @@ private:
     void SetDepth(size_t nDepth) { m_nDepth = nDepth; }
     void SetParentNode(TreeGridNode* pParent) { m_pParentNode = pParent; }
 
-    /** Internal: child node list
+    /** Internal: child node list (each child is exclusively owned by its parent)
     */
-    std::vector<TreeGridNode*>& GetChildNodes() { return m_childNodes; }
+    const std::vector<std::unique_ptr<TreeGridNode>>& GetChildNodes() const { return m_childNodes; }
+    std::vector<std::unique_ptr<TreeGridNode>>& GetChildNodes() { return m_childNodes; }
 
     friend class TreeGrid;
 
 private:
     TreeGrid* m_pTreeGrid = nullptr;
     TreeGridNode* m_pParentNode = nullptr;
-    std::vector<TreeGridNode*> m_childNodes;
+    std::vector<std::unique_ptr<TreeGridNode>> m_childNodes;
     size_t m_nDepth = 0;
     bool m_bExpand = false;      // Whether expanded
     bool m_bChecked = false;     // Whether "fully checked"
@@ -535,9 +536,26 @@ public:
     void AttachCheckChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTreeGridCheckChanged, callback, callbackID); }
 
 private:
-    /** Internal: inserts an existing node under the specified parent (used by TreeGridNode::AddChildNode)
+    /** Internal: validates and inserts an existing node under the specified parent
+    * (used by TreeGridNode::AddChildNode). Rejected external nodes stay with the caller.
     */
     bool InsertNode(TreeGridNode* pParent, TreeGridNode* pNode);
+
+    /** Internal: validates insertion of a node owned by the caller and adopts it on success.
+    */
+    bool InsertNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode);
+
+    /** Internal: validates parent/node relationship before any ownership transfer.
+    */
+    bool CanInsertNode(const TreeGridNode* pParent, const TreeGridNode* pNode) const;
+
+    /** Internal: adopts a validated node under pParent and updates depths/rows.
+    */
+    bool AttachNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode);
+
+    /** Internal: removes row observer state for a subtree before destruction.
+    */
+    void ClearSubtreeRowState(TreeGridNode* pNode);
 
     /** Internal: ensures at least nCount columns (adds default columns if fewer)
     */
@@ -567,9 +585,9 @@ private:
     */
     void OnNodeStructureChanged();
 
-    /** Internal: creates a row control for a node (and appends it to the list body)
+    /** Internal: creates a row control for a node
     */
-    TreeGridRow* CreateRow(TreeGridNode* pNode);
+    std::unique_ptr<TreeGridRow> CreateRow(TreeGridNode* pNode);
 
     /** Internal: refreshes a node's row (text / indent / expand toggle / checkbox / visibility)
     */

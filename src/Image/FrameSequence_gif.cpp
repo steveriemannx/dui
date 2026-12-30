@@ -16,6 +16,7 @@
 #include "dui/Image/FrameSequence_gif.h"
 #include <string.h>
 #include <algorithm>
+#include <memory>
 
 namespace ui
 {
@@ -69,8 +70,11 @@ bool FrameSequence_gif::Init(GifFileType* gif)
     }
 
     int lastUnclearedFrame = -1;
-    mPreservedFrames = new bool[mGif->ImageCount];
-    mRestoringFrames = new int[mGif->ImageCount];
+    // Guard both allocations until their ownership is handed to the raw members declared in FrameSequence_gif.h.
+    std::unique_ptr<bool[]> spPreservedFrames = std::make_unique<bool[]>(mGif->ImageCount);
+    std::unique_ptr<int[]> spRestoringFrames = std::make_unique<int[]>(mGif->ImageCount);
+    mPreservedFrames = spPreservedFrames.release();
+    mRestoringFrames = spRestoringFrames.release();
 
     GraphicsControlBlock gcb;
     for (int i = 0; i < mGif->ImageCount; i++) {
@@ -127,16 +131,16 @@ void FrameSequence_gif::Clear()
     mBgColor = TRANSPARENT;
     mPreserveBufferFrame = -1;
     if (mPreservedFrames != nullptr) {
-        delete[] mPreservedFrames;
+        std::unique_ptr<bool[]> spOldPreservedFrames(mPreservedFrames);
         mPreservedFrames = nullptr;
     }
     if (mRestoringFrames != nullptr) {
-        delete[] mRestoringFrames;
+        std::unique_ptr<int[]> spOldRestoringFrames(mRestoringFrames);
         mRestoringFrames = nullptr;
     }
     
     if (mPreserveBuffer != nullptr) {
-        delete[] mPreserveBuffer;
+        std::unique_ptr<Color8888[]> spOldPreserveBuffer(mPreserveBuffer);
         mPreserveBuffer = nullptr;
     }    
 }
@@ -196,7 +200,8 @@ void FrameSequence_gif::savePreserveBuffer(Color8888* outputPtr, int outputPixel
     const int width = GetWidth();
     const int height = GetHeight();
     if (!mPreserveBuffer) {
-        mPreserveBuffer = new Color8888[width * height];
+        // Guard the allocation; the raw member still owns it until Clear() releases it.
+        mPreserveBuffer = std::make_unique<Color8888[]>(width * height).release();
     }
     for (int y = 0; y < height; y++) {
         memcpy(mPreserveBuffer + width * y,

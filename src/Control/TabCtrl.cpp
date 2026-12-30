@@ -10,6 +10,7 @@
 #include <vector>
 #include <cmath>
 #include <chrono>
+#include <memory>
 
 namespace ui
 {
@@ -1812,9 +1813,13 @@ void TabCtrlItem::SetIconClass(const std::string& iconClass)
     }
     if (!iconClass.empty()) {
         if (m_pIcon == nullptr) {
-            m_pIcon = new IconControl(GetWindow());
-            m_pIcon->SetClass(iconClass);
-            AddItem(m_pIcon.get());
+            auto pIcon = std::make_unique<IconControl>(GetWindow());
+            pIcon->SetClass(iconClass);
+            IconControl* pIconRaw = pIcon.get();
+            if (!AddOwnedItem(std::move(pIcon))) {
+                return;
+            }
+            m_pIcon = pIconRaw;
             if (!m_iconImageString.empty()) {
                 m_pIcon->SetBkImage(m_iconImageString.c_str());
             }
@@ -1853,9 +1858,13 @@ void TabCtrlItem::SetTitleClass(const std::string& titleClass)
     if (!titleClass.empty()) {
         bool bCreatedOrChanged = false;
         if (m_pLabel == nullptr) {
-            m_pLabel = new Label(GetWindow());
-            m_pLabel->SetClass(titleClass);
-            AddItem(m_pLabel.get());
+            auto pLabel = std::make_unique<Label>(GetWindow());
+            pLabel->SetClass(titleClass);
+            Label* pLabelRaw = pLabel.get();
+            if (!AddOwnedItem(std::move(pLabel))) {
+                return;
+            }
+            m_pLabel = pLabelRaw;
             if (!m_title.empty()) {
                 m_pLabel->SetText(m_title.c_str());
                 m_title.clear();
@@ -2059,12 +2068,12 @@ void TabCtrlItem::SetCloseButtonClass(const std::string& closeButtonClass)
     }
     if (!closeButtonClass.empty()) {
         if (m_pCloseBtn == nullptr) {
-            m_pCloseBtn = new Button(GetWindow());
-            m_pCloseBtn->SetClass(closeButtonClass);
+            auto pCloseBtn = std::make_unique<Button>(GetWindow());
+            pCloseBtn->SetClass(closeButtonClass);
             //The close button is an auxiliary button of the tab; it does not participate in Tab focus switching and does not take focus
-            m_pCloseBtn->SetNoFocus();
+            pCloseBtn->SetNoFocus();
             //Clicking the close button: only send the close request event; do not delete the tab (deletion is done by the business layer)
-            m_pCloseBtn->AttachClick([this](const EventArgs&) -> bool {
+            pCloseBtn->AttachClick([this](const EventArgs&) -> bool {
                 if (m_bClosable && !IsFixed()) {
                     TabCtrl* pTabCtrl = GetTabCtrl();
                     if (pTabCtrl != nullptr) {
@@ -2073,7 +2082,11 @@ void TabCtrlItem::SetCloseButtonClass(const std::string& closeButtonClass)
                 }
                 return true;
             });
-            AddItem(m_pCloseBtn.get());
+            Button* pCloseBtnRaw = pCloseBtn.get();
+            if (!AddOwnedItem(std::move(pCloseBtn))) {
+                return;
+            }
+            m_pCloseBtn = pCloseBtnRaw;
             AdjustSubItemIndex();
         }
         else if (bChanged) {
@@ -2104,11 +2117,15 @@ void TabCtrlItem::SetLineClass(const std::string& lineClass)
     }
     if (!lineClass.empty()) {
         if (m_pLine == nullptr) {
-            m_pLine = new Control(GetWindow());
-            m_pLine->SetClass(lineClass);
+            auto pLine = std::make_unique<Control>(GetWindow());
+            pLine->SetClass(lineClass);
             //Apply the cached visibility state to avoid separator flicker after rebuilding
-            m_pLine->SetAlpha(m_bLineVisible ? 255 : 0);
-            AddItem(m_pLine.get());
+            pLine->SetAlpha(m_bLineVisible ? 255 : 0);
+            Control* pLineRaw = pLine.get();
+            if (!AddOwnedItem(std::move(pLine))) {
+                return;
+            }
+            m_pLine = pLineRaw;
             AdjustSubItemIndex();
         }
         else if (bChanged) {
@@ -2143,9 +2160,13 @@ void TabCtrlItem::SetBadgeClass(const std::string& badgeClass)
     }
     if (!badgeClass.empty()) {
         if (m_pBadge == nullptr) {
-            m_pBadge = new Badge(GetWindow());
-            m_pBadge->SetClass(badgeClass);
-            AddItem(m_pBadge.get());
+            auto pBadge = std::make_unique<Badge>(GetWindow());
+            pBadge->SetClass(badgeClass);
+            Badge* pBadgeRaw = pBadge.get();
+            if (!AddOwnedItem(std::move(pBadge))) {
+                return;
+            }
+            m_pBadge = pBadgeRaw;
             //Apply the saved badge data
             m_pBadge->SetMaxCount(m_nBadgeMaxCount);
             m_pBadge->SetDotMode(m_bBadgeDot);

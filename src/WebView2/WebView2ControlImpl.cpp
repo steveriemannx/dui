@@ -84,7 +84,7 @@ HRESULT WebView2Control::Impl::InitializeAsync(const std::string& userDataFolder
         return E_FAIL;
     }
 
-    //The WebView2 control uses a native child window to display the page: after the page (child window) gains keyboard focus, the SDL platform mistakenly believes the window still has focus,
+    //The WebView2 control uses a native child window to display the page: after the page (child window) gains keyboard focus, the platform may still believe the window has focus,
     //so clicking normal controls such as the address bar fails to move keyboard focus from the page back to the control (the page and control both appear focused,
     //and the address bar cannot accept Chinese input). Enabling this switch also restores window focus when setting focus to normal controls
     //(setting focus to the WebView2 control itself does not contend with the native child window for input focus)

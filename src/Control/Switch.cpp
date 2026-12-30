@@ -605,7 +605,7 @@ void Switch::OnPrivateSetSelected()
         m_pAnimationPlayer->Stop();
     }
 
-    m_pAnimationPlayer.reset(new AnimationPlayer);
+    m_pAnimationPlayer = std::make_unique<AnimationPlayer>();
     m_pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
     m_pAnimationPlayer->SetTotalMillSeconds(m_nAnimationMs);
     m_pAnimationPlayer->SetFrameIntervalMillSeconds(16);

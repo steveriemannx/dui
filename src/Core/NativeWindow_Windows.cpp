@@ -14,6 +14,7 @@
 #include <Olectl.h>
 #include <VersionHelpers.h>
 #include <set>
+#include <vector>
 #include <dwmapi.h>
 
 //Fallbacks for SDKs that predate the Win11 DWM attribute/values (e.g. the
@@ -1100,7 +1101,7 @@ bool NativeWindow_Windows::ShowWindow(ShowWindowCommands nCmdShow)
         break;
     case kSW_SHOW_MAXIMIZED:
         //On Windows, SW_MAXIMIZE does not depend on WS_MAXIMIZEBOX, and the maximized window state matches the actual state,
-        //so there is no "request ignored by the window manager" issue as under SDL/X11; therefore no capability interception is done (unlike the SDL backend)
+        //so there is no "request ignored by the window manager" issue; therefore no capability interception is done
         nWindowCmdShow = SW_SHOWMAXIMIZED;
         break;
     case kSW_SHOW_NOACTIVATE:
@@ -2971,26 +2972,22 @@ LRESULT NativeWindow_Windows::OnTouchMsg(UINT uMsg, WPARAM wParam, LPARAM lParam
     if (nNumInputs < 1) {
         nNumInputs = 1;
     }
-    TOUCHINPUT* pInputs = new TOUCHINPUT[nNumInputs];
+    std::vector<TOUCHINPUT> inputs(nNumInputs);
     // Only care about the first touch position
-    if (!GetTouchInputInfoWrapper((HTOUCHINPUT)lParam, nNumInputs, pInputs, sizeof(TOUCHINPUT))) {
-        delete[] pInputs;
+    if (!GetTouchInputInfoWrapper((HTOUCHINPUT)lParam, nNumInputs, inputs.data(), sizeof(TOUCHINPUT))) {
         return lResult;
     }
     else {
         CloseTouchInputHandleWrapper((HTOUCHINPUT)lParam);
-        if (pInputs[0].dwID == 0) {
-            delete[] pInputs;
+        if (inputs[0].dwID == 0) {
             return lResult;
         }
     }
     //Get the coordinates of the touch point and convert them to client area coordinates in the window
-    UiPoint pt = { TOUCH_COORD_TO_PIXEL(pInputs[0].x) , TOUCH_COORD_TO_PIXEL(pInputs[0].y) };
+    UiPoint pt = { TOUCH_COORD_TO_PIXEL(inputs[0].x) , TOUCH_COORD_TO_PIXEL(inputs[0].y) };
     ScreenToClient(pt);
 
-    DWORD dwFlags = pInputs[0].dwFlags;
-    delete[] pInputs;
-    pInputs = nullptr;
+    DWORD dwFlags = inputs[0].dwFlags;
 
     if (dwFlags & TOUCHEVENTF_DOWN) {        
         lResult = m_pOwner->OnNativeMouseLButtonDownMsg(pt, 0, NativeMsg(WM_LBUTTONDOWN, 0, MAKELPARAM(pt.x, pt.y)), bHandled);

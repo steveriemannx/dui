@@ -31,6 +31,20 @@ TreeNode::TreeNode(Window* pWindow) :
 
 TreeNode::~TreeNode()
 {
+    // Logical tree links are non-owning observers; detach them so destroying
+    // a node through the ListBox never leaves dangling parent/child entries.
+    if (m_pParentTreeNode != nullptr) {
+        std::vector<TreeNode*>& siblings = m_pParentTreeNode->m_aTreeNodes;
+        siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+        m_pParentTreeNode = nullptr;
+    }
+    for (TreeNode* pChild : m_aTreeNodes) {
+        if (pChild != nullptr) {
+            pChild->m_pParentTreeNode = nullptr;
+        }
+    }
+    m_aTreeNodes.clear();
+    m_pTreeView = nullptr;
 }
 
 std::string TreeNode::GetType() const { return DUI_CTR_TREENODE; }
@@ -180,7 +194,7 @@ std::string TreeNode::GetExpandStateImage(ControlStateType stateType)
 void TreeNode::SetExpandStateImage(ControlStateType stateType, const std::string& strImage)
 {
     if (m_expandImage == nullptr) {
-        m_expandImage.reset(new StateImage);
+        m_expandImage = std::make_unique<StateImage>();
         m_expandImage->SetControl(this);
     }
     m_expandImage->SetImageString(stateType, strImage, Dpi());
@@ -201,7 +215,7 @@ std::string TreeNode::GetCollapseStateImage(ControlStateType stateType)
 void TreeNode::SetCollapseStateImage(ControlStateType stateType, const std::string& strImage)
 {
     if (m_collapseImage == nullptr) {
-        m_collapseImage.reset(new StateImage);
+        m_collapseImage = std::make_unique<StateImage>();
         m_collapseImage->SetControl(this);
     }
     m_collapseImage->SetImageString(stateType, strImage, Dpi());
@@ -379,60 +393,44 @@ bool TreeNode::AddChildNode(TreeNode* pTreeNode)
 
 bool TreeNode::AddChildNodeAt(TreeNode* pTreeNode, const size_t iIndex)
 {
-    if (pTreeNode == nullptr) {
+    if ((pTreeNode == nullptr) || (m_pTreeView == nullptr)) {
         return false;
     }
-    if (m_pTreeView == nullptr) {
-        return false;
-    }
-    ASSERT(iIndex <= m_aTreeNodes.size());
+    TreeView* pTreeView = m_pTreeView;
+    // Reject every invalid or already-owned mount before mutating either tree.
     if (iIndex > m_aTreeNodes.size()) {
+        ASSERT(iIndex <= m_aTreeNodes.size());
+        return false;
+    }
+    if (pTreeNode == this) {
+        return false;
+    }
+    if (pTreeNode == pTreeView->GetRootNode()) {
+        return false;
+    }
+    if ((pTreeNode->m_pTreeView != nullptr) && (pTreeNode->m_pTreeView != pTreeView)) {
+        return false;
+    }
+    if (pTreeNode->m_pParentTreeNode != nullptr) {
+        return false;
+    }
+    if (pTreeNode->GetParent() != nullptr) {
         return false;
     }
     if (std::find(m_aTreeNodes.begin(), m_aTreeNodes.end(), pTreeNode) != m_aTreeNodes.end()) {
         return false;
     }
-    
+    for (const TreeNode* pAncestor = this; pAncestor != nullptr; pAncestor = pAncestor->m_pParentTreeNode) {
+        if (pAncestor == pTreeNode) {
+            return false;
+        }
+    }
     ASSERT(m_uDepth < UINT16_MAX);//The maximum is 65535 levels
     if (m_uDepth >= UINT16_MAX) {
         return false;
     }
 
-    pTreeNode->m_uDepth = m_uDepth + 1;
-    pTreeNode->SetParentNode(this);
-    pTreeNode->SetTreeView(m_pTreeView);
-    pTreeNode->SetWindow(GetWindow());
-
-    //Listen for the double-click event: used to expand the child node
-    pTreeNode->AttachDoubleClick(UiBind(&TreeNode::OnDoubleClickItem, pTreeNode, std::placeholders::_1));
-
-    //Listen for the return key event: used to activate the child node
-    pTreeNode->AttachReturn(UiBind(&TreeNode::OnReturnKeyDown, pTreeNode, std::placeholders::_1));
-    
-    //Listen for the check event: used to synchronize the check status of child nodes and the tri-state check status of the parent node in multi-select mode
-    pTreeNode->AttachCheck(UiBind(&TreeNode::OnNodeCheckStatusChanged, pTreeNode, std::placeholders::_1));
-    pTreeNode->AttachUnCheck(UiBind(&TreeNode::OnNodeCheckStatusChanged, pTreeNode, std::placeholders::_1));
-
-    UiPadding padding = GetPadding();
-    
-    if (m_uDepth != 0) {
-        //If the current node is not the root node (the m_uDepth of the root node is 0), one level of indentation needs to be added
-        padding.left += m_pTreeView->GetIndent();
-    }
-    pTreeNode->SetPadding(padding, false);
-
-    //[Collapsed/expanded] image flag
-    std::string expandImageClass = m_pTreeView->GetExpandImageClass();
-    pTreeNode->SetExpandImageClass(expandImageClass);
-
-    //CheckBox option
-    std::string checkBoxClass = m_pTreeView->GetCheckBoxClass();
-    pTreeNode->SetCheckBoxClass(checkBoxClass);
-
-    //Whether to display the icon
-    pTreeNode->SetEnableIcon(m_pTreeView->IsEnableIcon());
-
-    //Add to the ListBox container
+    // Compute and validate the ListBox insertion position before changing state.
     size_t nInsertIndex = GetDescendantNodeMaxListBoxIndex(iIndex);
     if (!Box::IsValidItemIndex(nInsertIndex)) {
         //The first node
@@ -442,26 +440,64 @@ bool TreeNode::AddChildNodeAt(TreeNode* pTreeNode, const size_t iIndex)
         //If it is not the first node, the insertion position needs to be after all descendant nodes
         nInsertIndex += 1;
     }
-    ASSERT(nInsertIndex <= m_pTreeView->ListBox::GetItemCount());
-    m_aTreeNodes.insert(m_aTreeNodes.begin() + iIndex, pTreeNode);
-    bool bAdded = m_pTreeView->ListBox::AddItemAt(pTreeNode, nInsertIndex);
-    if (bAdded) {
-        if (SupportCheckMode()) {
-            //The state of the newly added node follows the parent node
-            pTreeNode->SetChecked(IsChecked());
-            //Update the check status of the node
-            UpdateSelfCheckStatus();
-            UpdateParentCheckStatus(false);
-        }
+    ASSERT(nInsertIndex <= pTreeView->ListBox::GetItemCount());
+    if (nInsertIndex > pTreeView->ListBox::GetItemCount()) {
+        return false;
     }
-    else {
-        //If adding fails, remove it
+
+    m_aTreeNodes.insert(m_aTreeNodes.begin() + iIndex, pTreeNode);
+    // Tree nodes are always explicitly owned by the TreeView list, even when
+    // the legacy auto-destroy flag is disabled. AddOwnedItemAt takes ownership
+    // on success and rejects without modifying the tree on failure.
+    bool bAdded = pTreeView->ListBox::AddOwnedItemAt(std::unique_ptr<Control>(pTreeNode), nInsertIndex);
+    if (!bAdded) {
         auto iter = std::find(m_aTreeNodes.begin(), m_aTreeNodes.end(), pTreeNode);
         if (iter != m_aTreeNodes.end()) {
             m_aTreeNodes.erase(iter);
         }
+        return false;
     }
-    return bAdded;
+
+    // The ListBox now owns pTreeNode; complete the logical tree relationship.
+    pTreeNode->m_uDepth = static_cast<uint16_t>(m_uDepth + 1);
+    pTreeNode->SetParentNode(this);
+    pTreeNode->SetTreeView(pTreeView);
+    pTreeNode->SetWindow(GetWindow());
+
+    //Listen for the double-click event: used to expand the child node
+    pTreeNode->AttachDoubleClick(UiBind(&TreeNode::OnDoubleClickItem, pTreeNode, std::placeholders::_1));
+
+    //Listen for the return key event: used to activate the child node
+    pTreeNode->AttachReturn(UiBind(&TreeNode::OnReturnKeyDown, pTreeNode, std::placeholders::_1));
+
+    //Listen for the check event: used to synchronize the check status of child nodes and the tri-state check status of the parent node in multi-select mode
+    pTreeNode->AttachCheck(UiBind(&TreeNode::OnNodeCheckStatusChanged, pTreeNode, std::placeholders::_1));
+    pTreeNode->AttachUnCheck(UiBind(&TreeNode::OnNodeCheckStatusChanged, pTreeNode, std::placeholders::_1));
+
+    UiPadding padding = GetPadding();
+    if (m_uDepth != 0) {
+        //If the current node is not the root node (the m_uDepth of the root node is 0), one level of indentation needs to be added
+        padding.left += pTreeView->GetIndent();
+    }
+    pTreeNode->SetPadding(padding, false);
+
+    //[Collapsed/expanded] image flag
+    pTreeNode->SetExpandImageClass(pTreeView->GetExpandImageClass());
+
+    //CheckBox option
+    pTreeNode->SetCheckBoxClass(pTreeView->GetCheckBoxClass());
+
+    //Whether to display the icon
+    pTreeNode->SetEnableIcon(pTreeView->IsEnableIcon());
+
+    if (SupportCheckMode()) {
+        //The state of the newly added node follows the parent node
+        pTreeNode->SetChecked(IsChecked());
+        //Update the check status of the node
+        UpdateSelfCheckStatus();
+        UpdateParentCheckStatus(false);
+    }
+    return true;
 }
 
 #ifdef DUI_BUILD_FOR_WIN
@@ -918,9 +954,10 @@ bool TreeNode::RemoveChildNodeAt(size_t iIndex, bool bUpdateCheckStatus)
     }
 
     bool bRemoved = false;
-    TreeNode* pTreeNode = ((TreeNode*)m_aTreeNodes[iIndex]);
-    m_aTreeNodes.erase(m_aTreeNodes.begin() + iIndex);
+    TreeNode* pTreeNode = m_aTreeNodes[iIndex];
     if (pTreeNode != nullptr) {
+        // RemoveSelf unlinks the node from m_aTreeNodes before ListBox removal
+        // destroys it, so the parent list is never left dangling.
         bRemoved = pTreeNode->RemoveSelf();
     }
     if (bUpdateCheckStatus && SupportCheckMode()) {
@@ -1014,6 +1051,14 @@ bool TreeNode::ReorderChildNodes(const std::vector<TreeNode*>& orderedNodes)
         }
     }
 
+    // Record the original block so a partial SetItemIndex failure can restore
+    // the exact list order before returning without touching the logical tree.
+    std::vector<Control*> originalBlock;
+    originalBlock.reserve(desiredFlat.size());
+    for (size_t i = 0; i < desiredFlat.size(); ++i) {
+        originalBlock.push_back(m_pTreeView->ListBox::GetItemAt(nBaseIndex + i));
+    }
+
     // Move each node into its target slot from left to right. ListBox::SetItemIndex
     // updates list indices and selection while preserving ownership.
     for (size_t i = 0; i < desiredFlat.size(); ++i) {
@@ -1023,6 +1068,14 @@ bool TreeNode::ReorderChildNodes(const std::vector<TreeNode*>& orderedNodes)
             continue;
         }
         if (!m_pTreeView->ListBox::SetItemIndex(pNode, iTargetIndex)) {
+            // Best-effort rollback of the already reordered prefix. The logical
+            // child vector is still the original order.
+            for (size_t j = 0; j < originalBlock.size(); ++j) {
+                Control* pExpected = originalBlock[j];
+                if ((pExpected != nullptr) && (m_pTreeView->ListBox::GetItemAt(nBaseIndex + j) != pExpected)) {
+                    m_pTreeView->ListBox::SetItemIndex(pExpected, nBaseIndex + j);
+                }
+            }
             return false;
         }
     }
@@ -1039,19 +1092,39 @@ void TreeNode::RemoveAllChildNodes()
 
 bool TreeNode::RemoveSelf()
 {
-    for(TreeNode* pTreeNode : m_aTreeNodes) {
-        if (pTreeNode != nullptr) {
-            pTreeNode->RemoveSelf();
+    TreeView* pTreeView = m_pTreeView;
+    // Unlink this node from its logical parent before any ListBox removal can
+    // destroy it, and detach its own child list before recursively removing.
+    if (m_pParentTreeNode != nullptr) {
+        std::vector<TreeNode*>& siblings = m_pParentTreeNode->m_aTreeNodes;
+        siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+        m_pParentTreeNode = nullptr;
+    }
+    std::vector<TreeNode*> childNodes = std::move(m_aTreeNodes);
+    m_aTreeNodes.clear();
+    for (TreeNode* pChild : childNodes) {
+        if (pChild != nullptr) {
+            pChild->m_pParentTreeNode = nullptr;
+            pChild->RemoveSelf();
         }
     }
-    m_aTreeNodes.clear();
+    childNodes.clear();
 
-    //Remove the element from the ListBox
+    // Remove this element from the ListBox (this may destroy the object when
+    // the ListBox owns it, so no member access is allowed afterwards for owned
+    // nodes). A surviving borrowed node must clear its TreeView back-pointer.
     bool bRemoved = false;
-    size_t nListBoxIndex = GetListBoxIndex();
-    if (Box::IsValidItemIndex(nListBoxIndex)) {
-        ASSERT(m_pTreeView->ListBox::GetItemAt(nListBoxIndex) == this);
-        bRemoved = m_pTreeView->ListBox::RemoveItemAt(nListBoxIndex);
+    if (pTreeView != nullptr) {
+        size_t nListBoxIndex = GetListBoxIndex();
+        if (Box::IsValidItemIndex(nListBoxIndex) &&
+            (nListBoxIndex < pTreeView->ListBox::GetItemCount()) &&
+            (pTreeView->ListBox::GetItemAt(nListBoxIndex) == this)) {
+            const bool bOwned = pTreeView->ListBox::IsItemOwned(this);
+            bRemoved = pTreeView->ListBox::RemoveItemAt(nListBoxIndex);
+            if (bRemoved && !bOwned) {
+                m_pTreeView = nullptr;
+            }
+        }
     }
     return bRemoved;
 }
@@ -1202,7 +1275,7 @@ TreeView::TreeView(Window* pWindow) :
     m_bEnableIcon(true)
 {
     m_bMultiCheckMode = BaseClass::IsMultiSelect();
-    m_rootNode.reset(new TreeNode(pWindow));
+    m_rootNode = std::make_unique<TreeNode>(pWindow);
     m_rootNode->SetTreeView(this);
     //The indent defaults to 20 pixels
     SetIndent(20, true);

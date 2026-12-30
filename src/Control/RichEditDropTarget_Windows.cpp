@@ -1,6 +1,6 @@
 #include "dui/Control/RichEditDropTarget_Windows.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 #include "dui/Control/RichEdit2.h"
 #include "dui/Control/RichEditDropTargetHelper.h"
@@ -286,4 +286,4 @@ void RichEditDropTarget_Windows::CheckTextScroll(const UiPoint& clientPt)
 
 } // namespace ui
 
-#endif // defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#endif

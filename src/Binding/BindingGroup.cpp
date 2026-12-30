@@ -42,7 +42,7 @@ public:
     /** One target-side binding: a control attribute following a source path. */
     struct TargetBinding
     {
-        Control* pControl = nullptr;
+        Control* pControl = nullptr; // Non-owning; life tracked by weakControl. Control tree owns the control.
         std::weak_ptr<WeakFlag> weakControl;
         std::string strAttribute;
         std::string strPath;
@@ -57,7 +57,7 @@ public:
     /** One command binding: a control click calling into the source object. */
     struct CommandBinding
     {
-        Control* pControl = nullptr;
+        Control* pControl = nullptr; // Non-owning; life tracked by weakControl. Control tree owns the control.
         std::weak_ptr<WeakFlag> weakControl;
         std::function<void()> command;
         EventCallbackID nEventCallbackID = 0;
@@ -194,7 +194,7 @@ private:
 };
 
 BindingGroup::BindingGroup()
-    : m_impl(new BindingGroupImpl)
+    : m_impl(std::make_unique<BindingGroupImpl>())
 {
 }
 
@@ -234,7 +234,7 @@ bool BindingGroup::Bind(Control* pControl, const std::string& strAttribute, cons
         return false;
     }
 
-    std::unique_ptr<BindingGroupImpl::TargetBinding> pBinding(new BindingGroupImpl::TargetBinding);
+    std::unique_ptr<BindingGroupImpl::TargetBinding> pBinding = std::make_unique<BindingGroupImpl::TargetBinding>();
     pBinding->pControl = pControl;
     pBinding->weakControl = pControl->GetWeakFlag();
     pBinding->strAttribute = strAttribute;
@@ -264,7 +264,7 @@ bool BindingGroup::BindTwoWay(Control* pControl, const std::string& strAttribute
         return false;
     }
 
-    std::unique_ptr<BindingGroupImpl::TargetBinding> pBinding(new BindingGroupImpl::TargetBinding);
+    std::unique_ptr<BindingGroupImpl::TargetBinding> pBinding = std::make_unique<BindingGroupImpl::TargetBinding>();
     pBinding->pControl = pControl;
     pBinding->weakControl = pControl->GetWeakFlag();
     pBinding->strAttribute = strAttribute;
@@ -316,7 +316,7 @@ bool BindingGroup::AttachCommand(Control* pControl, const std::function<void()>&
         return false;
     }
 
-    std::unique_ptr<BindingGroupImpl::CommandBinding> pBinding(new BindingGroupImpl::CommandBinding);
+    std::unique_ptr<BindingGroupImpl::CommandBinding> pBinding = std::make_unique<BindingGroupImpl::CommandBinding>();
     pBinding->pControl = pControl;
     pBinding->weakControl = pControl->GetWeakFlag();
     pBinding->command = command;

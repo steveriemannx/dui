@@ -1,6 +1,7 @@
 #include "dui/Utils/BitmapHelper_Windows.h"
 #include "dui/Core/GlobalManager.h"
 #include <algorithm>
+#include <memory>
 
 #ifdef DUI_BUILD_FOR_WIN
 
@@ -13,11 +14,11 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
         return nullptr;
     }
     std::unique_ptr<IBitmap> bitmap;
-    IRender* pRender = nullptr;
+    std::unique_ptr<IRender> pRender;
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory != nullptr) {
-        pRender = pRenderFactory->CreateOffscreenRender(0, 0).release();
+        pRender = pRenderFactory->CreateOffscreenRender(0, 0);
         bitmap.reset(pRenderFactory->CreateBitmap());
     }
     ASSERT(pRender != nullptr);
@@ -26,7 +27,6 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
     }
     ASSERT(bitmap != nullptr);
     if (bitmap == nullptr) {
-        delete pRender;
         return nullptr;
     }
 
@@ -41,7 +41,6 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
         if (hMemDC != nullptr) {
             ::DeleteDC(hMemDC);
         }
-        delete pRender;
         return nullptr;
     }
     ::SelectObject(hMemDC, hBitmap);
@@ -77,7 +76,7 @@ IRender* BitmapHelper::CreateRenderObject(int srcRenderWidth, int srcRenderHeigh
                            UiRect(0, 0, srcDcWidth, srcDcHeight),
                            drawParam);
     }
-    return pRender;
+    return pRender.release();
 }
 
 IRender* BitmapHelper::CreateRenderObject(IBitmap* pBitmap)
@@ -86,11 +85,11 @@ IRender* BitmapHelper::CreateRenderObject(IBitmap* pBitmap)
     if (pBitmap == nullptr) {
         return nullptr;
     }
-    IRender* pRender = nullptr;
+    std::unique_ptr<IRender> pRender;
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory != nullptr) {
-        pRender = pRenderFactory->CreateOffscreenRender(0, 0).release();
+        pRender = pRenderFactory->CreateOffscreenRender(0, 0);
     }
     ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
@@ -102,17 +101,15 @@ IRender* BitmapHelper::CreateRenderObject(IBitmap* pBitmap)
         drawParam.rcPaint = rect;
         pRender->DrawImage(pBitmap, rect, rect, drawParam);
     }        
-    return pRender;
+    return pRender.release();
 }
 
 IBitmap* BitmapHelper::CreateBitmapObject(int srcRenderWidth, int srcRenderHeight, HDC hSrcDc, int srcDcWidth, int srcDcHeight)
 {
     IBitmap* pBitmap = nullptr;
-    IRender* pRender = CreateRenderObject(srcRenderWidth, srcRenderHeight, hSrcDc, srcDcWidth, srcDcHeight);
+    std::unique_ptr<IRender> pRender(CreateRenderObject(srcRenderWidth, srcRenderHeight, hSrcDc, srcDcWidth, srcDcHeight));
     if (pRender != nullptr) {
         pBitmap = pRender->MakeImageSnapshot();
-        delete pRender;
-        pRender = nullptr;
     }
     return pBitmap;
 }

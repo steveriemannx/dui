@@ -56,15 +56,15 @@ protected:
 private:
     void teardownContext();
 
-    /** The NSView* hosting the GL drawable
+    /** The NSView* hosting the GL drawable; non-owning borrow, owned by the native window.
     */
     void* m_nsView;
 
-    /** The NSOpenGLContext* (retained)
+    /** The NSOpenGLContext*; owned retained reference released in onDestroyContext.
     */
     void* m_glContext;
 
-    /** The NSOpenGLPixelFormat* (retained)
+    /** The NSOpenGLPixelFormat*; owned retained reference released in onDestroyContext.
     */
     void* m_pixelFormat;
 };

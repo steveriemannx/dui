@@ -227,7 +227,7 @@ void Dialog::OnInitWindow()
         }
     }
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     // Register with NativeWindow_Windows' Enter key passthrough list so IsDialogMessageDuiLib allows VK_RETURN for this window
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), true);
 #endif
@@ -239,7 +239,7 @@ void Dialog::OnInitWindow()
 
 void Dialog::OnPreCloseWindow()
 {
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     // Unregister Enter key passthrough to avoid affecting other modal dialogs if the window handle is reused
     ui::NativeWindow_Windows::SetEnterKeyPassthrough(NativeWnd()->GetHWND(), false);
 #endif
@@ -288,15 +288,9 @@ int32_t Dialog::DoModal(ui::WindowBase* pParentWindow)
     ui::WindowCreateParam createParam(strWindowTitle, true, m_bTextId ? m_title : "");
 
     // bCloseByEsc=true: ESC closes and returns kWindowCloseCancel(2)
-#if defined (DUI_BUILD_FOR_SDL)
-    // The SDL platform modal loop treats Enter directly as closing the window, so input controls in the content area cannot receive Enter;
-    // disable that behavior here so Enter is handled by the focused control (the default button initially has focus)
-    int32_t nResult = BaseClass::DoModal(pParentWindow, createParam, true, false);
-#else
     // On Windows, bCloseByEnter=true: Enter closes and returns kWindowCloseOK(1), which is then mapped to the default button;
     // when an inline hook exists, Enter is passed through to the window procedure and handled by the focused button, so this branch is not reached
     int32_t nResult = BaseClass::DoModal(pParentWindow, createParam, true, true);
-#endif
     if (nResult < 0) {
         // Window creation failed (NativeWindow returns -1), distinguished from cancel semantics
         return kResultFailed;

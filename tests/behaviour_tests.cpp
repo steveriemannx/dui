@@ -38,6 +38,9 @@
 #include "dui/Core/ControlPtrT.h"
 #include "dui/Core/EventArgs.h"
 #include "dui/Core/FullscreenBox.h"
+#include "dui/Core/Shadow.h"
+#include "dui/Core/WindowRoot.h"
+#include "dui/Box/XmlBox.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/ResourceParam.h"
 #include "dui/Core/Window.h"
@@ -53,6 +56,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <string>
@@ -1779,6 +1785,420 @@ void TestBorrowedChildOwnership()
     }
 }
 
+void TestBoxOwnedChildLifecycle()
+{
+    // Explicitly owned children are always owned even when the legacy
+    // auto-destroy flag is disabled.
+    {
+        int destroyed = 0;
+        auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+        box->SetAutoDestroyChild(false);
+        auto first = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto second = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto third = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* firstRaw = first.get();
+        CHECK(box->AddOwnedItem(std::move(first)));
+        CHECK(box->IsItemOwned(firstRaw));
+        CHECK(box->RemoveItem(firstRaw));
+        CHECK(destroyed == 1);
+        CHECK(box->AddOwnedItem(std::move(second)));
+        box->RemoveAllItems();
+        CHECK(destroyed == 2);
+        CHECK(box->AddOwnedItem(std::move(third)));
+        box.reset();
+        CHECK(destroyed == 3);
+    }
+
+    // Borrowed mounting into a second container is rejected without taking
+    // ownership or changing either container.
+    {
+        int destroyed = 0;
+        auto owner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* raw = owner.get();
+        ui::Box first(nullptr, new ui::VLayout());
+        ui::Box second(nullptr, new ui::VLayout());
+        CHECK(first.AddBorrowedItem(raw));
+        CHECK(!second.AddBorrowedItem(raw));
+        CHECK(first.GetItemCount() == 1);
+        CHECK(second.GetItemCount() == 0);
+        CHECK(raw->GetParent() == &first);
+        CHECK(destroyed == 0);
+        first.RemoveAllItems();
+        CHECK(raw->GetParent() == nullptr);
+        owner.reset();
+        CHECK(destroyed == 1);
+    }
+
+    // Destroy callbacks see a detached child and a container that no longer
+    // exposes the child, including the bulk-removal fast path.
+    {
+        int destroyed = 0;
+        int callbacks = 0;
+        auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+        ui::Box* boxRaw = box.get();
+        auto first = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* firstRaw = first.get();
+        first->AttachDestroy([boxRaw, firstRaw, &callbacks](const ui::EventArgs& args) {
+            ++callbacks;
+            CHECK(args.GetSender() == firstRaw);
+            CHECK(firstRaw->GetParent() == nullptr);
+            CHECK(boxRaw->GetItemCount() == 0);
+            CHECK(!boxRaw->IsItemOwned(firstRaw));
+            return true;
+        });
+        CHECK(box->AddOwnedItem(std::move(first)));
+        CHECK(box->RemoveItem(firstRaw));
+        CHECK(callbacks == 1);
+        CHECK(destroyed == 1);
+
+        auto second = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto third = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* secondRaw = second.get();
+        FactoryTrackedControl* thirdRaw = third.get();
+        second->AttachDestroy([boxRaw, secondRaw, &callbacks](const ui::EventArgs&) {
+            ++callbacks;
+            CHECK(secondRaw->GetParent() == nullptr);
+            CHECK(boxRaw->GetItemCount() == 0);
+            return true;
+        });
+        third->AttachDestroy([boxRaw, thirdRaw, &callbacks](const ui::EventArgs&) {
+            ++callbacks;
+            CHECK(thirdRaw->GetParent() == nullptr);
+            CHECK(boxRaw->GetItemCount() == 0);
+            return true;
+        });
+        CHECK(box->AddOwnedItem(std::move(second)));
+        CHECK(box->AddOwnedItem(std::move(third)));
+        box->RemoveAllItems();
+        CHECK(callbacks == 3);
+        CHECK(destroyed == 3);
+    }
+
+    // ListBox owned items stay explicitly owned under the same semantics and
+    // are destroyed exactly once on removal.
+    {
+        int destroyed = 0;
+        ui::ListBox list(nullptr, new ui::VLayout());
+        list.SetAutoDestroyChild(false);
+        auto item = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* rawItem = item.get();
+        CHECK(list.AddOwnedItem(std::move(item)));
+        CHECK(list.IsItemOwned(rawItem));
+        CHECK(list.RemoveItem(rawItem));
+        CHECK(destroyed == 1);
+        CHECK(list.GetItemCount() == 0);
+    }
+
+    // Mixed owned/borrowed bulk removal uses the general path; callbacks still
+    // observe an empty container and children added during a callback survive.
+    {
+        int destroyed = 0;
+        int callbacks = 0;
+        auto borrowedOwner = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* borrowedRaw = borrowedOwner.get();
+        auto box = std::make_unique<ui::Box>(nullptr, new ui::VLayout());
+        ui::Box* boxRaw = box.get();
+        auto owned = std::make_unique<FactoryTrackedControl>(&destroyed);
+        auto replacement = std::make_unique<FactoryTrackedControl>(&destroyed);
+        FactoryTrackedControl* replacementRaw = replacement.get();
+        owned->AttachDestroy([boxRaw, &callbacks](const ui::EventArgs&) {
+            ++callbacks;
+            CHECK(boxRaw->GetItemCount() == 0);
+            return true;
+        });
+        CHECK(box->AddOwnedItem(std::move(owned)));
+        CHECK(box->AddBorrowedItem(borrowedRaw));
+        box->RemoveAllItems();
+        CHECK(callbacks == 1);
+        CHECK(destroyed == 1);
+        CHECK(borrowedRaw->GetParent() == nullptr);
+        CHECK(box->GetItemCount() == 0);
+
+        auto ownedAgain = std::make_unique<FactoryTrackedControl>(&destroyed);
+        ownedAgain->AttachDestroy([boxRaw, &replacement, replacementRaw, &callbacks](const ui::EventArgs&) {
+            ++callbacks;
+            CHECK(boxRaw->GetItemCount() == 0);
+            CHECK(boxRaw->AddOwnedItem(std::move(replacement)));
+            CHECK(boxRaw->GetItemAt(0) == replacementRaw);
+            return true;
+        });
+        CHECK(box->AddOwnedItem(std::move(ownedAgain)));
+        CHECK(box->AddBorrowedItem(borrowedRaw));
+        box->RemoveAllItems();
+        CHECK(callbacks == 2);
+        CHECK(destroyed == 2);
+        CHECK(borrowedRaw->GetParent() == nullptr);
+        CHECK(box->GetItemCount() == 1);
+        CHECK(box->GetItemAt(0) == replacementRaw);
+        CHECK(box->IsItemOwned(replacementRaw));
+        box.reset();
+        CHECK(destroyed == 3);
+        borrowedOwner.reset();
+        CHECK(destroyed == 4);
+    }
+}
+
+void TestTreeViewChildNodeValidation()
+{
+    int destroyed = 0;
+    auto* pTree = new ui::TreeView(nullptr);
+    pTree->SetAutoDestroyChild(false);
+    ui::TreeNode* pRoot = pTree->GetRootNode();
+    REQUIRE(pRoot != nullptr);
+
+    auto* pFirst = new TrackedTreeNode(&destroyed);
+    auto* pSecond = new TrackedTreeNode(&destroyed);
+    auto* pOrphan = new TrackedTreeNode(&destroyed);
+    CHECK(pRoot->AddChildNode(pFirst));
+    CHECK(pRoot->AddChildNodeAt(pSecond, pRoot->GetChildNodeCount()));
+    CHECK(pTree->IsItemOwned(pFirst));
+    CHECK(pTree->IsItemOwned(pSecond));
+    CHECK(pTree->GetItemAt(0) == pFirst);
+    CHECK(pTree->GetItemAt(1) == pSecond);
+
+    // Invalid or already-owned mounts are rejected before ownership transfer.
+    CHECK(!pRoot->AddChildNode(nullptr));
+    CHECK(!pRoot->AddChildNode(pRoot));
+    CHECK(!pFirst->AddChildNode(pFirst));
+    CHECK(!pFirst->AddChildNode(pRoot));
+    CHECK(!pFirst->AddChildNode(pSecond));
+    CHECK(!pRoot->AddChildNodeAt(pOrphan, 5));
+    CHECK(destroyed == 0);
+    CHECK(pOrphan->GetTreeView() == nullptr);
+    CHECK(pOrphan->GetParentNode() == nullptr);
+    CHECK(pOrphan->GetParent() == nullptr);
+    CHECK(pTree->GetItemCount() == 2);
+
+    auto* pOtherTree = new ui::TreeView(nullptr);
+    auto* pForeign = new TrackedTreeNode(&destroyed);
+    CHECK(pOtherTree->GetRootNode()->AddChildNode(pForeign));
+    CHECK(!pFirst->AddChildNode(pForeign));
+    CHECK(pForeign->GetTreeView() == pOtherTree);
+    CHECK(pForeign->GetParentNode() == pOtherTree->GetRootNode());
+    CHECK(pFirst->GetChildNodeCount() == 0);
+    CHECK(destroyed == 0);
+
+    // Descendants are owned as well; removing the parent removes the subtree.
+    CHECK(pFirst->AddChildNode(pOrphan));
+    CHECK(pTree->IsItemOwned(pOrphan));
+    CHECK(pFirst->GetChildNodeCount() == 1);
+    CHECK(pRoot->RemoveChildNode(pFirst));
+    CHECK(destroyed == 2);
+    CHECK(pRoot->GetChildNodeCount() == 1);
+    CHECK(pRoot->GetChildNode(0) == pSecond);
+    CHECK(pTree->GetItemCount() == 1);
+
+    CHECK(pRoot->RemoveChildNode(pSecond));
+    CHECK(destroyed == 3);
+    CHECK(pTree->GetItemCount() == 0);
+
+    delete pTree;
+    CHECK(destroyed == 3);
+    delete pOtherTree;
+    CHECK(destroyed == 4);
+}
+
+void TestTreeGridNodeOwnership()
+{
+    ui::Window window;
+    window.SetResourcePath(ui::GlobalManager::Instance().GetResourcePath());
+    ui::TreeGrid grid(&window);
+    ui::TreeGridColumn column;
+    column.nColumnId = 1;
+    column.strTitle = "Name";
+    column.nWidth = 120;
+    grid.AddColumn(column);
+    grid.Init();
+    REQUIRE(grid.IsInited());
+
+    ui::TreeGridNode* pRoot = grid.GetRootNode();
+    REQUIRE(pRoot != nullptr);
+    ui::TreeGridNode* pParent = grid.AddNode(nullptr);
+    ui::TreeGridNode* pChild = grid.AddNode(pParent);
+    ui::TreeGridNode* pGrandchild = grid.AddNode(pChild);
+    REQUIRE(pParent != nullptr);
+    REQUIRE(pChild != nullptr);
+    REQUIRE(pGrandchild != nullptr);
+    CHECK(grid.SetNodeExpand(pParent, true));
+    CHECK(grid.SetNodeExpand(pChild, true));
+    CHECK(grid.SelectNode(pGrandchild, true, false));
+    CHECK(grid.IsNodeSelected(pGrandchild));
+    CHECK(grid.GetSelectNodeCount() == 1);
+
+    // Invalid insertions are rejected without changing or deleting nodes.
+    CHECK(pParent->AddChildNode(nullptr) == nullptr);
+    CHECK(pParent->AddChildNode(pParent) == nullptr);
+    CHECK(pParent->AddChildNode(pRoot) == nullptr);
+    CHECK(pParent->AddChildNode(pChild) == nullptr);
+    CHECK(pChild->AddChildNode(pParent) == nullptr);
+    CHECK(pParent->GetParentNode() == pRoot);
+    CHECK(pChild->GetParentNode() == pParent);
+    CHECK(pRoot->GetChildNodeCount() == 1);
+    CHECK(pParent->GetChildNodeCount() == 1);
+
+    // A detached parent graph within the same grid is not an attach point.
+    auto detachedParent = std::make_unique<ui::TreeGridNode>(&grid);
+    auto detachedChild = std::make_unique<ui::TreeGridNode>(&grid);
+    CHECK(detachedParent->AddChildNode(detachedChild.get()) == nullptr);
+    CHECK(detachedChild->GetParentNode() == nullptr);
+    CHECK(detachedParent->GetChildNodeCount() == 0);
+
+    // Cross-tree insertion is rejected and the foreign node stays put.
+    ui::TreeGrid other(&window);
+    ui::TreeGridNode* pForeign = other.AddNode(nullptr);
+    REQUIRE(pForeign != nullptr);
+    CHECK(pParent->AddChildNode(pForeign) == nullptr);
+    CHECK(pForeign->GetTreeGrid() == &other);
+    CHECK(pForeign->GetParentNode() == other.GetRootNode());
+
+    // Moving an existing subtree to another parent in the same tree preserves
+    // ownership and updates depths and row bookkeeping.
+    CHECK(pRoot->AddChildNode(pChild) != nullptr);
+    CHECK(pParent->GetChildNodeCount() == 0);
+    CHECK(pParent->GetParentNode() == pRoot);
+    CHECK(pChild->GetParentNode() == pRoot);
+    CHECK(pGrandchild->GetParentNode() == pChild);
+    CHECK(pParent->GetDepth() == 1);
+    CHECK(pChild->GetDepth() == 1);
+    CHECK(pGrandchild->GetDepth() == 2);
+    CHECK(grid.IsNodeSelected(pGrandchild));
+    CHECK(grid.SelectNode(pChild, true, false));
+    CHECK(grid.GetSelectNodeAt(0) == pChild);
+    CHECK(grid.SelectNode(pParent, true, false));
+    CHECK(grid.GetSelectNodeAt(0) == pParent);
+
+    // Removing a subtree clears row observers and rebuilds the cached list.
+    CHECK(!grid.RemoveNode(pRoot));
+    CHECK(grid.RemoveNode(pChild));
+    CHECK(grid.SelectNode(pParent, true, false));
+    ui::TreeGridNode* pReplacement = grid.AddNode(nullptr);
+    REQUIRE(pReplacement != nullptr);
+    CHECK(grid.SelectNode(pReplacement, true, false));
+    CHECK(grid.GetSelectNodeAt(0) == pReplacement);
+
+    grid.RemoveAllNodes();
+    CHECK(pRoot->GetChildNodeCount() == 0);
+    ui::TreeGridNode* pNewRootChild = grid.AddNode(nullptr);
+    REQUIRE(pNewRootChild != nullptr);
+    CHECK(grid.SelectNode(pNewRootChild, true, false));
+}
+
+void TestShadowAndWindowRootOwnership()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+
+    // Shadow carries the XML root through the shadow container and hands the
+    // single owner back on detach without deleting either object.
+    {
+        int destroyed = 0;
+        ui::Shadow shadow(&window);
+        auto root = std::make_unique<ui::Box>(&window, new ui::VLayout());
+        root->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&destroyed));
+        ui::Box* rootRaw = root.get();
+        std::unique_ptr<ui::Box> shadowBox = shadow.AttachShadowOwned(std::move(root));
+        REQUIRE(shadowBox != nullptr);
+        CHECK(shadow.HasShadowBox());
+        CHECK(shadow.GetShadowBox() == shadowBox.get());
+        CHECK(shadow.GetAttachedXmlRoot() == rootRaw);
+        CHECK(shadowBox->GetItemCount() == 1);
+        CHECK(shadowBox->GetItemAt(0) == rootRaw);
+        CHECK(destroyed == 0);
+
+        std::unique_ptr<ui::Box> detached = shadow.DetachShadowOwned();
+        REQUIRE(detached.get() == rootRaw);
+        CHECK(!shadow.HasShadowBox());
+        CHECK(shadow.GetShadowBox() == nullptr);
+        CHECK(shadow.GetAttachedXmlRoot() == nullptr);
+        shadowBox.reset();
+        CHECK(destroyed == 0);
+        detached.reset();
+        CHECK(destroyed == 1);
+    }
+
+    // WindowRoot replaces and clears roots with exclusive ownership.
+    {
+        int destroyed = 0;
+        ui::WindowRoot root(&window);
+        auto first = std::make_unique<ui::Box>(&window, new ui::VLayout());
+        first->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&destroyed));
+        ui::Box* firstRaw = first.get();
+        auto second = std::make_unique<ui::Box>(&window, new ui::VLayout());
+        second->AddOwnedItem(std::make_unique<FactoryTrackedControl>(&destroyed));
+        ui::Box* secondRaw = second.get();
+
+        CHECK(root.AttachBoxOwned(std::move(first)));
+        CHECK(root.GetRoot() == firstRaw);
+        CHECK(destroyed == 0);
+        CHECK(root.AttachBoxOwned(std::move(second)));
+        CHECK(root.GetRoot() == secondRaw);
+        CHECK(destroyed == 1);
+        CHECK(root.AttachBoxOwned(nullptr));
+        CHECK(root.GetRoot() == nullptr);
+        CHECK(destroyed == 2);
+    }
+}
+
+void TestXmlBoxLoadOwnership()
+{
+    ui::GlobalManager& global = ui::GlobalManager::Instance();
+    int destroyed = 0;
+    global.AddOwnedCreateControlCallback(
+        [&destroyed](const std::string& name) -> std::unique_ptr<ui::Control> {
+            if (name == "XmlBoxTracked") {
+                return std::make_unique<FactoryTrackedControl>(&destroyed);
+            }
+            return nullptr;
+        });
+
+    const std::string unique = std::to_string(
+        static_cast<unsigned long long>(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const std::filesystem::path xmlPath =
+        std::filesystem::temp_directory_path() / ("dui_xmlbox_" + unique + ".xml");
+    {
+        std::ofstream out(xmlPath, std::ios::binary | std::ios::trunc);
+        out << "<Window shadow_attached='false'><VBox name='content'>"
+               "<XmlBoxTracked name='tracked'/></VBox></Window>";
+    }
+
+    ui::Window window;
+    window.SetResourcePath(global.GetResourcePath());
+    {
+        ui::XmlBox xmlBox(&window);
+        xmlBox.SetXmlFilePath(ui::FilePath(xmlPath.string()));
+        xmlBox.Init();
+        REQUIRE(xmlBox.IsInited());
+        REQUIRE(xmlBox.GetLastError().empty());
+        REQUIRE(xmlBox.GetItemCount() == 1);
+        ui::Box* content = dynamic_cast<ui::Box*>(xmlBox.GetItemAt(0));
+        REQUIRE(content != nullptr);
+        CHECK(content->GetItemCount() == 1);
+        CHECK(destroyed == 0);
+
+        xmlBox.ClearXmlBox();
+        CHECK(xmlBox.GetItemCount() == 0);
+        CHECK(destroyed == 1);
+
+        CHECK(xmlBox.SetXmlFilePath(ui::FilePath(xmlPath.string())));
+        CHECK(xmlBox.GetItemCount() == 1);
+        CHECK(destroyed == 1);
+
+        const std::filesystem::path missingPath =
+            std::filesystem::temp_directory_path() / ("dui_xmlbox_missing_" + unique + ".xml");
+        CHECK(!xmlBox.SetXmlFilePath(ui::FilePath(missingPath.string())));
+        CHECK(!xmlBox.GetLastError().empty());
+        CHECK(xmlBox.GetItemCount() == 1);
+        CHECK(destroyed == 1);
+
+        xmlBox.ClearXmlBox();
+        CHECK(destroyed == 2);
+    }
+    CHECK(destroyed == 2);
+    std::error_code ignored;
+    std::filesystem::remove(xmlPath, ignored);
+}
+
 void TestTreeViewChildNodeOrder()
 {
     int destroyed = 0;
@@ -2204,7 +2624,7 @@ TEST_CASE("Weak references", "[weak-references]")
     TestHandleFollowsBoxRemoval();
 }
 
-#if !defined(DUI_BUILD_FOR_WIN) || defined(DUI_BUILD_FOR_SDL)
+#if !defined(DUI_BUILD_FOR_WIN)
 TEST_CASE("Unsupported notification backends report failure", "[notifications]")
 {
     CHECK_FALSE(ui::SystemNotification::IsSupported());
@@ -2278,8 +2698,13 @@ TEST_CASE("Borrowed child ownership", "[borrowed-children]")
     GlobalManagerGuard global;
     REQUIRE(global.m_started);
     TestBorrowedChildOwnership();
+    TestBoxOwnedChildLifecycle();
     TestFullscreenBoxOwnership();
     TestTreeViewChildNodeOrder();
+    TestTreeViewChildNodeValidation();
+    TestTreeGridNodeOwnership();
+    TestShadowAndWindowRootOwnership();
+    TestXmlBoxLoadOwnership();
     TestPropertyGridSortOwnership();
 }
 

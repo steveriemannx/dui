@@ -10,6 +10,8 @@
 #include "dui/Utils/AttributeUtil.h"
 #include "dui/Utils/StringUtil.h"
 
+#include <memory>
+
 namespace ui
 {
 ScrollBox::ScrollBox(Window* pWindow, Layout* pLayout) :
@@ -1043,7 +1045,7 @@ void ScrollBox::TouchDown(int32_t deltaValue)
 void ScrollBox::EnableScrollBar(bool bEnableVertical, bool bEnableHorizontal)
 {
     if( bEnableVertical && (m_pVScrollBar == nullptr) ) {
-        m_pVScrollBar.reset(new ScrollBar(GetWindow()));
+        m_pVScrollBar = std::make_unique<ScrollBar>(GetWindow());
         m_pVScrollBar->SetVisible(false);
         m_pVScrollBar->SetScrollRange(0);
         m_pVScrollBar->SetOwner(this);
@@ -1054,7 +1056,7 @@ void ScrollBox::EnableScrollBar(bool bEnableVertical, bool bEnableHorizontal)
     }
 
     if( bEnableHorizontal && (m_pHScrollBar == nullptr)) {
-        m_pHScrollBar.reset(new ScrollBar(GetWindow()));
+        m_pHScrollBar = std::make_unique<ScrollBar>(GetWindow());
         m_pHScrollBar->SetVisible(false);
         m_pHScrollBar->SetScrollRange(0);
         m_pHScrollBar->SetHorizontal(true);

@@ -256,11 +256,9 @@ static const struct wl_buffer_listener buffer_listener_impl = {
 // Constructor
 NativeWindow_Wayland::NativeWindow_Wayland(INativeWindow* pOwner) {
     m_pOwner = pOwner;
-    m_nativeWindow = nullptr;
     m_pWaylandSurface = nullptr;
     m_pXdgSurface = nullptr;
     m_pXdgToplevel = nullptr;
-    m_pEglWindow = nullptr;
     m_bWaylandConfigured = false;
     m_nWaylandPendingWidth = 0;
     m_nWaylandPendingHeight = 0;
@@ -286,7 +284,6 @@ NativeWindow_Wayland::NativeWindow_Wayland(INativeWindow* pOwner) {
 
 // Destructor
 NativeWindow_Wayland::~NativeWindow_Wayland() {
-    if (m_pEglWindow) { wl_egl_window_destroy(m_pEglWindow); m_pEglWindow = nullptr; }
     if (m_pXdgPopup) { xdg_popup_destroy(m_pXdgPopup); m_pXdgPopup = nullptr; }
 #if defined(DUI_WAYLAND_XDG_DECORATION)
     if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }
@@ -584,7 +581,6 @@ void NativeWindow_Wayland::OnNativeFinalizeFromMessage() {
 void NativeWindow_Wayland::Close() {
     MessageLoop_Wayland::UnregisterPaintWindow(this);
     if (m_pWaylandSurface) UnregisterWaylandSurface(m_pWaylandSurface);
-    if (m_pEglWindow) { wl_egl_window_destroy(m_pEglWindow); m_pEglWindow = nullptr; }
     if (m_pXdgPopup) { xdg_popup_destroy(m_pXdgPopup); m_pXdgPopup = nullptr; }
 #if defined(DUI_WAYLAND_XDG_DECORATION)
     if (m_pDecoration) { zxdg_toplevel_decoration_v1_destroy(m_pDecoration); m_pDecoration = nullptr; }

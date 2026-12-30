@@ -47,7 +47,7 @@ enum WindowExStyle : uint32_t
     kWS_EX_TOPMOST        = 0x00000008L, //The window should be placed above all non-topmost windows and should stay above them even when the window is deactivated.
     kWS_EX_ACCEPTFILES    = 0x00000010L, //The window accepts dragged-and-dropped files
     kWS_EX_TRANSPARENT    = 0x00000020L, //The window is displayed as transparent
-    kWS_EX_TOOLTIP_WINDOW = 0x00000040L, //The window is intended to be used as a tooltip window (only used with SDL)
+    kWS_EX_TOOLTIP_WINDOW = 0x00000040L, //The window is intended to be used as a tooltip window (tooltip helper window style)
     kWS_EX_TOOLWINDOW     = 0x00000080L, //The window is intended to be used as a floating toolbar. Tool windows have a title bar shorter than a normal title bar and window titles drawn with a smaller font. Tool windows do not appear on the taskbar or in the dialog shown when the user presses Alt+TAB. If a tool window has a system menu, its icon is not displayed on the title bar.
     //Note: The kWS_EX_LAYERED constant is no longer provided.
     //The layered window attribute is derived automatically by the window internally from configs such as layered_window, shadow, and opacity;

@@ -23,7 +23,7 @@ public:
     * @param [in] content Content to display
     * @param [in] title Title
     * @return Returns true if shown successfully, otherwise false (the Windows implementation always returns true)
-    * Note: On the SDL Linux/FreeBSD platforms this is implemented using dui's modal message box (MessageBoxWnd),
+    * Note: On Linux/FreeBSD platforms this is implemented using dui's modal message box (MessageBoxWnd),
     *      and must be called on the UI thread
     */
     static bool ShowMessageBox(const Window* pWindow, const std::string& content, const std::string& title);

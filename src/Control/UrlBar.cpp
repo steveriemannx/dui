@@ -14,6 +14,8 @@
 #include "dui/Utils/StringConvert.h"
 #include "dui/Utils/StringUtil.h"
 
+#include <memory>
+
 namespace ui
 {
 
@@ -60,7 +62,7 @@ public:
     }
 
 private:
-    /** Host control
+    /** Host control (non-owning observer; the host's container owns this edit box)
     */
     UrlBar* m_pOwner;
 };
@@ -178,29 +180,35 @@ void UrlBar::OnInit()
     SetShowFocusedRect(true);
 
     // Left security status icon (clickable; clicking fires kEventUrlBarIconClick; does not take focus)
-    m_pIconSecure = new Button(GetWindow());
-    m_pIconSecure->SetClass("url_bar_icon_secure");
-    m_pIconSecure->SetNoFocus();
-    m_pIconSecure->SetVisible(false);
-    m_pIconSecure->AttachClick([this](const EventArgs& /*args*/) {
+    auto pIconSecure = std::make_unique<Button>(GetWindow());
+    pIconSecure->SetClass("url_bar_icon_secure");
+    pIconSecure->SetNoFocus();
+    pIconSecure->SetVisible(false);
+    pIconSecure->AttachClick([this](const EventArgs& /*args*/) {
         SendEvent(kEventUrlBarIconClick);
         return true;
         });
-    AddItem(m_pIconSecure.get());
+    Button* pIconSecureRaw = pIconSecure.get();
+    if (AddOwnedItem(std::move(pIconSecure))) {
+        m_pIconSecure = pIconSecureRaw;
+    }
 
-    m_pIconInsecure = new Button(GetWindow());
-    m_pIconInsecure->SetClass("url_bar_icon_insecure");
-    m_pIconInsecure->SetNoFocus();
-    m_pIconInsecure->AttachClick([this](const EventArgs& /*args*/) {
+    auto pIconInsecure = std::make_unique<Button>(GetWindow());
+    pIconInsecure->SetClass("url_bar_icon_insecure");
+    pIconInsecure->SetNoFocus();
+    pIconInsecure->AttachClick([this](const EventArgs& /*args*/) {
         SendEvent(kEventUrlBarIconClick);
         return true;
         });
-    AddItem(m_pIconInsecure.get());
+    Button* pIconInsecureRaw = pIconInsecure.get();
+    if (AddOwnedItem(std::move(pIconInsecure))) {
+        m_pIconInsecure = pIconInsecureRaw;
+    }
 
     // Center edit box
-    UrlBarEdit* pEdit = new UrlBarEdit(GetWindow());
+    auto pEdit = std::make_unique<UrlBarEdit>(GetWindow());
     pEdit->SetOwner(this);
-    m_pEdit = pEdit;
+    m_pEdit = pEdit.get();
     m_pEdit->SetClass("url_bar_edit");
     m_pEdit->SetAttribute("want_tab", "false");
     // Placeholder hint enabled by default
@@ -230,23 +238,29 @@ void UrlBar::OnInit()
     if (!m_initTextId.empty()) {
         m_pEdit->SetAttribute("text_id", std::string(m_initTextId.c_str()));
     }
-    AddItem(m_pEdit.get());
+    if (!AddOwnedItem(std::move(pEdit))) {
+        m_pEdit = nullptr;
+        return;
+    }
 
     // Rightmost favorite button (two states: not favorited/favorited; click toggles and fires kEventUrlBarFavoriteClick; does not take focus)
-    m_pFavButton = new CheckBox(GetWindow());
-    m_pFavButton->SetClass("url_bar_fav_btn");
-    m_pFavButton->SetNoFocus();
-    m_pFavButton->SetVisible(m_bFavoriteButtonEnabled);
-    m_pFavButton->Selected(m_bFavorite, false); // Apply the initial favorite state (no event fired)
-    m_pFavButton->AttachSelect([this](const EventArgs& /*args*/) {
+    auto pFavButton = std::make_unique<CheckBox>(GetWindow());
+    pFavButton->SetClass("url_bar_fav_btn");
+    pFavButton->SetNoFocus();
+    pFavButton->SetVisible(m_bFavoriteButtonEnabled);
+    pFavButton->Selected(m_bFavorite, false); // Apply the initial favorite state (no event fired)
+    pFavButton->AttachSelect([this](const EventArgs& /*args*/) {
         OnFavoriteChanged();
         return true;
         });
-    m_pFavButton->AttachUnSelect([this](const EventArgs& /*args*/) {
+    pFavButton->AttachUnSelect([this](const EventArgs& /*args*/) {
         OnFavoriteChanged();
         return true;
         });
-    AddItem(m_pFavButton.get());
+    CheckBox* pFavButtonRaw = pFavButton.get();
+    if (AddOwnedItem(std::move(pFavButton))) {
+        m_pFavButton = pFavButtonRaw;
+    }
 
     // Forward internal edit box events: text changes and Enter submission
     m_pEdit->AttachTextChanged([this](const EventArgs& /*args*/) {
@@ -703,6 +717,7 @@ void UrlBar::OpenPopup()
         nWidth = pOwnerWindow->Dpi().GetDipSizeFromClientSize(nWidth);
     }
 
+    // m_pFlyout is a non-owning observer: the framework owns the flyout after ShowAt succeeds.
     AutoCompleteFlyout* pFlyout = new AutoCompleteFlyout(GetWindow());
     pFlyout->SetMaxVisible(m_nMaxVisible);
     // Follow anchor movement: reposition the flyout synchronously when the window moves or the layout changes, so it stays attached to the address bar

@@ -31,7 +31,7 @@ for displaying and dismissing the notification. This class does not provide noti
 | Build / platform | Implementation | Notes |
 | :--- | :--- | :--- |
 | macOS / Linux / FreeBSD | Unsupported | `IsSupported`, `RequestPermission` and `Remove` return false, `Show` returns zero and `RemoveAll` does nothing. Use an in-app toast instead. |
-| Windows builds without SDL | `Shell_NotifyIcon` tray balloon | Supports Windows 7 and later; a temporary tray icon is created while the notification is shown, and is cleaned up on timeout or click |
+| Windows builds | `Shell_NotifyIcon` tray balloon | Supports Windows 7 and later; a temporary tray icon is created while the notification is shown, and is cleaned up on timeout or click |
 
 Platform limitations:
 

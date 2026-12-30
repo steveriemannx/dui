@@ -83,8 +83,8 @@ public:
 
     /** Sets the render backend type and parameters for the window's rendering engine
     * @param [in] backendType Render backend type of the rendering engine
-    *        Note: kNativeGL_BackendType is supported only on Windows in non-SDL builds;
-    *              SDL builds and other platforms automatically fall back to CPU rendering; Windows ARM64 also does not support GL
+    *        Note: kNativeGL_BackendType is supported only on Windows;
+    *              Other platforms automatically fall back to CPU rendering; Windows ARM64 also does not support GL
     * @param [in] nMsaaSampleCount MSAA sample count (effective only for OpenGL; 0 means use the default; minimum 1, invalid values are treated as 1)
     * @param [in] bDisableVsync Whether to disable vertical sync (effective only for OpenGL; true disables, false enables)
     * @return Returns true on success, otherwise false
@@ -514,7 +514,7 @@ public:
     */
     virtual Control* CreateControl(const std::string& strClass);
 
-public:   
+public:
     /** Sets a specified window attribute
      * @param[in] strName Attribute name to set (e.g. width)
      * @param[in] strValue Attribute value to set (e.g. 100)
@@ -568,7 +568,7 @@ public:
 
     /** Immediately completes window resizing and control layout (does not trigger window painting)
     *   Note: if the root width or height is of auto type, resizes the window from the content first, then executes pending control layout.
-    *        Call this function before showing popup windows (ToolTip, etc.): on the SDL platform (Wayland), popup windows (xdg_popup)
+    *        Call this function before showing popup windows (ToolTip, etc.): on the Wayland platform, popup windows (xdg_popup)
     *        fix their size when shown; resizing them after display has no effect and causes incomplete content display.
     */
     void UpdateWindowSizeAndLayout();
@@ -731,7 +731,7 @@ protected:
     */
     virtual UiSize GetWindowRgnRoundCorner() const override;
 
-    /** Sets the window's layered window property based on the current window shadow support (Windows only, corresponds to WS_EX_LAYERED; not needed with SDL)
+    /** Sets the window's layered window property based on the current window shadow support (Windows only, corresponds to WS_EX_LAYERED)
     * @param [in] bRedraw Whether to redraw
     */
     virtual void UpdateLayeredWindowStyleEx(bool bRedraw);
@@ -772,10 +772,9 @@ protected:
     */
     virtual LRESULT OnShowWindowMsg(bool bShow, const NativeMsg& nativeMsg, bool& bHandled) override;
 
-    /** Window paint (SDL_EVENT_WINDOW_EXPOSED/WM_PAINT)
+    /** Window paint (WM_PAINT)
     * @param [in] rcPaint Rectangle area to update in this paint
     * @param [in] nativeMsg Raw message content received from the system
-    *             SDL implementation: nativeMsg.uMsg is SDL_EVENT_WINDOW_EXPOSED, nativeMsg.wParam is an SDL_Window* pointer
     *             Windows implementation: nativeMsg.uMsg is WM_PAINT, nativeMsg.wParam is the window's HWND handle
     * @param [out] bHandled Whether the message has been handled; true means the message was handled successfully and does not need to be passed to the window procedure; false means the message is passed on to the window procedure
     * @return Returns the message handling result; if the application handles this message, it should return zero
@@ -1038,7 +1037,6 @@ protected:
     * @param [in] dropType Source type of the drag-and-drop operation
     * @param [in,out] pDropData Concrete type depends on dropType:
     *                 When dropType is kControlDropTypeWindows (Windows platform SDK implementation), pDropData is of type ControlDropData_Windows*
-    *                 When dropType is kControlDropTypeSDL (SDL implementation), pDropData is of type ControlDropData_SDL*
     *                 pDropData->m_bHandled is the message-handled flag; if true, the event has been handled and is not forwarded to other UI controls, equivalent to intercepting the message
     *                 pDropData->m_hResult is the return value after message handling, ultimately returned to the operating system; on Windows, success returns S_OK
     */
@@ -1056,7 +1054,7 @@ protected:
 
     /** Handles the system notification for DPI change (WM_DPICHANGED)
     * @param [in] fNewDisplayScale New window display scale; 1.0f means no scaling
-    * @param [in] fNewPixelDensity New window pixel density (used only in SDL implementation)
+    * @param [in] fNewPixelDensity New window pixel density
     */
     virtual void OnDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) override;
 

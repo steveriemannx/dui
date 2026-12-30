@@ -1,6 +1,6 @@
 #include "dui/Utils/SystemNotification.h"
 
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 #include "dui/Utils/StringConvert.h"
 #include "dui/Utils/StringUtil.h"
@@ -219,4 +219,4 @@ bool SystemNotification::Remove(uint32_t) { return false; }
 void SystemNotification::RemoveAll() {}
 } //namespace ui
 
-#endif //DUI_BUILD_FOR_WIN && !DUI_BUILD_FOR_SDL
+#endif

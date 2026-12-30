@@ -712,34 +712,32 @@ private:
     bool CalculateCenterWindowPos(int32_t& xPos, int32_t& yPos) const;
 
 private:
-    /** The interface receiving window events
+    /** The interface receiving window events; non-owning back-pointer, the owner outlives this window.
     */
     INativeWindow* m_pOwner;
 
-    /** NSWindow* (Cocoa window)
+    /** NSWindow* (Cocoa window); owned alloc/init reference released in ClearNativeWindow in NativeWindow_MacOS.mm.
     */
     void* m_nsWindow;
 
-    /** NSView* (content view hosting the render)
+    /** NSView* (content view hosting the render); non-owning borrow retained by the NSWindow contentView.
     */
     void* m_nsView;
 
     /** NSTimer* that coalesces repaints to ~60 Hz (keeps CPU rendering
     * responsive: without it every Invalidate repaints synchronously and a
-    * mouse move storm saturates the CPU)
+    * mouse move storm saturates the CPU); owned retained reference invalidated
+    * and released in ClearNativeWindow in NativeWindow_MacOS.mm.
     */
     void* m_displayTimer;
-
-    /** The Skia render interface
-    */
-    IRender* m_pRender;
 
     /** Whether it is a child window
     */
     bool m_bChildWindow;
 
     /** Parent native window (for re-attaching macOS child windows after they
-    *  are hidden with orderOut, which AppKit detaches from the parent).
+    *  are hidden with orderOut, which AppKit detaches from the parent);
+    *  non-owning, the parent outlives its child window.
     */
     NativeWindow_MacOS* m_pParentNativeWindow;
 
@@ -837,6 +835,7 @@ private:
 
     /** The retained NSWindowDelegate* (DuIWindowDelegate); NSWindow.delegate is weak,
     * so the dui side must keep a strong reference for the lifecycle to survive.
+    * Owned retained reference released in ClearNativeWindow in NativeWindow_MacOS.mm.
     */
     void* m_delegate = nullptr;
 

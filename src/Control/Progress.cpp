@@ -823,7 +823,7 @@ void Progress::StartValueAnimation(double fFrom, double fTo)
         m_pAnimPlayer->SetCompleteCallback(nullptr);
         m_pAnimPlayer->Stop();
     }
-    m_pAnimPlayer.reset(new AnimationPlayer);
+    m_pAnimPlayer = std::make_unique<AnimationPlayer>();
     m_pAnimPlayer->SetAnimationType(AnimationType::kAnimationNone);
     m_pAnimPlayer->SetTotalMillSeconds(m_nAnimationDuration);
     m_pAnimPlayer->SetFrameIntervalMillSeconds(16);

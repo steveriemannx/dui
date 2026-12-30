@@ -292,10 +292,10 @@ private:
     int32_t GetParentAvailableSize(const Control* pControl) const;
 
 private:
-    //Interface of the left (horizontal drag) or top (vertical drag) control
+    //Non-owning borrow of the left/top control being dragged; cleared by StopSplitDrag().
     Control* m_pLeftTop;
 
-    //Interface of the right (horizontal drag) or bottom (vertical drag) control
+    //Non-owning borrow of the right/bottom control being dragged; cleared by StopSplitDrag().
     Control* m_pRightBottom;
 
     //Width (horizontal drag) or height (vertical drag) of the left (horizontal drag) or top (vertical drag) control
@@ -556,7 +556,8 @@ void SplitTemplate<InheritType>::ShowDragSizeTip(int32_t nSize)
     Label* pTip = dynamic_cast<Label*>(m_pDragSizeTip.get());
     if (pTip == nullptr) {
         //On first show, dynamically create the tooltip control (float control, not participating in parent layout)
-        pTip = new Label(this->GetWindow());
+        std::unique_ptr<Label> pOwnedTip = std::make_unique<Label>(this->GetWindow());
+        pTip = pOwnedTip.get();
         pTip->SetFloat(true);
         //Keep externally set position: float control positions are not reset during parent layout
         pTip->SetKeepFloatPos(true);
@@ -569,7 +570,9 @@ void SplitTemplate<InheritType>::ShowDragSizeTip(int32_t nSize)
         //Use fixed values for width and height (instead of default auto); setting text only redraws without triggering layout reflow
         pTip->SetFixedWidth(UiFixedInt(nTipWidth), false, false);
         pTip->SetFixedHeight(UiFixedInt(nTipHeight), false, false);
-        pParent->AddItem(pTip);
+        if (!pParent->AddOwnedItem(std::move(pOwnedTip))) {
+            return;
+        }
         m_pDragSizeTip = pTip;
         if (m_pDragSizeTip.get() == nullptr) {
             return;
@@ -1154,30 +1157,29 @@ void SplitTemplate<InheritType>::StartResetAnim(Control* pPrev, Control* pNext, 
     m_pResetAnimNext = pNext;
     m_nResetAnimTotal = nTotal;
 
-    AnimationPlayer* pAnim = new AnimationPlayer;
-    m_pResetAnimPlayer.reset(pAnim);
-    pAnim->SetAnimationType(AnimationType::kAnimationNone);
+    m_pResetAnimPlayer = std::make_unique<AnimationPlayer>();
+    m_pResetAnimPlayer->SetAnimationType(AnimationType::kAnimationNone);
     //Ease-out effect: the reset starts fast and slows down, matching the intuition of "returning to the default size"
-    pAnim->SetEasingFunctionType(EaseOutCubic);
-    pAnim->SetTotalMillSeconds(m_nResetAnimMs);
-    pAnim->SetFrameIntervalMillSeconds(16);
-    pAnim->SetStartValue(nFrom);
-    pAnim->SetEndValue(nTo);
+    m_pResetAnimPlayer->SetEasingFunctionType(EaseOutCubic);
+    m_pResetAnimPlayer->SetTotalMillSeconds(m_nResetAnimMs);
+    m_pResetAnimPlayer->SetFrameIntervalMillSeconds(16);
+    m_pResetAnimPlayer->SetStartValue(nFrom);
+    m_pResetAnimPlayer->SetEndValue(nTo);
 
     ControlPtrT<SplitTemplate<InheritType>> pThis(this);
-    pAnim->SetPlayCallback([pThis](int32_t nValue) {
+    m_pResetAnimPlayer->SetPlayCallback([pThis](int32_t nValue) {
         if (pThis == nullptr) {
             return;
         }
         pThis->OnResetAnimFrame(nValue);
     });
-    pAnim->SetCompleteCallback([pThis]() {
+    m_pResetAnimPlayer->SetCompleteCallback([pThis]() {
         if (pThis == nullptr) {
             return;
         }
         pThis->OnResetAnimFinished();
     });
-    pAnim->Start();
+    m_pResetAnimPlayer->Start();
 }
 
 template<typename InheritType>

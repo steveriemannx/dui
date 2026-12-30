@@ -11,6 +11,7 @@
 #include "dui/Render/IRender.h"
 #include "dui/Utils/StringUtil.h"
 #include <algorithm>
+#include <memory>
 
 namespace ui
 {
@@ -1028,7 +1029,7 @@ NavigationViewItem* NavigationView::AddNavItem(const std::string& strTextId, con
         }
     }
 
-    NavigationViewItem* pItem = new NavigationViewItem(GetWindow());
+    std::unique_ptr<NavigationViewItem> pItem = std::make_unique<NavigationViewItem>(GetWindow());
     if (!strTextId.empty()) {
         pItem->SetItemTextId(strTextId);
     }
@@ -1036,13 +1037,16 @@ NavigationViewItem* NavigationView::AddNavItem(const std::string& strTextId, con
         pItem->SetIconAttr(strIcon);
     }
     pItem->SetPageName(strPage);
-    RegisterNavItem(pItem);
-    if (!m_pItemHost->AddItem(pItem)) {
-        UnregisterNavItem(pItem);
-        delete pItem;
+    // Apply the registration state before insertion (Init runs during insertion), then index it
+    // only after the container accepts ownership; on rejection AddOwnedItem destroys the item.
+    NavigationViewItem* pRawItem = pItem.get();
+    pRawItem->SetOwnerView(this);
+    pRawItem->SetCompact(m_bCollapsed);
+    if (!m_pItemHost->AddOwnedItem(std::move(pItem))) {
         return nullptr;
     }
-    return pItem;
+    m_items.push_back(pRawItem);
+    return pRawItem;
 }
 
 bool NavigationView::AddPage(Control* pPage)

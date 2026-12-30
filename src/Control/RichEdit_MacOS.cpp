@@ -1,5 +1,6 @@
 #include "dui/Control/RichEdit_MacOS.h"
 #include "dui/Core/GlobalManager.h"
+#include <memory>
 #include "dui/Core/Window.h"
 #include "dui/Core/WindowMessage.h"
 #include "dui/Core/ScrollBar.h"
@@ -92,8 +93,9 @@ RichEdit::RichEdit(Window* pWindow) :
     m_fRowSpacingAdd(0.0f)
 {
     //RichEditData takes the owner as its protected base interface, so the
-    //conversion has to happen here rather than inside std::make_unique
-    m_pTextData = std::unique_ptr<RichEditData>(new RichEditData(this));
+    //conversion has to happen here before calling std::make_unique.
+    IRichTextData* pRichTextData = this;
+    m_pTextData = std::make_unique<RichEditData>(pRichTextData);
 }
 
 RichEdit::~RichEdit()
@@ -972,7 +974,7 @@ void RichEdit::SetLimitChars(const std::string& limitChars)
     std::wstring limitCharsW = StringConvert::TToWString(limitChars);
     if (!limitCharsW.empty()) {
         size_t nLen = limitCharsW.size() + 1;
-        m_pLimitChars.reset(new std::wstring::value_type[nLen]);
+        m_pLimitChars = std::make_unique<std::wstring::value_type[]>(nLen);
         memset(m_pLimitChars.get(), 0, nLen * sizeof(std::wstring::value_type));
         StringUtil::StringCopy(m_pLimitChars.get(), nLen, limitCharsW.c_str());
     }

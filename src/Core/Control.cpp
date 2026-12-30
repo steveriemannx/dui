@@ -18,7 +18,7 @@
 #include "dui/Utils/PerformanceUtil.h"
 #include "dui/Control/Menu.h"
 
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
     #include "dui/Core/ControlDropTargetImpl_Windows.h"
 #endif
 
@@ -1171,7 +1171,7 @@ void Control::SetFadeHot(bool bFadeHot)
             ASSERT(!"Control::SetFadeHovered: invalid animation type!");
             pHoveredPlayer.reset();
         }
-        AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
+        std::unique_ptr<AnimationPlayer> pAnimationPlayer = std::make_unique<AnimationPlayer>();
         pAnimationPlayer->SetAnimationType(AnimationType::kAnimationHot);
         pAnimationPlayer->SetStartValue(0);
         pAnimationPlayer->SetEndValue(255);
@@ -1197,7 +1197,7 @@ void Control::SetFadeHot(bool bFadeHot)
                 }
             };
         pAnimationPlayer->SetCompleteCallback(completeCallback);
-        pHoveredPlayer.reset(pAnimationPlayer);
+        pHoveredPlayer = std::move(pAnimationPlayer);
     }
     else {
         TOtherData* pOtherData = GetOtherData();
@@ -2638,7 +2638,7 @@ Control* Control::FindControl(FINDCONTROLPROC Proc, void* pProcData,
     }
     UiPoint pt(ptMouse);
     pt.Offset(scrollPos);
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (((uFlags & UIFIND_HITTEST) != 0) && ((uFlags & UIFIND_DRAG_DROP) == 0) && (pProcData != nullptr)) {
         if (!IsFloat()) {
             UiPoint ptOrg(*(UiPoint*)pProcData);
@@ -2646,7 +2646,7 @@ Control* Control::FindControl(FINDCONTROLPROC Proc, void* pProcData,
             ASSERT(ptOrg == pt);
         }
     }
-#endif // _DEBUG
+#endif
     if ((uFlags & UIFIND_TOOLTIP) == 0) {
         if ((uFlags & UIFIND_HITTEST) != 0 &&
             (!IsMouseEnabled() || !GetRect().ContainsPt(pt))) {
@@ -3532,7 +3532,7 @@ bool Control::OnSetFocus(const EventArgs& msg)
     if (!CheckEventType(msg, kEventSetFocus)) {
         return true;
     }
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
     // By default, when the control gets focus, the input method is closed
     Window* pWindow = GetWindow();
     if (pWindow != nullptr) {
@@ -6286,7 +6286,7 @@ std::string Control::GetDropFileTypes() const
 
 ControlDropTarget_Windows* Control::GetControlDropTarget()
 {
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
     if (IsEnableDragDrop() && IsEnabled()) {
         TDragDropData& dragDropData = CheckDragDropData();
         dragDropData.m_pDropTargetWindows = std::make_shared<ControlDropTargetImpl_Windows>(this);
@@ -6298,13 +6298,6 @@ ControlDropTarget_Windows* Control::GetControlDropTarget()
 
 ControlDropTarget_Wayland* Control::GetControlDropTarget_Wayland()
 {
-#ifdef DUI_BUILD_FOR_SDL
-    if (IsEnableDragDrop() && IsEnabled()) {
-        TDragDropData& dragDropData = CheckDragDropData();
-        dragDropData.m_pDropTargetSDL = std::make_shared<ControlDropTargetImpl_SDL>(this);
-        return dragDropData.m_pDropTargetSDL.get();
-    }
-#endif
     return nullptr;
 }
 

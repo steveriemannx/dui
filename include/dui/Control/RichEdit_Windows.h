@@ -1,10 +1,10 @@
-#ifndef UI_CONTROL_RICHEDIT_WINDOWS_H_
+#if !defined(UI_CONTROL_RICHEDIT_WINDOWS_H_)
 #define UI_CONTROL_RICHEDIT_WINDOWS_H_
 
 #include "dui/Control/RichEditDefs.h"
 #include <memory>
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 #include "dui/Control/RichEditCtrl_Windows.h"
 
@@ -767,7 +767,7 @@ public:
     */
     virtual ControlDropTarget_Windows* GetControlDropTarget() override;
 
-#ifdef DUI_RICHEDIT_SUPPORT_RICHTEXT
+#if defined(DUI_RICHEDIT_SUPPORT_RICHTEXT)
 public:
     /** Whether it is in rich text mode
      * @return Returns true for rich text mode: supports rich text formats and RTF format
@@ -982,11 +982,7 @@ protected:
     *            1. Windows API implementation:
     *               ASSERT((msg.eventData == WM_CHAR) || (msg.eventData == WM_SYSCHAR) || (msg.eventData == WM_UNICHAR));
     *               wParam and lParam are the wParam and lParam values of the corresponding OS message
-    *            2. SDL implementation: retrieve the text as follows (wParam is a std::wstring::value_type* pointer, lParam is the string length):
-    *               std::wstring text;
-    *               if((msg.eventData == SDL_EVENT_TEXT_INPUT) && (msg.wParam != 0) && (msg.lParam > 0)) {
-    *                   text = (std::wstring::value_type*)msg.wParam;
-    *               }
+    *            2. On other platforms, text is delivered through the platform input event path.
     */
     virtual bool OnChar(const EventArgs& msg) override;
     virtual bool OnKeyDown(const EventArgs& msg) override;
@@ -1159,7 +1155,8 @@ private:
     //Helper class for the RichEdit control
     RichEditCtrl m_richCtrl;
 
-    //RichEdit Host class
+    //RichEdit Host class (manually owned; created with new and released via
+    //ShutdownTextServices()/Release() in the destructor in RichEdit_Windows.cpp)
     RichEditHost* m_pRichHost;
 
     float m_fRowSpacingMul;     //Line spacing multiplier
@@ -1257,7 +1254,7 @@ private:
     */
     std::unique_ptr<Image> m_pFocusedImage;
 
-    /** Clear function button (effective only in non-read-only mode)
+    /** Clear function button (effective only in non-read-only mode; non-owning observer, owned by this control's item tree)
     */
     Control* m_pClearButton;
 
@@ -1265,7 +1262,7 @@ private:
     */
     bool m_bClearButtonEnabled;
 
-    /** Show/hide password button (effective only in password mode)
+    /** Show/hide password button (effective only in password mode; non-owning observer, owned by this control's item tree)
     */
     Control* m_pShowPasswordButton;
 
@@ -1322,7 +1319,7 @@ private:
     std::unique_ptr<FastBytes> m_pReadBackPixels;
 
 private:
-#ifndef DUI_UNICODE
+#if !defined(DUI_UNICODE)
     /** Input character in MBCS mode
     */
     std::vector<BYTE> m_pendingChars;
@@ -1339,6 +1336,6 @@ private:
 
 } // namespace ui
 
-#endif // DUI_BUILD_FOR_WIN
+#endif
 
-#endif // UI_CONTROL_RICHEDIT_WINDOWS_H_
+#endif

@@ -74,15 +74,17 @@ private:
     */
     int32_t m_nRef;
 
-    /** The data object interface passed in by IDropTarget::DragEnter
-    */
+    /** The data object interface passed in by IDropTarget::DragEnter.
+     *  Owned raw COM interface retained via AddRef/Release; migrating to an
+     *  RAII COM pointer requires updating WindowDropTarget_Windows.cpp.
+     */
     IDataObject* m_pDataObj;
 
     /** The control interface currently in the Hover state
     */
     ControlPtrT<ControlDropTarget_Windows> m_pHoverDropTarget;
 
-    /** The associated Native window implementation
+    /** Non-owning observer of the native window that owns this drop target
     */
     NativeWindow_Windows* m_pNativeWindow;
 

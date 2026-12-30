@@ -1,6 +1,6 @@
 #include "dui/CEFControl/CefManager.h"
 
-#ifdef DUI_BUILD_FOR_CEF
+#if defined(DUI_BUILD_FOR_CEF)
 
 #include "dui/CEFControl/CefControlNative.h"
 #include "dui/CEFControl/CefControlOffScreen.h"
@@ -11,10 +11,6 @@
 #include "dui/Core/Box.h"
 #include <memory>
 
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_LINUX_LIKE)
-    #include <SDL3/SDL.h>
-    #include "dui/Core/VideoDriverUtil_SDL.h"
-#endif
 
 #if defined (DUI_BUILD_FOR_WIN)
     #include "dui/CEFControl/CefManager_Windows.h"
@@ -61,7 +57,7 @@ CefManager::CefManager():
     m_bEnableF12(true),
     m_bEnableF11(true)
 {
-#ifdef DUI_BUILD_FOR_MACOS
+#if defined(DUI_BUILD_FOR_MACOS)
     m_bExiting = false;
 #endif
 }
@@ -163,16 +159,6 @@ bool CefManager::Initialize(bool bEnableOffScreenRendering,
     }
     m_appName = appName;
     m_cefSettingCallback = callback;
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_LINUX_LIKE)
-    if (!bEnableOffScreenRendering) {
-        //Under Wayland there is no X11 window, while CEF's real-window (child-window) mode on Linux only supports embedding into X11 windows;
-        //in that case CEF creates an independent top-level window via XWayland whose size and position are not controlled by the application,
-        //so it automatically switches to off-screen rendering mode under Wayland
-        if (VideoDriverUtil::IsWayland()) {
-            bEnableOffScreenRendering = true;
-        }
-    }
-#endif
     m_bEnableOffScreenRendering = bEnableOffScreenRendering;
 
     //Add the callback function for creating window CEF controls
@@ -271,7 +257,7 @@ void CefManager::PostQuitMessage(int32_t nExitCode)
 {
     m_nExitCode = nExitCode;
     bool bForceExit = false;
-#ifdef DUI_BUILD_FOR_MACOS
+#if defined(DUI_BUILD_FOR_MACOS)
     //Fix the process residue problem on MacOS when exiting in child window mode (CefBrowserHandler::OnBeforeClose is not called; the reason is unknown)
     if (!m_bExiting) {
         m_bExiting = true;
@@ -494,4 +480,4 @@ bool CefManager::IsEnableF11() const
 
 } //namespace ui
 
-#endif //DUI_BUILD_FOR_CEF
+#endif

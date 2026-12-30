@@ -453,12 +453,15 @@ void AnimationManager::Clear(Control* control)
 
 AnimationPlayer* AnimationManager::CreateAnimationPlayer(AnimationType animationType) const
 {
-    AnimationPlayer* pAnimationPlayer = new AnimationPlayer();
+    // Callers immediately adopt the returned player into m_animationMap (which owns it).
+    // The private declaration returns a raw pointer to preserve the current header contract;
+    // once the header is updated, return std::unique_ptr<AnimationPlayer> directly.
+    std::unique_ptr<AnimationPlayer> pAnimationPlayer = std::make_unique<AnimationPlayer>();
     pAnimationPlayer->SetAnimationType(animationType);
     pAnimationPlayer->SetFrameIntervalMillSeconds(GetFrameIntervalMillSeconds());
     pAnimationPlayer->SetTotalMillSeconds(GetTotalMillSeconds());
     pAnimationPlayer->SetEasingFunctionType(GetEasingFunctionType());
-    return pAnimationPlayer;
+    return pAnimationPlayer.release();
 }
 
 void AnimationManager::SetFrameIntervalMillSeconds(int32_t frameIntervalMillSeconds)

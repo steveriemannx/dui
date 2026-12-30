@@ -12,7 +12,7 @@ namespace ui
 
 namespace
 {
-    /** Whether the shadow request requires a layered window (on Windows without SDL, custom-drawn shadows must use a layered window)
+    /** Whether the shadow request requires a layered window (custom-drawn shadows must use a layered window)
     */
     bool IsShadowRequestNeedLayeredWindow(const WindowAttributeValues& values, const ShadowResolveParam& param)
     {
@@ -234,11 +234,6 @@ bool ParseWindowAttributeValues(const pugi::xml_node& root, WindowAttributeValue
             values.m_nMsaaSampleCount = nMsaaSampleCount;
             values.m_bMsaaDefined = true;
         }
-        else if (StringUtil::IsEqualNoCase(strName, "sdl_render_name")) {
-            //Name of the desired SDL Render
-            values.m_sdlRenderName = strValue;
-            values.m_bSdlRenderNameDefined = true;
-        }
         else if (StringUtil::IsEqualNoCase(strName, "size")) {
             AttributeUtil::ParseWindowSize(pWindow, strValue.c_str(), values.m_szSize,
                                            &values.m_bSizeScaledCX, &values.m_bSizeScaledCY,
@@ -359,7 +354,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
                                "the configured value is preserved"));
     }
 
-    //Windows non-SDL: when the layered window is disabled, custom-drawn shadows cannot be drawn; effective shadow is disabled (requested value retained)
+    //When the layered window is disabled, custom-drawn shadows cannot be drawn; effective shadow is disabled (requested value retained)
     if (shadow.m_bShadowAttached && param.m_bLayeredRequiredForSelfDrawnShadow && !param.m_bLayeredWindow &&
         Shadow::IsShadowTypeNeedLayeredWindow(shadow.m_nShadowType)) {
         shadow.m_bShadowAttached = false;
@@ -392,7 +387,6 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
                                                        std::vector<std::string>* pWarnings)
 {
     LayeredWindowAttributes result;
-    const bool bSdl = param.m_bSdlTransparent;
     const bool bUseSystemCaption = values.m_bUseSystemCaptionDefined && values.m_bUseSystemCaption;
     const bool bAlphaRequest = values.m_bAlphaDefined && (values.m_nAlpha < 255);
     const bool bOpacityRequest = values.m_bOpacityDefined && (values.m_nOpacity < 255);
@@ -400,17 +394,7 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
     bool bDefined = values.m_bLayeredWindowDefined;
     bool bLayered = values.m_bLayeredWindow;
     if (!bDefined) {
-        if (bSdl) {
-            //SDL: layered_window means SDL_WINDOW_TRANSPARENT; enabled by default when not explicitly configured
-            bDefined = true;
-            bLayered = param.m_bSdlTransparentSupported;
-            if (!bLayered) {
-                AddAttributeWarning(pWarnings, "layered_window", "true",
-                                    ("the current platform or renderer does not support transparent windows, "
-                                       "the configured value is preserved"));
-            }
-        }
-        else if (param.m_bGlBackendActive) {
+        if (param.m_bGlBackendActive) {
             //GL effective: layered window is not allowed
             bDefined = true;
             bLayered = false;
@@ -433,7 +417,7 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
     }
 
     //Conflict handling: high-priority conditions disable the effective value of the layered window; the requested value is retained
-    if (!bSdl && bUseSystemCaption && bLayered) {
+    if (bUseSystemCaption && bLayered) {
         if (values.m_bLayeredWindowDefined && values.m_bLayeredWindow) {
             AddAttributeWarning(pWarnings, "layered_window", "true",
                                 ("conflicts with use_system_caption=\"true\", layered window is disabled, "
@@ -441,34 +425,20 @@ LayeredWindowAttributes ResolveLayeredWindowAttributes(const WindowAttributeValu
         }
         bLayered = false;
     }
-    if (!bSdl && param.m_bGlBackendActive && bLayered) {
+    if (param.m_bGlBackendActive && bLayered) {
         AddAttributeWarning(pWarnings, "layered_window", "true",
                             ("conflicts with render_backend_type=\"GL\", layered window is disabled, "
                                "the configured value is preserved"));
         bLayered = false;
     }
-    if (bSdl && bLayered && !param.m_bSdlTransparentSupported) {
-        AddAttributeWarning(pWarnings, "layered_window", "true",
-                            "transparent windows are not supported, the configured value is preserved");
-        bLayered = false;
-    }
-
     result.m_bIsLayeredWindow = bLayered;
     result.m_bIsLayeredWindowDefined = bDefined;
 
     //Transparency/opacity: only record the effective value that needs to be set
     bool bAlphaEffective = bAlphaRequest;
     bool bOpacityEffective = bOpacityRequest;
-    if (bSdl) {
-        //SDL: opacity maps directly to SDL_SetWindowOpacity and does not depend on transparent windows; alpha depends on transparent windows
-        if (!bLayered && bAlphaEffective) {
-            AddAttributeWarning(pWarnings, "alpha", StringUtil::Printf("%d", values.m_nAlpha),
-                                "requires a transparent window, ignored, the configured value is preserved");
-            bAlphaEffective = false;
-        }
-    }
-    else if (!bLayered) {
-        //Windows non-SDL: both transparency and opacity require a layered window
+    if (!bLayered) {
+        // Both transparency and opacity require a layered window
         if (bAlphaEffective) {
             AddAttributeWarning(pWarnings, "alpha", StringUtil::Printf("%d", values.m_nAlpha),
                                 "requires a layered window, ignored, the configured value is preserved");

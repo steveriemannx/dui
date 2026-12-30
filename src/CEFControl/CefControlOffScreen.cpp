@@ -10,6 +10,7 @@
 
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/Box.h"
+#include "dui/Core/VideoDriverUtil.h"
 
 #include <cstdlib>
 #include <cmath>
@@ -18,9 +19,6 @@
 #if defined (DUI_BUILD_FOR_WIN)
     #include "dui/CEFControl/internal/Windows/util_win.h"
     #include "dui/CEFControl/internal/Windows/osr_ime_handler_win.h"
-#endif
-
-#if defined (DUI_BUILD_FOR_WAYLAND)
 #endif
 
 namespace ui {
@@ -115,7 +113,7 @@ void CefControlOffScreen::Init()
     }
 
     if (!m_jsBridge.get()) {
-        m_jsBridge.reset(new CefJSBridge);
+        m_jsBridge = std::make_shared<CefJSBridge>();
     }
 #if defined(DUI_BUILD_FOR_MACOS)
     RegisterImeCaretUpdater();

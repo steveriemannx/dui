@@ -1711,19 +1711,25 @@ private:
     bool OnComboKeyDown(const EventArgs& msg);
 
 private:
-    /** The header control
+    /** The header control (non-owning observer; owned by m_pReportView's item tree)
     */
     ListCtrlHeader* m_pHeaderCtrl;
 
     /** List data display (Report view)
+    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
+    *  the item tree in OnInit(); a non-owning observer afterwards.
     */
     ListCtrlReportView* m_pReportView;
 
     /** List data display (Icon view)
+    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
+    *  the item tree on first use; a non-owning observer afterwards.
     */
     ListCtrlIconView* m_pIconView;
 
     /** List data display (List view)
+    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
+    *  the item tree on first use; a non-owning observer afterwards.
     */
     ListCtrlListView* m_pListView;
 
@@ -1814,10 +1820,14 @@ private:
     ImageListPtr m_imageList[3];
 
     /** The edit control
+    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
+    *  the item tree on first use; a non-owning observer afterwards.
     */
     RichEdit* m_pRichEdit;
 
     /** Date edit box control (kEditDate editor)
+    *  Legacy raw ownership: owned by this ListCtrl until AddItem() transfers it to
+    *  the item tree on first use; a non-owning observer afterwards.
     */
     DateTime* m_pDateTime;
 
@@ -1939,7 +1949,7 @@ private:
     */
     std::map<size_t, std::vector<std::string>> m_columnCandidates;
 
-    /** The current candidate popup (kEditCombo editor; destroyed automatically by the framework after it is closed, and the pointer is set to null at the same time)
+    /** The current candidate popup (kEditCombo editor; non-owning observer: destroyed automatically by the framework after it is closed, and the pointer is set to null at the same time)
     */
     ListCtrlComboFlyout* m_pComboFlyout;
 };

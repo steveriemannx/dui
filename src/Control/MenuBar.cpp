@@ -2,6 +2,7 @@
 #include "dui/Control/Button.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Render/IRender.h"
+#include <memory>
 
 namespace ui
 {
@@ -28,6 +29,7 @@ public:
     virtual void HandleEvent(const EventArgs& msg) override;
 
 private:
+    // Non-owning back-pointer; MenuBar owns this button as a container child.
     MenuBar* m_pMenuBar;
 };
 
@@ -164,17 +166,18 @@ void MenuBar::OnInit()
 
 bool MenuBar::AddTopMenuToUI(TopMenuData& menuData, size_t nInsertItem)
 {
-    MenuBarButton* pNewItem = new MenuBarButton(this);
+    // Guard until AddOwnedItemAt transfers ownership to the container; on rejection it destroys the button.
+    auto pOwnedItem = std::make_unique<MenuBarButton>(this);
+    MenuBarButton* pNewItem = pOwnedItem.get();
     if (!menuData.m_menuTextId.empty()) {
         pNewItem->SetTextId(menuData.m_menuTextId.c_str());
     }
     else {
         pNewItem->SetText(menuData.m_menuText.c_str());
     }
-    bool bAdded = AddItemAt(pNewItem, nInsertItem);
+    bool bAdded = AddOwnedItemAt(std::move(pOwnedItem), nInsertItem);
     ASSERT(bAdded);
     if (!bAdded) {
-        delete pNewItem;
         return false;
     }
     if (!menuData.m_menuTextButtonClass.empty()) {

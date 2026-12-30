@@ -7,6 +7,7 @@
 #include "dui/Control/Calendar.h"
 #include <sstream>
 #include <iomanip>
+#include <memory>
 
 #include "dui/Control/DateTimeWnd.h"
 
@@ -43,12 +44,10 @@ DateTime::~DateTime()
         m_pCalendarFlyout = nullptr;
     }
     //Release any lingering DateTimeWnd object (for example when the control is destroyed while editing has not finished),
-    //to avoid object leaks and dangling references. Deleting nullptr is safe when m_pDateWindow is null.
-    if (m_pDateWindow != nullptr) {
-        DateTimeWnd* pWnd = m_pDateWindow.get();
-        m_pDateWindow = nullptr;
-        delete pWnd;
-    }
+    //to avoid object leaks and dangling references. m_pDateWindow is a non-owning weak observer, so move ownership into
+    //an RAII guard before clearing it.
+    std::unique_ptr<DateTimeWnd> pWnd(m_pDateWindow.get());
+    m_pDateWindow = nullptr;
 }
 
 std::string DateTime::GetType() const { return DUI_CTR_DATETIME; }
@@ -462,12 +461,13 @@ void DateTime::HandleEvent(const EventArgs& msg)
             }
             else {
                 //Other formats use the unified DateTimeWnd implementation
-                m_pDateWindow = new DateTimeWnd(this);
-                if (m_pDateWindow->Init(this)) {
-                    m_pDateWindow->ShowWindow();
+                auto pWnd = std::make_unique<DateTimeWnd>(this);
+                if (pWnd->Init(this)) {
+                    pWnd->ShowWindow();
+                    //m_pDateWindow is a non-owning weak observer; this control takes ownership until EndEditDateTime/destruction.
+                    m_pDateWindow = pWnd.release();
                 }
                 else {
-                    delete m_pDateWindow.get();
                     m_pDateWindow = nullptr;
                 }
             }
@@ -491,12 +491,13 @@ void DateTime::HandleEvent(const EventArgs& msg)
             }
             else {
                 //Other formats use the unified DateTimeWnd implementation
-                m_pDateWindow = new DateTimeWnd(this);
-                if (m_pDateWindow->Init(this)) {
-                    m_pDateWindow->ShowWindow();
+                auto pWnd = std::make_unique<DateTimeWnd>(this);
+                if (pWnd->Init(this)) {
+                    pWnd->ShowWindow();
+                    //m_pDateWindow is a non-owning weak observer; this control takes ownership until EndEditDateTime/destruction.
+                    m_pDateWindow = pWnd.release();
                 }
                 else {
-                    delete m_pDateWindow.get();
                     m_pDateWindow = nullptr;
                 }
             }
@@ -734,12 +735,11 @@ void DateTime::EndEditDateTime()
     //DateTimeWnd is only held via a weak reference in m_pDateWindow; without resetting it, m_pDateWindow stays non-null,
     //causing subsequent click handling to hit the "m_pDateWindow != nullptr, return directly" branch in HandleEvent,
     //so editing can never be re-entered (after editing once, clicking can no longer edit the date).
-    //Take the window pointer and reset the member before dispatching kEventKillFocus: listeners may destroy this control during the event,
-    //so no members of this may be accessed after dispatch.
-    DateTimeWnd* pWnd = m_pDateWindow.get();
+    //Move ownership into a local guard and clear the non-owning observer before dispatching kEventKillFocus: listeners may destroy this control during the event,
+    //so no members of this may be accessed after dispatch; the guard releases the window after the event returns.
+    std::unique_ptr<DateTimeWnd> pWnd(m_pDateWindow.get());
     m_pDateWindow = nullptr;
     SendEvent(kEventKillFocus);
-    delete pWnd;
 }
 
 void DateTime::CancelEditDateTime()

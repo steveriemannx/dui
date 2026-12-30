@@ -5,8 +5,9 @@
 #include "dui/Core/ClickThrough.h"
 #include "dui/Render/IRender.h"
 #include "dui/Render/AutoClip.h"
+#include <memory>
 
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     #include <VersionHelpers.h>
 #endif
 
@@ -208,7 +209,7 @@ public:
     }
 
 private:
-    // Associated shadow control
+    // Non-owning back-pointer: the Window owns this Shadow for the lifetime of the ShadowBox
     Shadow* m_pShadow;
 };
 
@@ -365,7 +366,7 @@ void Shadow::OnShadowAttached(ShadowType nShadowType)
         }
     }
     else {
-#ifdef DUI_BUILD_FOR_MACOS
+#if defined(DUI_BUILD_FOR_MACOS)
         // On macOS, if the system title bar is used, the system shadow must be enabled (it must be square-cornered shadow, otherwise the client area is surrounded by rounded corners); otherwise no shadow is shown
         if (m_pWindow->IsUseSystemCaption()) {
             m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDoNotRound);
@@ -444,30 +445,41 @@ void Shadow::DoAttachShadow(Box* pShadowBox, Box* pXmlRoot, bool bShadowAttached
     pShadowBox->SetBkImage(bShadowAttached ? m_shadowImage : std::string());
 }
 
-Box* Shadow::AttachShadow(Box* pXmlRoot)
+std::unique_ptr<Box> Shadow::AttachShadowOwned(std::unique_ptr<Box> pXmlRootOwned)
 {
     ASSERT(m_pShadowBox == nullptr);
     if (m_pShadowBox != nullptr) {
-        return pXmlRoot;
+        return pXmlRootOwned;
     }
-    m_pXmlRootBox = pXmlRoot;
+    m_pXmlRootBox = pXmlRootOwned.get();
     if (!m_bShadowAttached) {
-        return pXmlRoot;
+        return pXmlRootOwned;
     }
-    if (pXmlRoot == nullptr) {
+    if (!pXmlRootOwned) {
         return nullptr;
     }
 
-    m_pShadowBox = new ShadowBox(pXmlRoot->GetWindow(), this);
-    m_pShadowBox->SetMouseEnabled(false);    // Shadow container does not receive mouse messages
-    m_pShadowBox->SetNoFocus();              // Shadow container does not take focus
-    m_pShadowBox->SetKeyboardEnabled(false); // Shadow container does not receive keyboard messages
-    m_pShadowBox->AddItem(pXmlRoot);
-    DoAttachShadow(m_pShadowBox.get(), pXmlRoot, true, m_bWindowMaximized);
-    return m_pShadowBox.get();
+    Box* pXmlRoot = pXmlRootOwned.get();
+    std::unique_ptr<ShadowBox> pShadowBox = std::make_unique<ShadowBox>(pXmlRoot->GetWindow(), this);
+    pShadowBox->SetMouseEnabled(false);    // Shadow container does not receive mouse messages
+    pShadowBox->SetNoFocus();              // Shadow container does not take focus
+    pShadowBox->SetKeyboardEnabled(false); // Shadow container does not receive keyboard messages
+    if (!pShadowBox->AddOwnedItem(std::move(pXmlRootOwned))) {
+        // Explicit ownership insertion rejects by destroying the supplied owner.
+        m_pXmlRootBox.reset();
+        return nullptr;
+    }
+    DoAttachShadow(pShadowBox.get(), pXmlRoot, true, m_bWindowMaximized);
+    m_pShadowBox = pShadowBox.get();
+    return pShadowBox;
 }
 
-Box* Shadow::DettachShadow()
+Box* Shadow::AttachShadow(Box* pXmlRoot)
+{
+    return AttachShadowOwned(std::unique_ptr<Box>(pXmlRoot)).release();
+}
+
+std::unique_ptr<Box> Shadow::DetachShadowOwned()
 {
     ASSERT(m_pShadowBox != nullptr);
     if (m_pShadowBox == nullptr) {
@@ -484,14 +496,28 @@ Box* Shadow::DettachShadow()
     ASSERT(m_pXmlRootBox == pXmlRoot);
     if (m_pXmlRootBox != pXmlRoot) {
         return nullptr;
-    }    
-    m_pXmlRootBox.reset();
-    if (m_pShadowBox->ReleaseItem(pXmlRoot) != pXmlRoot) {
+    }
+    std::unique_ptr<Control> pDetached = m_pShadowBox->DetachOwnedItem(pXmlRoot);
+    if ((pDetached == nullptr) || (static_cast<Box*>(pDetached.get()) != pXmlRoot)) {
         return nullptr;
     }
-    delete m_pShadowBox.get();
-    m_pShadowBox = nullptr;
-    return pXmlRoot;
+    // Type-safe downcast transfer of the detached owner from Control to Box.
+    std::unique_ptr<Box> pXmlRootOwned(static_cast<Box*>(pDetached.release()));
+    m_pXmlRootBox.reset();
+    m_pShadowBox.reset();
+    return pXmlRootOwned;
+}
+
+Box* Shadow::DettachShadow()
+{
+    Box* pShadowBox = m_pShadowBox.get();
+    std::unique_ptr<Box> pXmlRootOwned = DetachShadowOwned();
+    if (!pXmlRootOwned) {
+        return nullptr;
+    }
+    // The legacy adapter destroys the detached shadow container it previously owned.
+    std::unique_ptr<Box> pShadowBoxOwned(pShadowBox);
+    return pXmlRootOwned.release();
 }
 
 Box* Shadow::GetShadowBox() const
@@ -501,7 +527,7 @@ Box* Shadow::GetShadowBox() const
 
 Box* Shadow::GetAttachedXmlRoot() const
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     Box* pShadowRoot = GetShadowBox();
     if (pShadowRoot == nullptr) {
         return nullptr;
@@ -610,15 +636,11 @@ ShadowType Shadow::GetDefaultShadowType(const Window* pWindow)
         return GetDefaultShadowType(pWindow->NativeWnd()->IsSystemShadowSupported());
     }
     // No window associated
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
     // Windows: use system shadow by default when DWM composition is enabled
-#if defined (DUI_BUILD_FOR_SDL)
-    const bool bSystemShadowSupported = NativeWindow_SDL::IsSystemShadowSupportedBySystem();
-#else
     const bool bSystemShadowSupported = NativeWindow_Windows::IsSystemShadowSupportedBySystem();
-#endif
     return bSystemShadowSupported ? ShadowType::kShadowSystemDefault : ShadowType::kShadowBigRound;
-#elif defined (DUI_BUILD_FOR_MACOS)
+#elif defined(DUI_BUILD_FOR_MACOS)
     // macOS: supports system shadow
     return ShadowType::kShadowSystemDefault;
 #else
@@ -643,7 +665,7 @@ ShadowType Shadow::GetSupportedShadowType(ShadowType nShadowType, bool bSystemSh
 {
     if (!bSystemShadowSupported) {
         // When system shadow is not supported, automatically choose the self-drawn shadow
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
         // Only Windows 7 reaches this path; starting from Windows 8, DWM is enabled by default and cannot be turned off
         if (Shadow::IsSystemShadowType(nShadowType)) {
             nShadowType = ShadowType::kShadowNone;
@@ -666,8 +688,8 @@ ShadowType Shadow::GetSupportedShadowType(ShadowType nShadowType, bool bSystemSh
 //    else {
 //        if ((nShadowType == ShadowType::kShadowSystemDefault) ||
 //            (nShadowType == ShadowType::kShadowSystemDoNotRound)) {
-//            // With these two values, the window cannot be a layered window, otherwise it becomes shadowless (the SDL implementation does not use layered window attributes on Windows)
-//#ifndef DUI_BUILD_FOR_SDL
+//            // With these two values, the window cannot be a layered window, otherwise it becomes shadowless
+//#if 1
 //            ASSERT(!pWindow->IsLayeredWindow());
 //            if (pWindow->IsLayeredWindow()) {
 //                nShadowType = ShadowType::kShadowSystemRound;
@@ -1099,7 +1121,7 @@ void Shadow::UpdateShadowInputRegion()
     INativeWindow* pNativeWindow = m_pWindow;
     pNativeWindow->OnNativeUpdateShadowInputRegion(m_bShadowAttached && m_bEnableClickThroughWindow);
 
-    // Changes to the input region take effect on the next surface commit (performed by SDL when displaying a frame),
+    // Changes to the input region take effect on the next surface commit,
     // so actively trigger a repaint here to make the input region change take effect promptly
     m_pWindow->InvalidateAll();
 }

@@ -5,6 +5,8 @@
 #include "dui/Image/Image_Animation.h"
 #include "dui/Utils/FilePathUtil.h"
 
+#include <memory>
+
 namespace ui
 {
 ImageDecoder_WEBP::ImageDecoder_WEBP()
@@ -53,8 +55,8 @@ std::unique_ptr<IImage> ImageDecoder_WEBP::LoadImageData(const ImageDecodeParam&
     std::vector<uint8_t>& fileData = (decodeParam.m_pFileData != nullptr) ? *decodeParam.m_pFileData : emptyFileData;
     const FilePath& imageFilePath = decodeParam.m_imageFilePath;
 
-    Image_WEBP* pImageWEBP = new Image_WEBP;
-    std::shared_ptr<IAnimationImage> pAnimationImage(pImageWEBP);
+    std::shared_ptr<Image_WEBP> pImageWEBP = std::make_shared<Image_WEBP>();
+    std::shared_ptr<IAnimationImage> pAnimationImage = pImageWEBP;
 
     if (!pImageWEBP->LoadImageFile(fileData,
                                    imageFilePath,
@@ -74,7 +76,7 @@ std::unique_ptr<IImage> ImageDecoder_WEBP::LoadImageData(const ImageDecodeParam&
     }
     else {
         //Multi-frame image
-        std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
+        std::unique_ptr<IImage> pImage = std::make_unique<Image_Animation>(pAnimationImage);
         return pImage;
     }
 }

@@ -16,6 +16,8 @@
 #include "dui/Box/ListBoxItem.h"
 #include <set>
 #include <algorithm>
+#include <memory>
+#include <utility>
 
 namespace ui
 {
@@ -269,11 +271,11 @@ private:
     */
     int32_t m_nGapDip;
 
-    /** Internal candidate list control
+    /** Internal candidate list control (non-owning observer; owned by the flyout window controls)
     */
     VListBox* m_pList;
 
-    /** Content container of the flyout (its height changes with the number of candidate rows)
+    /** Content container of the flyout (non-owning observer; owned by the flyout window controls; its height changes with the number of candidate rows)
     */
     Box* m_pContent;
 
@@ -321,35 +323,43 @@ ListCtrl::ListCtrl(Window* pWindow):
     m_pData = std::make_unique<ListCtrlData>();
     m_pData->SetAutoCheckSelect(IsAutoCheckSelect());
 
-    m_pReportView = new ListCtrlReportView(pWindow);
+    // ListCtrl owns the report view until OnInit() transfers it into the control tree;
+    // afterwards m_pReportView is a non-owning observer owned by this control's Box.
+    std::unique_ptr<ListCtrlReportView> pReportView = std::make_unique<ListCtrlReportView>(pWindow);
+    m_pReportView = pReportView.get();
     m_pReportView->SetListCtrl(this);
     m_pReportView->SetDataProvider(m_pData.get());
 
     SetDataItemHeight(32, true);
     SetHeaderHeight(32, true);
+    pReportView.release();
 }
 
 ListCtrl::~ListCtrl()
 {
-    if (!IsInited() && (m_pReportView != nullptr)) {
-        delete m_pReportView;
-        m_pReportView = nullptr;
-    }
-    if (!IsInited() && (m_pIconView != nullptr)) {
-        delete m_pIconView;
-        m_pIconView = nullptr;
-    }
-    if (!IsInited() && (m_pListView != nullptr)) {
-        delete m_pListView;
-        m_pListView = nullptr;
-    }
-    if (!IsInited() && (m_pRichEdit != nullptr)) {
-        delete m_pRichEdit;
-        m_pRichEdit = nullptr;
-    }
-    if (!IsInited() && (m_pDateTime != nullptr)) {
-        delete m_pDateTime;
-        m_pDateTime = nullptr;
+    if (!IsInited()) {
+        // Destroy pre-init ownership holders in the same order as before while keeping
+        // each cleanup RAII-scoped.
+        if (m_pReportView != nullptr) {
+            std::unique_ptr<ListCtrlReportView> pReportViewOwner(m_pReportView);
+            m_pReportView = nullptr;
+        }
+        if (m_pIconView != nullptr) {
+            std::unique_ptr<ListCtrlIconView> pIconViewOwner(m_pIconView);
+            m_pIconView = nullptr;
+        }
+        if (m_pListView != nullptr) {
+            std::unique_ptr<ListCtrlListView> pListViewOwner(m_pListView);
+            m_pListView = nullptr;
+        }
+        if (m_pRichEdit != nullptr) {
+            std::unique_ptr<RichEdit> pRichEditOwner(m_pRichEdit);
+            m_pRichEdit = nullptr;
+        }
+        if (m_pDateTime != nullptr) {
+            std::unique_ptr<DateTime> pDateTimeOwner(m_pDateTime);
+            m_pDateTime = nullptr;
+        }
     }
 }
 
@@ -599,12 +609,24 @@ void ListCtrl::OnInit()
     BaseClass::OnInit();
     //Initialize the Body
     ASSERT(m_pReportView != nullptr);
-    AddItem(m_pReportView);
+    if (m_pReportView == nullptr) {
+        return;
+    }
+    {
+        std::unique_ptr<Control> pReportViewOwner(m_pReportView);
+        if (!AddOwnedItem(std::move(pReportViewOwner))) {
+            // AddOwnedItem destroys the control on rejection
+            m_pReportView = nullptr;
+            return;
+        }
+        // Non-owning observer: the report view is now owned by this control tree.
+    }
     m_pReportView->SetClass(GetReportViewClass());
 
     //Initialize the Header
     ASSERT(m_pHeaderCtrl == nullptr);
     if (m_pHeaderCtrl == nullptr) {
+        // Non-owning observer: m_pReportView adopts the header via AddItem below.
         m_pHeaderCtrl = new ListCtrlHeader(GetWindow());
     }
     m_pHeaderCtrl->SetListCtrl(this);
@@ -961,9 +983,14 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
     else if (m_listCtrlType == ListCtrlType::Icon) {
         //Switch to the Icon view
         if (m_pIconView == nullptr) {
-            m_pIconView = new ListCtrlIconView(GetWindow());
-            m_pIconView->SetListCtrl(this);
-            AddItem(m_pIconView);
+            std::unique_ptr<ListCtrlIconView> pIconView = std::make_unique<ListCtrlIconView>(GetWindow());
+            pIconView->SetListCtrl(this);
+            ListCtrlIconView* pIconViewRaw = pIconView.get();
+            if (!AddOwnedItem(std::move(pIconView))) {
+                return;
+            }
+            // Non-owning observer: owned by this control tree after AddOwnedItem.
+            m_pIconView = pIconViewRaw;
             m_pIconView->SetClass(GetIconViewClass());
             InitIconView();
         }
@@ -986,9 +1013,14 @@ void ListCtrl::DoSetListCtrlType(ListCtrlType type, bool bInit)
     else if (m_listCtrlType == ListCtrlType::List) {
         //Switch to the List view
         if (m_pListView == nullptr) {
-            m_pListView = new ListCtrlListView(GetWindow());
-            m_pListView->SetListCtrl(this);
-            AddItem(m_pListView);
+            std::unique_ptr<ListCtrlListView> pListView = std::make_unique<ListCtrlListView>(GetWindow());
+            pListView->SetListCtrl(this);
+            ListCtrlListView* pListViewRaw = pListView.get();
+            if (!AddOwnedItem(std::move(pListView))) {
+                return;
+            }
+            // Non-owning observer: owned by this control tree after AddOwnedItem.
+            m_pListView = pListViewRaw;
             m_pListView->SetClass(GetListViewClass());
             InitListView();
         }
@@ -4186,8 +4218,13 @@ void ListCtrl::OnItemEditMode(ListCtrlEditParam editParam)
         return;
     }
     if (m_pRichEdit == nullptr) {
-        m_pRichEdit = new RichEdit(GetWindow());
-        AddItem(m_pRichEdit);
+        std::unique_ptr<RichEdit> pRichEdit = std::make_unique<RichEdit>(GetWindow());
+        RichEdit* pRichEditRaw = pRichEdit.get();
+        if (!AddOwnedItem(std::move(pRichEdit))) {
+            return;
+        }
+        // Non-owning observer: owned by this control tree after AddOwnedItem.
+        m_pRichEdit = pRichEditRaw;
         m_pRichEdit->SetClass(editClass);
         //Record the character whitelist declared on the control class, so that a non-number editor can restore it (avoiding it being overwritten by the temporary whitelist of the number editor when the control is reused)
         m_richEditLimitChars = m_pRichEdit->GetLimitChars();
@@ -4438,8 +4475,13 @@ void ListCtrl::EnterDateEditMode(const ListCtrlEditParam& editParam, ListCtrlLab
         return;
     }
     if (m_pDateTime == nullptr) {
-        m_pDateTime = new DateTime(GetWindow());
-        AddItem(m_pDateTime);
+        std::unique_ptr<DateTime> pDateTime = std::make_unique<DateTime>(GetWindow());
+        DateTime* pDateTimeRaw = pDateTime.get();
+        if (!AddOwnedItem(std::move(pDateTime))) {
+            return;
+        }
+        // Non-owning observer: owned by this control tree after AddOwnedItem.
+        m_pDateTime = pDateTimeRaw;
         m_pDateTime->SetClass(dateTimeClass);
     }
     else if (GetItemCount() > 0) {
@@ -4722,6 +4764,7 @@ void ListCtrl::EnterComboEditMode(const ListCtrlEditParam& editParam, ListCtrlLa
         ClearEditEvents();
     }
     else {
+        // Non-owning observer: the framework owns the self-deleting flyout and clears it on close.
         m_pComboFlyout = pFlyout;
     }
 }

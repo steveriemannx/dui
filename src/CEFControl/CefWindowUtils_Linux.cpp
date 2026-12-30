@@ -4,7 +4,7 @@
 #if defined (DUI_BUILD_FOR_LINUX_LIKE) && defined (DUI_BUILD_FOR_CEF)
 //Linux/FreeBSD OS
 
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 #include "include/cef_task.h"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>

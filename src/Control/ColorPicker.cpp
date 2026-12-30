@@ -507,10 +507,7 @@ void ColorPicker::OnPickColorFromScreen()
     if (pCheckBox != nullptr) {
         bHideWindow = pCheckBox->IsSelected();
     }
-#ifdef DUI_BUILD_FOR_SDL
-    bHideWindow = false;
-#else
-    //In SDL, hiding a window hides all child windows, so this window cannot be hidden
+    //Hiding a window may hide all child windows; keep the parent window handling explicit
     if (bHideWindow) {
         //Hide this window
         ShowWindow(kSW_HIDE);
@@ -524,7 +521,6 @@ void ColorPicker::OnPickColorFromScreen()
         }
         UpdateWindow();
     }
-#endif
 
     //Capture screen bitmap
     ScreenColorPickerWnd* pScreenColorPicker = new ScreenColorPickerWnd;    

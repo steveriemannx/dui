@@ -8,9 +8,6 @@
 #include "dui/Utils/SystemUtil.h"
 #include <unordered_set>
 
-#if defined DUI_BUILD_FOR_SDL
-    #include "SDL3/SDL.h"
-#endif
 
 namespace ui
 {
@@ -382,7 +379,7 @@ bool ThemeManager::GetLocalThemePathList(const FilePath& themeRootPath,
         themePathSet.insert(temp);
     }
     try {
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
         std::filesystem::path stdPath(themeRootPath.ToStringW());
 #else
         std::filesystem::path stdPath(themeRootPath.NativePathA());
@@ -795,7 +792,7 @@ FilePath ThemeManager::FindExistsResFullPath(const FilePath& windowResPath,
         return resPath;
     }
     FilePath imageFullPath;
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     const bool bOSWindows = true;
 #else
     const bool bOSWindows = false;
@@ -933,11 +930,7 @@ void ThemeManager::SetDarkColorPath(const std::string& darkColorPath)
 FilePath ThemeManager::GetSystemColorThemePath()
 {
     bool bDarkMode = false;
-#if defined DUI_BUILD_FOR_SDL
-    bDarkMode = (SDL_GetSystemTheme() == SDL_SystemTheme::SDL_SYSTEM_THEME_DARK);
-#else
     bDarkMode = SystemUtil::IsSystemThemeDarkMode();
-#endif
     if (bDarkMode) {
         return FilePath(m_darkColorPath);
     }

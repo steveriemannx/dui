@@ -1,17 +1,16 @@
 #include "include/dui/CEFControl/CefControlNative.h"
 
-#ifdef DUI_BUILD_FOR_CEF
+#if defined(DUI_BUILD_FOR_CEF)
 
 #include "dui/CEFControl/CefWindowUtils.h"
 #include "dui/CEFControl/internal/CefBrowserHandler.h"
 
 #include "dui/Core/Box.h"
+#include "dui/Core/VideoDriverUtil.h"
 #include "dui/Core/GlobalManager.h"
 #include "dui/Utils/LogUtil.h"
+#include <memory>
 
-#if defined (DUI_BUILD_FOR_SDL)
-    #include "dui/Core/VideoDriverUtil_SDL.h"
-#endif
 
 namespace ui {
 
@@ -36,7 +35,7 @@ void CefControlNative::Init()
 {
     GlobalManager::Instance().AssertUIThread();
     if (m_pBrowserHandler.get() == nullptr) {
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
         // Check whether the control is being created in a layered window
         HWND hWnd = GetWindow()->NativeWnd()->GetHWND();
         LONG style = ::GetWindowLong(hWnd, GWL_STYLE);
@@ -45,24 +44,11 @@ void CefControlNative::Init()
         ASSERT((::GetWindowLong(hWnd, GWL_EXSTYLE) & WS_EX_LAYERED) == 0 && "CefControlNative::Init WS_EX_LAYERED error!");
 
         // The CEF control uses native child window mode: after the CEF page (child window) gets keyboard focus,
-        // the SDL platform mistakenly assumes the window still has focus, so clicking normal controls such as
-        // the address bar cannot move keyboard focus back from the page to the control (the page and control
-        // both appear focused, and the address bar cannot accept IME input). Enabling this switch sets the
+        // the platform may still think the window has focus after clicking the page, so clicking normal controls
+        // such as the address bar cannot move keyboard focus back to the control. Enabling this switch sets the
         // window focus back as well when focusing normal controls (setting focus on the CEF control itself
         // does not contend with the native child window for input focus).
         GetWindow()->SetCheckSetWindowFocus(true);
-#elif defined (DUI_BUILD_FOR_LINUX_LIKE) && defined (DUI_BUILD_FOR_SDL)
-        // CEF's real-window (child window) mode does not support layered windows:
-        // On Linux (X11), layered windows are 32-bit ARGB windows (depth=32); the child window created by CEF
-        // (depth=24) fails, so the web page cannot be displayed. Such windows must disable custom shadows
-        // (layered_window="false", shadow_attached="false").
-        const bool bIsLayeredWindow = GetWindow()->NativeWnd()->IsLayeredWindow();
-        if (bIsLayeredWindow) {
-            LogUtil::OutputLine("CefControlNative::Init: CEF real-window mode does not support layered windows (Linux/X11); "
-                                _T("please set shadow_attached=\"false\" and layered_window=\"false\" for this window, ")
-                                "or switch to off-screen rendering mode (bEnableOffScreenRendering = true)");
-        }
-        ASSERT(!bIsLayeredWindow && "CefControlNative::Init layered window error!");
 #endif
         m_pBrowserHandler = new CefBrowserHandler;
         m_pBrowserHandler->SetHostWindow(GetWindow());
@@ -73,7 +59,7 @@ void CefControlNative::Init()
     }
 
     if (!m_jsBridge.get()) {
-        m_jsBridge.reset(new ui::CefJSBridge);
+        m_jsBridge = std::make_shared<ui::CefJSBridge>();
     }
     BaseClass::Init();
 }
@@ -121,7 +107,7 @@ void CefControlNative::ReCreateBrowser()
     Dpi().ClientSizeToWindowSize(rc);
     // Note: the third/fourth parameters of CefRect are width and height; do not pass UiRect right/bottom
     CefRect rect = { rc.left, rc.top, rc.Width(), rc.Height() };
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     //Windows
     window_info.SetAsChild(pWindow->NativeWnd()->GetHWND(), rect);
 #elif defined (DUI_BUILD_FOR_LINUX_LIKE)
@@ -158,7 +144,7 @@ void CefControlNative::OnGotFocus()
 
     Window* pWindow = GetWindow();
     if (pWindow != nullptr) {
-        // When the page gains focus, disable text input in the main UI (fixes: on macOS, typing in the page triggers multiple inputs per key press, likely because SDL triggers input internally again)
+        // When the page gains focus, disable text input in the main UI (fixes: on macOS, typing in the page triggers multiple inputs per key press)
         pWindow->NativeWnd()->SetImeOpenStatus(false);
         pWindow->NativeWnd()->SetTextInputArea(nullptr, 0);
     }
@@ -276,4 +262,4 @@ bool CefControlNative::IsCefNative() const
 
 } //namespace ui
 
-#endif //DUI_BUILD_FOR_CEF
+#endif

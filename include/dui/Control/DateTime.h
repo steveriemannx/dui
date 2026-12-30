@@ -68,7 +68,7 @@ public:
     /** Get the string format of the date
     */
     std::string GetStringFormat() const;
-    
+
     /** Set the date format; the default value depends on the EditFormat value
     * @param [in] sFormat The date format; for details, refer to the description of the std::put_time function:
         %a Abbreviated weekday name
@@ -114,7 +114,7 @@ public:
     */
     enum class EditFormat
     {
-        kDateCalendar,      //Shown in edit mode: year-month-day; date is changed via a drop-down month calendar; time selection is not supported (same as kDateUpDown in the SDL implementation)
+        kDateCalendar,      //Shown in edit mode: year-month-day; date is changed via a drop-down month calendar; time selection is not supported
         kDateUpDown,        //Shown in edit mode: year-month-day; date is changed via an up-down control on the right side of the control; time selection is not supported
         kDateTimeUpDown,    //Shown in edit mode: year-month-day hour:minute:second; date and time are changed via an up-down control on the right side of the control
         kDateMinuteUpDown,  //Shown in edit mode: year-month-day hour:minute; date and time are changed via an up-down control on the right side of the control

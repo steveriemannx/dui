@@ -15,6 +15,7 @@
 #include "dui/Control/Menu.h"
 #include "dui/Control/Button.h"
 #include "dui/Box/VBox.h"
+#include <memory>
 
 #if defined(DUI_BUILD_FOR_WAYLAND) || defined(DUI_BUILD_FOR_X11)
 
@@ -92,8 +93,8 @@ RichEdit::RichEdit(Window* pWindow) :
     m_fRowSpacingAdd(0.0f)
 {
     //RichEditData takes the owner as its protected base interface, so the
-    //conversion has to happen here rather than inside std::make_unique
-    m_pTextData = std::unique_ptr<RichEditData>(new RichEditData(this));
+    //derived-to-base conversion has to happen here before calling make_unique.
+    m_pTextData = std::make_unique<RichEditData>(static_cast<IRichTextData*>(this));
 }
 
 RichEdit::~RichEdit()
@@ -972,7 +973,7 @@ void RichEdit::SetLimitChars(const std::string& limitChars)
     std::wstring limitCharsW = StringConvert::TToWString(limitChars);
     if (!limitCharsW.empty()) {
         size_t nLen = limitCharsW.size() + 1;
-        m_pLimitChars.reset(new std::wstring::value_type[nLen]);
+        m_pLimitChars = std::make_unique<std::wstring::value_type[]>(nLen);
         memset(m_pLimitChars.get(), 0, nLen * sizeof(std::wstring::value_type));
         StringUtil::StringCopy(m_pLimitChars.get(), nLen, limitCharsW.c_str());
     }

@@ -13,7 +13,7 @@
 #include <iostream>
 
 #include "dui/Utils/LogUtil.h"
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 
 namespace ui
 {

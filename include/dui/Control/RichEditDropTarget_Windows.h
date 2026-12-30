@@ -1,9 +1,12 @@
-#ifndef UI_CONTROL_RICHEDIT_DROP_TARGET_WINDOWS_H_
+#if !defined(UI_CONTROL_RICHEDIT_DROP_TARGET_WINDOWS_H_)
 #define UI_CONTROL_RICHEDIT_DROP_TARGET_WINDOWS_H_
 
 #include "dui/Core/ControlDropTarget.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
+
+#include <cstddef>
+#include <objidl.h>
 
 namespace ui
 {
@@ -83,13 +86,60 @@ private:
     void CheckTextScroll(const UiPoint& clientPt);
 
 private:
-    /** Pointer to the associated RichEdit2 control
+    /** RAII holder for the dragged IDataObject reference.
+     *  Keeps the legacy single-pointer storage and void* conversion contract used
+     *  by RichEditDropTarget_Windows.cpp, while guaranteeing Release on destruction.
+     */
+    class OwnedDataObject
+    {
+    public:
+        OwnedDataObject() = default;
+        OwnedDataObject(std::nullptr_t) {}
+        OwnedDataObject(const OwnedDataObject&) = delete;
+        OwnedDataObject& operator=(const OwnedDataObject&) = delete;
+
+        ~OwnedDataObject()
+        {
+            if (m_pDataObject != nullptr) {
+                m_pDataObject->Release();
+            }
+        }
+
+        OwnedDataObject& operator=(std::nullptr_t)
+        {
+            //Legacy ClearDragStatus releases the reference explicitly before clearing.
+            m_pDataObject = nullptr;
+            return *this;
+        }
+
+        OwnedDataObject& operator=(void* pDataObject)
+        {
+            IDataObject* pNewDataObject = static_cast<IDataObject*>(pDataObject);
+            if (m_pDataObject != pNewDataObject) {
+                if (m_pDataObject != nullptr) {
+                    m_pDataObject->Release();
+                }
+                m_pDataObject = pNewDataObject;
+            }
+            return *this;
+        }
+
+        operator IDataObject*() const
+        {
+            return m_pDataObject;
+        }
+
+    private:
+        IDataObject* m_pDataObject = nullptr;
+    };
+
+    /** Pointer to the associated RichEdit2 control (non-owning; owned by the control tree)
     */
     RichEdit2* m_pRichEdit;
 
-    /** Associated IDataObject object
+    /** Owned IDataObject reference for the active drag operation
     */
-    void* m_pDataObj;
+    OwnedDataObject m_pDataObj;
 
     /** List of dropped text items
     */
@@ -114,5 +164,5 @@ private:
 
 } // namespace ui
 
-#endif // defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-#endif // UI_CONTROL_RICHEDIT_DROP_TARGET_WINDOWS_H_
+#endif
+#endif

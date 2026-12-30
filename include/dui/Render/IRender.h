@@ -1508,8 +1508,7 @@ enum class RenderBackendType
 
     /** Draw with OpenGL (GPU)
     *   Platform support:
-    *   (1) Supported only on Windows and in non-SDL builds; not supported on Windows ARM64 (Skia provides no WGL implementation);
-    *       SDL builds (including SDL builds on Windows) do not support this backend and fall back to CPU drawing;
+    *   (1) Supported only on Windows and not supported on Windows ARM64 (Skia provides no WGL implementation);
     *   (2) Falls back to CPU drawing automatically when the environment cannot create a GL context (e.g. remote desktop, virtual machines, missing OpenGL driver);
     *       Use the return value of IRender::GetRenderBackendType() for the backend actually in use.
     *   Limitations:
@@ -2430,7 +2429,7 @@ public:
     * @param [in] backendType Backend type to query
     * @return true if supported, otherwise false
     * @note kRaster_BackendType is always true; GPU backends depend on the current platform and environment
-    *       (returns true only on Windows, in non-SDL builds, non-ARM64, and when the GL context is created successfully)
+    *       (returns true only on Windows, non-ARM64, and when the GL context is created successfully)
     */
     virtual bool IsOffscreenBackendSupported(RenderBackendType backendType) const = 0;
 
@@ -2451,7 +2450,7 @@ public:
     * @param [in] spRenderDpi Associated DPI conversion interface
     * @param [in] platformData Platform-specific data; on Windows this value is the window handle
     * @param [in] backendType Backend drawing mode
-    *       (kNativeGL_BackendType is supported only on Windows in non-SDL builds; if unsupported it falls back to CPU drawing)
+    *       (kNativeGL_BackendType is supported only on Windows; if unsupported it falls back to CPU drawing)
     * @param [in] nMsaaSampleCount MSAA sample count (0 means default; minimum 1; invalid values are treated as 1)
     * @param [in] bDisableVsync Whether to disable vertical sync (true means disabled, false means enabled)
     * @return Window render interface; the caller manages the resource; returns nullptr if creation fails

@@ -292,7 +292,7 @@ void Window::RestoreRequestedWindowAttributes()
         SetLayeredWindowAlpha(layered.m_nAlpha);
     }
     if (layered.m_bOpacityDefined) {
-        //Under SDL, opacity does not depend on a transparent window; under Windows, Resolve guarantees Defined is set only when layered window is valid
+        // Resolve guarantees Defined is set only when a layered window is valid
         SetLayeredWindowOpacity(layered.m_nOpacity);
     }
 
@@ -380,15 +380,15 @@ bool Window::SetRenderBackendType(RenderBackendType backendType, int32_t nMsaaSa
 
 bool Window::ApplyRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount, bool bDisableVsync)
 {
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
-    //Windows platform and non-SDL build: GPU/GL drawing is supported
+#if defined(DUI_BUILD_FOR_WIN)
+    // Windows platform: GPU/GL drawing is supported
 #else
-    //SDL builds and non-Windows platforms do not support GL drawing: force CPU drawing
+    // Non-Windows platforms do not support GL drawing: force CPU drawing
     backendType = RenderBackendType::kRaster_BackendType;
     nMsaaSampleCount = 0;
     bDisableVsync = false;
 #endif
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     if ((backendType == RenderBackendType::kNativeGL_BackendType) && IsWindow() && IsLayeredWindow()) {
         //GL drawing does not support layered windows: first try to disable the layered window attribute (layered windows are no longer needed after shadow switches to system shadow)
         if (!OnRequestSetLayeredWindow(false, false)) {
@@ -517,7 +517,7 @@ ShadowType Window::GetGLShadowType(ShadowType nShadowType) const
         if (Shadow::IsSystemShadowType(nShadowType) || (nShadowType == ShadowType::kShadowNone)) {
             return nShadowType;
         }
-#if defined (DUI_BUILD_FOR_WIN)
+#if defined(DUI_BUILD_FOR_WIN)
         //Windows can achieve rounded windows by setting RGN, so keep this shadow type
         if (nShadowType == ShadowType::kShadowNoneRound) {
             return nShadowType;
@@ -978,7 +978,7 @@ void Window::AddClass(const std::string& strClassName, const std::string& strCon
 {
     ASSERT(!strClassName.empty());
     ASSERT(!strControlAttrList.empty());
-#ifdef _DEBUG
+#if defined(_DEBUG)
     //Check: prevent accidental modification
     auto iter = m_defaultAttrHash.find(strClassName);
     if (iter != m_defaultAttrHash.end()) {
@@ -1426,7 +1426,7 @@ bool Window::NeedSetWindowRgn()
 UiSize Window::GetWindowRgnRoundCorner() const
 {
     UiSize szCorner = WindowBase::GetWindowRgnRoundCorner();
-#if defined (DUI_BUILD_FOR_WIN) 
+#if defined(DUI_BUILD_FOR_WIN)
     if (szCorner.IsEmpty() && !IsLayeredWindow() && (GetShadowType() == ShadowType::kShadowNoneRound)) {
         //This shadow type has rounded corners and needs RGN to maintain window rounding
         szCorner = GetShadowBorderRound();
@@ -1437,7 +1437,7 @@ UiSize Window::GetWindowRgnRoundCorner() const
 
 void Window::UpdateLayeredWindowStyleEx(bool bRedraw)
 {
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     bool bNeedLayeredWindow = false;
     if (IsShadowAttached()) {
         ShadowType shadowType = GetShadowType();
@@ -1514,7 +1514,7 @@ void Window::SetShadowType(ShadowType nShadowType)
         //When the app's layer explicitly switches shadow type, shadow's dependency on layered window takes precedence over previous layered window settings
         ResetLayeredWindowSetByUser();
     }
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
     if ((pRender != nullptr) && (pRender->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType) &&
         !IsUseSystemCaption()) {
@@ -1817,7 +1817,7 @@ LRESULT Window::OnPaintMsg(const UiRect& rcPaint, const NativeMsg& /*nativeMsg*/
         PerformanceUtilHelper::Instance().AddStat(statName);
     }
     PerformanceUtilFast statPerformance(statNameHash);
-#endif //  DUI_PERFORMANCE_STAT_ENABLED
+#endif
 
     bHandled = false;
     if (!IsWindowFirstShown()) {
@@ -1848,7 +1848,7 @@ bool Window::Paint(const UiRect& rcPaint)
         return false;
     }
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined(DUI_RICH_EDIT_DRAW_OPT)
+#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_RICH_EDIT_DRAW_OPT)
     bool bNeedClearAlpha = true;  //On Windows, when using the system RichEdit's own drawing, background clearing is required or text display will be abnormal
 #else
     bool bNeedClearAlpha = false; //No clearing needed by default; window shadow handles clearing itself
@@ -1881,7 +1881,7 @@ bool Window::Paint(const UiRect& rcPaint)
             PerformanceUtilHelper::Instance().AddStat(statName);
         }
         PerformanceUtilFast statPerformance(statNameHash);
-#endif //  DUI_PERFORMANCE_STAT_ENABLED
+#endif
 
         //Clear background
         pRender->ClearAlpha(rcPaint);
@@ -1899,7 +1899,7 @@ bool Window::Paint(const UiRect& rcPaint)
                 PerformanceUtilHelper::Instance().AddStat(statName);
             }
             PerformanceUtilFast statPerformance(statNameHash);
-#endif //  DUI_PERFORMANCE_STAT_ENABLED
+#endif
 
             const UiSize szShadowBorderRound = GetShadowBorderRound();
             UiRect rcClient;
@@ -1951,7 +1951,7 @@ bool Window::Paint(const UiRect& rcPaint)
             PerformanceUtilHelper::Instance().AddStat(statName);
         }
         PerformanceUtilFast statPerformance(statNameHash);
-#endif //  DUI_PERFORMANCE_STAT_ENABLED
+#endif
 
         AutoClip rectClip(pRender, rcPaint, true);
         UiPoint ptOldWindOrg = pRender->OffsetWindowOrg(m_renderOffset);
@@ -1966,7 +1966,7 @@ bool Window::Paint(const UiRect& rcPaint)
         pRender->FillRect(UiRectF::MakeFromRect(rcPaint), bkColor);
     }
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined(DUI_RICH_EDIT_DRAW_OPT)
+#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_RICH_EDIT_DRAW_OPT)
     //Repair alpha channel before painting
     if (!rcPaint.IsEmpty()) {
         PerformanceUtil statPerformance("PaintWindow 4, Window::Paint RestoreAlpha");
@@ -2108,7 +2108,7 @@ LRESULT Window::OnImeStartCompositionMsg(const NativeMsg& nativeMsg, bool& bHand
 {
     bHandled = false;
     if (m_pFocus != nullptr) {
-        //wParam: address of the composition text, lParam: character count (under SDL the first composition character is also delivered with this event)
+        //wParam: address of the composition text, lParam: character count
         m_pFocus->SendEvent(kEventImeStartComposition, nativeMsg.wParam, nativeMsg.lParam);
         if ((m_pFocus != nullptr) && m_pFocus->IsCefOsrImeMode()) {
             bHandled = true;
@@ -2225,7 +2225,7 @@ LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const 
 {
     //Keyboard operation: show focus ring and other keyboard focus cues (native Windows behavior)
     UpdateKeyboardCue(true);
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kAlt) {
         if (vkCode != kVK_MENU) {
             ASSERT(Keyboard::IsKeyDown(kVK_MENU));
@@ -2305,7 +2305,7 @@ LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const 
 
 LRESULT Window::OnKeyUpMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kAlt) {
         if (vkCode != kVK_MENU) {
             ASSERT(Keyboard::IsKeyDown(kVK_MENU));
@@ -2333,7 +2333,7 @@ LRESULT Window::OnKeyUpMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Na
 
 LRESULT Window::OnCharMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kAlt) {
         ASSERT(Keyboard::IsKeyDown(kVK_MENU));
     }
@@ -2356,7 +2356,7 @@ LRESULT Window::OnCharMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const Nat
 
 LRESULT Window::OnHotKeyMsg(int32_t /*hotkeyId*/, VirtualKeyCode /*vkCode*/, uint32_t modifierKey, const NativeMsg& /*nativeMsg*/, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kAlt) {
         ASSERT(Keyboard::IsKeyDown(kVK_MENU));
     }
@@ -2377,7 +2377,7 @@ LRESULT Window::OnHotKeyMsg(int32_t /*hotkeyId*/, VirtualKeyCode /*vkCode*/, uin
 
 LRESULT Window::OnMouseWheelMsg(int32_t wheelDelta, const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2404,7 +2404,7 @@ LRESULT Window::OnMouseWheelMsg(int32_t wheelDelta, const UiPoint& pt, uint32_t 
 
 LRESULT Window::OnMouseMoveMsg(const UiPoint& pt, uint32_t modifierKey, bool bFromNC, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2499,7 +2499,7 @@ bool Window::HandleMouseEnterLeave(const UiPoint& pt, uint32_t modifierKey, bool
 
 LRESULT Window::OnMouseHoverMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2556,7 +2556,7 @@ LRESULT Window::OnMouseLButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, c
 {
     //Mouse operation: hide focus ring and other keyboard focus cues (native Windows behavior)
     UpdateKeyboardCue(false);
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2572,7 +2572,7 @@ LRESULT Window::OnMouseLButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, c
 
 LRESULT Window::OnMouseLButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2588,7 +2588,7 @@ LRESULT Window::OnMouseLButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, con
 
 LRESULT Window::OnMouseLButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2606,7 +2606,7 @@ LRESULT Window::OnMouseRButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, c
 {
     //Mouse operation: hide focus ring and other keyboard focus cues (native Windows behavior)
     UpdateKeyboardCue(false);
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2622,7 +2622,7 @@ LRESULT Window::OnMouseRButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, c
 
 LRESULT Window::OnMouseRButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2638,7 +2638,7 @@ LRESULT Window::OnMouseRButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, con
 
 LRESULT Window::OnMouseRButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2656,7 +2656,7 @@ LRESULT Window::OnMouseMButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, c
 {
     //Mouse operation: hide focus ring and other keyboard focus cues (native Windows behavior)
     UpdateKeyboardCue(false);
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2672,7 +2672,7 @@ LRESULT Window::OnMouseMButtonDownMsg(const UiPoint& pt, uint32_t modifierKey, c
 
 LRESULT Window::OnMouseMButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2688,7 +2688,7 @@ LRESULT Window::OnMouseMButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, con
 
 LRESULT Window::OnMouseMButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled)
 {
-#ifdef _DEBUG
+#if defined(_DEBUG)
     if (modifierKey & ModifierKey::kControl) {
         ASSERT(Keyboard::IsKeyDown(kVK_CONTROL));
     }
@@ -2819,7 +2819,7 @@ void Window::OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMs
     //Whether keyboard focus needs to be set to the current window:
     //1) The window did not have focus when clicked and needs to regain input focus;
     //2) When the window has controls using native child-window mode such as CEF, the child window (e.g., CEF page) may already have keyboard focus,
-    //   while IsWindowFocused() on SDL is inaccurate (it relies on GetForegroundWindow and still considers the window focused),
+    //   while the cached focus state may lag platform window changes,
     //   so clicking a normal control (such as the address bar) must switch keyboard focus from the native child window back to the current window,
     //   otherwise the page and UI controls both hold focus and Chinese input in the address bar fails.
     //Windows that should not steal focus (popups and other WS_EX_NOACTIVATE windows) do not acquire native input focus:
@@ -3183,7 +3183,7 @@ bool Window::AutoResizeWindow(bool bRepaint)
             if (estSize.cy.IsStretch()) {
                 newSize.cy = rcWindow.Height();
             }
-            //Window height and width cannot be set to 0 (note: SDL does not support it internally)
+            //Window height and width cannot be set to 0
             newSize.cx = std::max(newSize.cx, 1);
             newSize.cy = std::max(newSize.cy, 1);
             if ((rcWindow.Width() != newSize.cx) || (rcWindow.Height() != newSize.cy)) {

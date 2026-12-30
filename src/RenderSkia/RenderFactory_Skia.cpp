@@ -10,19 +10,17 @@
 #include "dui/RenderSkia/Render_Skia_Bitmap.h"
 #include "dui/RenderSkia/SkOffscreenGLContext.h"
 
-#if defined (DUI_BUILD_FOR_SDL)
-    #include "dui/RenderSkia/Render_Skia_SDL.h"
-#elif defined (DUI_BUILD_FOR_WAYLAND)
+#if defined(DUI_BUILD_FOR_WAYLAND)
     #include "dui/Core/MessageLoop_Wayland.h"
     #include "dui/RenderSkia/Render_Skia_Wayland.h"
     #include <wayland-client.h>
-#elif defined (DUI_BUILD_FOR_X11)
+#elif defined(DUI_BUILD_FOR_X11)
     #include "dui/Core/MessageLoop_X11.h"
     #include "dui/RenderSkia/Render_Skia_X11.h"
     #include <X11/Xlib.h>
-#elif defined (DUI_BUILD_FOR_WIN)
+#elif defined(DUI_BUILD_FOR_WIN)
     #include "dui/RenderSkia/Render_Skia_Windows.h"
-#elif defined (DUI_BUILD_FOR_MACOS)
+#elif defined(DUI_BUILD_FOR_MACOS)
     #include "dui/RenderSkia/Render_Skia_MacOS.h"
 #endif
 
@@ -153,17 +151,11 @@ std::unique_ptr<IRender> RenderFactory_Skia::CreateOffscreenRender(uint32_t nWid
 IRenderWindow* RenderFactory_Skia::CreateWindowRender(const IRenderDpiPtr& spRenderDpi, void* platformData, RenderBackendType backendType,
                                                      int32_t nMsaaSampleCount, bool bDisableVsync)
 {
-#if defined (DUI_BUILD_FOR_SDL)
-    SDL_Window* sdlWindow = (SDL_Window*)platformData;
-    // The SDL platform does not yet support MSAA and vertical sync configuration
-    UNUSED_VARIABLE(nMsaaSampleCount);
-    UNUSED_VARIABLE(bDisableVsync);
-    IRenderWindow* pRender = new Render_Skia_SDL(sdlWindow, backendType);
-#elif defined (DUI_BUILD_FOR_WAYLAND)
+#if defined(DUI_BUILD_FOR_WAYLAND)
     wl_surface* wlSurface = static_cast<wl_surface*>(platformData);
     wl_shm* wlShm = MessageLoop_Wayland::GetShm();
     IRenderWindow* pRender = new Render_Skia_Wayland(wlSurface, wlShm, backendType);
-#elif defined (DUI_BUILD_FOR_X11)
+#elif defined(DUI_BUILD_FOR_X11)
     Display* display = MessageLoop_X11::GetDisplay();
     ::Window xWindow = static_cast<::Window>(reinterpret_cast<uintptr_t>(platformData));
     XWindowAttributes attrs{};

@@ -341,7 +341,7 @@ public:
     * @note This configuration applies only to windows created afterwards and does not change the rendering backend of existing windows;
     *       to switch the rendering backend of an existing window, call Window::SetRenderBackendType().
     * @param [in] backendType Rendering backend type
-    *       (kNativeGL_BackendType is supported only on Windows with non-SDL builds; other cases fall back to CPU rendering;
+    *       (kNativeGL_BackendType is supported only on Windows; other cases fall back to CPU rendering;
     *        Windows ARM64 is not supported for GL even on Windows)
     * @param [in] nMsaaSampleCount MSAA sample count (effective only for GPU/GL rendering; 0 means use the default, invalid values are treated as 0)
     * @param [in] bDisableVsync Whether to disable vertical sync (effective only for GPU/GL rendering)

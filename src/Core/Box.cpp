@@ -278,17 +278,9 @@ Box::~Box()
                     owned->SetParent(nullptr);
                 }
             }
-            if (m_bAutoDestroyChild) {
-                m_ownedItems.clear();
-            }
-            else {
-                for (std::unique_ptr<Control>& owned : m_ownedItems) {
-                    if (owned != nullptr) {
-                        owned.release();
-                    }
-                }
-                m_ownedItems.clear();
-            }
+            // Entries in m_ownedItems are explicit owners regardless of the
+            // legacy auto-destroy switch, which only affects raw AddItem adoption.
+            m_ownedItems.clear();
             ClearOwnedIndex();
             m_items.clear();
             return;
@@ -305,43 +297,32 @@ Box::~Box()
     }
     m_borrowedObservers.clear();
 
-    if (m_bAutoDestroyChild) {
-        for (Control* pControl : m_items) {
-            size_t iSlot = 0;
-            if ((pControl != nullptr) && FindOwnedIndex(pControl, iSlot) &&
-                (iSlot < m_ownedItems.size()) && (m_ownedItems[iSlot] != nullptr)) {
-                m_ownedItems[iSlot]->SetParent(nullptr);
-            }
+    // Explicitly owned children are always destroyed; the legacy auto-destroy
+    // flag only decides whether raw AddItem adopts or borrows on insertion.
+    for (Control* pControl : m_items) {
+        size_t iSlot = 0;
+        if ((pControl != nullptr) && FindOwnedIndex(pControl, iSlot) &&
+            (iSlot < m_ownedItems.size()) && (m_ownedItems[iSlot] != nullptr)) {
+            m_ownedItems[iSlot]->SetParent(nullptr);
         }
-        // Destroy in ordered child order while detaching from the index.
-        for (Control* pControl : m_items) {
-            size_t iSlot = 0;
-            size_t nEntryPos = static_cast<size_t>(-1);
-            if ((pControl != nullptr) && FindOwnedIndex(pControl, iSlot, &nEntryPos)) {
-                std::unique_ptr<Control> owned = DetachOwnedSlot(iSlot, pControl, nEntryPos);
-                owned.reset();
-            }
-        }
-        for (std::unique_ptr<Control>& owned : m_ownedItems) {
-            if (owned != nullptr) {
-                owned->SetParent(nullptr);
-                owned.reset();
-            }
-        }
-        m_ownedItems.clear();
-        ClearOwnedIndex();
     }
-    else {
-        // Legacy compatibility mode: do not destroy children.
-        for (std::unique_ptr<Control>& owned : m_ownedItems) {
-            if (owned != nullptr) {
-                owned->SetParent(nullptr);
-                owned.release();
-            }
+    // Destroy in ordered child order while detaching from the index.
+    for (Control* pControl : m_items) {
+        size_t iSlot = 0;
+        size_t nEntryPos = static_cast<size_t>(-1);
+        if ((pControl != nullptr) && FindOwnedIndex(pControl, iSlot, &nEntryPos)) {
+            std::unique_ptr<Control> owned = DetachOwnedSlot(iSlot, pControl, nEntryPos);
+            owned.reset();
         }
-        m_ownedItems.clear();
-        ClearOwnedIndex();
     }
+    for (std::unique_ptr<Control>& owned : m_ownedItems) {
+        if (owned != nullptr) {
+            owned->SetParent(nullptr);
+            owned.reset();
+        }
+    }
+    m_ownedItems.clear();
+    ClearOwnedIndex();
     m_items.clear();
 }
 
@@ -843,6 +824,10 @@ bool Box::InsertBorrowedItem(Control* pControl, size_t iIndex)
     if ((pControl == nullptr) || (iIndex > m_items.size())) {
         return false;
     }
+    if ((pControl->GetParent() != nullptr) && (pControl->GetParent() != this)) {
+        ASSERT(0);
+        return false;
+    }
     if ((pControl->GetParent() == this) && (GetItemIndex(pControl) != Box::InvalidIndex)) {
         return false;
     }
@@ -912,19 +897,15 @@ bool Box::DoRemoveItem(Control* pControl)
                     }
                 }
                 m_ownedFreeSlots.push_back(iSlot);
-                if (m_bAutoDestroyChild) {
-                    if ((owned != nullptr) && owned->HasDestroyEventCallback()) {
+                // Explicitly owned children are always destroyed on removal;
+                // use DetachOwnedItem/ReleaseItem for an explicit transfer.
+                if (owned != nullptr) {
+                    owned->SetParent(nullptr);
+                    if (owned->HasDestroyEventCallback()) {
                         owned->SendEvent(kEventDestroy);
                     }
-                    owned.reset();
                 }
-                else {
-                    // Legacy compatibility: release ownership without deleting.
-                    if (owned != nullptr) {
-                        owned->SetParent(nullptr);
-                        owned.release();
-                    }
-                }
+                owned.reset();
             }
             else {
                 // Borrowed control: unlink without destroying it and clear its back-pointer.
@@ -954,8 +935,6 @@ void Box::RemoveAllItems()
         return;
     }
 
-    const bool bAutoDestroy = m_bAutoDestroyChild;
-
     // Fast path for owned-only children in matching order: no per-child index
     // lookups or hash updates are needed for bulk removal.
     if (m_borrowedObservers.empty() && (m_items.size() == m_ownedItems.size())) {
@@ -967,28 +946,25 @@ void Box::RemoveAllItems()
             }
         }
         if (bSameOrder) {
-            if (bAutoDestroy) {
-                for (std::unique_ptr<Control>& owned : m_ownedItems) {
-                    if (owned != nullptr) {
-                        if (owned->HasDestroyEventCallback()) {
-                            owned->SendEvent(kEventDestroy);
-                        }
-                        owned.reset();
-                    }
-                }
-            }
-            else {
-                for (std::unique_ptr<Control>& owned : m_ownedItems) {
-                    if (owned != nullptr) {
-                        owned->SetParent(nullptr);
-                        owned.release();
-                    }
-                }
-            }
-            m_ownedItems.clear();
-            ClearOwnedIndex();
+            // Detach the container's ordered view and index before destruction so
+            // destroy callbacks observe an empty container and cannot see items
+            // whose owners were already released.
             const bool bHadItems = !m_items.empty();
+            std::vector<std::unique_ptr<Control>> ownedItems;
+            ownedItems.swap(m_ownedItems);
             m_items.clear();
+            ClearOwnedIndex();
+            // Explicit owners are always destroyed; legacy raw AddItem under
+            // SetAutoDestroyChild(false) lives in m_borrowedObservers instead.
+            for (std::unique_ptr<Control>& owned : ownedItems) {
+                if (owned != nullptr) {
+                    owned->SetParent(nullptr);
+                    if (owned->HasDestroyEventCallback()) {
+                        owned->SendEvent(kEventDestroy);
+                    }
+                    owned.reset();
+                }
+            }
             if (bHadItems) {
                 Arrange();
             }
@@ -1001,26 +977,39 @@ void Box::RemoveAllItems()
     std::vector<ControlPtrT<Control>> borrowedObservers;
     borrowedObservers.swap(m_borrowedObservers);
 
-    for (Control* pControl : items) {
-        if (pControl == nullptr) {
+    // Resolve the owner for each ordered item before detaching the pool so the
+    // container is completely empty before any destroy callback runs. This
+    // keeps callbacks seeing a consistent state and preserves children added
+    // reentrantly by a callback.
+    constexpr size_t nInvalidSlot = static_cast<size_t>(-1);
+    std::vector<size_t> ownedSlots(items.size(), nInvalidSlot);
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (items[i] == nullptr) {
             continue;
         }
         size_t iSlot = 0;
-        size_t nEntryPos = static_cast<size_t>(-1);
-        if (FindOwnedIndex(pControl, iSlot, &nEntryPos)) {
-            std::unique_ptr<Control> owned = DetachOwnedSlot(iSlot, pControl, nEntryPos);
-            if (bAutoDestroy) {
-                if ((owned != nullptr) && owned->HasDestroyEventCallback()) {
-                    owned->SendEvent(kEventDestroy);
-                }
-                owned.reset();
+        if (FindOwnedIndex(items[i], iSlot)) {
+            ownedSlots[i] = iSlot;
+        }
+    }
+    std::vector<std::unique_ptr<Control>> ownedPool;
+    ownedPool.swap(m_ownedItems);
+    ClearOwnedIndex();
+
+    for (size_t i = 0; i < items.size(); ++i) {
+        Control* pControl = items[i];
+        if (pControl == nullptr) {
+            continue;
+        }
+        const size_t iSlot = ownedSlots[i];
+        if ((iSlot != nInvalidSlot) && (iSlot < ownedPool.size()) &&
+            (ownedPool[iSlot] != nullptr) && (ownedPool[iSlot].get() == pControl)) {
+            std::unique_ptr<Control> owned = std::move(ownedPool[iSlot]);
+            owned->SetParent(nullptr);
+            if (owned->HasDestroyEventCallback()) {
+                owned->SendEvent(kEventDestroy);
             }
-            else {
-                if (owned != nullptr) {
-                    owned->SetParent(nullptr);
-                    owned.release();
-                }
-            }
+            owned.reset();
             continue;
         }
         // Borrowed control: match its checked observer so an already-expired
@@ -1035,20 +1024,12 @@ void Box::RemoveAllItems()
             }
         }
     }
-    for (std::unique_ptr<Control>& owned : m_ownedItems) {
+    for (std::unique_ptr<Control>& owned : ownedPool) {
         if (owned != nullptr) {
-            if (bAutoDestroy) {
-                owned.reset();
-            }
-            else {
-                owned->SetParent(nullptr);
-                owned.release();
-            }
+            owned->SetParent(nullptr);
+            owned.reset();
         }
     }
-    m_ownedItems.clear();
-    m_ownedFreeSlots.clear();
-    ClearOwnedIndex();
     if (!items.empty()) {
         Arrange();
     }

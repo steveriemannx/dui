@@ -708,8 +708,6 @@ bool WindowBuilder::ParseWindowCreateAttributes(Window* pWindow, WindowCreateAtt
     createAttributes.m_rcCaption = values.m_rcCaption;
     createAttributes.m_bCaptionDefined = values.m_bCaptionDefined;
 
-    createAttributes.m_nativeRenderName = values.m_sdlRenderName;
-
     // Unified Resolve before creation: use the same rules as after creation, to avoid inconsistent results between the two paths
     const RenderBackendResolveParam renderParam = MakeRenderBackendResolveParam(pWindow);
     std::vector<std::string> warnings = values.m_warnings;
@@ -851,7 +849,7 @@ namespace
             pWindow->SetLayeredWindowAlpha(resolved.m_layered.m_nAlpha);
         }
         if (resolved.m_layered.m_bOpacityDefined) {
-            // Under SDL, opacity does not depend on a transparent window; under Windows, Resolve guarantees Defined is set only when layered windows are valid
+            // Resolve guarantees Defined is set only when layered windows are valid
             pWindow->SetLayeredWindowOpacity(resolved.m_layered.m_nOpacity);
         }
 
@@ -996,7 +994,7 @@ void WindowBuilder::ParseGlobalAttributes(const pugi::xml_node& root)
 {
     // Global render configuration (optional): after setting render_backend_type on the Global node, newly created windows use this configuration by default
     // Supported attributes: render_backend_type ("CPU"/"GL"/"GPU"), vsync ("true"/"false"), msaa (integer)
-    // Note: "GL"/"GPU" are supported only on Windows and in non-SDL builds; other cases automatically fall back to CPU rendering
+    // Note: "GL"/"GPU" are supported only on Windows; other cases automatically fall back to CPU rendering
     {
         std::string renderBackendType;
         int32_t nMsaaSampleCount = 0;

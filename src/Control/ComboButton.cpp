@@ -3,7 +3,7 @@
 #include "dui/Core/Keyboard.h"
 #include "dui/Core/WindowCreateParam.h"
 #include "dui/Core/WindowAnchorFollower.h"
-#include "dui/Core/VideoDriverUtil_SDL.h"
+#include "dui/Core/VideoDriverUtil.h"
 #include "dui/Box/HBox.h"
 
 namespace ui

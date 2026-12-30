@@ -154,10 +154,9 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageData(const ImageDecodeParam& 
             }
         }
         else {
-            Image_ICO* pImageICO = new Image_ICO;
-            std::shared_ptr<IAnimationImage> pAnimationImage(pImageICO);
-            if (pImageICO->LoadImageFromMemory(imageData, fImageSizeScale, nIconSize, nFrameDelayMs)) {
-                pImage.reset(new Image_Animation(pAnimationImage));
+            auto pAnimationImage = std::make_shared<Image_ICO>();
+            if (pAnimationImage->LoadImageFromMemory(imageData, fImageSizeScale, nIconSize, nFrameDelayMs)) {
+                pImage = std::make_unique<Image_Animation>(pAnimationImage);
             }
         }
     }

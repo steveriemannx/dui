@@ -14,6 +14,7 @@
 
 #ifdef DUI_BUILD_FOR_WIN
 #include "dui/dui_config_windows.h"
+#include <cstddef>
 #include <vector>
 #include <atomic>
 
@@ -53,7 +54,7 @@ public:
     */
     template<typename T>
     T GetTrampoline() const {
-        return reinterpret_cast<T>((char*)m_trampoline);
+        return reinterpret_cast<T>(static_cast<char*>(m_trampoline.Get()));
     }
 
 private:
@@ -82,9 +83,60 @@ private:
     void Clear();
 
 private:
-    void* m_target;         // Target function address
-    void* m_hook;           // Hook function address
-    void* m_trampoline;     // Trampoline function address
+    /** Owns the executable trampoline allocated with VirtualAlloc and releases it with
+    *  VirtualFree. Conversion to a raw pointer and legacy null assignment keep existing
+    *  Clear() cleanup working; the destructor releases any allocation not cleared explicitly.
+    */
+    class TrampolineBuffer
+    {
+    public:
+        TrampolineBuffer() noexcept = default;
+        TrampolineBuffer(std::nullptr_t) noexcept {}
+        TrampolineBuffer(const TrampolineBuffer&) = delete;
+        TrampolineBuffer& operator=(const TrampolineBuffer&) = delete;
+
+        ~TrampolineBuffer() { Release(); }
+
+        // Adopt ownership of a newly allocated trampoline.
+        TrampolineBuffer& operator=(void* pTrampoline) noexcept
+        {
+            if (m_ptr != pTrampoline) {
+                Release();
+                m_ptr = pTrampoline;
+            }
+            return *this;
+        }
+
+        // Disarm ownership after the caller has released the allocation (legacy Clear()).
+        TrampolineBuffer& operator=(std::nullptr_t) noexcept
+        {
+            m_ptr = nullptr;
+            return *this;
+        }
+
+        void Release() noexcept
+        {
+            if (m_ptr != nullptr) {
+                ::VirtualFree(m_ptr, 0, MEM_RELEASE);
+                m_ptr = nullptr;
+            }
+        }
+
+        void* Get() const noexcept { return m_ptr; }
+        explicit operator bool() const noexcept { return m_ptr != nullptr; }
+        bool operator==(std::nullptr_t) const noexcept { return m_ptr == nullptr; }
+        bool operator!=(std::nullptr_t) const noexcept { return m_ptr != nullptr; }
+        operator void*() const noexcept { return m_ptr; }
+        template<typename T>
+        operator T*() const noexcept { return static_cast<T*>(m_ptr); }
+
+    private:
+        void* m_ptr = nullptr;
+    };
+
+    void* m_target;         // Non-owning target function address
+    void* m_hook;           // Non-owning hook function address
+    TrampolineBuffer m_trampoline;      // Owns the trampoline function address
     std::vector<uint8_t> m_original;    // Backup of original instructions
     std::vector<uint8_t> m_jumpCode;    // Jump instruction
     std::atomic<int32_t> m_installRef;  // Installation state

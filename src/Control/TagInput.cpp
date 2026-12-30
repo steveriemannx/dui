@@ -7,6 +7,7 @@
 #include "dui/Utils/StringUtil.h"
 #include <algorithm>
 #include <list>
+#include <memory>
 
 namespace ui
 {
@@ -91,7 +92,7 @@ private:
     }
 
 private:
-    /** Internal edit control
+    /** Non-owning observer of the internal edit control owned by the TagInput container
     */
     Control* m_pEdit = nullptr;
 };
@@ -123,6 +124,8 @@ public:
     }
 
 private:
+    /** Non-owning back-pointer to the owning TagInput control, which owns this edit control
+    */
     TagInput* m_pOwner;
 };
 
@@ -193,24 +196,29 @@ void TagInput::OnInit()
     BaseClass::OnInit();
 
     //Create the internal edit control first so it always is the last child control; new tags are inserted before it
-    m_pEdit = new TagInputEdit(GetWindow());
-    static_cast<TagInputEdit*>(m_pEdit)->SetOwner(this);
-    m_pEdit->SetClass("tag_input_edit");
-    m_pEdit->SetAttribute("single_line", "true");
-    m_pEdit->SetAttribute("want_tab", "false");
+    auto pEdit = std::make_unique<TagInputEdit>(GetWindow());
+    TagInputEdit* pEditControl = pEdit.get();
+    pEditControl->SetOwner(this);
+    pEditControl->SetClass("tag_input_edit");
+    pEditControl->SetAttribute("single_line", "true");
+    pEditControl->SetAttribute("want_tab", "false");
     //Do not handle Enter as a new line; TagInput receives the Enter key and creates a tag
-    m_pEdit->SetAttribute("want_return", "false");
-    m_pEdit->SetAttribute("prompt_mode", "true");
+    pEditControl->SetAttribute("want_return", "false");
+    pEditControl->SetAttribute("prompt_mode", "true");
     if (!m_promptText.empty()) {
-        m_pEdit->SetAttribute("prompt_text", std::string(m_promptText.c_str()));
+        pEditControl->SetAttribute("prompt_text", std::string(m_promptText.c_str()));
     }
     if (!m_promptTextId.empty()) {
-        m_pEdit->SetAttribute("prompt_text_id", std::string(m_promptTextId.c_str()));
+        pEditControl->SetAttribute("prompt_text_id", std::string(m_promptTextId.c_str()));
     }
     if (!m_promptColor.empty()) {
-        m_pEdit->SetAttribute("prompt_color", std::string(m_promptColor.c_str()));
+        pEditControl->SetAttribute("prompt_color", std::string(m_promptColor.c_str()));
     }
-    AddItem(m_pEdit);
+    if (!AddOwnedItem(std::move(pEdit))) {
+        return;
+    }
+    // m_pEdit is a non-owning observer; the container owns the edit control.
+    m_pEdit = pEditControl;
     static_cast<TagInputLayout*>(GetLayout())->SetEditControl(m_pEdit);
 
     //Enter: commit the tag
@@ -279,9 +287,14 @@ bool TagInput::AddTag(const std::string& text)
         return false;
     }
 
-    Control* pTag = CreateTagItem(strText);
+    std::unique_ptr<Control> pTag(CreateTagItem(strText));
+    if (!pTag) {
+        return false;
+    }
     const size_t nIndex = m_tags.size();
-    AddItemAt(pTag, nIndex);
+    if (!AddOwnedItemAt(std::move(pTag), nIndex)) {
+        return false;
+    }
     m_tags.push_back(strText);
     SendEvent(kEventTagAdded, static_cast<WPARAM>(nIndex));
     return true;
@@ -358,25 +371,34 @@ RichEdit* TagInput::GetEditControl() const
 
 Control* TagInput::CreateTagItem(const std::string& text)
 {
-    HBox* pTag = new HBox(GetWindow());
+    std::unique_ptr<HBox> pTag = std::make_unique<HBox>(GetWindow());
     pTag->SetClass("tag_input_tag");
 
-    Label* pText = new Label(GetWindow());
+    std::unique_ptr<Label> pText = std::make_unique<Label>(GetWindow());
     pText->SetClass("tag_input_tag_text");
     //The text does not intercept the mouse; clicks pass through to the tag container
     pText->SetMouseEnabled(false);
     pText->SetText(text);
-    pTag->AddItem(pText);
+    if (!pTag->AddOwnedItem(std::move(pText))) {
+        return nullptr;
+    }
 
-    Button* pClose = new Button(GetWindow());
+    std::unique_ptr<Button> pClose = std::make_unique<Button>(GetWindow());
     pClose->SetClass("tag_input_tag_close");
     //The close button does not take part in Tab key navigation
     pClose->SetTabStop(false);
-    pTag->AddItem(pClose);
+    Button* pCloseControl = pClose.get();
+    if (!pTag->AddOwnedItem(std::move(pClose))) {
+        return nullptr;
+    }
+
+    //Legacy transfer boundary: the returned raw pointer is adopted immediately by AddTag through AddOwnedItemAt.
+    //The callbacks capture pTagControl/pCloseControl, which stay alive for the lifetime of the owned children.
+    HBox* pTagControl = pTag.get();
 
     //Click on the body of the tag (not on the close button)
-    pTag->AttachButtonUp([this, pTag](const EventArgs& /*args*/) {
-        size_t nIndex = GetItemIndex(pTag);
+    pTagControl->AttachButtonUp([this, pTagControl](const EventArgs& /*args*/) {
+        size_t nIndex = GetItemIndex(pTagControl);
         if (nIndex != Box::InvalidIndex) {
             SendEvent(kEventTagClick, static_cast<WPARAM>(nIndex));
         }
@@ -384,14 +406,14 @@ Control* TagInput::CreateTagItem(const std::string& text)
         });
 
     //Click on the close button: remove by the current actual index (the index may have changed during removal)
-    pClose->AttachClick([this, pTag](const EventArgs& /*args*/) {
-        size_t nIndex = GetItemIndex(pTag);
+    pCloseControl->AttachClick([this, pTagControl](const EventArgs& /*args*/) {
+        size_t nIndex = GetItemIndex(pTagControl);
         if (nIndex != Box::InvalidIndex) {
             RemoveTagAt(nIndex);
         }
         return true;
         });
-    return pTag;
+    return pTag.release();
 }
 
 void TagInput::CommitInput()

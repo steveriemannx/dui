@@ -1,6 +1,8 @@
 #ifndef UI_CONTROL_CHECKBOX_H_
 #define UI_CONTROL_CHECKBOX_H_
 
+#include <memory>
+
 #include "dui/Control/Button.h"
 #include "dui/Core/StateColorMap2.h"
 #include "dui/Utils/AttributeUtil.h"
@@ -335,10 +337,10 @@ private:
     UiString m_dwSelectedTextColor;
 
     //Text color of the selection state
-    StateColorMap* m_pSelectedTextColorMap;
+    std::unique_ptr<StateColorMap> m_pSelectedTextColorMap;
 
     //Background color of the selection state
-    StateColorMap2* m_pSelectedColorMap;
+    std::unique_ptr<StateColorMap2> m_pSelectedColorMap;
 
     //Selection state
     bool m_bSelected;
@@ -373,7 +375,7 @@ private:
     bool m_bCheckBoxImageClicked;
 
     //The rectangle of the CheckBox icon (meaningful only when the SupportCheckMode() function returns true)
-    UiRect* m_pCheckBoxImageRect;
+    std::unique_ptr<UiRect> m_pCheckBoxImageRect;
 };
 
 template<typename InheritType>
@@ -382,13 +384,10 @@ CheckBoxTemplate<InheritType>::CheckBoxTemplate(Window* pWindow) :
     m_bSelected(false), 
     m_bPaintNormalFirst(false), 
     m_dwSelectedTextColor(), 
-    m_pSelectedTextColorMap(nullptr),
-    m_pSelectedColorMap(nullptr),
     m_bPartSelected(false),
     m_bSupportCheckMode(false),
     m_bChecked(false),
     m_bPartChecked(false),
-    m_pCheckBoxImageRect(nullptr),
     m_bAutoCheckSelected(false),
     m_bAutoSelectChecked(false),
     m_bCheckBoxImageClicked(false)
@@ -396,21 +395,7 @@ CheckBoxTemplate<InheritType>::CheckBoxTemplate(Window* pWindow) :
 }
 
 template<typename InheritType>
-CheckBoxTemplate<InheritType>::~CheckBoxTemplate()
-{
-    if (m_pSelectedTextColorMap != nullptr) {
-        delete m_pSelectedTextColorMap;
-        m_pSelectedTextColorMap = nullptr;
-    }
-    if (m_pSelectedColorMap != nullptr) {
-        delete m_pSelectedColorMap;
-        m_pSelectedColorMap = nullptr;
-    }
-    if (m_pCheckBoxImageRect != nullptr) {
-        delete m_pCheckBoxImageRect;
-        m_pCheckBoxImageRect = nullptr;
-    }
-}
+CheckBoxTemplate<InheritType>::~CheckBoxTemplate() = default;
 
 template<typename InheritType>
 inline std::string CheckBoxTemplate<InheritType>::GetType() const { return DUI_CTR_CHECKBOX; }
@@ -858,10 +843,7 @@ std::string CheckBoxTemplate<InheritType>::GetBorderColor(ControlStateType state
 template<typename InheritType>
 void CheckBoxTemplate<InheritType>::ClearStateImages()
 {
-    if (m_pCheckBoxImageRect != nullptr) {
-        delete m_pCheckBoxImageRect;
-        m_pCheckBoxImageRect = nullptr;
-    }
+    m_pCheckBoxImageRect.reset();
     BaseClass::ClearStateImages();
 }
 
@@ -893,7 +875,7 @@ void CheckBoxTemplate<InheritType>::PaintStateImages(IRender* pRender)
 {
     bool bCheckMode = SupportCheckMode();
     if (bCheckMode && (m_pCheckBoxImageRect == nullptr)) {
-        m_pCheckBoxImageRect = new UiRect;
+        m_pCheckBoxImageRect = std::make_unique<UiRect>();
     }
 
     bool isSelectNone = false;
@@ -912,8 +894,8 @@ void CheckBoxTemplate<InheritType>::PaintStateImages(IRender* pRender)
 
     if (isSelectNone) {
         //Unselected state
-        this->PaintStateImage(pRender, kStateImageBk, this->GetState(), "", m_pCheckBoxImageRect);
-        this->PaintStateImage(pRender, kStateImageFore, this->GetState(), "", m_pCheckBoxImageRect);
+        this->PaintStateImage(pRender, kStateImageBk, this->GetState(), "", m_pCheckBoxImageRect.get());
+        this->PaintStateImage(pRender, kStateImageFore, this->GetState(), "", m_pCheckBoxImageRect.get());
         return;
     }
     bool bPartSelected = bCheckMode ? this->IsPartChecked() : this->IsPartSelected();
@@ -921,11 +903,11 @@ void CheckBoxTemplate<InheritType>::PaintStateImages(IRender* pRender)
         //Part selected state
         bool bPainted = false;
         if (this->HasStateImage(kStateImagePartSelectedBk)) {
-            this->PaintStateImage(pRender, kStateImagePartSelectedBk, this->GetState(), "", m_pCheckBoxImageRect);
+            this->PaintStateImage(pRender, kStateImagePartSelectedBk, this->GetState(), "", m_pCheckBoxImageRect.get());
             bPainted = true;
         }
         if (this->HasStateImage(kStateImagePartSelectedFore)) {
-            this->PaintStateImage(pRender, kStateImagePartSelectedFore, this->GetState(), "", m_pCheckBoxImageRect);
+            this->PaintStateImage(pRender, kStateImagePartSelectedFore, this->GetState(), "", m_pCheckBoxImageRect.get());
             bPainted = true;
         }
         if (bPainted) {
@@ -936,17 +918,17 @@ void CheckBoxTemplate<InheritType>::PaintStateImages(IRender* pRender)
 
     //All selected state
     if (IsPaintNormalFirst() && !this->HasStateImage(kStateImageSelectedBk)) {
-        this->PaintStateImage(pRender, kStateImageBk, this->GetState(), "", m_pCheckBoxImageRect);
+        this->PaintStateImage(pRender, kStateImageBk, this->GetState(), "", m_pCheckBoxImageRect.get());
     }
     else {
-        this->PaintStateImage(pRender, kStateImageSelectedBk, this->GetState(), "", m_pCheckBoxImageRect);
+        this->PaintStateImage(pRender, kStateImageSelectedBk, this->GetState(), "", m_pCheckBoxImageRect.get());
     }
 
     if (IsPaintNormalFirst() && !this->HasStateImage(kStateImageSelectedFore)) {
-        this->PaintStateImage(pRender, kStateImageFore, this->GetState(), "", m_pCheckBoxImageRect);
+        this->PaintStateImage(pRender, kStateImageFore, this->GetState(), "", m_pCheckBoxImageRect.get());
     }
     else {
-        this->PaintStateImage(pRender, kStateImageSelectedFore, this->GetState(), "", m_pCheckBoxImageRect);
+        this->PaintStateImage(pRender, kStateImageSelectedFore, this->GetState(), "", m_pCheckBoxImageRect.get());
     }
 }
 
@@ -1095,7 +1077,7 @@ template<typename InheritType /*= Control*/>
 void ui::CheckBoxTemplate<InheritType>::SetSelectedStateTextColor(ControlStateType stateType, const std::string& dwTextColor)
 {
     if (m_pSelectedTextColorMap == nullptr) {
-        m_pSelectedTextColorMap = new StateColorMap(this);
+        m_pSelectedTextColorMap = std::make_unique<StateColorMap>(this);
     }
     m_pSelectedTextColorMap->SetStateColor(stateType, dwTextColor);
     this->Invalidate();
@@ -1148,7 +1130,7 @@ template<typename InheritType>
 void CheckBoxTemplate<InheritType>::SetSelectedStateColor(ControlStateType stateType, const std::string& stateColor)
 {
     if (m_pSelectedColorMap == nullptr) {
-        m_pSelectedColorMap = new StateColorMap2(this);
+        m_pSelectedColorMap = std::make_unique<StateColorMap2>(this);
     }
     if (m_pSelectedColorMap->GetStateColor(stateType) != stateColor) {
         m_pSelectedColorMap->SetStateColor(stateType, stateColor);
@@ -1161,7 +1143,7 @@ void CheckBoxTemplate<InheritType>::SetSelectedStateColorMargin(ControlStateType
 {
 
     if (m_pSelectedColorMap == nullptr) {
-        m_pSelectedColorMap = new StateColorMap2(this);
+        m_pSelectedColorMap = std::make_unique<StateColorMap2>(this);
     }
     if (bNeedDpiScale) {
         this->Dpi().ScaleMargin(colorMargin);
@@ -1176,7 +1158,7 @@ template<typename InheritType>
 void CheckBoxTemplate<InheritType>::SetSelectedStateColorRound(ControlStateType stateType, UiSize colorRound, bool bNeedDpiScale)
 {
     if (m_pSelectedColorMap == nullptr) {
-        m_pSelectedColorMap = new StateColorMap2(this);
+        m_pSelectedColorMap = std::make_unique<StateColorMap2>(this);
     }
     if (bNeedDpiScale) {
         this->Dpi().ScaleSize(colorRound);

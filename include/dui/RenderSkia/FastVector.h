@@ -4,6 +4,7 @@
 #include <cstdlib>   // malloc, free
 #include <cstring>   // memcpy
 #include <cstddef>   // size_t
+#include <memory>    // std::unique_ptr
 #include <utility>   // std::swap
 
 namespace ui 
@@ -27,17 +28,12 @@ public:
 public:
     // Default constructor: empty container, no memory allocation
     FastVector() noexcept
-        : m_data(nullptr), m_size(0), m_capacity(0)
+        : m_data(), m_size(0), m_capacity(0)
     {
     }
 
-    // Destructor: free memory
-    ~FastVector() noexcept
-    {
-        if (m_data != nullptr) {
-            std::free(m_data);
-        }
-    }
+    // Destructor: the buffer is released by m_data
+    ~FastVector() noexcept = default;
 
     // Copying is disabled (for maximum speed; implement it yourself if copying is needed)
     FastVector(const FastVector&) = delete;
@@ -45,9 +41,8 @@ public:
 
     // Move semantics are supported (high-performance ownership transfer without copying data)
     FastVector(FastVector&& other) noexcept
-        : m_data(other.m_data), m_size(other.m_size), m_capacity(other.m_capacity)
+        : m_data(std::move(other.m_data)), m_size(other.m_size), m_capacity(other.m_capacity)
     {
-        other.m_data = nullptr;
         other.m_size = 0;
         other.m_capacity = 0;
     }
@@ -55,16 +50,12 @@ public:
     FastVector& operator=(FastVector&& other) noexcept
     {
         if (this != &other) {
-            // Free this object's own memory
-            std::free(m_data);
-
-            // Take over other's resources
-            m_data = other.m_data;
+            // unique_ptr move assignment releases this object's own memory
+            m_data = std::move(other.m_data);
             m_size = other.m_size;
             m_capacity = other.m_capacity;
 
             // Clear other
-            other.m_data = nullptr;
             other.m_size = 0;
             other.m_capacity = 0;
         }
@@ -85,15 +76,14 @@ public:
         }
 
         // Copy existing data (only valid data, no redundancy)
-        //Fix: previously the old buffer was only freed when m_size > 0, so reallocating after clear() would leak old memory
         if (m_data != nullptr) {
             if (m_size > 0) {
-                std::memcpy(new_data, m_data, m_size * sizeof(T));
+                std::memcpy(new_data, m_data.get(), m_size * sizeof(T));
             }
-            std::free(m_data);
         }
 
-        m_data = new_data;
+        // Releases the old buffer, if any
+        m_data.reset(new_data);
         m_capacity = new_capacity;
     }
 
@@ -110,7 +100,7 @@ public:
             }
         }
         // Direct assignment without calling the constructor (for maximum performance)
-        m_data[m_size++] = value;
+        m_data.get()[m_size++] = value;
     }
 
     // size: return the current number of elements (inline, direct read)
@@ -128,13 +118,13 @@ public:
     // Fast direct access (no bounds checking, maximum speed)
     inline T& operator[](size_t index) noexcept
     {
-        return m_data[index];
+        return m_data.get()[index];
     }
 
     // const fast access
     inline const T& operator[](size_t index) const noexcept
     {
-        return m_data[index];
+        return m_data.get()[index];
     }
 
     // empty: return the current number of elements (inline, direct read)
@@ -153,21 +143,21 @@ public:
     inline void swap(FastVector& other) noexcept
     {
         // Swap only pointer, size and capacity -> zero copy, maximum performance
-        std::swap(m_data, other.m_data);
+        m_data.swap(other.m_data);
         std::swap(m_size, other.m_size);
         std::swap(m_capacity, other.m_capacity);
     }
 
-    // Get raw pointer (compatible with C interfaces)
+    // Get raw pointer (compatible with C interfaces; non-owning borrow)
     inline T* data() noexcept
     {
-        return m_data;
+        return m_data.get();
     }
 
-    // Get raw pointer (compatible with C interfaces)
+    // Get raw pointer (compatible with C interfaces; non-owning borrow)
     inline const T* data() const noexcept
     {
-        return m_data;
+        return m_data.get();
     }
 
     // Resize: grow without initialization (for maximum performance), shrink by truncating directly
@@ -221,7 +211,7 @@ public:
 
         // Assign default_value to all newly added elements
         for (size_t i = m_size; i < new_size; ++i) {
-            m_data[i] = default_value;
+            m_data.get()[i] = default_value;
         }
 
         m_size = new_size;
@@ -232,36 +222,45 @@ public:
     // --------------------------
     inline iterator begin() noexcept
     {
-        return m_data;
+        return m_data.get();
     }
 
     inline const_iterator begin() const noexcept
     {
-        return m_data;
+        return m_data.get();
     }
 
     inline const_iterator cbegin() const noexcept
     {
-        return m_data;
+        return m_data.get();
     }
 
     inline iterator end() noexcept
     {
-        return m_data + m_size;
+        return m_data.get() + m_size;
     }
 
     inline const_iterator end() const noexcept
     {
-        return m_data + m_size;
+        return m_data.get() + m_size;
     }
 
     inline const_iterator cend() const noexcept
     {
-        return m_data + m_size;
+        return m_data.get() + m_size;
     }
 
 private:
-    T* m_data;      // Type-safe pointer
+    // Owns the malloc-allocated buffer and frees it with std::free
+    struct FreeDeleter
+    {
+        void operator()(T* pData) const noexcept
+        {
+            std::free(pData);
+        }
+    };
+
+    std::unique_ptr<T, FreeDeleter> m_data; // Owning buffer (non-owning views via data())
     size_t m_size;      // Current element count
     size_t m_capacity;  // Allocated capacity (number of elements)
 };

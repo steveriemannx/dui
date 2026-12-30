@@ -1,6 +1,6 @@
 #include "include/dui/CEFControl/internal/CefBrowserHandler.h"
 
-#ifdef DUI_BUILD_FOR_CEF
+#if defined(DUI_BUILD_FOR_CEF)
 
 #include "dui/CEFControl/CefManager.h"
 #include "dui/CEFControl/CefWindowUtils.h"
@@ -8,7 +8,7 @@
 #include "dui/CEFControl/internal/CefJSBridge.h"
 #include "dui/CEFControl/internal/CefBrowserHandlerDelegate.h"
 
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     #include "dui/CEFControl/internal/Windows/osr_dragdrop_win.h"
     #include "dui/CEFControl/internal/Windows/CefOsrDropTarget.h"
 #endif
@@ -16,10 +16,8 @@
 #include "dui/Core/GlobalManager.h"
 #include "dui/Core/Control.h"
 #include "dui/Core/Window.h"
+#include "dui/Core/VideoDriverUtil.h"
 
-#if defined (DUI_BUILD_FOR_SDL)
-    #include "dui/Core/VideoDriverUtil_SDL.h"
-#endif
 
 #pragma warning (push)
 #pragma warning (disable:4100 4324)
@@ -32,11 +30,7 @@ namespace ui
 static bool IsWindowOnWayland(const ui::Window* pWindow)
 {
     (void)pWindow;
-#if defined (DUI_BUILD_FOR_SDL) && defined (DUI_BUILD_FOR_LINUX_LIKE)
     return VideoDriverUtil::IsWayland();
-#else
-    return false;
-#endif
 }
 
 CefBrowserHandler::CefBrowserHandler():
@@ -74,7 +68,7 @@ void CefBrowserHandler::SetHandlerDelegate(CefBrowserHandlerDelegate* handler)
 void CefBrowserHandler::RegisterDropTarget()
 {
     GlobalManager::Instance().AssertUIThread();
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
         // Off-screen rendering mode
         if ((m_pHandlerDelegate != nullptr) && (m_pDropTarget == nullptr)) {
@@ -96,7 +90,7 @@ void CefBrowserHandler::RegisterDropTarget()
 void CefBrowserHandler::UnregisterDropTarget()
 {
     GlobalManager::Instance().AssertUIThread();
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     m_pDropTarget.reset();
 #endif
 }
@@ -104,7 +98,7 @@ void CefBrowserHandler::UnregisterDropTarget()
 ControlDropTarget_Windows* CefBrowserHandler::GetControlDropTarget()
 {
     GlobalManager::Instance().AssertUIThread();
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     return m_pDropTarget.get();
 #else
     return nullptr;
@@ -448,7 +442,7 @@ bool CefBrowserHandler::GetRootScreenRect(CefRefPtr<CefBrowser> browser, CefRect
     if ((spWindow == nullptr) || !spWindow->IsWindow()) {
         return false;
     }
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     // Windows platform
     RECT window_rect = { 0 };
     HWND root_window = GetAncestor(spWindow->NativeWnd()->GetHWND(), GA_ROOT);
@@ -689,7 +683,7 @@ bool CefBrowserHandler::StartDragging(CefRefPtr<CefBrowser> browser,
     if (!CefManager::GetInstance()->IsEnableOffScreenRendering()) {
         return false;
     }
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
     if (!m_pHandlerDelegate) {
         return false;
     }
@@ -706,7 +700,7 @@ bool CefBrowserHandler::StartDragging(CefRefPtr<CefBrowser> browser,
 #endif
 }
 
-#ifdef DUI_BUILD_FOR_WIN
+#if defined(DUI_BUILD_FOR_WIN)
 
 void CefBrowserHandler::DoDragDrop(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDragData> drag_data, CefRenderHandler::DragOperationsMask allowed_ops, int x, int y)
 {
@@ -959,15 +953,8 @@ bool CefBrowserHandler::OnCursorChange(CefRefPtr<CefBrowser> browser,
     }
     else {
         // Off-screen rendering mode: need to set the cursor
-#ifdef DUI_BUILD_FOR_SDL
-        // Since SDL does not expose cursor-setting events, the SDL cursor must be set proactively to ensure the cursor is correct (SDL sets the cursor internally, overriding the cursor set here)
-        if (m_pHandlerDelegate && !m_bHostWindowClosed) {
-            GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, UiBind(&CefBrowserHandlerDelegate::OnCursorChange, m_pHandlerDelegate, type));
-        }
-#else
-        // In non-SDL mode, need to set the cursor proactively
+        // Set the cursor proactively
         SetCefWindowCursor(GetCefWindowHandle(), cursor);
-#endif
         return true;
     }
 }
@@ -1041,7 +1028,7 @@ bool CefBrowserHandler::OnJSDialog(CefRefPtr<CefBrowser> /*browser*/,
     }
     // Prevent JavaScript dialogs from popping up on release
     (void)suppress_message;
-#ifndef _DEBUG
+#if !defined(_DEBUG)
     suppress_message = true;
 #endif
 
@@ -1379,4 +1366,4 @@ void CefBrowserHandler::OnGotFocus(CefRefPtr<CefBrowser> browser)
 
 #pragma warning (pop)
 
-#endif //DUI_BUILD_FOR_CEF
+#endif

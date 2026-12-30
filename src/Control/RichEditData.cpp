@@ -461,7 +461,7 @@ void RichEditData::AppendEmptyLine(RichTextLineInfoList& lineTextInfo) const
         RichTextLineInfoPtr pLastLine = lineTextInfo[lineTextInfo.size() - 1];
         if ((pLastLine != nullptr) && (pLastLine->m_nLineTextLen > 0) && (pLastLine->m_lineText.data()[pLastLine->m_nLineTextLen - 1] == '\n')) {
             //The last character of the last line is a newline, so an empty line needs to be inserted
-            RichTextLineInfoPtr spNewTextLineInfo(new RichTextLineInfo);
+            RichTextLineInfoPtr spNewTextLineInfo = make_share_ptr<RichTextLineInfo>();
             spNewTextLineInfo->m_nLineTextLen = 0;
             lineTextInfo.push_back(spNewTextLineInfo);
         }
@@ -708,7 +708,7 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
             if (pLineInfo->m_nLineTextLen == 0) {
                 continue;
             }
-            RichTextLineInfoPtr spLineInfo(new RichTextLineInfo);
+            RichTextLineInfoPtr spLineInfo = make_share_ptr<RichTextLineInfo>();
             spLineInfo->m_nLineTextLen = pLineInfo->m_nLineTextLen;
             spLineInfo->m_lineText = pLineInfo->m_lineText;
             textView2.push_back(spLineInfo->GetLineTextView());
@@ -837,7 +837,7 @@ bool RichEditData::SetText(const std::wstring& text)
                 const std::wstring_view& lineTextView = lineTextViewList[nIndex];
                 ASSERT_UNUSED_VARIABLE((lineTextView.data() >= pSourceData) && ((lineTextView.data() + lineTextView.size()) <= (pSourceData + nTextSize)));
                 RichTextLineInfoPtr& lineText = lineTextInfo[nIndex];
-                lineText.reset(new RichTextLineInfo);
+                lineText = make_share_ptr<RichTextLineInfo>();
                 lineText->m_lineText.SetShareText(spText, (uint32_t)(lineTextView.data() - pSourceData));
                 lineText->m_nLineTextLen = (uint32_t)lineTextView.size();
                 CheckLineTextData(lineTextInfo, nIndex);
@@ -1174,7 +1174,7 @@ bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const std::
     for (const std::wstring_view& textView : lineTextViewList) {
         if (!textView.empty()) {
             //Insert new lines
-            RichTextLineInfoPtr lineTextInfo(new RichTextLineInfo);
+            RichTextLineInfoPtr lineTextInfo = make_share_ptr<RichTextLineInfo>();
             lineTextInfo->m_lineText = textView;
             lineTextInfo->m_nLineTextLen = (uint32_t)textView.size();
             m_lineTextInfo.insert(m_lineTextInfo.begin() + nStartLine + nNewLineCount, lineTextInfo);

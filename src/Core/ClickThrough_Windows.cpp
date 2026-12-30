@@ -81,8 +81,7 @@ static void GetOwnerWindowChain(HWND hWnd, std::vector<HWND>& ownerChain)
 }
 
 /** Adds the parent window chain recorded by dui to the parent/owner window chain
-* Note: SDL backend popup windows (with the SDL_WINDOW_UTILITY property) use an internal SDL helper window as their owner at the system level,
-*       and do not establish a system-level parent/owner relationship with the SDL parent window, so the parent relationship recorded by dui must be added
+* Note: some platforms do not establish a system-level parent relationship for popup windows, so the parent relationship recorded by dui must be added
 * @param [in] pWindow Current window
 * @param [in,out] ownerChain Parent/owner window chain
 */
@@ -235,7 +234,7 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
     //because the window may be a child window; in that case GA_ROOT returns the host window, which would start the downward search from the host window and give an incorrect result
     HWND hWndSelf = hWnd;
 
-    //Current window's parent/owner window chain (includes parent windows recorded by dui; an SDL popup's system-level owner is not its parent window)
+    //Current window's parent/owner window chain (includes parent windows recorded by dui)
     std::vector<HWND> ownerChain;
     GetOwnerWindowChain(hWndSelf, ownerChain);
     AddParentWindowChain(pWindow, ownerChain);

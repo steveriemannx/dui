@@ -79,7 +79,7 @@ namespace ui {
 std::unordered_map<X11_WindowID, NativeWindow_X11*> NativeWindow_X11::s_windowIDMap;
 
 NativeWindow_X11::NativeWindow_X11(INativeWindow* owner)
-    : m_pOwner(owner), m_x11Display(nullptr), m_x11Colormap(0), m_x11Window(0), m_x11Renderer(nullptr),
+    : m_pOwner(owner), m_x11Display(nullptr), m_x11Colormap(0), m_x11Window(0),
       m_bChildWindow(false), m_bCloseing(false), m_closeParam(kWindowCloseNormal),
       m_lastWindowFlags(0), m_bFullscreen(false), m_bFullscreenExiting(false),
       m_bFullscreenMaximized(false), m_bInitWindowPosFlag(false), m_bWindowMaximized(false), m_bWindowMinimized(false), m_bUseSystemCaption(false),

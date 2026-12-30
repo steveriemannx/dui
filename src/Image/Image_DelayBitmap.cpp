@@ -176,18 +176,15 @@ std::shared_ptr<IBitmap> Image_DelayBitmap::DecodeToBitmap()
     if (pRenderFactory == nullptr) {
         return nullptr;
     }
-    std::shared_ptr<IBitmap> pBitmap;
-    IBitmap* pNewBitmap = pRenderFactory->CreateBitmap();
-    ASSERT(pNewBitmap != nullptr);
-    if (pNewBitmap == nullptr) {
+    std::shared_ptr<IBitmap> pBitmap(pRenderFactory->CreateBitmap());
+    ASSERT(pBitmap != nullptr);
+    if (pBitmap == nullptr) {
         return nullptr;
     }
-    if (!pNewBitmap->Init(imageData.m_imageWidth, imageData.m_imageHeight,
-                          imageData.m_imageData.data(), m_fImageSizeScale)) {
-        delete pNewBitmap;
+    if (!pBitmap->Init(imageData.m_imageWidth, imageData.m_imageHeight,
+                       imageData.m_imageData.data(), m_fImageSizeScale)) {
         return nullptr;
     }
-    pBitmap.reset(pNewBitmap);
     return pBitmap;
 }
 

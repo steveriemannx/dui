@@ -34,7 +34,7 @@ public:
     {
     }
 
-    /** Keyboard event callback (returning true means the event was consumed) */
+    /** Keyboard event callback (returning true means the event was consumed); non-owning, lifetime tied to the body control */
     std::function<bool(const EventArgs&)> m_onKeyDown;
 
     /** Determines whether an item is selected (exposes a protected ListBox interface) */
@@ -70,15 +70,18 @@ TreeGridRow::~TreeGridRow()
 // TreeGridNode
 
 TreeGridNode::TreeGridNode(TreeGrid* pTreeGrid) :
-    m_pTreeGrid(pTreeGrid)
+    m_pTreeGrid(pTreeGrid) // Non-owning back-pointer; the TreeGrid owns its node tree
 {
 }
 
 TreeGridNode::~TreeGridNode()
 {
-    // Recursively delete all child nodes
-    for (TreeGridNode* pChild : m_childNodes) {
-        delete pChild;
+    // Child nodes are exclusively owned by this node; clear their parent
+    // back-pointers before the unique_ptr children are destroyed.
+    for (std::unique_ptr<TreeGridNode>& pChild : m_childNodes) {
+        if (pChild != nullptr) {
+            pChild->m_pParentNode = nullptr;
+        }
     }
     m_childNodes.clear();
 }
@@ -113,7 +116,7 @@ void TreeGridNode::RemoveAllChildNodes()
 TreeGridNode* TreeGridNode::GetChildNode(size_t iIndex) const
 {
     if (iIndex < m_childNodes.size()) {
-        return m_childNodes[iIndex];
+        return m_childNodes[iIndex].get();
     }
     return nullptr;
 }
@@ -121,7 +124,7 @@ TreeGridNode* TreeGridNode::GetChildNode(size_t iIndex) const
 size_t TreeGridNode::GetChildNodeIndex(TreeGridNode* pNode) const
 {
     for (size_t i = 0; i < m_childNodes.size(); ++i) {
-        if (m_childNodes[i] == pNode) {
+        if (m_childNodes[i].get() == pNode) {
             return i;
         }
     }
@@ -131,7 +134,7 @@ size_t TreeGridNode::GetChildNodeIndex(TreeGridNode* pNode) const
 size_t TreeGridNode::GetDescendantNodeCount() const
 {
     size_t nCount = 0;
-    for (TreeGridNode* pChild : m_childNodes) {
+    for (const std::unique_ptr<TreeGridNode>& pChild : m_childNodes) {
         if (pChild != nullptr) {
             nCount += 1 + pChild->GetDescendantNodeCount();
         }
@@ -237,19 +240,27 @@ void TreeGrid::OnInit()
     }
     BaseClass::OnInit();
 
-    // Header (fixed, does not scroll)
-    m_pHeader = new HBox(GetWindow());
-    m_pHeader->SetFixedHeight(UiFixedInt(m_nHeaderHeight), true, true);
-    m_pHeader->SetVisible(m_bShowHeader);
-    AddItem(m_pHeader.get());
+    // Header (fixed, does not scroll); m_pHeader is a non-owning observer of the control owned by this VBox
+    auto pHeaderOwned = std::make_unique<HBox>(GetWindow());
+    HBox* pHeader = pHeaderOwned.get();
+    pHeader->SetFixedHeight(UiFixedInt(m_nHeaderHeight), true, true);
+    pHeader->SetVisible(m_bShowHeader);
+    if (!AddOwnedItem(std::move(pHeaderOwned))) {
+        return;
+    }
+    m_pHeader = pHeader;
 
     // List body (has its own vertical scroll bar)
-    TreeGridBodyBox* pBody = new TreeGridBodyBox(GetWindow());
-    pBody->m_onKeyDown = [this](const EventArgs& msg) { return OnBodyKeyDown(msg); };
+    auto pBodyOwned = std::make_unique<TreeGridBodyBox>(GetWindow());
+    pBodyOwned->m_onKeyDown = [this](const EventArgs& msg) { return OnBodyKeyDown(msg); };
+    pBodyOwned->SetFixedHeight(UiFixedInt::MakeStretch(), true, false);
+    pBodyOwned->EnableScrollBar(true, false);
+    TreeGridBodyBox* pBody = pBodyOwned.get();
+    if (!AddOwnedItem(std::move(pBodyOwned))) {
+        return;
+    }
+    // m_pListBox is a non-owning observer of the list body owned by this VBox
     m_pListBox = pBody;
-    m_pListBox->SetFixedHeight(UiFixedInt::MakeStretch(), true, false);
-    m_pListBox->EnableScrollBar(true, false);
-    AddItem(m_pListBox);
 
     // Forward the list body's selection / keyboard events to TreeGrid itself
     const EventCallbackID callbackID = (EventCallbackID)(Control*)this;
@@ -508,7 +519,8 @@ void TreeGrid::RebuildHeader()
     m_pHeader->RemoveAllItems();
     for (size_t i = 0; i < m_columns.size(); ++i) {
         const TreeGridColumn& column = m_columns[i];
-        Label* pLabel = new Label(GetWindow());
+        auto pLabelOwned = std::make_unique<Label>(GetWindow());
+        Label* pLabel = pLabelOwned.get();
         pLabel->SetClass(m_headerCellClass);
         pLabel->SetFixedWidth(UiFixedInt(column.nWidth), true, true);
         pLabel->SetSingleLine(true);
@@ -522,7 +534,7 @@ void TreeGrid::RebuildHeader()
         }
         pLabel->SetText(strTitle);
         pLabel->SetAttribute("text_align", "vcenter," + AlignText(column.strAlign));
-        m_pHeader->AddItem(pLabel);
+        m_pHeader->AddOwnedItem(std::move(pLabelOwned));
     }
     UpdateHeaderPadding();
 }
@@ -555,79 +567,173 @@ int32_t TreeGrid::GetScrollBarReserveWidth() const
 //////////////////////////////////////////////////////////////////////////
 // Node management
 
-bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
+bool TreeGrid::CanInsertNode(const TreeGridNode* pParent, const TreeGridNode* pNode) const
+{
+    if ((pParent == nullptr) || (pNode == nullptr) || (m_pRootNode == nullptr)) {
+        return false;
+    }
+    if ((pNode == m_pRootNode.get()) || (pParent == pNode)) {
+        return false;
+    }
+    if ((pNode->m_pTreeGrid != this) || (pParent->m_pTreeGrid != this)) {
+        return false;
+    }
+    // The target parent must belong to this grid (the virtual root or an
+    // attached descendant), not a detached node graph.
+    bool bParentAttached = (pParent == m_pRootNode.get());
+    for (const TreeGridNode* pAncestor = pParent; !bParentAttached && (pAncestor != nullptr); pAncestor = pAncestor->m_pParentNode) {
+        if (pAncestor == m_pRootNode.get()) {
+            bParentAttached = true;
+        }
+    }
+    if (!bParentAttached) {
+        return false;
+    }
+    // Inserting an ancestor under one of its descendants would create a cycle.
+    if (pParent->IsChildOf(const_cast<TreeGridNode*>(pNode))) {
+        return false;
+    }
+    // Duplicate membership under the same parent is rejected.
+    for (const std::unique_ptr<TreeGridNode>& pSibling : pParent->m_childNodes) {
+        if (pSibling.get() == pNode) {
+            return false;
+        }
+    }
+    if (pNode->m_pParentNode != nullptr) {
+        if (pNode->m_pParentNode == pParent) {
+            return false;
+        }
+        if (pNode->m_pParentNode->m_pTreeGrid != this) {
+            return false;
+        }
+        bool bFound = false;
+        for (const std::unique_ptr<TreeGridNode>& pSibling : pNode->m_pParentNode->m_childNodes) {
+            if (pSibling.get() == pNode) {
+                bFound = true;
+                break;
+            }
+        }
+        if (!bFound) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool TreeGrid::AttachNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode)
 {
     if ((pParent == nullptr) || (pNode == nullptr)) {
         return false;
     }
-    // If the node is already attached to another parent, detach it from the original parent first
-    if (pNode->m_pParentNode != nullptr) {
-        std::vector<TreeGridNode*>& siblings = pNode->m_pParentNode->m_childNodes;
-        for (auto iter = siblings.begin(); iter != siblings.end(); ++iter) {
-            if (*iter == pNode) {
-                siblings.erase(iter);
-                break;
+    TreeGridNode* pRawNode = pNode.get();
+    pNode->m_pParentNode = pParent;
+    pParent->m_childNodes.push_back(std::move(pNode));
+    // Recursively update depth
+    std::function<void(TreeGridNode*, size_t)> updateDepth = [&updateDepth](TreeGridNode* pNode, size_t nDepth) {
+        pNode->m_nDepth = nDepth;
+        for (const std::unique_ptr<TreeGridNode>& pChild : pNode->m_childNodes) {
+            if (pChild != nullptr) {
+                updateDepth(pChild.get(), nDepth + 1);
             }
         }
-    }
-    pNode->m_pParentNode = pParent;
-    pParent->m_childNodes.push_back(pNode);
-    // Recursively update depth
-    std::function<void(TreeGridNode*, size_t)> updateDepth = [&updateDepth](TreeGridNode* node, size_t depth) {
-        node->m_nDepth = depth;
-        for (TreeGridNode* pChild : node->m_childNodes) {
-            updateDepth(pChild, depth + 1);
-        }
     };
-    updateDepth(pNode, pParent->m_nDepth + 1);
+    updateDepth(pRawNode, pParent->m_nDepth + 1);
     OnNodeStructureChanged();
     return true;
 }
 
+bool TreeGrid::InsertNode(TreeGridNode* pParent, TreeGridNode* pNode)
+{
+    if (!CanInsertNode(pParent, pNode)) {
+        return false;
+    }
+    std::unique_ptr<TreeGridNode> ownedNode;
+    if (pNode->m_pParentNode != nullptr) {
+        std::vector<std::unique_ptr<TreeGridNode>>& siblings = pNode->m_pParentNode->m_childNodes;
+        auto iter = std::find_if(siblings.begin(), siblings.end(),
+            [pNode](const std::unique_ptr<TreeGridNode>& pSibling) { return pSibling.get() == pNode; });
+        if (iter == siblings.end()) {
+            return false;
+        }
+        ownedNode = std::move(*iter);
+        siblings.erase(iter);
+        ownedNode->m_pParentNode = nullptr;
+    }
+    else {
+        // Validate first: a rejected external node is never destroyed or modified.
+        ownedNode.reset(pNode);
+    }
+    return AttachNode(pParent, std::move(ownedNode));
+}
+
+bool TreeGrid::InsertNode(TreeGridNode* pParent, std::unique_ptr<TreeGridNode> pNode)
+{
+    // A caller-supplied owner must be detached; an already-attached node is
+    // owned by its parent and can only be moved through the raw reparenting path.
+    if (!pNode || (pNode->m_pParentNode != nullptr) || !CanInsertNode(pParent, pNode.get())) {
+        return false;
+    }
+    return AttachNode(pParent, std::move(pNode));
+}
+
 TreeGridNode* TreeGrid::AddNode(TreeGridNode* pParent)
 {
-    TreeGridNode* pNode = new TreeGridNode(this);
+    auto pNodeOwned = std::make_unique<TreeGridNode>(this);
+    TreeGridNode* pNode = pNodeOwned.get();
     TreeGridNode* pInsertParent = (pParent != nullptr) ? pParent : m_pRootNode.get();
-    if (!InsertNode(pInsertParent, pNode)) {
-        delete pNode;
+    if (!InsertNode(pInsertParent, std::move(pNodeOwned))) {
         return nullptr;
     }
     return pNode;
 }
 
+void TreeGrid::ClearSubtreeRowState(TreeGridNode* pNode)
+{
+    if (pNode == nullptr) {
+        return;
+    }
+    std::vector<TreeGridNode*> subtreeNodes;
+    std::function<void(TreeGridNode*)> collect = [&collect, &subtreeNodes](TreeGridNode* pCurrent) {
+        if (pCurrent == nullptr) {
+            return;
+        }
+        subtreeNodes.push_back(pCurrent);
+        pCurrent->m_pRow = nullptr;
+        pCurrent->m_nRowIndex = 0;
+        for (const std::unique_ptr<TreeGridNode>& pChild : pCurrent->m_childNodes) {
+            collect(pChild.get());
+        }
+    };
+    collect(pNode);
+    m_rowNodes.erase(std::remove_if(m_rowNodes.begin(), m_rowNodes.end(),
+        [&subtreeNodes](TreeGridNode* pRowNode) {
+            return std::find(subtreeNodes.begin(), subtreeNodes.end(), pRowNode) != subtreeNodes.end();
+        }), m_rowNodes.end());
+}
+
 bool TreeGrid::RemoveNode(TreeGridNode* pNode)
 {
-    if ((pNode == nullptr) || (pNode == m_pRootNode.get()) || (pNode->m_pParentNode == nullptr)) {
+    if ((pNode == nullptr) || (pNode == m_pRootNode.get()) || (pNode->m_pParentNode == nullptr) ||
+        (pNode->m_pTreeGrid != this)) {
         return false;
     }
-    std::vector<TreeGridNode*>& siblings = pNode->m_pParentNode->m_childNodes;
-    for (auto iter = siblings.begin(); iter != siblings.end(); ++iter) {
-        if (*iter == pNode) {
-            siblings.erase(iter);
-            break;
-        }
+    TreeGridNode* pParent = pNode->m_pParentNode;
+    if (pParent->m_pTreeGrid != this) {
+        return false;
     }
+    std::vector<std::unique_ptr<TreeGridNode>>& siblings = pParent->m_childNodes;
+    auto iter = std::find_if(siblings.begin(), siblings.end(),
+        [pNode](const std::unique_ptr<TreeGridNode>& pSibling) { return pSibling.get() == pNode; });
+    if (iter == siblings.end()) {
+        return false;
+    }
+    std::unique_ptr<TreeGridNode> ownedNode = std::move(*iter);
+    siblings.erase(iter);
     pNode->m_pParentNode = nullptr;
-    // Remove the node and its descendants from the row index cache before deletion to prevent RebuildRows from accessing freed memory
-    for (auto iter = m_rowNodes.begin(); iter != m_rowNodes.end(); ) {
-        TreeGridNode* pRowNode = *iter;
-        TreeGridNode* pParent = pRowNode;
-        bool bInSubTree = false;
-        while (pParent != nullptr) {
-            if (pParent == pNode) {
-                bInSubTree = true;
-                break;
-            }
-            pParent = pParent->m_pParentNode;
-        }
-        if (bInSubTree) {
-            iter = m_rowNodes.erase(iter);
-        }
-        else {
-            ++iter;
-        }
-    }
-    delete pNode;
+    // Remove the node and its descendants from the row index cache and clear
+    // their row observers before destruction.
+    ClearSubtreeRowState(pNode);
+    ownedNode.reset();
     OnNodeStructureChanged();
     return true;
 }
@@ -642,30 +748,16 @@ void TreeGrid::RemoveAllNodesOf(TreeGridNode* pParent)
     if (pParent == nullptr) {
         return;
     }
-    // Remove these nodes and their descendants from the row index cache before deletion to prevent RebuildRows from accessing freed memory
-    for (auto iter = m_rowNodes.begin(); iter != m_rowNodes.end(); ) {
-        TreeGridNode* pRowNode = *iter;
-        TreeGridNode* pNode = pRowNode;
-        bool bInSubTree = false;
-        while (pNode != nullptr) {
-            if (pNode == pParent) {
-                bInSubTree = true;
-                break;
-            }
-            pNode = pNode->m_pParentNode;
-        }
-        if (bInSubTree) {
-            iter = m_rowNodes.erase(iter);
-        }
-        else {
-            ++iter;
-        }
-    }
-    for (TreeGridNode* pChild : pParent->m_childNodes) {
-        pChild->m_pParentNode = nullptr;
-        delete pChild;
-    }
+    std::vector<std::unique_ptr<TreeGridNode>> children = std::move(pParent->m_childNodes);
     pParent->m_childNodes.clear();
+    for (std::unique_ptr<TreeGridNode>& pChild : children) {
+        if (pChild == nullptr) {
+            continue;
+        }
+        pChild->m_pParentNode = nullptr;
+        ClearSubtreeRowState(pChild.get());
+    }
+    children.clear();
     OnNodeStructureChanged();
 }
 
@@ -744,17 +836,25 @@ void TreeGrid::RebuildRows()
 
     if (m_pRootNode != nullptr) {
         std::function<void(TreeGridNode*)> walk = [&walk, this](TreeGridNode* pParent) {
-            for (TreeGridNode* pChild : pParent->m_childNodes) {
+            for (const std::unique_ptr<TreeGridNode>& pChildOwned : pParent->m_childNodes) {
+                TreeGridNode* pChild = pChildOwned.get();
                 if (pChild == nullptr) {
                     continue;
                 }
-                TreeGridRow* pRow = CreateRow(pChild);
+                std::unique_ptr<TreeGridRow> pRowOwned = CreateRow(pChild);
+                TreeGridRow* pRow = pRowOwned.get();
                 if (pRow != nullptr) {
+                    // m_pRow and m_rowNodes are non-owning observers: rows are owned by the list body, nodes by the root tree
                     pChild->m_pRow = pRow;
                     pChild->m_nRowIndex = m_rowNodes.size();
-                    m_rowNodes.push_back(pChild);
-                    m_pListBox->AddItem(pRow);
-                    UpdateRow(pChild);
+                    if (m_pListBox->AddOwnedItem(std::move(pRowOwned))) {
+                        m_rowNodes.push_back(pChild);
+                        UpdateRow(pChild);
+                    }
+                    else {
+                        pChild->m_pRow = nullptr;
+                        pChild->m_nRowIndex = 0;
+                    }
                 }
                 walk(pChild);
             }
@@ -771,9 +871,11 @@ void TreeGrid::RebuildRows()
     }
 }
 
-TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
+std::unique_ptr<TreeGridRow> TreeGrid::CreateRow(TreeGridNode* pNode)
 {
-    TreeGridRow* pRow = new TreeGridRow(GetWindow());
+    auto pRowOwned = std::make_unique<TreeGridRow>(GetWindow());
+    TreeGridRow* pRow = pRowOwned.get();
+    // The row's node pointer is a non-owning observer; the TreeGrid's node tree owns the node
     pRow->SetNode(pNode);
     pRow->SetClass(m_rowClass);
     pRow->SetFixedHeight(UiFixedInt(GetNodeRowHeight(pNode)), true, true);
@@ -784,7 +886,8 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
         const TreeGridColumn& column = m_columns[i];
         if (i == m_nTreeColumn) {
             // Tree column: the cell contains [indent placeholder][expand toggle][checkbox][text] in order
-            HBox* pCell = new HBox(GetWindow());
+            auto pCellOwned = std::make_unique<HBox>(GetWindow());
+            HBox* pCell = pCellOwned.get();
             pCell->SetFixedWidth(UiFixedInt(column.nWidth), true, true);
             // Vertically center the row content within the row height
             pCell->SetVerAlignType(VerAlignType::kAlignCenter);
@@ -792,13 +895,17 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             // The expand toggle / row-leading checkbox remain mouse-responsive, so they can still be clicked normally
             pCell->SetMouseEnabled(false);
 
-            Control* pIndent = new Control(GetWindow());
+            auto pIndentOwned = std::make_unique<Control>(GetWindow());
+            Control* pIndent = pIndentOwned.get();
             pIndent->SetFixedWidth(UiFixedInt(GetTreeIndentWidth(pNode)), true, true);
             // The indent placeholder control does not intercept mouse input; clicks pass through to the row control to trigger row selection
             pIndent->SetMouseEnabled(false);
-            pCell->AddItem(pIndent);
+            if (!pCell->AddOwnedItem(std::move(pIndentOwned))) {
+                continue;
+            }
 
-            CheckBox* pExpand = new CheckBox(GetWindow());
+            auto pExpandOwned = std::make_unique<CheckBox>(GetWindow());
+            CheckBox* pExpand = pExpandOwned.get();
             pExpand->SetClass(m_expandClass);
             // The in-row expand toggle is an auxiliary control of the list; it does not participate in TAB focus navigation and does not take focus
             pExpand->SetNoFocus();
@@ -808,9 +915,12 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             pExpand->SetVisible(false);
             pExpand->AttachCheck([this, pNode](const EventArgs&) { OnExpandToggle(pNode, true); return true; });
             pExpand->AttachUnCheck([this, pNode](const EventArgs&) { OnExpandToggle(pNode, false); return true; });
-            pCell->AddItem(pExpand);
+            if (!pCell->AddOwnedItem(std::move(pExpandOwned))) {
+                continue;
+            }
 
-            CheckBox* pCheck = new CheckBox(GetWindow());
+            auto pCheckOwned = std::make_unique<CheckBox>(GetWindow());
+            CheckBox* pCheck = pCheckOwned.get();
             pCheck->SetClass(m_checkClass);
             // The in-row checkbox is an auxiliary control of the list; it does not participate in TAB focus navigation and does not take focus
             pCheck->SetNoFocus();
@@ -822,28 +932,36 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             pCheck->SetVisible(false);
             pCheck->AttachCheck([this, pNode](const EventArgs&) { OnCheckToggle(pNode, true); return true; });
             pCheck->AttachUnCheck([this, pNode](const EventArgs&) { OnCheckToggle(pNode, false); return true; });
-            pCell->AddItem(pCheck);
+            if (!pCell->AddOwnedItem(std::move(pCheckOwned))) {
+                continue;
+            }
 
-            Label* pLabel = new Label(GetWindow());
+            auto pLabelOwned = std::make_unique<Label>(GetWindow());
+            Label* pLabel = pLabelOwned.get();
             pLabel->SetClass(m_cellClass);
             pLabel->SetSingleLine(true);
             pLabel->SetAutoToolTip(true);
             pLabel->SetVerAlignType(VerAlignType::kAlignCenter);
             // The text does not intercept mouse input; clicks pass through to the row control to trigger row selection
             pLabel->SetMouseEnabled(false);
-            pCell->AddItem(pLabel);
+            if (!pCell->AddOwnedItem(std::move(pLabelOwned))) {
+                continue;
+            }
 
-            pRow->m_pTreeCell = pCell;
-            pRow->m_pIndent = pIndent;
-            pRow->m_pExpand = pExpand;
-            pRow->m_pCheck = pCheck;
-            pRow->m_cellControls[i] = pCell;
-            pRow->m_cellLabels[i] = pLabel;
-            pRow->AddItem(pCell);
+            if (pRow->AddOwnedItem(std::move(pCellOwned))) {
+                // Row cell fields are non-owning observers of controls owned by the row/cell containers
+                pRow->m_pTreeCell = pCell;
+                pRow->m_pIndent = pIndent;
+                pRow->m_pExpand = pExpand;
+                pRow->m_pCheck = pCheck;
+                pRow->m_cellControls[i] = pCell;
+                pRow->m_cellLabels[i] = pLabel;
+            }
         }
         else {
             // Normal column: a text label with a fixed width and the specified alignment
-            Label* pLabel = new Label(GetWindow());
+            auto pLabelOwned = std::make_unique<Label>(GetWindow());
+            Label* pLabel = pLabelOwned.get();
             pLabel->SetClass(m_cellClass);
             pLabel->SetFixedWidth(UiFixedInt(column.nWidth), true, true);
             pLabel->SetSingleLine(true);
@@ -852,15 +970,17 @@ TreeGridRow* TreeGrid::CreateRow(TreeGridNode* pNode)
             pLabel->SetAttribute("text_align", "vcenter," + AlignText(column.strAlign));
             // The text does not intercept mouse input; clicks pass through to the row control to trigger row selection
             pLabel->SetMouseEnabled(false);
-            pRow->m_cellControls[i] = pLabel;
-            pRow->m_cellLabels[i] = pLabel;
-            pRow->AddItem(pLabel);
+            if (pRow->AddOwnedItem(std::move(pLabelOwned))) {
+                // Cell fields are non-owning observers of controls owned by the row container
+                pRow->m_cellControls[i] = pLabel;
+                pRow->m_cellLabels[i] = pLabel;
+            }
         }
     }
 
     // Clicking the row (outside child controls) -> dispatch TreeGrid's own kEventClick
     pRow->AttachClick([this, pNode](const EventArgs&) { OnRowClicked(pNode); return false; });
-    return pRow;
+    return pRowOwned;
 }
 
 void TreeGrid::UpdateRow(TreeGridNode* pNode)
@@ -979,7 +1099,8 @@ void TreeGrid::UpdateDescendantVisible(TreeGridNode* pNode)
     if (pNode == nullptr) {
         return;
     }
-    for (TreeGridNode* pChild : pNode->m_childNodes) {
+    for (const std::unique_ptr<TreeGridNode>& pChildOwned : pNode->m_childNodes) {
+        TreeGridNode* pChild = pChildOwned.get();
         if (pChild == nullptr) {
             continue;
         }
@@ -1371,7 +1492,8 @@ void TreeGrid::SetChildrenCheckState(TreeGridNode* pNode, bool bChecked, bool bT
     if (pNode == nullptr) {
         return;
     }
-    for (TreeGridNode* pChild : pNode->m_childNodes) {
+    for (const std::unique_ptr<TreeGridNode>& pChildOwned : pNode->m_childNodes) {
+        TreeGridNode* pChild = pChildOwned.get();
         if (pChild == nullptr) {
             continue;
         }
@@ -1392,7 +1514,8 @@ void TreeGrid::UpdateParentCheckState(TreeGridNode* pNode, bool bTriggerEvent)
         size_t nChildCount = pNode->m_childNodes.size();
         size_t nAll = 0;
         size_t nPart = 0;
-        for (TreeGridNode* pChild : pNode->m_childNodes) {
+        for (const std::unique_ptr<TreeGridNode>& pChildOwned : pNode->m_childNodes) {
+            TreeGridNode* pChild = pChildOwned.get();
             if (pChild == nullptr) {
                 continue;
             }
@@ -1457,7 +1580,8 @@ void TreeGrid::SetAllNodesChecked(bool bChecked)
     if (!m_bCheckMode || (m_pRootNode == nullptr)) {
         return;
     }
-    for (TreeGridNode* pChild : m_pRootNode->m_childNodes) {
+    for (const std::unique_ptr<TreeGridNode>& pChildOwned : m_pRootNode->m_childNodes) {
+        TreeGridNode* pChild = pChildOwned.get();
         if (pChild == nullptr) {
             continue;
         }
@@ -1472,7 +1596,8 @@ std::vector<TreeGridNode*> TreeGrid::GetCheckedNodes() const
 {
     std::vector<TreeGridNode*> nodes;
     std::function<void(TreeGridNode*)> walk = [&nodes, &walk](TreeGridNode* pParent) {
-        for (TreeGridNode* pChild : pParent->m_childNodes) {
+        for (const std::unique_ptr<TreeGridNode>& pChildOwned : pParent->m_childNodes) {
+            TreeGridNode* pChild = pChildOwned.get();
             if (pChild == nullptr) {
                 continue;
             }

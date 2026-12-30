@@ -52,8 +52,8 @@ std::unique_ptr<IImage> ImageDecoder_PNG::LoadImageData(const ImageDecodeParam& 
     std::vector<uint8_t>& fileData = (decodeParam.m_pFileData != nullptr) ? *decodeParam.m_pFileData : emptyFileData;
     const FilePath& imageFilePath = decodeParam.m_imageFilePath;
 
-    Image_PNG* pImagePNG = new Image_PNG;
-    std::shared_ptr<IAnimationImage> pAnimationImage(pImagePNG);
+    auto pImagePNG = std::make_shared<Image_PNG>();
+    std::shared_ptr<IAnimationImage> pAnimationImage = pImagePNG;
 
     if (!pImagePNG->LoadImageFile(fileData,
                                   imageFilePath,
@@ -73,8 +73,7 @@ std::unique_ptr<IImage> ImageDecoder_PNG::LoadImageData(const ImageDecodeParam& 
     }
     else {
         // Multi-frame image
-        std::unique_ptr<IImage> pImage(new Image_Animation(pAnimationImage));
-        return pImage;
+        return std::make_unique<Image_Animation>(pAnimationImage);
     }
 }
 

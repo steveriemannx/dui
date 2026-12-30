@@ -194,22 +194,29 @@ public:
 
 #if defined(DUI_BUILD_FOR_WAYLAND)
 public:
-    wl_surface* m_pWaylandSurface;
-    xdg_surface* m_pXdgSurface;
-    xdg_toplevel* m_pXdgToplevel;
-    wl_egl_window* m_pEglWindow;
-    /** xdg-decoration object: nullptr when the compositor has no
+    /** Owned Wayland surface; created and destroyed by NativeWindow_Wayland.cpp. */
+    wl_surface* m_pWaylandSurface = nullptr;
+    /** Owned xdg surface; created and destroyed by NativeWindow_Wayland.cpp. */
+    xdg_surface* m_pXdgSurface = nullptr;
+    /** Owned xdg toplevel; created and destroyed by NativeWindow_Wayland.cpp. */
+    xdg_toplevel* m_pXdgToplevel = nullptr;
+    /** Owned EGL window handle; null unless an EGL renderer creates one (currently never created).
+     *  Destroyed by NativeWindow_Wayland.cpp when non-null. */
+    /** Owned xdg-decoration object: nullptr when the compositor has no
      *  zxdg_decoration_manager_v1. It tells the compositor whether it draws the
-     *  titlebar (SERVER_SIDE) or the window draws it (CLIENT_SIDE). */
+     *  titlebar (SERVER_SIDE) or the window draws it (CLIENT_SIDE). Destroyed by
+     *  NativeWindow_Wayland.cpp. */
     zxdg_toplevel_decoration_v1* m_pDecoration = nullptr;
-    /** xdg_popup object for a kWS_POPUP window that has an owner: nullptr for a
+    /** Owned xdg_popup object for a kWS_POPUP window that has an owner: nullptr for a
      *  regular toplevel. A toplevel cannot be positioned by the client at all,
      *  and the compositor decorates it; an xdg_popup is placed by the compositor
      *  relative to its parent surface and carries no server-side decoration,
-     *  which is what a menu, a tooltip and a combo drop-down need. */
+     *  which is what a menu, a tooltip and a combo drop-down need. Destroyed by
+     *  NativeWindow_Wayland.cpp. */
     xdg_popup* m_pXdgPopup = nullptr;
-    /** The native parent of an xdg_popup: supplies the parent surface and the
-     *  client-area origin that turns a client coordinate into a surface one. */
+    /** Non-owning native parent of an xdg_popup: supplies the parent surface and
+     *  the client-area origin that turns a client coordinate into a surface one.
+     *  The parent window outlives the popup. */
     NativeWindow_Wayland* m_pPopupParent = nullptr;
     /** Top-left of the popup window in the parent's client coordinates. */
     int32_t m_nPopupX = 0;
@@ -866,17 +873,10 @@ private:
     */
     static std::unordered_map<Wayland_WindowID, NativeWindow_Wayland*> s_windowIDMap;
 
-    /** The interface receiving window events
-    */
-    INativeWindow* m_pOwner;
+    /** Non-owning interface receiving window events; the owner outlives this native window.
+     */
+    INativeWindow* m_pOwner = nullptr;
 
-    /** Wayland window
-    */
-    Wayland_Window* m_nativeWindow;
-
-    /** The Wayland window rendering interface
-    */
-    Wayland_Renderer* m_nativeRenderer;
 
     /** Whether it is a child window
     */

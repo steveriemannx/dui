@@ -5,6 +5,7 @@
 #include "dui/Core/Window.h"
 #include "dui/Utils/StringUtil.h"
 #include <algorithm>
+#include <memory>
 
 namespace ui
 {
@@ -459,8 +460,8 @@ bool TabBox::StartSwitchItemAnimationFadeInOutX(Control* pNewItemControl, Contro
         m_pAnimationPlayer->SetCompleteCallback(nullptr);
         m_pAnimationPlayer->Stop();        
     }
-    AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
-    m_pAnimationPlayer.reset(pAnimationPlayer);
+    m_pAnimationPlayer = std::make_unique<AnimationPlayer>();
+    AnimationPlayer* pAnimationPlayer = m_pAnimationPlayer.get();
 
     pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
     pAnimationPlayer->SetTotalMillSeconds(GetFadeSwitchTotalMillSeconds());
@@ -552,8 +553,8 @@ bool TabBox::StartSwitchItemAnimationFadeInOut(Control* pNewItemControl, Control
         m_pAnimationPlayer->SetCompleteCallback(nullptr);
         m_pAnimationPlayer->Stop();
     }
-    AnimationPlayer* pAnimationPlayer = new AnimationPlayer;
-    m_pAnimationPlayer.reset(pAnimationPlayer);
+    m_pAnimationPlayer = std::make_unique<AnimationPlayer>();
+    AnimationPlayer* pAnimationPlayer = m_pAnimationPlayer.get();
 
     pAnimationPlayer->SetAnimationType(AnimationType::kAnimationNone);
     pAnimationPlayer->SetTotalMillSeconds(GetFadeSwitchTotalMillSeconds());

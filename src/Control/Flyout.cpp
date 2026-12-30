@@ -12,9 +12,6 @@
 #include "dui/Animation/PopupAnimation.h"
 #include "dui/Animation/AnimationPlayer.h"
 
-#if defined (DUI_BUILD_FOR_SDL)
-    #include <SDL3/SDL.h>
-#endif
 
 namespace ui
 {
@@ -23,8 +20,8 @@ namespace
 {
 
 /** Check whether any mouse button is pressed (used for polling, cross-platform)
-*   In SDL mode, global mouse state is needed: the flyout window does not take focus, so clicks may land on windows outside the flyout
-*   (such as the native child window of CEF), in which case SDL_GetMouseState cannot reflect the button state
+*   The flyout window may not take focus, so clicks may land on windows outside the flyout
+*   (such as the native child window of CEF); polling the global mouse state handles this case
 */
 bool IsMouseButtonDownAny()
 {
@@ -40,7 +37,7 @@ bool IsEscapeKeyDown()
     return Keyboard::IsKeyDown(kVK_ESCAPE);
 }
 
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 /** Hit-test filter for the shadow area (Windows platform only)
 *   The shadow area of the flyout window displays no content but intercepts mouse messages, preventing controls below from being hovered or clicked;
 *   this filter returns HTTRANSPARENT for WM_NCHITTEST hits on the shadow (outside the visible area),
@@ -68,9 +65,9 @@ private:
     //Owning flyout (this filter is held by the flyout and shares its lifetime)
     Flyout* m_pFlyout;
 };
-#endif // DUI_BUILD_FOR_WIN && !DUI_BUILD_FOR_SDL
+#endif
 
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 /** Message filter for the parent window (installed on the parent while the flyout is open)
 *   In no-focus mode, used to detect "click outside the flyout": evaluated synchronously when the message arrives, unaffected by the following:
 *   1. Mouse-down messages being handled by another process/child window (such as WebView2 or CEF child windows);
@@ -95,7 +92,7 @@ private:
     //Owning flyout (this filter is held by the flyout and shares its lifetime)
     Flyout* m_pFlyout;
 };
-#endif // DUI_BUILD_FOR_WIN && !DUI_BUILD_FOR_SDL
+#endif
 
 /** Get the direction opposite to the given primary direction (used to flip when space is insufficient, preserving alignment)
 */
@@ -234,11 +231,11 @@ bool Flyout::ShowAt(Control* pAnchor, const std::string& xmlFile, Placement plac
 
     //Calculate anchor position
     PositionAroundAnchor();
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     if (m_bNoFocus && bParentWasForeground && (m_pParentWindow != nullptr)) {
         //Creating the flyout window may make the flyout the foreground window and steal keyboard focus:
         //The flyout should not hold keyboard focus; immediately restore foreground state and input focus to the parent window
-        //(Windows platform only: the SDL implementation does not steal foreground or input focus when creating windows)
+        //(Windows platform only: the window does not steal foreground or input focus when created)
         const HWND hFlyout = (HWND)GetWindowHandle();
         if ((::GetForegroundWindow() == hFlyout) || (::GetFocus() == hFlyout)) {
             m_pParentWindow->SetWindowForeground();
@@ -251,11 +248,11 @@ bool Flyout::ShowAt(Control* pAnchor, const std::string& xmlFile, Placement plac
 
     //Calculate anchor position
     PositionAroundAnchor();
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     if (m_bNoFocus && bParentWasForeground && (m_pParentWindow != nullptr)) {
         //Creating the flyout window may make the flyout the foreground window and steal keyboard focus:
         //The flyout should not hold keyboard focus; immediately restore foreground state and input focus to the parent window
-        //(Windows platform only: the SDL implementation does not steal foreground or input focus when creating windows)
+        //(Windows platform only: the window does not steal foreground or input focus when created)
         const HWND hFlyout = (HWND)GetWindowHandle();
         if ((::GetForegroundWindow() == hFlyout) || (::GetFocus() == hFlyout)) {
             m_pParentWindow->SetWindowForeground();
@@ -573,14 +570,14 @@ std::string Flyout::GetSkinFile()
 void Flyout::OnInitWindow()
 {
     BaseClass::OnInitWindow();
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     //Window shadow area does not intercept the mouse: install a hit-test filter to pass mouse messages on the shadow to the window below the flyout
     if (m_pShadowHitTestFilter == nullptr) {
         m_pShadowHitTestFilter = std::make_unique<ShadowHitTestFilter>(this);
         AddMessageFilter(m_pShadowHitTestFilter.get());
     }
 #endif
-    //Notify the layout callback again after the actual window position changes: on SDL platforms (X11/Wayland), window moves are performed asynchronously by the window manager,
+    //Notify the layout callback again after the actual window position changes: on X11/Wayland, window moves are performed asynchronously by the window manager,
     //and the position requested by SetWindowPos may differ from the final position, so content depending on screen coordinates must be repositioned using the actual window position
     AttachWindowMoveMsg([this](const EventArgs& /*msg*/) {
         InvokeLayoutCallbacks();
@@ -982,7 +979,7 @@ void Flyout::PositionAroundAnchor()
 
     //After window positioning (which may change both position and size), notify the layout callback again:
     //content depending on window screen position (such as the Popover arrow) needs to be recalculated using the final position;
-    //On SDL platforms (X11/Wayland/macOS), window moves may be completed asynchronously by the window manager,
+    //On X11/Wayland/macOS, window moves may be completed asynchronously by the window manager,
     //and a window move message will notify again once the actual move occurs
     InvokeLayoutCallbacks();
 }
@@ -991,12 +988,12 @@ void Flyout::StartDetectTimer()
 {
     StopDetectTimer();
 
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     //Use the current button state as the initial value so the click that triggered the flyout is not misjudged as a new outside press before release
     m_bPointerDownLast = (::GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
     m_bEscapeDownLast = (::GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
 #else
-    //SDL mode: likewise use the current button state as the initial value (to avoid misjudging the triggering click)
+    //Use the current button state as the initial value (to avoid misjudging the triggering click)
     m_bPointerDownLast = IsMouseButtonDownAny();
     m_bEscapeDownLast = IsEscapeKeyDown();
 #endif
@@ -1021,7 +1018,7 @@ void Flyout::StopDetectTimer()
 
 void Flyout::InstallParentWindowFilter()
 {
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     if ((m_pParentWindow != nullptr) && (m_pParentWindowFilter == nullptr)) {
         m_pParentWindowFilter = std::make_unique<ParentWindowFilter>(this);
         m_pParentWindow->AddMessageFilter(m_pParentWindowFilter.get());
@@ -1039,7 +1036,7 @@ void Flyout::RemoveParentWindowFilter()
     }
 }
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 void Flyout::OnParentWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     if (!m_bOpen || m_bClosing) {
@@ -1132,7 +1129,7 @@ void Flyout::OnParentWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
         return;
     }
 }
-#endif // DUI_BUILD_FOR_WIN && !DUI_BUILD_FOR_SDL
+#endif
 
 bool Flyout::CheckCloseOnOutsidePoint(const UiPoint& ptScreen)
 {

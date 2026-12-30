@@ -174,22 +174,6 @@ public:
     void ProcessWaylandMoveResize(const UiPoint& pt, uint32_t serial);
 #endif
 
-#if defined(DUI_BUILD_FOR_WAYLAND)
-public:
-    wl_surface* m_pWaylandSurface;
-    xdg_surface* m_pXdgSurface;
-    xdg_toplevel* m_pXdgToplevel;
-    wl_egl_window* m_pEglWindow;
-    bool m_bWaylandConfigured;
-    int32_t m_nWaylandPendingWidth;
-    int32_t m_nWaylandPendingHeight;
-    bool m_bWaylandVisible;
-    bool m_bWaylandBufferBusy;
-    bool m_bWaylandMaximized;
-    bool m_bWaylandFullscreen;
-private:
-#endif
-
 #endif
 
 #if defined DUI_BUILD_FOR_MACOS
@@ -827,19 +811,15 @@ private:
     */
     static std::unordered_map<X11_WindowID, NativeWindow_X11*> s_windowIDMap;
 
-    /** The interface receiving window events
+    /** The interface receiving window events (non-owning observer; lifetime governed by INativeWindow)
     */
     INativeWindow* m_pOwner;
 
-    /** X11 window
+    /** X11 connection borrowed from the MessageLoop_X11 singleton (owned by the message loop)
     */
     Display* m_x11Display;
     Colormap m_x11Colormap;
     ::Window m_x11Window;
-
-    /** The X11 window rendering interface
-    */
-    void* m_x11Renderer;
 
     /** Whether it is a child window
     */

@@ -1,7 +1,7 @@
 #include "dui/Utils/Clipboard.h"
 #include "dui/Utils/StringConvert.h"
 
-#if defined (DUI_BUILD_FOR_WIN) && !defined (DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
 
 namespace ui
 {
@@ -92,4 +92,4 @@ bool Clipboard::SetClipboardText(const std::string& text)
 
 } //namespace ui
 
-#endif //DUI_BUILD_FOR_WIN
+#endif

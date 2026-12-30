@@ -95,7 +95,7 @@ TEST_CASE("GUI window lifecycle and multi-window", "[gui-lifecycle]")
     REQUIRE(first->GetRoot() != nullptr);
     // Non-Windows native backends force the raster renderer even when GL is
     // requested; the reported backend must be the one actually in use.
-#if defined(DUI_BUILD_FOR_WIN) && !defined(DUI_BUILD_FOR_SDL)
+#if defined(DUI_BUILD_FOR_WIN)
     CHECK(first->SetRenderBackendType(ui::RenderBackendType::kNativeGL_BackendType));
     CHECK((first->GetRenderBackendType() == ui::RenderBackendType::kNativeGL_BackendType ||
            first->GetRenderBackendType() == ui::RenderBackendType::kRaster_BackendType));

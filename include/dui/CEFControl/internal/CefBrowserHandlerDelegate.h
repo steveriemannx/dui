@@ -188,7 +188,7 @@ public:
                                       bool bEditable,
                                       const CefRect& nodeRect) = 0;
 
-    /** Set cursor (valid only in off-screen render mode and only when using SDL)
+    /** Set cursor (valid only in off-screen render mode)
     */
     virtual void OnCursorChange(cef_cursor_type_t type) = 0;
 
